@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { apiErrorMessage, enumerateAuthority, listFleets, listVessels, previewAuthority } from 'armada-ai-client';
+import { apiErrorMessage, enumerateAuthority, previewAuthority } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { AuthorityItem, AuthorityPreview, AuthorityScope, Employee, PageParams } from 'armada-ai-client/types/models';
+import type { AuthorityItem, AuthorityPreview, Employee, PageParams } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { permissionName, scopeText } from '../../lib/approvals';
+import { authorityUseText, canPassDown } from '../../lib/organization';
 import { useEmployeeNames } from '../../lib/useEmployeeNames';
+import { usePlaceNames } from '../../lib/usePlaceNames';
 import { useServerTable } from '../../lib/useServerTable';
 import { useUserNames } from '../../lib/useUserNames';
 import DataTable, { type DataTableColumn } from '../shared/DataTable';
@@ -24,14 +26,14 @@ const STATE_TEXT: Record<string, string> = {
 
 /** What an employee may do without asking, each permission behind it, and the ways to give one or take it back. */
 export default function EmployeeAuthorityTab({ employee }: { employee: Employee }) {
-  const { t, formatDateTime } = useLocale();
+  const { t, formatDateTime, formatRelativeTime } = useLocale();
   const [params] = useSearchParams();
   const wanted = params.get('item');
   const [preview, setPreview] = useState<AuthorityPreview | null>(null);
   const [error, setError] = useState('');
   const [granting, setGranting] = useState(false);
   const [revoking, setRevoking] = useState<AuthorityItem | null>(null);
-  const [places, setPlaces] = useState<Record<string, string>>({});
+  const [passable, setPassable] = useState<AuthorityItem[] | null>(null);
   const userName = useUserNames();
   const read = useCallback((page: PageParams) => enumerateAuthority(employee.id, page), [employee.id]);
   const table = useServerTable(read, 'employee-authority', t('The permissions could not be read.'));
@@ -46,24 +48,32 @@ export default function EmployeeAuthorityTab({ employee }: { employee: Employee 
     }
   }, [employee.id, t]);
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => {
-    const add = (rows: { id: string; name: string }[]) => setPlaces((current) => ({ ...current, ...Object.fromEntries(rows.map((row) => [row.id, row.name])) }));
-    listAll(listFleets).then((page) => add(page.objects)).catch(() => undefined);
-    listAll(listVessels).then((page) => add(page.objects)).catch(() => undefined);
-  }, []);
+  const loadPassable = useCallback(() => {
+    listAll((page) => enumerateAuthority(employee.id, page)).then((all) => setPassable(all.objects.filter(canPassDown))).catch(() => setPassable(null));
+  }, [employee.id]);
+  useEffect(() => { loadPassable(); }, [loadPassable]);
 
-  const changed = () => { setGranting(false); setRevoking(null); void load(); void table.reload(); };
-  const nameOf = (scope: AuthorityScope) => places[scope.value];
+  const changed = () => { setGranting(false); setRevoking(null); void load(); void table.reload(); loadPassable(); };
+  const nameOf = usePlaceNames([...table.rows, ...(passable ?? [])].flatMap((item) => item.scopes));
   const columns: DataTableColumn<AuthorityItem>[] = [
     { key: 'kind', label: t('Permission'), required: true, render: (row) => <strong>{permissionName(t, row.kind)}</strong> },
     {
       key: 'where', label: t('Where'),
-      render: (row) => [scopeText(t, row.scopes, nameOf), row.headcountLimit !== null && t('at most {{count}} employees', { count: row.headcountLimit }), row.parallelLimit !== null && t('at most {{count}} at a time', { count: row.parallelLimit }), row.delegable && t('may be passed on')].filter(Boolean).join(', '),
+      render: (row) => [scopeText(t, row.scopes, nameOf), row.headcountLimit != null && t('at most {{count}} employees', { count: row.headcountLimit }), row.parallelLimit != null && t('at most {{count}} at a time', { count: row.parallelLimit }), row.delegable && t('may be passed on')].filter(Boolean).join(', '),
     },
     { key: 'by', label: t('Given by'), render: (row) => userName(row.grantedByUserId) ?? employeeName(row.grantedByEmployeeId) ?? row.grantedByUserId ?? row.grantedByEmployeeId ?? '-' },
     { key: 'since', label: t('Since'), cellClassName: 'text-dim cell-nowrap', render: (row) => formatDateTime(row.createdUtc) },
     { key: 'ends', label: t('Ends'), cellClassName: 'text-dim cell-nowrap', render: (row) => (row.expiresUtc ? formatDateTime(row.expiresUtc) : t('Until you take it back')) },
     { key: 'reason', label: t('Reason'), defaultHidden: true, render: (row) => row.reason || '-' },
+    {
+      key: 'use', label: t('Use'), headerTitle: t('Whether a person gave it from an approval card, and when the employee last acted on it.'),
+      render: (row) => (
+        <span className="authority-use">
+          {authorityUseText(row).map((note) => <span key={note} className="tag">{t(note)}</span>)}
+          {row.lastUsedUtc && <span className="text-dim" title={formatDateTime(row.lastUsedUtc)}>{t('Last used {{time}}', { time: formatRelativeTime(row.lastUsedUtc) })}</span>}
+        </span>
+      ),
+    },
     { key: 'state', label: t('Status'), render: (row) => <StatusBadge status={row.state} title={t(STATE_TEXT[row.state] ?? '')} /> },
     { key: 'actions', label: t('Actions'), fixed: true, interactive: true, className: 'text-right', render: (row) => row.state === 'Active' && <button type="button" className="btn btn-sm" onClick={() => setRevoking(row)}>{t('Take back')}</button> },
   ];
@@ -82,6 +92,13 @@ export default function EmployeeAuthorityTab({ employee }: { employee: Employee 
           rowClassName={(row) => (row.id === wanted ? 'is-wanted-row' : undefined)} ariaLabel={t('Permissions given')}
           emptyMessage={t('Nothing is given. It asks before it does anything but read.')}
         />
+      </section>
+      <section aria-labelledby="authority-pass-down">
+        <h3 id="authority-pass-down">{t('What it could pass down')}</h3>
+        <p className="text-dim">{t('Permissions that may be passed on. A manager can give these to an employee below it, and never more than it holds.')}</p>
+        {passable === null ? <LoadingState />
+          : passable.length === 0 ? <p className="text-dim">{t('Nothing. Every permission it holds stays with it.')}</p>
+            : <ul className="authority-pass-down">{passable.map((item) => <li key={item.id}><strong>{permissionName(t, item.kind)}</strong> <span className="text-dim">{scopeText(t, item.scopes, nameOf)}</span></li>)}</ul>}
       </section>
       {granting && <GrantAuthorityDialog employee={employee} onClose={() => setGranting(false)} onGranted={changed} />}
       {revoking && <RevokeAuthorityDialog item={revoking} employeeName={employee.name} onClose={() => setRevoking(null)} onRevoked={changed} />}

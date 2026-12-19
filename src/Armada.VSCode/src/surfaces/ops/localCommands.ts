@@ -18,7 +18,10 @@ import { readHealth } from '../../transport/hostClient';
 import { OPS_VIEW_IDS } from './opsTrees';
 import { OpsStore } from './opsStore';
 import { inboxTitle } from './inboxWords';
+import { t, tf } from '../../i18n';
 
+/** The community's Discord server (HarborLinks.Discord). */
+const COMMUNITY_URL = 'https://discord.gg/tRAN8HgvK5';
 /** The project's home page and issue tracker. */
 const REPOSITORY_URL = 'https://github.com/jchristn/armada';
 
@@ -46,14 +49,14 @@ export function watchNeedsYou(store: OpsStore, enabled: () => boolean): vscode.D
     seen = new Set(store.inbox.map(inboxKey));
     if (!fresh.length || !enabled()) return;
     if (fresh.length > 3) {
-      void vscode.window.showWarningMessage(`Armada: ${fresh.length} new items need you.`, 'Show').then((choice) => {
-        if (choice === 'Show') void vscode.commands.executeCommand(`${OPS_VIEW_IDS.needsYou}.focus`);
+      void vscode.window.showWarningMessage(`Armada: ${tf('{count, plural, one {# new item needs you.} other {# new items need you.}}', { count: fresh.length })}`, t('Show')).then((choice) => {
+        if (choice === t('Show')) void vscode.commands.executeCommand(`${OPS_VIEW_IDS.needsYou}.focus`);
       });
       return;
     }
     for (const item of fresh) {
-      void vscode.window.showWarningMessage(`Armada: ${inboxTitle(item)}`, 'Open').then((choice) => {
-        if (choice === 'Open') void vscode.commands.executeCommand('armada.inbox.open', item);
+      void vscode.window.showWarningMessage(`Armada: ${inboxTitle(item)}`, t('Open')).then((choice) => {
+        if (choice === t('Open')) void vscode.commands.executeCommand('armada.inbox.open', item);
       });
     }
   });
@@ -93,7 +96,7 @@ export function registerLocalCommands(connection: ConnectionManager, extensionVe
     const dir = path.join(harborDirectory(), 'logs');
     const logs = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.startsWith('harbor.log')).map((f) => path.join(dir, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs) : [];
     if (!logs.length) {
-      void vscode.window.showInformationMessage(`Armada: no Harbor log in ${dir}. Is Armada Harbor installed on this machine?`);
+      void vscode.window.showInformationMessage(`Armada: ${tf('No Harbor log in {{dir}}. Is Armada Harbor installed on this machine?', { dir })}`);
       return;
     }
     const editor = await vscode.window.showTextDocument(vscode.Uri.file(logs[0]), { preview: false });
@@ -103,7 +106,7 @@ export function registerLocalCommands(connection: ConnectionManager, extensionVe
   register('armada.harbor.openFolder', async () => {
     const dir = harborDirectory();
     if (!fs.existsSync(dir)) {
-      void vscode.window.showInformationMessage(`Armada: ${dir} does not exist. Is Armada Harbor installed on this machine?`);
+      void vscode.window.showInformationMessage(`Armada: ${tf('{{dir}} does not exist. Is Armada Harbor installed on this machine?', { dir })}`);
       return;
     }
     await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(path.join(dir, 'settings.json')));
@@ -111,11 +114,11 @@ export function registerLocalCommands(connection: ConnectionManager, extensionVe
   register('armada.harbor.copyId', async () => {
     const id = readHarborSettings()?.HarborId;
     if (!id) {
-      void vscode.window.showInformationMessage('Armada: no Harbor settings on this machine.');
+      void vscode.window.showInformationMessage(`Armada: ${t('No Harbor settings on this machine.')}`);
       return;
     }
     await vscode.env.clipboard.writeText(id);
-    void vscode.window.showInformationMessage(`Armada: copied the Harbor id ${id}.`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('Copied the Harbor id {{id}}.', { id })}`);
   });
   register('armada.copyMcpUrl', async () => {
     const active = connection.requireActive();
@@ -123,7 +126,7 @@ export function registerLocalCommands(connection: ConnectionManager, extensionVe
     const host = new URL(active.baseUrl).hostname;
     const url = `http://${host}:${health.mcpPort ?? 7891}/mcp`;
     await vscode.env.clipboard.writeText(url);
-    void vscode.window.showInformationMessage(`Armada: copied the MCP URL ${url}.`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('Copied the MCP URL {{url}}.', { url })}`);
   });
   register('armada.copyDiagnostics', async () => {
     const state = connection.state;
@@ -137,82 +140,82 @@ export function registerLocalCommands(connection: ConnectionManager, extensionVe
       harbor ? `Harbor: ${harbor.Name ?? ''} ${harbor.HarborId ?? ''}, linked to ${harbor.ServerLinkUrl ?? 'nothing'}` : 'Harbor: not configured on this machine',
     ].filter(Boolean);
     await vscode.env.clipboard.writeText(lines.join('\n'));
-    void vscode.window.showInformationMessage('Armada: diagnostics copied (no keys or tokens).');
+    void vscode.window.showInformationMessage(`Armada: ${t('Diagnostics copied (no keys or tokens).')}`);
   });
   // Files the API hands over (backups, black box bundles) are saved through a save dialog.
   configureClient({
     platform: {
       saveFile: async (file) => {
         const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
-        const target = await vscode.window.showSaveDialog({ title: 'Armada: Save File', defaultUri: folder ? vscode.Uri.joinPath(folder, file.filename) : undefined });
+        const target = await vscode.window.showSaveDialog({ title: `Armada: ${t('Save File')}`, defaultUri: folder ? vscode.Uri.joinPath(folder, file.filename) : undefined });
         if (!target) return;
         await vscode.workspace.fs.writeFile(target, new Uint8Array(await file.body.arrayBuffer()));
-        void vscode.window.showInformationMessage(`Armada: saved ${target.fsPath}.`);
+        void vscode.window.showInformationMessage(`Armada: ${tf('Saved {{path}}.', { path: target.fsPath })}`);
       },
     },
   });
   register('armada.backup.download', async () => {
     connection.requireActive();
-    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Armada: preparing the backup...' }, () => downloadBackup());
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Armada: ${t('Preparing the backup...')}` }, () => downloadBackup());
   });
   register('armada.backup.restore', async () => {
     connection.requireActive();
-    const picked = await vscode.window.showOpenDialog({ canSelectMany: false, filters: { 'Armada backup': ['zip'] }, title: 'Armada: Restore from Backup' });
+    const picked = await vscode.window.showOpenDialog({ canSelectMany: false, filters: { [t('Armada backup')]: ['zip'] }, title: `Armada: ${t('Restore from Backup')}` });
     if (!picked?.[0]) return;
-    const choice = await vscode.window.showWarningMessage(`Restore the Admiral from ${path.basename(picked[0].fsPath)}? This replaces the Admiral's current data and restarts it.`, { modal: true }, 'Restore');
-    if (choice !== 'Restore') return;
+    const choice = await vscode.window.showWarningMessage(tf('Restore the Admiral from {{file}}? This replaces the Admiral\'s current data and restarts it.', { file: path.basename(picked[0].fsPath) }), { modal: true }, t('Restore'));
+    if (choice !== t('Restore')) return;
     const bytes = await vscode.workspace.fs.readFile(picked[0]);
-    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Armada: restoring...' }, () => restoreBackup({ name: path.basename(picked[0].fsPath), arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer }));
-    void vscode.window.showInformationMessage('Armada: restore started. The Admiral restarts when it finishes.');
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Armada: ${t('Restoring...')}` }, () => restoreBackup({ name: path.basename(picked[0].fsPath), arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer }));
+    void vscode.window.showInformationMessage(`Armada: ${t('Restore started. The Admiral restarts when it finishes.')}`);
   });
   register('armada.account.changePassword', async () => {
     connection.requireActive();
-    const currentPassword = await vscode.window.showInputBox({ title: 'Change Password (1/2)', prompt: 'Current password', password: true, ignoreFocusOut: true });
+    const currentPassword = await vscode.window.showInputBox({ title: t('Change Password (1/2)'), prompt: t('Current password'), password: true, ignoreFocusOut: true });
     if (currentPassword === undefined) return;
-    const newPassword = await vscode.window.showInputBox({ title: 'Change Password (2/2)', prompt: 'New password', password: true, ignoreFocusOut: true, validateInput: (v) => (v.length < 8 ? 'Use at least 8 characters' : undefined) });
+    const newPassword = await vscode.window.showInputBox({ title: t('Change Password (2/2)'), prompt: t('New password'), password: true, ignoreFocusOut: true, validateInput: (v) => (v.length < 8 ? t('Use at least 8 characters') : undefined) });
     if (newPassword === undefined) return;
     await changePassword({ CurrentPassword: currentPassword, NewPassword: newPassword });
-    void vscode.window.showInformationMessage('Armada: password changed. Your other sessions have ended.');
+    void vscode.window.showInformationMessage(`Armada: ${t('Password changed. Your other sessions have ended.')}`);
   });
   register('armada.blackbox.search', async () => {
     connection.requireActive();
-    const query = await vscode.window.showInputBox({ title: 'Search the black box', prompt: 'Words to find in failure records (messages, files, commands)', ignoreFocusOut: true });
+    const query = await vscode.window.showInputBox({ title: t('Search the black box'), prompt: t('Words to find in failure records (messages, files, commands)'), ignoreFocusOut: true });
     if (!query?.trim()) return;
     const result = await searchBlackBox({ query: query.trim(), maxResults: 100 } as never);
     const entries = result.objects ?? [];
     if (!entries.length) {
-      void vscode.window.showInformationMessage(`Armada: no black box entries match "${query.trim()}".`);
+      void vscode.window.showInformationMessage(`Armada: ${tf('No black box entries match "{{query}}".', { query: query.trim() })}`);
       return;
     }
-    const picked = await vscode.window.showQuickPick(entries.map((e) => ({ label: e.missionTitle ?? e.missionId ?? e.voyageId ?? e.id, description: e.failureKind ?? e.phase ?? '', detail: e.id, id: e.id })), { title: `${result.totalRecords ?? entries.length} entries match "${query.trim()}"`, matchOnDetail: true });
+    const picked = await vscode.window.showQuickPick(entries.map((e) => ({ label: e.missionTitle ?? e.missionId ?? e.voyageId ?? e.id, description: e.failureKind ?? e.phase ?? '', detail: e.id, id: e.id })), { title: tf('{{total}} entries match "{{query}}"', { total: result.totalRecords ?? entries.length, query: query.trim() }), matchOnDetail: true });
     if (picked) await vscode.commands.executeCommand('armada.openBlackBox', picked.id);
   });
   // The local Harbor process (the tray app's link controls): start, stop, restart, show.
   register('armada.harbor.start', async () => {
     if (await isHarborRunning()) {
-      void vscode.window.showInformationMessage('Armada: Harbor is already running on this machine.');
+      void vscode.window.showInformationMessage(`Armada: ${t('Harbor is already running on this machine.')}`);
       return;
     }
     const app = harborApp();
     if (!app) {
-      void vscode.window.showErrorMessage('Armada: Armada Harbor is not installed on this machine. Install it from the Armada release, or run "armada-harbor --headless".');
+      void vscode.window.showErrorMessage(`Armada: ${t('Armada Harbor is not installed on this machine. Install it from the Armada release, or run "armada-harbor --headless".')}`);
       return;
     }
     if (app.macApp) spawn('open', ['-a', app.macApp], { detached: true, stdio: 'ignore' }).unref();
     else spawn(app.executable, [], { detached: true, stdio: 'ignore' }).unref();
-    void vscode.window.showInformationMessage('Armada: starting Harbor. It links to the Admiral in its settings.');
+    void vscode.window.showInformationMessage(`Armada: ${t('Starting Harbor. It links to the Admiral in its settings.')}`);
   });
   register('armada.harbor.stop', async () => {
     if (!(await isHarborRunning())) {
-      void vscode.window.showInformationMessage('Armada: Harbor is not running on this machine.');
+      void vscode.window.showInformationMessage(`Armada: ${t('Harbor is not running on this machine.')}`);
       return;
     }
-    if ((await vscode.window.showWarningMessage('Stop Armada Harbor on this machine? Captains it is running stop with it.', { modal: true }, 'Stop Harbor')) !== 'Stop Harbor') return;
+    if ((await vscode.window.showWarningMessage(t('Stop Armada Harbor on this machine? Captains it is running stop with it.'), { modal: true }, t('Stop Harbor'))) !== t('Stop Harbor')) return;
     await stopHarborProcess();
-    void vscode.window.showInformationMessage('Armada: Harbor stopped.');
+    void vscode.window.showInformationMessage(`Armada: ${t('Harbor stopped.')}`);
   });
   register('armada.harbor.restart', async () => {
-    if ((await vscode.window.showWarningMessage('Restart Armada Harbor on this machine? It drops and re-establishes its link to the Admiral.', { modal: true }, 'Restart Harbor')) !== 'Restart Harbor') return;
+    if ((await vscode.window.showWarningMessage(t('Restart Armada Harbor on this machine? It drops and re-establishes its link to the Admiral.'), { modal: true }, t('Restart Harbor'))) !== t('Restart Harbor')) return;
     await stopHarborProcess();
     await new Promise((r) => setTimeout(r, 1500));
     await vscode.commands.executeCommand('armada.harbor.start');
@@ -229,27 +232,33 @@ export function registerLocalCommands(connection: ConnectionManager, extensionVe
   register('armada.mcp.install', async () => {
     const cli = armadaCli();
     if (!cli) {
-      void vscode.window.showErrorMessage('Armada: the armada CLI is not installed ("dotnet tool install -g Armada.Helm", or an Armada installer).');
+      void vscode.window.showErrorMessage(`Armada: ${t('The armada CLI is not installed ("dotnet tool install -g Armada.Helm", or an Armada installer).')}`);
       return;
     }
-    const terminal = vscode.window.createTerminal({ name: 'Armada MCP Install' });
+    const terminal = vscode.window.createTerminal({ name: t('Armada MCP Install') });
     terminal.show();
     terminal.sendText(`"${cli}" mcp install`);
   });
   register('armada.about', async () => {
     const state = connection.state;
     const lines = [
-      `Armada for VS Code ${extensionVersion}`,
-      state.serverVersion ? `Admiral: Armada ${state.serverVersion} (contract ${state.contractVersion ?? 'not reported'}) at ${state.target?.baseUrl ?? ''}` : 'Not connected to an Admiral',
-      state.identity?.email ? `Signed in as ${state.identity.email}${state.identity.tenantName ? ` (${state.identity.tenantName})` : ''}` : '',
-      `Harbor on this machine: ${(await isHarborRunning()) ? 'running' : harborApp() ? 'installed, not running' : 'not installed'}`,
+      tf('Armada for VS Code {{extensionVersion}}', { extensionVersion }),
+      state.serverVersion ? tf('Admiral: Armada {{version}} (contract {{contract}}) at {{baseUrl}}', { version: state.serverVersion, contract: state.contractVersion ?? t('not reported'), baseUrl: state.target?.baseUrl ?? '' }) : t('Not connected to an Admiral'),
+      state.identity?.email ? tf('Signed in as {{email}}', { email: `${state.identity.email}${state.identity.tenantName ? ` (${state.identity.tenantName})` : ''}` }) : '',
+      tf('Harbor on this machine: {{state}}', { state: (await isHarborRunning()) ? t('running') : harborApp() ? t('installed, not running') : t('not installed') }),
     ].filter(Boolean);
-    const choice = await vscode.window.showInformationMessage(lines.join('\n'), { modal: true }, 'Copy Diagnostics', 'Documentation');
-    if (choice === 'Copy Diagnostics') await vscode.commands.executeCommand('armada.copyDiagnostics');
-    if (choice === 'Documentation') await vscode.commands.executeCommand('armada.docs');
+    const choice = await vscode.window.showInformationMessage(lines.join('\n'), { modal: true }, t('Copy Diagnostics'), t('Documentation'));
+    if (choice === t('Copy Diagnostics')) await vscode.commands.executeCommand('armada.copyDiagnostics');
+    if (choice === t('Documentation')) await vscode.commands.executeCommand('armada.docs');
   });
   register('armada.docs', async () => {
     await vscode.env.openExternal(vscode.Uri.parse(`${REPOSITORY_URL}#readme`));
+  });
+  register('armada.changelog', async () => {
+    await vscode.env.openExternal(vscode.Uri.parse(`${REPOSITORY_URL}/blob/main/CHANGELOG.md`));
+  });
+  register('armada.community', async () => {
+    await vscode.env.openExternal(vscode.Uri.parse(COMMUNITY_URL));
   });
   register('armada.reportIssue', async () => {
     await vscode.env.openExternal(vscode.Uri.parse(`${REPOSITORY_URL}/issues/new`));

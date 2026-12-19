@@ -41,6 +41,8 @@ _WIRE_NAMES = camel_names(
     "RevokedUtc",
     "RevokedByUserId",
     "StoppedNoticeUtc",
+    "FromProposalId",
+    "LastUsedUtc",
 )
 
 
@@ -70,6 +72,8 @@ class AuthorityItem:
         revoked_utc (datetime.datetime | None | Unset):
         revoked_by_user_id (None | str | Unset):
         stopped_notice_utc (datetime.datetime | None | Unset):
+        from_proposal_id (None | str | Unset):
+        last_used_utc (datetime.datetime | None | Unset):
     """
 
     id: str
@@ -94,6 +98,8 @@ class AuthorityItem:
     revoked_utc: datetime.datetime | None | Unset = UNSET
     revoked_by_user_id: None | str | Unset = UNSET
     stopped_notice_utc: datetime.datetime | None | Unset = UNSET
+    from_proposal_id: None | str | Unset = UNSET
+    last_used_utc: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -206,6 +212,20 @@ class AuthorityItem:
         else:
             stopped_notice_utc = self.stopped_notice_utc
 
+        from_proposal_id: None | str | Unset
+        if isinstance(self.from_proposal_id, Unset):
+            from_proposal_id = UNSET
+        else:
+            from_proposal_id = self.from_proposal_id
+
+        last_used_utc: None | str | Unset
+        if isinstance(self.last_used_utc, Unset):
+            last_used_utc = UNSET
+        elif isinstance(self.last_used_utc, datetime.datetime):
+            last_used_utc = utc_text(self.last_used_utc)
+        else:
+            last_used_utc = self.last_used_utc
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -248,6 +268,10 @@ class AuthorityItem:
             field_dict["RevokedByUserId"] = revoked_by_user_id
         if stopped_notice_utc is not UNSET:
             field_dict["StoppedNoticeUtc"] = stopped_notice_utc
+        if from_proposal_id is not UNSET:
+            field_dict["FromProposalId"] = from_proposal_id
+        if last_used_utc is not UNSET:
+            field_dict["LastUsedUtc"] = last_used_utc
 
         return field_dict
 
@@ -427,6 +451,32 @@ class AuthorityItem:
 
         stopped_notice_utc = _parse_stopped_notice_utc(d.pop("StoppedNoticeUtc", UNSET))
 
+        def _parse_from_proposal_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        from_proposal_id = _parse_from_proposal_id(d.pop("FromProposalId", UNSET))
+
+        def _parse_last_used_utc(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                last_used_utc_type_0 = datetime.datetime.fromisoformat(data)
+
+                return last_used_utc_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        last_used_utc = _parse_last_used_utc(d.pop("LastUsedUtc", UNSET))
+
         authority_item = cls(
             id=id,
             employee_id=employee_id,
@@ -450,6 +500,8 @@ class AuthorityItem:
             revoked_utc=revoked_utc,
             revoked_by_user_id=revoked_by_user_id,
             stopped_notice_utc=stopped_notice_utc,
+            from_proposal_id=from_proposal_id,
+            last_used_utc=last_used_utc,
         )
 
         authority_item.additional_properties = d

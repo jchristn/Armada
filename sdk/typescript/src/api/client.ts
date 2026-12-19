@@ -1,8 +1,9 @@
-import type { AgentMessage, AgentMessageQuery, Dispute, DisputeDecisionRequest, DisputeQuery, Escalation, EscalationAnswerRequest, EscalationDetail, EscalationPassUpRequest, EscalationQuery, InboxDismissRequest, InboxDismissResult, AgentTask, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, Finding, FindingDetail, FindingDisposeRequest, FindingQuery, FindingVerifyRequest, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeReleaseRequest, FreezeRequest, GuardEvent, GuardEventQuery, GuardLimit, GuardLimitInForce, GuardSetRequest, GuardsInForce, GuardSubject, GuardTable, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
+import type { A2ASigningKey, AgentMessage, AgentMessageQuery, Dispute, DisputeDecisionRequest, DisputeQuery, Escalation, EscalationAnswerRequest, EscalationDetail, EscalationPassUpRequest, EscalationQuery, InboxDismissRequest, InboxDismissResult, AgentTask, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, Finding, FindingDetail, FindingDisposeRequest, FindingQuery, FindingVerifyRequest, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeReleaseRequest, FreezeRequest, GuardEvent, GuardEventQuery, GuardLimit, GuardLimitInForce, GuardSetRequest, GuardsInForce, GuardSubject, GuardTable, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { Budget, BudgetQuery, BudgetRequest, LineageRetrospective } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
 import type { OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretKind, SecretWriteRequest } from '../types/models.ts';
+import type { A2AMessageRequest, A2APeer, A2APeerQuery, A2APeerRegistration, A2APeerRequest, EmployeeTool, EmployeeToolRequest, EmployeeToolWithdrawal, RemoteAnnouncement, RemoteAnnouncementResult, RemoteEmployee, RemoteEmployeeRequest, RemoteHireRequest, A2AStreamUpdate } from '../types/models.ts';
 import type { AgentCardDetail, AgentCardLint, AgentCardOverrides, DirectoryEntry, DirectorySearchQuery, EmployeeSkills, TeamConnection, TeamConnectionQuery, TeamConnectionRequest } from '../types/models.ts';
 import type { ManifestApply, ManifestApplyQuery, ManifestApplyRequest, ManifestExport, ManifestPlan, OrganizationAdvice, OrganizationAdviceQuery, StageResolutionPreview, StageResolutionPreviewRequest } from '../types/models.ts';
 import type { EmployeeLocks, EvaluationSetApproval, MovePreview, MoveRequest, RetirePreview, RetireRequest, RetunePreview, RetuneRequest, RetuneResult, RetuneTrial, TreeOperationResult, TrialQuery, TrialStartRequest } from '../types/models.ts';
@@ -294,6 +295,7 @@ import type {
   MissionOverlapPreviewRequest,
   VesselReservationPage,
 } from '../types/blackbox.ts';
+import { a2aError, a2aStreamUpdate, splitServerEvents } from './a2aStream.ts';
 import { BATTERY_RESULTS_PAGE_SIZE, fetchAllPages, MAX_PAGE_SIZE, pageAt, readPages } from './paging.ts';
 import { compareContract, CONTRACT_HEADER, CONTRACT_MISMATCH_CODE, CONTRACT_VERSION, type ContractProblem, type ContractSide } from '../contract.ts';
 
@@ -3315,6 +3317,44 @@ export const getTeamConnection = (id: string, opts?: RequestOptions) =>
   get<TeamConnection>(`/api/v1/team-connections/${encodeURIComponent(id)}`, opts);
 /** Separate two teams. */
 export const disconnectTeams = (id: string) => del<TeamConnection>(`/api/v1/team-connections/${encodeURIComponent(id)}`);
+// ==================== Peers, remote employees and employee tools (AG-4.25) ====================
+
+const peerPath = (id: string) => `/api/v1/a2a/peers/${encodeURIComponent(id)}`;
+const remotePath = (id: string) => `/api/v1/remote-employees/${encodeURIComponent(id)}`;
+/** Register a peer; the answer carries its credential once. A person's act. */
+export const registerPeer = (body: A2APeerRequest) => post<A2APeerRegistration>('/api/v1/a2a/peers', body);
+/** One page of the tenant's peers, newest first. */
+export const enumeratePeers = (query: A2APeerQuery = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<A2APeer>>('/api/v1/a2a/peers/enumerate', {
+    ...pageBody(query, 100),
+    ...(query.state ? { State: query.state } : {}),
+    ...(query.createdAfter ? { CreatedAfter: query.createdAfter } : {}),
+    ...(query.createdBefore ? { CreatedBefore: query.createdBefore } : {}),
+  }, opts);
+/** One peer. */
+export const getPeer = (id: string, opts?: RequestOptions) => get<A2APeer>(peerPath(id), opts);
+/** Change a peer's scope, rates or state. A person's act. */
+export const updatePeer = (id: string, body: A2APeerRequest) => put<A2APeer>(peerPath(id), body);
+/** Remove a peer; its credential stops working. */
+export const removePeer = (id: string) => del<A2APeer>(peerPath(id));
+/** Hire an agent outside Armada as a remote employee. */
+export const addRemoteEmployee = (body: RemoteEmployeeRequest) => post<RemoteEmployee>('/api/v1/remote-employees', body);
+/** A remote employee, its agent and the changes of a card that waits. */
+export const getRemoteEmployee = (employeeId: string, opts?: RequestOptions) => get<RemoteEmployee>(remotePath(employeeId), opts);
+/** Fetch a remote employee's Agent Card now. */
+export const refreshRemoteAgentCard = (employeeId: string) => post<RemoteEmployee>(`${remotePath(employeeId)}/refresh`, {});
+/** Accept a changed Agent Card. A person's act. */
+export const acceptAgentCard = (employeeId: string) => post<RemoteEmployee>(`${remotePath(employeeId)}/accept-card`, {});
+/** Accept an announced agent into a tree. */
+export const hireRemoteEmployee = (employeeId: string, body: RemoteHireRequest = {}) => post<RemoteEmployee>(`${remotePath(employeeId)}/hire`, body);
+/** As a peer (its credential as the token), announce an agent's card URL for a lifetime. */
+export const announceRemoteAgent = (body: RemoteAnnouncement) => post<RemoteAnnouncementResult>('/api/v1/remote-employees/announcements', body);
+/** The MCP tool an employee is offered as. */
+export const getEmployeeMcpTool = (employeeId: string, opts?: RequestOptions) => get<EmployeeTool>(`${employeePath(employeeId)}/mcp-tool`, opts);
+/** Offer an employee as an MCP tool, or rename its tool. */
+export const offerEmployeeMcpTool = (employeeId: string, body: EmployeeToolRequest = {}) => put<EmployeeTool>(`${employeePath(employeeId)}/mcp-tool`, body);
+/** Stop offering an employee as an MCP tool. */
+export const withdrawEmployeeMcpTool = (employeeId: string) => del<EmployeeToolWithdrawal>(`${employeePath(employeeId)}/mcp-tool`);
 /** How many captains each priority of an employee matches, can take and has free right now; never writes. */
 export const previewEmployeePriorities = (body: EmployeePriorityPreviewRequest, signal?: AbortSignal) =>
   post<EmployeePriorityPreview>('/api/v1/captain-selection/employee-priorities/preview', body, { signal });
@@ -3544,3 +3584,54 @@ export const enumerateEmployeeTemplateLibrary = (query?: PageParams, opts?: Requ
 /** One library role with its whole file. */
 export const getEmployeeTemplateLibraryEntry = (name: string, opts?: RequestOptions) =>
   get<EmployeeTemplateLibraryEntry>(`/api/v1/employee-templates/library/${encodeURIComponent(name)}`, opts);
+/** Cancel a task that has not ended, with the voyage it stands for. Whoever asked for it may, and so may an administrator. */
+export const cancelAgentTask = (id: string) => post<AgentTask>(`/api/v1/agent-tasks/${encodeURIComponent(id)}/cancel`, {});
+
+// ==================== A2A (2.0.0) ====================
+/** Set who outside the tree may reach an employee over A2A: None, Tenant or Public. Raising it is a person's act. */
+export const setEmployeeExposure = (id: string, exposure: 'None' | 'Tenant' | 'Public') =>
+  put<Employee>(`/api/v1/employees/${encodeURIComponent(id)}/exposure`, { exposure });
+/** The keys that still verify a card of the tenant, newest first (public halves only). */
+export const listA2ASigningKeys = (opts?: RequestOptions) => get<A2ASigningKey[]>('/api/v1/a2a/signing-keys', opts);
+/** A new key signs the tenant's cards from now on; the previous one verifies for a2a.previousKeyDays. */
+export const rotateA2ASigningKey = () => post<A2ASigningKey[]>('/api/v1/a2a/signing-keys/rotate', {});
+/**
+ * Send a message to an employee over A2A and hear each update of the task it makes, until the task ends or waits for
+ * somebody. `signal` stops listening; the task goes on.
+ */
+export async function streamA2AMessage(tenantId: string, handle: string, message: A2AMessageRequest, onUpdate: (update: A2AStreamUpdate) => void, signal?: AbortSignal): Promise<void> {
+  const own: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'text/event-stream', 'A2A-Version': '1.0' };
+  if (authToken) own['X-Token'] = authToken;
+  await pendingContractCheck();
+  const metadata = { ...(message.vesselId ? { vesselId: message.vesselId } : {}), ...(message.title ? { title: message.title } : {}) };
+  const res = await fetchOrNetworkError(`${BASE_URL}/a2a/${encodeURIComponent(tenantId)}/${encodeURIComponent(handle)}/message:stream`, {
+    method: 'POST', headers: withExtraHeaders(own), signal,
+    body: JSON.stringify({
+      message: {
+        role: 'ROLE_USER', messageId: newIdempotencyKey(), parts: [{ text: message.text }],
+        ...(message.taskId ? { taskId: message.taskId } : {}), ...(message.contextId ? { contextId: message.contextId } : {}),
+        ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
+      },
+    }),
+  });
+  if (res.status === 401) { onUnauthorized?.(); throw unauthorizedError(); }
+  if (!res.ok) {
+    const { message: text, code } = a2aError(await res.text());
+    throw responseError(text ?? `The message was refused: ${res.status}`, res.status, code ? { code } : null);
+  }
+  const reader = res.body?.getReader();
+  if (!reader) return;
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    buffer += done ? `${decoder.decode()}\n\n` : decoder.decode(value, { stream: true });
+    const { data, rest } = splitServerEvents(buffer);
+    buffer = rest;
+    for (const json of data) {
+      const update = a2aStreamUpdate(json);
+      if (update) onUpdate(update);
+    }
+    if (done) return;
+  }
+}

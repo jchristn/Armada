@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ApiError, apiErrorMessage, enumerateExecutives, getExecutive } from 'armada-ai-client';
+import { ApiError, apiErrorMessage, enumerateExecutives, getEmployee, getExecutive } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Employee } from 'armada-ai-client/types/models';
 import ExecutiveDesk from '../components/executives/ExecutiveDesk';
@@ -10,7 +10,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/shared/State
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { conversationPath, executivePath, EXECUTIVES_PATH, type ExecutiveTab } from '../lib/askNavigation';
-import { employeeHref } from '../lib/employees';
+import { employeeHref, employeeLabel } from '../lib/employees';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import AskArmada from './AskArmada';
 
@@ -78,10 +78,13 @@ export default function Executives() {
     if (!unlisted || !executiveId) return undefined;
     let active = true;
     getExecutive(executiveId).then((found) => { if (active) setOther(found); }).catch((err: unknown) => {
-      if (active && err instanceof ApiError && (err.status === 404 || err.status === 403)) setMissing(true);
+      if (!active || !(err instanceof ApiError && (err.status === 404 || err.status === 403))) return;
+      // A conversation can be with any employee (Talk on its page), which has no office of its own.
+      if (conversationId) getEmployee(executiveId).then((found) => { if (active) setOther(found); }).catch(() => { if (active) setMissing(true); });
+      else setMissing(true);
     });
     return () => { active = false; };
-  }, [unlisted, executiveId]);
+  }, [unlisted, executiveId, conversationId]);
 
   const requested = new URLSearchParams(location.search).get('tab');
   const tab: ExecutiveTab = conversationId ? 'conversations' : TABS.find((entry) => entry.key === requested)?.key ?? 'conversations';
@@ -111,7 +114,7 @@ export default function Executives() {
           <select className="executive-switch" value={executiveId ?? ''} title={t('Choose whom you talk to.')} onChange={(e) => { if (e.target.value) navigate(executivePath(e.target.value, tab)); }}>
             {!executive && <option value={executiveId ?? ''}>{t('Loading...')}</option>}
             {executive && !listed && <option value={executive.id}>{executive.name}</option>}
-            {executives?.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.title ? `${candidate.name} (${candidate.title})` : candidate.name}</option>)}
+            {executives?.map((candidate) => <option key={candidate.id} value={candidate.id}>{employeeLabel(candidate)}</option>)}
           </select>
         </label>
         <nav className="executive-tabs" aria-label={t('Executive sections')}>
@@ -126,7 +129,7 @@ export default function Executives() {
         </span>
       </header>
       {error && <ErrorState message={error} onRetry={() => void load()} />}
-      {tab === 'conversations' && <AskArmada executiveId={executiveId} onExecutive={setTalkingTo} />}
+      {tab === 'conversations' && <AskArmada executiveId={executiveId} executiveName={executive?.name ?? null} onExecutive={setTalkingTo} />}
       {tab === 'desk' && (executive ? <ExecutiveDesk key={executive.id} executive={executive} /> : <LoadingState />)}
       {tab === 'members' && (executive ? <ExecutiveMembers key={executive.id} executive={executive} /> : <LoadingState />)}
     </>

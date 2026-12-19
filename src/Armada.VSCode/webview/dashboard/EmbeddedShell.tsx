@@ -6,6 +6,7 @@
 
 import { Component, Suspense, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { configureClient, ELEVATION_REQUIRED_CODE, PERSON_ONLY_CODE } from 'armada-ai-client';
 import { useLocale } from '@dashboard/context/LocaleContext';
 import { useNotifications } from '@dashboard/context/NotificationContext';
 import { useWebSocket } from '@dashboard/context/WebSocketContext';
@@ -15,7 +16,7 @@ import LoadingIndicator from '@dashboard/components/shared/LoadingIndicator';
 import { hostHandledRoute, type HostMessage } from '../../src/surfaces/dashboard/protocol';
 import { onHostMessage, post, saveState } from './bridge';
 
-class PageErrorBoundary extends Component<{ children: ReactNode; resetKey: string }, { error: Error | null }> {
+class PageErrorBoundary extends Component<{ children: ReactNode; resetKey: string; t: (text: string) => string }, { error: Error | null }> {
   public state: { error: Error | null } = { error: null };
 
   public static getDerivedStateFromError(error: Error): { error: Error } {
@@ -33,10 +34,10 @@ class PageErrorBoundary extends Component<{ children: ReactNode; resetKey: strin
   public render(): ReactNode {
     if (!this.state.error) return this.props.children;
     return (
-      <div className="page-message">
-        <h2>This page hit an error</h2>
+      <div className="page-message" role="alert">
+        <h2>{this.props.t('This page could not be shown')}</h2>
         <p>{this.state.error.message}</p>
-        <button className="btn" onClick={() => this.setState({ error: null })}>Try again</button>
+        <button className="btn" onClick={() => this.setState({ error: null })}>{this.props.t('Try again')}</button>
       </div>
     );
   }
@@ -66,11 +67,12 @@ function automate(message: Extract<HostMessage, { type: 'automation' }>): void {
 /** Tells the host the page's title (the last breadcrumb) and route, so the tab title follows navigation. */
 function TitleReporter() {
   const trail = useDashboardBreadcrumbTrail();
+  const { t } = useLocale();
   const location = useLocation();
   const path = `${location.pathname}${location.search}`;
   // The tab title: the last two crumbs below the home crumb ("Activity · Token Usage"), or Overview at home.
   const crumbs = (trail ?? []).filter((item, index) => !(index === 0 && item.to === '/')).map((item) => item.label).filter(Boolean);
-  const title = crumbs.length ? crumbs.slice(-2).join(' · ') : location.pathname === '/' ? 'Overview' : '';
+  const title = crumbs.length ? crumbs.slice(-2).join(' · ') : location.pathname === '/' ? t('Overview') : '';
   useEffect(() => {
     post({ type: 'location', path, title });
     saveState({ path });
@@ -102,6 +104,14 @@ export default function EmbeddedShell() {
   const { t } = useLocale();
   const { toasts, dismissToast } = useNotifications();
   const { connected } = useWebSocket();
+  // The host asks for the password (connection/passwordPrompt.ts); the page only says what a refusal means.
+  useEffect(() => {
+    configureClient({
+      refusalMessage: (code) => code === PERSON_ONLY_CODE ? t('Only a signed-in person can do this. Run "Armada: Connect" and sign in with your email and password.')
+        : code === ELEVATION_REQUIRED_CODE ? t('Nothing was changed. This needs your password.') : null,
+    });
+    return () => configureClient({ refusalMessage: null });
+  }, [t]);
   const [revision, setRevision] = useState(0);
   const path = `${location.pathname}${location.search}`;
 
@@ -137,7 +147,7 @@ export default function EmbeddedShell() {
       </div>
       <main className="main vscode-main" id="main-content" tabIndex={-1}>
         <div className="view">
-          <PageErrorBoundary resetKey={`${path}#${revision}`}>
+          <PageErrorBoundary resetKey={`${path}#${revision}`} t={t}>
             <Suspense fallback={<LoadingIndicator fullHeight label={t('Loading page...')} />}>
               <div key={revision} className="vscode-page"><Outlet /></div>
             </Suspense>

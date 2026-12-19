@@ -25,7 +25,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Employee that gave or got the tasks.
         /// </summary>
-        [Description("Employee ID that assigned or was assigned the tasks")]
+        [Description("Employee (name or ID) that assigned or was assigned the tasks")]
         [CommandOption("--employee <ID>")]
         public string? Employee { get; set; }
     }

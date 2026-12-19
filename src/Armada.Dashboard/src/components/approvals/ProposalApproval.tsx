@@ -7,11 +7,13 @@ import { useLocale } from '../../context/LocaleContext';
 import { permissionName, proposalRuleText, scopeText, whyYouText } from '../../lib/approvals';
 import { prettyJson } from '../../lib/askFormat';
 import { useEmployeeName } from '../../lib/useEmployeeNames';
+import { usePlaceNames } from '../../lib/usePlaceNames';
 import EmployeeRef from '../employees/EmployeeRef';
 import CopyButton from '../shared/CopyButton';
 import ApprovalChoices from './ApprovalChoices';
 import ApprovalFacts, { type ApprovalFact } from './ApprovalFacts';
 import ApprovalFrame from './ApprovalFrame';
+import OrganizationRequestDetails from './OrganizationRequestDetails';
 
 interface ProposalApprovalProps {
   proposalId: string;
@@ -68,6 +70,7 @@ export default function ProposalApproval({ proposalId, proposal, title, onDecide
   const askerName = useEmployeeName(pending ? asker : null);
   const executiveName = useEmployeeName(pending && executiveId !== asker ? executiveId : null);
   const allow = shown?.standingAllow;
+  const placeName = usePlaceNames(allow?.scopes ?? []);
   const canAnswer = pending && !closed && (!!detail || unread);
   const others = (shown?.approvers ?? []).filter((approver) => approver.id !== user?.user?.id);
 
@@ -112,6 +115,7 @@ export default function ProposalApproval({ proposalId, proposal, title, onDecide
     >
       {summary && <p id={summaryId} className="ask-confirm-summary">{summary}</p>}
       <ApprovalFacts facts={facts} />
+      {pending && shown && <OrganizationRequestDetails proposal={shown} canAnswer={canAnswer} onApproved={(decided) => { onDecided?.(decided); void read(); }} />}
       {shown?.diffText && (
         <details className="ask-confirm-details">
           <summary>{t('What would change')} (+{shown.linesAdded ?? 0} -{shown.linesRemoved ?? 0})</summary>
@@ -143,7 +147,7 @@ export default function ProposalApproval({ proposalId, proposal, title, onDecide
                 <ApprovalFacts facts={[
                   { key: 'who', label: t('Who'), value: allow.employeeName },
                   { key: 'what', label: t('May do without asking'), value: permissionName(t, allow.kind) },
-                  { key: 'where', label: t('Where'), value: scopeText(t, allow.scopes) },
+                  { key: 'where', label: t('Where'), value: scopeText(t, allow.scopes, placeName) },
                   { key: 'before', label: t('Requests like this so far'), value: t('{{approved}} approved, {{denied}} denied', { approved: allow.approvedBefore, denied: allow.deniedBefore }) },
                 ]} />
                 <p className="text-dim">{t('You may be asked for your password. You can take this back at any time.')} <Link to={`/employees/${encodeURIComponent(allow.employeeId)}?tab=authority`}>{t('See its permissions')}</Link></p>

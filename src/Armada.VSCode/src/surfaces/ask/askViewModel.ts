@@ -9,7 +9,8 @@ import { toolCallsToEvents } from '@dashboard/lib/askFormat';
 import { proposalRuleText, whoCanAnswerText, whyYouText } from '@dashboard/lib/approvals';
 import type { ToolEvent } from '@dashboard/lib/toolEvents';
 import type { ConversationMessage, CaptainChatMetrics } from 'armada-ai-client/types/models';
-import { t, tf, TemplateParams } from '../../i18n';
+import { activeLocale, t, tf, TemplateParams } from '../../i18n';
+import { humanize } from '../ops/presentation';
 import { renderMarkdown } from './markdown';
 
 /** A tool call chip. */
@@ -89,12 +90,16 @@ export interface ChatView {
   error: string | null;
   hasMore: boolean;
   totals: ChatTotals;
+  /** The totals as one line; empty before the first reply. */
+  totalsText: string;
+  /** What the page says while a reply is on its way ("VP of Product is working"). */
+  working: string;
   /** The name its replies show. */
   speaker: string;
 }
 
 function chips(tools: ToolEvent[] | null | undefined): ToolChip[] {
-  return (tools ?? []).map((t) => ({ name: t.name, status: t.status, detail: [t.arguments ? t.arguments.slice(0, 400) : '', t.result ? `→ ${t.result.slice(0, 400)}` : ''].filter(Boolean).join('\n') }));
+  return (tools ?? []).map((tool) => ({ name: tool.name, status: tool.status, detail: [tool.arguments ? tool.arguments.slice(0, 400) : '', tool.result ? `→ ${tool.result.slice(0, 400)}` : ''].filter(Boolean).join('\n') }));
 }
 
 function role(message: ConversationMessage): ChatMessage['role'] {
@@ -110,7 +115,7 @@ export function buildChatView(state: ConversationState, connected: boolean, erro
       role: role(message),
       kind: String(message.kind),
       html: renderMarkdown(message.contentText ?? ''),
-      time: message.createdUtc ? new Date(message.createdUtc).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+      time: message.createdUtc ? new Date(message.createdUtc).toLocaleTimeString(timeLocale(), { hour: '2-digit', minute: '2-digit' }) : '',
       tools: chips(toolCallsToEvents(message.toolCalls)),
       local: message.isLocal === true,
       queued: state.queuedMessageIds.includes(message.id),
@@ -123,8 +128,8 @@ export function buildChatView(state: ConversationState, connected: boolean, erro
         kind: 'proposal',
         id: proposal.id,
         title: proposal.summaryText || proposal.toolName,
-        detail: [proposal.argumentsText ?? '', proposal.resultText ? `Result: ${proposal.resultText}` : '', proposal.errorText ? `Error: ${proposal.errorText}` : ''].filter(Boolean).join('\n'),
-        status: String(proposal.status),
+        detail: [proposal.argumentsText ?? '', proposal.resultText ? tf('Result: {{text}}', { text: proposal.resultText }) : '', proposal.errorText ? tf('Error: {{text}}', { text: proposal.errorText }) : ''].filter(Boolean).join('\n'),
+        status: humanize(String(proposal.status)),
         pending: String(proposal.status).toLowerCase() === 'pending',
       };
       if (view.card.pending) {
@@ -147,7 +152,7 @@ export function buildChatView(state: ConversationState, connected: boolean, erro
         id: cli.id,
         title: `${cli.toolName}${cli.summaryText ? `: ${cli.summaryText}` : ''}`,
         detail: '',
-        status: String(cli.status),
+        status: humanize(String(cli.status)),
         pending: String(cli.status).toLowerCase() === 'pending',
       };
     }
@@ -156,19 +161,27 @@ export function buildChatView(state: ConversationState, connected: boolean, erro
   const streaming = state.streaming && !state.streaming.finished
     ? { html: renderMarkdown(state.streaming.text), thinking: state.streaming.thinking.slice(-600), tools: chips(state.streaming.tools) }
     : null;
+  const totals = totalsOf(state.messages);
   return {
     connected,
     conversationId: state.conversationId,
-    title: state.thread?.title || (state.conversationId ? 'Conversation' : 'New conversation'),
+    title: state.thread?.title || (state.conversationId ? t('Conversation') : t('New conversation')),
     messages,
     streaming,
     turnActive: state.turnActive,
     waitDetail: state.waitDetail,
     error: error ?? state.turnError,
     hasMore: state.hasMore,
-    totals: totalsOf(state.messages),
+    totals,
+    totalsText: totalsText(totals),
+    working: tf('{{name}} is working', { name: context.speaker }),
     speaker: context.speaker,
   };
+}
+
+/** The locale numbers and times are written in: the display language when it is translated, else the system's for times. */
+function timeLocale(): string[] {
+  return activeLocale() === 'en' ? [] : [activeLocale()];
 }
 
 function seconds(ms: number | null | undefined): string {
@@ -177,7 +190,7 @@ function seconds(ms: number | null | undefined): string {
 }
 
 function count(value: number | null | undefined): string {
-  return value === null || value === undefined ? '' : Math.round(value).toLocaleString('en-US');
+  return value === null || value === undefined ? '' : Math.round(value).toLocaleString(activeLocale() === 'en' ? 'en-US' : activeLocale());
 }
 
 /** One line (or, with detail, one item per line) of a reply's telemetry. Empty without metrics. */
@@ -185,27 +198,42 @@ export function formatMetrics(metrics: CaptainChatMetrics | null | undefined, du
   if (!metrics && !durationMs) return '';
   const m = metrics ?? ({} as CaptainChatMetrics);
   const est = m.tokensEstimated ? '~' : '';
-  const parts: Array<[string, string]> = [];
-  const add = (label: string, value: string): void => {
-    if (value) parts.push([label, value]);
+  // Each part: its short form, its name in the detail, and its value.
+  const parts: Array<[short: string, name: string, value: string]> = [];
+  const add = (short: string, name: string, value: string): void => {
+    if (value) parts.push([short, name, value]);
   };
-  add('TTFT', seconds(m.timeToFirstTokenMs));
-  if (m.timeToFirstTextMs !== undefined && m.timeToFirstTextMs !== null && m.timeToFirstTextMs !== m.timeToFirstTokenMs) add('first text', seconds(m.timeToFirstTextMs));
-  add('streaming', seconds(m.streamingMs));
-  add('total', seconds(m.totalMs ?? durationMs ?? null));
-  add('in', count(m.promptTokens) && `${est}${count(m.promptTokens)}`);
-  add('out', count(m.completionTokens) && `${est}${count(m.completionTokens)}`);
-  add('cached', m.cachedTokens ? count(m.cachedTokens) : '');
-  add('tok/s', m.tokensPerSecond ? (Math.round(m.tokensPerSecond * 10) / 10).toString() : '');
-  add('cost', m.costUsd ? `$${m.costUsd < 0.01 ? m.costUsd.toFixed(4) : m.costUsd.toFixed(3)}` : '');
-  add('tools', m.toolCallCount ? `${m.toolCallCount}${m.toolTimeMs ? ` (${seconds(m.toolTimeMs)})` : ''}` : '');
-  if (detail) {
-    const names: Record<string, string> = { TTFT: 'Time to first token', 'first text': 'Time to first text', streaming: 'Streaming time', total: 'Total time', in: 'Prompt tokens', out: 'Completion tokens', cached: 'Cached tokens', 'tok/s': 'Tokens per second', cost: 'Cost', tools: 'Tool calls' };
-    const lines = parts.map(([label, value]) => `${names[label] ?? label}: ${value}`);
-    if (m.tokensEstimated) lines.push('Token counts are estimated (~)');
-    return lines.join('\n');
-  }
-  return parts.map(([label, value]) => (['TTFT', 'first text', 'streaming', 'total', 'cost', 'tools'].includes(label) ? `${label} ${value}` : `${value} ${label}`)).join(' · ');
+  add(t('TTFT {{value}}'), t('Time to first token'), seconds(m.timeToFirstTokenMs));
+  if (m.timeToFirstTextMs !== undefined && m.timeToFirstTextMs !== null && m.timeToFirstTextMs !== m.timeToFirstTokenMs) add(t('first text {{value}}'), t('Time to first text'), seconds(m.timeToFirstTextMs));
+  add(t('streaming {{value}}'), t('Streaming time'), seconds(m.streamingMs));
+  add(t('total {{value}}'), t('Total time'), seconds(m.totalMs ?? durationMs ?? null));
+  add(t('{{value}} in'), t('Prompt tokens'), count(m.promptTokens) && `${est}${count(m.promptTokens)}`);
+  add(t('{{value}} out'), t('Completion tokens'), count(m.completionTokens) && `${est}${count(m.completionTokens)}`);
+  add(t('{{value}} cached'), t('Cached tokens'), m.cachedTokens ? count(m.cachedTokens) : '');
+  add(t('{{value}} tok/s'), t('Tokens per second'), m.tokensPerSecond ? (Math.round(m.tokensPerSecond * 10) / 10).toString() : '');
+  add(t('cost {{value}}'), t('Cost'), m.costUsd ? cost(m.costUsd) : '');
+  add(t('tools {{value}}'), t('Tool calls'), m.toolCallCount ? `${m.toolCallCount}${m.toolTimeMs ? ` (${seconds(m.toolTimeMs)})` : ''}` : '');
+  if (!detail) return parts.map(([short, , value]) => short.replace('{{value}}', () => value)).join(' · ');
+  const lines = parts.map(([, name, value]) => `${name}: ${value}`);
+  if (m.tokensEstimated) lines.push(t('Token counts are estimated (~)'));
+  return lines.join('\n');
+}
+
+function cost(usd: number): string {
+  return `$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(3)}`;
+}
+
+/** "This conversation: 4 replies · 2,468 in · 1,134 out", in the display language. */
+function totalsText(totals: ChatTotals): string {
+  if (!totals.replies) return '';
+  const est = totals.estimated ? '~' : '';
+  return [
+    tf('This conversation: {count, plural, one {# reply} other {# replies}}', { count: totals.replies }),
+    tf('{{value}} in', { value: `${est}${count(totals.promptTokens)}` }),
+    tf('{{value}} out', { value: `${est}${count(totals.completionTokens)}` }),
+    totals.cachedTokens ? tf('{{value}} cached', { value: count(totals.cachedTokens) }) : '',
+    totals.costUsd ? cost(totals.costUsd) : '',
+  ].filter(Boolean).join(' · ');
 }
 
 function totalsOf(messages: ConversationMessage[]): ChatTotals {

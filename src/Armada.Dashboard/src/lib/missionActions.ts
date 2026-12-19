@@ -162,6 +162,7 @@ export const ASSIGNMENT_BLOCKER_TITLES: Record<MissionAssignmentBlockerReason, s
   NoCaptainInAllowedSet: 'No captain its employee may use can take it',
   LoginSignedOut: 'Waiting for a login to be signed in again',
   AllowanceExhausted: 'Waiting for a vendor allowance to reset',
+  RemoteUnavailable: 'Waiting for a remote employee to take work again',
 };
 
 export function assignmentBlockerTitle(reason: string): string {

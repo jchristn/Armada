@@ -1,5 +1,6 @@
-import type { Freeze, FreezeScope } from 'armada-ai-client/types/models';
+import type { Employee, Freeze, FreezeScope } from 'armada-ai-client/types/models';
 import type { Translate } from './deploymentApprovalLabel';
+import { ownTeamIds } from './employees';
 
 /** Settings tab that lists the freezes. */
 export const FREEZES_PATH = '/server?tab=guards';
@@ -19,6 +20,18 @@ export const FREEZE_SCOPE_TEXT: Record<FreezeScope, string> = {
 /** Whether this person may end a freeze. The server decides; this only hides a button that would be refused. */
 export function canRelease(freeze: Pick<Freeze, 'scope'>, viewer: { isAdmin: boolean; isTenantAdmin: boolean }): boolean {
   return viewer.isAdmin || (viewer.isTenantAdmin && freeze.scope !== 'Server');
+}
+
+/** The active freeze that holds each employee: one on it, on the team it is in, or on everything. */
+export function freezeByEmployee(freezes: readonly Freeze[], employees: readonly Pick<Employee, 'id' | 'parentEmployeeId'>[]): Map<string, Freeze> {
+  const held = new Map<string, Freeze>();
+  for (const freeze of freezes) {
+    if (freeze.state !== 'Active' || freeze.scope === 'Lineage') continue;
+    const ids = freeze.scope === 'Tenant' || freeze.scope === 'Server' ? employees.map((employee) => employee.id)
+      : !freeze.scopeId ? [] : freeze.scope === 'Employee' ? [freeze.scopeId] : ownTeamIds(freeze.scopeId, employees);
+    for (const id of ids) if (!held.has(id)) held.set(id, freeze);
+  }
+  return held;
 }
 
 /** Who placed it: a person, a manager, or a limit that was reached. */

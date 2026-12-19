@@ -181,8 +181,8 @@ namespace Test.Shared.Suites.Services
             TenantMetadata tenant = await db.Tenants.CreateAsync(new TenantMetadata("Run Tokens")).ConfigureAwait(false);
             fx.Owner = await db.Users.CreateAsync(new UserMaster(tenant.Id, "owner@example.com", "password") { IsAdmin = true, IsTenantAdmin = true }).ConfigureAwait(false);
             UserMaster other = await db.Users.CreateAsync(new UserMaster(tenant.Id, "other@example.com", "password") { IsAdmin = true }).ConfigureAwait(false);
-            fx.OwnerBearer = (await db.Credentials.CreateAsync(new Credential(tenant.Id, fx.Owner.Id)).ConfigureAwait(false)).BearerToken;
-            fx.OtherBearer = (await db.Credentials.CreateAsync(new Credential(tenant.Id, other.Id)).ConfigureAwait(false)).BearerToken;
+            fx.OwnerBearer = (await db.Credentials.CreateAsync(new Credential(tenant.Id, fx.Owner.Id)).ConfigureAwait(false)).BearerToken!;
+            fx.OtherBearer = (await db.Credentials.CreateAsync(new Credential(tenant.Id, other.Id)).ConfigureAwait(false)).BearerToken!;
             fx.Employee = await db.Employees.CreateAsync(new Employee("Token tester", "employee.worker") { TenantId = tenant.Id }).ConfigureAwait(false);
             fx.Captain = await db.Captains.CreateAsync(new Captain("run-captain") { TenantId = tenant.Id, UserId = fx.Owner.Id }).ConfigureAwait(false);
             fx.Mission = await db.Missions.CreateAsync(new Mission("run", "x")

@@ -262,6 +262,9 @@ namespace Armada.Core.Services.Organization
                 ParallelLimit = Int(document, fields, path, "parallelLimit"),
                 HeadcountLimit = Int(document, fields, path, "headcountLimit"),
                 DepthLimit = Int(document, fields, path, "depthLimit"),
+                RetuneLimit = Int(document, fields, path, "retuneLimit"),
+                RetunePeriodHours = Int(document, fields, path, "retunePeriodHours"),
+                TrialRequired = Bool(document, fields, path, "trialRequired") ?? false,
                 Reason = Text(document, fields, path, "reason")
             };
             if (!fields.ContainsKey("kind")) document.Error(path, "The authority request has no kind. Use one of " + String.Join(", ", Enum.GetNames<AuthorityKindEnum>()) + ".");

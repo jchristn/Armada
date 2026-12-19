@@ -231,7 +231,7 @@ namespace Armada.Tui.Screens.Operations
                 if (total > RecoveryStats.Count) lines.Add(Tr("Showing {{shown}} of {{total}} paths.", LocalizationArgs.Of("shown", RecoveryStats.Count, "total", total)));
                 lines.Add("");
                 lines.Add(Tr("Rule  Path  Success  Runs  Ok  Failed  Pending  Expired"));
-                foreach (BlackBoxRecoveryStat stat in RecoveryStats) lines.Add(BlackBoxInsightText.RecoveryStat(stat));
+                foreach (BlackBoxRecoveryStat stat in RecoveryStats) lines.Add(BlackBoxInsightText.RecoveryStat(stat, Context.Loc));
                 ShowText(Tr("Recovery Stats"), String.Join("\n", lines));
             }, "Recovery stats could not be loaded");
         }

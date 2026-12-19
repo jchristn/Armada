@@ -28,7 +28,7 @@ import {
 } from 'armada-ai-client';
 import type { InboxItem, Vessel } from 'armada-ai-client/types/models';
 import { ConnectionManager } from '../../connection/connectionManager';
-import { t } from '../../i18n';
+import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { CaptainTargetBody, dashboardPageUrl, listAllRuntimeLogins, previewCaptainTarget, RuntimeLogin } from '../../transport/hostClient';
 import { captainTargetFields, describePreview, targetFromForm } from './captainTargets';
@@ -87,40 +87,40 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
   });
   register('armada.mission.cancel', async (arg) => {
     const id = missionId(arg);
-    if (!id || !(await confirm(`Cancel the mission "${missionTitle(store, id)}"? Its captain stops working on it.`, 'Cancel Mission'))) return;
+    if (!id || !(await confirm(tf('Cancel the mission "{{title}}"? Its captain stops working on it.', { title: missionTitle(store, id) }), t('Cancel Mission')))) return;
     await transitionMission(id, { status: 'Cancelled' });
-    void vscode.window.showInformationMessage(`Armada: cancelled "${missionTitle(store, id)}".`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('Cancelled "{{title}}".', { title: missionTitle(store, id) })}`);
     after('mission', id, ['missions', 'captains', 'voyages']);
   });
   register('armada.mission.restart', async (arg) => {
     const id = missionId(arg);
-    if (!id || !(await confirm(`Restart the mission "${missionTitle(store, id)}"?`, 'Restart'))) return;
+    if (!id || !(await confirm(tf('Restart the mission "{{title}}"?', { title: missionTitle(store, id) }), t('Restart')))) return;
     const restarted = await restartMission(id);
-    void vscode.window.showInformationMessage(`Armada: restarted "${missionTitle(store, id)}".`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('Restarted "{{title}}".', { title: missionTitle(store, id) })}`);
     after('mission', id, ['missions', 'voyages']);
     if (restarted?.id && restarted.id !== id) await details.open('mission', restarted.id);
   });
   register('armada.mission.approve', async (arg) => {
     const id = missionId(arg);
     if (!id) return;
-    const comment = await vscode.window.showInputBox({ title: `Approve "${missionTitle(store, id)}"`, prompt: 'Comment (optional)', ignoreFocusOut: true });
+    const comment = await vscode.window.showInputBox({ title: tf('Approve "{{title}}"', { title: missionTitle(store, id) }), prompt: t('Comment (optional)'), ignoreFocusOut: true });
     if (comment === undefined) return;
     await approveMissionReview(id, { comment: comment.trim() || undefined });
-    void vscode.window.showInformationMessage(`Armada: approved "${missionTitle(store, id)}".`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('Approved "{{title}}".', { title: missionTitle(store, id) })}`);
     after('mission', id, ['missions', 'inbox']);
   });
   register('armada.mission.deny', async (arg) => {
     const id = missionId(arg);
     if (!id) return;
     const action = await vscode.window.showQuickPick([
-      { label: 'Retry the stage', description: 'send it back to the captain with your comment', value: 'RetryStage' as const },
-      { label: 'Fail the pipeline', description: 'stop this work', value: 'FailPipeline' as const },
-    ], { title: `Deny "${missionTitle(store, id)}"`, placeHolder: 'What should happen next?' });
+      { label: t('Retry the stage'), description: t('send it back to the captain with your comment'), value: 'RetryStage' as const },
+      { label: t('Fail the pipeline'), description: t('stop this work'), value: 'FailPipeline' as const },
+    ], { title: tf('Deny "{{title}}"', { title: missionTitle(store, id) }), placeHolder: t('What should happen next?') });
     if (!action) return;
-    const comment = await vscode.window.showInputBox({ title: `Deny "${missionTitle(store, id)}"`, prompt: 'What needs to change?', ignoreFocusOut: true });
+    const comment = await vscode.window.showInputBox({ title: tf('Deny "{{title}}"', { title: missionTitle(store, id) }), prompt: t('What needs to change?'), ignoreFocusOut: true });
     if (comment === undefined) return;
     await denyMissionReview(id, { comment: comment.trim() || undefined, action: action.value });
-    void vscode.window.showInformationMessage(`Armada: denied "${missionTitle(store, id)}".`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('Denied "{{title}}".', { title: missionTitle(store, id) })}`);
     after('mission', id, ['missions', 'inbox']);
   });
   register('armada.mission.more', async (arg) => {
@@ -144,9 +144,9 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
   register('armada.voyage.cancel', async (arg) => {
     const id = voyageId(arg);
     const title = store.voyages.find((v) => v.voyage.id === id)?.voyage.title ?? id;
-    if (!id || !(await confirm(`Cancel the voyage "${title}" and its unfinished missions?`, 'Cancel Voyage'))) return;
+    if (!id || !(await confirm(tf('Cancel the voyage "{{title}}" and its unfinished missions?', { title }), t('Cancel Voyage')))) return;
     await cancelVoyage(id);
-    void vscode.window.showInformationMessage(`Armada: cancelled the voyage "${title}".`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('Cancelled the voyage "{{title}}".', { title })}`);
     after('voyage', id, ['voyages', 'missions', 'captains']);
   });
 
@@ -161,16 +161,16 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
   });
   register('armada.captain.stop', async (arg) => {
     const id = captainId(arg);
-    if (!id || !(await confirm(`Stop the captain "${store.captainName(id)}"? Its current mission stops.`, 'Stop Captain'))) return;
+    if (!id || !(await confirm(tf('Stop the captain "{{name}}"? Its current mission stops.', { name: store.captainName(id) }), t('Stop Captain')))) return;
     await stopCaptain(id);
-    void vscode.window.showInformationMessage(`Armada: stopping "${store.captainName(id)}".`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('Stopping "{{name}}".', { name: store.captainName(id) })}`);
     after('captain', id, ['captains', 'missions']);
   });
   register('armada.captain.restart', async (arg) => {
     const id = captainId(arg);
-    if (!id || !(await confirm(`Restart the captain "${store.captainName(id)}"?`, 'Restart Captain'))) return;
+    if (!id || !(await confirm(tf('Restart the captain "{{name}}"?', { name: store.captainName(id) }), t('Restart Captain')))) return;
     await restartCaptain(id);
-    void vscode.window.showInformationMessage(`Armada: restarting "${store.captainName(id)}".`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('Restarting "{{name}}".', { name: store.captainName(id) })}`);
     after('captain', id, ['captains']);
   });
 
@@ -178,13 +178,13 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
     // Stops everything with a freeze of the tenant. While one holds it, the same command releases it.
     const frozen = (await enumerateFreezes({ status: 'Active', maxResults: 100 })).objects.filter((f) => f.scope === 'Tenant' || f.scope === 'Server');
     if (frozen.length > 0) {
-      if (!(await confirm('All work is frozen. Release it? Waiting missions start again.', 'Release'))) return;
+      if (!(await confirm(t('All work is frozen. Release it? Waiting missions start again.'), t('Release')))) return;
       for (const freeze of frozen) await releaseFreeze(freeze.id);
-      void vscode.window.showInformationMessage('Armada: freeze released.');
+      void vscode.window.showInformationMessage(`Armada: ${t('Freeze released.')}`);
     } else {
-      if (!(await confirm('Stop every captain? Running missions are cancelled, and all other work waits until the freeze is released.', 'Stop All'))) return;
+      if (!(await confirm(t('Stop every captain? Running missions are cancelled, and all other work waits until the freeze is released.'), t('Stop All')))) return;
       const placed = await createFreeze({ scope: 'Tenant', cancel: true, reason: 'Stop All in VS Code' });
-      void vscode.window.showInformationMessage(placed.failures.length > 0 ? `Armada: ${placed.failures.join(' ')}` : 'Armada: every captain stopped. New work waits until you release the freeze.');
+      void vscode.window.showInformationMessage(placed.failures.length > 0 ? `Armada: ${placed.failures.join(' ')}` : `Armada: ${t('Every captain stopped. New work waits until you release the freeze.')}`);
     }
     void store.refresh('captains');
   });
@@ -198,25 +198,25 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
     const id = mergeId(arg);
     if (!id) return;
     await processMergeEntry(id);
-    void vscode.window.showInformationMessage('Armada: processing the merge entry.');
+    void vscode.window.showInformationMessage(`Armada: ${t('Processing the merge entry.')}`);
     after('merge', id, ['merge', 'missions']);
   });
   register('armada.merge.cancel', async (arg) => {
     const id = mergeId(arg);
-    if (!id || !(await confirm('Remove this entry from the merge queue?', 'Remove'))) return;
+    if (!id || !(await confirm(t('Remove this entry from the merge queue?'), t('Remove')))) return;
     await cancelMergeEntry(id);
     after('merge', id, ['merge']);
   });
   register('armada.merge.delete', async (arg) => {
     const id = mergeId(arg);
-    if (!id || !(await confirm('Delete this merge queue entry for good?', 'Delete'))) return;
+    if (!id || !(await confirm(t('Delete this merge queue entry for good?'), t('Delete')))) return;
     await deleteMergeEntry(id);
     void store.refresh('merge');
   });
   register('armada.merge.processAll', async () => {
-    if (!(await confirm('Process the whole merge queue now?', 'Process Queue'))) return;
+    if (!(await confirm(t('Process the whole merge queue now?'), t('Process Queue')))) return;
     await processAllMergeQueue();
-    void vscode.window.showInformationMessage('Armada: processing the merge queue.');
+    void vscode.window.showInformationMessage(`Armada: ${t('Processing the merge queue.')}`);
     void store.refresh('merge');
   });
 
@@ -247,14 +247,14 @@ export function registerOpsCommands(deps: OpsCommandDeps): vscode.Disposable[] {
       const action = await vscode.window.showQuickPick([
         { label: `$(arrow-down) ${t(ALERT_ACTIONS.moveDown)}`, value: 'MoveDown' as const },
         { label: `$(remove) ${t(ALERT_ACTIONS.remove)}`, value: 'RemoveFromEmployee' as const },
-        { label: '$(fold) Use the compact prompt template', value: 'CompactTemplate' as const },
-        { label: '$(beaker) Evaluate the model again', value: 'Reevaluate' as const },
-        { label: '$(eye-closed) Ignore for 7 days', value: 'Ignore' as const },
+        { label: `$(fold) ${t('Use the compact prompt template')}`, value: 'CompactTemplate' as const },
+        { label: `$(beaker) ${t('Evaluate the model again')}`, value: 'Reevaluate' as const },
+        { label: `$(eye-closed) ${t('Ignore for 7 days')}`, value: 'Ignore' as const },
       ], { title: alert.title, placeHolder: alert.detail });
       if (!action) return;
       if (action.value === 'Ignore') await ignoreModelAlert(alert.id, 7);
       else await applyModelAlertAction(alert.id, action.value);
-      void vscode.window.showInformationMessage('Armada: done.');
+      void vscode.window.showInformationMessage(`Armada: ${t('Done.')}`);
       void store.refresh('inbox');
       return;
     }
@@ -369,14 +369,14 @@ async function decideCliPermission(item: InboxItem): Promise<void> {
   if (!request) return;
   const subject = request.summaryText ? `${request.toolName}: ${request.summaryText}` : request.toolName;
   const choice = await vscode.window.showQuickPick([
-    { label: '$(check) Allow once', value: 'AllowOnce' as const },
-    { label: '$(check-all) Allow and remember', value: 'AllowAndRemember' as const },
-    { label: '$(comment-discussion) Allow for this conversation', value: 'AllowForConversation' as const },
-    { label: '$(close) Deny', value: 'Deny' as const },
+    { label: `$(check) ${t('Allow once')}`, value: 'AllowOnce' as const },
+    { label: `$(check-all) ${t('Allow and remember')}`, value: 'AllowAndRemember' as const },
+    { label: `$(comment-discussion) ${t('Allow for this conversation')}`, value: 'AllowForConversation' as const },
+    { label: `$(close) ${t('Deny')}`, value: 'Deny' as const },
   ], { title: inboxTitle(item), placeHolder: subject });
   if (!choice) return;
   await decideCliPermissionRequest(request.id, { decision: choice.value });
-  void vscode.window.showInformationMessage(`Armada: ${choice.value === 'Deny' ? 'denied' : 'allowed'} ${request.toolName}.`);
+  void vscode.window.showInformationMessage(`Armada: ${tf(choice.value === 'Deny' ? 'Denied {{tool}}.' : 'Allowed {{tool}}.', { tool: request.toolName })}`);
 }
 
 /** The vessel whose repository is open in the workspace, if any. */
@@ -471,7 +471,7 @@ async function dispatchForm(store: OpsStore, details: DetailPanelManager, vessel
     }
   }, (values) => livePreview(store, section.logins, values));
   if (!missionIdCreated) return;
-  void vscode.window.showInformationMessage('Armada: mission dispatched.');
+  void vscode.window.showInformationMessage(`Armada: ${t('Mission dispatched.')}`);
   void store.refresh('missions');
   await details.open('mission', missionIdCreated);
 }
@@ -502,7 +502,7 @@ async function voyageForm(store: OpsStore, details: DetailPanelManager): Promise
       const at = line.indexOf(':');
       return at > 0 ? { vesselId: values.vesselId, title: line.slice(0, at).trim(), description: line.slice(at + 1).trim() || undefined } : { vesselId: values.vesselId, title: line };
     });
-    if (!missions.length) return { error: 'Add at least one mission, one per line.' };
+    if (!missions.length) return { error: t('Add at least one mission, one per line.') };
     try {
       // The voyage's CaptainTarget is the default for every mission that names neither a target nor a captain.
       const request = { title: values.title.trim(), description: values.description?.trim() || undefined, vesselId: values.vesselId, missions, ...(captainTarget ? { captainTarget } : {}) };
@@ -513,7 +513,7 @@ async function voyageForm(store: OpsStore, details: DetailPanelManager): Promise
     }
   }, (values) => livePreview(store, section.logins, values));
   if (!voyageIdCreated) return;
-  void vscode.window.showInformationMessage('Armada: voyage dispatched.');
+  void vscode.window.showInformationMessage(`Armada: ${t('Voyage dispatched.')}`);
   void store.refresh('voyages');
   void store.refresh('missions');
   await details.open('voyage', voyageIdCreated);

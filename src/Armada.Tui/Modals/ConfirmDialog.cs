@@ -52,6 +52,8 @@ namespace Armada.Tui.Modals
         private readonly string _ConfirmLabel;
         private readonly string _CancelLabel;
         private bool _InputFocused;
+        private int _Top = 0;
+        private int _Hidden = 0;
 
         #endregion
 
@@ -126,6 +128,12 @@ namespace Armada.Tui.Modals
                 return true;
             }
 
+            if (_Hidden > 0 && (key.Code == KeyCode.Up || key.Code == KeyCode.Down))
+            {
+                _Top = Math.Clamp(_Top + (key.Code == KeyCode.Up ? -1 : 1), 0, _Hidden);
+                return true;
+            }
+
             if (_InputFocused) return Input.HandleKey(key);
             if (key.Code == KeyCode.Character && key.Modifiers == KeyModifiers.None)
             {
@@ -174,9 +182,21 @@ namespace Armada.Tui.Modals
             int width = content.Size.Width;
             List<string> lines = TextCells.Wrap(Message, width);
             int y = 0;
-            foreach (string line in lines)
+            int below = 2 + (RequiredText != null ? 3 : 0);
+            int room = Math.Max(1, content.Size.Height - below);
+            if (lines.Count > room)
             {
-                SurfaceText.Draw(content, 0, y++, line, Body(), width);
+                // Too long for the screen: the text scrolls, and a line says so. Nothing of what is confirmed is cut off in silence.
+                room = Math.Max(1, room - 1);
+                _Hidden = lines.Count - room;
+                _Top = Math.Min(_Top, _Hidden);
+                foreach (string line in lines.GetRange(_Top, room)) SurfaceText.Draw(content, 0, y++, line, Body(), width);
+                SurfaceText.Draw(content, 0, y++, _Top < _Hidden ? T("More below: press Down") : T("End of the text"), On(Theme.Warning), width);
+            }
+            else
+            {
+                _Hidden = 0;
+                foreach (string line in lines) SurfaceText.Draw(content, 0, y++, line, Body(), width);
             }
 
             if (RequiredText != null)

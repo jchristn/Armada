@@ -42,6 +42,8 @@ AREA_WORKSTREAMS = {
     "Escalations and disputes (2.0.0)": "AG-7.21",
     "Budgets (2.0.0)": "AG-7.26",
     "Hiring and employee templates (2.0.0)": "AG-3.25",
+    "Agent tasks (2.0.0)": "AG-3.25", "A2A (2.0.0)": "AG-4.29",
+    "Peers, remote employees and employee tools (AG-4.25)": "AG-4.29",
     "Battery packs": "W3.2", "Usage": "W3.2",
     "Conversations (docs/ASK_ARMADA_HOME_BASE.md)": "W1.1", "Captain chat": "W1.1", "Executives": "AG-2.40",
     "CLI tool permissions": "W1.2", "Needs-you inbox": "W1.3",

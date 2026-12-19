@@ -41,9 +41,10 @@ namespace Armada.Helm.Rendering
                 foreach (AuthorityPreviewLine line in allowed) AnsiConsole.MarkupLine("  " + Markup.Escape(line.Text));
             }
 
-            AnsiConsole.MarkupLine("[bold]Asks first[/]");
-            foreach (AuthorityPreviewLine line in lines.Where(l => !l.WithoutAsking && l.CanBeGranted)) AnsiConsole.MarkupLine("  " + Markup.Escape(line.Text));
-            AnsiConsole.MarkupLine("[bold]Not covered by authority[/]");
+            List<AuthorityPreviewLine> asks = lines.Where(l => !l.WithoutAsking && l.CanBeGranted).ToList();
+            if (asks.Count > 0) AnsiConsole.MarkupLine("[bold]Asks you first[/]");
+            foreach (AuthorityPreviewLine line in asks) AnsiConsole.MarkupLine("  " + Markup.Escape(line.Text));
+            if (notCovered.Count > 0) AnsiConsole.MarkupLine("[bold]What these permissions do not limit[/]");
             foreach (string text in notCovered) AnsiConsole.MarkupLine("  " + Markup.Escape(text));
             if (containment == null) return;
             AnsiConsole.MarkupLine("[bold]Containment[/]");

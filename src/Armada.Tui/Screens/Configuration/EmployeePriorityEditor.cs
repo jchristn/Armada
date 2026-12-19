@@ -97,13 +97,14 @@ namespace Armada.Tui.Screens.Configuration
         /// </summary>
         /// <param name="priority">Matcher.</param>
         /// <param name="names">Display names by captain or login id, or null.</param>
+        /// <param name="loc">Localizer.</param>
         /// <returns>Text.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="priority"/> is null.</exception>
-        public static string Describe(EmployeeCaptainPriority priority, IReadOnlyDictionary<string, string>? names)
+        public static string Describe(EmployeeCaptainPriority priority, IReadOnlyDictionary<string, string>? names, ITextLocalizer loc)
         {
             if (priority == null) throw new ArgumentNullException(nameof(priority));
-            string? captain = priority.CaptainId == null ? null : "captain " + Lookup(priority.CaptainId, names);
-            string? login = priority.LoginId == null ? null : "login " + Lookup(priority.LoginId, names);
+            string? captain = priority.CaptainId == null ? null : loc.T("captain {{name}}", LocalizationArgs.Of("name", Lookup(priority.CaptainId, names)));
+            string? login = priority.LoginId == null ? null : loc.T("login {{name}}", LocalizationArgs.Of("name", Lookup(priority.LoginId, names)));
             return String.Join(" / ", new[] { captain, login, priority.Runtime?.ToString(), priority.Model, priority.Endpoint, priority.MinimumTier?.ToString() }.Where(v => !String.IsNullOrEmpty(v)));
         }
 
@@ -127,12 +128,12 @@ namespace Armada.Tui.Screens.Configuration
         public EmployeePriorityMatch? MatchesNow(EmployeeCaptainPriority priority)
         {
             if (priority == null) return null;
-            return _Matches.TryGetValue(Describe(priority, null), out EmployeePriorityMatch? match) ? match : null;
+            return _Matches.TryGetValue(Describe(priority, null, _Context.Loc), out EmployeePriorityMatch? match) ? match : null;
         }
 
         private string Describe(EmployeeCaptainPriority priority)
         {
-            return Describe(priority, _Names);
+            return Describe(priority, _Names, _Context.Loc);
         }
 
         private string DescribeWithMatches(EmployeeCaptainPriority priority)
@@ -165,7 +166,7 @@ namespace Armada.Tui.Screens.Configuration
                     {
                         if (generation != _PreviewGeneration || preview == null) return;
                         _Matches.Clear();
-                        foreach (EmployeePriorityMatch match in preview.Priorities) _Matches[Describe(match.Priority, null)] = match;
+                        foreach (EmployeePriorityMatch match in preview.Priorities) _Matches[Describe(match.Priority, null, _Context.Loc)] = match;
                     });
                 }
                 catch (Exception ex) when (ex is ArmadaApiException || ex is InvalidOperationException || ex is System.Net.Http.HttpRequestException || ex is TaskCanceledException)

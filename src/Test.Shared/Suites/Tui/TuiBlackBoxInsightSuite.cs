@@ -15,6 +15,7 @@ namespace Test.Shared.Suites.Tui
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
     using Test.Shared.Infrastructure;
+    using Test.Shared.Infrastructure.ApiSurface;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
 
@@ -450,8 +451,22 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual("/merge-queue/mrg_1", BlackBoxInsightText.EntityRoute("mrg_1"), "merge entry");
                 AssertNull(BlackBoxInsightText.EntityRoute("bbn_1"), "a note has no screen");
                 AssertNull(BlackBoxInsightText.EntityRoute(null), "null");
-                AssertNull(BlackBoxInsightText.DispatchWarnings(null, new List<BriefLintFinding>()), "no warnings");
-                AssertContains("chained after it", BlackBoxInsightText.Overlap(new MissionOverlapWarning { OverlappingMissionId = "msn_1", Serialized = true }), "serialized");
+                AssertNull(BlackBoxInsightText.DispatchWarnings(null, new List<BriefLintFinding>(), new LocalizationService()), "no warnings");
+                AssertContains("chained after it", BlackBoxInsightText.Overlap(new MissionOverlapWarning { OverlappingMissionId = "msn_1", Serialized = true }, new LocalizationService()), "serialized");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "text_is_translated", "Text put together from parts (overlap preview, recurrence) is in the person's language", () =>
+            {
+                string path = System.IO.Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", "Armada.Core", "Resources", "i18n", "armada.json");
+                LocalizationService loc = new LocalizationService();
+                loc.SetCatalog(ArmadaJson.Deserialize<I18nCatalog>(System.IO.File.ReadAllText(path)));
+                loc.SetLocale("de");
+                MissionOverlapPreview preview = new MissionOverlapPreview { VesselId = "vsl_1", WarningCount = 1, LikelyFileCount = 2, ActiveMissionsCompared = 3 };
+                string text = BlackBoxInsightText.Preview(preview, null, loc);
+                AssertContains("1 Warnung, 2 wahrscheinliche Dateien, 3 aktive Missionen verglichen", text, "counts");
+                AssertContains("Nur Vorschau", text, "heading");
+                AssertFalse(text.Contains("warning", StringComparison.Ordinal) || text.Contains("Preview", StringComparison.Ordinal), "no English left: " + text);
+                AssertEqual("(2 Mal in 30 Tagen)", BlackBoxResilienceText.Recurrence(new BlackBoxResilience { Occurrences30Days = 2 }, loc), "recurrence");
             }));
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI black box insights", cases: cases);

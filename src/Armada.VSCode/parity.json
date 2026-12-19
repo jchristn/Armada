@@ -33,6 +33,14 @@
     },
     {
       "kind": "route",
+      "key": "/agent-tasks/:id",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Tasks arrive from other agents and are followed on the dashboard, with the CLI or over MCP"
+    },
+    {
+      "kind": "route",
       "key": "/api-explorer",
       "status": "implemented",
       "surface": "command:armada.api.call",
@@ -157,6 +165,14 @@
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V1",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/employee-templates/:id",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
       "notes": ""
     },
     {
@@ -318,6 +334,14 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/peers/:id",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "An administrator connects peers on the dashboard, with the CLI or over MCP; no step of it starts from code in the editor"
     },
     {
       "kind": "route",
@@ -546,8 +570,8 @@
     {
       "kind": "tab",
       "key": "Activity:agent-acts",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Agent Acts"
     },
@@ -578,8 +602,8 @@
     {
       "kind": "tab",
       "key": "Activity:lineages",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Lineages"
     },
@@ -590,6 +614,22 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "API Requests"
+    },
+    {
+      "kind": "tab",
+      "key": "Activity:signals",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Signals"
+    },
+    {
+      "kind": "tab",
+      "key": "Activity:tasks",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Tasks"
     },
     {
       "kind": "tab",
@@ -873,6 +913,14 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:directory",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Directory"
+    },
+    {
+      "kind": "tab",
       "key": "OrganizationHub:employees",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -881,9 +929,33 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:peers",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Peers"
+    },
+    {
+      "kind": "tab",
+      "key": "OrganizationHub:templates",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Templates"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:a2a",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": "Outside Agents"
+    },
+    {
+      "kind": "tab",
       "key": "ServerHub:access",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": "Access"
     },
@@ -906,8 +978,8 @@
     {
       "kind": "tab",
       "key": "ServerHub:guards",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": "Guards"
     },
@@ -942,6 +1014,14 @@
       "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": "Users"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:vault",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": "Vault"
     },
     {
       "kind": "tab",
@@ -985,11 +1065,27 @@
     },
     {
       "kind": "api",
+      "key": "acceptAgentCard",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "A remote employee is hired, announced and its Agent Card accepted on the dashboard, with the CLI or over MCP; the Organization view shows it and says who does its work"
+    },
+    {
+      "kind": "api",
       "key": "addBlackBoxNote",
       "status": "implemented",
       "surface": "command:armada.addNote",
       "milestone": "V0",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "addRemoteEmployee",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "A remote employee is hired, announced and its Agent Card accepted on the dashboard, with the CLI or over MCP; the Organization view shows it and says who does its work"
     },
     {
       "kind": "api",
@@ -1001,11 +1097,11 @@
     },
     {
       "kind": "api",
-      "key": "answerEscalation",
-      "status": "planned",
+      "key": "announceRemoteAgent",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Escalations and disputes (2.0.0)"
+      "notes": "Called by the remote agent itself, not by a person"
     },
     {
       "kind": "api",
@@ -1034,10 +1130,10 @@
     {
       "kind": "api",
       "key": "applyManifest",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Employees and the organization (2.0.0)"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -1058,10 +1154,10 @@
     {
       "kind": "api",
       "key": "approveEvaluationSet",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Executives"
+      "notes": "Administrator setup of what judges a retune, over the REST API and the SDKs; no client shows it, and the editor retunes with the set already in force"
     },
     {
       "kind": "api",
@@ -1134,6 +1230,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Vessels"
+    },
+    {
+      "kind": "api",
+      "key": "cancelAgentTask",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Tasks arrive from other agents and are followed on the dashboard, with the CLI or over MCP; a person sends work from the editor with armada.employee.send"
     },
     {
       "kind": "api",
@@ -1233,27 +1337,11 @@
     },
     {
       "kind": "api",
-      "key": "clearBudget",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Budgets (2.0.0)"
-    },
-    {
-      "kind": "api",
       "key": "clearCaptainLogin",
       "status": "implemented",
       "surface": "command:armada.resource.edit",
       "milestone": "V1",
       "notes": "Runtime logins (1.6.0): the captain edit form's Runtime login select; Host default login sends an explicit null LoginId (captain spec update), the same request as clearCaptainLogin"
-    },
-    {
-      "kind": "api",
-      "key": "clearGuardLimit",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -1338,10 +1426,10 @@
     {
       "kind": "api",
       "key": "createEmployeeTemplate",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "A template is imported, read and deleted on the dashboard's Templates page, which opens from Manage; its definition is written in a file and imported, not edited in a form"
     },
     {
       "kind": "api",
@@ -1601,14 +1689,6 @@
     },
     {
       "kind": "api",
-      "key": "decideDispute",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Escalations and disputes (2.0.0)"
-    },
-    {
-      "kind": "api",
       "key": "deleteBatteryPack",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -1706,9 +1786,9 @@
     {
       "kind": "api",
       "key": "deleteEmployeeTemplate",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Hiring and employee templates (2.0.0)"
     },
     {
@@ -1905,6 +1985,14 @@
     },
     {
       "kind": "api",
+      "key": "deleteSignalsBatch",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Bulk delete: the tree views allow selecting several records and delete each through the single delete"
+    },
+    {
+      "kind": "api",
       "key": "deleteSkill",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2033,27 +2121,11 @@
     },
     {
       "kind": "api",
-      "key": "dismissInboxNotices",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Escalations and disputes (2.0.0)"
-    },
-    {
-      "kind": "api",
       "key": "dispatchMission",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
-    },
-    {
-      "kind": "api",
-      "key": "disposeFinding",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2114,18 +2186,18 @@
     {
       "kind": "api",
       "key": "enroll",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Credentials (admin)"
+      "notes": "Turns an enrollment code into a credential for the CLI (armada token enroll) or another program; the extension signs in with a one-time code through armada.connect"
     },
     {
       "kind": "api",
       "key": "enumerateAccountNotices",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Account notices (2.0.0)"
+      "notes": "An outbox that the onboarding portal reads and marks to send mail; not for a person"
     },
     {
       "kind": "api",
@@ -2138,10 +2210,10 @@
     {
       "kind": "api",
       "key": "enumerateAgentTasks",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Agent tasks (2.0.0)"
+      "notes": "Tasks arrive from other agents and are followed on the dashboard, with the CLI or over MCP; a person sends work from the editor with armada.employee.send"
     },
     {
       "kind": "api",
@@ -2201,27 +2273,11 @@
     },
     {
       "kind": "api",
-      "key": "enumerateBudgets",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Budgets (2.0.0)"
-    },
-    {
-      "kind": "api",
       "key": "enumerateCliPermissionRules",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "CLI tool permissions; the same records through listCliPermissionRules"
-    },
-    {
-      "kind": "api",
-      "key": "enumerateConsults",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2257,14 +2313,6 @@
     },
     {
       "kind": "api",
-      "key": "enumerateDisputes",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Escalations and disputes (2.0.0)"
-    },
-    {
-      "kind": "api",
       "key": "enumerateEmployeeRevisions",
       "status": "implemented",
       "surface": "command:armada.employee.actions",
@@ -2274,9 +2322,9 @@
     {
       "kind": "api",
       "key": "enumerateEmployeeTemplateLibrary",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Hiring and employee templates (2.0.0)"
     },
     {
@@ -2305,27 +2353,11 @@
     },
     {
       "kind": "api",
-      "key": "enumerateEscalations",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Escalations and disputes (2.0.0)"
-    },
-    {
-      "kind": "api",
       "key": "enumerateExecutives",
       "status": "implemented",
       "surface": "command:armada.executive.pick",
       "milestone": "AG-2.41",
       "notes": "Executives: the picker, a page at a time"
-    },
-    {
-      "kind": "api",
-      "key": "enumerateFindings",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2361,14 +2393,6 @@
     },
     {
       "kind": "api",
-      "key": "enumerateGuardEvents",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Guards (2.0.0)"
-    },
-    {
-      "kind": "api",
       "key": "enumerateHarbors",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2378,10 +2402,10 @@
     {
       "kind": "api",
       "key": "enumerateHireRequests",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "Hire requests come to the editor in Needs You, where armada.inbox.review answers them; there is no separate list"
     },
     {
       "kind": "api",
@@ -2410,10 +2434,10 @@
     {
       "kind": "api",
       "key": "enumerateManifestApplies",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Employees and the organization (2.0.0)"
+      "notes": "The Org Chart page in Manage exports, previews and applies a manifest; its history and revert are in the CLI (armada org revert) and over MCP"
     },
     {
       "kind": "api",
@@ -2422,22 +2446,6 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Memories; the same records through listMemories"
-    },
-    {
-      "kind": "api",
-      "key": "enumerateMessageThreads",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Consults and messages"
-    },
-    {
-      "kind": "api",
-      "key": "enumerateMessages",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -2506,10 +2514,18 @@
     {
       "kind": "api",
       "key": "enumerateOrganizationAdvice",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Employees and the organization (2.0.0)"
+      "notes": "The Organization view reads the advice of the whole tree in one call (getOrganizationAdvice); the paged list is for scripts and agents"
+    },
+    {
+      "kind": "api",
+      "key": "enumeratePeers",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "An administrator connects peers on the dashboard, with the CLI or over MCP; no step of it starts from code in the editor"
     },
     {
       "kind": "api",
@@ -2666,10 +2682,10 @@
     {
       "kind": "api",
       "key": "exportAgentActs",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Agent audit (2.0.0)"
+      "notes": "A file for an audit, for scripts; Manage, Activity, Agent Acts shows the same acts"
     },
     {
       "kind": "api",
@@ -2682,26 +2698,26 @@
     {
       "kind": "api",
       "key": "exportManifest",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Employees and the organization (2.0.0)"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
       "key": "findEmployees",
-      "status": "not-applicable",
-      "surface": "",
-      "milestone": "AG-3.9",
-      "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
+      "status": "implemented",
+      "surface": "command:armada.organization.search",
+      "milestone": "V5",
+      "notes": "Employees and the organization (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getAgentAct",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Agent audit (2.0.0)"
+      "notes": "Manage, Activity, Agent Acts lists the acts with the permission that allowed each; reading one by id is for scripts and agents"
     },
     {
       "kind": "api",
@@ -2714,10 +2730,10 @@
     {
       "kind": "api",
       "key": "getAgentTask",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Agent tasks (2.0.0)"
+      "notes": "Tasks arrive from other agents and are followed on the dashboard, with the CLI or over MCP; a person sends work from the editor with armada.employee.send"
     },
     {
       "kind": "api",
@@ -2806,14 +2822,6 @@
       "surface": "command:armada.showBlackBoxTimeline",
       "milestone": "V0",
       "notes": "Missions"
-    },
-    {
-      "kind": "api",
-      "key": "getBudget",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Budgets (2.0.0)"
     },
     {
       "kind": "api",
@@ -2921,14 +2929,6 @@
     },
     {
       "kind": "api",
-      "key": "getConsult",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Consults and messages"
-    },
-    {
-      "kind": "api",
       "key": "getConversation",
       "status": "implemented",
       "surface": "view:armadaConversations",
@@ -2961,14 +2961,6 @@
     },
     {
       "kind": "api",
-      "key": "getDispute",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Escalations and disputes (2.0.0)"
-    },
-    {
-      "kind": "api",
       "key": "getDock",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2982,14 +2974,6 @@
       "surface": "command:armada.home",
       "milestone": "",
       "notes": "Status / Health"
-    },
-    {
-      "kind": "api",
-      "key": "getEffectiveGuards",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -3018,10 +3002,18 @@
     {
       "kind": "api",
       "key": "getEmployeeLocks",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Executives"
+      "notes": "A person locks an employee against retuning with the CLI (armada employee lock and unlock); the editor retunes, and the Admiral refuses a locked employee with the reason"
+    },
+    {
+      "kind": "api",
+      "key": "getEmployeeMcpTool",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
     },
     {
       "kind": "api",
@@ -3042,18 +3034,18 @@
     {
       "kind": "api",
       "key": "getEmployeeTemplate",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.inbox.review",
+      "milestone": "V5",
       "notes": "Hiring and employee templates (2.0.0)"
     },
     {
       "kind": "api",
       "key": "getEmployeeTemplateLibraryEntry",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "A template is imported, read and deleted on the dashboard's Templates page, which opens from Manage; its definition is written in a file and imported, not edited in a form"
     },
     {
       "kind": "api",
@@ -3070,14 +3062,6 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Environments"
-    },
-    {
-      "kind": "api",
-      "key": "getEscalation",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -3102,14 +3086,6 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Stage outcomes and failure-cause rules"
-    },
-    {
-      "kind": "api",
-      "key": "getFinding",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -3174,14 +3150,6 @@
       "surface": "view:armadaNav",
       "milestone": "V1",
       "notes": "Reliability (1.5.0): dashboard Reliability, Battery Runs and mission pages in editor tabs"
-    },
-    {
-      "kind": "api",
-      "key": "getGuards",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -3265,19 +3233,11 @@
     },
     {
       "kind": "api",
-      "key": "getLineageRetrospective",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Lineages and freezes (2.0.0)"
-    },
-    {
-      "kind": "api",
       "key": "getManifestApply",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Employees and the organization (2.0.0)"
+      "notes": "The Org Chart page in Manage exports, previews and applies a manifest; its history and revert are in the CLI (armada org revert) and over MCP"
     },
     {
       "kind": "api",
@@ -3294,14 +3254,6 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Merge Queue"
-    },
-    {
-      "kind": "api",
-      "key": "getMessageThread",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -3473,6 +3425,14 @@
     },
     {
       "kind": "api",
+      "key": "getPeer",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "An administrator connects peers on the dashboard, with the CLI or over MCP; no step of it starts from code in the editor"
+    },
+    {
+      "kind": "api",
       "key": "getPipeline",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3542,6 +3502,14 @@
       "surface": "view:armadaNav",
       "milestone": "V1",
       "notes": "Reliability (1.5.0): dashboard Reliability, Battery Runs and mission pages in editor tabs"
+    },
+    {
+      "kind": "api",
+      "key": "getRemoteEmployee",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "A remote employee is hired, announced and its Agent Card accepted on the dashboard, with the CLI or over MCP; the Organization view shows it and says who does its work"
     },
     {
       "kind": "api",
@@ -3633,6 +3601,14 @@
     },
     {
       "kind": "api",
+      "key": "getSignal",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "Signals"
+    },
+    {
+      "kind": "api",
       "key": "getSkill",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3698,10 +3674,10 @@
     {
       "kind": "api",
       "key": "getTrial",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Executives"
+      "notes": "armada.employee.trials lists the trials with their results, so no single trial is read"
     },
     {
       "kind": "api",
@@ -3993,6 +3969,14 @@
     },
     {
       "kind": "api",
+      "key": "hireRemoteEmployee",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "A remote employee is hired, announced and its Agent Card accepted on the dashboard, with the CLI or over MCP; the Organization view shows it and says who does its work"
+    },
+    {
+      "kind": "api",
       "key": "ignoreModelAlert",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4010,9 +3994,9 @@
     {
       "kind": "api",
       "key": "importEmployeeTemplate",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
       "notes": "Hiring and employee templates (2.0.0)"
     },
     {
@@ -4062,6 +4046,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "listA2ASigningKeys",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
     },
     {
       "kind": "api",
@@ -4210,10 +4202,10 @@
     {
       "kind": "api",
       "key": "listEvaluationSets",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Executives"
+      "notes": "Administrator setup of what judges a retune, over the REST API and the SDKs; no client shows it, and the editor retunes with the set already in force"
     },
     {
       "kind": "api",
@@ -4481,6 +4473,14 @@
     },
     {
       "kind": "api",
+      "key": "listSignals",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "Signals"
+    },
+    {
+      "kind": "api",
       "key": "listSkills",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4586,10 +4586,10 @@
     {
       "kind": "api",
       "key": "lockEmployee",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Executives"
+      "notes": "A person locks an employee against retuning with the CLI (armada employee lock and unlock); the editor retunes, and the Admiral refuses a locked employee with the reason"
     },
     {
       "kind": "api",
@@ -4610,10 +4610,10 @@
     {
       "kind": "api",
       "key": "markAccountNoticeSent",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Account notices (2.0.0)"
+      "notes": "An outbox that the onboarding portal reads and marks to send mail; not for a person"
     },
     {
       "kind": "api",
@@ -4630,6 +4630,14 @@
       "surface": "view:armadaConversations",
       "milestone": "",
       "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+    },
+    {
+      "kind": "api",
+      "key": "markSignalRead",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "Signals"
     },
     {
       "kind": "api",
@@ -4665,6 +4673,14 @@
     },
     {
       "kind": "api",
+      "key": "offerEmployeeMcpTool",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
+    },
+    {
+      "kind": "api",
       "key": "openRuntimeLoginTerminal",
       "status": "implemented",
       "surface": "command:armada.resource.action",
@@ -4678,14 +4694,6 @@
       "surface": "command:armada.vessel.openWorkspace",
       "milestone": "",
       "notes": "Workspace"
-    },
-    {
-      "kind": "api",
-      "key": "passUpEscalation",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Escalations and disputes (2.0.0)"
     },
     {
       "kind": "api",
@@ -4762,10 +4770,10 @@
     {
       "kind": "api",
       "key": "previewManifest",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Employees and the organization (2.0.0)"
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V5",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",
@@ -4786,9 +4794,9 @@
     {
       "kind": "api",
       "key": "previewRetire",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.retire",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -4802,10 +4810,10 @@
     {
       "kind": "api",
       "key": "previewStageResolution",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Employees and the organization (2.0.0)"
+      "notes": "Says which employee a pipeline stage would go to; a tool for agents and scripts over MCP and the REST API"
     },
     {
       "kind": "api",
@@ -4921,6 +4929,14 @@
     },
     {
       "kind": "api",
+      "key": "refreshRemoteAgentCard",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "A remote employee is hired, announced and its Agent Card accepted on the dashboard, with the CLI or over MCP; the Organization view shows it and says who does its work"
+    },
+    {
+      "kind": "api",
       "key": "refreshStorage",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4934,6 +4950,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Usage; Server Settings \"Test connection\" (admin) and the embedded Server page Test connection"
+    },
+    {
+      "kind": "api",
+      "key": "registerPeer",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "An administrator connects peers on the dashboard, with the CLI or over MCP; no step of it starts from code in the editor"
     },
     {
       "kind": "api",
@@ -4961,19 +4985,19 @@
     },
     {
       "kind": "api",
+      "key": "removePeer",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "An administrator connects peers on the dashboard, with the CLI or over MCP; no step of it starts from code in the editor"
+    },
+    {
+      "kind": "api",
       "key": "renameWorkspaceEntry",
       "status": "implemented",
       "surface": "command:armada.vessel.openWorkspace",
       "milestone": "",
       "notes": "Workspace"
-    },
-    {
-      "kind": "api",
-      "key": "reopenFinding",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Consults and messages"
     },
     {
       "kind": "api",
@@ -5058,9 +5082,9 @@
     {
       "kind": "api",
       "key": "restoreEmployee",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.restore",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -5074,9 +5098,9 @@
     {
       "kind": "api",
       "key": "retireEmployeeWithReason",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
+      "status": "implemented",
+      "surface": "command:armada.employee.retire",
+      "milestone": "V5",
       "notes": "Executives"
     },
     {
@@ -5130,10 +5154,10 @@
     {
       "kind": "api",
       "key": "revertManifest",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Employees and the organization (2.0.0)"
+      "notes": "The Org Chart page in Manage exports, previews and applies a manifest; its history and revert are in the CLI (armada org revert) and over MCP"
     },
     {
       "kind": "api",
@@ -5166,6 +5190,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Server"
+    },
+    {
+      "kind": "api",
+      "key": "rotateA2ASigningKey",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
     },
     {
       "kind": "api",
@@ -5273,19 +5305,11 @@
     },
     {
       "kind": "api",
-      "key": "sendMessage",
-      "status": "planned",
-      "surface": "",
+      "key": "sendSignal",
+      "status": "implemented",
+      "surface": "view:armadaNav",
       "milestone": "",
-      "notes": "Consults and messages"
-    },
-    {
-      "kind": "api",
-      "key": "setBudget",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Budgets (2.0.0)"
+      "notes": "Signals"
     },
     {
       "kind": "api",
@@ -5313,19 +5337,19 @@
     },
     {
       "kind": "api",
+      "key": "setEmployeeExposure",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
+    },
+    {
+      "kind": "api",
       "key": "setEmployeeSkills",
       "status": "not-applicable",
       "surface": "",
       "milestone": "AG-3.9",
       "notes": "Directory, Agent Cards and team connections: the CLI, MCP and the SDKs cover them; no editor view in 2.0.0"
-    },
-    {
-      "kind": "api",
-      "key": "setGuardLimit",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Guards (2.0.0)"
     },
     {
       "kind": "api",
@@ -5369,14 +5393,6 @@
     },
     {
       "kind": "api",
-      "key": "settleFreeze",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Lineages and freezes (2.0.0)"
-    },
-    {
-      "kind": "api",
       "key": "signOut",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5402,10 +5418,10 @@
     {
       "kind": "api",
       "key": "startTrial",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Executives"
+      "notes": "armada.employee.retune starts a trial as part of the change it makes; this call starts one for an existing revision, which the TUI and the CLI (armada trial start) do"
     },
     {
       "kind": "api",
@@ -5441,6 +5457,14 @@
     },
     {
       "kind": "api",
+      "key": "streamA2AMessage",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "The try it panel of the dashboard; a person sends work from the editor with armada.employee.send"
+    },
+    {
+      "kind": "api",
       "key": "summarizeConversation",
       "status": "implemented",
       "surface": "view:armadaConversations",
@@ -5466,10 +5490,10 @@
     {
       "kind": "api",
       "key": "unlockEmployee",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Executives"
+      "notes": "A person locks an employee against retuning with the CLI (armada employee lock and unlock); the editor retunes, and the Admiral refuses a locked employee with the reason"
     },
     {
       "kind": "api",
@@ -5562,10 +5586,10 @@
     {
       "kind": "api",
       "key": "updateEmployeeTemplate",
-      "status": "planned",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Hiring and employee templates (2.0.0)"
+      "notes": "A template is imported, read and deleted on the dashboard's Templates page, which opens from Manage; its definition is written in a file and imported, not edited in a form"
     },
     {
       "kind": "api",
@@ -5662,6 +5686,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Objectives; objectives and backlog items are the same records (updateBacklogItem)"
+    },
+    {
+      "kind": "api",
+      "key": "updatePeer",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "An administrator connects peers on the dashboard, with the CLI or over MCP; no step of it starts from code in the editor"
     },
     {
       "kind": "api",
@@ -5833,14 +5865,6 @@
     },
     {
       "kind": "api",
-      "key": "verifyFinding",
-      "status": "planned",
-      "surface": "",
-      "milestone": "",
-      "notes": "Consults and messages"
-    },
-    {
-      "kind": "api",
       "key": "verifyRuntimeLogin",
       "status": "implemented",
       "surface": "command:armada.resource.action",
@@ -5857,11 +5881,19 @@
     },
     {
       "kind": "api",
-      "key": "withdrawEvaluationSet",
-      "status": "planned",
+      "key": "withdrawEmployeeMcpTool",
+      "status": "not-applicable",
       "surface": "",
       "milestone": "",
-      "notes": "Executives"
+      "notes": "Who may reach an employee from outside is set on the dashboard, with the CLI or over MCP; the Organization view shows the result"
+    },
+    {
+      "kind": "api",
+      "key": "withdrawEvaluationSet",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Administrator setup of what judges a retune, over the REST API and the SDKs; no client shows it, and the editor retunes with the set already in force"
     },
     {
       "kind": "api",
@@ -6617,6 +6649,22 @@
     },
     {
       "kind": "tui",
+      "key": "route:/agent-tasks",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Tasks tab of Activity (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "tui",
+      "key": "route:/peers",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "",
+      "notes": "TUI-only route: Opens the Peers tab of Organization (the dashboard page comes with AG-4.28)"
+    },
+    {
+      "kind": "tui",
       "key": "route:/setup",
       "status": "implemented",
       "surface": "command:armada.connect",
@@ -6674,8 +6722,8 @@
     {
       "kind": "harbor",
       "key": "menu:Changelog",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "command:armada.changelog",
       "milestone": "V7",
       "notes": ""
     },
@@ -6690,8 +6738,8 @@
     {
       "kind": "harbor",
       "key": "menu:Community",
-      "status": "planned",
-      "surface": "",
+      "status": "implemented",
+      "surface": "command:armada.community",
       "milestone": "V7",
       "notes": ""
     },
@@ -7046,6 +7094,14 @@
       "surface": "command:armada.sendFixThisToChat",
       "milestone": "V0",
       "notes": "Hands the FIX THIS brief to the editor's chat with the brief attached"
+    },
+    {
+      "kind": "vscode",
+      "key": "send-to-employee",
+      "status": "extension",
+      "surface": "command:armada.employee.send",
+      "milestone": "V5",
+      "notes": "Sends a message with the lines selected in the editor to an employee, in a new conversation"
     }
   ]
 }

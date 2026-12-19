@@ -50,17 +50,27 @@ namespace Armada.Tui.Freezes
             string? employee = null;
             if (route != null && route.Route.ScreenName == "EmployeeScreen") employee = route.Param("id");
             else if (route != null && route.Route.ScreenName == "AskScreen") employee = _Context.Ask?.ConversationExecutiveId;
-            if (employee != null)
-            {
-                string? name = _Context.Ask?.Executives.NameOf(employee) ?? employee;
-                choices.Add(new FreezeChoice(FreezeScopeEnum.Subtree, employee, name));
-                choices.Add(new FreezeChoice(FreezeScopeEnum.Employee, employee, name));
-            }
+            if (employee != null) choices.AddRange(ForEmployee(employee, _Context.Names.Employee(employee) ?? employee));
 
             if (route != null && route.Route.ScreenName == "LineageScreen") choices.Add(new FreezeChoice(FreezeScopeEnum.Lineage, route.Param("id"), route.Param("id")));
             choices.Add(new FreezeChoice(FreezeScopeEnum.Tenant));
             if (_Context.Session.IsGlobalAdmin) choices.Add(new FreezeChoice(FreezeScopeEnum.Server));
             return choices;
+        }
+
+        /// <summary>
+        /// What can be frozen for one employee: it with everyone below it, then it alone.
+        /// </summary>
+        /// <param name="employeeId">Employee.</param>
+        /// <param name="name">Its name.</param>
+        /// <returns>Choices, the subtree first.</returns>
+        public static List<FreezeChoice> ForEmployee(string employeeId, string name)
+        {
+            return new List<FreezeChoice>
+            {
+                new FreezeChoice(FreezeScopeEnum.Subtree, employeeId, name),
+                new FreezeChoice(FreezeScopeEnum.Employee, employeeId, name)
+            };
         }
 
         /// <summary>
@@ -70,7 +80,20 @@ namespace Armada.Tui.Freezes
         /// <returns>The form.</returns>
         public FormModal Ask(FreezeChoice? only = null)
         {
-            List<FreezeChoice> choices = only != null ? new List<FreezeChoice> { only } : Choices();
+            return Ask(only != null ? new List<FreezeChoice> { only } : Choices());
+        }
+
+        /// <summary>
+        /// Ask which of the given things to freeze, and why.
+        /// </summary>
+        /// <param name="choices">Choices, the one filled in first.</param>
+        /// <returns>The form.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="choices"/> is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="choices"/> is empty.</exception>
+        public FormModal Ask(List<FreezeChoice> choices)
+        {
+            ArgumentNullException.ThrowIfNull(choices);
+            if (choices.Count == 0) throw new ArgumentException("At least one choice is required.", nameof(choices));
             FormView form = new FormView();
             SelectField<string> what = form.AddField("What to freeze", new SelectField<string>());
             what.ModalHost = _Context.Modals;
@@ -120,7 +143,7 @@ namespace Armada.Tui.Freezes
             FormModal modal = new FormModal("Release Freeze", form, _Context, "Release Freeze")
             {
                 SubmitOnEnter = true,
-                Intro = FreezeText.Scope(_Context.Loc, freeze.Scope, freeze.ScopeId) + ". " + _Context.Loc.T("Waiting missions start again.")
+                Intro = FreezeText.Scope(_Context.Loc, freeze.Scope, freeze.Scope == FreezeScopeEnum.Lineage ? freeze.ScopeId : _Context.Names.Employee(freeze.ScopeId)) + ". " + _Context.Loc.T("Waiting missions start again.")
             };
             modal.SubmitAsync = async () =>
             {

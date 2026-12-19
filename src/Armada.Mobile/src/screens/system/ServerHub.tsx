@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { getUpgradeReport } from 'armada-ai-client';
 import { useAuth } from '../../auth/AuthContext';
 import { HubScreen, type HubTab } from '../../components/resource/Hub';
+import { isLegacyServer } from '../../contract/serverContract';
 import { useLocale } from '../../i18n/LocaleContext';
 import { CliPermissionsTab } from './CliPermissionsHub';
 import { CredentialsTab } from './CredentialsTab';
@@ -12,13 +13,14 @@ import { ServerSettingsTab } from './ServerSettingsTab';
 import { TenantsTab } from './TenantsTab';
 import { StorageTab } from './StorageTab';
 import { UsersTab } from './UsersTab';
+import { VaultTab } from './VaultTab';
 import { WhatChangedTab } from './WhatChangedTab';
 
 /**
  * The Settings hub (/server): Server, Storage (admins), CLI Tool Permissions, Diagnostics, Tenants (admins), Users
- * (admins and tenant admins), Access (the person's sign-ins and tokens, ?tab=credentials before 2.0.0) and Guards (the
- * freezes), as on the dashboard. What Changed is there only on a server that was upgraded. Hidden tabs cannot be opened by ?tab= either; the server still
- * enforces authorization.
+ * (admins and tenant admins), Access (the person's sign-ins and tokens, ?tab=credentials before 2.0.0), Vault (the
+ * secrets by name) and Guards (the freezes), as on the dashboard. What Changed is there only on a server that was
+ * upgraded. Hidden tabs cannot be opened by ?tab= either; the server still enforces authorization.
  */
 export function ServerHub() {
   const { t } = useLocale();
@@ -39,6 +41,7 @@ export function ServerHub() {
     { key: 'tenants', label: 'Tenants', hidden: !isAdmin, render: () => <TenantsTab /> },
     { key: 'users', label: 'Users', hidden: !admin, render: () => <UsersTab /> },
     { key: 'access', label: 'Access', render: () => <CredentialsTab /> },
+    { key: 'vault', label: 'Vault', hidden: isLegacyServer(), render: () => <VaultTab /> },
     { key: 'guards', label: 'Guards', render: () => <FreezesTab /> },
     { key: 'what-changed', label: 'What Changed', hidden: !upgraded && tab !== 'what-changed', render: () => <WhatChangedTab /> },
   ];

@@ -35,6 +35,14 @@ namespace Test.Shared.Suites.Client
         };
 
         /// <summary>
+        /// Requests the dashboard sends to a protocol endpoint, which is outside the REST surface, with the reason.
+        /// </summary>
+        private static readonly Dictionary<string, string> _DashboardProtocolRequests = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["POST /a2a/x/x/message:stream"] = "The A2A HTTP binding of an employee: trying an employee talks to it as any A2A client does"
+        };
+
+        /// <summary>
         /// CLI requests whose entity segment is a variable, with every request it can expand to (each must be a route).
         /// </summary>
         private static readonly Dictionary<string, string[]> _CliDynamicRequests = new Dictionary<string, string[]>(StringComparer.Ordinal)
@@ -207,7 +215,7 @@ namespace Test.Shared.Suites.Client
                     foreach (DashboardApiCall call in own)
                     {
                         string request = call.Method + " " + call.Path;
-                        if (_NonSurfaceRequests.ContainsKey(request)) continue;
+                        if (_NonSurfaceRequests.ContainsKey(request) || _DashboardProtocolRequests.ContainsKey(request)) continue;
                         if (ClientRouteMap.Match(request, routes) == null)
                             problems.Append("client.ts request without a server route: ").Append(export).Append(" -> ").Append(request).Append('\n');
                     }
@@ -216,6 +224,11 @@ namespace Test.Shared.Suites.Client
                 foreach (string listed in _DashboardExportsNotChecked.Keys)
                 {
                     if (!DashboardSource.ApiExports().Contains(listed)) problems.Append("stale entry (no such client.ts export): ").Append(listed).Append('\n');
+                }
+
+                foreach (string listed in _DashboardProtocolRequests.Keys)
+                {
+                    if (!calls.Any(c => c.Method + " " + c.Path == listed)) problems.Append("stale protocol entry (client.ts does not send it): ").Append(listed).Append('\n');
                 }
 
                 AssertTrue(calls.Count >= 330, "parsed client.ts requests: " + calls.Count);

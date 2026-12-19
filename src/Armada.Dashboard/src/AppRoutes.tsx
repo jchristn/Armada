@@ -24,6 +24,7 @@ const EventDetail = lazy(() => import('./pages/EventDetail'));
 const DockDetail = lazy(() => import('./pages/DockDetail'));
 const MergeQueueDetail = lazy(() => import('./pages/MergeQueueDetail'));
 const EmployeeDetail = lazy(() => import('./pages/EmployeeDetail'));
+const EmployeeTemplateDetail = lazy(() => import('./pages/EmployeeTemplateDetail'));
 const PipelineDetail = lazy(() => import('./pages/PipelineDetail'));
 const PromptTemplateDetail = lazy(() => import('./pages/PromptTemplateDetail'));
 const PlaybookDetail = lazy(() => import('./pages/PlaybookDetail'));
@@ -32,6 +33,8 @@ const ProjectProfileDetail = lazy(() => import('./pages/ProjectProfileDetail'));
 const SkillDetail = lazy(() => import('./pages/SkillDetail'));
 const Executives = lazy(() => import('./pages/Executives'));
 const LineageDetail = lazy(() => import('./pages/LineageDetail'));
+const AgentTaskDetail = lazy(() => import('./pages/AgentTaskDetail'));
+const PeerDetail = lazy(() => import('./pages/PeerDetail'));
 const Inbox = lazy(() => import('./pages/Inbox'));
 const CheckRunDetail = lazy(() => import('./pages/CheckRunDetail'));
 const EnvironmentDetail = lazy(() => import('./pages/EnvironmentDetail'));
@@ -75,6 +78,7 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
 
         <Route path="organization" element={<OrganizationHub />} />
         <Route path="employees/:id" element={<EmployeeDetail />} />
+        <Route path="employee-templates/:id" element={<EmployeeTemplateDetail />} />
         <Route path="executives/new" element={<ExecutiveCreate />} />
         {/* One component for the three addresses, so the page stays mounted while a new conversation gets its own. */}
         <Route path="executives" element={<Executives />} />
@@ -114,6 +118,8 @@ export default function AppRoutes({ layout }: { layout: ReactNode }) {
         <Route path="events/:id" element={<EventDetail />} />
 
         <Route path="lineages/:id" element={<LineageDetail />} />
+        <Route path="agent-tasks/:id" element={<AgentTaskDetail />} />
+        <Route path="peers/:id" element={<PeerDetail />} />
 
         <Route path="docks/:id" element={<DockDetail />} />
 

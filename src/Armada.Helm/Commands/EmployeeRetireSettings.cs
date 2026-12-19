@@ -28,5 +28,12 @@ namespace Armada.Helm.Commands
         [Description("Show what it would do, and change nothing")]
         [CommandOption("--dry-run")]
         public bool DryRun { get; set; }
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Go ahead without asking first")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

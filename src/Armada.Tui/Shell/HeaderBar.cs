@@ -106,7 +106,7 @@ namespace Armada.Tui.Shell
                 Armada.Client.Models.ProxySessionContext proxy = _Context.Session.Proxy;
                 string strip = " " + T("Proxy") + ": " + (proxy.SelectedInstanceId ?? proxy.SelectedInstance?.InstanceId ?? "-")
                     + "  " + (proxy.SelectedInstance?.State ?? "") + "  v" + (proxy.SelectedInstance?.ArmadaVersion ?? "?")
-                    + "   [" + T("Switch Deployment") + "] [" + T("Proxy Logout") + "] (File menu)";
+                    + "   [" + T("Switch Deployment") + "] [" + T("Proxy Logout") + "] (" + T("File menu") + ")";
                 SurfaceText.FillRow(surface, 0, row, width, Theme.Header.WithForeground(Theme.Warning.Foreground));
                 SurfaceText.Draw(surface, 0, row, strip, Theme.Header.WithForeground(Theme.Warning.Foreground), width);
             }

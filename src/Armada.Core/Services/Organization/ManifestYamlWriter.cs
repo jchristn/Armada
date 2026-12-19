@@ -101,6 +101,9 @@ namespace Armada.Core.Services.Organization
                     Number(sb, inner, "parallelLimit", request.ParallelLimit);
                     Number(sb, inner, "headcountLimit", request.HeadcountLimit);
                     Number(sb, inner, "depthLimit", request.DepthLimit);
+                    Number(sb, inner, "retuneLimit", request.RetuneLimit);
+                    Number(sb, inner, "retunePeriodHours", request.RetunePeriodHours);
+                    if (request.TrialRequired) Scalar(sb, inner, "trialRequired", "true", false);
                     Scalar(sb, inner, "reason", request.Reason);
                 }
             }

@@ -51,6 +51,8 @@ namespace Test.Shared.Suites.E2E
                         RetentionSettingsEnvelope before = await JsonHelper.DeserializeAsync<RetentionSettingsEnvelope>(get).ConfigureAwait(false);
                         AssertNotNull(before.Retention, "Retention group returned");
                         AssertEqual(90, before.Retention!.ConversationArchiveAfterDays, "archive default");
+                        AssertTrue(before.A2A!.Enabled, "the A2A group is returned (AG-4.28)");
+                        AssertEqual(server.Settings.A2A.PreviousKeyDays, before.A2A.PreviousKeyDays, "as the server runs with it");
                         AssertEqual(0, before.Retention.ConversationDeleteAfterDays, "delete default");
                         AssertEqual(30, before.Retention.JobRetentionDays, "jobs default");
                         AssertEqual(90, before.Retention.ImportBatchRetentionDays, "imports default");

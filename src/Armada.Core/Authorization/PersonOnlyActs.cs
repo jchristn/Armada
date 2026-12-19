@@ -275,9 +275,9 @@ namespace Armada.Core.Authorization
                     .Route("DELETE /api/v1/evaluation-sets/{packId}"),
 
                 // The outside
-                Act(outside, "RaiseExposure", "Raise the exposure of an employee.", false, "AG-4.5"),
-                Act(outside, "RegisterPeer", "Register a peer.", false, "AG-4.12"),
-                Act(outside, "AcceptAgentCard", "Accept the changed Agent Card of a remote employee.", false, "AG-4.13")
+                new PersonOnlyAct(outside, "RaiseExposure", "Raise the exposure of an employee.") { CheckedIn = nameof(EmployeeExposureService) + "." + nameof(EmployeeExposureService.SetAsync) },
+                Act(outside, "RegisterPeer", "Register a peer, or change one, which may widen it.").Route("POST /api/v1/a2a/peers").Route("PUT /api/v1/a2a/peers/{id}"),
+                Act(outside, "AcceptAgentCard", "Accept the changed Agent Card of a remote employee.").Route("POST /api/v1/remote-employees/{id}/accept-card")
             }.AsReadOnly();
         }
 

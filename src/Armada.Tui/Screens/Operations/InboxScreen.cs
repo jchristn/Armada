@@ -9,6 +9,7 @@ namespace Armada.Tui.Screens.Operations
     using Armada.Tui.Approvals;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
     using Armada.Tui.Text;
     using Armada.Tui.Widgets;
@@ -317,6 +318,10 @@ namespace Armada.Tui.Screens.Operations
                     return true;
                 case 'x':
                     return Actions.ShowArguments(item) != null;
+                case 'e':
+                    if (!ApprovalKeys.IsHire(item)) return false;
+                    new OrgTreeDialogs(Context).EditRequest(item.EntityId, () => Answers.Forget(item));
+                    return true;
                 default:
                     return false;
             }
@@ -458,9 +463,16 @@ namespace Armada.Tui.Screens.Operations
             SurfaceText.Draw(surface, 0, top, new string('-', width), Theme.Border, width);
             int y = top + 1;
             int bottom = top + rows;
-            foreach (string line in DetailLines(item).SelectMany(l => TextCells.Wrap(l, Math.Max(10, width - 2))))
+            List<string> lines = DetailLines(item).SelectMany(l => TextCells.Wrap(l, Math.Max(10, width - 2))).ToList();
+            foreach (string line in lines)
             {
-                if (y >= bottom) return;
+                if (y == bottom - 1 && lines.Count > rows - 1)
+                {
+                    // More than fits: say so, with the key that shows the rest.
+                    SurfaceText.Draw(surface, 1, y, "... " + (item.Kind == ApprovalKindEnum.Proposal ? "x " + Tr("Details") : "Enter " + Tr("Open")), Theme.Accent, width - 2);
+                    return;
+                }
+
                 SurfaceText.Draw(surface, 1, y, line, y == top + 1 ? Theme.Accent : Theme.Text, width - 2);
                 y++;
             }

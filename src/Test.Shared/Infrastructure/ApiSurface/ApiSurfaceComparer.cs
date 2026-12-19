@@ -39,6 +39,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
             CompareWebSocket(baseline.WebSocket, live.WebSocket, diff);
             CompareCli(baseline.Cli, live.Cli, diff);
             CompareSettings(baseline.Settings, live.Settings, diff);
+            CompareProtocol(baseline.Protocol, live.Protocol, diff);
             return diff;
         }
 
@@ -319,6 +320,14 @@ namespace Test.Shared.Infrastructure.ApiSurface
 
             foreach (ApiSettingKey key in live)
                 if (!baseline.Any(s => s.Key == key.Key)) diff.Additions.Add("Setting " + key.Key + (key.Experimental ? " (experimental)" : ""));
+        }
+
+        private static void CompareProtocol(List<ApiProtocolEndpoint> baseline, List<ApiProtocolEndpoint> live, ApiSurfaceDiff diff)
+        {
+            HashSet<string> now = new HashSet<string>(live.Select(e => e.Method + " " + e.Route), StringComparer.Ordinal);
+            HashSet<string> before = new HashSet<string>(baseline.Select(e => e.Method + " " + e.Route), StringComparer.Ordinal);
+            foreach (string gone in before.Where(e => !now.Contains(e))) diff.Breaking.Add("A2A " + gone + ": endpoint removed");
+            foreach (string added in now.Where(e => !before.Contains(e))) diff.Additions.Add("A2A " + added);
         }
 
         private static void CompareSettingType(string what, ApiSettingKey baseline, ApiSettingKey live, ApiSurfaceDiff diff)

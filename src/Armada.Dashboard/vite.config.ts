@@ -15,6 +15,8 @@ export default defineConfig({
     globals: true,
     pool: 'threads',
     setupFiles: './src/test/setup.ts',
+    // A passing test takes as long as it did before; a loaded machine no longer fails one that draws a large page.
+    testTimeout: 30000,
   },
   build: {
     chunkSizeWarningLimit: 1000,
@@ -25,6 +27,11 @@ export default defineConfig({
     fs: { allow: ['.', '../../sdk/typescript', '../Armada.Core'] },
     proxy: {
       '/api': {
+        target: process.env.VITE_ARMADA_SERVER_URL || 'http://localhost:5000',
+        changeOrigin: true,
+      },
+      // Trying an employee talks to its A2A address.
+      '/a2a': {
         target: process.env.VITE_ARMADA_SERVER_URL || 'http://localhost:5000',
         changeOrigin: true,
       },

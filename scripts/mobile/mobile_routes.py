@@ -36,7 +36,8 @@ WORKSTREAMS = {
     "configuration": "W4.2", "pipelines": "W4.2", "prompt-templates": "W4.2",
     "playbooks": "W4.2", "workflow-profiles": "W4.2", "project-profiles": "W4.2", "skills": "W4.2",
     "executives": "AG-2.40", "conversations": "AG-2.40", "lineages": "AG-2.40",
-    "organization": "AG-1.30", "employees": "AG-1.30", "personas": "AG-1.30",
+    "organization": "AG-1.30", "employees": "AG-1.30", "employee-templates": "AG-3.24", "personas": "AG-1.30",
+    "peers": "AG-4.29", "agent-tasks": "AG-4.29",
     "activity": "W4.3", "requests": "W4.3",
     "api-explorer": "W4.4", "server": "W4.4",
 }
@@ -152,8 +153,11 @@ def title_for(pattern, labels=None):
 DASHBOARD_ONLY_ROUTES = {
     "/*": ("W0.5", "Browser catch-all renders the shared NotFound recovery page; native routers already handle unmatched routes."),
     "/battery": ("W3.2", "Server filesystem pack editing is dashboard-only; native has no pack editor."),
+    "/employee-templates/:id": ("AG-4.29", "A template is read and changed at a desk; the phone hires through requests in Needs You."),
     "/evaluations": ("W3.2", "Model evaluation lists remain dashboard-only; native has no evaluation screen."),
     "/evaluations/:id": ("W3.2", "Model evaluation results remain dashboard-only; native has no evaluation screen."),
+    "/peers/:id": ("AG-4.29", "Peers and remote employees are set up at a desk."),
+    "/agent-tasks/:id": ("AG-4.29", "The phone has no task screen: a task that waits for a person is a request in Needs You."),
 }
 
 

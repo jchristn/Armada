@@ -23,7 +23,8 @@ namespace Armada.Tui.Screens.Configuration
     /// employees); panels Overview (ID, name, description, prompt template link, default captain, built-in, active,
     /// created, last updated) and Backing Prompt, an inline editor for the backing prompt template's description and
     /// content (<c>Ctrl+E</c> opens <c>$EDITOR</c>) with Save Prompt, Reset to Default for built-in templates, and Open
-    /// Full Template. The History panel lists the revisions of the definition (<see cref="EmployeeRevisionsPanel"/>).
+    /// Full Template. The History panel lists the revisions of the definition (<see cref="EmployeeRevisionsPanel"/>) and,
+    /// beside them, the trials and shadow runs of draft revisions (<see cref="EmployeeTrialsPanel"/>).
     /// <c>?tab=</c> with <c>overview</c>, <c>definition</c>, <c>authority</c> or <c>history</c> opens a panel, as on the dashboard.
     /// </summary>
     public class EmployeeScreen : EntityDetailScreen<Employee>
@@ -45,6 +46,11 @@ namespace Armada.Tui.Screens.Configuration
         /// Revisions panel.
         /// </summary>
         public EmployeeRevisionsPanel Revisions { get; }
+
+        /// <summary>
+        /// Trials panel.
+        /// </summary>
+        public EmployeeTrialsPanel Trials { get; }
 
         /// <summary>
         /// Authority panel.
@@ -85,6 +91,11 @@ namespace Armada.Tui.Screens.Configuration
         private PromptTemplate? _LoadedTemplate = null;
         private string? _TemplateError = null;
         private Employee? _Manager = null;
+        private RemoteEmployee? _Remote = null;
+        private string? _RemoteError = null;
+        private string? _Address = null;
+        private string? _SecretName = null;
+        private string? _PeerName = null;
 
         #endregion
 
@@ -99,6 +110,7 @@ namespace Armada.Tui.Screens.Configuration
             : base(route, context)
         {
             Revisions = new EmployeeRevisionsPanel(context, Reload);
+            Trials = new EmployeeTrialsPanel(context, Reload);
             Authority = new AuthorityPanel(context);
         }
 
@@ -124,6 +136,7 @@ namespace Armada.Tui.Screens.Configuration
             _Templates = templates.Result;
             _Captains = captains.Result;
             _Manager = await ManagerAsync(entity, token).ConfigureAwait(false);
+            await OutsideAsync(entity, token).ConfigureAwait(false);
             _LoadedTemplate = null;
             _TemplateError = null;
             if (!String.IsNullOrEmpty(entity.PromptTemplateName))
@@ -140,24 +153,40 @@ namespace Armada.Tui.Screens.Configuration
         }
 
         /// <inheritdoc />
+        protected override int MaxActionLines(int height)
+        {
+            // At 24 rows the acts take one line, so that the two lists of a tab both show rows.
+            return height < 24 ? 1 : base.MaxActionLines(height);
+        }
+
+        /// <inheritdoc />
         protected override void BuildActions()
         {
-            AddJsonAction();
+            // What a person comes for first; the open tab puts its own acts before the ones every tab has.
             AddAction("edit", "Edit", () => { if (Entity != null) EmployeeForms.OpenDetailForm(Context, Entity, _Templates, _Captains, Reload); }, () => Entity != null && CanEditEmployee(), "e");
-            AddAction("duplicate", "Duplicate", () => { if (Entity != null) EmployeeForms.Duplicate(Context, Entity); }, () => Entity != null);
-            AddAction("open-prompt", "Open Backing Prompt", OpenTemplate, () => !String.IsNullOrEmpty(Entity?.PromptTemplateName));
+            AddAction("accept-remote", "Accept into the organization", () => new RemoteEmployeeDialogs(Context).Hire(_Remote!, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.State == RemoteAgentStateEnum.Draft, "a");
+            AddAction("accept-card", "Accept the changed card", () => new RemoteEmployeeDialogs(Context).AcceptCard(_Remote!, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.State == RemoteAgentStateEnum.CardChanged, "a");
+            AddAction("fetch-card", "Read its card again", () => new RemoteEmployeeDialogs(Context).Fetch(Entity!.Id, Reload), () => OnOverview() && CanEditEmployee() && _Remote?.Agent.Protocol == RemoteProtocolEnum.A2A, "f");
+            AddAction("reach", "Who can reach it", () => new ExposureDialogs(Context).Change(Entity!, Reload), () => OnOverview() && Entity != null && ExposureDialogs.CanChange(Context.Session, Entity), "o");
             AddAction("save-prompt", "Save Prompt", SavePrompt, () => Template != null && PromptForm != null && PromptForm.View.IsDirty);
             AddAction("reset-prompt", "Reset to Default", ResetPrompt, () => Template != null && Template.IsBuiltIn);
-            AddAction("open-template", "Open Full Template", OpenTemplate, () => Template != null);
             AddAction("read-revision", "Read Revision", Revisions.Read, () => OnHistory() && Revisions.Grid.Current != null);
-            AddAction("compare-current", "Compare with Current", Revisions.CompareWithCurrent, () => OnHistory() && Revisions.Grid.Current != null, "d");
             AddAction("compare-previous", "Compare with Previous", Revisions.CompareWithPrevious, () => OnHistory() && Revisions.HasPrevious(), "p");
+            AddAction("compare-current", "Compare with Current", Revisions.CompareWithCurrent, () => OnHistory() && Revisions.Grid.Current != null, "d");
             AddAction("rollback", "Roll Back", Revisions.RollBack, () => OnHistory() && CanEditEmployee() && Revisions.CanRollBack(), "b");
+            AddAction("try-revision", "Try This Revision", () => { if (Revisions.Grid.Current != null) Trials.Start(Revisions.Grid.Current); }, () => OnHistory() && CanEditEmployee() && Revisions.Grid.Current?.State == EmployeeRevisionStateEnum.Draft, "T");
+            AddAction("read-trial", "Read Trial", Trials.Read, () => OnHistory() && Trials.Grid.Current != null);
+            AddAction("stop-trial", "Stop Trial", () => Trials.Stop(), () => OnHistory() && CanEditEmployee() && Trials.CanStop(), "X");
             AddAction("grant", "Give a permission", () => Authority.Grant(), () => ActivePanel == "authority" && CanEditEmployee(), "g");
             AddAction("revoke", "Take back", Authority.Revoke, () => ActivePanel == "authority" && CanEditEmployee() && Authority.CanRevoke(), "t");
             AddAction("acts", "Agent Acts", Authority.OpenActs, () => ActivePanel == "authority");
-            AddAction("freeze", "Freeze", () => { if (Entity != null) new FreezeDialogs(Context).Ask(); }, () => Entity != null && Entity.Status != EmployeeStatusEnum.Retired);
-            AddAction("retire", "Retire", RequestRetire, () => Entity != null && !Entity.IsBuiltIn && Entity.Status != EmployeeStatusEnum.Retired && CanEditEmployee(), "delete");
+            AddAction("freeze", "Freeze", () => { if (Entity != null) new FreezeDialogs(Context).Ask(FreezeDialogs.ForEmployee(Entity.Id, Entity.Name)); }, () => Entity != null && Entity.Status != EmployeeStatusEnum.Retired);
+            AddAction("retire", "Retire", RequestRetire, () => Entity != null && !Entity.IsBuiltIn && CanEditEmployee(), "delete");
+            AddAction("restore", "Bring back", () => new OrgTreeDialogs(Context).Restore(Entity!, Reload), () => Entity != null && OrgTreeDialogs.CanRestore(Context.Session, Entity), "u");
+            AddAction("duplicate", "Duplicate", () => { if (Entity != null) EmployeeForms.Duplicate(Context, Entity); }, () => Entity != null);
+            AddAction("open-prompt", "Open Backing Prompt", OpenTemplate, () => ActivePanel != "definition" && !String.IsNullOrEmpty(Entity?.PromptTemplateName));
+            AddAction("open-template", "Open Full Template", OpenTemplate, () => ActivePanel == "definition" && Template != null);
+            AddJsonAction();
         }
 
         /// <inheritdoc />
@@ -177,11 +206,12 @@ namespace Armada.Tui.Screens.Configuration
             prompt.Add(form.View, null);
             AddPanel("definition", "Definition", prompt);
             StackPanel authority = new StackPanel();
-            authority.Add(Authority.Grid, 7, "Permissions");
-            authority.Add(Authority.Meaning, null, "What this means");
+            authority.Add(Authority.Meaning, null, "What this means", 2);
+            authority.Add(Authority.Grid, null, "Permissions");
             AddPanel("authority", "Authority", authority);
             StackPanel history = new StackPanel();
-            history.Add(Revisions.Grid, null, "Revisions");
+            history.Add(Revisions.Grid, null, "Revisions", 2);
+            history.Add(Trials.Grid, null, "Trials");
             AddPanel("history", "History", history);
             if (Route.Query.TryGetValue("tab", out string? tab)) ShowPanel(tab);
         }
@@ -197,6 +227,7 @@ namespace Armada.Tui.Screens.Configuration
         {
             List<string> statuses = new List<string> { entity.Status.ToString() };
             if (entity.IsBuiltIn) statuses.Add("Built-in");
+            if (_Remote != null && _Remote.Agent.State != RemoteAgentStateEnum.Available) statuses.Add(RemoteText.State(_Remote.Agent.State));
             return statuses;
         }
 
@@ -204,6 +235,13 @@ namespace Armada.Tui.Screens.Configuration
         protected override void Populate(Employee p)
         {
             Overview.Reset();
+            if (p.RuntimeKind == EmployeeRuntimeKindEnum.Remote)
+            {
+                // What may wait for a person comes first.
+                RemoteSection();
+                Overview.Section("As an employee");
+            }
+
             Overview.Row("ID", p.Id, t => t.Code);
             Overview.Row("Name", p.Name);
             Overview.Row("Title", EntityUi.Dash(p.Title));
@@ -211,26 +249,29 @@ namespace Armada.Tui.Screens.Configuration
             string? managerId = p.ParentEmployeeId;
             Overview.Link("Manager", String.IsNullOrEmpty(managerId) ? T("None") : _Manager?.Name ?? managerId, String.IsNullOrEmpty(managerId) ? (Action?)null : () => Context.Navigate("/employees/" + Uri.EscapeDataString(managerId)));
             Overview.Link("Prompt Template Name", EntityUi.Dash(p.PromptTemplateName), String.IsNullOrEmpty(p.PromptTemplateName) ? (Action?)null : OpenTemplate);
-            Overview.Row("Duties", DutyText.Names(p.Duties, T));
+            Overview.Row("Duties", EntityUi.Dash(DutyText.Names(p.Duties, T)));
             Overview.Row("", T(p.Duties.Contains(DutyEnum.General) ? DutyText.GeneralNotice : DutyText.Explanation), t => t.Muted);
             Captain? captain = _Captains.FirstOrDefault(c => c.Id == p.DefaultCaptainId);
             string captainText = String.IsNullOrEmpty(p.DefaultCaptainId) ? T("None (default routing)") : captain != null ? captain.Name + " (" + captain.Id + ")" : p.DefaultCaptainId!;
             Overview.Link("Default Captain", captainText, String.IsNullOrEmpty(p.DefaultCaptainId) ? (Action?)null : () => Context.Navigate("/captains/" + p.DefaultCaptainId));
             Overview.Row("CLI tool permissions", p.CliPermissionPolicy.HasValue ? Armada.Tui.Approvals.CliPermissionText.Policy(Context.Loc, p.CliPermissionPolicy) : T("Inherit (captain, then server default)"));
             Dictionary<string, string> names = _Captains.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First().Name, StringComparer.Ordinal);
-            Overview.Row("Captain priorities", String.Join(" -> ", p.CaptainPriorities.Select(priority => EmployeePriorityEditor.Describe(priority, names))));
+            Overview.Row("Captain priorities", String.Join(" -> ", p.CaptainPriorities.Select(priority => EmployeePriorityEditor.Describe(priority, names, Context.Loc))));
             Overview.Row("Selection strategy", T(CaptainTargetText.Strategy(p.SelectionStrategy)));
             Overview.Row("When a priority is unavailable", Context.Loc.T(p.PriorityAvailability == Armada.Core.Enums.EmployeePriorityAvailabilityEnum.WaitForFirstPriority ? "Wait for the first priority" : "Try lower priorities"));
             Overview.Row("When all priorities are unavailable", Context.Loc.T(p.PriorityAvailability == Armada.Core.Enums.EmployeePriorityAvailabilityEnum.WaitForFirstPriority || p.PriorityExhaustion == Armada.Core.Enums.EmployeePriorityExhaustionEnum.Wait ? "Wait" : "Use any eligible captain"));
-            Overview.Row("Tier-up ladder", p.Ladder.Count == 0 ? T("None (higher tier only)") : String.Join(" -> ", p.Ladder.Select(rung => EmployeePriorityEditor.Describe(rung, names))));
+            Overview.Row("Tier-up ladder", p.Ladder.Count == 0 ? T("None (higher tier only)") : String.Join(" -> ", p.Ladder.Select(rung => EmployeePriorityEditor.Describe(rung, names, Context.Loc))));
             Overview.Row("Built-in", p.IsBuiltIn ? T("Built-in") : T("No"));
             Overview.Row("Status", EntityUi.Badge(Context, p.Status.ToString()));
             Overview.Row("Visibility", T(ScopeRules.Label(p.Scope)));
-            Overview.Row("Created", EntityUi.Date(Context, p.CreatedUtc));
+            Overview.Row("Open to", T(ExposureText.Name(p.Exposure)), t => p.Exposure == EmployeeExposureEnum.None ? t.Text : t.Warning);
+            if (p.Exposure != EmployeeExposureEnum.None) Overview.Row("Address", EntityUi.Dash(_Address), t => t.Code);
+            Overview.Row("Created", Provenance.Text(Context, p));
             Overview.Row("Last Updated", EntityUi.Date(Context, p.LastUpdateUtc));
 
             Authority.Show(p);
             Revisions.Show(p, _LoadedTemplate?.Content, _Captains);
+            Trials.Show(p);
             if (PromptForm == null || !PromptForm.View.IsDirty || Template == null || _LoadedTemplate == null || Template.Name != _LoadedTemplate.Name) ApplyTemplate(_LoadedTemplate);
         }
 
@@ -243,6 +284,75 @@ namespace Armada.Tui.Screens.Configuration
         #endregion
 
         #region Private-Methods
+
+        private bool OnOverview()
+        {
+            return ActivePanel == "overview";
+        }
+
+        // Read only for an employee that is open to the outside or runs there; what cannot be read is said on the page.
+        private async Task OutsideAsync(Employee employee, CancellationToken token)
+        {
+            _Remote = null;
+            _RemoteError = null;
+            _Address = null;
+            _SecretName = null;
+            _PeerName = null;
+            try
+            {
+                if (employee.RuntimeKind == EmployeeRuntimeKindEnum.Remote) _Remote = await Context.Client.A2AManagement.GetRemoteEmployeeAsync(employee.Id, token).ConfigureAwait(false);
+            }
+            catch (ArmadaApiException ex)
+            {
+                _RemoteError = ex.Message;
+            }
+
+            try
+            {
+                if (employee.Exposure != EmployeeExposureEnum.None) _Address = ExposureText.Address(await Context.Client.AgentCards.GetAsync(employee.Id, token).ConfigureAwait(false));
+            }
+            catch (ArmadaApiException)
+            {
+                // The address is shown as unknown.
+            }
+
+            try
+            {
+                if (!String.IsNullOrEmpty(_Remote?.Agent.CredentialSecretId)) _SecretName = (await Context.Client.Secrets.GetAsync(_Remote.Agent.CredentialSecretId, token).ConfigureAwait(false))?.Name;
+                if (!String.IsNullOrEmpty(_Remote?.Agent.AnnouncedByPeerId)) _PeerName = (await Context.Client.A2AManagement.GetPeerAsync(_Remote.Agent.AnnouncedByPeerId, token).ConfigureAwait(false))?.Name;
+            }
+            catch (ArmadaApiException)
+            {
+                // Ids stand in for the names.
+            }
+        }
+
+        private void RemoteSection()
+        {
+            Overview.Section("Runs somewhere else");
+            if (_Remote == null)
+            {
+                Overview.Row("", _RemoteError ?? T("The details could not be loaded."), t => t.Error);
+                return;
+            }
+
+            RemoteAgent agent = _Remote.Agent;
+            Overview.Row("State", T(RemoteText.State(agent.State)), t => agent.State == RemoteAgentStateEnum.Available ? t.Success : t.Warning);
+            if (!String.IsNullOrEmpty(agent.LastError)) Overview.Row("Last error", agent.LastError, t => t.Error);
+            Overview.Row("How it is reached", agent.Protocol == RemoteProtocolEnum.Mcp ? "MCP, " + agent.McpTool : "A2A");
+            Overview.Row("Address", agent.Endpoint, t => t.Code);
+            Overview.Link("Credential", _SecretName ?? agent.CredentialSecretId ?? T("None needed"), agent.CredentialSecretId == null ? (Action?)null : () => Context.Navigate(TabLinks.VaultPath));
+            if (!String.IsNullOrEmpty(agent.AnnouncedByPeerId)) Overview.Link("Announced by", _PeerName ?? agent.AnnouncedByPeerId, () => Context.Navigate("/peers/" + Uri.EscapeDataString(agent.AnnouncedByPeerId)));
+            if (agent.AcceptedUtc == null && agent.AnnouncementExpiresUtc.HasValue) Overview.Row("Announcement ends", EntityUi.Date(Context, agent.AnnouncementExpiresUtc));
+            if (agent.Protocol != RemoteProtocolEnum.A2A) return;
+            Overview.Row("Agent Card", T(RemoteText.Signature(agent.CardSigned, agent.CardVerified)), t => agent.CardVerified ? t.Success : t.Warning);
+            Overview.Row("Card read", EntityUi.Date(Context, agent.CardFetchedUtc));
+            if (!String.IsNullOrEmpty(agent.CardJson)) Overview.Link("", T("Read the card"), () => ScreenOps.ShowText(Context, "Agent Card", agent.CardJson));
+            if (_Remote.CardChanges.Count == 0) return;
+            Overview.Section("Changes that wait for you");
+            Overview.Row("New card", T(agent.PendingCardVerified ? RemoteText.Signature(true, true) : RemoteText.Signature(false, false)));
+            foreach (string change in _Remote.CardChanges) Overview.Row("", change);
+        }
 
         private bool OnHistory()
         {
@@ -265,8 +375,9 @@ namespace Armada.Tui.Screens.Configuration
 
         private bool CanEditEmployee()
         {
+            // The server refuses every change to a retired employee; it is brought back first.
             Employee? p = Entity;
-            return p != null && ScopeRules.CanEdit(Context.Session, p.Scope, p.TenantId, p.UserId);
+            return p != null && p.Status != EmployeeStatusEnum.Retired && ScopeRules.CanEdit(Context.Session, p.Scope, p.TenantId, p.UserId);
         }
 
         private void ApplyTemplate(PromptTemplate? template)
@@ -347,14 +458,7 @@ namespace Armada.Tui.Screens.Configuration
                 return;
             }
 
-            Context.Confirm(EntityUi.T(Context, "Retire {{name}}", "name", p.Name), T("A retired employee takes no new work, and this cannot be undone. Its record, its revisions and its missions stay, and its name stays taken.") + " " + T("Its direct reports move to its manager."), () =>
-            {
-                DeleteProgress.RunVoid(Context, "Retiring employee", ct => Context.Client.Employees.RetireAsync(p.Id, null, ct), () =>
-                {
-                    EntityUi.Toast(Context, NotificationSeverityEnum.Warning, EntityUi.T(Context, "{{name}} is retired.", "name", p.Name));
-                    Context.Navigate(TabLinks.EmployeesPath);
-                }, "The employee could not be retired.");
-            }, "Retire");
+            new OrgTreeDialogs(Context).Retire(p, () => Context.Navigate(TabLinks.EmployeesPath));
         }
 
         #endregion

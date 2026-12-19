@@ -49,10 +49,10 @@ namespace Armada.Tui.Screens.Admin
             Header.AddButton("Refresh", Refresh, "F5");
             AddFixed(Header, w => Header.HeightFor(w));
             FilterStrip filters = new FilterStrip();
-            filters.Add("Only the ones in force", ActiveOnly, 6);
+            filters.Add("Only the ones in force", ActiveOnly, 9);
             ActiveOnly.ValueChanged += (s, e) => Grid.GoToPage(1);
             AddFixed(filters, w => filters.HeightFor(w));
-            Grid.AddColumn(new GridColumn<Freeze>("scope", "What is frozen", f => FreezeText.Scope(Context.Loc, f.Scope, Context.Ask?.Executives.NameOf(f.ScopeId) ?? f.ScopeId)) { Weight = 3, MinWidth = 18, Primary = true });
+            Grid.AddColumn(new GridColumn<Freeze>("scope", "What is frozen", f => FreezeText.Scope(Context.Loc, f.Scope, f.Scope == FreezeScopeEnum.Lineage ? f.ScopeId : Context.Names.Employee(f.ScopeId))) { Weight = 3, MinWidth = 18, Primary = true });
             Grid.AddColumn(new GridColumn<Freeze>("reason", "Reason", f => f.Reason) { Weight = 3, MinWidth = 14 });
             Grid.AddColumn(new GridColumn<Freeze>("by", "Placed by", PlacedBy) { Width = 14 });
             Grid.AddColumn(new GridColumn<Freeze>("createdUtc", "Since", f => ScreenOps.Relative(Context, f.CreatedUtc)) { Width = 10, Style = (f, t) => t.Muted });
@@ -103,7 +103,8 @@ namespace Armada.Tui.Screens.Admin
 
         private string PlacedBy(Freeze freeze)
         {
-            if (freeze.PlacedBy == FreezePlacerEnum.Person) return Context.Loc.T("A person");
+            if (freeze.PlacedBy == FreezePlacerEnum.Person) return Context.Names.Person(freeze.PlacedByUserId) ?? Context.Loc.T("A person");
+            if (!String.IsNullOrEmpty(freeze.PlacedByEmployeeId)) return Context.Names.Employee(freeze.PlacedByEmployeeId)!;
             return freeze.Guard.HasValue ? Context.Loc.T("Armada's limits") : Context.Loc.T(freeze.PlacedBy.ToString());
         }
 

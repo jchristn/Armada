@@ -68,7 +68,7 @@ namespace Armada.Tui.Screens.Activity
             AddFixed(Header, w => Header.HeightFor(w));
             if (route.Query.TryGetValue("employee", out string? employee)) EmployeeFilter.Value = employee;
             if (route.Query.TryGetValue("lineage", out string? lineage)) LineageFilter.Value = lineage;
-            EmployeeFilter.Placeholder = "emp_...";
+            EmployeeFilter.Placeholder = "Name or ID";
             LineageFilter.Placeholder = "lin_...";
             DecisionFilter.ModalHost = context.Modals;
             DecisionFilter.PickerTitle = "Answer";
@@ -79,7 +79,7 @@ namespace Armada.Tui.Screens.Activity
             Filters.Add("Tool", ToolFilter, 16);
             Filters.Add("Employee", EmployeeFilter, 18);
             Filters.Add("Lineage", LineageFilter, 18);
-            Filters.Add("Show reads", Reads, 6);
+            Filters.Add("Show reads", Reads, 9);
             foreach (InputField field in new InputField[] { EmployeeFilter, LineageFilter, ToolFilter }) field.ValueChanged += (s, e) => Grid.GoToPage(1);
             DecisionFilter.ValueChanged += (s, e) => Grid.GoToPage(1);
             Reads.ValueChanged += (s, e) => Grid.GoToPage(1);
@@ -162,7 +162,7 @@ namespace Armada.Tui.Screens.Activity
 
         private string Who(AgentAct act)
         {
-            return Context.Ask?.Executives.NameOf(act.EmployeeId) ?? act.EmployeeId ?? act.PeerId ?? act.UserId ?? "-";
+            return Context.Names.Employee(act.EmployeeId) ?? act.PeerId ?? Context.Names.Person(act.UserId) ?? "-";
         }
 
         private void Revoke(AgentAct row)
@@ -175,7 +175,7 @@ namespace Armada.Tui.Screens.Activity
         {
             AgentActQuery request = new AgentActQuery
             {
-                EmployeeId = Blank(EmployeeFilter.Value),
+                EmployeeId = Context.Names.EmployeeId(EmployeeFilter.Value),
                 LineageId = Blank(LineageFilter.Value),
                 Tool = Blank(ToolFilter.Value),
                 Decision = String.IsNullOrEmpty(DecisionFilter.Value) ? null : Enum.Parse<AgentActDecisionEnum>(DecisionFilter.Value),

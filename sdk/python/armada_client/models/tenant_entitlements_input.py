@@ -22,6 +22,8 @@ _WIRE_NAMES = camel_names(
     "MaxEmployees",
     "MaxExecutives",
     "MaxShadowReplaysPerDay",
+    "MaxPeers",
+    "MaxPeerTasksPerHour",
     "MaxConcurrentMissions",
     "RetentionDays",
     "FindingRetentionDays",
@@ -43,6 +45,8 @@ class TenantEntitlementsInput:
         max_employees (int | None | Unset):
         max_executives (int | None | Unset):
         max_shadow_replays_per_day (int | None | Unset):
+        max_peers (int | None | Unset):
+        max_peer_tasks_per_hour (int | None | Unset):
         max_concurrent_missions (int | None | Unset):
         retention_days (int | None | Unset):
         finding_retention_days (int | None | Unset):
@@ -59,6 +63,8 @@ class TenantEntitlementsInput:
     max_employees: int | None | Unset = UNSET
     max_executives: int | None | Unset = UNSET
     max_shadow_replays_per_day: int | None | Unset = UNSET
+    max_peers: int | None | Unset = UNSET
+    max_peer_tasks_per_hour: int | None | Unset = UNSET
     max_concurrent_missions: int | None | Unset = UNSET
     retention_days: int | None | Unset = UNSET
     finding_retention_days: int | None | Unset = UNSET
@@ -117,6 +123,18 @@ class TenantEntitlementsInput:
         else:
             max_shadow_replays_per_day = self.max_shadow_replays_per_day
 
+        max_peers: int | None | Unset
+        if isinstance(self.max_peers, Unset):
+            max_peers = UNSET
+        else:
+            max_peers = self.max_peers
+
+        max_peer_tasks_per_hour: int | None | Unset
+        if isinstance(self.max_peer_tasks_per_hour, Unset):
+            max_peer_tasks_per_hour = UNSET
+        else:
+            max_peer_tasks_per_hour = self.max_peer_tasks_per_hour
+
         max_concurrent_missions: int | None | Unset
         if isinstance(self.max_concurrent_missions, Unset):
             max_concurrent_missions = UNSET
@@ -166,6 +184,10 @@ class TenantEntitlementsInput:
             field_dict["MaxExecutives"] = max_executives
         if max_shadow_replays_per_day is not UNSET:
             field_dict["MaxShadowReplaysPerDay"] = max_shadow_replays_per_day
+        if max_peers is not UNSET:
+            field_dict["MaxPeers"] = max_peers
+        if max_peer_tasks_per_hour is not UNSET:
+            field_dict["MaxPeerTasksPerHour"] = max_peer_tasks_per_hour
         if max_concurrent_missions is not UNSET:
             field_dict["MaxConcurrentMissions"] = max_concurrent_missions
         if retention_days is not UNSET:
@@ -256,6 +278,24 @@ class TenantEntitlementsInput:
 
         max_shadow_replays_per_day = _parse_max_shadow_replays_per_day(d.pop("MaxShadowReplaysPerDay", UNSET))
 
+        def _parse_max_peers(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_peers = _parse_max_peers(d.pop("MaxPeers", UNSET))
+
+        def _parse_max_peer_tasks_per_hour(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_peer_tasks_per_hour = _parse_max_peer_tasks_per_hour(d.pop("MaxPeerTasksPerHour", UNSET))
+
         def _parse_max_concurrent_missions(data: object) -> int | None | Unset:
             if data is None:
                 return data
@@ -309,6 +349,8 @@ class TenantEntitlementsInput:
             max_employees=max_employees,
             max_executives=max_executives,
             max_shadow_replays_per_day=max_shadow_replays_per_day,
+            max_peers=max_peers,
+            max_peer_tasks_per_hour=max_peer_tasks_per_hour,
             max_concurrent_missions=max_concurrent_missions,
             retention_days=retention_days,
             finding_retention_days=finding_retention_days,

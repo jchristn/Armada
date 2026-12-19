@@ -51,6 +51,11 @@ namespace Test.Shared.Infrastructure.ApiSurface
         /// </summary>
         public List<ApiSettingKey> Settings { get; set; } = new List<ApiSettingKey>();
 
+        /// <summary>
+        /// The A2A protocol endpoints under /a2a (AG-4.22).
+        /// </summary>
+        public List<ApiProtocolEndpoint> Protocol { get; set; } = new List<ApiProtocolEndpoint>();
+
         #endregion
     }
 }

@@ -40,6 +40,7 @@ namespace Armada.Core.Services
                     return VoyageBlockerReasonEnum.BackingOff;
                 case MissionAssignmentBlockerReasonEnum.VesselMissing:
                 case MissionAssignmentBlockerReasonEnum.VesselMisconfigured:
+                case MissionAssignmentBlockerReasonEnum.RemoteUnavailable:
                     return VoyageBlockerReasonEnum.PausedForPerson;
                 default:
                     return VoyageBlockerReasonEnum.WaitingForCapacity;

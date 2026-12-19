@@ -78,6 +78,7 @@ namespace Armada.Tui.Routing
                 new HubTab("requests", "API Requests", "RequestHistoryScreen", "W7.2"),
                 new HubTab("events", "Events", "EventsScreen", "W7.3"),
                 new HubTab("agent-acts", "Agent Acts", "AgentActsScreen", "AG-2.38"),
+                new HubTab("tasks", "Tasks", "AgentTasksScreen", "AG-4.27"),
                 new HubTab("lineages", "Lineages", "LineagesScreen", "AG-2.38"),
                 new HubTab("usage-limits", "Account Limits", "UsageLimitsScreen", "AC6"),
                 new HubTab("tokens", "Token Usage", "TokenUsageScreen", "W7.5"),
@@ -94,7 +95,9 @@ namespace Armada.Tui.Routing
                 new HubTab("memory", "Memory", "MemoryScreen", "W6.10"));
             HubDefinition organization = new HubDefinition("tab",
                 new HubTab("chart", "Org Chart", "OrgTreeScreen", "AG-1.28"),
-                new HubTab("employees", "Employees", "EmployeesScreen", "W6.4"));
+                new HubTab("employees", "Employees", "EmployeesScreen", "W6.4"),
+                new HubTab("directory", "Directory", "DirectoryScreen", "AG-3.23"),
+                new HubTab("peers", "Peers", "PeersScreen", "AG-4.27"));
             HubDefinition delivery = new HubDefinition("tab",
                 new HubTab("deployments", "Deployments", "DeploymentsScreen", "W5.1"),
                 new HubTab("environments", "Environments", "EnvironmentsScreen", "W5.2"),
@@ -113,6 +116,8 @@ namespace Armada.Tui.Routing
                 new HubTab("tenants", "Tenants", "TenantsScreen", "W7.9", true, false),
                 new HubTab("users", "Users", "UsersScreen", "W7.9", false, true),
                 new HubTab("access", "Access", "AccessScreen", "AG-2.38"),
+                new HubTab("vault", "Vault", "VaultScreen", "AG-4.27"),
+                new HubTab("a2a", "A2A", "A2AScreen", "AG-4.27", false, true),
                 new HubTab("guards", "Freezes", "FreezesScreen", "AG-2.38"),
                 new HubTab("what-changed", "What Changed", "WhatChangedScreen", "AG-2.31") { UpgradedOnly = true });
 
@@ -153,6 +158,8 @@ namespace Armada.Tui.Routing
             r.Add(Redirect("/events", "/activity?source=events"));
             r.Add(Redirect("/lineages", TabLinks.LineagesPath));
             r.Add(Screen("/lineages/:id", "Lineage", "LineageScreen", "AG-2.38"));
+            r.Add(Redirect("/agent-tasks", TabLinks.AgentTasksPath));
+            r.Add(Screen("/agent-tasks/:id", "Task", "AgentTaskScreen", "AG-4.27"));
             r.Add(Screen("/events/:id", "Event", "EventScreen", "W7.3"));
             r.Add(Redirect("/docks", "/captains?tab=docks"));
             r.Add(Screen("/docks/:id", "Dock", "DockScreen", "W4.8"));
@@ -163,6 +170,8 @@ namespace Armada.Tui.Routing
             r.Add(Hub("/organization", "Organization", organization));
             r.Add(Redirect("/employees", TabLinks.EmployeesPath));
             r.Add(Screen("/employees/:id", "Employee", "EmployeeScreen", "W6.4"));
+            r.Add(Redirect("/peers", TabLinks.PeersPath));
+            r.Add(Screen("/peers/:id", "Peer", "PeerScreen", "AG-4.27"));
             foreach (KeyValuePair<string, string> retired in RetiredAddresses.Paths) r.Add(Redirect(retired.Key, retired.Value));
             r.Add(Redirect("/pipelines", "/configuration?tab=pipelines"));
             r.Add(Screen("/pipelines/:name", "Pipeline", "PipelineScreen", "W6.5"));

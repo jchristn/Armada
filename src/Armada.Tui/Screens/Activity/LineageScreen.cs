@@ -4,11 +4,13 @@ namespace Armada.Tui.Screens.Activity
     using System.Globalization;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Freezes;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Entities;
+    using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
     /// <summary>
@@ -32,6 +34,12 @@ namespace Armada.Tui.Screens.Activity
 
         #endregion
 
+        #region Private-Members
+
+        private string? _Employee = null;
+
+        #endregion
+
         #region Constructors-and-Factories
 
         /// <summary>
@@ -52,6 +60,22 @@ namespace Armada.Tui.Screens.Activity
         protected override Task<LineageDetail?> FetchAsync(CancellationToken token)
         {
             return Context.Client.Lineages.GetAsync(EntityId, token);
+        }
+
+        /// <inheritdoc />
+        protected override async Task FetchRelatedAsync(LineageDetail entity, CancellationToken token)
+        {
+            string? id = entity.Lineage.RootEmployeeId;
+            if (String.IsNullOrEmpty(id)) return;
+            try
+            {
+                _Employee = (await Context.Client.Employees.GetAsync(id, token).ConfigureAwait(false))?.Name;
+            }
+            catch (ArmadaApiException)
+            {
+                // An employee the person may not see: the id is shown instead.
+                _Employee = null;
+            }
         }
 
         /// <inheritdoc />
@@ -90,7 +114,8 @@ namespace Armada.Tui.Screens.Activity
             Overview.Reset();
             if (detail.Hold != null) Overview.Row("Frozen", EntityUi.Dash(detail.Hold.Reason), t => t.Warning);
             Overview.Row("Started by", T(LineageText.Root(lineage.RootKind)));
-            if (!String.IsNullOrEmpty(lineage.RootEmployeeId)) Link("Employee", lineage.RootEmployeeId, "/employees/");
+            if (!String.IsNullOrEmpty(lineage.RootEmployeeId))
+                Overview.Link("Employee", _Employee ?? lineage.RootEmployeeId, () => Context.Navigate("/employees/" + Uri.EscapeDataString(lineage.RootEmployeeId)));
             Overview.Row("Missions", EntityUi.Number(Context, detail.RootTotals.Missions));
             Overview.Row("Turns", EntityUi.Number(Context, detail.RootTotals.Turns));
             Overview.Row("Steps from the request", detail.RootTotals.HighestHop.ToString(CultureInfo.InvariantCulture));
@@ -102,7 +127,7 @@ namespace Armada.Tui.Screens.Activity
             foreach (LineageMission mission in detail.Missions)
             {
                 string id = mission.Id;
-                Overview.Link(T(mission.Status.ToString()), String.IsNullOrEmpty(mission.Title) ? id : mission.Title, () => Context.Navigate("/missions/" + Uri.EscapeDataString(id)));
+                Overview.Link(EnumWords.Say(Context.Loc, mission.Status.ToString()), String.IsNullOrEmpty(mission.Title) ? id : mission.Title, () => Context.Navigate("/missions/" + Uri.EscapeDataString(id)));
             }
 
             if (detail.Caused.Count > 0) Overview.Section("Caused");

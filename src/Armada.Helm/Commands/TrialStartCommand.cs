@@ -7,8 +7,10 @@ namespace Armada.Helm.Commands
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Helm.Infrastructure;
+    using Armada.Helm.Rendering;
 
     /// <summary>
     /// Try a draft revision of an employee as a trial or shadow run.
@@ -42,9 +44,11 @@ namespace Armada.Helm.Commands
             }
 
             if (trial == null) return 1;
-            AnsiConsole.MarkupLine(Markup.Escape(trial.Id) + ": " + trial.Kind + " of revision " + trial.RevisionNumber + " of " + Markup.Escape(trial.EmployeeId) + ", " + trial.State + (trial.Outcome.HasValue ? " (" + trial.Outcome + ")" : "") + ".");
-            AnsiConsole.MarkupLine("Candidate " + trial.CandidatePassed + "/" + trial.CandidateRuns + ", baseline " + trial.BaselinePassed + "/" + trial.BaselineRuns + ".");
-            if (trial.Summary != null) AnsiConsole.MarkupLine(Markup.Escape(trial.Summary));
+            OrganizationWords.WriteTrial(trial, await ReadNamesAsync(new[] { trial.EmployeeId }).ConfigureAwait(false));
+            AnsiConsole.MarkupLine(trial.Kind == RetuneTrialKindEnum.Shadow
+                ? "It replays missions that are already done and changes nothing in your repositories. Its work keeps the revision in use meanwhile."
+                : "The new revision gets " + trial.SharePercent + " percent of this employee's next missions, until it has run " + trial.WindowMissions + ". The rest keep the revision in use.");
+            AnsiConsole.MarkupLine("Watch it with: armada trial show " + Markup.Escape(trial.Id));
             return 0;
         }
     }

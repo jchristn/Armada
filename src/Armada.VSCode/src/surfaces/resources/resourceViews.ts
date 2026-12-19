@@ -7,7 +7,7 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { t, tf } from '../../i18n';
+import { activeLocale, t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { DetailAction, DetailPage, DetailSection, escapeHtml, isDetailMessage, renderDetailContent, renderDetailHtml } from '../ops/detailHtml';
 import { statusTone } from '../ops/detailPages';
@@ -128,14 +128,14 @@ export class ResourceTreeProvider implements vscode.TreeDataProvider<ResourceNod
     const loaded = this._Store.get(element.spec);
     if (!loaded) {
       void this._Store.load(element.spec);
-      return [{ kind: 'message', spec: element.spec, label: 'Loading...', icon: 'loading~spin' }];
+      return [{ kind: 'message', spec: element.spec, label: t('Loading...'), icon: 'loading~spin' }];
     }
-    if (loaded.state === 'loading') return [{ kind: 'message', spec: element.spec, label: 'Loading...', icon: 'loading~spin' }];
+    if (loaded.state === 'loading') return [{ kind: 'message', spec: element.spec, label: t('Loading...'), icon: 'loading~spin' }];
     const rows: ResourceNode[] = loaded.records.map((record) => ({ kind: 'record', spec: element.spec, record }));
     const total = leftOutTotal(loaded.records);
     if (total !== undefined) rows.push({ kind: 'message', spec: element.spec, label: tf('Showing {{shown}} of {{total}}', { shown: loaded.records.length, total }), icon: 'info' });
-    if (loaded.state === 'error') rows.unshift({ kind: 'message', spec: element.spec, label: `Could not load: ${loaded.error}`, icon: 'error' });
-    return rows.length ? rows : [{ kind: 'message', spec: element.spec, label: `No ${element.spec.plural.toLowerCase()}`, icon: 'info' }];
+    if (loaded.state === 'error') rows.unshift({ kind: 'message', spec: element.spec, label: tf('Could not load: {{error}}', { error: loaded.error }), icon: 'error' });
+    return rows.length ? rows : [{ kind: 'message', spec: element.spec, label: tf('{{kinds}}: none', { kinds: t(element.spec.plural) }), icon: 'info' }];
   }
 
   public getTreeItem(node: ResourceNode): vscode.TreeItem {
@@ -145,7 +145,7 @@ export class ResourceTreeProvider implements vscode.TreeDataProvider<ResourceNod
       item.id = `resource:type:${node.spec.key}`;
       item.iconPath = new vscode.ThemeIcon(node.spec.icon);
       item.description = loaded?.state === 'ready' ? String(leftOutTotal(loaded.records) ?? loaded.records.length) : undefined;
-      item.command = KIND_ROUTES[node.spec.key] ? { command: 'armada.page.openList', title: 'Open', arguments: [node.spec.key] } : undefined;
+      item.command = KIND_ROUTES[node.spec.key] ? { command: 'armada.page.openList', title: t('Open'), arguments: [node.spec.key] } : undefined;
       item.contextValue = `armadaResourceType${(node.spec.create && node.spec.createFields) || node.spec.createCommand ? ' armadaResourceType.creatable' : ''}`;
       return item;
     }
@@ -163,11 +163,11 @@ export class ResourceTreeProvider implements vscode.TreeDataProvider<ResourceNod
     const tone = status ? statusTone(status) : 'muted';
     item.iconPath = new vscode.ThemeIcon(spec.icon, tone === 'error' ? new vscode.ThemeColor('testing.iconFailed') : tone === 'ok' ? new vscode.ThemeColor('testing.iconPassed') : tone === 'warn' ? new vscode.ThemeColor('list.warningForeground') : undefined);
     item.description = spec.describe?.(node.record) || humanize(status);
-    const tooltip = new vscode.MarkdownString(`**${recordTitle(node.record).replace(/[*_`[\]]/g, '\\$&')}**\n\n${spec.label} · \`${id}\``);
+    const tooltip = new vscode.MarkdownString(`**${recordTitle(node.record).replace(/[*_`[\]]/g, '\\$&')}**\n\n${t(spec.label)} · \`${id}\``);
     item.tooltip = tooltip;
     const flags = [spec.update ? 'editable' : '', spec.remove ? 'deletable' : '', spec.actions?.length ? 'actionable' : ''].filter(Boolean).map((f) => ` armadaResource.${f}`).join('');
     item.contextValue = `armadaResource armadaResource.${spec.key}${flags}`;
-    item.command = { command: 'armada.resource.open', title: 'Open', arguments: [spec.key, id] };
+    item.command = { command: 'armada.resource.open', title: t('Open'), arguments: [spec.key, id] };
     return item;
   }
 
@@ -246,7 +246,7 @@ export class ResourceController implements vscode.Disposable {
     this._IsAdmin = isAdmin ?? (() => true);
     const refuseWrite = (spec: ResourceSpec): boolean => {
       if (writesOffered(spec, this._IsAdmin())) return false;
-      void vscode.window.showWarningMessage(`Armada: only a tenant admin can change ${spec.plural.toLowerCase()}. Ask an admin, or connect with an admin's key.`);
+      void vscode.window.showWarningMessage(`Armada: ${tf('{{kinds}}: only a tenant admin can change them. Ask an admin, or connect with an admin\'s key.', { kinds: t(spec.plural) })}`);
       return true;
     };
     const register = (command: string, fn: (...args: unknown[]) => Promise<unknown>): void => {
@@ -289,7 +289,7 @@ export class ResourceController implements vscode.Disposable {
       if (Array.isArray(b) && b.length > 1) {
         const nodes = (b as ResourceNode[]).filter((n): n is Extract<ResourceNode, { kind: 'record' }> => n?.kind === 'record' && !!n.spec.remove);
         if (!nodes.length) return;
-        if ((await vscode.window.showWarningMessage(`Delete ${nodes.length} records? This cannot be undone.`, { modal: true }, 'Delete')) !== 'Delete') return;
+        if ((await vscode.window.showWarningMessage(tf('Delete {{count}} records? This cannot be undone.', { count: nodes.length }), { modal: true }, t('Delete'))) !== t('Delete')) return;
         const failures: string[] = [];
         for (const node of nodes) {
           try {
@@ -299,8 +299,8 @@ export class ResourceController implements vscode.Disposable {
           }
         }
         for (const spec of new Set(nodes.map((n) => n.spec))) await this._Store.load(spec);
-        if (failures.length) void vscode.window.showErrorMessage(`Armada: ${failures.length} could not be deleted. ${failures.slice(0, 3).join('; ')}`);
-        else void vscode.window.showInformationMessage(`Armada: deleted ${nodes.length} records.`);
+        if (failures.length) void vscode.window.showErrorMessage(`Armada: ${tf('{{count}} could not be deleted. {{errors}}', { count: failures.length, errors: failures.slice(0, 3).join('; ') })}`);
+        else void vscode.window.showInformationMessage(`Armada: ${tf('Deleted {{count}} records.', { count: nodes.length })}`);
         return;
       }
       const target = this.target(a, b);
@@ -315,17 +315,17 @@ export class ResourceController implements vscode.Disposable {
       let index = typeof c === 'number' ? c : undefined;
       if (index === undefined) {
         if (!available.length) {
-          void vscode.window.showInformationMessage(`Armada: no actions on this ${target.spec.label.toLowerCase()} for your role.`);
+          void vscode.window.showInformationMessage(`Armada: ${tf('{{kind}}: your role has no actions here.', { kind: t(target.spec.label) })}`);
           return;
         }
-        const picked = await vscode.window.showQuickPick(available.map(({ action, index: i }) => ({ label: t(action.label), index: i })), { title: `${target.spec.label}: ${recordTitle(record)}` });
+        const picked = await vscode.window.showQuickPick(available.map(({ action, index: i }) => ({ label: t(action.label), index: i })), { title: `${t(target.spec.label)}: ${recordTitle(record)}` });
         if (!picked) return;
         index = picked.index;
       }
       const action = target.spec.actions?.[index];
       if (!action) return;
       if (action.adminOnly && !this._IsAdmin()) {
-        void vscode.window.showWarningMessage(`Armada: only a tenant admin can ${t(action.label).replace(/\.\.\.$/, '').toLowerCase()}.`);
+        void vscode.window.showWarningMessage(`Armada: ${tf('{{action}}: only a tenant admin can do this.', { action: t(action.label).replace(/\.\.\.$/, '') })}`);
         return;
       }
       const confirmLabel = t(action.label);
@@ -377,7 +377,7 @@ export class ResourceController implements vscode.Disposable {
       await this._Store.load(spec);
       found = this._Store.get(spec)?.records.find((r) => recordId(spec, r) === id);
     }
-    if (!found) throw new Error(`${spec.label} ${id} was not found.`);
+    if (!found) throw new Error(tf('{{kind}} {{id}} was not found.', { kind: t(spec.label), id }));
     return found;
   }
 
@@ -421,7 +421,7 @@ export class ResourceController implements vscode.Disposable {
       else if (body !== entry.html) void entry.panel.webview.postMessage({ type: 'update', html: body });
       entry.html = body;
     } catch (err) {
-      entry.panel.webview.html = `<!DOCTYPE html><html><body style="font-family:var(--vscode-font-family);color:var(--vscode-errorForeground);padding:16px">Could not load this ${escapeHtml(spec.label.toLowerCase())}. ${escapeHtml(describeError(err))}</body></html>`;
+      entry.panel.webview.html = `<!DOCTYPE html><html lang="${escapeHtml(activeLocale())}"><body style="font-family:var(--vscode-font-family);color:var(--vscode-errorForeground);padding:16px" role="alert">${escapeHtml(t('This could not be loaded from Armada.'))} ${escapeHtml(describeError(err))}</body></html>`;
     }
   }
 
@@ -469,7 +469,7 @@ export class ResourceController implements vscode.Disposable {
       }
     });
     if (created === undefined) return;
-    void vscode.window.showInformationMessage(`Armada: created the ${spec.label.toLowerCase()}.`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('{{kind}} created.', { kind: t(spec.label) })}`);
     this._OnChanged?.(spec.key);
     await this._Store.load(spec);
     const id = created && typeof created === 'object' ? recordId(spec, created as ResourceRecord) : '';
@@ -496,7 +496,7 @@ export class ResourceController implements vscode.Disposable {
       }
     });
     if (!saved) return;
-    void vscode.window.showInformationMessage(`Armada: saved the ${spec.label.toLowerCase()}.`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('{{kind}} saved.', { kind: t(spec.label) })}`);
     await this.afterChange(spec, id);
   }
 
@@ -504,9 +504,9 @@ export class ResourceController implements vscode.Disposable {
     if (!spec.remove) return;
     const record = await this.read(spec, id).catch(() => ({} as ResourceRecord));
     const title = recordTitle(record) || id;
-    if ((await vscode.window.showWarningMessage(`Delete the ${spec.label.toLowerCase()} "${title}"? This cannot be undone.`, { modal: true }, 'Delete')) !== 'Delete') return;
+    if ((await vscode.window.showWarningMessage(tf('{{kind}}: delete "{{title}}"? This cannot be undone.', { kind: t(spec.label), title }), { modal: true }, t('Delete'))) !== t('Delete')) return;
     await spec.remove(id);
-    void vscode.window.showInformationMessage(`Armada: deleted "${title}".`);
+    void vscode.window.showInformationMessage(`Armada: ${tf('Deleted "{{title}}".', { title })}`);
     this._Pages.get(`${spec.key}:${id}`)?.panel.dispose();
     this._OnChanged?.(spec.key);
     await this._Store.load(spec);

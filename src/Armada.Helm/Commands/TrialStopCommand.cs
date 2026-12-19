@@ -9,6 +9,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
     using Armada.Core.Models;
     using Armada.Helm.Infrastructure;
+    using Armada.Helm.Rendering;
 
     /// <summary>
     /// Stop a trial or shadow run early; its revision is rolled back.
@@ -28,9 +29,8 @@ namespace Armada.Helm.Commands
             }
 
             if (trial == null) return 1;
-            AnsiConsole.MarkupLine(Markup.Escape(trial.Id) + ": " + trial.Kind + " of revision " + trial.RevisionNumber + " of " + Markup.Escape(trial.EmployeeId) + ", " + trial.State + (trial.Outcome.HasValue ? " (" + trial.Outcome + ")" : "") + ".");
-            AnsiConsole.MarkupLine("Candidate " + trial.CandidatePassed + "/" + trial.CandidateRuns + ", baseline " + trial.BaselinePassed + "/" + trial.BaselineRuns + ".");
-            if (trial.Summary != null) AnsiConsole.MarkupLine(Markup.Escape(trial.Summary));
+            OrganizationWords.WriteTrial(trial, await ReadNamesAsync(new[] { trial.EmployeeId }).ConfigureAwait(false));
+            AnsiConsole.MarkupLine("The new revision gets no more work. Every mission uses the revision that was in use before.");
             return 0;
         }
     }

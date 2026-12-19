@@ -40,13 +40,15 @@ export default function RollbackEmployeeDialog({ employee, revision, onClose, on
     <DialogShell open title={t('Roll back {{name}} to revision {{number}}', { name: employee.name, number: revision.number })} onClose={onClose} dismissible={!saving} zIndex={1300}
       footer={(
         <>
-          <button type="button" className="btn btn-primary" onClick={() => void handleConfirm()} disabled={saving}>{saving ? t('Rolling back...') : t('Roll back')}</button>
           <button type="button" className="btn" onClick={onClose} disabled={saving}>{t('Cancel')}</button>
+          <button type="button" className="btn btn-primary" onClick={() => void handleConfirm()} disabled={saving}>{saving ? t('Rolling back...') : t('Roll back')}</button>
         </>
       )}>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
-      <p>{t('Missions assigned from now on use the definition of revision {{number}}. It becomes a new revision, so you can undo this the same way. The text of the prompt template, the name and the manager stay as they are.', { number: revision.number })}</p>
-      <label className="form-field"><span>{t('Reason for the change')}</span><input value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+      <div className="form-stack">
+        <p>{t('Missions assigned from now on use the definition of revision {{number}}. It becomes a new revision, so you can undo this the same way. The text of the prompt template, the name and the manager stay as they are.', { number: revision.number })}</p>
+        <label className="form-field"><span>{t('Reason for the change')}</span><input value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+      </div>
     </DialogShell>
   );
 }

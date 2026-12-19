@@ -91,7 +91,7 @@ protected tenant (`ten_system`, `default`) cannot leave `Active` (`403`). Emits 
   "TenantId": "ten_...",
   "PlanName": "Team",
   "MaxUsers": 10, "MaxCaptains": 20, "MaxHarbors": 5, "MaxVessels": 50,
-  "MaxEmployees": 25, "MaxExecutives": 3,
+  "MaxEmployees": 25, "MaxExecutives": 3, "MaxPeers": 5, "MaxPeerTasksPerHour": 600,
   "MaxConcurrentMissions": 8, "RetentionDays": 90,
   "LastUpdateUtc": "2026-12-15T00:00:00Z"
 }
@@ -103,6 +103,8 @@ A null limit means unlimited. A tenant with no row has every limit null.
 - `PUT /api/v1/tenants/{id}/entitlements`: sysadmin; replaces the row (omitted limits become null).
 - `MaxEmployees` counts executives too. Neither it nor `MaxExecutives` counts the employees Armada creates for every tenant,
   or retired ones.
+- `MaxPeers` counts peers that are not removed. `MaxPeerTasksPerHour` caps the tasks all the tenant's peers send in an
+  hour, apart from each peer's own rates; a task over it is refused with `SlowDown`.
 - Enforcement: creating a user, captain, vessel, employee or executive over its limit returns `409` with `Error` `Conflict` and a message
   naming the limit; a Harbor handshake over `MaxHarbors` is refused with that reason; missions over
   `MaxConcurrentMissions` stay `Pending` with a typed wait reason; `RetentionDays` caps the tenant's retention.

@@ -26,6 +26,7 @@ const localeValue = {
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: vi.fn() }) }));
 vi.mock('../components/vessels/health/VesselHealthButton', () => ({ default: () => null }));
+vi.mock('../components/vessels/VesselConversations', () => ({ default: () => null }));
 
 function page<T>(objects: T[]) {
   return { success: true, totalRecords: objects.length, totalMs: 1, objects };

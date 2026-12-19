@@ -24,6 +24,11 @@ export function explorerAuthHeaders(sessionToken: string | null, hostHeaders: Re
   return headers;
 }
 
+/** Pure: whether an operation answers with a secret's or a token's value, which a phone never shows. */
+export function revealsValue(operation: Pick<ExplorerOperation, 'path'>): boolean {
+  return operation.path.replace(/\/+$/, '').endsWith('/reveal');
+}
+
 /** Absolute URL of a server path (the client's base URL plus the path). */
 export function serverUrl(path: string): string {
   return `${getClientBaseUrl()}${path}`;

@@ -67,6 +67,9 @@ namespace Armada.Core.Services
                 ParallelLimit = item.ParallelLimit,
                 HeadcountLimit = item.HeadcountLimit,
                 DepthLimit = item.DepthLimit,
+                RetuneLimit = item.RetuneLimit,
+                RetunePeriodHours = item.RetunePeriodHours,
+                TrialRequired = item.TrialRequired,
                 ExpiresUtc = item.ExpiresUtc,
                 Reason = item.Reason
             };

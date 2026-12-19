@@ -9,6 +9,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
     using Armada.Core.Models;
     using Armada.Helm.Infrastructure;
+    using Armada.Helm.Rendering;
 
     /// <summary>
     /// Show a trial or shadow run.
@@ -27,9 +28,7 @@ namespace Armada.Helm.Commands
             }
 
             if (trial == null) return 1;
-            AnsiConsole.MarkupLine(Markup.Escape(trial.Id) + ": " + trial.Kind + " of revision " + trial.RevisionNumber + " of " + Markup.Escape(trial.EmployeeId) + ", " + trial.State + (trial.Outcome.HasValue ? " (" + trial.Outcome + ")" : "") + ".");
-            AnsiConsole.MarkupLine("Candidate " + trial.CandidatePassed + "/" + trial.CandidateRuns + ", baseline " + trial.BaselinePassed + "/" + trial.BaselineRuns + ".");
-            if (trial.Summary != null) AnsiConsole.MarkupLine(Markup.Escape(trial.Summary));
+            OrganizationWords.WriteTrial(trial, await ReadNamesAsync(new[] { trial.EmployeeId }).ConfigureAwait(false));
             return 0;
         }
     }

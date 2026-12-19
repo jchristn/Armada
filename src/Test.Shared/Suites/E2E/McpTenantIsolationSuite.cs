@@ -50,6 +50,8 @@ namespace Test.Shared.Suites.E2E
         // (caller tenant/user) and covered by its own suite; listing them keeps the generic coverage explicit.
         private static readonly Dictionary<string, string> _UnseededIdTools = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            ["cancel_agent_task"] = "agent task (AgentTaskService.CancelAsync reads it through CanSeeAsync and answers not found; covered by E2E.A2AConformance)",
+            ["remove_peer"] = "peer (PeerService.ReadAsync answers not found for another tenant; covered by Services.Peers)",
             ["stop_harbor_job"] = "Harbor job (HarborJobControlService resolves it through the caller-visible Harbor; covered by Services.HarborJobControl)",
             ["freeze"] = "employee or lineage (FreezeService scopes by caller; covered by freeze_is_tenant_scoped and Services.Freezes)",
             ["preview_freeze"] = "employee or lineage (FreezeService scopes by caller; covered by Services.Freezes)",
@@ -996,6 +998,7 @@ namespace Test.Shared.Suites.E2E
                 case "section": return "\"Status\"";
                 case "resolution": return "\"Resolved\"";
                 case "runtime": return "\"ClaudeCode\"";
+                case "exposure": return "\"None\"";
             }
 
             switch (type)

@@ -134,10 +134,15 @@ namespace Armada.Tui.Widgets
         {
             _LastWidth = surface.Size.Width;
             SurfaceText.FillRect(surface, new Rect(0, 0, surface.Size.Width, surface.Size.Height), Theme.Text);
-            foreach (KeyValuePair<Button, Rect> entry in Layout(surface.Size.Width))
+            List<KeyValuePair<Button, Rect>> layout = Layout(surface.Size.Width);
+            // A bar with fewer lines than its buttons need shows the line of the focused button.
+            int focused = layout.Where(l => ReferenceEquals(l.Key, Scope.Focused)).Select(l => l.Value.Y).FirstOrDefault();
+            int first = Math.Max(0, focused - surface.Size.Height + 1);
+            foreach (KeyValuePair<Button, Rect> entry in layout)
             {
-                if (entry.Value.Y >= surface.Size.Height) continue;
-                Scope.RenderChild(surface, entry.Key, entry.Value);
+                int line = entry.Value.Y - first;
+                if (line < 0 || line >= surface.Size.Height) continue;
+                Scope.RenderChild(surface, entry.Key, new Rect(entry.Value.X, line, entry.Value.Width, entry.Value.Height));
             }
         }
 

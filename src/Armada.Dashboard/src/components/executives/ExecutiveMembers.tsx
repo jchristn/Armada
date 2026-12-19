@@ -55,7 +55,7 @@ export default function ExecutiveMembers({ executive }: { executive: Employee })
       {canChange && (
         <form className="executive-add-member" onSubmit={(e) => { e.preventDefault(); const id = adding; setAdding(''); void run(() => setOfficeMember(executive.id, id, false)); }}>
           <label>{t('Add a person')}{' '}
-            <select value={adding} onChange={(e) => setAdding(e.target.value)}>
+            <select className="filter-select" value={adding} onChange={(e) => setAdding(e.target.value)}>
               <option value="">{t('Choose...')}</option>
               {free.map((candidate) => <option key={candidate.id} value={candidate.id}>{userLabel(candidate)}</option>)}
             </select>

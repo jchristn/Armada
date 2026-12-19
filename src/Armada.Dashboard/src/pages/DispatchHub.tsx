@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import Tabs, { type TabDef } from '../components/shared/Tabs';
-import { conversationPath, EXECUTIVES_PATH } from '../lib/askNavigation';
+import { planningTarget } from '../components/LegacyNavRedirects';
 
 const Dispatch = lazy(() => import('./Dispatch'));
 const Objectives = lazy(() => import('./Objectives'));
@@ -13,14 +13,18 @@ function panel(node: ReactNode): ReactNode {
 /**
  * Dispatch surface. Backlog is the intake step that feeds Dispatch, so they read as one workflow: Dispatch is the
  * default view and Backlog is a tab. Planning happens in a conversation on the vessel (2.0.0): the retired
- * ?tab=planning address opens the executives, and ?tab=planning&session={id} opens the conversation the session became.
+ * ?tab=planning address opens the vessel's conversations when it names a vessel and the executives otherwise, and
+ * ?tab=planning&session={id} opens the conversation the session became.
  */
 export default function DispatchHub() {
   const location = useLocation();
   const params = new URLSearchParams(location.search);
   if (params.get('tab') === 'planning') {
     const session = params.get('session');
-    return <Navigate to={session ? conversationPath(session) : EXECUTIVES_PATH} replace />;
+    params.delete('tab');
+    params.delete('session');
+    const rest = params.toString();
+    return <Navigate to={planningTarget(session, session ? '' : rest ? `?${rest}` : '', '')} state={location.state} replace />;
   }
 
   const tabs: TabDef[] = [

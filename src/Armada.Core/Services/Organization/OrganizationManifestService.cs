@@ -28,6 +28,15 @@ namespace Armada.Core.Services.Organization
         /// </summary>
         public IManifestRequests? Requests { get; set; } = null;
 
+        /// <summary>
+        /// Hires for a run of an employee, with the authority, the guards and the record of any other hire. Null when nothing hires.
+        /// </summary>
+        public Armada.Core.Services.Hiring.HiringService? Hiring
+        {
+            get => _Applier.Hiring;
+            set => _Applier.Hiring = value;
+        }
+
         #endregion
 
         #region Private-Members

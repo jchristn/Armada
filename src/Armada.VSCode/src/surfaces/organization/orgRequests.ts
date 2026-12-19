@@ -13,7 +13,8 @@ import { describeError } from '../../transport/errors';
 import { answerProposal, noLongerWaits } from '../ask/proposalAnswers';
 import { showForm } from '../ops/formPanel';
 import { listEmployees } from './employeeSpec';
-import { changesMarkdown, FormRunner, hireBody } from './orgChanges';
+import { FormRunner, hireBody } from './orgChanges';
+import { changesMarkdown, showMarkdown } from './organizationSay';
 import { CHANGE_TEXT, dutyLine, EMPLOYEE_TEXT, REQUEST_TEXT } from './organizationText';
 
 /** The tools whose proposals are hire and retune requests. */
@@ -58,16 +59,18 @@ export function retuneArguments(text: string | null | undefined): { employeeId: 
 const section = (heading: string, body: string | null | undefined): string => (body && body.trim() ? `### ${heading}\n\n${body.trim()}` : '');
 
 /** A hire request as a document: who asks, why, and the definition it proposes. */
-export function hireRequestMarkdown(record: HireRequestRecord, managerName?: string): string {
+export function hireRequestMarkdown(record: HireRequestRecord, managerName?: string, templateName?: string): string {
   const hire = record.hire ?? {};
+  // The server's summary names the manager by id.
+  const summary = managerName && hire.parentEmployeeId ? record.summary.replaceAll(hire.parentEmployeeId, managerName) : record.summary;
   const fields = [
     [t(REQUEST_TEXT.name), hire.name ?? ''],
     [t(REQUEST_TEXT.title), hire.title ?? ''],
     [t(REQUEST_TEXT.manager), managerName ?? hire.parentEmployeeId ?? t(EMPLOYEE_TEXT.noManager)],
-    [t(CHANGE_TEXT.template), hire.templateId ?? ''],
+    [t(CHANGE_TEXT.template), templateName ?? hire.templateId ?? ''],
   ].filter(([, value]) => value).map(([label, value]) => `- **${label}**: ${value}`);
   return [
-    `# ${t(REQUEST_TEXT.hireRequest)}: ${record.summary}`,
+    `# ${t(REQUEST_TEXT.hireRequest)}: ${summary}`,
     record.employeeName ? tf(REQUEST_TEXT.askedBy, { name: record.employeeName }) : '',
     section(t(REQUEST_TEXT.why), record.reasonText ?? hire.reason),
     `### ${t(REQUEST_TEXT.proposed)}\n\n${fields.join('\n')}`,
@@ -91,11 +94,6 @@ export function retuneRequestMarkdown(proposal: Proposal, employeeName: string, 
 export function editedHire(asked: HireRequest, values: Record<string, string>): HireRequest {
   const edited = hireBody(values);
   return { ...asked, ...edited, templateId: asked.templateId ?? null, duties: edited.duties ?? asked.duties ?? null };
-}
-
-async function showDocument(content: string): Promise<void> {
-  const document = await vscode.workspace.openTextDocument({ language: 'markdown', content });
-  await vscode.window.showTextDocument(document, { preview: true, viewColumn: vscode.ViewColumn.Active });
 }
 
 type Choice = 'approve' | 'edit' | 'deny' | 'conversation';
@@ -176,7 +174,8 @@ export async function reviewRequest(item: InboxItem, run: FormRunner = showForm)
     const record = await api.getHireRequest(proposal.id);
     let managerName: string | undefined;
     if (record.hire?.parentEmployeeId) managerName = await api.getEmployee(record.hire.parentEmployeeId).then((e) => e.name).catch(() => undefined);
-    await showDocument(hireRequestMarkdown(record, managerName));
+    const templateName = record.hire?.templateId ? await api.getEmployeeTemplate(record.hire.templateId).then((tpl) => tpl.title || tpl.name).catch(() => undefined) : undefined;
+    await showMarkdown(hireRequestMarkdown(record, managerName, templateName));
     const choice = await decide('hire', proposal);
     if (choice === 'conversation') await vscode.commands.executeCommand('armada.conversations.open', proposal.conversationId);
     else if (choice) await decideHire(record, choice, run);
@@ -196,7 +195,7 @@ export async function reviewRequest(item: InboxItem, run: FormRunner = showForm)
   } else {
     previewError = t(REQUEST_TEXT.unreadable);
   }
-  await showDocument(retuneRequestMarkdown(proposal, employeeName, preview, previewError));
+  await showMarkdown(retuneRequestMarkdown(proposal, employeeName, preview, previewError));
   const choice = await decide('retune', proposal);
   if (choice === 'conversation') await vscode.commands.executeCommand('armada.conversations.open', proposal.conversationId);
   else if (choice === 'approve' || choice === 'deny') await answerProposal(item.id, choice);

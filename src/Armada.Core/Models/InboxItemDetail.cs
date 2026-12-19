@@ -38,5 +38,10 @@ namespace Armada.Core.Models
         /// Both positions, for a dispute.
         /// </summary>
         public Dispute? Dispute { get; set; } = null;
+
+        /// <summary>
+        /// Name of the peer whose task waits for this answer, or null when no peer does.
+        /// </summary>
+        public string? WaitingPeerName { get; set; } = null;
     }
 }

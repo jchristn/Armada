@@ -45,6 +45,7 @@ function renderPage(entry: Entry) {
         <Route path="/dispatch" element={<Probe />} />
         <Route path="/executives" element={<Probe />} />
         <Route path="/conversations/:id" element={<Probe />} />
+        <Route path="/vessels/:id" element={<Probe />} />
         <Route path="/organization" element={<Probe />} />
         <Route path="/employees/:id" element={<Probe />} />
         <Route path="/personas" element={<LegacyPageRedirect to="/organization?tab=employees" />} />
@@ -68,6 +69,11 @@ describe('redirects kept in 2.x', () => {
   it('/signals and /signals/:id land on the event log', () => {
     expect(renderAt('/signals')).toBe('/activity?source=events');
     expect(renderAt('/signals/sig_1')).toBe('/activity?source=events');
+  });
+
+  it('/planning that names a vessel lands on the conversations on that vessel', () => {
+    expect(renderAt('/planning?vesselId=vsl_9')).toBe('/vessels/vsl_9#conversations');
+    expect(renderAt('/planning?vessel=vsl_9&from=push')).toBe('/vessels/vsl_9?from=push#conversations');
   });
 
   it('/personas lands on the employee list', () => {

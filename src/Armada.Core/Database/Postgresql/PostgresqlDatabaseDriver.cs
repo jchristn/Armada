@@ -402,6 +402,9 @@ namespace Armada.Core.Database.Postgresql
             ManifestApplies = new ManifestApplyMethods(new PostgresqlBlackBoxSqlDialect(this));
             Organization = new OrganizationReadMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeTemplates = new EmployeeTemplateMethods(new PostgresqlBlackBoxSqlDialect(this));
+            A2APeers = new A2APeerMethods(new PostgresqlBlackBoxSqlDialect(this));
+            RemoteAgents = new RemoteAgentMethods(new PostgresqlBlackBoxSqlDialect(this));
+            EmployeeTools = new EmployeeToolMethods(new PostgresqlBlackBoxSqlDialect(this));
             DispatchTerms = new DispatchTermsMethods(new PostgresqlBlackBoxSqlDialect(this));
             GuardEvents = new GuardEventMethods(new PostgresqlBlackBoxSqlDialect(this));
             GuardLimits = new GuardLimitMethods(new PostgresqlBlackBoxSqlDialect(this));
@@ -470,6 +473,7 @@ namespace Armada.Core.Database.Postgresql
             Disputes = new DisputeMethods(new PostgresqlBlackBoxSqlDialect(this));
             MissionWaits = new MissionWaitMethods(new PostgresqlBlackBoxSqlDialect(this));
             Findings = new FindingMethods(new PostgresqlBlackBoxSqlDialect(this));
+            A2A = new A2AMethods(new PostgresqlBlackBoxSqlDialect(this));
             Pipelines = new PipelineMethods(this, _Settings, _Logging);
             WorkflowProfiles = new WorkflowProfileMethods(this);
             ProjectProfiles = new ProjectProfileMethods(this);

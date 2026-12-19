@@ -65,15 +65,15 @@ describe('the Manage tree', () => {
     assert.strictEqual(needsYou.description, '3');
     assert.match(String(needsYou.contextValue), /armadaNav\.hub\.needsYou\b/);
     const activity = items(nav, roots[5].el);
-    assert.deepStrictEqual(activity.map((r) => r.item.label), ['All Activity', 'API Requests', 'Events', 'Token Usage', 'Captain Usage', 'Concurrency', 'Agent Acts', 'Lineages']);
-    assert.deepStrictEqual(activity.map((r) => r.item.command?.arguments?.[0]), ['/activity?source=history', '/activity?source=requests', '/activity?source=events', '/activity?source=tokens', '/activity?source=usage-overview', '/activity?source=concurrency', '/activity?source=agent-acts', '/activity?source=lineages']);
+    assert.deepStrictEqual(activity.map((r) => r.item.label), ['All Activity', 'API Requests', 'Events', 'Token Usage', 'Captain Usage', 'Concurrency', 'Agent Acts', 'Tasks', 'Lineages']);
+    assert.deepStrictEqual(activity.map((r) => r.item.command?.arguments?.[0]), ['/activity?source=history', '/activity?source=requests', '/activity?source=events', '/activity?source=tokens', '/activity?source=usage-overview', '/activity?source=concurrency', '/activity?source=agent-acts', '/activity?source=tasks', '/activity?source=lineages']);
     for (const row of activity) {
       assert.strictEqual(row.item.collapsibleState, TreeItemCollapsibleState.None, 'a tab is a leaf');
       assert.ok(row.item.iconPath instanceof ThemeIcon);
       assert.deepStrictEqual(items(nav, row.el), []);
     }
     const organization = items(nav, roots[6].el);
-    assert.deepStrictEqual(organization.map((r) => [r.item.label, r.item.command?.arguments?.[0]]), [['Org Chart', '/organization?tab=chart'], ['Employees', '/organization?tab=employees']]);
+    assert.deepStrictEqual(organization.map((r) => [r.item.label, r.item.command?.arguments?.[0]]), [['Org Chart', '/organization?tab=chart'], ['Employees', '/organization?tab=employees'], ['Directory', '/organization?tab=directory'], ['Templates', '/organization?tab=templates'], ['Peers', '/organization?tab=peers']]);
     const configuration = items(nav, roots[10].el);
     assert.strictEqual(configuration[0].item.label, 'Workflow Profiles');
     assert.ok(!configuration.some((r) => r.item.label === 'Personas'), 'employees live under Organization');
@@ -117,7 +117,7 @@ describe('conversations', () => {
 
   it('marks the conversation open in the chat, and archived ones', () => {
     const open = conversationItem(thread(), 'ath_1', NOW) as unknown as TreeItem;
-    assert.match(String(open.description), /\bopen\b/);
+    assert.match(String(open.description), /\bin the chat\b/);
     assert.strictEqual((open.iconPath as ThemeIcon).id, 'comment-draft');
     const archived = conversationItem(thread({ archived: true, title: '' }), null, NOW) as unknown as TreeItem;
     assert.strictEqual(archived.label, 'Conversation');

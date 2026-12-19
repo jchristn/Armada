@@ -24,7 +24,7 @@ export function statusTone(status: string): Tone {
 
 function stamp(iso: string | null | undefined, now: Date): string {
   if (!iso) return '';
-  const age = formatAge(iso, now);
+  const age = t(formatAge(iso, now));
   return `${new Date(iso).toLocaleString()}${age ? ` (${age})` : ''}`;
 }
 
@@ -47,21 +47,22 @@ function seconds(ms: number | null | undefined): string {
 
 /** One attempt as a list row: model and captain, then failure kind, repair, tier-up, Judge verdict and duration. */
 export function attemptRow(attempt: MissionAttempt): DetailListItem {
-  const who = [attempt.model, attempt.captainName ?? attempt.captainId].filter(Boolean).join(' on ');
-  const repair = attempt.isRepair ? `repair${attempt.contractRepairKind && attempt.contractRepairKind !== 'None' ? ` (${humanize(attempt.contractRepairKind)})` : ''}` : '';
+  const captain = attempt.captainName ?? attempt.captainId;
+  const who = attempt.model && captain ? tf('{{model}} on {{captain}}', { model: attempt.model, captain }) : attempt.model ?? captain ?? '';
+  const repair = attempt.isRepair ? `${t('repair')}${attempt.contractRepairKind && attempt.contractRepairKind !== 'None' ? ` (${humanize(attempt.contractRepairKind)})` : ''}` : '';
   const failure = attempt.failureKind && attempt.failureKind !== 'None' ? humanize(attempt.failureKind) : '';
-  const runtimeFailure = attempt.runtimeFailureKind && attempt.runtimeFailureKind !== 'None' ? `runtime ${humanize(attempt.runtimeFailureKind)}` : '';
+  const runtimeFailure = attempt.runtimeFailureKind && attempt.runtimeFailureKind !== 'None' ? tf('runtime: {{failure}}', { failure: humanize(attempt.runtimeFailureKind) }) : '';
   const parts = [
     failure,
     runtimeFailure,
     repair,
     attempt.tieredUp ? t(EMPLOYEE_WORK.tieredUp) : '',
-    attempt.judgeVerdict ? `Judge ${humanize(attempt.judgeVerdict)}` : '',
+    attempt.judgeVerdict ? `${dutyName('Judge')}: ${humanize(attempt.judgeVerdict)}` : '',
     seconds(attempt.durationMs),
   ].filter(Boolean);
-  const round = attempt.reworkRound > 0 ? `, rework ${attempt.reworkRound}` : '';
+  const round = attempt.reworkRound > 0 ? `, ${tf('rework {{number}}', { number: attempt.reworkRound })}` : '';
   return {
-    label: `Attempt ${attempt.attempt}${round}${who ? `: ${who}` : ''}`,
+    label: `${tf('Attempt {{number}}', { number: attempt.attempt })}${round}${who ? `: ${who}` : ''}`,
     description: [parts.join(' · '), attempt.failureReason ?? ''].filter(Boolean).join(' · '),
     status: { label: humanize(attempt.disposition ?? 'Unknown'), tone: dispositionTone(attempt.disposition) },
     link: attempt.captainId ? { command: 'armada.captain.open', args: [attempt.captainId] } : undefined,
@@ -74,7 +75,7 @@ export function attemptSections(history: MissionAttemptHistory | undefined): Det
   const sections: DetailSection[] = [];
   const rows = [
     { label: 'Tier', value: history.tier ?? '' },
-    { label: EMPLOYEE_WORK.tierUps, value: history.tierUpCount ? `${history.tierUpCount}${history.tieredUpFromModel ? ` (from ${history.tieredUpFromModel})` : ''}` : '' },
+    { label: EMPLOYEE_WORK.tierUps, value: history.tierUpCount ? `${history.tierUpCount}${history.tieredUpFromModel ? ` (${tf('from {{model}}', { model: history.tieredUpFromModel })})` : ''}` : '' },
     { label: EMPLOYEE_WORK.reworkTieredUp, value: history.reworkTieredUp ? t('Yes') : '' },
     { label: 'Redispatches', value: history.redispatchAttempts ? String(history.redispatchAttempts) : '' },
     { label: 'Output repairs', value: history.outputRepairAttempts ? String(history.outputRepairAttempts) : '' },
@@ -82,7 +83,7 @@ export function attemptSections(history: MissionAttemptHistory | undefined): Det
     { label: 'Stall recoveries', value: history.stallRecoveryAttempts ? String(history.stallRecoveryAttempts) : '' },
   ].filter((row) => row.value);
   if (rows.length) sections.push({ kind: 'fields', title: 'Recovery', rows });
-  sections.push({ kind: 'list', title: `Attempts (${history.attempts.length})`, items: history.attempts.map(attemptRow), empty: 'No stage attempts recorded yet.' });
+  sections.push({ kind: 'list', title: tf('Attempts ({{count}})', { count: history.attempts.length }), items: history.attempts.map(attemptRow), empty: 'No stage attempts recorded yet.' });
   return sections;
 }
 
@@ -189,12 +190,12 @@ export function missionPage(mission: Mission, store: OpsStore, logTail: string |
   sections.push(...attemptSections(history));
   if (mission.status === 'Review' && mission.reviewComment) sections.push({ kind: 'text', title: 'Review', text: mission.reviewComment });
   if (mission.description) sections.push({ kind: 'text', title: 'Brief', text: mission.description });
-  if (logTail !== undefined) sections.push({ kind: 'pre', title: 'Live log', note: 'last lines, updating', text: logTail || '(no output yet)' });
+  if (logTail !== undefined) sections.push({ kind: 'pre', title: 'Live log', note: 'last lines, updating', text: logTail || t('(no output yet)') });
   return { title: mission.title || mission.id, status: { label: humanize(mission.status), tone: statusTone(mission.status) }, subtitle: mission.id, actions, sections };
 }
 
 function missionRow(m: MissionSummary, store: OpsStore, now: Date): DetailListItem {
-  const when = ACTIVE_MISSION_STATUSES.includes(m.status) ? elapsed(m.startedUtc ?? m.createdUtc, null, now) : formatAge(m.completedUtc ?? m.lastUpdateUtc, now);
+  const when = ACTIVE_MISSION_STATUSES.includes(m.status) ? elapsed(m.startedUtc ?? m.createdUtc, null, now) : t(formatAge(m.completedUtc ?? m.lastUpdateUtc, now));
   return {
     label: m.title || m.id,
     description: [store.captainName(m.captainId), when].filter(Boolean).join(' · '),
@@ -223,14 +224,14 @@ export function voyagePage(progress: VoyageProgress, missions: MissionSummary[],
       {
         kind: 'fields',
         rows: [
-          { label: 'Vessel', value: progress.vesselCount > 1 ? `${progress.vesselCount} vessels` : store.vesselName(progress.vesselId) },
+          { label: 'Vessel', value: progress.vesselCount > 1 ? tf('{{count}} vessels', { count: progress.vesselCount }) : store.vesselName(progress.vesselId) },
           { label: 'Landing', value: humanize(voyage.landingMode) },
           { label: 'Created', value: stamp(voyage.createdUtc, now) },
           { label: 'Completed', value: stamp(voyage.completedUtc, now) },
         ],
       },
       ...(voyage.description ? [{ kind: 'text', title: 'Description', text: voyage.description } as DetailSection] : []),
-      { kind: 'list', title: `Missions (${missions.length})`, items: sorted.map((m) => missionRow(m, store, now)), empty: 'No missions loaded for this voyage.' },
+      { kind: 'list', title: tf('Missions ({{count}})', { count: missions.length }), items: sorted.map((m) => missionRow(m, store, now)), empty: 'No missions loaded for this voyage.' },
     ],
   };
 }
@@ -259,9 +260,9 @@ export function captainPage(captain: Captain, missions: MissionSummary[], store:
     },
   ];
   if (captain.quarantineReason) sections.push({ kind: 'text', title: 'Quarantined', text: captain.quarantineReason, tone: 'error' });
-  sections.push({ kind: 'list', title: `Working on (${active.length})`, items: active.map((m) => missionRow(m, store, now)), empty: 'Not working on a mission.' });
+  sections.push({ kind: 'list', title: tf('Working on ({{count}})', { count: active.length }), items: active.map((m) => missionRow(m, store, now)), empty: 'Not working on a mission.' });
   if (recent.length) sections.push({ kind: 'list', title: 'Recent missions', items: recent.map((m) => missionRow(m, store, now)) });
-  if (logTail !== undefined) sections.push({ kind: 'pre', title: 'Live log', note: 'last lines, updating', text: logTail || '(no output yet)' });
+  if (logTail !== undefined) sections.push({ kind: 'pre', title: 'Live log', note: 'last lines, updating', text: logTail || t('(no output yet)') });
   return { title: captain.name, status: { label: humanize(captain.state), tone: statusTone(captain.state) }, subtitle: captain.id, actions, sections };
 }
 

@@ -42,9 +42,12 @@ import { ConnectionManager } from '../../connection/connectionManager';
 import { discoverHarbor } from '../../connection/endpoints';
 import { describeError } from '../../transport/errors';
 import { ArmadaEventBus } from '../../transport/eventBus';
-import { t, tf } from '../../i18n';
+import { activeLocale, t, tf } from '../../i18n';
 import { formatAge } from '../../util/format';
 import { nativeCommandForRoute } from '../blackbox/entryView';
+import { escapeHtml } from '../ops/detailHtml';
+import { humanize } from '../ops/presentation';
+import { chatWords } from './chatWords';
 import { buildChatView } from './askViewModel';
 import { executiveFrozen, executiveText, NEW_EXECUTIVE_PATH, pickExecutive } from './executivePicker';
 import { answerProposal, ProposalAnswer } from './proposalAnswers';
@@ -222,6 +225,11 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     for (const host of this._Hosts) void host.postMessage({ type: 'prefill', text });
   }
 
+  /** Sends a message in the conversation the chat shows (Send to Employee). When it cannot be sent, the words go back to the composer. */
+  public sendMessage(text: string): Promise<void> {
+    return this.send(text);
+  }
+
   /** Opens a conversation by id. */
   public async openConversation(conversationId: string): Promise<void> {
     await this.focus();
@@ -273,18 +281,20 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     quickPick.title = t('Conversations');
     quickPick.placeholder = t('Reopen a conversation');
     quickPick.matchOnDetail = true;
-    quickPick.items = threads.map((t) => ({
-      label: `${t.pinned ? '$(pinned) ' : ''}${t.title || 'Conversation'}`,
-      description: [t.unreadCount ? `${t.unreadCount} unread` : '', formatAge(t.lastMessageUtc ?? t.createdUtc)].filter(Boolean).join(' · '),
-      detail: t.summaryText ?? undefined,
-      id: t.id,
+    quickPick.items = threads.map((thread) => ({
+      label: `${thread.pinned ? '$(pinned) ' : ''}${thread.title || t('Conversation')}`,
+      description: [thread.unreadCount ? tf('{{count}} unread', { count: thread.unreadCount }) : '', t(formatAge(thread.lastMessageUtc ?? thread.createdUtc))].filter(Boolean).join(' · '),
+      detail: thread.summaryText ?? undefined,
+      id: thread.id,
       buttons: [remove],
     }));
     const picked = await new Promise<string | undefined>((resolve) => {
       quickPick.onDidAccept(() => resolve(quickPick.selectedItems[0]?.id));
       quickPick.onDidHide(() => resolve(undefined));
       quickPick.onDidTriggerItemButton(async (event) => {
-        if ((await vscode.window.showWarningMessage(`Delete the conversation "${event.item.label}"?`, { modal: true }, 'Delete')) !== 'Delete') return;
+        const button = t('Delete');
+        const title = event.item.label.replace('$(pinned) ', '');
+        if ((await vscode.window.showWarningMessage(tf('Delete the conversation "{{title}}"? This cannot be undone.', { title }), { modal: true }, button)) !== button) return;
         await deleteConversation(event.item.id);
         quickPick.items = quickPick.items.filter((i) => i.id !== event.item.id);
         if (this._State.conversationId === event.item.id) await this.newConversation();
@@ -303,30 +313,30 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     const actions = await getConversationActions();
     const conversationId = this._State.conversationId;
     const builtIn = conversationId ? [
-      { label: '$(note) Summarize this conversation', description: '', detail: 'The captain writes a summary shown in the conversation list', action: { name: '__summarize' } as ConversationAction },
-      { label: '$(mail) Mark this conversation unread', description: '', detail: 'It shows as unread in the conversation list', action: { name: '__unread' } as ConversationAction },
-      { label: '$(edit) Rename this conversation', description: '', detail: '', action: { name: '__rename' } as ConversationAction },
-      { label: '$(pulse) Show the work this conversation tracks', description: '', detail: 'Voyages, missions and runs Armada started for you here', action: { name: '__work' } as ConversationAction },
+      { label: `$(note) ${t('Summarize this conversation')}`, description: '', detail: t('The captain writes a summary shown in the conversation list'), action: { name: '__summarize' } as ConversationAction },
+      { label: `$(mail) ${t('Mark this conversation unread')}`, description: '', detail: t('It shows as unread in the conversation list'), action: { name: '__unread' } as ConversationAction },
+      { label: `$(edit) ${t('Rename this conversation')}`, description: '', detail: '', action: { name: '__rename' } as ConversationAction },
+      { label: `$(pulse) ${t('Show the work this conversation tracks')}`, description: '', detail: t('Voyages, missions and runs Armada started for you here'), action: { name: '__work' } as ConversationAction },
     ] : [];
     const picked = await vscode.window.showQuickPick([...builtIn, ...actions.map((a) => ({ label: a.title ?? a.name, description: a.command ?? '', detail: a.description, action: a }))], { title: t('Quick actions'), matchOnDetail: true });
     if (!picked) return;
     if (conversationId && picked.action.name === '__summarize') {
       await summarizeConversation(conversationId);
-      void vscode.window.showInformationMessage('Armada: summarizing the conversation.');
+      void vscode.window.showInformationMessage(`Armada: ${t('Summarizing the conversation.')}`);
       return;
     }
     if (conversationId && picked.action.name === '__work') {
       const tracked = this._State.trackedWork;
       if (!tracked.length) {
-        void vscode.window.showInformationMessage('Armada: this conversation tracks no work yet.');
+        void vscode.window.showInformationMessage(`Armada: ${t('This conversation tracks no work yet.')}`);
         return;
       }
       const snapshots = await Promise.all(tracked.map((w) => getTrackedWork(conversationId, w.id).catch(() => w)));
-      await vscode.commands.executeCommand('armada.showResult', 'Tracked work', snapshots);
+      await vscode.commands.executeCommand('armada.showResult', t('Tracked work'), snapshots);
       return;
     }
     if (conversationId && picked.action.name === '__rename') {
-      const title = await vscode.window.showInputBox({ title: 'Rename conversation', value: this._State.thread?.title ?? '', ignoreFocusOut: true });
+      const title = await vscode.window.showInputBox({ title: t('Rename conversation'), value: this._State.thread?.title ?? '', ignoreFocusOut: true });
       if (!title?.trim()) return;
       const thread = await updateConversation(conversationId, { title: title.trim() });
       this.dispatch({ type: 'thread', thread });
@@ -530,6 +540,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
       this.dispatch({ type: 'dropOptimistic', localId });
       this._Error = `${t('The message could not be sent.')} ${describeError(err)}`;
       this.render();
+      this.prefill(text);
     }
   }
 
@@ -598,9 +609,9 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
       captains: this._Captains.map((c) => ({ id: c.id, label: `${c.name}${c.model || c.runtime ? ` (${c.model || c.runtime})` : ''}` })),
       captainId: thread ? thread.captainId ?? '' : this.draftCaptainId() ?? '',
       cliPolicy: (thread ? thread.cliPermissionPolicy ?? null : this._DraftCliPolicy) ?? '',
-      cliEffective: thread?.cliPermission ? `${policyLabel(thread.cliPermission.effective)} (from ${humanizeSource(thread.cliPermission.source)})` : '',
+      cliEffective: thread?.cliPermission ? `${t('In force')}: ${policyLabel(thread.cliPermission.effective)} (${humanizeSource(thread.cliPermission.source)})` : '',
       canBypass: this._Deps.connection.state.identity?.tenantAdmin === true,
-      harbors: this._Harbors.map((h) => ({ id: h.id, label: `${h.name}${h.id === discoverHarbor()?.harborId ? ' (this computer)' : ''}${String(h.connectionStatus) === 'Connected' ? '' : ` (${String(h.connectionStatus ?? 'offline').toLowerCase()})`}` })),
+      harbors: this._Harbors.map((h) => ({ id: h.id, label: tf('Harbor: {{name}}', { name: [h.name, h.id === discoverHarbor()?.harborId ? `(${t('this computer')})` : '', String(h.connectionStatus) === 'Connected' ? '' : `(${t(String(h.connectionStatus ?? 'Offline'))})`].filter(Boolean).join(' ') }) })),
       harborId: this.currentHarborId(),
       folder: thread ? thread.workingDirectory ?? '' : this.draftFolder(),
       onThisMachine: this.runsOnThisMachine(this.currentHarborId()),
@@ -614,11 +625,8 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     const chat = {
       executive: executive ? { name: executive.name, label: tf('Executive: {{name}}. Change executive', { name: executiveText(executive) }), frozen: executiveFrozen(executive) } : null,
       readOnly,
-      words: {
-        approve: t('Approve'), deny: t('Deny'), allow: t('Approve and allow from now on'), snooze: t('Snooze'), allowOnce: t('Allow once'),
-        frozen: t('Frozen'), desk: t('Open the desk'), readOnly: t('Somebody shared this conversation with you. You can read it, and only its owner writes in it.'),
-        placeholder: tf('Write to {{name}}', { name: speaker }), empty: t('Ask about your fleet, missions, captains and failures, or ask it to send out work. It asks you before it does what it may not do on its own.'),
-      },
+      words: chatWords(speaker),
+      locale: activeLocale(),
     };
     const message = { type: 'state', view: buildChatView(this._State, this._Deps.connection.connected, this._Error, context), controls: { ...controls, ...chat } };
     for (const host of this._Hosts) void host.postMessage(message);
@@ -694,8 +702,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
       const picked = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, canSelectMany: false, openLabel: t('Use This Folder'), title: t('Working directory') });
       folder = picked?.[0]?.fsPath;
     } else {
-      const where = harborId ? `the Harbor ${this._Harbors.find((h) => h.id === harborId)?.name ?? harborId}` : 'the Armada server';
-      folder = await vscode.window.showInputBox({ title: t('Working directory'), prompt: `A folder on ${where}'s machine (~ is that machine's home)`, value: this._State.thread?.workingDirectory ?? '', ignoreFocusOut: true });
+      folder = await vscode.window.showInputBox({ title: t('Working directory'), prompt: harborId ? tf('A folder on the machine of the Harbor {{name}} (~ is its home directory)', { name: this._Harbors.find((h) => h.id === harborId)?.name ?? harborId }) : t('A folder on the Armada server (~ is its home directory)'), value: this._State.thread?.workingDirectory ?? '', ignoreFocusOut: true });
     }
     if (folder === undefined) return;
     await this.setFolder(folder.trim());
@@ -724,7 +731,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     const missing = (requested.harborId && !thread.harborId) || (requested.workingDirectory && !thread.workingDirectory);
     if (!missing || !this._ServerSupportsLocation) return;
     this._ServerSupportsLocation = false;
-    void vscode.window.showWarningMessage(`Armada: this Admiral (Armada ${this._Deps.connection.state.serverVersion ?? 'unknown'}) cannot run conversations on a Harbor or in a chosen folder yet; its turns still run on the Armada server. Update the Admiral to use this.`);
+    void vscode.window.showWarningMessage(`Armada: ${tf('This Admiral (version {{version}}) cannot run a conversation on a Harbor or in a chosen folder. The captain runs on the Armada server instead. Update the Admiral to change that.', { version: this._Deps.connection.state.serverVersion ?? '?' })}`);
   }
 
   private async setCaptain(captainId: string | null): Promise<void> {
@@ -749,11 +756,20 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
 }
 
 function policyLabel(policy: string): string {
-  return policy === 'ApproveInArmada' ? 'Ask in Armada' : policy === 'Bypass' ? 'Bypass' : policy === 'Refuse' ? 'Refuse' : policy;
+  return t(policy === 'ApproveInArmada' ? 'Ask in Armada' : policy);
 }
 
+/** Where the CLI tool policy in force was set. */
+const POLICY_SOURCES: Record<string, () => string> = {
+  Conversation: () => t('set in this conversation'),
+  Captain: () => t('set on the captain'),
+  Employee: () => t('set on the employee'),
+  ServerDefault: () => t('server default'),
+  DenyRule: () => t('set by a deny rule'),
+};
+
 function humanizeSource(source: string): string {
-  return source.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+  return POLICY_SOURCES[source]?.() ?? humanize(source);
 }
 
 function isCliPolicy(value: unknown): value is CliPermissionPolicy {
@@ -761,9 +777,9 @@ function isCliPolicy(value: unknown): value is CliPermissionPolicy {
 }
 
 /** The chat page: header, messages, composer. Renders the ChatView the host posts. */
-function chatHtml(nonce: string, inEditor: boolean): string {
+export function chatHtml(nonce: string, inEditor: boolean): string {
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(activeLocale())}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
@@ -836,42 +852,59 @@ footer { border-top: 1px solid var(--vscode-sideBarSectionHeader-border, var(--v
 textarea { resize: none; border: none; background: transparent; color: var(--vscode-input-foreground); font: inherit; padding: 7px 9px; min-height: 38px; max-height: 200px; outline: none; }
 .composer .row { display: flex; justify-content: space-between; align-items: center; padding: 2px 6px 6px 9px; }
 .hint { font-size: 0.78em; color: var(--vscode-descriptionForeground); }
+@media (max-width: 380px) { .badge:not([hidden]) + .title { visibility: hidden; } }
 </style>
 </head>
 <body>
 <header>
   <button class="exec" id="executive" aria-haspopup="listbox">Armada</button>
-  <span class="badge" id="frozen" hidden></span>
+  <span class="badge" id="frozen" data-w="frozen" hidden></span>
   <span class="title" id="title"></span>
-  <button class="icon" id="desk" title="Open the desk" aria-label="Open the desk" hidden>&#9432;</button>
-  ${inEditor ? '' : '<button class="icon" id="openInEditor" title="Open in an editor tab" aria-label="Open in an editor tab">⧉</button>'}
-  <button class="icon" id="quick" title="Quick actions" aria-label="Quick actions">⚡</button>
-  <button class="icon" id="history" title="Earlier conversations" aria-label="Earlier conversations">⟲</button>
-  <button class="icon" id="new" title="New conversation" aria-label="New conversation">＋</button>
+  <button class="icon" id="desk" data-w-title="desk" hidden>&#9432;</button>
+  ${inEditor ? '' : '<button class="icon" id="openInEditor" data-w-title="openInEditor">⧉</button>'}
+  <button class="icon" id="quick" data-w-title="quick">⚡</button>
+  <button class="icon" id="history" data-w-title="history">⟲</button>
+  <button class="icon" id="new" data-w-title="newConversation">＋</button>
 </header>
-<div class="controls" role="group" aria-label="Conversation settings">
-  <label title="The captain (AI agent) that answers in this conversation. Changing it applies to the next message; no captain means only quick actions work.">Captain <select id="captain" aria-label="Captain"></select></label>
-  <label title="How the captain CLI handles shell commands, file edits, and fetches that need permission in this conversation. Inherit uses the captain policy, then the server default.">CLI tools <select id="cli" aria-label="CLI tools"><option value="">Inherit</option><option value="ApproveInArmada">Ask in Armada</option><option value="Refuse">Refuse</option><option value="Bypass">Bypass (no prompts)</option></select></label>
+<div class="controls" role="group" data-w-label="settings">
+  <label data-w-hint="captainHint"><span data-w="captain"></span> <select id="captain"></select></label>
+  <label data-w-hint="cliHint"><span data-w="cliTools"></span> <select id="cli"><option value="" data-w="inherit"></option><option value="ApproveInArmada" data-w="askInArmada"></option><option value="Refuse" data-w="refuse"></option><option value="Bypass" data-w="bypass"></option></select></label>
   <span class="effective" id="effective"></span>
 </div>
-<div class="controls location" role="group" aria-label="Where the captain runs">
-  <label title="Where the captain runs: a Harbor runs it on that machine (your computer, for this computer's Harbor), so it sees that machine's files; the Armada server runs it on the server.">Run on <select id="runon" aria-label="Run on"></select></label>
-  <span class="folder" title="The folder the captain works in on that machine. Questions about files, the current directory or ~ are answered from there."><span class="label">Folder</span> <code id="folder"></code> <button class="link" id="chooseFolder">Change...</button> <button class="link" id="clearFolder">Clear</button></span>
+<div class="controls location" role="group" data-w-label="location">
+  <label data-w-hint="runOnHint"><span data-w="runOn"></span> <select id="runon"></select></label>
+  <span class="folder" data-w-hint="folderHint"><span class="label" data-w="folder"></span> <code id="folder"></code> <button class="link" id="chooseFolder" data-w="chooseFolder"></button> <button class="link" id="clearFolder" data-w="clearFolder"></button></span>
 </div>
 <div id="messages" role="log" aria-live="polite"></div>
 <div class="error" id="error" role="alert" hidden></div>
 <footer>
-  <div class="readonly" id="readonly" hidden></div>
+  <div class="readonly" id="readonly" data-w="readOnly" hidden></div>
   <div class="composer" id="composer">
-    <textarea id="input" rows="1" placeholder="" aria-label="Message"></textarea>
-    <div class="row"><span class="hint" id="hint">Enter to send, Shift+Enter for a new line</span><span><button class="btn secondary" id="stop" hidden>Stop</button> <button class="btn" id="send">Send</button></span></div>
+    <textarea id="input" rows="1" data-w-label="message" data-w-placeholder="placeholder"></textarea>
+    <div class="row"><span class="hint" id="hint" data-w="hint"></span><span><button class="btn secondary" id="stop" data-w="stop" hidden></button> <button class="btn" id="send" data-w="send"></button></span></div>
   </div>
 </footer>
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const SUGGESTIONS = ['What needs my attention right now?', 'Summarize what my captains worked on today', 'Why did the most recent mission fail?', 'Which vessels have the most failures this week?'];
+const SUGGESTIONS = ['suggestAttention', 'suggestToday', 'suggestFailure', 'suggestVessels'];
+// The words of the page, translated by the host (chatWords.ts): replaced with each state, so a language that loads late still shows.
+let words = ${JSON.stringify(chatWords('Armada')).replace(/</g, '\\u003c')};
+const w = (key) => words[key] || '';
+const fill = (key, values) => w(key).replace(/{{(\\w+)}}/g, (_, name) => values[name] ?? '');
+let wordsShown = '';
+function applyWords() {
+  const key = JSON.stringify(words);
+  if (key === wordsShown) return;
+  wordsShown = key;
+  document.querySelectorAll('[data-w]').forEach((el) => { el.textContent = w(el.dataset.w); });
+  document.querySelectorAll('[data-w-title]').forEach((el) => { el.title = w(el.dataset.wTitle); el.setAttribute('aria-label', el.title); });
+  document.querySelectorAll('[data-w-hint]').forEach((el) => { el.title = w(el.dataset.wHint); });
+  document.querySelectorAll('[data-w-label]').forEach((el) => { el.setAttribute('aria-label', w(el.dataset.wLabel)); });
+  document.querySelectorAll('[data-w-placeholder]').forEach((el) => { el.placeholder = w(el.dataset.wPlaceholder); });
+}
+applyWords();
 let view = null;
 let controls = null;
 let turnStarted = 0;
@@ -881,24 +914,31 @@ $('input').value = draftKept;
 
 function chips(tools) {
   if (!tools || !tools.length) return '';
-  return '<div class="tools">' + tools.map((t) => '<span class="chip ' + t.status + '" title="' + esc(t.detail) + '">' + (t.status === 'running' ? '⟳ ' : t.status === 'failed' ? '✗ ' : '✓ ') + esc(t.name) + '</span>').join('') + '</div>';
+  return '<div class="tools">' + tools.map((t) => '<span class="chip ' + t.status + '" title="' + esc(t.detail) + '" aria-label="' + esc(t.name + ': ' + w(t.status === 'running' ? 'toolRunning' : t.status === 'failed' ? 'toolFailed' : 'toolDone')) + '" role="img">' + (t.status === 'running' ? '⟳ ' : t.status === 'failed' ? '✗ ' : '✓ ') + esc(t.name) + '</span>').join('') + '</div>';
 }
 function answerButton(c, answer, label, secondary) {
   return '<button class="btn' + (secondary ? ' secondary' : '') + '" data-decide="' + c.kind + '" data-id="' + esc(c.id) + '" data-answer="' + answer + '">' + esc(label) + '</button>';
 }
 function card(c) {
   if (!c) return '';
-  const w = (controls && controls.words) || {};
   const readOnly = !!(controls && controls.readOnly);
   let actions = '';
   if (c.pending && !readOnly) {
     actions = c.kind === 'cli'
-      ? answerButton(c, 'approve', w.allowOnce || 'Allow once', false) + answerButton(c, 'deny', w.deny || 'Deny', true)
-      : answerButton(c, 'approve', w.approve || 'Approve', false) + answerButton(c, 'deny', w.deny || 'Deny', true) + answerButton(c, 'allow', w.allow || 'Approve and allow from now on', true) + answerButton(c, 'snooze', w.snooze || 'Snooze', true);
+      ? answerButton(c, 'approve', w('allowOnce'), false) + answerButton(c, 'deny', w('deny'), true)
+      : answerButton(c, 'approve', w('approve'), false) + answerButton(c, 'deny', w('deny'), true) + answerButton(c, 'allow', w('allow'), true) + answerButton(c, 'snooze', w('snooze'), true);
     actions = '<div class="actions">' + actions + '</div>';
   }
   const facts = c.facts && c.facts.length ? '<dl>' + c.facts.map((f) => '<dt>' + esc(f.label) + '</dt><dd>' + esc(f.text) + '</dd>').join('') + '</dl>' : '';
-  return '<div class="card">' + (c.asker ? '<div class="asker">' + esc(c.asker) + '</div>' : '') + '<div class="ct">' + (c.kind === 'cli' ? 'Run a tool: ' : 'Proposed action: ') + esc(c.title) + '</div><div class="st">' + esc(c.status) + '</div>' + facts + (c.detail ? '<pre>' + esc(c.detail) + '</pre>' : '') + actions + '</div>';
+  return '<div class="card">' + (c.asker ? '<div class="asker">' + esc(c.asker) + '</div>' : '') + '<div class="ct">' + esc(fill(c.kind === 'cli' ? 'runTool' : 'proposed', { name: c.title })) + '</div><div class="st">' + esc(c.status) + '</div>' + facts + (c.detail ? '<pre>' + esc(c.detail) + '</pre>' : '') + actions + '</div>';
+}
+let rendered = null;
+function keyOf(el) {
+  return [el.id, el.dataset.decide, el.dataset.id, el.dataset.answer, el.dataset.suggest, el.getAttribute('href')].map((v) => v || '').join('|');
+}
+function focusKey(box) {
+  const el = document.activeElement;
+  return el && box.contains(el) ? keyOf(el) : null;
 }
 function render() {
   if (!view) return;
@@ -906,15 +946,16 @@ function render() {
   const box = $('messages');
   const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
   let html = '';
+  let progress = '';
   if (!view.connected) {
-    html = '<div class="empty"><h2>Not connected</h2>Connect to an Armada Admiral to ask questions.<br><br><button class="btn" id="connect">Connect</button></div>';
+    html = '<div class="empty"><h2>' + esc(w('notConnected')) + '</h2>' + esc(w('connectHint')) + '<br><br><button class="btn" id="connect">' + esc(w('connect')) + '</button></div>';
   } else if (!view.messages.length && !view.streaming) {
-    html = '<div class="empty"><h2>' + esc(view.speaker) + '</h2>' + esc(((controls && controls.words) || {}).empty || '') + SUGGESTIONS.map((s) => '<button class="suggestion" data-suggest="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>';
+    html = '<div class="empty"><h2>' + esc(view.speaker) + '</h2>' + esc(w('empty')) + SUGGESTIONS.map(w).map((s) => '<button class="suggestion" data-suggest="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>';
   } else {
-    if (view.hasMore) html += '<button class="btn secondary older" id="older">Load earlier messages</button>';
+    if (view.hasMore) html += '<button class="btn secondary older" id="older">' + esc(w('older')) + '</button>';
     for (const m of view.messages) {
-      const who = m.role === 'user' ? 'You' : m.role === 'system' ? 'Armada' : view.speaker;
-      html += '<div class="msg ' + m.role + ' kind-' + esc(m.kind) + '"><div class="meta">' + who + (m.time ? ' · ' + esc(m.time) : '') + (m.local ? ' · sending' : m.queued ? ' · queued' : '') + '</div>' + chips(m.tools) + (m.html ? '<div class="body">' + m.html + '</div>' : '') + card(m.card) + (m.metrics ? '<div class="metrics" title="' + esc(m.metricsDetail) + '">' + esc(m.metrics) + '</div>' : '') + '</div>';
+      const who = m.role === 'user' ? w('mine') : m.role === 'system' ? 'Armada' : view.speaker;
+      html += '<div class="msg ' + m.role + ' kind-' + esc(m.kind) + '"><div class="meta">' + esc(who) + (m.time ? ' · ' + esc(m.time) : '') + esc(m.local ? ' · ' + w('sending') : m.queued ? ' · ' + w('queued') : '') + '</div>' + chips(m.tools) + (m.html ? '<div class="body">' + m.html + '</div>' : '') + card(m.card) + (m.metrics ? '<div class="metrics" title="' + esc(m.metricsDetail) + '">' + esc(m.metrics) + '</div>' : '') + '</div>';
     }
     if (view.streaming) {
       html += '<div class="msg assistant"><div class="meta">' + esc(view.speaker) + '</div>' + (view.streaming.thinking && !view.streaming.html ? '<div class="thinking">' + esc(view.streaming.thinking) + '</div>' : '') + chips(view.streaming.tools) + (view.streaming.html ? '<div class="body">' + view.streaming.html + '</div>' : '') + '</div>';
@@ -923,14 +964,22 @@ function render() {
       if (!turnStarted) turnStarted = Date.now();
       const secs = Math.round((Date.now() - turnStarted) / 1000);
       const chars = view.streaming && view.streaming.html ? view.streaming.html.replace(/<[^>]+>/g, '').length : 0;
-      html += '<div class="working">' + (view.waitDetail ? esc(view.waitDetail) : esc(view.speaker) + ' is working') + ' · ' + secs + 's' + (chars ? ' · ' + chars.toLocaleString() + ' characters so far' : '') + '</div>';
+      // The seconds are written below, outside the compared HTML and hidden from screen readers, which would read every tick.
+      progress = ' · ' + secs + 's' + (chars ? ' · ' + fill('charactersSoFar', { count: chars.toLocaleString(locale) }) : '');
+      html += '<div class="working">' + esc(view.waitDetail || view.working) + '<span id="progress" aria-hidden="true"></span></div>';
     } else {
       turnStarted = 0;
     }
-    const t = view.totals;
-    if (t && t.replies) html += '<div class="totals">This conversation: ' + t.replies + ' replies · ' + (t.estimated ? '~' : '') + t.promptTokens.toLocaleString() + ' in · ' + (t.estimated ? '~' : '') + t.completionTokens.toLocaleString() + ' out' + (t.cachedTokens ? ' · ' + t.cachedTokens.toLocaleString() + ' cached' : '') + (t.costUsd ? ' · $' + t.costUsd.toFixed(t.costUsd < 0.01 ? 4 : 3) : '') + '</div>';
+    if (view.totalsText) html += '<div class="totals">' + esc(view.totalsText) + '</div>';
   }
-  box.innerHTML = html;
+  // Replacing unchanged HTML would take the focus from an Approve button and read the conversation aloud again.
+  if (html !== rendered) {
+    const focused = focusKey(box);
+    box.innerHTML = html;
+    rendered = html;
+    if (focused) Array.from(box.querySelectorAll('button, a[href]')).find((el) => keyOf(el) === focused)?.focus();
+  }
+  if ($('progress')) $('progress').textContent = progress;
   if (atBottom || view.turnActive) box.scrollTop = box.scrollHeight;
   $('error').hidden = !view.error;
   $('error').textContent = view.error || '';
@@ -968,35 +1017,34 @@ document.addEventListener('click', (e) => {
   if (el.id === 'connect') { vscode.postMessage({ type: 'link', href: 'command:connect' }); }
 });
 let captainOptions = '';
+let locale = 'en';
 function renderControls(c) {
   if (!c) return;
-  const w = c.words || {};
+  if (c.words) words = c.words;
+  locale = c.locale || 'en';
+  document.documentElement.lang = locale;
+  applyWords();
   const exec = $('executive');
   exec.textContent = c.executive ? c.executive.name + ' \u25BE' : 'Armada';
   exec.setAttribute('aria-label', c.executive ? c.executive.label : 'Armada');
   exec.title = c.executive ? c.executive.label : '';
   $('frozen').hidden = !(c.executive && c.executive.frozen);
-  $('frozen').textContent = w.frozen || 'Frozen';
   $('desk').hidden = !c.executive;
-  $('desk').title = w.desk || '';
-  $('desk').setAttribute('aria-label', w.desk || '');
   $('readonly').hidden = !c.readOnly;
-  $('readonly').textContent = w.readOnly || '';
   $('composer').hidden = !!c.readOnly;
-  $('input').placeholder = w.placeholder || '';
-  const options = '<option value="">No captain (quick actions only)</option>' + c.captains.map((x) => '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>').join('');
+  const options = '<option value="">' + esc(w('noCaptain')) + '</option>' + c.captains.map((x) => '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>').join('');
   if (options !== captainOptions) { $('captain').innerHTML = options; captainOptions = options; }
   $('captain').value = c.captainId || '';
   $('captain').disabled = !!(view && view.turnActive);
   const bypass = $('cli').querySelector('option[value="Bypass"]');
   bypass.disabled = !c.canBypass && c.cliPolicy !== 'Bypass';
   $('cli').value = c.cliPolicy || '';
-  $('effective').textContent = c.cliEffective ? 'In force: ' + c.cliEffective : '';
-  const runOptions = '<option value="">Armada server</option>' + (c.harbors || []).map((h) => '<option value="' + esc(h.id) + '">Harbor: ' + esc(h.label) + '</option>').join('');
+  $('effective').textContent = c.cliEffective || '';
+  const runOptions = '<option value="">' + esc(w('server')) + '</option>' + (c.harbors || []).map((h) => '<option value="' + esc(h.id) + '">' + esc(h.label) + '</option>').join('');
   if (runOptions !== runOnOptions) { $('runon').innerHTML = runOptions; runOnOptions = runOptions; }
   $('runon').value = c.harborId || '';
   $('runon').disabled = !!(view && view.turnActive);
-  $('folder').textContent = c.folder || 'a temporary folder';
+  $('folder').textContent = c.folder || w('noFolder');
   $('clearFolder').hidden = !c.folder;
 }
 let runOnOptions = '';
@@ -1007,7 +1055,7 @@ $('captain').addEventListener('change', () => vscode.postMessage({ type: 'setCap
 $('cli').addEventListener('change', () => vscode.postMessage({ type: 'setCliPolicy', value: $('cli').value }));
 if ($('openInEditor')) $('openInEditor').addEventListener('click', () => vscode.postMessage({ type: 'openInEditor' }));
 window.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'state') { view = event.data.view; controls = event.data.controls; render(); renderControls(controls); }
+  if (event.data && event.data.type === 'state') { view = event.data.view; controls = event.data.controls; renderControls(controls); render(); }
   if (event.data && event.data.type === 'prefill') { $('input').value = event.data.text; vscode.setState({ draft: event.data.text }); grow(); $('input').focus(); }
 });
 grow();

@@ -323,6 +323,10 @@ namespace Armada.Core.Authorization
             Add("dispose_finding", "Finding", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
             Add("verify_finding", "Finding", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
             Add("armada_amend_plan", "Finding", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
+            // cancel_agent_task: AgentTaskService lets whoever asked, or an administrator, cancel. set_employee_exposure only lowers
+            // (EmployeeExposureService); raising is the person-only act RaiseExposure and has no tool.
+            Add("cancel_agent_task", "AgentTask", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
+            Add("set_employee_exposure", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer, ToolAudienceEnum.PeopleOnly);
             Add("preview_authority", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("revoke_authority", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);
             // Employee, pipeline, and prompt-template writes match REST: any authenticated caller, scoped in the tool handlers
@@ -342,6 +346,11 @@ namespace Armada.Core.Authorization
             Add("update_skill", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             Add("delete_skill", "Employee", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             Add("connect_teams", "TeamConnection", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
+            // Peers and remote employees (AG-4.24): hiring one needs Hire, and refreshing its card ConsultOutside for it.
+            // Registering or widening a peer and accepting a changed card are a person's acts, with no tool.
+            Add("add_remote_employee", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Hire);
+            Add("refresh_remote_agent_card", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.ConsultOutside);
+            Add("remove_peer", "Peer", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
             Add("disconnect_teams", "TeamConnection", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             Add("rollback_employee", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retune);
             // OrganizationManifestService checks each step of an apply as the act it is; a revert takes a signed-in person.

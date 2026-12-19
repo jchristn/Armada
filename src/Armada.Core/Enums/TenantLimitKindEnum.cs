@@ -48,6 +48,12 @@ namespace Armada.Core.Enums
         /// <summary>
         /// Missions shadow runs replayed in the last 24 hours.
         /// </summary>
-        ShadowReplays
+        ShadowReplays,
+
+        /// <summary>
+        /// Peers of the tenant that are not removed (AG-4.20).
+        /// </summary>
+        [EnumMember(Value = "Peers")]
+        Peers
     }
 }

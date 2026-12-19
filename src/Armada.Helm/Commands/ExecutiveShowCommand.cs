@@ -32,7 +32,7 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine("[bold]" + Markup.Escape(executive.Name) + "[/] [dim](" + Markup.Escape(executive.Id) + ")[/] " + executive.Status);
             if (!String.IsNullOrEmpty(executive.Title)) AnsiConsole.MarkupLine(Markup.Escape(executive.Title));
             if (!String.IsNullOrEmpty(executive.Description)) AnsiConsole.MarkupLine(Markup.Escape(executive.Description));
-            AnsiConsole.MarkupLine("Answers to " + Markup.Escape(executive.OwnerUserId ?? "everyone in the tenant, until an administrator names an owner"));
+            AnsiConsole.MarkupLine("Answers to " + Markup.Escape((await ReadNamesAsync(new[] { executive.OwnerUserId }).ConfigureAwait(false)).Of(executive.OwnerUserId) ?? "everyone in the tenant, until an administrator names an owner"));
             AuthorityPreview? preview = await PostAsync<AuthorityPreview>(PathOf(executive) + "/authority/preview", new AuthorityPreviewRequest()).ConfigureAwait(false);
             if (preview != null) AuthorityRendering.Write(preview);
             return 0;

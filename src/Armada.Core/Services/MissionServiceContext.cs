@@ -169,6 +169,9 @@ namespace Armada.Core.Services
         /// <summary>The MissionWaitCoordinator.</summary>
         internal MissionWaitCoordinator MissionWaitCoordinator { get; set; } = null!;
 
+        /// <summary>Runs the stages of remote employees (AG-4.13), or null when none run.</summary>
+        internal IRemoteStageRunner? RemoteStages { get; set; } = null;
+
         /// <summary>The ArchitectSizingService (R17-5.1 to R17-5.4).</summary>
         internal ArchitectSizingService ArchitectSizingService { get; set; } = null!;
 

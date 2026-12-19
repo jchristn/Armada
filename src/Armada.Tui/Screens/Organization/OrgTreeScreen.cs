@@ -5,9 +5,12 @@ namespace Armada.Tui.Screens.Organization
     using System.Linq;
     using Armada.Client;
     using Armada.Client.Socket;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Freezes;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Operations;
     using Armada.Tui.Text;
     using Armada.Tui.Widgets;
@@ -15,9 +18,11 @@ namespace Armada.Tui.Screens.Organization
     using TUIKit.Input;
 
     /// <summary>
-    /// Organization, Org Chart tab (<c>/organization?tab=chart</c>): who reports to whom, read-only. Enter opens an employee,
-    /// Left and Right close and open its reports, <c>+</c> and <c>-</c> do it for everyone, and <c>x</c> shows retired
-    /// employees. The tree is read again when an employee changes. Not thread-safe.
+    /// Organization, Org Chart tab (<c>/organization?tab=chart</c>): who reports to whom. Enter opens an employee, Left and
+    /// Right close and open its reports, <c>+</c> and <c>-</c> do it for everyone, and <c>x</c> shows retired employees.
+    /// <c>n</c> hires under the selected employee, <c>m</c> moves it, <c>f</c> freezes it and Delete retires it; each
+    /// previews what it would do and asks first (<see cref="OrgTreeDialogs"/>). The tree is read again when an employee
+    /// changes. Not thread-safe.
     /// </summary>
     public class OrgTreeScreen : OpsScreen
     {
@@ -39,6 +44,11 @@ namespace Armada.Tui.Screens.Organization
         public string? LoadError { get; private set; } = null;
 
         /// <summary>
+        /// What the server advises about the employees of the tree; empty until it answers.
+        /// </summary>
+        public IReadOnlyList<OrganizationAdvice> Advice { get; private set; } = new List<OrganizationAdvice>();
+
+        /// <summary>
         /// Screen actions in menu order.
         /// </summary>
         public List<OpsScreenAction> Actions { get; } = new List<OpsScreenAction>();
@@ -57,6 +67,8 @@ namespace Armada.Tui.Screens.Organization
                     hints.Add(new KeyValuePair<string, string>("Enter", "Open"));
                     hints.Add(new KeyValuePair<string, string>("Left/Right", "Collapse or expand"));
                     hints.Add(new KeyValuePair<string, string>("+ -", "Expand or collapse all"));
+                    if (Active()) hints.Add(new KeyValuePair<string, string>("n m f Del", "Hire, move, freeze, retire"));
+                    else if (CanRestore()) hints.Add(new KeyValuePair<string, string>("u", "Bring back"));
                 }
 
                 hints.Add(new KeyValuePair<string, string>(".", "Actions"));
@@ -86,7 +98,13 @@ namespace Armada.Tui.Screens.Organization
             : base(route, context, "OrgTreeScreen", "Org Chart")
         {
             Func<bool> any = () => Tree.Current != null;
+            Func<bool> signedIn = () => Context.Session.IsSignedIn;
             Actions.Add(new OpsScreenAction("open", "Open", () => { if (Tree.Current != null) Open(Tree.Current.Employee); }, "enter", any));
+            Actions.Add(new OpsScreenAction("hire", "Hire", Hire, "n", () => signedIn() && (Tree.Current == null || Active())));
+            Actions.Add(new OpsScreenAction("move", "Move To", Move, "m", () => signedIn() && Active()));
+            Actions.Add(new OpsScreenAction("freeze", "Freeze", Freeze, "f", () => signedIn() && Active()));
+            Actions.Add(new OpsScreenAction("retire", "Retire", Retire, "delete", () => signedIn() && Active() && !Tree.Current!.Employee.IsBuiltIn));
+            Actions.Add(new OpsScreenAction("restore", "Bring back", Restore, "u", CanRestore));
             Actions.Add(new OpsScreenAction("expand-all", "Expand all", Tree.ExpandAll, "+", any));
             Actions.Add(new OpsScreenAction("collapse-all", "Collapse all", Tree.CollapseAll, "-", any));
             Actions.Add(new OpsScreenAction("show-retired", "Show retired", ToggleRetired, "x", () => !IncludeRetired));
@@ -115,6 +133,7 @@ namespace Armada.Tui.Screens.Organization
                 LoadError = null;
                 Tree.EmptyText = "No employees found.";
                 Tree.SetRoots(roots);
+                LoadAdvice(generation);
             }, null, ex =>
             {
                 if (generation != _Generation) return;
@@ -200,7 +219,11 @@ namespace Armada.Tui.Screens.Organization
                 for (int i = 0; i < lines.Count; i++) SurfaceText.Draw(surface, 0, y + i, lines[i], Theme.Muted, width);
             }
 
-            Rect area = stack.Fill(Tree);
+            // Where the selected employee came from and what the server advises about it, under the tree.
+            List<string> about = height >= _ExplanationHeight && Tree.Current != null ? TextCells.Wrap(About(Tree.Current.Employee), width).Take(2).ToList() : new List<string>();
+            Rect area = about.Count == 0 ? stack.Fill(Tree) : stack.Place(Tree, height - stack.Y - about.Count - 2);
+            if (about.Count > 0) y = stack.Content(about.Count);
+            for (int i = 0; i < about.Count; i++) SurfaceText.Draw(surface, 0, y + i, about[i], Theme.Muted, width);
             if (!area.IsEmpty) Scope.RenderChild(surface, Tree, area);
         }
 
@@ -208,9 +231,81 @@ namespace Armada.Tui.Screens.Organization
 
         #region Private-Methods
 
+        private void LoadAdvice(int generation)
+        {
+            ScreenOps.Quiet(Context, () => ArmadaPaging.ReadAllAsync(new OrganizationAdviceQuery { MaxResults = 100 }, (query, ct) => Context.Client.Organization.GetAdviceAsync(query, ct)), advice =>
+            {
+                if (generation != _Generation) return;
+                Advice = advice;
+                Tree.Idle.Clear();
+                Tree.Idle.UnionWith(advice.Where(a => a.Kind == OrganizationAdviceKindEnum.Idle).Select(a => a.EmployeeId));
+            });
+        }
+
+        private string About(Employee employee)
+        {
+            IEnumerable<string> advice = Advice.Where(a => a.EmployeeId == employee.Id).Select(a => Tr(AdviceText(a.Kind)));
+            return employee.Name + ": " + String.Join(". ", new[] { Provenance.Text(Context, employee) }.Concat(advice));
+        }
+
+        private static string AdviceText(OrganizationAdviceKindEnum kind)
+        {
+            switch (kind)
+            {
+                case OrganizationAdviceKindEnum.Idle: return "No work in thirty days";
+                case OrganizationAdviceKindEnum.AtSpanLimit: return "At its limit of direct reports";
+                case OrganizationAdviceKindEnum.DuplicateDefinition: return "Same definition as another employee";
+                case OrganizationAdviceKindEnum.NoCaptain: return "No captain can serve it";
+                default: return "Its Agent Card needs work";
+            }
+        }
+
         private void Open(Employee employee)
         {
             Context.Navigate("/employees/" + Uri.EscapeDataString(employee.Id));
+        }
+
+        private bool Active()
+        {
+            return Tree.Current != null && Tree.Current.Employee.Status != EmployeeStatusEnum.Retired;
+        }
+
+        private List<Employee> Everyone()
+        {
+            return Tree.Roots == null ? new List<Employee>() : OrgTreeDialogs.Flatten(Tree.Roots);
+        }
+
+        private void Hire()
+        {
+            new OrgTreeDialogs(Context).Hire(Everyone(), Active() ? Tree.Current!.Employee.Id : null, _ => Load());
+        }
+
+        private void Move()
+        {
+            OrganizationTreeNode? node = Tree.Current;
+            if (node != null) new OrgTreeDialogs(Context).Move(node, Everyone(), Load);
+        }
+
+        private void Retire()
+        {
+            OrganizationTreeNode? node = Tree.Current;
+            if (node != null && !node.Employee.IsBuiltIn) new OrgTreeDialogs(Context).Retire(node, Everyone(), Load);
+        }
+
+        private bool CanRestore()
+        {
+            return Tree.Current != null && OrgTreeDialogs.CanRestore(Context.Session, Tree.Current.Employee);
+        }
+
+        private void Restore()
+        {
+            if (Tree.Current != null) new OrgTreeDialogs(Context).Restore(Tree.Current.Employee, Load);
+        }
+
+        private void Freeze()
+        {
+            OrganizationTreeNode? node = Tree.Current;
+            if (node != null) new FreezeDialogs(Context).Ask(FreezeDialogs.ForEmployee(node.Employee.Id, node.Employee.Name));
         }
 
         private void ToggleRetired()

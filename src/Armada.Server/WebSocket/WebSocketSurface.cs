@@ -191,6 +191,7 @@ namespace Armada.Server.WebSocket
             events.Add(new WebSocketEventDescriptor("escalation.changed", "tenant", false, null, new[] { "id", "state", "level", "holderEmployeeId", "lineageId", "missionId" }, false));
             events.Add(new WebSocketEventDescriptor("dispute.changed", "tenant", false, null, new[] { "id", "state", "level", "holderEmployeeId", "lineageId", "missionId" }, false));
             events.Add(new WebSocketEventDescriptor("finding.changed", "tenant", false, null, new[] { "id", "state", "subjectKind", "severity", "disposition", "authorEmployeeId", "addresseeEmployeeId", "lineageId", "voyageId", "missionId" }, false));
+            events.Add(new WebSocketEventDescriptor("peer.changed", "tenant", false, null, new[] { "id", "change", "peerState", "agentState" }, false));
             events.Add(new WebSocketEventDescriptor("freeze.changed", "tenant", false, null, new[] { "id", "scope", "scopeId", "state" }, false));
             events.Add(new WebSocketEventDescriptor("guard.tripped", "tenant", false, null, new[] { "id", "guard", "action", "lineageId", "employeeId", "freezeId", "limit", "used" }, false));
             events.Add(new WebSocketEventDescriptor("employee.retuned", "tenant", false, null, new[] { "employeeId", "revisionId", "origin", "classes", "effect", "trialId", "changedUtc" }, false));

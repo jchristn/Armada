@@ -24,6 +24,7 @@ import { buildVesselDuplicatePayload } from '../lib/duplicates';
 import VesselFormModal from '../components/vessels/VesselFormModal';
 import VesselReservationsCard from '../components/blackbox/VesselReservationsCard';
 import VesselBlackBoxDoctorCard from '../components/blackbox/VesselBlackBoxDoctorCard';
+import VesselConversations from '../components/vessels/VesselConversations';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 
 export default function VesselDetail() {
@@ -468,6 +469,8 @@ export default function VesselDetail() {
       <VesselConcurrencyCard vesselId={vessel.id} />
       <VesselReservationsCard vesselId={vessel.id} serializeOverlappingMissions={vessel.serializeOverlappingMissions} />
       <VesselBlackBoxDoctorCard vesselId={vessel.id} onApplied={() => { void load(); }} />
+
+      <VesselConversations vessel={vessel} />
 
       {/* Recent Missions */}
       <div style={{ marginTop: '1rem' }}>

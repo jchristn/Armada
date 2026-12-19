@@ -353,6 +353,7 @@ namespace Test.Shared.Suites.Services
                     return Task.FromResult(context);
                 },
                 ["fleet.categorization"] = FleetManifestAsync,
+                ["remote.result"] = () => Task.FromResult(Armada.Core.Services.Remote.RemoteResultText.Wrap(_Hostile, "outside-reviewer") ?? String.Empty),
                 ["blackbox.summary"] = async () =>
                 {
                     using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

@@ -11,7 +11,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Employee or lineage ID, for the scopes that need one.
         /// </summary>
-        [Description("Employee (emp_...) or lineage (lin_...) ID, for the scopes employee, subtree and lineage")]
+        [Description("Employee name or ID, or lineage ID (lin_...), for the scopes employee, subtree and lineage")]
         [CommandArgument(0, "[id]")]
         public string? Id { get; set; }
 

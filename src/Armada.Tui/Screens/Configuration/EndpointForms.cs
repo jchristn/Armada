@@ -67,9 +67,10 @@ namespace Armada.Tui.Screens.Configuration
         /// Parse the extra headers text: one <c>Name: value</c> per line; a name with no value keeps the stored value.
         /// </summary>
         /// <param name="text">Text.</param>
-        /// <param name="error">English error, or null.</param>
+        /// <param name="loc">Localizer.</param>
+        /// <param name="error">Error in the person's language, or null.</param>
         /// <returns>Headers, or null when <paramref name="error"/> is set.</returns>
-        public static List<ModelEndpointHeader>? ParseHeaders(string? text, out string? error)
+        public static List<ModelEndpointHeader>? ParseHeaders(string? text, ITextLocalizer loc, out string? error)
         {
             error = null;
             List<ModelEndpointHeader> headers = new List<ModelEndpointHeader>();
@@ -83,13 +84,13 @@ namespace Armada.Tui.Screens.Configuration
                 string value = colon < 0 ? "" : line.Substring(colon + 1).Trim();
                 if (name.Length == 0 || name.Contains(' '))
                 {
-                    error = "Each extra header line must be Name: value.";
+                    error = loc.T("Each extra header line must be Name: value.");
                     return null;
                 }
 
                 if (!seen.Add(name))
                 {
-                    error = "Header \"" + name + "\" is listed more than once.";
+                    error = loc.T("Header \"{{name}}\" is listed more than once.", LocalizationArgs.Of("name", name));
                     return null;
                 }
 
@@ -193,7 +194,7 @@ namespace Armada.Tui.Screens.Configuration
                 if (at == ModelEndpointAuthTypeEnum.Basic && String.IsNullOrWhiteSpace(authUsername.Value)) return "Basic authentication needs a username.";
                 if (at == ModelEndpointAuthTypeEnum.Header && String.IsNullOrWhiteSpace(authHeaderName.Value)) return "Header authentication needs a header name.";
                 if (at == ModelEndpointAuthTypeEnum.QueryParameter && String.IsNullOrWhiteSpace(authQueryParameter.Value)) return "Query parameter authentication needs a parameter name.";
-                List<ModelEndpointHeader>? extra = ParseHeaders(headers.Value, out string? headerError);
+                List<ModelEndpointHeader>? extra = ParseHeaders(headers.Value, context.Loc, out string? headerError);
                 if (extra == null) return headerError;
 
                 ModelEndpoint payload = new ModelEndpoint();
@@ -312,7 +313,7 @@ namespace Armada.Tui.Screens.Configuration
             EndpointHealthView view = new EndpointHealthView();
             LinkDetailView s = view.Summary;
             s.Row("Base URL", EntityUi.Dash(endpoint.BaseUrl), t => t.Code);
-            s.Row("Authentication", AuthSummary(endpoint));
+            s.Row("Authentication", AuthSummary(endpoint, context.Loc));
             if (!String.IsNullOrEmpty(endpoint.Model)) s.Row("Model", endpoint.Model);
             if (endpoint.LastLatencyMs.HasValue) s.Row("Latency", endpoint.LastLatencyMs.Value.ToString(CultureInfo.InvariantCulture) + " ms");
             s.Row("Status", EntityUi.Badge(context, endpoint.HealthStatus.ToString()), t => Widgets.StatusBadge.Style(endpoint.HealthStatus, t));
@@ -322,7 +323,7 @@ namespace Armada.Tui.Screens.Configuration
             s.Row("Consecutive Fail", endpoint.ConsecutiveFailures.ToString(CultureInfo.InvariantCulture), t => t.Error);
             if (!String.IsNullOrEmpty(endpoint.LastHealthError)) s.Row("Last Error", endpoint.LastHealthError, t => t.Error);
             string strip = EndpointHealthHistogram.Strip(endpoint.HealthHistory, now, 60);
-            s.Row("Health History", strip.Length == 0 ? context.Loc.T("No data") : strip + "   (+ ok, x fail, ~ mixed)");
+            s.Row("Health History", strip.Length == 0 ? context.Loc.T("No data") : strip + "   (" + context.Loc.T("+ ok, x fail, ~ mixed") + ")");
             s.Row("First check", EntityUi.Date(context, endpoint.FirstHealthCheckUtc));
             s.Row("Last check", EntityUi.Date(context, endpoint.LastHealthCheckUtc));
             s.Row("Last healthy", EntityUi.Date(context, endpoint.LastHealthyUtc));
@@ -354,14 +355,14 @@ namespace Armada.Tui.Screens.Configuration
 
         #region Private-Methods
 
-        private static string AuthSummary(ModelEndpoint endpoint)
+        private static string AuthSummary(ModelEndpoint endpoint, ITextLocalizer loc)
         {
             string summary = endpoint.AuthType.ToString();
             if (endpoint.AuthType == ModelEndpointAuthTypeEnum.Basic && !String.IsNullOrEmpty(endpoint.AuthUsername)) summary += " (" + endpoint.AuthUsername + ")";
             if (endpoint.AuthType == ModelEndpointAuthTypeEnum.Header && !String.IsNullOrEmpty(endpoint.AuthHeaderName)) summary += " (" + endpoint.AuthHeaderName + ")";
             if (endpoint.AuthType == ModelEndpointAuthTypeEnum.QueryParameter && !String.IsNullOrEmpty(endpoint.AuthQueryParameter)) summary += " (?" + endpoint.AuthQueryParameter + "=)";
-            if (endpoint.AuthType != ModelEndpointAuthTypeEnum.None) summary += endpoint.HasApiKey ? ", secret stored" : ", no secret";
-            if (endpoint.Headers.Count > 0) summary += ", headers: " + String.Join(", ", endpoint.Headers.Select(h => h.Name));
+            if (endpoint.AuthType != ModelEndpointAuthTypeEnum.None) summary += ", " + loc.T(endpoint.HasApiKey ? "secret stored" : "no secret");
+            if (endpoint.Headers.Count > 0) summary += ", " + loc.T("headers") + ": " + String.Join(", ", endpoint.Headers.Select(h => h.Name));
             return summary;
         }
 

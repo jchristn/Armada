@@ -180,6 +180,15 @@ namespace Armada.Core.Services
         /// </summary>
         public PlanAmendmentService PlanAmendments => _Context.PlanAmendments;
 
+        /// <summary>
+        /// Runs the stages of remote employees (AG-4.13). Null sends every stage to a captain.
+        /// </summary>
+        public IRemoteStageRunner? RemoteStages
+        {
+            get => _Context.RemoteStages;
+            set => _Context.RemoteStages = value;
+        }
+
         #endregion
 
         #region Private-Members

@@ -147,6 +147,10 @@ namespace Test.Shared.Suites.Services
             Employee lead = await fx.HireAsync(fx.AdminA, "Lead");
             Employee worker = await fx.HireAsync(fx.AdminA, "Worker A", lead);
             Conversation conversation = await fx.Db.Conversations.CreateAsync(new Conversation { TenantId = EmployeeFixture.TenantA, UserId = fx.AdminA.UserId, EmployeeId = lead.Id, Title = "Tune" });
+            await fx.Db.ConversationMessages.CreateAsync(new ConversationMessage
+            {
+                TenantId = EmployeeFixture.TenantA, ConversationId = conversation.Id, Role = ConversationMessageRoleEnum.Assistant, ContentText = "This is the change I would make."
+            }, false);
             ConversationMessage accepted = await fx.Db.ConversationMessages.CreateAsync(new ConversationMessage
             {
                 TenantId = EmployeeFixture.TenantA, ConversationId = conversation.Id, Role = ConversationMessageRoleEnum.User, ContentText = "Yes, make that change."

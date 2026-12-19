@@ -435,6 +435,12 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Findings", "dispose_finding", "POST", "/findings/{id}/dispose"));
             list.Add(Call("Findings", "verify_finding", "POST", "/findings/{id}/verify"));
             list.Add(Call("Findings", "reopen_finding", "POST", "/findings/{id}/reopen"));
+            list.Add(Call("Agent tasks", "cancel_agent_task", "POST", "/agent-tasks/{id}/cancel"));
+
+            // A2A management (AG-4.23). The protocol endpoints under /a2a are exceptions: A2A has bindings of its own.
+            list.Add(Call("A2A", "set_employee_exposure", "PUT", "/employees/{id}/exposure"));
+            list.Add(Call("A2A", "list_a2a_signing_keys", "GET", "/a2a/signing-keys"));
+            list.Add(Call("A2A", "rotate_a2a_signing_key", "POST", "/a2a/signing-keys/rotate"));
             list.Add(Call("Lineages and freezes", "freeze", "POST", "/freezes"));
             list.Add(Call("Lineages and freezes", "preview_freeze", "POST", "/freezes/preview"));
             list.Add(Call("Lineages and freezes", "get_freeze", "GET", "/freezes/{id}"));
@@ -453,6 +459,20 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Directory and cards", "connect_teams", "POST", "/team-connections"));
             list.Add(Call("Directory and cards", "get_team_connection", "GET", "/team-connections/{id}"));
             list.Add(Call("Directory and cards", "disconnect_teams", "DELETE", "/team-connections/{id}"));
+
+            // Peers, remote employees and employees as MCP tools (AG-4.23)
+            list.Add(Call("Peers and remote employees", "register_peer", "POST", "/a2a/peers"));
+            list.Add(Call("Peers and remote employees", "get_peer", "GET", "/a2a/peers/{id}"));
+            list.Add(Call("Peers and remote employees", "update_peer", "PUT", "/a2a/peers/{id}"));
+            list.Add(Call("Peers and remote employees", "remove_peer", "DELETE", "/a2a/peers/{id}"));
+            list.Add(Call("Peers and remote employees", "add_remote_employee", "POST", "/remote-employees"));
+            list.Add(Call("Peers and remote employees", "get_remote_employee", "GET", "/remote-employees/{id}"));
+            list.Add(Call("Peers and remote employees", "refresh_remote_agent_card", "POST", "/remote-employees/{id}/refresh"));
+            list.Add(Call("Peers and remote employees", "accept_agent_card", "POST", "/remote-employees/{id}/accept-card"));
+            list.Add(Call("Peers and remote employees", "hire_remote_employee", "POST", "/remote-employees/{id}/hire"));
+            list.Add(Call("Peers and remote employees", "get_employee_mcp_tool", "GET", "/employees/{id}/mcp-tool"));
+            list.Add(Call("Peers and remote employees", "offer_employee_mcp_tool", "PUT", "/employees/{id}/mcp-tool"));
+            list.Add(Call("Peers and remote employees", "withdraw_employee_mcp_tool", "DELETE", "/employees/{id}/mcp-tool"));
 
             // Prompt templates and pipelines
             list.Add(List("Prompt templates and pipelines", "list_prompt_templates", "/prompt-templates/enumerate"));
@@ -751,6 +771,7 @@ namespace Armada.Server.WebSocket
                 Type("employee_templates", "/employee-templates/enumerate", "employee_template"),
                 Type("hire_requests", "/hire-requests/enumerate", "hire_request"),
                 Type("employee_template_library", "/employee-templates/library/enumerate"),
+                Type("peers", "/a2a/peers/enumerate", "peer"),
                 Type("agent_audit", "/audit/agents/enumerate"),
                 Type("prompt_templates", "/prompt-templates/enumerate", "prompt_template", "templates", "template"),
                 Type("pipelines", "/pipelines/enumerate", "pipeline"),
@@ -777,11 +798,12 @@ namespace Armada.Server.WebSocket
         /// <returns>Routes with reasons.</returns>
         internal static List<WebSocketRouteException> BuildRouteExceptions()
         {
-            return new List<WebSocketRouteException>
+            List<WebSocketRouteException> exceptions = new List<WebSocketRouteException>
             {
                 new WebSocketRouteException("POST /api/v1/employees/{id}/retire", "Same act as DELETE /api/v1/employees/{id}, which the command retire_employee sends"),
                 new WebSocketRouteException("POST /api/v1/authenticate", "Sign-in: a password stays off the socket, and a socket needs a credential to open"),
                 new WebSocketRouteException("POST /api/v1/onboarding", "Sign-in: it creates the first credential of a person and takes a password"),
+                new WebSocketRouteException("POST /api/v1/remote-employees/announcements", "A peer calls it with its peer credential, which opens no socket"),
                 new WebSocketRouteException("POST /api/v1/tenants/lookup", "Sign-in: it is asked before there is a credential"),
                 new WebSocketRouteException("PUT /api/v1/account/password", "Sign-in: a password stays off the socket"),
                 new WebSocketRouteException("POST /api/v1/account/elevate", "Sign-in: a password stays off the socket. A command carries the elevation"),
@@ -798,6 +820,9 @@ namespace Armada.Server.WebSocket
                 new WebSocketRouteException("GET /openapi.json", "The OpenAPI document"),
                 new WebSocketRouteException("GET /swagger", "The viewer of the OpenAPI document")
             };
+            foreach (Armada.Server.A2A.A2AProtocolEndpoint endpoint in Armada.Server.A2A.A2AProtocolSurface.Endpoints)
+                exceptions.Add(new WebSocketRouteException(endpoint.Method + " " + endpoint.Route, "A2A protocol: A2A has bindings of its own (JSON-RPC and HTTP+JSON)"));
+            return exceptions;
         }
 
         #endregion

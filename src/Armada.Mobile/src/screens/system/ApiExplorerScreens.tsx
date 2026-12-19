@@ -28,6 +28,7 @@ import { ResourceList } from '../../components/resource/ResourceList';
 import { ResourceRow } from '../../components/resource/ResourceRow';
 import { resourceStyles } from '../../components/resource/styles';
 import { AppText } from '../../components/ui/AppText';
+import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -39,7 +40,7 @@ import { param } from '../../resource/links';
 import { errorText, useLoad } from '../../resource/useLoad';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing } from '../../theme/typography';
-import { buildExplorerRequest, explorerAuthHeaders, loadExplorerSpec, replayToValues, sendExplorerRequest, serverUrl, type ExplorerValues } from './ApiExplorerLogic';
+import { buildExplorerRequest, explorerAuthHeaders, loadExplorerSpec, replayToValues, revealsValue, sendExplorerRequest, serverUrl, type ExplorerValues } from './ApiExplorerLogic';
 
 /** The live OpenAPI document and its operations, loaded with the session token (and proxy headers). */
 function useExplorerSpec() {
@@ -236,7 +237,10 @@ function OperationView({ operation, spec, embedded, prefill }: { operation: Expl
   const set = (group: 'path' | 'query' | 'header', name: string, value: string) =>
     setValues((current) => ({ ...current, [group]: { ...current[group], [name]: value } }));
 
+  const blocked = revealsValue(operation);
+
   async function send() {
+    if (blocked) return;
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     abortRef.current = controller;
     setRunning(true);
@@ -291,8 +295,9 @@ function OperationView({ operation, spec, embedded, prefill }: { operation: Expl
       <FieldCard title={`${t('Request Preview')} (${preview.method.toUpperCase()})`}>
         <AppText variant="mono" selectable style={styles.innerText} testID="api-request-url">{preview.url}</AppText>
       </FieldCard>
+      {blocked ? <Banner tone="info" title={t('A secret or a token is never revealed on a phone. Reveal it in the dashboard.')} /> : null}
       <ActionBar>
-        <Button label={running ? t('Running...') : t('Send Request')} icon="send-outline" busy={running} onPress={() => void send()} style={resourceStyles.action} testID="api-send" />
+        <Button label={running ? t('Running...') : t('Send Request')} icon="send-outline" busy={running} disabled={blocked} onPress={() => void send()} style={resourceStyles.action} testID="api-send" />
         {running ? <Button label={t('Abort')} variant="secondary" onPress={() => abortRef.current?.abort()} style={resourceStyles.action} /> : null}
       </ActionBar>
       {error ? <AppText color="danger" accessibilityRole="alert" style={resourceStyles.pad}>{error}</AppText> : null}

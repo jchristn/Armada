@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Employee, EmployeeRevision, OrganizationTreeNode } from 'armada-ai-client/types/models';
 import {
   ApiError, enumerateEmployeeRevisions, enumerateEmployees, getEmployee, getEmployeeDuties, getEmployeeRevision, getOrganizationTree,
-  getPromptTemplate, listCaptains, listPromptTemplates, retireEmployee, rollbackEmployee, updateEmployee,
+  getOrganizationAdvice, getPromptTemplate, listCaptains, enumerateFreezes, listPromptTemplates, previewRetire, restoreEmployee, retireEmployeeWithReason, rollbackEmployee, updateEmployee,
 } from 'armada-ai-client';
 import Configuration from './Configuration';
 import EmployeeDetail from './EmployeeDetail';
@@ -18,8 +18,9 @@ vi.mock('armada-ai-client', async (importOriginal) => {
   return {
     ...actual,
     enumerateEmployees: vi.fn(), getEmployee: vi.fn(), getEmployeeDuties: vi.fn(), getOrganizationTree: vi.fn(), enumerateEmployeeRevisions: vi.fn(),
-    getEmployeeRevision: vi.fn(), rollbackEmployee: vi.fn(), retireEmployee: vi.fn(), updateEmployee: vi.fn(), getPromptTemplate: vi.fn(),
-    listCaptains: vi.fn(), listPromptTemplates: vi.fn(),
+    getEmployeeRevision: vi.fn(), rollbackEmployee: vi.fn(), previewRetire: vi.fn(), enumerateFreezes: vi.fn(), retireEmployeeWithReason: vi.fn(), restoreEmployee: vi.fn(), updateEmployee: vi.fn(), getPromptTemplate: vi.fn(),
+    listCaptains: vi.fn(), listPromptTemplates: vi.fn(), getOrganizationAdvice: vi.fn(), listUsers: vi.fn(async () => ({ objects: [], totalRecords: 0 })),
+    getEmployeeSkills: vi.fn(async () => ({ employeeId: 'emp_ann', attached: [], reaching: [] })), enumerateTrials: vi.fn(async () => ({ objects: [], totalRecords: 0 })),
   };
 });
 
@@ -27,6 +28,7 @@ const localeValue = {
   t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params),
   locale: 'en',
   formatDateTime: (v: string | null | undefined) => v ?? '',
+  formatDate: (v: string | null | undefined) => (v ?? '').slice(0, 10),
   formatRelativeTime: (v: string | null | undefined) => v ?? '',
 };
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
@@ -83,6 +85,8 @@ beforeEach(() => {
   localStorage.clear();
   vi.resetAllMocks();
   vi.mocked(getOrganizationTree).mockResolvedValue(page(trees));
+  vi.mocked(getOrganizationAdvice).mockResolvedValue(page([]));
+  vi.mocked(enumerateFreezes).mockResolvedValue(page([]));
   vi.mocked(enumerateEmployees).mockImplementation(async (query) => page([lead, ann, bob, solo].filter((e) => !query?.parentEmployeeId || e.parentEmployeeId === query.parentEmployeeId)));
   vi.mocked(getEmployee).mockImplementation(async (id: string) => [lead, ann, bob, solo].find((e) => e.id === id) as Employee);
   vi.mocked(getEmployeeDuties).mockResolvedValue({ employeeId: 'emp_ann', duties: [{ duty: 'Build', outputContract: 'Result', requiredSections: [], tools: [], verifies: false, runsAs: 'Mission' }] } as never);
@@ -98,7 +102,7 @@ describe('Org Chart', () => {
   it('is the first tab, and shows everyone below their manager with duties and status', async () => {
     renderAt('/organization');
     expect(await screen.findByRole('tree', { name: 'Org Chart' })).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Org Chart', 'Employees']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Org Chart', 'Employees', 'Directory', 'Templates', 'Peers']);
     expect(rows()).toEqual(['Lead', 'Ann', 'Bob', 'Solo']);
     expect(screen.getAllByRole('treeitem')[2]).toHaveAttribute('aria-level', '2');
     expect(screen.getAllByRole('treeitem')[2]).toHaveTextContent('Frozen');
@@ -160,7 +164,7 @@ describe('Employee page', () => {
   it('shows the manager and what each duty asks for', async () => {
     renderAt('/employees/emp_ann');
     expect(await screen.findByRole('link', { name: 'Lead' })).toHaveAttribute('href', '/employees/emp_lead');
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'Definition', 'Permissions', 'Activity', 'History']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'Definition', 'Permissions', 'Activity', 'History', 'Agent Card']);
     expect(await screen.findByText('Changes the code and submits a result.')).toBeInTheDocument();
   });
 
@@ -216,18 +220,63 @@ describe('Employee page', () => {
     expect(within(dialog).queryByRole('button', { name: 'Roll Back to This' })).toBeNull();
   });
 
+  it('a freeze on a team shows on the list and on the page of everyone below it', async () => {
+    vi.mocked(enumerateFreezes).mockResolvedValue(page([{ id: 'frz_1', scope: 'Subtree', scopeId: 'emp_lead', state: 'Active', reason: 'Incident review' }]));
+    renderAt('/organization?tab=employees');
+    const row = (await screen.findByRole('link', { name: 'Ann' })).closest('tr') as HTMLElement;
+    expect(await within(row).findByText('Frozen')).toBeInTheDocument();
+    cleanup();
+    renderAt('/employees/emp_ann');
+    expect(await screen.findByText(/This employee is frozen\..*Incident review/)).toBeInTheDocument();
+  });
+
   it('retires a manager only once somebody takes over the team', async () => {
-    vi.mocked(retireEmployee).mockResolvedValue({ ...lead, status: 'Retired' });
+    const preview = {
+      employeeId: 'emp_lead', employeeName: 'Lead', successorId: null, successorName: null, directReports: [{ id: 'emp_ann', name: 'Ann', title: null }],
+      openWork: [{ kind: 'Mission', id: 'msn_1', title: 'Fix the login', status: 'InProgress' }], standingOrders: [], secretGrants: [],
+      authority: [{ itemId: 'aui_1', employeeId: 'emp_lead', employeeName: 'Lead', kind: 'Dispatch', reason: '' }], refusals: [{ code: 'SuccessorRequired', message: 'Name a successor.' }],
+    };
+    vi.mocked(previewRetire).mockImplementation(async (_, body) => (body?.successorId ? { ...preview, successorId: 'emp_ann', successorName: 'Ann', refusals: [] } : preview) as never);
+    vi.mocked(retireEmployeeWithReason).mockResolvedValue({ kind: 'Retire', employee: { ...lead, status: 'Retired' }, authorityRevoked: [], reportsMoved: [], inboxItemsClosed: 0 } as never);
     renderAt('/employees/emp_lead');
     fireEvent.click(await screen.findByRole('button', { name: /actions/i }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Retire' }));
     const dialog = await screen.findByRole('dialog', { name: 'Retire Lead' });
     const heir = await within(dialog).findByRole('combobox');
     expect(within(dialog).getByRole('button', { name: 'Retire' })).toBeDisabled();
+    expect(await within(dialog).findByText('Fix the login')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Name a successor.')).toBeNull();
     fireEvent.change(heir, { target: { value: 'emp_ann' } });
+    expect(await within(dialog).findByText('Its direct reports move to Ann:')).toBeInTheDocument();
+    expect(within(dialog).getByText('Permissions that stop with it:').parentElement).toHaveTextContent('Start work');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Reason (optional)' }), { target: { value: 'Team merged' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Retire' }));
-    await waitFor(() => expect(retireEmployee).toHaveBeenCalledWith('emp_lead', 'emp_ann'));
+    await waitFor(() => expect(retireEmployeeWithReason).toHaveBeenCalledWith('emp_lead', { successorId: 'emp_ann', reason: 'Team merged' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('does not retire while the server refuses it, and says why', async () => {
+    vi.mocked(previewRetire).mockResolvedValue({
+      employeeId: 'emp_ann', employeeName: 'Ann', successorId: null, successorName: null, directReports: [], openWork: [], standingOrders: [], secretGrants: [], authority: [],
+      refusals: [{ code: 'Forbidden', message: 'Only its owner may retire it.' }],
+    } as never);
+    renderAt('/employees/emp_ann');
+    fireEvent.click(await screen.findByRole('button', { name: /actions/i }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Retire' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Retire Ann' });
+    expect(await within(dialog).findByText('Only its owner may retire it.')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Retire' })).toBeDisabled();
+  });
+
+  it('brings a retired employee back once it is confirmed', async () => {
+    vi.mocked(getEmployee).mockResolvedValue({ ...ann, status: 'Retired' });
+    vi.mocked(restoreEmployee).mockResolvedValue({ kind: 'Restore', employee: ann, authorityRevoked: [], reportsMoved: [], inboxItemsClosed: 0 } as never);
+    renderAt('/employees/emp_ann');
+    fireEvent.click(await screen.findByRole('button', { name: /actions/i }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Bring back' }));
+    fireEvent.click(within(await screen.findByRole('alertdialog', { name: 'Bring Ann back?' })).getByRole('button', { name: 'Bring back' }));
+    await waitFor(() => expect(restoreEmployee).toHaveBeenCalledWith('emp_ann'));
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument();
   });
 
   it('a retired employee has no Edit button, and one that is gone has a way back', async () => {

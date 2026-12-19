@@ -20,8 +20,8 @@ export default function EmployeeRef({ name, id, duty, empty = '-' }: EmployeeRef
   return (
     <span className="employee-ref">
       {id
-        ? <Link to={employeeHref(id)} title={t('Open {{name}} to see its duties, its definition and its history.', { name: name ?? id })} onClick={(event) => event.stopPropagation()}>{name ?? id}</Link>
-        : name && <span>{name}</span>}
+        ? <Link data-i18n-skip="true" to={employeeHref(id)} title={t('Open {{name}} to see its duties, its definition and its history.', { name: name ?? id })} onClick={(event) => event.stopPropagation()}>{name ?? id}</Link>
+        : name && <span data-i18n-skip="true">{name}</span>}
       {duty && <DutyBadges duties={[duty]} />}
     </span>
   );

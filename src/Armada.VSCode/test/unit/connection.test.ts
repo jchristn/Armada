@@ -342,7 +342,7 @@ describe('ConnectionManager', () => {
     assert.match(shown[0].detail ?? '', /Harbor \(running\).*responding.*sign-in found/);
     assert.match(shown[2].detail ?? '', /not responding.*will ask you to sign in/);
     assert.strictEqual(memento.get(ENDPOINT_KEY), 'https://armada.example.com');
-    assert.ok(fake.messages.some((m) => m.level === 'info' && /connected to https:\/\/armada\.example\.com/.test(m.text)));
+    assert.ok(fake.messages.some((m) => m.level === 'info' && /Connected to https:\/\/armada\.example\.com/.test(m.text)));
   });
 
   it('startup reconnects to the picked Admiral instead of the first discovered one', async () => {

@@ -719,6 +719,49 @@ namespace Armada.Helm.Commands
         }
 
         /// <summary>
+        /// The names behind IDs of employees, people, vessels, fleets and captains. Reads only the kinds that occur; what the
+        /// caller may not read keeps its ID.
+        /// </summary>
+        /// <param name="ids">IDs; null and empty ones are ignored.</param>
+        /// <returns>The names.</returns>
+        /// <exception cref="ArgumentNullException">When ids is null.</exception>
+        protected async Task<EntityNames> ReadNamesAsync(IEnumerable<string?> ids)
+        {
+            if (ids == null) throw new ArgumentNullException(nameof(ids));
+            List<string> wanted = ids.Where(id => !String.IsNullOrEmpty(id)).Select(id => id!).ToList();
+            EntityNames names = new EntityNames();
+            if (Has(wanted, Constants.EmployeeIdPrefix))
+                await KeepAsync(names, async () => await EnumerateAllAsync<Employee>("/api/v1/employees/enumerate").ConfigureAwait(false), (Employee e) => e.Id, e => e.Name).ConfigureAwait(false);
+            if (Has(wanted, Constants.UserIdPrefix) || wanted.Contains(Constants.DefaultUserId))
+                await KeepAsync(names, async () => (await GetAllAsync<UserMaster>("/api/v1/users").ConfigureAwait(false)).Objects, (UserMaster u) => u.Id, u => u.Email).ConfigureAwait(false);
+            if (Has(wanted, Constants.VesselIdPrefix))
+                await KeepAsync(names, async () => (await GetAllAsync<Vessel>("/api/v1/vessels").ConfigureAwait(false)).Objects, (Vessel v) => v.Id, v => v.Name).ConfigureAwait(false);
+            if (Has(wanted, Constants.FleetIdPrefix))
+                await KeepAsync(names, async () => (await GetAllAsync<Fleet>("/api/v1/fleets").ConfigureAwait(false)).Objects, (Fleet f) => f.Id, f => f.Name).ConfigureAwait(false);
+            if (Has(wanted, Constants.CaptainIdPrefix))
+                await KeepAsync(names, async () => (await GetAllAsync<Captain>("/api/v1/captains").ConfigureAwait(false)).Objects, (Captain c) => c.Id, c => c.Name).ConfigureAwait(false);
+            return names;
+        }
+
+        /// <summary>
+        /// Ask a yes/no question on the terminal, or, when there is none to ask on (standard input redirected, or no
+        /// interactive console), print that <c>--yes</c> is needed and decline.
+        /// </summary>
+        /// <param name="question">Question, as Spectre markup.</param>
+        /// <param name="action">What the command would do, for the message, for example "remove runtime login work".</param>
+        /// <returns>True to go ahead.</returns>
+        protected static bool ConfirmOrExplain(string question, string action)
+        {
+            if (!AnsiConsole.Profile.Capabilities.Interactive || Console.IsInputRedirected)
+            {
+                HelmConsole.Error.MarkupLine("[red]Not confirmed: there is no terminal to ask whether to " + Markup.Escape(action) + ". Pass --yes (-y) to go ahead without a prompt.[/]");
+                return false;
+            }
+
+            return AnsiConsole.Confirm(question);
+        }
+
+        /// <summary>
         /// The account each login named in an employee's captain priorities and tier-up ladder runs as (the login name
         /// when no account was observed), by login ID. A login the caller cannot read, or that was deleted, is left out.
         /// </summary>
@@ -738,7 +781,7 @@ namespace Armada.Helm.Commands
                     RuntimeLogin? login = await GetAsync<RuntimeLogin>("/api/v1/runtime-logins/" + Uri.EscapeDataString(row.LoginId)).ConfigureAwait(false);
                     if (login != null) accounts[row.LoginId] = RuntimeLoginRendering.Identity(login);
                 }
-                catch (HttpRequestException)
+                catch (Exception failure) when (failure is HttpRequestException || failure is AdmiralTargetException { ErrorCode: AdmiralTargetErrorEnum.Forbidden })
                 {
                     // The list still shows the copyable login ID.
                 }
@@ -1044,6 +1087,23 @@ namespace Armada.Helm.Commands
             }
 
             return null;
+        }
+
+        private static bool Has(List<string> ids, string prefix)
+        {
+            return ids.Any(id => id.StartsWith(prefix, StringComparison.Ordinal));
+        }
+
+        private static async Task KeepAsync<T>(EntityNames names, Func<Task<List<T>?>> read, Func<T, string> id, Func<T, string> name)
+        {
+            try
+            {
+                foreach (T row in await read().ConfigureAwait(false) ?? new List<T>()) names.ById[id(row)] = name(row);
+            }
+            catch (Exception failure) when (failure is HttpRequestException || failure is AdmiralTargetException { ErrorCode: AdmiralTargetErrorEnum.Forbidden })
+            {
+                // A caller who may not read them sees the IDs.
+            }
         }
 
         #endregion

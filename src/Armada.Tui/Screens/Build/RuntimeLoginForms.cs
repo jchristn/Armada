@@ -49,7 +49,7 @@ namespace Armada.Tui.Screens.Build
             }, (existing?.Mode ?? RuntimeLoginModeEnum.ConfigDirectory).ToString(), null, true);
             InputField directory = form.Text("Config Directory", existing?.ConfigDirectory ?? "", "Blank: managed, under the host's Armada data directory", false,
                 "The CLI config directory on the host, in the host's form.");
-            InputField apiKey = form.Text("API Key", "", existing?.HasApiKey == true ? "Stored (..." + existing.ApiKeyPreview + "); type to replace" : "Paste the key", false,
+            InputField apiKey = form.Text("API Key", "", existing?.HasApiKey == true ? context.Loc.T("Stored (...{{preview}}); type to replace", LocalizationArgs.Of("preview", existing.ApiKeyPreview ?? "")) : "Paste the key", false,
                 "Sent once to the login's host; Armada keeps only the last four characters.");
             apiKey.Masked = true;
             InputField max = form.Number("Max Concurrent Missions", existing?.MaxConcurrentMissions, 0, 64, false, "Across every captain on this login. Blank or 0 is unlimited.");

@@ -119,6 +119,16 @@ namespace Armada.Core.Database.Interfaces
         Task<EnumerationResult<Proposal>> EnumerateAsync(ProposalQuery query, CancellationToken token = default);
 
         /// <summary>
+        /// The proposals whose "approve and allow from now on" created the authority items named, by item id.
+        /// </summary>
+        /// <param name="tenantId">Tenant identifier.</param>
+        /// <param name="employeeId">Employee that holds the items.</param>
+        /// <param name="itemIds">Authority item ids.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Proposal id by item id; items no proposal created are left out.</returns>
+        Task<Dictionary<string, string>> ReadGrantSourcesAsync(string tenantId, string employeeId, IReadOnlyCollection<string> itemIds, CancellationToken token = default);
+
+        /// <summary>
         /// How often an employee's proposals for one tool were approved and denied.
         /// </summary>
         /// <param name="tenantId">Tenant identifier.</param>

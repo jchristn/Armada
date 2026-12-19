@@ -293,8 +293,8 @@ namespace Armada.Tui.Screens.Operations
                 x += SurfaceText.Draw(surface, x, y, badge, StatusBadge.Style(Status, Theme), width - x);
             }
 
-            string refresh = Context.Refresh.StatusText;
-            string right = refresh.Length > 0 ? "[" + Tr(refresh) + "]" : "";
+            string refresh = Context.Refresh.Status(Context.Loc);
+            string right = refresh.Length > 0 ? "[" + refresh + "]" : "";
             if (right.Length > 0 && x + TextCells.Width(right) + 2 < width) SurfaceText.Draw(surface, width - TextCells.Width(right), y, right, Theme.Muted, width);
             y = stack.Content(1);
             if (!String.IsNullOrEmpty(SubtitleText)) SurfaceText.Draw(surface, 0, y, SubtitleText, Theme.Muted, width);

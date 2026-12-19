@@ -57,5 +57,17 @@ namespace Test.Shared.Infrastructure
             Filed.Add(note);
             return true;
         }
+
+        /// <summary>
+        /// The turns it was asked to stop.
+        /// </summary>
+        public List<string> Stopped { get; } = new List<string>();
+
+        /// <inheritdoc />
+        public Task StopAsync(string turnId, string reason, CancellationToken token = default)
+        {
+            Stopped.Add(turnId);
+            return Task.CompletedTask;
+        }
     }
 }

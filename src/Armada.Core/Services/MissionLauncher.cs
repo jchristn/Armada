@@ -382,6 +382,10 @@ namespace Armada.Core.Services
                 return false;
             }
 
+            // AG-4.13: a stage of a remote employee goes to its agent, not to a captain.
+            IRemoteStageRunner? remoteStages = _Context.RemoteStages;
+            if (remoteStages != null && await remoteStages.TryTakeAsync(mission, token).ConfigureAwait(false)) return false;
+
             // RS-4.8: skip early, without the shared lock, when the deployment-wide limit is already full.
             MissionAssignmentBlocker? fullBeforeLock = await _Context.MissionCaptainRouter.EvaluateGlobalAdmissionAsync(token).ConfigureAwait(false);
             if (fullBeforeLock != null) { _Context.MissionWaitCoordinator.NoteWait(mission, fullBeforeLock); return false; }

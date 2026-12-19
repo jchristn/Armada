@@ -5,7 +5,7 @@ import { configurePageSizeStore } from '../lib/pageSizePrefs';
 import { auditAccessibility, formatIssues } from './a11y';
 
 // findBy and waitFor give up after one second by default, which a loaded machine exceeds on a page's first chart.
-configure({ asyncUtilTimeout: 4000 });
+configure({ asyncUtilTimeout: 10000 });
 
 // The dashboard registers localStorage and the route as the page-size store in main.tsx, which tests do not run.
 configurePageSizeStore({

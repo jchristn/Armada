@@ -587,7 +587,7 @@ namespace Armada.Tui.Screens.Build
                 return bottom + 1;
             }
 
-            string info = file.Path + (IsDirty(ActivePath) ? "   * " + Tr("Unsaved changes") : "") + (file.IsEditable ? "   " + Editor.Position() : "") + "   Ctrl+W " + Tr("Close Tab") + "  R " + Tr("Rename") + "  Del " + Tr("Delete");
+            string info = file.Path + (IsDirty(ActivePath) ? "   * " + Tr("Unsaved changes") : "") + (file.IsEditable ? "   " + Editor.Position(Context.Loc) : "") + "   Ctrl+W " + Tr("Close Tab") + "  R " + Tr("Rename") + "  Del " + Tr("Delete");
             if (y < bottom) SurfaceText.Draw(surface, rect.X, y++, info, Theme.Muted, rect.Width);
             if (!file.IsEditable && y < bottom)
             {
@@ -963,7 +963,7 @@ namespace Armada.Tui.Screens.Build
                 doc.Field("Path", e.RelativePath);
                 doc.Field("Type", Tr(e.IsDirectory ? "Folder" : "File"));
                 doc.Field("Editable", Tr(e.IsEditable ? "Yes" : "No"));
-                doc.Field("Size", e.SizeBytes.HasValue ? e.SizeBytes.Value + " bytes" : Tr("Directory"));
+                doc.Field("Size", e.SizeBytes.HasValue ? Tr("{count, plural, one {# byte} other {# bytes}}", LocalizationArgs.Of("count", e.SizeBytes.Value)) : Tr("Directory"));
                 doc.Field("Modified", Context.Loc.FormatDateTime(e.LastWriteUtc));
                 if (!e.IsDirectory && Files.TryGetValue(e.RelativePath, out WorkspaceFileResponse? f)) doc.Field("Language", f.Language);
                 return doc;

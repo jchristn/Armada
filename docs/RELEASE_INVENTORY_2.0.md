@@ -49,7 +49,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Postman collections, mocks and simulations | `Armada.postman_collection.json`, `postman/README.md`, `postman/mocks/`, `postman/simulations/` | AG-1.23, AG-2.36 |
 | The frozen 1.x surface | `docs/API_SURFACE_1.0.md`, `docs/api-surface-1.0.json` | No change. Frozen at 1.8.0 on purpose. The removal list is checked against it. |
 | The 2.0 surface | `docs/API_SURFACE_2.0.md`, `docs/api-surface-2.0.json` | AG-12.3 |
-| API references | `docs/MCP_API.md`, `docs/PROXY_API.md`, `docs/REST_API.md`, `docs/WEBSOCKET_API.md` | AG-12.3 |
+| API references | `docs/A2A_API.md`, `docs/MCP_API.md`, `docs/PROXY_API.md`, `docs/REST_API.md` and 1 more | AG-12.3 |
 | Black box record schema | `docs/BLACKBOX_SCHEMA.md`, `docs/blackbox-record.schema.json` | AG-1.9, AG-12.2 |
 
 ## Docs
@@ -66,6 +66,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | The organization: manifests, their schema and an example | `docs/ORG_MANIFESTS.md`, `docs/schemas/`, `examples/organizations/` | AG-3.12 |
 | The organization: retunes, locks, trials and shadow runs | `docs/RETUNING.md` | AG-3.6, AG-3.7 |
 | The organization: hiring and employee templates, with the 31 role templates | `docs/HIRING.md`, `examples/employee-templates/` | AG-3.1, AG-3.2 |
+| Peers, remote employees and employees as MCP tools | `docs/REMOTE_EMPLOYEES.md` | AG-4.12, AG-4.13, AG-4.14, AG-4.15 |
 | Harness guides | `docs/ANTIGRAVITY_AS_ORCHESTRATOR.md`, `docs/CLAUDE_CODE_AS_ORCHESTRATOR.md`, `docs/CODEX_AS_ORCHESTRATOR.md`, `docs/CURSOR_AS_ORCHESTRATOR.md` and 12 more | AG-2.9, AG-12.7 |
 | Upgrading and compatibility | `docs/COMPATIBILITY.md`, `docs/UPGRADING.md` | AG-12.5 |
 | Routing, pipelines, recovery and captains | `docs/CAPTAINS.md`, `docs/CAPTAIN_ROUTING.md`, `docs/MODEL_HETEROGENEITY.md`, `docs/OPEN_MODELS.md` and 2 more | AG-2.1, AG-6.30, AG-7.30 |

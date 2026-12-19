@@ -10,8 +10,6 @@ from ..types import UNSET, Unset
 from ..wire import camel_names
 
 if TYPE_CHECKING:
-    from ..models.dispute import Dispute
-    from ..models.escalation import Escalation
     from ..models.inbox_option import InboxOption
     from ..models.proposal import Proposal
 
@@ -23,8 +21,7 @@ _WIRE_NAMES = camel_names(
     "Kind",
     "Options",
     "Proposal",
-    "Escalation",
-    "Dispute",
+    "WaitingPeerName",
 )
 
 
@@ -36,21 +33,17 @@ class InboxItemDetail:
         kind (str):
         options (list[InboxOption]):
         proposal (None | Proposal | Unset):
-        escalation (Escalation | None | Unset):
-        dispute (Dispute | None | Unset):
+        waiting_peer_name (None | str | Unset):
     """
 
     id: str
     kind: str
     options: list[InboxOption]
     proposal: None | Proposal | Unset = UNSET
-    escalation: Escalation | None | Unset = UNSET
-    dispute: Dispute | None | Unset = UNSET
+    waiting_peer_name: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.dispute import Dispute  # noqa: PLC0415
-        from ..models.escalation import Escalation  # noqa: PLC0415
         from ..models.proposal import Proposal  # noqa: PLC0415
 
         id = self.id
@@ -70,21 +63,11 @@ class InboxItemDetail:
         else:
             proposal = self.proposal
 
-        escalation: dict[str, Any] | None | Unset
-        if isinstance(self.escalation, Unset):
-            escalation = UNSET
-        elif isinstance(self.escalation, Escalation):
-            escalation = self.escalation.to_dict()
+        waiting_peer_name: None | str | Unset
+        if isinstance(self.waiting_peer_name, Unset):
+            waiting_peer_name = UNSET
         else:
-            escalation = self.escalation
-
-        dispute: dict[str, Any] | None | Unset
-        if isinstance(self.dispute, Unset):
-            dispute = UNSET
-        elif isinstance(self.dispute, Dispute):
-            dispute = self.dispute.to_dict()
-        else:
-            dispute = self.dispute
+            waiting_peer_name = self.waiting_peer_name
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -97,17 +80,13 @@ class InboxItemDetail:
         )
         if proposal is not UNSET:
             field_dict["Proposal"] = proposal
-        if escalation is not UNSET:
-            field_dict["Escalation"] = escalation
-        if dispute is not UNSET:
-            field_dict["Dispute"] = dispute
+        if waiting_peer_name is not UNSET:
+            field_dict["WaitingPeerName"] = waiting_peer_name
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.dispute import Dispute  # noqa: PLC0415
-        from ..models.escalation import Escalation  # noqa: PLC0415
         from ..models.inbox_option import InboxOption  # noqa: PLC0415
         from ..models.proposal import Proposal  # noqa: PLC0415
 
@@ -140,47 +119,21 @@ class InboxItemDetail:
 
         proposal = _parse_proposal(d.pop("Proposal", UNSET))
 
-        def _parse_escalation(data: object) -> Escalation | None | Unset:
+        def _parse_waiting_peer_name(data: object) -> None | str | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
                 return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                escalation_type_0 = Escalation.from_dict(data)
+            return cast(None | str | Unset, data)
 
-                return escalation_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(Escalation | None | Unset, data)
-
-        escalation = _parse_escalation(d.pop("Escalation", UNSET))
-
-        def _parse_dispute(data: object) -> Dispute | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                dispute_type_0 = Dispute.from_dict(data)
-
-                return dispute_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(Dispute | None | Unset, data)
-
-        dispute = _parse_dispute(d.pop("Dispute", UNSET))
+        waiting_peer_name = _parse_waiting_peer_name(d.pop("WaitingPeerName", UNSET))
 
         inbox_item_detail = cls(
             id=id,
             kind=kind,
             options=options,
             proposal=proposal,
-            escalation=escalation,
-            dispute=dispute,
+            waiting_peer_name=waiting_peer_name,
         )
 
         inbox_item_detail.additional_properties = d

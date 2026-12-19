@@ -1,5 +1,6 @@
 namespace Armada.Helm.Commands
 {
+    using System.Linq;
     using System;
     using System.ComponentModel;
     using System.Threading;
@@ -7,6 +8,9 @@ namespace Armada.Helm.Commands
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Models;
+    using Armada.Helm.Infrastructure;
+    using Armada.Helm.Rendering;
+    using Armada.Tui.Screens.Activity;
 
     /// <summary>
     /// Show a lineage.
@@ -25,13 +29,20 @@ namespace Armada.Helm.Commands
             }
 
             if (detail == null) return 1;
-            AnsiConsole.MarkupLine("[bold]" + Markup.Escape(detail.Lineage.Id) + "[/] " + detail.Lineage.State + ", started by " + detail.Lineage.RootKind + " " + Markup.Escape(detail.Lineage.RootReference ?? ""));
-            AnsiConsole.MarkupLine("  Root " + Markup.Escape(detail.Lineage.RootLineageId) + ": " + detail.RootTotals.Missions + " missions and " + detail.RootTotals.Turns + " turns in " + detail.RootTotals.Lineages + " lineages");
-            if (detail.Hold != null) AnsiConsole.MarkupLine("  [red]Frozen[/] by " + Markup.Escape(detail.Hold.FreezeId) + ": " + Markup.Escape(detail.Hold.Reason ?? ""));
+            Lineage lineage = detail.Lineage;
+            EntityNames names = await ReadNamesAsync(detail.Missions.Select(m => m.EmployeeId).Append(lineage.RootEmployeeId)).ConfigureAwait(false);
+            AnsiConsole.MarkupLine("[bold]" + Markup.Escape(lineage.Id) + "[/] " + lineage.State + ". Started by: " + Markup.Escape(LineageText.Root(lineage.RootKind).ToLowerInvariant() + (lineage.RootEmployeeId == null ? "" : ", with " + names.Of(lineage.RootEmployeeId)))
+                + (lineage.RootReference == null ? "" : " [dim]" + Markup.Escape(lineage.RootReference) + "[/]"));
+            AnsiConsole.MarkupLine("  Everything from that start: " + detail.RootTotals.Missions + " missions, " + detail.RootTotals.Turns + " turns and " + detail.RootTotals.Lineages + " lineages");
+            if (detail.Hold != null) AnsiConsole.MarkupLine("  [gold1]Frozen[/]: " + Markup.Escape(detail.Hold.Reason ?? "no reason given") + ". Release it with: armada unfreeze " + Markup.Escape(detail.Hold.FreezeId ?? ""));
+            if (detail.Missions.Count > 0) AnsiConsole.MarkupLine("[bold]Missions[/]");
             foreach (LineageMission mission in detail.Missions)
-                AnsiConsole.MarkupLine("  " + Markup.Escape(mission.Id) + " hop " + mission.Hop + " " + mission.Status + " [dim]" + Markup.Escape(mission.Title) + "[/]");
-            foreach (Lineage caused in detail.Caused) AnsiConsole.MarkupLine("  opened " + Markup.Escape(caused.Id) + " " + caused.State);
-            foreach (GuardEvent trip in detail.GuardEvents) AnsiConsole.MarkupLine("  guard " + trip.Guard + ": " + Markup.Escape(trip.Detail));
+                AnsiConsole.MarkupLine("  " + OrganizationWords.Say(mission.Status) + ": " + Markup.Escape(mission.Title) + (mission.EmployeeId == null ? "" : ", " + Markup.Escape(names.Of(mission.EmployeeId)!))
+                    + " [dim]step " + mission.Hop + ", " + Markup.Escape(mission.Id) + "[/]");
+            if (detail.Caused.Count > 0) AnsiConsole.MarkupLine("[bold]Lineages it started[/]");
+            foreach (Lineage caused in detail.Caused) AnsiConsole.MarkupLine("  " + Markup.Escape(caused.Id) + " " + caused.State);
+            if (detail.GuardEvents.Count > 0) AnsiConsole.MarkupLine("[bold]Limits reached[/]");
+            foreach (GuardEvent trip in detail.GuardEvents) AnsiConsole.MarkupLine("  " + OrganizationWords.Time(trip.CreatedUtc) + " " + Markup.Escape(trip.Detail));
             return 0;
         }
     }

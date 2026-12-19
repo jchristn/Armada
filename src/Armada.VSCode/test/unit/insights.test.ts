@@ -238,14 +238,14 @@ describe('Preview Mission Overlap', () => {
     assert.deepStrictEqual(mock.calls('POST', '/api/v1/vessels/vsl_a/overlap-preview')[0].body, { Title: 'Login', Description: 'Touch only src/auth/login.ts after mission 2 lands' });
     assert.match(fake.documents[0].content ?? '', /BRIEF-DEP-001/);
     const warning = fake.messages.find((m) => m.level === 'warning');
-    assert.match(warning?.text ?? '', /1 overlap warning and 1 brief lint warning on alpha/);
+    assert.match(warning?.text ?? '', /alpha: 1 overlap warning, 1 brief lint warning/);
   });
 
   it('reports a clean brief', async () => {
     const mock = overlapMock({ VesselId: 'vsl_a', Warnings: [], WarningCount: 0, BriefLint: { Findings: [], FindingCount: 0, Clean: true } });
     fake.inputBox.push('', 'Add a README section');
     assert.strictEqual(await insights(mock).previewOverlap(), 'clean');
-    assert.match(fake.messages[0].text, /no overlap or brief lint warnings/);
+    assert.match(fake.messages[0].text, /No overlap or brief lint warnings/);
   });
 
   it('lets the user pick a vessel when none matches the workspace', async () => {
@@ -261,7 +261,7 @@ describe('Preview Mission Overlap', () => {
   it('says so when the server has no vessels', async () => {
     const mock = overlapMock(SERVER_PREVIEW, []);
     assert.strictEqual(await insights(mock, summary(), { remotes: {} }).previewOverlap(), 'noVessel');
-    assert.match(fake.messages[0].text, /no vessels are registered/);
+    assert.match(fake.messages[0].text, /No vessels are registered/);
   });
 
   it('is cancelled when the brief prompt is dismissed, and validates an empty brief', async () => {
@@ -309,9 +309,9 @@ describe('entry view insight extras', () => {
     assert.ok(html.includes('recovered 67% of 3 tracked runs'));
     assert.ok(html.includes('<a href="http://armada.test:7890/dashboard/runbooks/rbk_1">Landing &lt;runbook&gt;</a>'));
     assert.ok(html.includes('<h2>Recurring on this vessel (last 30 days)</h2>'));
-    assert.ok(html.includes('recommended 6 times by <code>BBX-LAND-001</code>'));
+    assert.ok(html.includes('recommended 6 times (<code>BBX-LAND-001</code>)'));
     assert.ok(html.includes('href="http://armada.test:7890/dashboard/blackbox/bbx_9"'));
-    assert.ok(html.includes('7 more recurring recommendations'));
+    assert.ok(html.includes('More recurring recommendations on this vessel: 7.'));
     assert.ok(html.includes('data-action="timeline"'));
     assert.ok(html.includes('data-action="compareAttempts"'));
   });

@@ -430,7 +430,7 @@ namespace Armada.Tui.Screens.Operations
             }
 
             doc.Section("Attempt Diff");
-            foreach (string line in BlackBoxInsightText.Diff(d)) doc.Text(line);
+            foreach (string line in BlackBoxInsightText.Diff(d, Context.Loc)) doc.Text(line);
             doc.Section("Differences", "  (" + d.DifferenceCount.ToString(CultureInfo.InvariantCulture) + ")");
             if (d.Differences.Count == 0) doc.Note("The two entries agree on every compared field.");
             else doc.Table(new List<string> { Tr("Section"), Tr("Field"), Tr("This entry"), Tr("Other entry") }, d.Differences.Select(f => (IList<string>)new List<string> { f.Section, f.Field, f.Value ?? "-", f.OtherValue ?? "-" }), 48);

@@ -115,7 +115,7 @@ namespace Armada.Tui.Screens.Configuration
                     x++;
                     y++;
                 }
-                else if (y < m && (x >= n || lcs[x, y + 1] >= lcs[x + 1, y]))
+                else if (y < m && (x >= n || lcs[x, y + 1] > lcs[x + 1, y]))
                 {
                     sb.Append('+').Append(b[y]).Append('\n');
                     y++;

@@ -111,10 +111,9 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Task")
             {
                 Word = "agent_task",
-                Routes = new List<string> { "POST /api/v1/agent-tasks/enumerate", "GET /api/v1/agent-tasks/{id}" },
-                Tools = new List<string> { "assign_work", "get_agent_task" },
+                Routes = new List<string> { "POST /api/v1/agent-tasks/enumerate", "GET /api/v1/agent-tasks/{id}", "POST /api/v1/agent-tasks/{id}/cancel" },
+                Tools = new List<string> { "assign_work", "get_agent_task", "cancel_agent_task" },
                 EntityTypes = new List<string> { "agent_tasks" },
-                Commands = new List<string> { "a2a tasks" },
                 Client = "AgentTasksClient",
                 Events = new List<string> { "task.changed" },
                 IdPrefix = "tsk_"
@@ -175,6 +174,23 @@ namespace Test.Shared.Suites.E2E
                 Client = "FindingsClient",
                 Events = new List<string> { "finding.changed" },
                 IdPrefix = "fnd_"
+            },
+            new NameTableRow("A2A exposure")
+            {
+                Word = "employee",
+                Routes = new List<string> { "PUT /api/v1/employees/{id}/exposure" },
+                Tools = new List<string> { "set_employee_exposure" },
+                Commands = new List<string> { "employee expose" },
+                Client = "A2AManagementClient"
+            },
+            new NameTableRow("A2A")
+            {
+                Word = "a2a",
+                Routes = new List<string> { "GET /api/v1/a2a/signing-keys", "POST /api/v1/a2a/signing-keys/rotate" },
+                SocketCommands = new List<string> { "list_a2a_signing_keys", "rotate_a2a_signing_key" },
+                Commands = new List<string> { "a2a agent-card", "a2a directory", "a2a send", "a2a tasks" },
+                Client = "A2AManagementClient",
+                IdPrefix = "csk_"
             },
             new NameTableRow("Freeze")
             {
@@ -343,6 +359,30 @@ namespace Test.Shared.Suites.E2E
                 Commands = new List<string> { "org export", "org apply", "org revert" },
                 Client = "ManifestClient",
                 IdPrefix = "mfa_"
+            },
+            new NameTableRow("Peer and remote employee")
+            {
+                Word = "employee",
+                Routes = new List<string>
+                {
+                    "POST /api/v1/a2a/peers", "POST /api/v1/a2a/peers/enumerate", "GET /api/v1/a2a/peers/{id}", "PUT /api/v1/a2a/peers/{id}", "DELETE /api/v1/a2a/peers/{id}",
+                    "POST /api/v1/remote-employees", "GET /api/v1/remote-employees/{id}", "POST /api/v1/remote-employees/{id}/refresh", "POST /api/v1/remote-employees/{id}/accept-card",
+                    "POST /api/v1/remote-employees/{id}/hire", "POST /api/v1/remote-employees/announcements"
+                },
+                Tools = new List<string> { "add_remote_employee", "refresh_remote_agent_card", "remove_peer" },
+                SocketCommands = new List<string> { "register_peer", "get_peer", "update_peer", "get_remote_employee", "accept_agent_card", "hire_remote_employee" },
+                EntityTypes = new List<string> { "peers" },
+                Commands = new List<string> { "a2a peer add", "a2a peer list", "a2a peer remove", "remote add", "remote refresh", "remote accept" },
+                Client = "A2AManagementClient",
+                Events = new List<string> { "peer.changed" },
+                IdPrefix = "apr_"
+            },
+            new NameTableRow("Employee as an MCP tool")
+            {
+                Word = "employee",
+                Routes = new List<string> { "GET /api/v1/employees/{id}/mcp-tool", "PUT /api/v1/employees/{id}/mcp-tool", "DELETE /api/v1/employees/{id}/mcp-tool" },
+                SocketCommands = new List<string> { "get_employee_mcp_tool", "offer_employee_mcp_tool", "withdraw_employee_mcp_tool" },
+                Client = "A2AManagementClient"
             },
             new NameTableRow("Agent act")
             {

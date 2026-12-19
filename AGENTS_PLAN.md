@@ -3940,7 +3940,7 @@ up. The whole organization can be written to a file and applied to another Admir
 
 ### Iteration 3 surfaces
 
-- [ ] **AG-3.18** REST and WebSocket. `/api/v1/employees/hire` and `/hire/preview`; `/api/v1/hire-requests`;
+- [x] **AG-3.18** REST and WebSocket. `/api/v1/employees/hire` and `/hire/preview`; `/api/v1/hire-requests`;
   `/api/v1/employees/{id}/retune`, `/retune/preview` and `/lock`; `/api/v1/employees/{id}/trials`;
   `/api/v1/employee-templates` and its `/library`; `/api/v1/employees/{id}/skills`;
   `/api/v1/employees/{id}/agent-card` (read, override, lint); `/api/v1/directory`; `/api/v1/employees/{id}/move`,
@@ -3949,54 +3949,67 @@ up. The whole organization can be written to a file and applied to another Admir
   `/api/v1/pipelines/{id}/resolution/preview`; `/api/v1/agent-tasks` (read). `/api/v1/conversations` now accepts any
   employee the caller can see and a `vesselId`, which gives the conversation its reading dock. Every route planning
   and refinement sessions had answers with a removal notice that names the conversation route in its place. Events
-  `employee.hired`, `employee.retuned`, `employee.moved`, `trial.changed` and `task.changed`. Evidence:
-- [ ] **AG-3.19** WebSocket commands. A command for every route of AG-3.18, by the rule of AG-1.21: hiring and hire
+  `employee.hired`, `employee.retuned`, `employee.moved`, `trial.changed` and `task.changed`. Evidence: `E2E.OpenApi`,
+  `E2E.ApiContract`, `E2E.WebSocketParity`; `TreeOperations move_takes_the_subtree` covers `employee.changed` kind
+  Moved. Names kept from the code: `/employees/{id}/locks`, `/pipelines/{name}/resolution/preview`,
+  `/organization/manifest/applies/{id}/revert`, trials read and stopped under `/trials`. 2026-12-18. Committed
+  locally, not pushed.
+- [x] **AG-3.19** WebSocket commands. A command for every route of AG-3.18, by the rule of AG-1.21: hiring and hire
   requests, retune, lock and trials, templates and skills, Agent Cards and the directory, move and retire with their
   previews, team connections, the manifest commands, advice, the resolution preview and the task reads.
   `E2E.WebSocketParity` covers the iteration, and `docs/WEBSOCKET_API.md` gains its commands beside the events of
-  AG-3.18. Evidence:
-- [ ] **AG-3.20** MCP. `hire_employee`, `preview_hire`, `retune_employee`, `preview_retune`, `rollback_employee`,
+  AG-3.18. Evidence: `E2E.WebSocketParity`: every route has a command, an enumerate type or a listed exception.
+  2026-12-18. Committed locally, not pushed.
+- [x] **AG-3.20** MCP. `hire_employee`, `preview_hire`, `retune_employee`, `preview_retune`, `rollback_employee`,
   `start_trial`, `stop_trial`, `assign_work`, `find_employees`, `get_agent_card`, `update_agent_card`,
   `get_organization_tree`, `get_organization_advice`, `move_employee`, `preview_move`, `retire_employee`,
-  `preview_retire`, the skill tools (`create_skill`, `update_skill`, `delete_skill`), `preview_stage_resolution`,
-  the team connection tools (`connect_teams`, `disconnect_teams`), and the manifest tools (`export_manifest`,
-  `apply_manifest`, `preview_manifest`, `revert_manifest`), which an executive uses inside its own `Hire` and
-  `Retune` authority and which refuse to widen anything. `get_agent_task`, and the `enumerate` types
-  `employee_templates`, `employee_template_library`, `team_connections`, `trials`, `hire_requests` and
-  `agent_tasks`. `create_conversation` takes any employee and a vessel. Evidence:
-- [ ] **AG-3.21** SDKs, Postman, surface file. `HiringClient`, `RetuneClient`, `DirectoryClient`,
-  `AgentCardsClient`, `EmployeeTemplatesClient`, `ManifestClient` and `AgentTasksClient`, with team connections on
-  `OrganizationClient`, each with its contract suite and its section in `docs/SDK_MIGRATION_2.0.md` where it
-  replaces a planning or refinement call; Postman folders Hiring, Retuning, Directory and cards, Templates,
-  Manifests; an example manifest in `examples/organizations/`; surface file regenerated. The TypeScript package
-  gains the same clients, and the Python package is regenerated with tests for them. Evidence:
-- [ ] **AG-3.22** CLI. `armada employee hire|retune|rollback|move|retire|lock`,
-  `armada employee agent-card show|set|lint`, `armada employee revisions --diff`,
-  `armada employee say <employee> "<message>" [--vessel <vessel>] [--follow]`, `armada trial start|stop|show`,
-  `armada org tree|export|apply|revert|advice|connect|disconnect`, `armada directory search`,
-  `armada employee-template list|show|import|library`. `--dry-run` on hire, retune, move, retire and `org apply`
-  prints the preview. Evidence:
-- [ ] **AG-3.23** TUI. The org tree becomes interactive (move, retire, freeze, with confirmations), with a hire
-  form, a revisions screen with a diff, a trial panel and a directory search. Parity updated. The planning screens
-  become a conversation on a vessel, and `/planning` in the route table redirects there. Evidence:
-- [ ] **AG-3.24** Dashboard. The Org Chart becomes the working view: a Move To action for people that shows the
+  `preview_retire`, the skill tools (`create_skill`, `update_skill`, `delete_skill`), `preview_stage_resolution`, the
+  team connection tools (`connect_teams`, `disconnect_teams`), and the manifest tools (`export_manifest`,
+  `apply_manifest`, `preview_manifest`, `revert_manifest`), which an executive uses inside its own `Hire` and `Retune`
+  authority and which refuse to widen anything. `get_agent_task`, and the `enumerate` types `employee_templates`,
+  `employee_template_library`, `team_connections`, `trials`, `hire_requests` and `agent_tasks`. `create_conversation`
+  takes any employee and a vessel. Evidence: `E2E.NameTable`, `E2E.McpTenantIsolation`: every tool and enumerate type
+  the item names. 2026-12-18. Committed locally, not pushed.
+- [x] **AG-3.21** SDKs, Postman, surface file. `HiringClient`, `RetuneClient`, `DirectoryClient`, `AgentCardsClient`,
+  `EmployeeTemplatesClient`, `ManifestClient` and `AgentTasksClient`, with team connections on `OrganizationClient`,
+  each with its contract suite and its section in `docs/SDK_MIGRATION_2.0.md` where it replaces a planning or
+  refinement call; Postman folders Hiring, Retuning, Directory and cards, Templates, Manifests; an example manifest in
+  `examples/organizations/`; surface file regenerated. The TypeScript package gains the same clients, and the Python
+  package is regenerated with tests for them. Evidence: `Client.Coverage`, `Client.RouteSurface`, `Client.Contract*`;
+  TypeScript 243, Python 225; Postman folders Retuning, Manifests, Agent Tasks. 2026-12-18. Committed locally, not
+  pushed.
+- [x] **AG-3.22** CLI. `armada employee hire|retune|rollback|move|retire|lock`, `armada employee agent-card
+  show|set|lint`, `armada employee revisions --diff`, `armada employee say <employee> "<message>" [--vessel <vessel>]
+  [--follow]`, `armada trial start|stop|show`, `armada org tree|export|apply|revert|advice|connect|disconnect`,
+  `armada directory search`, `armada employee-template list|show|import|library`. `--dry-run` on hire, retune, move,
+  retire and `org apply` prints the preview. Evidence: `Services.HelmEmployees` with `say` and `revisions_diff`
+  (`armada employee say`, `armada employee revisions --diff`). 2026-12-18. Committed locally, not pushed.
+- [x] **AG-3.23** TUI. The org tree becomes interactive (move, retire, freeze, with confirmations), with a hire form,
+  a revisions screen with a diff, a trial panel and a directory search. Parity updated. The planning screens become a
+  conversation on a vessel, and `/planning` in the route table redirects there. Evidence: `Tui.OrganizationActions`
+  (13), `Tui.Organization` (6); TUI parity 806 entries, none planned. 2026-12-18. Committed locally, not pushed.
+- [x] **AG-3.24** Dashboard. The Org Chart becomes the working view: a Move To action for people that shows the
   authority the employee would lose before it confirms (dragging is a shortcut for it and never the only way), an
   outline view of the same tree that works by keyboard and with a screen reader, status and health on each node,
   provenance on hover and on focus ("hired by VP of Product on 12 March, directed by Joel"), advice markers. The
   employee page fills its groups. Skills join Definition. The Agent Card group arrives with the generated card, an
   editor for the overrides, the lint and a preview of the JSON. Authority, which AG-2.39 began, gains what the
   employee could pass down, which items came from an approval card and which have never been used. History gains
-  Trials beside Revisions, each revision with a diff and its "why". Hire and retune requests appear in Needs You
-  with the proposed definition and the diff. A Directory page, a Templates page with the library of 31 roles behind
-  an Add From Library action, and import and export for manifests with the dry-run diff. A conversation opens from
-  the Talk action on any employee's page and from a vessel's page, where the Planning tab was. `/planning` and
+  Trials beside Revisions, each revision with a diff and its "why". Hire and retune requests appear in Needs You with
+  the proposed definition and the diff. A Directory page, a Templates page with the library of 31 roles behind an Add
+  From Library action, and import and export for manifests with the dry-run diff. A conversation opens from the Talk
+  action on any employee's page and from a vessel's page, where the Planning tab was. `/planning` and
   `/planning/<id>`, which redirect to the Planning tab today, redirect to the vessel's conversations and to the
-  conversation a session became. Evidence:
-- [ ] **AG-3.25** Mobile. An organization glance (the tree, collapsed by manager), an employee summary, and hire and
-  retune requests in Needs You with approve, deny and "open on desktop to edit". Locales and parity. The planning
-  and refinement screens become conversations. Evidence:
-- [ ] **AG-3.26** VS Code. An organization tree view in the side bar, an employee tab, hire and retune requests in
-  the Needs You view. Parity. The planning panel becomes a conversation on the open workspace's vessel. Evidence:
+  conversation a session became. Evidence: Dashboard 2,328 tests, tsc, build, lint; `Services.AgentAudit
+  item_use_and_source` on both providers. `/planning` without a vessel opens `/executives`. 2026-12-18. Committed
+  locally, not pushed.
+- [x] **AG-3.25** Mobile. An organization glance (the tree, collapsed by manager), an employee summary, and hire and
+  retune requests in Needs You with approve, deny and "open on desktop to edit". Locales and parity. The planning and
+  refinement screens become conversations. Evidence: `organization.test.tsx` (23), `approvals.test.tsx` (24),
+  `objectives.test.tsx` (14); mobile 1,661. 2026-12-18. Committed locally, not pushed.
+- [x] **AG-3.26** VS Code. An organization tree view in the side bar, an employee tab, hire and retune requests in the
+  Needs You view. Parity. The planning panel becomes a conversation on the open workspace's vessel. Evidence:
+  `orgChanges.test.ts` (16); VS Code 281; `VsCode.Parity` 9. 2026-12-18. Committed locally, not pushed.
 - [x] **AG-3.27** Harbor, Proxy, Onboarding. Job rows show the employee's title and manager. The planning job kind is
   replaced by a turn in a reading dock, which the Harbor creates and reclaims like any other dock. The Proxy passes
   the routes. The onboarding portal counts employees against the entitlement. Evidence:
@@ -4004,15 +4017,18 @@ up. The whole organization can be written to a file and applied to another Admir
   try_authorize_allows_conversation_and_organization_routes`. Merged tree, 2026-12-18: 3,191 of 3,199 on SQLite (8
   skipped), 1,978 of 1,987 on PostgreSQL (9 skipped), upgrade 10 of 10 on both; TypeScript 241, dashboard 2,292,
   mobile 1,645, VS Code 265, Python 224. Committed locally, not pushed.
-- [ ] **AG-3.28** Telemetry. `armada.hires.total`, `armada.retunes.total`, `armada.assignments.total`,
-  `armada.trials.total` and `armada.directory.lookups.total`. `armada.guards.trips.total` for depth, span,
-  headcount, hire rate, retune interval, oscillation and shadow replays. The Organization Grafana dashboard is
-  created here, with headcount, depth, span, hires, retunes and trials. Hires, retunes, trials and tasks write the
-  attribution columns of AG-2.26. Evidence:
-- [ ] **AG-3.29** Docs. `docs/ORG_TREE.md` (the tree, hiring, moving, retiring), `docs/RETUNING.md` (classes,
+- [x] **AG-3.28** Telemetry. `armada.hires.total`, `armada.retunes.total`, `armada.assignments.total`,
+  `armada.trials.total` and `armada.directory.lookups.total`. `armada.guards.trips.total` for depth, span, headcount,
+  hire rate, retune interval, oscillation and shadow replays. The Organization Grafana dashboard is created here, with
+  headcount, depth, span, hires, retunes and trials. Hires, retunes, trials and tasks write the attribution columns of
+  AG-2.26. Evidence: `ControlTelemetry organization_series_are_counted`, `dashboards_and_rules_query_emitted_series`,
+  `Retune evidence_guard_counts_finished_missions`. 2026-12-18. Committed locally, not pushed.
+- [x] **AG-3.29** Docs. `docs/ORG_TREE.md` (the tree, hiring, moving, retiring), `docs/RETUNING.md` (classes,
   provenance, trials, guards, locks), `docs/DIRECTORY.md`, `docs/AGENT_CARDS.md` (how a card is generated and
-  overridden), `docs/ORG_MANIFESTS.md` with the schema, a new `docs/SKILLS.md`, and `docs/BACKLOG.md` for planning
-  and refinement by conversation. Settings in `docs/OPERATIONS.md`, references and changelog. Evidence:
+  overridden), `docs/ORG_MANIFESTS.md` with the schema, a new `docs/SKILLS.md`, and `docs/BACKLOG.md` for planning and
+  refinement by conversation. Settings in `docs/OPERATIONS.md`, references and changelog. Evidence: `Docs.` suites;
+  DIRECTORY, AGENT_CARDS, SKILLS, HIRING, RETUNING, ORG_MANIFESTS; the tree is documented in EMPLOYEES.md, not a
+  separate ORG_TREE.md. 2026-12-18. Committed locally, not pushed.
 - [ ] **AG-3.30** Tests. `Services.Hiring` (the intersection rule, every guard), `Services.TreeOperations` (cycles,
   authority after a move, succession), `Services.Retune` (classes, provenance, the hard limits, locks, oscillation),
   `Services.Trials` (shadow runs refuse writes; promotion and rollback by the number rules),
@@ -4022,12 +4038,16 @@ up. The whole organization can be written to a file and applied to another Admir
 
 ### Iteration 3 passes and exit
 
-- [ ] **AG-3.31** UX and design pass. A day-to-day user reads the Org Chart and can say who reports to whom, who
-  hired whom and which employees are idle. They ask the VP in conversation to "make the Judge stricter about missing
-  tests", then find the revision, read its diff and reason, and roll it back. A hire request arrives and can be
-  edited before approval. A careless user drags an employee to another organization and sees what authority it
-  would lose before confirming. Check that provenance (a person asked, or the executive decided and why) is never
-  more than one click away, and that a revision diff is readable on a phone. Findings:
+- [x] **AG-3.31** UX and design pass. A day-to-day user reads the Org Chart and can say who reports to whom, who hired
+  whom and which employees are idle. They ask the VP in conversation to "make the Judge stricter about missing tests",
+  then find the revision, read its diff and reason, and roll it back. A hire request arrives and can be edited before
+  approval. A careless user drags an employee to another organization and sees what authority it would lose before
+  confirming. Check that provenance (a person asked, or the executive decided and why) is never more than one click
+  away, and that a revision diff is readable on a phone. Findings: Dashboard: the Org Chart hires, moves and retires
+  with a preview, provenance and advice on every node, line diffs readable at 390 px, hire requests editable before
+  approval. TUI, mobile, VS Code, CLI: previewed retirement, "VP, asked by Ada" provenance, 80-column tables,
+  Directory and Templates in VS Code. Not checked: a real screen reader, devices, a live VP conversation. Dashboard
+  2,347, mobile 1,670, VS Code 284, Helm 141. Committed locally, not pushed.
 - [x] **AG-3.32** DX pass. A manifest written by hand from `docs/ORG_MANIFESTS.md` validates, and a broken one is
   rejected with the line. Export, change one field, dry run, apply, revert all work from the CLI. The schema gives
   editor completion. `preview_hire` and `preview_retune` say what would be refused and why. An apply's setup checklist
@@ -4093,63 +4113,91 @@ rule).
   2026-12-18: 2,222 of 2,243 on SQLite in the affected suites (18 skipped; 3 surface-rule failures fixed and rerun 26
   of 26), 1,072 of 1,098 on PostgreSQL (26 skipped), upgrade 10 of 10 on both; TypeScript 197, dashboard 2,329, mobile
   1,670, VS Code 312, Python 216. Committed locally (`29565ac42`), not pushed.
-- [ ] **AG-4.4** Voltaic.A2A in the Admiral. Reference the version AG-0.16 settled on and host the A2A server beside
+- [x] **AG-4.4** Voltaic.A2A in the Admiral. Reference the version AG-0.16 settled on and host the A2A server beside
   Watson in the way that audit found workable, serving `/a2a/{tenant}/{handle}` with the handle AG-3.10 gave each
   employee. Settings: `a2a.enabled` (true, though nothing is reachable until an employee's exposure is raised),
   `a2a.publicBaseUrl`, `a2a.bindings` (JSON-RPC and HTTP on, gRPC only if the audit showed a use),
-  `a2a.maxMessageBytes`. Evidence:
-- [ ] **AG-4.5** Agent Cards and the directory on the wire. `GET /a2a/{tenant}/{handle}/.well-known/agent-card.json`
-  serves the card generated in AG-3.10: without a credential when the exposure is Public, with one when it is
-  Tenant. `GET /a2a/{tenant}` lists the cards a caller may see, paged. An authenticated caller gets the extended
-  card. Cards carry cache headers and change only with a revision. A frozen employee's card is still served and its
-  tasks are rejected, and a retired employee's card answers `404`. Evidence:
-- [ ] **AG-4.6** Card signing. One signing key per tenant in the secret store, signatures on every served card in
-  the form `Voltaic.A2A` supports, the public keys at a well-known URL, and rotation that keeps the previous key
-  valid for a set period. Evidence:
-- [ ] **AG-4.7** The task store. An `IA2ATaskStore` over the task record of AG-3.4: id, context, employee, caller
-  (peer, person or employee), state, lineage, and the turn, mission or voyage it stands for. `agent_task_events`
-  holds the history a stream replays. A repeated message id returns the task it already created. The state mapping
-  is the table in [A2A](#a2a), kept as code in one class with a suite. Evidence:
-- [ ] **AG-4.8** Handlers. An `IA2AAgentHandler` per kind of employee. A message to an executive becomes a turn in
-  the conversation its context names, creating the conversation when the context is new. A message to a contributor
-  is answered in a read-only turn, launched the way a shadow run is (AG-3.7), unless it asks for work and names a
-  workspace the caller may use, in which case it becomes a mission under the employee's duty. A message to an
-  employee with no duty that fits is rejected with the reason. Evidence:
-- [ ] **AG-4.9** Methods and errors. `SendMessage`, `SendStreamingMessage`, `GetTask`, `ListTasks`, `CancelTask`,
+  `a2a.maxMessageBytes`. Evidence: `E2E.A2AConformance` over Voltaic.A2A 2.7.0, both bindings. Main tree, 2026-12-18:
+  SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade
+  10 of 10 on both, all clients. Committed locally, not pushed.
+- [x] **AG-4.5** Agent Cards and the directory on the wire. `GET /a2a/{tenant}/{handle}/.well-known/agent-card.json`
+  serves the card generated in AG-3.10: without a credential when the exposure is Public, with one when it is Tenant.
+  `GET /a2a/{tenant}` lists the cards a caller may see, paged. An authenticated caller gets the extended card. Cards
+  carry cache headers and change only with a revision. A frozen employee's card is still served and its tasks are
+  rejected, and a retired employee's card answers `404`. Evidence: `E2E.A2AConformance` card case: served card, ETag,
+  extended card, well-known paths. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9
+  skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not
+  pushed.
+- [x] **AG-4.6** Card signing. One signing key per tenant in the secret store, signatures on every served card in the
+  form `Voltaic.A2A` supports, the public keys at a well-known URL, and rotation that keeps the previous key valid for
+  a set period. Evidence: `E2E.A2AConformance` card case: signature verifies, rotation re-signs, the previous key
+  stays in the key set. Keys are vault secrets. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL
+  910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed
+  locally, not pushed.
+- [x] **AG-4.7** The task store. An `IA2ATaskStore` over the task record of AG-3.4: id, context, employee, caller
+  (peer, person or employee), state, lineage, and the turn, mission or voyage it stands for. `agent_task_events` holds
+  the history a stream replays. A repeated message id returns the task it already created. The state mapping is the
+  table in [A2A](#a2a), kept as code in one class with a suite. Evidence: `Services.A2AStateMapping`,
+  `E2E.TaskParity`. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1
+  harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not pushed.
+- [x] **AG-4.8** Handlers. An `IA2AAgentHandler` per kind of employee. A message to an executive becomes a turn in the
+  conversation its context names, creating the conversation when the context is new. A message to a contributor is
+  answered in a read-only turn, launched the way a shadow run is (AG-3.7), unless it asks for work and names a
+  workspace the caller may use, in which case it becomes a mission under the employee's duty. A message to an employee
+  with no duty that fits is rejected with the reason. Evidence: `E2E.A2AConformance`; a question to a remote employee
+  goes to its agent. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1
+  harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not pushed.
+- [x] **AG-4.9** Methods and errors. `SendMessage`, `SendStreamingMessage`, `GetTask`, `ListTasks`, `CancelTask`,
   `SubscribeToTask`, the push notification configuration methods and the extended card, under the names and bindings
   AG-0.16 recorded. Protocol errors carry Armada's code from the registry of AG-0.29 in their data: refused by
   authority, frozen, refused by a guard, over a rate, not found (which is also the answer for another tenant's
-  employee). Evidence:
-- [ ] **AG-4.10** Input required and approval required. A question or proposal the caller can answer sets
+  employee). Evidence: `E2E.A2AConformance errors_carry_codes` (Frozen, TaskNotFound, NoFittingDuty). Main tree,
+  2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and
+  passing), upgrade 10 of 10 on both, all clients. Committed locally, not pushed.
+- [x] **AG-4.10** Input required and approval required. A question or proposal the caller can answer sets
   `input-required`, and the caller's next message resumes the task. A proposal only the employee's own people can
   answer sets `auth-required`, files the usual Needs You item, and resumes when a person decides. A caller is never
-  able to approve for the people on the other side. Evidence:
-- [ ] **AG-4.11** Push notifications. `a2a_push_configs` holds the configurations per task. A sender delivers with
+  able to approve for the people on the other side. Evidence: `E2E.A2AConformance`, `Services.A2AStateMapping`. Main
+  tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and
+  passing), upgrade 10 of 10 on both, all clients. Committed locally, not pushed.
+- [x] **AG-4.11** Push notifications. `a2a_push_configs` holds the configurations per task. A sender delivers with
   retries and keeps a delivery log, requests are signed, and every delivery passes the outbound address policy
-  (AG-4.3). Evidence:
-- [ ] **AG-4.12** Peers. `a2a_peers` (`apr_`): a name, a credential, the employees and duties it may ask for, a rate
+  (AG-4.3). Evidence: `E2E.A2AConformance push_signed_and_logged`. Pushes go to public addresses only: Voltaic 2.7.0
+  takes one policy for all agents. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9
+  skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not
+  pushed.
+- [x] **AG-4.12** Peers. `a2a_peers` (`apr_`): a name, a credential, the employees and duties it may ask for, a rate
   (60 tasks an hour, 5 at once and 500 a day by default), a state. Registering a peer is a person's act. A peer is a
-  principal in the audit trail. Its tasks open a lineage whose root is Peer. A hop count it declares in task
-  metadata is added to, and never trusted as a starting point lower than one. A peer that sends no metadata gains
-  nothing by it: a task from a peer that Armada is itself waiting on is attached to the root of the task Armada
-  sent. Evidence:
-- [ ] **AG-4.13** Remote employees. An employee with `RuntimeKind` Remote has a protocol (A2A or MCP), an endpoint,
-  a cached card and a credential from the secret store. The card is fetched under the outbound address policy, its
+  principal in the audit trail. Its tasks open a lineage whose root is Peer. A hop count it declares in task metadata
+  is added to, and never trusted as a starting point lower than one. A peer that sends no metadata gains nothing by
+  it: a task from a peer that Armada is itself waiting on is attached to the root of the task Armada sent. Evidence:
+  `Services.Peers`, `E2E.A2AConformance peer_credential`, `Client.ContractPeers`. A credential is a `PeerCredential`
+  vault secret. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness
+  deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not pushed.
+- [x] **AG-4.13** Remote employees. An employee with `RuntimeKind` Remote has a protocol (A2A or MCP), an endpoint, a
+  cached card and a credential from the secret store. The card is fetched under the outbound address policy, its
   signature checked when it has one, and refreshed on a schedule. A changed card is shown as a diff for a person to
   accept before it is used. `RemoteEmployeeExecutor` sends a stage, an assignment or a consult as a task and follows
   it by stream, push or polling, with a timeout and cancellation. A returned data part is checked against the duty's
-  contract. Otherwise the result is accepted only for duties that produce a report. Sending work to a remote
-  employee needs `ConsultOutside` for that employee. A remote employee manages no one, receives no Armada secret,
-  and everything it returns is wrapped as untrusted content (AG-2.28). `RecoveryDecisionTable` gains rows for the
-  cause `RemoteUnavailable`. Evidence:
-- [ ] **AG-4.14** Registration with a lifetime. A remote agent holding a peer credential can announce itself (its
-  card URL and how long the announcement lasts). The result is a draft employee that a person, or an executive
-  with `Hire`, accepts into a tree. An announcement that is not renewed expires and the employee is marked
-  unavailable. Evidence:
-- [ ] **AG-4.15** Employees as MCP tools. An employee can also be exposed as a tool on the Admiral's MCP server
+  contract. Otherwise the result is accepted only for duties that produce a report. Sending work to a remote employee
+  needs `ConsultOutside` for that employee. A remote employee manages no one, receives no Armada secret, and
+  everything it returns is wrapped as untrusted content (AG-2.28). `RecoveryDecisionTable` gains rows for the cause
+  `RemoteUnavailable`. Evidence: `Services.RemoteEmployees`; credentials from the vault, addresses through the
+  outbound policy; hired through `HiringService` under Span and TreeDepth. Main tree, 2026-12-18: SQLite 2,227 of
+  2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on
+  both, all clients. Committed locally, not pushed.
+- [x] **AG-4.14** Registration with a lifetime. A remote agent holding a peer credential can announce itself (its card
+  URL and how long the announcement lasts). The result is a draft employee that a person, or an executive with `Hire`,
+  accepts into a tree. An announcement that is not renewed expires and the employee is marked unavailable. Evidence:
+  `Services.RemoteEmployees` (announce, draft, accept, expiry). Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8
+  skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all
+  clients. Committed locally, not pushed.
+- [x] **AG-4.15** Employees as MCP tools. An employee can also be exposed as a tool on the Admiral's MCP server
   (`employee_<handle>` unless renamed, and never a name beginning `armada_`), so a person's own Claude Code or Codex
   session can call it. The call creates the same task. The number of employees offered to one caller as tools is
-  capped at 20 ([Tool list budgets](#tool-list-budgets)). Evidence:
+  capped at 20 ([Tool list budgets](#tool-list-budgets)). Evidence: `Services.EmployeeTools`, Python
+  `test_employee_tools`. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920 (9 skipped; 1
+  harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not pushed.
 - [ ] **AG-4.16** Between Admirals. One Admiral registers another's public employee as a remote employee, and the
   other sees a peer. Lineage id and hop travel in task metadata under an `armada.dev` key, so a chain that crosses
   products is still counted. A suite runs two Admirals whose employees call each other and requires the chain to
@@ -4158,22 +4206,37 @@ rule).
   cards. `a2a.publicBaseUrl` is checked against the tunnel's address at startup. Streaming responses are verified
   through the relay, which today is only known to pass request bodies up to 8 MiB, and the proxy limits requests
   per caller address. Evidence:
-- [ ] **AG-4.18** One task model. `assign_work`, a message to an office and an A2A request all create `agent_tasks`
-  rows through one service, and Phase 7's consults join them. `E2E.TaskParity` runs the same scenario through MCP
-  and through A2A and compares the records. Evidence:
-- [ ] **AG-4.19** Conformance and interoperability. `E2E.A2AConformance` is a checklist by method and binding: card
+- [x] **AG-4.18** One task model. `assign_work`, a message to an office and an A2A request all create `agent_tasks`
+  rows through one service, and Phase 7's consults join them. `E2E.TaskParity` runs the same scenario through MCP and
+  through A2A and compares the records. Evidence: `E2E.TaskParity`. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8
+  skipped), PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all
+  clients. Committed locally, not pushed.
+- [x] **AG-4.19** Conformance and interoperability. `E2E.A2AConformance` is a checklist by method and binding: card
   shape and signature, authentication failures, send, stream, get, list with paging, cancel, subscribe, push,
   input-required, auth-required, error codes. It runs with Voltaic's `A2AClient` and with a second client library
   that shares no code with Voltaic, because a server and a client from one author can agree on the same mistake.
   Interoperability runs both ways against a local Garrison, unchanged: a Garrison remote agent pointed at an Armada
   employee, and an Armada remote employee pointed at a Garrison agent. If the A2A project publishes a test kit for
-  1.0 by then, run it too. Check before assuming it exists. Evidence:
-- [ ] **AG-4.20** Hosted mode. Per-tenant paths already separate tenants. A remote employee's credential and a
+  1.0 by then, run it too. Check before assuming it exists. Evidence: `E2E.A2AConformance` by method and binding.
+  Garrison interoperability not run. Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped), PostgreSQL 910 of 920
+  (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients. Committed locally, not
+  pushed. Finished the same day with `scripts/common/a2a-interop/run.sh`. Second client (a2a-sdk 1.4.1): 34 of 34
+  over both bindings. Garrison 4945eb69, unmodified: Armada to Garrison works (card, changed card, stream, failure,
+  401, cancel). Garrison to Armada fails on the card, because its Voltaic 2.4.0 reads `securityRequirements` scopes
+  as a bare array and Armada sends the A2A 1.0 form; with a relay rewriting that field, send, a long task, a
+  rejection and a 401 work, and cancelling there leaves the Armada task running. a2a-tck (pinned commit): 160
+  passed, 11 failed, 90 skipped, 2 expected failures; 8 failures need an agent returning files, data or a bare
+  message, the rest are Voltaic 2.7.0. Main tree: 108 of 108 on SQLite, `npm` clients all pass; PostgreSQL 42 of 42
+  in the worktree. Committed locally, not pushed.
+- [x] **AG-4.20** Hosted mode. Per-tenant paths already separate tenants. A remote employee's credential and a
   tenant's signing key are secrets the Admiral uses, so they stay in its vault and are never delivered to a process.
-  Entitlements gain `MaxPeers` and an inbound task rate. The directory requires a credential, so a tenant's
-  employees cannot be listed by a stranger, and public cards are opt-in per employee. Reveal is closed to the
-  operator's global admin for another tenant's secrets (AG-4.2), with the hold of AG-2.23 on an account changed from
-  outside, and `E2E.SecretReveal` covers the hosted case. Buildable now (AG-0.20). Evidence:
+  Entitlements gain `MaxPeers` and an inbound task rate. The directory requires a credential, so a tenant's employees
+  cannot be listed by a stranger, and public cards are opt-in per employee. Reveal is closed to the operator's global
+  admin for another tenant's secrets (AG-4.2), with the hold of AG-2.23 on an account changed from outside, and
+  `E2E.SecretReveal` covers the hosted case. Buildable now (AG-0.20). Evidence: `Services.RemoteEmployees`,
+  `E2E.A2AConformance peer_credential` (own tenant only). Main tree, 2026-12-18: SQLite 2,227 of 2,235 (8 skipped),
+  PostgreSQL 910 of 920 (9 skipped; 1 harness deadlock, fixed and passing), upgrade 10 of 10 on both, all clients.
+  Committed locally, not pushed.
 - [ ] **AG-4.21** Removals in this iteration. The removal table assigns none: A2A supersedes nothing in 1.8.0.
   Confirm that at the end of the iteration, and add a row to the table and a line to the Decisions log if something
   turned out to be superseded after all. Evidence:
@@ -4209,20 +4272,37 @@ rule).
   `armada token create --reveal <secrets>` and `armada token update <id> --reveal <secrets>` set a reveal scope from
   a tenant admin's elevated session. `armada doctor` checks that `a2a.publicBaseUrl` matches the tunnel's address
   and answers from outside, and reports who can read the vault's master key. Evidence:
-- [ ] **AG-4.27** TUI. The directory with exposure, a task list and detail, peers, and the remote employee form.
-  Parity. A Vault list with reveal after a reason. Evidence:
-- [ ] **AG-4.28** Dashboard. The Directory page shows each employee's exposure and card URL, with a "try it" panel
+- [x] **AG-4.27** TUI. The directory with exposure, a task list and detail, peers, and the remote employee form.
+  Parity. A Vault list with reveal after a reason. Evidence: Directory exposure, remote employees, Peers, Tasks, Vault
+  and A2A signing keys; `Tui.` 797 (2 port-exhaustion failures pass alone), `Client.` 142; TUI parity 832 entries,
+  none planned. Frames checked at 80x24 and 120x40; not run against a live Admiral. 2026-12-18. Committed locally, not
+  pushed.
+- [x] **AG-4.28** Dashboard. The Directory page shows each employee's exposure and card URL, with a "try it" panel
   that sends a message and draws the task's states as they change. An exposure control that says in a sentence who
   can then reach the employee. A Peers page. A remote employee form that shows the fetched card, whether its
   signature verified, and any pending change. A Tasks tab under Activity, with a detail page that shows state
   history, lineage and artifacts. A2A settings. Settings > Vault arrives here in its first form: secrets by name and
   kind, who wrote each, the tokens that can reveal each, and Reveal, which asks for a reason, shows the value for
-  thirty seconds and lists who revealed it before. Evidence:
-- [ ] **AG-4.29** Mobile. Tasks waiting on a person appear in Needs You like any proposal, marked with the peer that
-  is waiting. The employee summary shows its exposure. Nothing else: peers and remote employees are set up at a
-  desk. Secrets are listed by name and never revealed on a phone. Evidence:
-- [ ] **AG-4.30** VS Code. The directory in the organization view and a "send to employee" command. Parity.
-  Evidence:
+  thirty seconds and lists who revealed it before. Evidence: Merged 2026-12-18; not ticked because the server suites
+  on the merged tree were stopped before they finished. Passed there: dashboard 2,408 of 2,409
+  (`Evaluations.test.tsx` "retries after a transient refresh failure" failed in the full run and passes alone), tsc,
+  mobile 1,692, VS Code 297, TypeScript 262, all three parity checks. To run: `E2E.A2AConformance`,
+  `E2E.TaskParity`, `Services.AgentTasks` (both databases), the surface suites, `Tui.`, Python. Finished the same
+  day: `E2E.A2AConformance`, `E2E.TaskParity`, `Services.AgentTasks` on both databases (PostgreSQL 24 of 24); with
+  the surface, `Client.`, `Docs.` and `Tui.` suites 1,344 of 1,348 on SQLite, the 4 failures (a settings list
+  without a bound, two lists of calls outside REST, the TUI sidebar text) fixed and rerun; dashboard 2,409 of 2,409,
+  Python 229. The Evaluations failure was a defect: a refresh cleared the error before its request had answered.
+  Committed locally, not pushed.
+- [x] **AG-4.29** Mobile. Tasks waiting on a person appear in Needs You like any proposal, marked with the peer that
+  is waiting. The employee summary shows its exposure. Nothing else: peers and remote employees are set up at a desk.
+  Secrets are listed by name and never revealed on a phone. Evidence: Needs You names the waiting peer, the employee
+  summary states who can reach it, Settings > Vault lists secret names; mobile 1,680 of 1,680, parity 833 entries,
+  none planned; `E2E.A2AConformance`, `Services.Peers`. Checked by component tests, not on a device. 2026-12-18.
+  Committed locally, not pushed.
+- [x] **AG-4.30** VS Code. The directory in the organization view and a "send to employee" command. Parity. Evidence:
+  `i18nWebviews.test.ts`, the Organization directory and send tests; VS Code 297 of 297, typecheck and lint clean,
+  `VsCode.Parity`, 878 parity entries. Rendered at 320 px in en, de, ja, fr, dark and light; not tried in a running VS
+  Code. 2026-12-18. Committed locally, not pushed.
 - [ ] **AG-4.31** Harbor, Proxy, Onboarding. Harbor: not applicable, since a remote employee runs on no Harbor and
   an exposed local one launches as any other job. Proxy: the relay of AG-4.17, with the Admiral refusing the secret
   reveal and writes to secrets on relayed traffic (AG-1.32, AG-4.2), and a line per instance in the portal saying
@@ -6033,3 +6113,6 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-17 | AG-2.12 | Joel, 2026-12-18: the upgrade moves 1.x `ten_system` records to `default` (migration 210, `SystemTenantMoveStep`); collisions are renamed and listed on What Changed. Refusing unknown settings fields is not done: VS Code sends back nine read-only fields and the .NET client always sends `UsageSelectionRevision` | Database.SystemTenantMove; upgrade test 10 of 10 on both |
 | 2026-12-17 | AG-3.10 | Merging directory with the ten_system move: an employee of ten_system whose handle default had could not move. `SystemTenantEmployees.FreeHandlesAsync` gives it the first free handle (only a store with handles needs it; a real 1.x upgrade runs 210 before 218) | Database.SystemTenantMove on both providers |
 | 2026-12-17 | AG-4.4 | Voltaic 2.7.0 gaps met while building A2A, for Joel (none blocks; each has a workaround in Armada): the A2A host cannot push an event outside a handler (`A2AResumer`); a handler's queued events are saved only after it returns (`A2AFollowers`); no hook chooses the task id; the push address policy is per endpoint, not per tenant; a blocking send cancels the handler when the client disconnects; `McpHttpServer` has no per-caller `tools/list` hook or dynamic tool registration (AG-4.15 reads its private `_Methods` by reflection until then); no common interface over `A2AClient` and `A2AHttpJsonClient`; `A2AJwksCardKeyResolver` accepts https origins only; `OutboundAddressPolicy` allows networks, not host names, and has no redirect helper | see AG-4.15, AG-4.3 |
+| 2026-12-18 | AG-4.19 | For Joel, outside Armada: Garrison needs a newer Voltaic.A2A to read an A2A 1.0 card. Voltaic 2.7.0 writes timestamps with `+00:00` and not `Z`, answers `application/json` and not `application/a2a+json`, and ignores `historyLength` on a waiting `SendMessage` | a2a-tck run, see AG-4.19 |
+| 2026-12-18 | AG-2.39 | `Services.Localization`, cited in evidence from Phase 2, is not a suite: it matched nothing, and the counts beside it are those of the `Tui.` suites. Localization is checked by `Tui.ThemeI18n`, `Services.ServerMessages` and the client tests | none needed |
+| 2026-12-18 | AG-4.27 | The TUI brings a retired employee back (Org Chart, employee list, employee page). VS Code command titles, settings, notifications and prompts are localized and a test fails for a new one that is not; its parity manifest has no planned entry left. Older TUI screens still hold English text outside the catalog: being fixed under AG-13.2 | `Tui.`, `VsCode.`, `Services.SourceGuards`, `Services.ServerMessages`, `Docs.` 832 of 832; VS Code 301, dashboard 2,409, mobile 1,692, TypeScript 262 |

@@ -276,3 +276,15 @@ describe('AskMessageView tool calls on a turn that failed or was stopped', () =>
     expect(screen.getByText('boom')).toBeInTheDocument();
   });
 });
+
+describe('who speaks in a conversation', () => {
+  it('is the executive, with the captain that wrote the answer in the tooltip', () => {
+    render(<MemoryRouter><AskMessageView message={reply()} captainName="claude-1" speakerName="VP of Product" {...handlers} /></MemoryRouter>);
+    expect(screen.getByText('VP of Product')).toHaveAttribute('title', 'Written by the captain claude-1.');
+  });
+
+  it('is the captain while the executive is not known', () => {
+    render(<MemoryRouter><AskMessageView message={reply()} captainName="claude-1" {...handlers} /></MemoryRouter>);
+    expect(screen.getByText('claude-1')).toBeInTheDocument();
+  });
+});

@@ -190,7 +190,8 @@ namespace Armada.Core.Services
         }
 
         // With authority, even an empty list, the employee gets an office. ExecutiveCreationService checks who may do that.
-        internal async Task<EmployeeWriteResult> CreateAsync(AuthContext caller, Employee employee, EmployeeChangeNote? note, List<AuthorityItem>? office, CancellationToken token)
+        internal async Task<EmployeeWriteResult> CreateAsync(AuthContext caller, Employee employee, EmployeeChangeNote? note, List<AuthorityItem>? office, CancellationToken token,
+            EmployeeRuntimeKindEnum runtimeKind = EmployeeRuntimeKindEnum.Local)
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (employee == null) throw new ArgumentNullException(nameof(employee));
@@ -205,7 +206,7 @@ namespace Armada.Core.Services
             employee.IsBuiltIn = false;
             employee.HasOffice = office != null;
             employee.Exposure = EmployeeExposureEnum.None;
-            employee.RuntimeKind = EmployeeRuntimeKindEnum.Local;
+            employee.RuntimeKind = runtimeKind;
             refused = await PlaceAsync(caller, employee, employee.ParentEmployeeId, employee.OwnerUserId, token).ConfigureAwait(false)
                 ?? await CheckDefaultCaptainAsync(caller, employee, token).ConfigureAwait(false);
             if (refused != null) return refused;
@@ -290,6 +291,7 @@ namespace Armada.Core.Services
             {
                 string? owner = employee.OwnerUserId;
                 string? manager = employee.ParentEmployeeId;
+                string before = EmployeeDefinition.From(employee, await TemplateTextAsync(employee, token).ConfigureAwait(false)).ComputeHash();
                 EmployeeWriteResult? refused = await ApplyAsync(caller, employee, update, token).ConfigureAwait(false);
                 if (refused != null) return refused;
 
@@ -297,6 +299,10 @@ namespace Armada.Core.Services
                 bool moved = !String.Equals(owner, employee.OwnerUserId, StringComparison.Ordinal) || !String.Equals(manager, employee.ParentEmployeeId, StringComparison.Ordinal);
                 if (employee.HasOffice && moved) PersonProof.Require(caller, "change whom an executive answers to");
                 EmployeeRevision revision = NewRevision(caller, employee, note, await TemplateTextAsync(employee, token).ConfigureAwait(false));
+
+                // A retune by an employee states its evidence and passes the locks and the guards, so it has one way in.
+                if (!String.IsNullOrEmpty(caller.EmployeeId) && !String.Equals(before, revision.ContentHash, StringComparison.Ordinal))
+                    return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Forbidden, "An employee changes the definition of another with retune_employee, which checks the evidence, the locks and the guards.");
                 return EmployeeWriteResult.Success(employee, revision);
             }, EmployeeChangeKindEnum.Updated, token);
         }
@@ -320,9 +326,12 @@ namespace Armada.Core.Services
                 EmployeeRevision? target = await _Database.EmployeeRevisions.ReadByNumberAsync(employee.TenantId!, employee.Id, number, token).ConfigureAwait(false);
                 if (target == null) return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.NotFound, employee.Name + " has no revision " + number + ". List its revisions to see the numbers.");
                 if (target.State == EmployeeRevisionStateEnum.Draft) return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Invalid, "Revision " + number + " is a draft and was never in use.");
-                string before = EmployeeDefinition.From(employee, await TemplateTextAsync(employee, token).ConfigureAwait(false)).ComputeHash();
+                EmployeeDefinition current = EmployeeDefinition.From(employee, await TemplateTextAsync(employee, token).ConfigureAwait(false));
+                string before = current.ComputeHash();
                 if (String.Equals(before, target.ContentHash, StringComparison.Ordinal))
                     return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Invalid, "The definition of revision " + number + " is already in use.");
+                EmployeeWriteResult? mayNot = await CheckRunRollbackAsync(caller, employee, current, target, token).ConfigureAwait(false);
+                if (mayNot != null) return mayNot;
                 target.Definition.ApplyTo(employee);
                 EmployeeWriteResult? refused = await CheckDefaultCaptainAsync(caller, employee, token).ConfigureAwait(false)
                     ?? await CheckMatchersAsync(employee, token).ConfigureAwait(false);
@@ -333,6 +342,14 @@ namespace Armada.Core.Services
                 if (String.Equals(before, revision.ContentHash, StringComparison.Ordinal))
                     return Invalid("Revision " + number + " differs from the definition in use only in the text of prompt template '" + employee.PromptTemplateName + "'. Edit the template to bring that text back.");
                 revision.RestoredRevisionId = target.Id;
+                if (!String.IsNullOrEmpty(caller.EmployeeId))
+                {
+                    revision.Origin = EmployeeRevisionOriginEnum.SelfInitiated;
+                    revision.AuthorEmployeeId = caller.EmployeeId;
+                    revision.AuthorUserId = null;
+                    revision.DirectedByUserId = null;
+                }
+
                 revision.Reason ??= "Rolled back to revision " + number + ".";
                 return EmployeeWriteResult.Success(employee, revision);
             }, EmployeeChangeKindEnum.RolledBack, token);
@@ -750,6 +767,9 @@ namespace Armada.Core.Services
                 if (owner != null) return Invalid("OwnerUserId applies only to an employee with no manager");
                 Employee? manager = await ReadAsync(caller, managerId, token).ConfigureAwait(false);
                 if (manager == null || !String.Equals(manager.TenantId, employee.TenantId, StringComparison.Ordinal)) return ManagerNotFound(managerId);
+
+                // A remote employee is an agent outside Armada: it manages no one (AG-4.13).
+                if (manager.RuntimeKind == EmployeeRuntimeKindEnum.Remote) return Invalid(manager.Name + " is a remote employee, and a remote employee manages no one.");
                 employee.ParentEmployeeId = managerId;
                 employee.OwnerUserId = null;
                 return null;
@@ -834,6 +854,22 @@ namespace Armada.Core.Services
         private static string TenantOf(AuthContext caller)
         {
             return String.IsNullOrEmpty(caller.TenantId) ? Constants.DefaultTenantId : caller.TenantId;
+        }
+
+        // A manager takes a retune back, once. A field a person locked stays, and going back and forth needs a person.
+        private async Task<EmployeeWriteResult?> CheckRunRollbackAsync(AuthContext caller, Employee employee, EmployeeDefinition current, EmployeeRevision target, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(caller.EmployeeId)) return null;
+            List<EmployeeLock> locks = await _Database.EmployeeLocks.EnumerateAsync(employee.TenantId!, employee.Id, token).ConfigureAwait(false);
+            List<string> changed = DefinitionDiff.Compare(current, target.Definition).Select(c => c.Field).ToList();
+            if (locks.Any(l => l.Field == EmployeeLock.WholeDefinition || changed.Contains(l.Field)))
+                return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Forbidden, "A person locked what this rollback changes on " + employee.Name + ". Ask the person to unlock it or to roll it back.");
+            if (target.State != EmployeeRevisionStateEnum.Superseded)
+                return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Forbidden, "Revision " + target.Number + " was tried or rolled back. Bringing it back needs a person, or another retune with a trial.");
+            EmployeeRevision? inUse = employee.CurrentRevisionId == null ? null : await _Database.EmployeeRevisions.ReadAsync(employee.TenantId!, employee.CurrentRevisionId, token).ConfigureAwait(false);
+            if (inUse?.RestoredRevisionId != null && inUse.Origin == EmployeeRevisionOriginEnum.SelfInitiated)
+                return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.Forbidden, employee.Name + " was rolled back by an employee already. Going back and forth needs a person: ask one to make the change.");
+            return null;
         }
 
         private static bool CanView(AuthContext caller, Employee employee)

@@ -1,12 +1,17 @@
 namespace Armada.Helm.Commands
 {
+    using System.Linq;
     using System;
     using System.ComponentModel;
     using System.Threading;
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Helm.Infrastructure;
+    using Armada.Helm.Rendering;
+    using Armada.Tui.Screens.Activity;
 
     /// <summary>
     /// List lineages.
@@ -30,12 +35,13 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            Table table = new Table();
-            foreach (string column in new[] { "ID", "Started by", "State", "Missions", "Turns", "Last work (UTC)" }) table.AddColumn(column);
+            EntityNames names = await ReadNamesAsync(page.Objects.Select(l => l.RootEmployeeId)).ConfigureAwait(false);
+            Table table = OrganizationWords.TableWithId(null, "Started by, last work (UTC)", "State", "Missions", "Turns", "ID");
             foreach (Lineage lineage in page.Objects)
-                table.AddRow(Markup.Escape(lineage.Id), lineage.RootKind + (lineage.RootReference == null ? "" : " " + Markup.Escape(lineage.RootReference)), lineage.State.ToString(),
-                    lineage.MissionCount.ToString(), lineage.TurnCount.ToString(), lineage.LastActivityUtc.ToString("yyyy-MM-dd HH:mm"));
+                table.AddRow(Markup.Escape(LineageText.Root(lineage.RootKind) + (lineage.RootEmployeeId == null ? "" : ", with " + names.Of(lineage.RootEmployeeId))) + "\n[dim]" + OrganizationWords.Time(lineage.LastActivityUtc) + "[/]", lineage.State == LineageStateEnum.Frozen ? "[gold1]Frozen[/]" : lineage.State.ToString(),
+                    lineage.MissionCount.ToString(), lineage.TurnCount.ToString(), Markup.Escape(lineage.Id));
             AnsiConsole.Write(table);
+            TableRenderer.RenderPaginationHeader(page);
             return 0;
         }
     }

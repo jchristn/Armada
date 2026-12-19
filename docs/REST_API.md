@@ -1193,7 +1193,7 @@ once `DeletionScheduledUtc` passes (checked every 5 minutes). Each change record
 The tenant's plan limits (2.0.0). Global admins, or a tenant admin of the tenant.
 
 **Response:** `200 OK` - `TenantEntitlements`: `TenantId`, `PlanName`, `MaxUsers`, `MaxCaptains`, `MaxHarbors`,
-`MaxVessels`, `MaxEmployees`, `MaxExecutives`, `MaxConcurrentMissions`, `RetentionDays`, `LastUpdateUtc`. A null limit is unlimited; a tenant that was
+`MaxVessels`, `MaxEmployees`, `MaxExecutives`, `MaxPeers`, `MaxPeerTasksPerHour`, `MaxConcurrentMissions`, `RetentionDays`, `LastUpdateUtc`. A null limit is unlimited; a tenant that was
 never given entitlements returns all nulls.
 
 #### PUT /api/v1/tenants/{id}/entitlements
@@ -8961,7 +8961,8 @@ One item with its answers. **Permission:** Authenticated; `404` when the item is
 **Response:** `InboxItemDetail`: `Id`, `Kind`, `Options[]` (`Name`, `PersonOnly`, `LendableKind`, `NeedsElevation`,
 `NeedsConfirmation`) and, for a proposal, `Proposal` with `DiffText`, `Approvers` and `StandingAllow`. `StandingAllow` is the
 authority that `approve_and_allow` would create: `EmployeeName`, `Kind`, `KindText`, `Scopes` as narrow as the act, `RevokeHref`
-(where to take it back), and `ApprovedBefore` and `DeniedBefore` (how often this ask was answered).
+(where to take it back), and `ApprovedBefore` and `DeniedBefore` (how often this ask was answered). `WaitingPeerName` is the
+name of the A2A peer whose task waits for the answer, or null.
 
 #### POST /api/v1/inbox/{id}/answer
 
@@ -9743,6 +9744,28 @@ routes only read it. A message (`emg_` prefix) belongs to a thread (`mth_` prefi
 answers `400` for a missing body or recipient, `404` for an employee or a thread the caller cannot see, and `409` with the
 code `Frozen`, `ThreadClosed` or `GuardTripped`. The state filter of consults takes `Queued`, `Running`, `Answered`,
 `Unanswered`, `Failed` and `Cancelled`; that of threads takes `Open` and `Closed`. `EmployeeId` matches either side.
+
+---
+### Peers, remote employees and employee tools
+
+2.0.0. See [REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md).
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/api/v1/a2a/peers` | Register a peer (`A2APeerRequest`). A person's act, tenant admin. Answers `A2APeerRegistration`: the peer and its credential, shown once |
+| POST | `/api/v1/a2a/peers/enumerate` | One page of `A2APeer`. Filters: `State`, the dates and the order |
+| GET | `/api/v1/a2a/peers/{id}` | One `A2APeer` |
+| PUT | `/api/v1/a2a/peers/{id}` | Change its scope, rates or state (`Active`, `Suspended`). A person's act, tenant admin |
+| DELETE | `/api/v1/a2a/peers/{id}` | Remove it: its credential stops working at once |
+| POST | `/api/v1/remote-employees` | Fetch an agent's card and hire it as an employee (`RemoteEmployeeRequest`). Needs Hire for the manager |
+| GET | `/api/v1/remote-employees/{id}` | A `RemoteEmployee`: the employee, its agent and the changes of a card that waits |
+| POST | `/api/v1/remote-employees/{id}/refresh` | Fetch the card again |
+| POST | `/api/v1/remote-employees/{id}/accept-card` | Accept the changed card. A person's act; `409` when no card waits |
+| POST | `/api/v1/remote-employees/{id}/hire` | Accept an announced draft into a tree (`RemoteHireRequest`) |
+| POST | `/api/v1/remote-employees/announcements` | A peer announces an agent with a lifetime (`RemoteAnnouncement`); its bearer token is the peer credential, `401` without one |
+| GET | `/api/v1/employees/{id}/mcp-tool` | The `EmployeeTool` the employee is offered as; `404` when it is not |
+| PUT | `/api/v1/employees/{id}/mcp-tool` | Offer it on the MCP server (`EmployeeToolRequest`), owner or admin; `409` when another employee has the name |
+| DELETE | `/api/v1/employees/{id}/mcp-tool` | Stop offering it |
 
 ---
 ### Agent audit

@@ -27,6 +27,11 @@ namespace Armada.Core.Enums
         BlackBoxEvidence,
 
         /// <summary>A question, an answer or a message another employee or a person wrote.</summary>
-        EmployeeMessage
+        EmployeeMessage,
+
+        /// <summary>
+        /// What the agent behind a remote employee returned (AG-4.13).
+        /// </summary>
+        RemoteEmployee
     }
 }

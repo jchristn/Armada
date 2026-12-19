@@ -51,14 +51,15 @@ export default function EvaluationDetail({ pollMs }: EvaluationDetailProps) {
 
   useEffect(() => {
     setRun(null);
+    setError('');
     setLoading(true);
     setPageSelection({ id, page: 1 });
   }, [id]);
 
   useEffect(() => {
     let disposed = false;
+    // The last error stays on screen until a refresh succeeds.
     setFetching(true);
-    setError('');
     const load = async () => {
       try {
         const latest = await getModelProbeRun(id, true, true, page);

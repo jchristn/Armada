@@ -33,6 +33,8 @@ interface AskComposerProps {
   onOpenImport: () => void;
   /** No captain is selected: plain messages cannot be sent, commands still work. */
   noCaptain: boolean;
+  /** Whom the person writes to. */
+  recipientName?: string | null;
   showThinking: boolean;
   onShowThinkingChange: (value: boolean) => void;
   /** The user changed the draft (typing, or it was cleared by a send or command); not called by `reset`. */
@@ -93,7 +95,7 @@ interface Hint {
  * typed (with its arguments), and an unknown command shows a hint and keeps the text.
  */
 const AskComposer = forwardRef<AskComposerHandle, AskComposerProps>(function AskComposer(props, ref) {
-  const { quickActions, turnActive, stopping, onStop, onSend, onQuickAction, onLocalCommand, actionBusy, onOpenImport, noCaptain, showThinking, onShowThinkingChange, onTextChange } = props;
+  const { quickActions, turnActive, stopping, onStop, onSend, onQuickAction, onLocalCommand, actionBusy, onOpenImport, noCaptain, recipientName, showThinking, onShowThinkingChange, onTextChange } = props;
   const { t } = useLocale();
   const [input, setInput] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -258,7 +260,7 @@ const AskComposer = forwardRef<AskComposerHandle, AskComposerProps>(function Ask
 
   const placeholder = noCaptain
     ? t('Choose a captain to chat, or type / for commands')
-    : t('Message the captain, or type / for commands');
+    : recipientName ? t('Message {{name}}, or type / for commands', { name: recipientName }) : t('Message the captain, or type / for commands');
 
   return (
     <div className="ask-composer">

@@ -49,12 +49,12 @@ export default function FreezeTable({ initialState = '', tableKey }: FreezeTable
   const columns: DataTableColumn<Freeze>[] = [
     {
       key: 'scope', label: t('Frozen'), required: true, cellClassName: 'cell-ident',
-      render: (row) => { const href = freezeSubjectHref(row); return <>{t(FREEZE_SCOPE_TEXT[row.scope])}{href && <> (<Link to={href} onClick={(e) => e.stopPropagation()}>{employeeName(row.scopeId) ?? t('Open')}</Link>)</>}</>; },
+      render: (row) => { const href = freezeSubjectHref(row); return <>{t(FREEZE_SCOPE_TEXT[row.scope])}{href && <div><Link to={href} onClick={(e) => e.stopPropagation()}>{employeeName(row.scopeId) ?? t('Open')}</Link></div>}</>; },
     },
     { key: 'reason', label: t('Why'), required: true, render: (row) => row.reason },
     { key: 'who', label: t('Who'), render: placer },
     { key: 'when', label: t('When'), cellClassName: 'text-dim cell-nowrap', cellTitle: (row) => formatDateTime(row.createdUtc), render: (row) => formatRelativeTime(row.createdUtc) },
-    { key: 'held', label: t('Work it holds'), headerTitle: t('How much work waits for the release, and how much still runs.'), render: (row) => (row.state !== 'Active' || row.heldCount === null ? '-' : t('{{held}} waiting, {{running}} running', { held: row.heldCount, running: row.runningCount ?? 0 })) },
+    { key: 'held', label: t('Work it holds'), headerTitle: t('How much work waits for the release, and how much still runs.'), render: (row) => (row.state !== 'Active' || row.heldCount == null ? '-' : t('{{held}} waiting, {{running}} running', { held: row.heldCount, running: row.runningCount ?? 0 })) },
     { key: 'state', label: t('Status'), render: (row) => <StatusBadge status={row.state} /> },
     {
       key: 'released', label: t('Released by'), cellTitle: (row) => formatDateTime(row.releasedUtc),
@@ -63,10 +63,10 @@ export default function FreezeTable({ initialState = '', tableKey }: FreezeTable
     {
       key: 'actions', label: t('Actions'), fixed: true, interactive: true, className: 'text-right',
       render: (row) => (
-        <>
-          <button type="button" className="btn btn-sm" onClick={() => void show(row)}>{t('Details')}</button>{' '}
+        <span className="row-actions">
+          <button type="button" className="btn btn-sm" onClick={() => void show(row)}>{t('Details')}</button>
           {row.state === 'Active' && canRelease(row, viewer) && <button type="button" className="btn btn-sm btn-primary" onClick={() => setReleasing(row)}>{t('Release')}</button>}
-        </>
+        </span>
       ),
     },
   ];
@@ -79,7 +79,7 @@ export default function FreezeTable({ initialState = '', tableKey }: FreezeTable
         ariaLabel={t('Freezes')}
         toolbarExtra={(
           <label className="table-toolbar-check">{t('Show')}{' '}
-            <select value={state} onChange={(e) => setState(e.target.value as FreezeState | '')}>
+            <select className="filter-select" value={state} onChange={(e) => setState(e.target.value as FreezeState | '')}>
               <option value="">{t('All')}</option><option value="Active">{t('Active')}</option><option value="Released">{t('Released')}</option>
             </select>
           </label>

@@ -8,11 +8,13 @@ import * as vscode from 'vscode';
 import * as api from 'armada-ai-client';
 import { fetchAllPages, listAll } from 'armada-ai-client/paging';
 import type { Duty, Employee, EmployeeRevision, EmployeeUpdateRequest, OrganizationTreeNode } from 'armada-ai-client/types/models';
+import { definitionChanges, definitionFields } from '@dashboard/lib/employees';
 import { t, tf } from '../../i18n';
 import { STRATEGY_TEXT } from '../ops/captainTargets';
 import { pickCliPolicy } from '../resources/cliPolicyPicker';
 import { CreateField, ResourceRecord, ResourceSpec, rowsOf } from '../resources/resourceSpec';
-import { CHANGE_TEXT, DUTY_TEXT, dutyLine, dutyName, EMPLOYEE_TEXT, TREE_TEXT } from './organizationText';
+import { changedBy, changesMarkdown, Names, readPeople, retireConfirmation, showMarkdown, stateWords } from './organizationSay';
+import { CHANGE_TEXT, DUTY_TEXT, dutyLine, dutyName, EMPLOYEE_TEXT, RESTORE_TEXT, SAY_TEXT, SEND_TEXT, TREE_TEXT } from './organizationText';
 
 /** What PUT /api/v1/employees/{id} takes; the rest of the record is the server's. */
 const EDITABLE = [
@@ -52,7 +54,7 @@ export function employeeUpdateBody(data: ResourceRecord): EmployeeUpdateRequest 
   for (const key of ['firstResponseTimeoutMs', 'stageBudgetMinutes']) {
     if (body[key] === undefined) continue;
     const value = Number(body[key]);
-    if (!Number.isFinite(value)) throw new Error(`${words(key).replace(/^./, (c) => c.toUpperCase())} must be a number.`);
+    if (!Number.isFinite(value)) throw new Error(tf('{{field}} must be a number.', { field: words(key).replace(/^./, (c) => c.toUpperCase()) }));
     body[key] = value > 0 ? value : null;
   }
   const reason = text(data, 'reason').trim();
@@ -74,24 +76,60 @@ function managerOptions(employees: Employee[], except?: string): Array<{ value: 
   return [{ value: '', label: t(EMPLOYEE_TEXT.noManager) }, ...employees.filter((e) => e.id !== except).map((e) => ({ value: e.id, label: e.name }))];
 }
 
-async function pickRevision(record: ResourceRecord, earlierOnly: boolean): Promise<EmployeeRevision | undefined> {
-  const page = await fetchAllPages((paging) => api.enumerateEmployeeRevisions(id(record), paging));
-  const revisions = (page.objects ?? []).filter((r) => !earlierOnly || r.id !== record.currentRevisionId);
+async function readRevisions(record: ResourceRecord): Promise<EmployeeRevision[]> {
+  return (await fetchAllPages((paging) => api.enumerateEmployeeRevisions(id(record), paging))).objects ?? [];
+}
+
+/** The people and employees that may have changed a definition, by id. */
+async function readNames(): Promise<Map<string, string>> {
+  const [names, employees] = await Promise.all([readPeople(), listEmployees().catch((): Employee[] => [])]);
+  for (const employee of employees) names.set(employee.id, employee.name);
+  return names;
+}
+
+async function pickRevision(record: ResourceRecord, revisions: EmployeeRevision[], names: Names): Promise<EmployeeRevision | undefined> {
   if (!revisions.length) {
     void vscode.window.showInformationMessage(tf(EMPLOYEE_TEXT.noRevisions, { name: text(record, 'name') }));
     return undefined;
   }
   const picked = await vscode.window.showQuickPick(revisions.map((revision) => ({
     label: tf(EMPLOYEE_TEXT.revisionNumber, { number: revision.number }),
-    description: [words(revision.state), new Date(revision.createdUtc).toLocaleString()].join(' \u00b7 '),
+    description: [stateWords(revision.state), changedBy(revision, names), new Date(revision.createdUtc).toLocaleString()].join(' \u00b7 '),
     detail: revision.reason ?? undefined,
     revision,
-  })), { title: `${t(EMPLOYEE_TEXT.revisions)}: ${text(record, 'name')}`, matchOnDetail: true });
+  })), { title: `${t(EMPLOYEE_TEXT.revisions)}: ${text(record, 'name')}`, matchOnDetail: true, matchOnDescription: true });
   return picked?.revision;
 }
 
+/** A revision as a document: who changed the employee and why, then what differs from the revision before it. */
+export function revisionMarkdown(name: string, revision: EmployeeRevision, previous: EmployeeRevision | undefined, names: Names): string {
+  const changes = previous
+    ? definitionChanges(previous.definition, revision.definition, t)
+    : definitionFields(revision.definition, t).map((field) => ({ field: field.field, before: '', after: field.text }));
+  return [
+    `# ${name}: ${tf(EMPLOYEE_TEXT.revisionNumber, { number: revision.number })}`,
+    [
+      `- **${t(SAY_TEXT.changedBy)}**: ${changedBy(revision, names)}`,
+      revision.reason ? `- **${t(SAY_TEXT.reason)}**: ${revision.reason}` : '',
+      `- **${t(SAY_TEXT.state)}**: ${stateWords(revision.state)}`,
+      `- **${t(SAY_TEXT.created)}**: ${new Date(revision.createdUtc).toLocaleString()}`,
+    ].filter(Boolean).join('\n'),
+    changes.length ? `### ${t(SAY_TEXT.whatChanged)}\n\n${changesMarkdown(changes.map((change) => ({ field: change.field, class: null, before: change.before, after: change.after })))}` : '',
+  ].filter(Boolean).join('\n\n') + '\n';
+}
+
+async function showRevision(record: ResourceRecord): Promise<undefined> {
+  const [revisions, names] = await Promise.all([readRevisions(record), readNames()]);
+  const revision = await pickRevision(record, revisions, names);
+  if (!revision) return undefined;
+  const previous = revisions.filter((r) => r.number < revision.number).sort((a, b) => b.number - a.number)[0];
+  await showMarkdown(revisionMarkdown(text(record, 'name'), revision, previous, names));
+  return undefined;
+}
+
 async function rollBack(record: ResourceRecord): Promise<unknown> {
-  const revision = await pickRevision(record, true);
+  const [revisions, names] = await Promise.all([readRevisions(record), readNames()]);
+  const revision = await pickRevision(record, revisions.filter((r) => r.id !== record.currentRevisionId), names);
   if (!revision) return undefined;
   const name = text(record, 'name');
   const reason = await vscode.window.showInputBox({ title: `${name}: ${tf(EMPLOYEE_TEXT.revisionNumber, { number: revision.number })}`, prompt: t(EMPLOYEE_TEXT.reasonHint), ignoreFocusOut: true });
@@ -101,11 +139,12 @@ async function rollBack(record: ResourceRecord): Promise<unknown> {
   return result;
 }
 
+/** Retires an employee after showing what stops with it (the same preview the Org Chart shows), asking who takes over its direct reports. */
 async function retire(record: ResourceRecord): Promise<unknown> {
   const name = text(record, 'name');
-  const reports = await api.enumerateEmployees({ maxResults: 1, parentEmployeeId: id(record), excludeRetired: true });
+  let preview = await api.previewRetire(id(record));
   let successorId: string | undefined;
-  if (reports.objects?.length) {
+  if (preview.directReports.length) {
     const others = (await listEmployees(true)).filter((e) => e.id !== id(record));
     const picked = await vscode.window.showQuickPick([
       { label: t(record.parentEmployeeId ? EMPLOYEE_TEXT.successorManager : EMPLOYEE_TEXT.successorNone), description: '', id: '' },
@@ -113,11 +152,43 @@ async function retire(record: ResourceRecord): Promise<unknown> {
     ], { title: tf(EMPLOYEE_TEXT.successor, { name }), matchOnDescription: true });
     if (!picked) return undefined;
     successorId = picked.id || undefined;
+    if (successorId) preview = await api.previewRetire(id(record), { successorId });
   }
+  if (preview.refusals.length) {
+    void vscode.window.showWarningMessage(tf(CHANGE_TEXT.refused, { reasons: preview.refusals.map((r) => r.message).join(' ') }));
+    return undefined;
+  }
+  const reason = await vscode.window.showInputBox({ title: tf(SAY_TEXT.retireQuestion, { name }), prompt: t(EMPLOYEE_TEXT.retireReason), ignoreFocusOut: true });
+  if (reason === undefined) return undefined;
+  const confirm = retireConfirmation(preview);
   const button = t(EMPLOYEE_TEXT.retireButton);
-  if ((await vscode.window.showWarningMessage(tf(EMPLOYEE_TEXT.retireConfirm, { name }), { modal: true }, button)) !== button) return undefined;
-  const result = await api.retireEmployee(id(record), successorId);
+  if ((await vscode.window.showWarningMessage(confirm.message, { modal: true, detail: confirm.detail }, button)) !== button) return undefined;
+  const result = await api.retireEmployeeWithReason(id(record), { successorId: successorId ?? null, reason: reason.trim() || null });
   void vscode.window.showInformationMessage(tf(EMPLOYEE_TEXT.retiredNotice, { name }));
+  return result;
+}
+
+/** Brings a retired employee back after saying what returns and what does not, under the manager it had or another one. */
+async function restore(record: ResourceRecord): Promise<unknown> {
+  const name = text(record, 'name');
+  if (record.status !== 'Retired') {
+    void vscode.window.showInformationMessage(`Armada: ${tf(RESTORE_TEXT.notRetired, { name })}`);
+    return undefined;
+  }
+  const button = t(RESTORE_TEXT.button);
+  const other = t(RESTORE_TEXT.otherManager);
+  const choice = await vscode.window.showWarningMessage(tf(RESTORE_TEXT.question, { name }), { modal: true, detail: t(RESTORE_TEXT.effect) }, button, other);
+  let managerId: string | undefined;
+  if (choice === other) {
+    const picked = await vscode.window.showQuickPick([
+      { label: t(RESTORE_TEXT.oldManager), description: '', id: '' },
+      ...(await listEmployees(true)).map((e) => ({ label: e.name, description: employeeDescription(e), id: e.id })),
+    ], { title: tf(RESTORE_TEXT.managerTitle, { name }), matchOnDescription: true });
+    if (!picked) return undefined;
+    managerId = picked.id || undefined;
+  } else if (choice !== button) return undefined;
+  const result = await api.restoreEmployee(id(record), managerId ? { managerId } : {});
+  void vscode.window.showInformationMessage(`Armada: ${tf(RESTORE_TEXT.done, { name })}`);
   return result;
 }
 
@@ -168,14 +239,14 @@ export function employeeSpec(): ResourceSpec {
     },
     actions: [
       { label: EMPLOYEE_TEXT.showDuties, showResult: TREE_TEXT.duties, run: async (r) => (await api.getEmployeeDuties(id(r))).duties },
-      { label: EMPLOYEE_TEXT.showRevisions, showResult: EMPLOYEE_TEXT.revisions, run: (r) => api.enumerateEmployeeRevisions(id(r), { maxResults: 100 }) },
       {
-        label: EMPLOYEE_TEXT.showRevision, showResult: EMPLOYEE_TEXT.revisions,
+        label: EMPLOYEE_TEXT.showRevisions, showResult: EMPLOYEE_TEXT.revisions,
         run: async (r) => {
-          const revision = await pickRevision(r, false);
-          return revision ? api.getEmployeeRevision(id(r), revision.number) : undefined;
+          const [page, names] = await Promise.all([api.enumerateEmployeeRevisions(id(r), { maxResults: 100 }), readNames()]);
+          return (page.objects ?? []).map((revision) => ({ number: revision.number, state: stateWords(revision.state), changedBy: changedBy(revision, names), reason: revision.reason, created: revision.createdUtc, id: revision.id }));
         },
       },
+      { label: EMPLOYEE_TEXT.showRevision, run: showRevision },
       { label: EMPLOYEE_TEXT.rollBack, when: active, run: rollBack },
       {
         label: EMPLOYEE_TEXT.cliPolicy, when: active,
@@ -188,8 +259,10 @@ export function employeeSpec(): ResourceSpec {
       { label: EMPLOYEE_TEXT.previewPriorities, when: active, showResult: EMPLOYEE_TEXT.captainPriorities, run: (r) => api.previewEmployeePriorities({ employee: id(r) }) },
       { label: EMPLOYEE_TEXT.previewPrompt, showResult: EMPLOYEE_TEXT.prompt, run: previewPrompt },
       { label: EMPLOYEE_TEXT.retire, when: (r) => active(r) && r.isBuiltIn !== true, run: retire },
+      { label: RESTORE_TEXT.action, when: (r) => !active(r), run: restore },
       // The organization changes (orgChanges.ts), also offered here for the employee's page and Employee Actions.
       { label: CHANGE_TEXT.talkAction, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.talk', id(r)) },
+      { label: SEND_TEXT.action, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.send', id(r)) },
       { label: CHANGE_TEXT.hireAction, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.hire', id(r)) },
       { label: CHANGE_TEXT.moveAction, when: active, run: async (r) => vscode.commands.executeCommand('armada.employee.move', id(r)) },
       { label: CHANGE_TEXT.retuneAction, when: (r) => active(r) && r.isBuiltIn !== true, run: async (r) => vscode.commands.executeCommand('armada.employee.retune', id(r)) },

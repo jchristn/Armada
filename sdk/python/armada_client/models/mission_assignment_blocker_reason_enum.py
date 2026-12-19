@@ -25,6 +25,7 @@ class MissionAssignmentBlockerReasonEnum(OpenStrEnum):
     NO_IDLE_CAPTAIN = "NoIdleCaptain"
     PARENT_NOT_FINISHED = "ParentNotFinished"
     PLACEMENT_WAITING = "PlacementWaiting"
+    REMOTE_UNAVAILABLE = "RemoteUnavailable"
     RUNTIME_MISSION_LIMIT = "RuntimeMissionLimit"
     SLICE_OVERLAP = "SliceOverlap"
     SLICE_PARALLEL_LIMIT = "SliceParallelLimit"

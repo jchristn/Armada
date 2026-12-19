@@ -877,6 +877,31 @@ namespace Armada.Core
         public static readonly string FindingEventIdPrefix = "fne_";
 
         /// <summary>
+        /// Prefix for the push notification configurations of A2A tasks (a2a_push_configs).
+        /// </summary>
+        public static readonly string A2APushConfigIdPrefix = "apc_";
+
+        /// <summary>
+        /// Prefix for A2A push delivery attempts (a2a_push_deliveries).
+        /// </summary>
+        public static readonly string A2APushDeliveryIdPrefix = "apd_";
+
+        /// <summary>
+        /// Prefix for the keys that sign Agent Cards (a2a_signing_keys).
+        /// </summary>
+        public static readonly string A2ASigningKeyIdPrefix = "csk_";
+
+        /// <summary>
+        /// ID prefix of a peer, an outside caller of A2A (AG-4.12).
+        /// </summary>
+        public static readonly string PeerIdPrefix = "apr_";
+
+        /// <summary>
+        /// ID prefix of one employee or duty a peer may ask for.
+        /// </summary>
+        public static readonly string PeerScopeIdPrefix = "aps_";
+
+        /// <summary>
         /// Request header that names a creating call, so that a repeat does nothing twice.
         /// </summary>
         public const string IdempotencyKeyHeader = "Idempotency-Key";

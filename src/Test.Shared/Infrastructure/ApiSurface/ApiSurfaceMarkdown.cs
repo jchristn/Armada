@@ -41,7 +41,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
             }
 
             sb.Append("## Contents\n\n");
-            sb.Append("- [Counts](#counts)\n- [REST API](#rest-api)\n- [MCP tools](#mcp-tools)\n- [WebSocket](#websocket)\n- [CLI](#cli)\n- [Settings](#settings)\n\n");
+            sb.Append("- [Counts](#counts)\n- [REST API](#rest-api)\n- [MCP tools](#mcp-tools)\n- [WebSocket](#websocket)\n- [CLI](#cli)\n- [Settings](#settings)\n" + (document.Protocol.Count > 0 ? "- [A2A protocol](#a2a-protocol)\n" : "") + "\n");
 
             sb.Append("## Counts\n\n");
             sb.Append("| Surface | Total | Experimental |\n|---|---|---|\n");
@@ -51,13 +51,16 @@ namespace Test.Shared.Infrastructure.ApiSurface
             sb.Append("| WebSocket commands | " + document.WebSocket.Commands.Count + " | 0 |\n");
             sb.Append("| WebSocket event types | " + document.WebSocket.Events.Count + " | 0 |\n");
             sb.Append("| CLI commands | " + document.Cli.Count + " | 0 |\n");
-            sb.Append("| Settings keys | " + document.Settings.Count + " | " + document.Settings.Count(s => s.Experimental) + " |\n\n");
+            sb.Append("| Settings keys | " + document.Settings.Count + " | " + document.Settings.Count(s => s.Experimental) + " |\n");
+            if (document.Protocol.Count > 0) sb.Append("| A2A protocol endpoints | " + document.Protocol.Count + " | 0 |\n");
+            sb.Append("\n");
 
             RenderRest(sb, document.Rest);
             RenderMcp(sb, document.Mcp);
             RenderWebSocket(sb, document.WebSocket);
             RenderCli(sb, document.Cli);
             RenderSettings(sb, document.Settings);
+            if (document.Protocol.Count > 0) RenderProtocol(sb, document.Protocol);
             return sb.ToString();
         }
 
@@ -156,6 +159,16 @@ namespace Test.Shared.Infrastructure.ApiSurface
             }
 
             sb.Append("\n");
+        }
+
+        private static void RenderProtocol(StringBuilder sb, List<ApiProtocolEndpoint> endpoints)
+        {
+            sb.Append("\n## A2A protocol\n\n");
+            sb.Append("The A2A binding under `/a2a`, served beside the REST API and outside its route table (docs/A2A_API.md). JSON-RPC\n");
+            sb.Append("answers at the agent's address and HTTP+JSON below it. None of these has a WebSocket command.\n\n");
+            sb.Append("| Method | Route | Binding | Operation | Auth |\n|---|---|---|---|---|\n");
+            foreach (ApiProtocolEndpoint endpoint in endpoints)
+                sb.Append("| " + endpoint.Method + " | " + Code(endpoint.Route) + " | " + endpoint.Binding + " | " + Cell(endpoint.Operation) + " | " + Cell(endpoint.Auth) + " |\n");
         }
 
         private static void RenderSettings(StringBuilder sb, List<ApiSettingKey> settings)

@@ -309,6 +309,17 @@
           "type": "integer",
           "minimum": 1
         },
+        "retuneLimit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "retunePeriodHours": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "trialRequired": {
+          "type": "boolean"
+        },
         "reason": {
           "type": "string",
           "description": "Why"

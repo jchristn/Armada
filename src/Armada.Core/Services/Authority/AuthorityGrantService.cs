@@ -95,6 +95,7 @@ namespace Armada.Core.Services.Authority
             if (employee == null) return null;
             EnumerationResult<AuthorityItem> page = await _Database.AuthorityItems.EnumerateAsync(employee.TenantId!, employee.Id, query, token).ConfigureAwait(false);
             await _Authority.ResolveAsync(page.Objects, DateTime.UtcNow, token).ConfigureAwait(false);
+            await AddUseAsync(employee, page.Objects, token).ConfigureAwait(false);
             return page;
         }
 
@@ -284,6 +285,21 @@ namespace Armada.Core.Services.Authority
         #endregion
 
         #region Private-Methods
+
+        // Which items a person's "approve and allow from now on" created, and when each was last used, so that a person
+        // sees what is given in passing and what was never needed.
+        private async Task AddUseAsync(Employee employee, List<AuthorityItem> items, CancellationToken token)
+        {
+            if (items.Count == 0) return;
+            List<string> ids = items.Select(item => item.Id).ToList();
+            Dictionary<string, string> sources = await _Database.Proposals.ReadGrantSourcesAsync(employee.TenantId!, employee.Id, ids, token).ConfigureAwait(false);
+            Dictionary<string, DateTime> uses = await _Database.AgentActs.ReadLastUsesAsync(employee.TenantId!, employee.Id, ids, token).ConfigureAwait(false);
+            foreach (AuthorityItem item in items)
+            {
+                item.FromProposalId = sources.TryGetValue(item.Id, out string? proposalId) ? proposalId : null;
+                item.LastUsedUtc = uses.TryGetValue(item.Id, out DateTime used) ? used : null;
+            }
+        }
 
         private async Task<Employee?> FindAsync(AuthContext caller, string employeeId, CancellationToken token)
         {

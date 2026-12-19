@@ -498,6 +498,12 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/findings/{id}/dispose", "Finding", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/findings/{id}/verify", "Finding", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/findings/{id}/reopen", "Finding", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/agent-tasks/{id}/cancel", "AgentTask", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+
+            // A2AManagementRoutes: EmployeeExposureService holds a change to the owner and admins, and a raise to a person.
+            Add("PUT", "/api/v1/employees/{id}/exposure", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/a2a/signing-keys", "A2ASigningKey", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/a2a/signing-keys/rotate", "A2ASigningKey", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/lineages/{id}/close", "Lineage", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
 
             // ExecutiveRoutes: OfficeService holds a caller to the executives they may talk to, and changes of an office to its owner and admins.
@@ -650,6 +656,22 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/team-connections/enumerate", "TeamConnection", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/team-connections/{id}", "TeamConnection", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("DELETE", "/api/v1/team-connections/{id}", "TeamConnection", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
+
+            // PeerRoutes (AG-4.12 to AG-4.15)
+            Add("POST", "/api/v1/a2a/peers", "Peer", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/a2a/peers/enumerate", "Peer", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/a2a/peers/{id}", "Peer", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/a2a/peers/{id}", "Peer", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("DELETE", "/api/v1/a2a/peers/{id}", "Peer", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
+            Add("POST", "/api/v1/remote-employees", "RemoteEmployee", ResourceOperationEnum.Create, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/remote-employees/{id}", "RemoteEmployee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/remote-employees/{id}/refresh", "RemoteEmployee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/remote-employees/{id}/accept-card", "RemoteEmployee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/remote-employees/{id}/hire", "RemoteEmployee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/remote-employees/announcements", "RemoteEmployee", ResourceOperationEnum.Create, PermissionLevel.NoAuthRequired);
+            Add("GET", "/api/v1/employees/{id}/mcp-tool", "EmployeeTool", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("PUT", "/api/v1/employees/{id}/mcp-tool", "EmployeeTool", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("DELETE", "/api/v1/employees/{id}/mcp-tool", "EmployeeTool", ResourceOperationEnum.Delete, PermissionLevel.Authenticated);
 
             // StatusRoutes
             Add("GET", "/api/v1/status", "Status", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

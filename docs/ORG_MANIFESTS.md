@@ -4,8 +4,9 @@ An organization manifest is an Armada organization written as one YAML file: its
 whom, their duties, their instructions, how they pick captains, and the authority they ask for. You can export the
 organization you have, keep the file in git, review a change to it like code, and apply it to another Admiral.
 
-A manifest never holds secrets, secret grants, people or ids. Captains, logins and employees are named by name, so the
-same file applies on any Admiral that has captains and logins with those names.
+A manifest never holds secrets, secret grants, people or ids. Captains, logins, employees, and the fleets, vessels and
+pipelines of an authority are named by name, so the same file applies on any Admiral that has them under those names. An
+authority over a fleet, vessel or pipeline the Admiral does not have is not granted, and its step says so.
 
 The JSON Schema is [docs/schemas/organization-manifest.v1.schema.json](schemas/organization-manifest.v1.schema.json).
 An exported file starts with a `yaml-language-server` comment that points editors at it. A complete example is
@@ -79,7 +80,7 @@ Each employee:
 | `promptTemplate` | The prompt template it uses. Without one a new employee uses the template of its first duty. |
 | `instructions` | The text of its own prompt template. With no `promptTemplate` the template is `custom.<name>`. The templates that ship with Armada are never changed from a manifest. |
 | `routing` | `defaultCaptain`, `selectionStrategy`, `priorityAvailability`, `priorityExhaustion`, `captainPriorities`, `ladder`, `firstResponseTimeoutMs`, `stageBudgetMinutes`, `overrunAction`, as in [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md). A matcher has `captain`, `login`, `runtime`, `model`, `endpoint` and `minimumTier`. |
-| `authority` | What it asks to do without asking: `kind`, `scopes` (`kind` and `value`), `delegable`, `parallelLimit`, `headcountLimit`, `depthLimit`, `reason`. See [AUTHORITY.md](AUTHORITY.md). |
+| `authority` | What it asks to do without asking: `kind`, `scopes` (`kind` and `value`), `delegable`, `parallelLimit`, `headcountLimit`, `depthLimit`, `retuneLimit`, `retunePeriodHours`, `trialRequired`, `reason`. See [AUTHORITY.md](AUTHORITY.md). |
 | `skills` | The skills attached to it, by name or id. The list replaces what is attached. See [SKILLS.md](SKILLS.md). |
 | `card` | What is written over its Agent Card: `description`, `documentationUrl`, `iconUrl`, `providerOrganization`, `providerUrl`, and `defaultInputModes` and `defaultOutputModes` comma-separated. The fields replace those written before; what is written over the card's skills stays. See [AGENT_CARDS.md](AGENT_CARDS.md). |
 | `handle` | The handle on its Agent Card. Set when the employee is hired; a handle does not change, so for an employee that exists it must be the one it has. |
@@ -103,9 +104,11 @@ seems to apply something this Admiral ignores.
   asks with `--grant-authority` (REST `GrantAuthority: true`), and only what that person may grant. Without it each ask
   goes on the checklist with the `armada authority grant` command that grants it.
 - **Executives and runs.** A run of an employee (an executive in a conversation, or a mission's employee) applies what
-  its own Hire and Retune authority covers and files the rest as one request in Needs You. Approving the request applies
-  the same file, limited to those employees, as the person who approves. A run never creates an executive and never
-  grants authority.
+  its own authority covers and files the rest as one request in Needs You. Approving the request applies the same file,
+  limited to those employees, as the person who approves. A hire by a run is the hire `hire_employee` makes: it needs Hire
+  and, for named captains, ChooseCaptain authority, counts against the guards, and records the hirer. A run never creates
+  an executive, never grants authority, and never changes a definition from a file, because a file carries no evidence
+  and no diff a person accepted: it uses `retune_employee`.
 - **Missing captains and logins.** A captain or login the Admiral does not have is left out of the routing, and the
   checklist says to add it. The employee runs on any captain its duties allow until then.
 

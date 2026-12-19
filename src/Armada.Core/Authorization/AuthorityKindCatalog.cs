@@ -142,7 +142,7 @@ namespace Armada.Core.Authorization
                 Later(AuthorityKindEnum.PostOutward, "post where outsiders read", "AG-8.18", AuthorityScopeKindEnum.Channel),
                 Row(AuthorityKindEnum.CreateVessel, "register a repository as a vessel", new[] { AuthorityScopeKindEnum.Account }, AuthorityScopeKindEnum.Visibility),
                 Later(AuthorityKindEnum.UseToolServer, "call a registered tool server", "AG-6", AuthorityScopeKindEnum.ToolServer, AuthorityScopeKindEnum.Tool),
-                Later(AuthorityKindEnum.ConsultOutside, "send work and questions to remote employees", "AG-4.13", AuthorityScopeKindEnum.RemoteEmployee),
+                Row(AuthorityKindEnum.ConsultOutside, "send work and questions to remote employees", new[] { AuthorityScopeKindEnum.RemoteEmployee }),
                 new AuthorityKindDefinition
                 {
                     Kind = AuthorityKindEnum.ActForTeam, Text = "take on requests from employees below it, under authority it may pass down",

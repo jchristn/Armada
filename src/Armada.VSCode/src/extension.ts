@@ -5,7 +5,7 @@ import * as vscode from 'vscode';
 import { createConversation } from 'armada-ai-client';
 import { readSettings } from './config';
 import { describeError } from './transport/errors';
-import { loadCatalog } from './i18n';
+import { loadCatalog, t, tf, useOfflineWords } from './i18n';
 import { ConnectionManager } from './connection/connectionManager';
 import { harborDirectory, tuiPreferencesPath } from './connection/endpoints';
 import { armadaDataDirectory } from './connection/localDiscovery';
@@ -76,6 +76,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   const output = vscode.window.createOutputChannel('Armada', { log: true });
   context.subscriptions.push(output);
 
+  // Until an Admiral answers, the words of the connection itself come with the extension.
+  useOfflineWords(displayLanguage());
   const connection = new ConnectionManager({ secrets: context.secrets, globalState: context.globalState, log: output });
   context.subscriptions.push(connection, installPasswordPrompt());
   const requireConnection = (): CommandConnection => connection.requireActive();
@@ -92,7 +94,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   context.subscriptions.push(
     vscode.commands.registerCommand(OPEN_PAGE_COMMAND, (route?: unknown, options?: unknown) => {
       if (!connection.connected) {
-        void vscode.window.showWarningMessage('Armada: connect to an Admiral first.', 'Connect').then((choice) => { if (choice) void vscode.commands.executeCommand('armada.connect'); });
+        void vscode.window.showWarningMessage(`Armada: ${t('Connect to an Admiral first.')}`, t('Connect')).then((choice) => { if (choice) void vscode.commands.executeCommand('armada.connect'); });
         return;
       }
       const opts = options && typeof options === 'object' ? (options as { newTab?: boolean; state?: unknown }) : {};
@@ -102,7 +104,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
       if (typeof kind === 'string' && KIND_ROUTES[kind]) void vscode.commands.executeCommand(OPEN_PAGE_COMMAND, KIND_ROUTES[kind]);
     }),
     vscode.commands.registerCommand('armada.page.pick', async () => {
-      const picked = await vscode.window.showQuickPick(navPages(dashboardHubs()).map((p) => ({ label: p.label, description: p.route, route: p.route })), { title: 'Armada: Open Page', matchOnDescription: true });
+      const picked = await vscode.window.showQuickPick(navPages(dashboardHubs()).map((p) => ({ label: p.label, description: p.route, route: p.route })), { title: `Armada: ${t('Open Page')}`, matchOnDescription: true });
       if (picked) void vscode.commands.executeCommand(OPEN_PAGE_COMMAND, picked.route);
     }),
   );
@@ -161,7 +163,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   });
   context.subscriptions.push(vscode.commands.registerCommand('armada.pickVessels', async (title?: string) => {
     if (ops.state('fleet') !== 'ready') await ops.refresh('fleet');
-    const picked = await vscode.window.showQuickPick(ops.vessels.map((v) => ({ label: v.name, description: v.repoUrl ?? undefined, id: v.id })), { title: title ?? 'Vessels', canPickMany: true, matchOnDescription: true });
+    const picked = await vscode.window.showQuickPick(ops.vessels.map((v) => ({ label: v.name, description: v.repoUrl ?? undefined, id: v.id })), { title: title ?? t('Vessels'), canPickMany: true, matchOnDescription: true });
     return picked?.map((p) => p.id);
   }));
   specs.push(...resourceCatalogExtras());
@@ -216,6 +218,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     openConversation: async (request) => {
       const conversation = await createConversation({ title: request.title, employeeId: request.employeeId, vesselId: request.vesselId ?? null });
       await askView.openConversation(conversation.id);
+      if (request.message) await askView.sendMessage(request.message);
     },
     workspaceVesselId: async () => {
       if (ops.state('fleet') !== 'ready') await ops.refresh('fleet');
@@ -300,19 +303,28 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   const statusBar = new ConnectionStatusBar(connection);
   context.subscriptions.push(statusBar, bus.onModeChange((mode) => statusBar.setLiveMode(mode)));
 
+  /** Draws the status bar and the views again in the words now in use. */
+  const redraw = (): void => {
+    statusBar.refresh();
+    nav.refresh();
+    organization.refreshIfLoaded();
+    void store.refresh();
+    void ops.refreshAll();
+  };
+
   const live = new BlackBoxLive(bus, {
     refresh: () => void store.refresh(),
     matchedVesselIds: () => store.matchedVesselIds(),
     log: (line) => output.debug(line),
     onCaptured: (data) => {
       if (!readSettings().notifyOnCapture) return;
-      const subject = data.missionId ?? data.voyageId ?? data.entryId ?? 'a mission';
+      const subject = data.missionId ?? data.voyageId ?? data.entryId;
       const where = data.step ? ` (${data.phase ? `${data.phase} / ` : ''}${data.step})` : '';
-      void vscode.window.showWarningMessage(`Armada: black box captured for ${subject}${where}.`, 'Open', 'Copy FIX THIS').then((choice) => {
+      void vscode.window.showWarningMessage(`Armada: ${subject ? tf('Black box captured for {{subject}}.', { subject: `${subject}${where}` }) : t('Black box captured.')}`, t('Open'), t('Copy FIX THIS')).then((choice) => {
         const id = data.entryId ?? data.missionId ?? undefined;
         if (!id) return;
-        if (choice === 'Open') void commands.openBlackBox(id);
-        if (choice === 'Copy FIX THIS') void commands.copyFixThis(id);
+        if (choice === t('Open')) void commands.openBlackBox(id);
+        if (choice === t('Copy FIX THIS')) void commands.copyFixThis(id);
       });
     },
   });
@@ -337,9 +349,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
       const baseUrl = connection.active?.baseUrl;
       if (baseUrl) {
         void loadCatalog(baseUrl, displayLanguage()).then((translated) => {
-          if (!translated) return;
-          void ops.refreshAll();
-              });
+          if (translated) redraw();
+        });
       }
       store.invalidateVessels();
       void store.refresh();
@@ -422,10 +433,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(() => void store.refresh()));
   context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => {
     if (!e.affectsConfiguration('armada')) return;
-    if (e.affectsConfiguration('armada.language') && connection.active) {
-      void loadCatalog(connection.active.baseUrl, displayLanguage()).then(() => {
-        void ops.refreshAll();
-          });
+    if (e.affectsConfiguration('armada.language')) {
+      if (connection.active) void loadCatalog(connection.active.baseUrl, displayLanguage()).then(redraw);
+      else {
+        useOfflineWords(displayLanguage());
+        redraw();
+      }
     }
     if (e.affectsConfiguration('armada.tenant')) store.invalidateVessels();
     if (e.affectsConfiguration('armada.liveUpdates')) restartBus();
@@ -459,13 +472,13 @@ export function deactivate(): void {
  */
 async function openSettings(extensionId: string): Promise<void> {
   const files: Array<{ label: string; file: string }> = [
-    { label: 'Armada settings', file: path.join(armadaDataDirectory(), 'settings.json') },
-    { label: 'Harbor settings', file: path.join(harborDirectory(), 'settings.json') },
-    { label: 'TUI profiles', file: tuiPreferencesPath() },
+    { label: t('Armada settings'), file: path.join(armadaDataDirectory(), 'settings.json') },
+    { label: t('Harbor settings'), file: path.join(harborDirectory(), 'settings.json') },
+    { label: t('TUI profiles'), file: tuiPreferencesPath() },
   ].filter((f) => fs.existsSync(f.file));
   const items: Array<vscode.QuickPickItem & { file?: string }> = files.map((f) => ({ label: `$(file) ${f.label}`, description: displayHomePath(f.file), file: f.file }));
-  items.push({ label: '$(settings-gear) Extension Preferences', description: 'views, live updates, decorations' });
-  const picked = items.length === 1 ? items[0] : await vscode.window.showQuickPick(items, { title: 'Armada: Open Settings', placeHolder: 'The Armada settings on this machine, or the extension\'s own preferences' });
+  items.push({ label: `$(settings-gear) ${t('Extension Preferences')}`, description: t('views, live updates, decorations') });
+  const picked = items.length === 1 ? items[0] : await vscode.window.showQuickPick(items, { title: `Armada: ${t('Open Settings')}`, placeHolder: t('The Armada settings on this machine, or the extension\'s own preferences') });
   if (!picked) return;
   if (picked.file) {
     await vscode.window.showTextDocument(vscode.Uri.file(picked.file));
@@ -482,8 +495,8 @@ function displayHomePath(file: string): string {
 async function openDashboard(connection: ConnectionManager, route: string): Promise<boolean> {
   const base = connection.dashboardUrl();
   if (!base) {
-    void vscode.window.showErrorMessage('Armada: no Admiral is configured, so there is no dashboard to open. Run "Armada: Connect".', 'Connect').then((choice) => {
-      if (choice === 'Connect') void vscode.commands.executeCommand('armada.connect');
+    void vscode.window.showErrorMessage(`Armada: ${t('No Admiral is configured, so there is no dashboard to open. Run "Armada: Connect".')}`, t('Connect')).then((choice) => {
+      if (choice === t('Connect')) void vscode.commands.executeCommand('armada.connect');
     });
     return false;
   }

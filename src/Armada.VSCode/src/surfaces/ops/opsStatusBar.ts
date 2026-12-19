@@ -31,10 +31,8 @@ export class OpsStatusBar implements vscode.Disposable {
     if (!store) throw new Error('store is required');
     this._Store = store;
     this._Item = vscode.window.createStatusBarItem('armada.ops', vscode.StatusBarAlignment.Left, 49);
-    this._Item.name = 'Armada Work';
     this._Item.command = { command: 'armada.page.open', title: t('Open Missions'), arguments: ['/missions'] };
     this._Frozen = vscode.window.createStatusBarItem('armada.frozen', vscode.StatusBarAlignment.Left, 48);
-    this._Frozen.name = 'Armada Freezes';
     this._Frozen.command = { command: 'armada.page.open', title: t('See freezes'), arguments: [FREEZES_PATH] };
     this._Frozen.backgroundColor = new vscode.ThemeColor('statusBarItem.warningBackground');
     this._Subscription = store.onDidChange(() => this.update());
@@ -48,6 +46,8 @@ export class OpsStatusBar implements vscode.Disposable {
   }
 
   private update(): void {
+    this._Item.name = t('Armada Work');
+    this._Frozen.name = t('Armada Freezes');
     this.updateFrozen();
     const state = this._Store.state('missions');
     if (state === 'loading') {

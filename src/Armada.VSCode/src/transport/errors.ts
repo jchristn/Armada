@@ -5,11 +5,11 @@
 
 import { ApiError, apiErrorCode, ELEVATION_REQUIRED_CODE, NetworkError, PERSON_ONLY_CODE, RequestCancelledError, TimeoutError } from 'armada-ai-client';
 import { runtimeLoginErrorText } from '@dashboard/lib/runtimeLogins';
-import { t } from '../i18n';
+import { t, tf } from '../i18n';
 
 /** Thrown by a command that needs a connection when there is none. */
 export class NotConnectedError extends Error {
-  public constructor(message = 'Armada is not connected.') {
+  public constructor(message = t('Armada is not connected.')) {
     super(message);
     this.name = 'NotConnectedError';
   }
@@ -32,10 +32,10 @@ export function serverMessage(err: unknown): string | null {
 
 /** A user-facing explanation for any error. Never throws. */
 export function describeError(err: unknown): string {
-  if (err instanceof NotConnectedError) return 'Armada is not connected. Run "Armada: Connect", or start the local Admiral.';
-  if (err instanceof TimeoutError) return 'The Armada server did not respond in time. Try again, or check the Admiral.';
-  if (err instanceof RequestCancelledError) return 'The request was cancelled.';
-  if (err instanceof NetworkError) return `Cannot reach the Armada server: ${networkMessage(err)}. Check that the Admiral is running, or pick another with "Armada: Connect".`;
+  if (err instanceof NotConnectedError) return t('Armada is not connected. Run "Armada: Connect", or start the local Admiral.');
+  if (err instanceof TimeoutError) return t('The Armada server did not respond in time. Try again, or check the Admiral.');
+  if (err instanceof RequestCancelledError) return t('The request was cancelled.');
+  if (err instanceof NetworkError) return tf('Cannot reach the Armada server: {{reason}}. Check that the Admiral is running, or pick another with "Armada: Connect".', { reason: networkMessage(err) });
   if (err instanceof ApiError) {
     const code = apiErrorCode(err);
     const message = serverMessage(err);
@@ -45,30 +45,30 @@ export function describeError(err: unknown): string {
     if (loginAdvice && (code !== 'DuplicateEntity' || /login/i.test(message ?? ''))) return t(loginAdvice);
     switch (err.status) {
       case 401:
-        return 'Armada rejected the credential (401). Run "Armada: Connect" and sign in again.';
+        return t('Armada rejected the credential (401). Run "Armada: Connect" and sign in again.');
       case 403:
         // The extension's own words for these two say what to do (connection/passwordPrompt.ts).
         if (message && (code === PERSON_ONLY_CODE || code === ELEVATION_REQUIRED_CODE)) return message;
-        return `Your Armada credential is not allowed to do this (403)${detail}.`;
+        return tf('Your Armada credential is not allowed to do this (403){{detail}}.', { detail });
       case 404:
         return code === 'BlackBoxNotFound'
-          ? `No black box entry was found (404)${detail}. The mission may not have failed, or the entry expired.`
-          : `Not found (404)${detail}. The id may be wrong, or this Armada server does not have the route yet.`;
+          ? tf('No black box entry was found (404){{detail}}. The mission may not have failed, or the entry expired.', { detail })
+          : tf('Not found (404){{detail}}. The id may be wrong, or this Armada server does not have the route yet.', { detail });
       case 409:
-        return `The request conflicts with the current state (409)${detail}.`;
+        return tf('The request conflicts with the current state (409){{detail}}.', { detail });
       case 410:
-        return `A black box object is missing from storage (410 ${code ?? 'BlackBoxObjectMissing'})${detail}.`;
+        return tf('A black box object is missing from storage (410 {{code}}){{detail}}.', { code: code ?? 'BlackBoxObjectMissing', detail });
       case 400:
       case 422:
-        return `Armada rejected the request (${err.status})${detail}.`;
+        return tf('Armada rejected the request ({{status}}){{detail}}.', { status: err.status, detail });
       case 501:
-        return `This Armada server does not support that operation (501 ${code ?? 'NotImplemented'})${detail}. Upgrade the Admiral.`;
+        return tf('This Armada server does not support that operation (501 {{code}}){{detail}}. Upgrade the Admiral.', { code: code ?? 'NotImplemented', detail });
       case 503:
-        if (code === 'BlackBoxActionsUnavailable') return `This Armada server cannot run black box recovery actions (503 BlackBoxActionsUnavailable)${detail}. Follow the steps by hand.`;
-        if (code === 'BlackBoxStoreUnavailable') return `The black box store is unavailable (503 BlackBoxStoreUnavailable)${detail}. Try again later.`;
-        return `The Armada server is unavailable (503 ${code ?? 'Unavailable'})${detail}. Try again later.`;
+        if (code === 'BlackBoxActionsUnavailable') return tf('This Armada server cannot run black box recovery actions (503 BlackBoxActionsUnavailable){{detail}}. Follow the steps by hand.', { detail });
+        if (code === 'BlackBoxStoreUnavailable') return tf('The black box store is unavailable (503 BlackBoxStoreUnavailable){{detail}}. Try again later.', { detail });
+        return tf('The Armada server is unavailable (503 {{code}}){{detail}}. Try again later.', { code: code ?? 'Unavailable', detail });
       default:
-        return `Armada server error (${err.status})${detail}.`;
+        return tf('Armada server error ({{status}}){{detail}}.', { status: err.status, detail });
     }
   }
   if (err instanceof Error) return err.message;

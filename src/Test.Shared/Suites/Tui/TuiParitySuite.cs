@@ -24,6 +24,14 @@ namespace Test.Shared.Suites.Tui
     {
         private const string Suite = "Tui.Parity";
 
+        /// <summary>
+        /// Exports that speak a protocol rather than the REST API, with what a .NET caller uses in their place.
+        /// </summary>
+        private static readonly Dictionary<string, string> _ProtocolExports = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["streamA2AMessage"] = "A2A's HTTP binding: a .NET caller uses Voltaic.A2A's A2AClient, as armada a2a send does"
+        };
+
         /// <inheritdoc />
         public TestSuiteDescriptor Build()
         {
@@ -84,7 +92,7 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(exports.Count >= 500, "parsed exports: " + exports.Count);
                 Missing(manifest, "api", exports);
                 HashSet<string> mirrored = new HashSet<string>(ClientRouteMap.ApiMethods().Select(m => m.DashboardExport).Where(n => n != null).Select(n => n!), StringComparer.Ordinal);
-                List<string> missing = exports.Where(e => !mirrored.Contains(e)).ToList();
+                List<string> missing = exports.Where(e => !mirrored.Contains(e) && !_ProtocolExports.ContainsKey(e)).ToList();
                 if (missing.Count > 0) throw new AssertionException("client.ts exports without an ArmadaClient method: " + String.Join(", ", missing));
             }));
 

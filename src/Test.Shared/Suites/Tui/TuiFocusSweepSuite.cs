@@ -304,6 +304,14 @@ namespace Test.Shared.Suites.Tui
             routes.Add(new TuiFocusRoute("/employees/Worker", 150, 45, TuiEmployeesSuite.Server));
             routes.Add(new TuiFocusRoute("/organization", 150, 45, TuiOrganizationSuite.Server));
             routes.Add(new TuiFocusRoute("/employees/emp_worker?tab=history", 150, 45, TuiOrganizationSuite.Server));
+            routes.Add(new TuiFocusRoute("/organization?tab=directory", 150, 45, () => TuiOutsideFixtures.Server()));
+            routes.Add(new TuiFocusRoute("/organization?tab=peers", 150, 45, () => TuiOutsideFixtures.Server()));
+            routes.Add(new TuiFocusRoute("/peers/per_1", 150, 45, () => TuiOutsideFixtures.Server()));
+            routes.Add(new TuiFocusRoute("/employees/emp_remote", 150, 45, () => TuiOutsideFixtures.Server()));
+            routes.Add(new TuiFocusRoute("/activity?source=tasks", 150, 45, () => TuiOutsideFixtures.Server()));
+            routes.Add(new TuiFocusRoute("/agent-tasks/tsk_1?tab=history", 150, 45, () => TuiOutsideFixtures.Server()));
+            routes.Add(new TuiFocusRoute("/server?tab=vault", 150, 45, () => TuiOutsideFixtures.Server()));
+            routes.Add(new TuiFocusRoute("/server?tab=a2a", 150, 45, () => TuiOutsideFixtures.Server()));
             routes.Add(new TuiFocusRoute("/pipelines/Default", 150, 45, TuiPipelinesSuite.Server));
             routes.Add(new TuiFocusRoute("/prompt-templates/mission.rules", 150, 45, TuiPromptsSuite.Server));
             routes.Add(new TuiFocusRoute("/playbooks/pbk_1", 150, 45, TuiPlaybooksSuite.Server));

@@ -103,26 +103,26 @@ namespace Armada.Tui.Screens.Operations
             if (!compact)
             {
                 if (readiness.AvailableCheckTypes.Count > 0) doc.Field("Check types", String.Join(", ", readiness.AvailableCheckTypes));
-                if (!String.IsNullOrEmpty(readiness.CurrentBranch)) doc.Field("Branch", readiness.CurrentBranch + (readiness.IsDetachedHead == true ? " (detached HEAD)" : ""));
-                if (readiness.CommitsAhead != null || readiness.CommitsBehind != null) doc.Field("Remote drift", (readiness.CommitsAhead ?? 0) + " ahead / " + (readiness.CommitsBehind ?? 0) + " behind");
+                if (!String.IsNullOrEmpty(readiness.CurrentBranch)) doc.Field("Branch", readiness.CurrentBranch + (readiness.IsDetachedHead == true ? " (" + doc.Loc.T("detached HEAD") + ")" : ""));
+                if (readiness.CommitsAhead != null || readiness.CommitsBehind != null) doc.Field("Remote drift", doc.Loc.T("{{ahead}} ahead / {{behind}} behind", LocalizationArgs.Of("ahead", readiness.CommitsAhead ?? 0, "behind", readiness.CommitsBehind ?? 0)));
                 if (readiness.HasUncommittedChanges != null) doc.Field("Working tree", doc.Loc.T(readiness.HasUncommittedChanges.Value ? "Uncommitted changes present" : "Clean working tree"));
                 if (readiness.DetectedToolchains.Count > 0) doc.Field("Detected toolchains", String.Join(", ", readiness.DetectedToolchains));
                 foreach (VesselToolchainProbe probe in readiness.ToolchainProbes)
                 {
-                    doc.Field("Toolchain probe", probe.Name + "  " + (probe.Version ?? (probe.Available ? "available" : "missing")) + (probe.Expected ? "  (expected)" : ""), probe.Available ? (CellStyle?)null : theme.Warning);
+                    doc.Field("Toolchain probe", probe.Name + "  " + (probe.Version ?? doc.Loc.T(probe.Available ? "available" : "missing")) + (probe.Expected ? "  (" + doc.Loc.T("expected") + ")" : ""), probe.Available ? (CellStyle?)null : theme.Warning);
                 }
 
                 if (readiness.DeploymentEnvironments.Count > 0) doc.Field("Environments", String.Join(", ", readiness.DeploymentEnvironments));
                 if (readiness.DeploymentMetadata != null)
                 {
                     VesselDeploymentMetadata m = readiness.DeploymentMetadata;
-                    List<string> cov = new List<string> { m.EnvironmentCount + " env(s)" };
-                    if (m.HasDeployCommand) cov.Add("Deploy");
-                    if (m.HasRollbackCommand) cov.Add("Rollback");
-                    if (m.HasSmokeTestCommand) cov.Add("Smoke");
-                    if (m.HasHealthCheckCommand) cov.Add("Health");
-                    if (m.HasDeploymentVerificationCommand) cov.Add("Deploy Verify");
-                    if (m.HasRollbackVerificationCommand) cov.Add("Rollback Verify");
+                    List<string> cov = new List<string> { doc.Loc.T("{count, plural, one {# environment} other {# environments}}", LocalizationArgs.Of("count", m.EnvironmentCount)) };
+                    if (m.HasDeployCommand) cov.Add(doc.Loc.T("Deploy"));
+                    if (m.HasRollbackCommand) cov.Add(doc.Loc.T("Rollback"));
+                    if (m.HasSmokeTestCommand) cov.Add(doc.Loc.T("Smoke"));
+                    if (m.HasHealthCheckCommand) cov.Add(doc.Loc.T("Health"));
+                    if (m.HasDeploymentVerificationCommand) cov.Add(doc.Loc.T("Deploy Verify"));
+                    if (m.HasRollbackVerificationCommand) cov.Add(doc.Loc.T("Rollback Verify"));
                     doc.Field("Delivery coverage", String.Join(", ", cov));
                 }
 

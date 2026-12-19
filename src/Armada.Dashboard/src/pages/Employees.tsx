@@ -22,7 +22,9 @@ import { useNotifications } from '../context/NotificationContext';
 import { DUTIES, DUTY_EXPLANATION, dutyName } from '../lib/duties';
 import { buildEmployeeDuplicatePayload } from '../lib/duplicates';
 import { EMPLOYEE_STATUS_TEXT, employeeHref } from '../lib/employees';
+import { freezeByEmployee } from '../lib/freezes';
 import { canEdit, type ScopeViewer } from '../lib/scoping';
+import { useActiveFreezes } from '../lib/useActiveFreezes';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { useResourceTable } from '../lib/useResourceTable';
@@ -48,6 +50,10 @@ export default function Employees() {
   const byId = useMemo(() => new Map(employees.map((employee) => [employee.id, employee])), [employees]);
   const managerName = (employee: Employee) => (employee.parentEmployeeId ? byId.get(employee.parentEmployeeId)?.name ?? employee.parentEmployeeId : '');
 
+  const freezes = useActiveFreezes();
+  const freezeOf = useMemo(() => freezeByEmployee(freezes, employees), [freezes, employees]);
+  const statusOf = (employee: Employee) => (employee.status === 'Active' && freezeOf.has(employee.id) ? 'Frozen' : employee.status);
+
   const table = useResourceTable({
     rows: employees,
     getId: (e) => e.id,
@@ -56,7 +62,7 @@ export default function Employees() {
       title: (e) => (e.title ?? '').toLowerCase(),
       duties: (e) => e.duties.join(' ').toLowerCase(),
       manager: (e) => managerName(e).toLowerCase(),
-      status: (e) => e.status,
+      status: statusOf,
       description: (e) => (e.description ?? '').toLowerCase(),
       promptTemplateName: (e) => e.promptTemplateName.toLowerCase(),
       isBuiltIn: (e) => (e.isBuiltIn ? '1' : '0'),
@@ -137,7 +143,7 @@ export default function Employees() {
       filter: textFilter('manager', 'Manager', 'Show only employees whose manager\'s name contains this text.'),
       render: (e) => <EmployeeRef name={managerName(e)} id={e.parentEmployeeId} empty={t('None')} />,
     },
-    { key: 'status', label: t('Status'), sortKey: 'status', headerTitle: t('Active employees take new work. Frozen and retired ones do not.'), render: (e) => <StatusBadge status={e.status} title={t(EMPLOYEE_STATUS_TEXT[e.status] ?? '')} /> },
+    { key: 'status', label: t('Status'), sortKey: 'status', headerTitle: t('Active employees take new work. Frozen and retired ones do not.'), render: (e) => { const status = statusOf(e); return <StatusBadge status={status} title={t(EMPLOYEE_STATUS_TEXT[status] ?? '')} />; } },
     {
       key: 'description', label: t('Description'), sortKey: 'description', headerTitle: t('What this employee does. Hover a value for the full text; click to sort.'), cellClassName: 'text-dim truncate-cell',
       clearFilter: () => table.setColFilter('description', ''),

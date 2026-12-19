@@ -2,19 +2,21 @@
  * Changing the organization from the Organization view: hiring (with a template, and a preview of what the hire would
  * do before anything is created), moving an employee under another manager (the authority it would lose is shown
  * before it is confirmed), retuning (a new revision with a diff and a reason, optionally tried first), its trials, and
- * talking with any employee on the open workspace's vessel. The pure parts are exported for tests.
+ * talking with any employee on the open workspace's vessel, or sending it a message with the code selected in the editor.
+ * The pure parts are exported for tests.
  */
 
 import * as vscode from 'vscode';
 import * as api from 'armada-ai-client';
 import { fetchAllPages } from 'armada-ai-client/paging';
-import type { DefinitionChange, Duty, Employee, EmployeeTemplate, HirePreview, HireRequest, MovePreview, OrganizationRefusal, RetunePreview, RetuneRequest, RetuneTrial } from 'armada-ai-client/types/models';
+import type { Duty, Employee, EmployeeTemplate, HirePreview, HireRequest, MovePreview, OrganizationRefusal, RetunePreview, RetuneRequest, RetuneTrial } from 'armada-ai-client/types/models';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { FormChangeHandler, FormSpec, showForm } from '../ops/formPanel';
 import { employeeDescription, listEmployees } from './employeeSpec';
 import { resolveEmployee } from './organizationTree';
-import { CHANGE_TEXT, DUTY_TEXT, EMPLOYEE_TEXT } from './organizationText';
+import { fieldName, permission, stateWords, trialTitle } from './organizationSay';
+import { CHANGE_TEXT, DUTY_TEXT, EMPLOYEE_TEXT, REQUEST_TEXT, SEND_TEXT } from './organizationText';
 
 /** Shows a form and resolves with what its submit returned (showForm; tests pass their own). */
 export type FormRunner = <T>(spec: FormSpec, onSubmit: (values: Record<string, string>) => Promise<{ error: string } | { result: T }>, onChange?: FormChangeHandler) => Promise<T | undefined>;
@@ -23,8 +25,8 @@ export type FormRunner = <T>(spec: FormSpec, onSubmit: (values: Record<string, s
 export interface OrgChangeDeps {
   /** True when connected, after offering to connect. */
   requireConnected(): Promise<boolean>;
-  /** Opens a conversation with an employee, on a vessel when one is given. */
-  openConversation(request: { title: string; employeeId: string; vesselId?: string }): Promise<void>;
+  /** Opens a conversation with an employee, on a vessel when one is given, and sends the message when there is one. */
+  openConversation(request: { title: string; employeeId: string; vesselId?: string; message?: string }): Promise<void>;
   /** The vessel whose repository is open in the workspace. */
   workspaceVesselId(): Promise<string | undefined>;
   /** The organization changed (the view reloads). */
@@ -56,7 +58,7 @@ export function parseDuties(text: string | undefined): Duty[] | null {
   if (!names.length) return null;
   return names.map((name) => {
     const duty = DUTIES.find((d) => d.toLowerCase() === name.toLowerCase());
-    if (!duty) throw new Error(`Unknown duty "${name}". Use: ${DUTIES.join(', ')}.`);
+    if (!duty) throw new Error(tf('Unknown duty "{{name}}". Use: {{duties}}.', { name, duties: DUTIES.join(', ') }));
     return duty;
   });
 }
@@ -76,7 +78,7 @@ export function hireBody(values: Record<string, string>): HireRequest {
 
 /** What a hire would do, as the form's live line says it. */
 export function hirePreviewText(preview: HirePreview): string {
-  const cut = preview.authority.filter((line) => line.cut).map((line) => tf(CHANGE_TEXT.authorityCut, { kind: line.asked.kind, why: line.why ?? '' }));
+  const cut = preview.authority.filter((line) => line.cut).map((line) => tf(CHANGE_TEXT.authorityCut, { kind: permission(line.asked.kind), why: line.why ?? '' }));
   return [t(OUTCOME_TEXT[preview.outcome] ?? preview.outcome), preview.message ?? '', ...cut].filter(Boolean).join(' ');
 }
 
@@ -87,10 +89,10 @@ export function refusalText(refusals: OrganizationRefusal[]): string {
 
 /** The confirmation of a move: who moves, from where to where, and the authority it would lose. */
 export function moveConfirmation(preview: MovePreview): { message: string; detail: string } {
-  const person = t(CHANGE_TEXT.aPerson);
-  const lost = preview.authorityLost.map((a) => `- ${a.employeeName}: ${a.kind} (${a.reason})`);
+  const top = t(CHANGE_TEXT.treeTop);
+  const lost = preview.authorityLost.map((a) => `- ${a.employeeName}: ${permission(a.kind)} (${a.reason})`);
   return {
-    message: tf(CHANGE_TEXT.moveConfirm, { name: preview.employeeName, from: preview.fromManagerName ?? person, to: preview.toManagerName ?? person }),
+    message: tf(CHANGE_TEXT.moveConfirm, { name: preview.employeeName, from: preview.fromManagerName ?? top, to: preview.toManagerName ?? top }),
     detail: [tf(CHANGE_TEXT.moving, { count: preview.moving }), lost.length ? `${t(CHANGE_TEXT.authorityLost)}\n${lost.join('\n')}` : t(CHANGE_TEXT.noAuthorityLost)].join('\n\n'),
   };
 }
@@ -120,24 +122,29 @@ export function retuneChanges(body: RetuneRequest): boolean {
 
 /** What a retune would do, as the form's live line says it. */
 export function retunePreviewText(preview: RetunePreview): string {
-  const fields = preview.changes.map((c) => c.field).join(', ');
-  return [t(EFFECT_TEXT[preview.effect] ?? preview.effect), fields ? `${t(CHANGE_TEXT.preview)}: ${fields}.` : '', refusalText(preview.refusals)].filter(Boolean).join(' ');
+  const fields = preview.changes.map((c) => fieldName(c.field)).join(', ');
+  return [t(EFFECT_TEXT[preview.effect] ?? preview.effect), fields ? `${t(REQUEST_TEXT.changes)}: ${fields}.` : '', refusalText(preview.refusals)].filter(Boolean).join(' ');
 }
 
-/** A definition change as a markdown diff: the field, then its old lines with "-" and its new lines with "+". */
-export function changesMarkdown(changes: DefinitionChange[]): string {
-  return changes.map((change) => {
-    const lines = (prefix: string, text: string | null): string[] => (text ?? '').split('\n').filter((line, i, all) => line || all.length > 1).map((line) => `${prefix} ${line}`);
-    return [`#### ${change.field}${change.class ? ` (${change.class})` : ''}`, '```diff', ...lines('-', change.before), ...lines('+', change.after), '```'].join('\n');
-  }).join('\n\n');
+function trialCounts(trial: RetuneTrial): string {
+  if (!trial.candidateRuns && !trial.baselineRuns) return t(CHANGE_TEXT.trialNoRuns);
+  return tf(CHANGE_TEXT.trialCounts, { candidatePassed: trial.candidatePassed, candidateRuns: trial.candidateRuns, baselinePassed: trial.baselinePassed, baselineRuns: trial.baselineRuns });
+}
+
+/** A trial as a page: what it tests, where it stands and why, without the server's bookkeeping. */
+export function trialPage(trial: RetuneTrial): Record<string, unknown> {
+  return {
+    state: [stateWords(trial.state), trial.outcome && trial.outcome !== trial.state ? stateWords(trial.outcome) : ''].filter(Boolean).join(', '),
+    missions: trialCounts(trial), summary: trial.summary, reason: trial.reason, started: trial.createdUtc, finished: trial.finishedUtc, id: trial.id,
+  };
 }
 
 /** A trial in a pick list. */
 export function trialItem(trial: RetuneTrial): { label: string; description: string; detail: string } {
   return {
-    label: tf(CHANGE_TEXT.trialLine, { kind: trial.kind, number: trial.revisionNumber, state: trial.outcome ?? trial.state }),
+    label: trialTitle(trial),
     description: new Date(trial.createdUtc).toLocaleString(),
-    detail: [tf(CHANGE_TEXT.trialCounts, { candidatePassed: trial.candidatePassed, candidateRuns: trial.candidateRuns, baselinePassed: trial.baselinePassed, baselineRuns: trial.baselineRuns }), trial.summary ?? ''].filter(Boolean).join(' \u00b7 '),
+    detail: [trialCounts(trial), trial.summary ?? ''].filter(Boolean).join(' \u00b7 '),
   };
 }
 
@@ -151,6 +158,7 @@ async function hire(deps: OrgChangeDeps, managerId: string | undefined): Promise
     fetchAllPages((page) => api.enumerateEmployeeTemplates(page), { maxResults: 200 }).then((p) => p.objects).catch((): EmployeeTemplate[] => []),
   ]);
   const run = deps.form ?? showForm;
+  let asked = '';
   const spec: FormSpec = {
     title: t(CHANGE_TEXT.hireTitle),
     intro: t(CHANGE_TEXT.hireIntro),
@@ -170,6 +178,7 @@ async function hire(deps: OrgChangeDeps, managerId: string | undefined): Promise
     try {
       const body = hireBody(values);
       if (!body.name) return { error: t(CHANGE_TEXT.nameRequired) };
+      asked = body.name;
       return { result: await api.hireEmployee(body) };
     } catch (err) {
       return { error: describeError(err) };
@@ -179,8 +188,8 @@ async function hire(deps: OrgChangeDeps, managerId: string | undefined): Promise
     return body.name ? hirePreviewText(await api.previewHire(body)) : undefined;
   });
   if (!result) return;
-  const name = result.employee?.name ?? '';
-  void vscode.window.showInformationMessage(result.outcome === 'Requested' ? tf(CHANGE_TEXT.hireRequested, { name: name || result.message }) : tf(CHANGE_TEXT.hired, { name }));
+  const name = result.employee?.name ?? asked;
+  void vscode.window.showInformationMessage(result.outcome === 'Requested' ? tf(CHANGE_TEXT.hireRequested, { name }) : tf(CHANGE_TEXT.hired, { name }));
   deps.onChanged();
 }
 
@@ -203,7 +212,7 @@ async function move(deps: OrgChangeDeps, employeeId: string): Promise<void> {
   const button = t(CHANGE_TEXT.moveButton);
   if ((await vscode.window.showWarningMessage(confirm.message, { modal: true, detail: confirm.detail }, button)) !== button) return;
   await api.moveEmployee(employeeId, body);
-  void vscode.window.showInformationMessage(tf(CHANGE_TEXT.moved, { name, to: preview.toManagerName ?? t(CHANGE_TEXT.aPerson) }));
+  void vscode.window.showInformationMessage(tf(CHANGE_TEXT.moved, { name, to: preview.toManagerName ?? t(CHANGE_TEXT.treeTop) }));
   deps.onChanged();
 }
 
@@ -271,16 +280,76 @@ async function trials(employeeId: string): Promise<void> {
       return;
     }
   }
-  await vscode.commands.executeCommand('armada.showResult', picked.label, trial);
+  await vscode.commands.executeCommand('armada.showResult', picked.label, trialPage(trial));
+}
+
+/** True for an employee this Admiral's own captains run, so that a person can talk with it. */
+const isLocal = (employee: Pick<Employee, 'runtimeKind'>): boolean => employee.runtimeKind !== 'Remote';
+
+/** The employee when a person can talk with it; says why not for a remote one, whose work runs outside Armada. */
+async function talkable(employeeId: string): Promise<Employee | undefined> {
+  const employee = await api.getEmployee(employeeId);
+  if (isLocal(employee)) return employee;
+  void vscode.window.showWarningMessage(`Armada: ${tf(SEND_TEXT.remote, { name: employee.name })}`);
+  return undefined;
 }
 
 async function talk(deps: OrgChangeDeps, employeeId: string): Promise<void> {
-  const employee = await api.getEmployee(employeeId);
+  const employee = await talkable(employeeId);
+  if (!employee) return;
   const vesselId = await deps.workspaceVesselId();
   await deps.openConversation({ title: tf(CHANGE_TEXT.talkTitle, { name: employee.name }), employeeId, vesselId });
 }
 
-/** Registers the commands that change the organization: hire, move, retune, trials and talk. */
+/** What goes with a message from the editor: the file, and the lines selected in it. */
+export interface EditorExcerpt {
+  file: string;
+  language: string;
+  /** The selected text; empty sends only the path. */
+  text: string;
+  /** First and last line of the selection, counted from 1. */
+  first: number;
+  last: number;
+}
+
+/** A message with its excerpt: the words, then the path and lines, then the code in a fence no line of it closes. */
+export function messageWithExcerpt(message: string, excerpt: EditorExcerpt | undefined): string {
+  if (!excerpt) return message;
+  if (!excerpt.text.trim()) return `${message}\n\n\`${excerpt.file}\``;
+  const longest = Math.max(2, ...(excerpt.text.match(/`+/g) ?? []).map((run) => run.length));
+  const mark = '`'.repeat(longest + 1);
+  return `${message}\n\n\`${excerpt.file}:${excerpt.first}${excerpt.last > excerpt.first ? `-${excerpt.last}` : ''}\`\n${mark}${excerpt.language}\n${excerpt.text.replace(/\s+$/, '')}\n${mark}`;
+}
+
+/** The selection of the active editor, or the file alone when the command came from the editor's menu. */
+function editorExcerpt(fromEditor: boolean): EditorExcerpt | undefined {
+  const editor = vscode.window.activeTextEditor;
+  if (!editor || (editor.selection.isEmpty && !fromEditor)) return undefined;
+  const { document, selection } = editor;
+  // A selection that ends at the start of a line does not hold that line.
+  const last = selection.end.character === 0 && selection.end.line > selection.start.line ? selection.end.line : selection.end.line + 1;
+  return { file: vscode.workspace.asRelativePath(document.uri), language: document.languageId, text: selection.isEmpty ? '' : document.getText(selection), first: selection.start.line + 1, last };
+}
+
+/** Asks what to send, then sends it to the employee in a new conversation on the open vessel. */
+async function send(deps: OrgChangeDeps, arg: unknown): Promise<void> {
+  const excerpt = editorExcerpt(arg instanceof vscode.Uri);
+  const employeeId = await resolveEmployee(arg, (e) => e.status !== 'Retired' && isLocal(e));
+  const employee = employeeId ? await talkable(employeeId) : undefined;
+  if (!employee) return;
+  const text = await vscode.window.showInputBox({
+    title: tf(SEND_TEXT.title, { name: employee.name }),
+    prompt: excerpt ? tf(excerpt.text ? SEND_TEXT.promptSelection : SEND_TEXT.promptFile, { file: excerpt.file }) : t(SEND_TEXT.prompt),
+    ignoreFocusOut: true,
+    validateInput: (value) => (value.trim() ? undefined : t(SEND_TEXT.empty)),
+  });
+  if (!text?.trim()) return;
+  const vesselId = await deps.workspaceVesselId();
+  const title = text.trim().length > 60 ? `${text.trim().slice(0, 59)}\u2026` : text.trim();
+  await deps.openConversation({ title, employeeId: employee.id, vesselId, message: messageWithExcerpt(text.trim(), excerpt) });
+}
+
+/** Registers the commands that change the organization: hire, move, retune, trials, talk and send. */
 export function registerOrgChanges(deps: OrgChangeDeps): vscode.Disposable[] {
   if (!deps) throw new Error('deps is required');
   const register = (command: string, fn: (arg: unknown) => Promise<unknown>): vscode.Disposable => vscode.commands.registerCommand(command, async (arg: unknown) => {
@@ -301,6 +370,10 @@ export function registerOrgChanges(deps: OrgChangeDeps): vscode.Disposable[] {
     register('armada.employee.move', onEmployee((id) => move(deps, id))),
     register('armada.employee.retune', onEmployee((id) => retune(deps, id))),
     register('armada.employee.trials', onEmployee((id) => trials(id))),
-    register('armada.employee.talk', onEmployee((id) => talk(deps, id))),
+    register('armada.employee.talk', async (arg) => {
+      const employeeId = await resolveEmployee(arg, (e) => e.status !== 'Retired' && isLocal(e));
+      if (employeeId) await talk(deps, employeeId);
+    }),
+    register('armada.employee.send', (arg) => send(deps, arg)),
   ];
 }

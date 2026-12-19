@@ -57,11 +57,13 @@ background, appears while work is frozen (click it for the freezes and who can r
 - **Organization**: every employee under the manager it reports to, with its title and its duties. A duty is a kind of
   work an employee may be given: Plan, Specify, Build, Test, Lint, Review Usability, Judge, Record or General; hover for
   what each one means. Hover for who hired it and since when, and for the organization's advice about it (an idle
-  employee, a manager at its span limit); a row with advice counts it. Click an employee to open its page in an editor
-  tab; right-click to talk with it, hire under it, move it, retune it, see its trials, edit it, retire it, or pick from
+  employee, a manager at its span limit); a row says its advice first. Click an employee to open its page in an editor
+  tab; right-click to talk with it, send it a message, hire under it, move it, retune it, see its trials, edit it, retire it, or pick from
   **Employee Actions...** (its duties and revisions, rolling back to a revision, everyone below it, which captains its
-  priorities match now, its prompt for a project profile). The title bar hires, adds an employee and refreshes; the
-  view follows changes live. Retired employees are not shown. Retiring keeps the record, its revisions and its history,
+  priorities match now, its prompt for a project profile). The title bar hires, adds an employee, searches the
+  directory and refreshes; the view follows changes live. A globe marks a remote employee, whose work an agent outside
+  Armada does; hover for who outside its team may reach an employee. Retiring first shows the
+  work, reports and permissions it would stop, and takes a reason. It keeps the record, its revisions and its history,
   and its name stays taken; its direct reports move to the employee you name, or to its manager. Built-in employees
   cannot be retired or retuned.
   - **Hire an Employee...**: a form with a name, title, template (a job description to start from), duties, manager,
@@ -78,6 +80,14 @@ background, appears while work is frozen (click it for the freezes and who can r
     revision back.
   - **Talk With Employee...**: opens a conversation with any employee, on the vessel whose repository is open in this
     window, so it reads that repository.
+  - **Send to Employee...**: pick the employee and write what it should do. From the editor's context menu, or with
+    lines selected, the file's path and those lines go with the message. It opens a conversation with the answer in the
+    chat, on the vessel open in this window. Remote employees take work from their manager, not from a conversation.
+  - **Search the Directory...**: words from a name, title or description, narrowed with `duty:Build`, `skill:name` or
+    `tag:name` (quote a value with spaces). The view lists who matches until you clear the search.
+  - **Show Retired Employees** (the view's ... menu) and **Bring Back Employee...**: it takes work again with the
+    definition it had, under its old manager or one you choose. Permissions that stopped stay stopped, and employees
+    that moved stay where they are. Only a signed-in person can do this.
 - **Manage**: the dashboard's navigation as a table of contents. Armada Overview, then the dashboard's hubs in its
   order (Operations: Needs You, Dispatch, Fleet Actions, Missions, Activity; Build: Organization, Vessels,
   Captains, Delivery;
@@ -87,8 +97,8 @@ background, appears while work is frozen (click it for the freezes and who can r
   arrow on a hub lists its tabs. The tree never loads records itself, so it opens instantly, and Needs You shows how
   many items wait for you. The title bar has **Open Page...**, the Overview, Dispatch Mission, Refresh and the
   connection; its **...** menu has backup and restore, the local Harbor (start, stop, restart, show, log, folder, id),
-  **Install Armada MCP for Agents...**, copy the MCP URL or diagnostics, change password, documentation and **About
-  Armada**.
+  **Install Armada MCP for Agents...**, copy the MCP URL or diagnostics, change password, documentation,
+  changelog, Discord and **About Armada**.
 
 ### Dashboard pages
 
@@ -178,8 +188,10 @@ work to a stronger model.) It names the employee that does the work and the duty
 on every mission event, including tier-ups, repairs and attempt changes. Logs and changes open as read-only
 documents with search and diff highlighting, and **Open Vessel Workspace** adds a vessel's checkout to the Explorer as a
 VS Code file system (browse, edit and save, search, run a command, see changes, open a terminal on its host, even on a
-remote Admiral or Harbor). Labels follow VS Code's display language through the Admiral's translation catalog
-(`armada.language`).
+remote Admiral or Harbor). Labels, the chat and every page follow VS Code's display language through the Admiral's translation catalog
+(`armada.language`). Notifications, prompts, quick picks and the status bar do too. Command, view and setting names come from
+VS Code itself, so they follow VS Code's display language and not `armada.language`. Until the catalog is read from an
+Admiral, the connection messages use words that ship with the extension.
 
 While the extension is not connected, the views show what to do: connect, or open the output.
 
@@ -322,12 +334,16 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Armada: Open Employee... | Pick an employee and open its page |
 | Armada: Edit Employee... | Pick an employee and edit it |
 | Armada: Employee Actions... | Duties, revisions, roll back, everyone below, priority and prompt previews, retire |
-| Armada: Retire Employee... | Retire an employee after a confirmation, and say who takes over its direct reports |
+| Armada: Retire Employee... | Retire an employee: say who takes over its direct reports and why, and confirm after reading what stops with it |
 | Armada: Hire an Employee... | The hire form, with a preview of what the hire would do |
 | Armada: Move Employee To... | Move an employee under another manager after showing the authority it would lose |
 | Armada: Retune Employee... | Change an employee's duties or instructions as a new revision, optionally tried first |
 | Armada: Employee Trials... | An employee's trials and shadow runs; stop a running one |
+| Armada: Bring Back Employee... | Give a retired employee work again, under its old manager or another one |
 | Armada: Talk With Employee... | A conversation with any employee on the vessel open in this window |
+| Armada: Send to Employee... | Send an employee a message with the lines selected in the editor |
+| Armada: Search the Directory..., Clear Directory Search | Show who matches words, a duty, a skill or a tag in the Organization view |
+| Armada: Show Retired Employees, Hide Retired Employees | Show or hide retired employees in the Organization view |
 | Armada: Refresh Organization | Read the organization again |
 | Armada: Process Merge Queue | Land everything queued |
 | Armada: Refresh | Reload the Armada views |
@@ -346,6 +362,7 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 | Armada: Draft Armada Fix Mission | Copy the entry's top proposed Armada change as a mission brief and open it in the editor chat (copied only when the editor has no chat) |
 | Armada: Show Resilience Gaps | Open the Armada resilience gaps (handoff and landing failure modes triaged ArmadaDefect, most severe first) as Markdown, 25 per page with Next Page and Previous Page; filtered to the open repository's vessel when exactly one matches |
 | Armada: Preview Mission Overlap | For the open repository's vessel (or one you pick), enter a title and brief and see the overlap and brief lint warnings; nothing is dispatched |
+| Armada: Open Changelog, Join the Discord Server | Open Armada's changelog, or the invitation to its Discord server, in the browser |
 
 Every entry command works from the tree view's context menu, from the entry view, or from the Command Palette (where
 it asks which entry).
@@ -409,6 +426,11 @@ npm test                   # unit tests (Node test runner, fake vscode module, n
 npm run test:integration   # @vscode/test-electron; skipped when offline or without a display
 npm run package            # ../../vsix/armada-vscode-<version>.vsix
 ```
+
+Words live in `src/Armada.Core/Resources/i18n/armada.json`, with the English text as the key. Pass every shown string to
+`t()` or `tf()` (`src/i18n.ts`). A new command, view or setting gets a `%key%` in `package.json` and its English text in
+`package.nls.json`. Add the translations to the catalog, then run `npm run words`, which writes `package.nls.<locale>.json`
+and `src/offlineWords.json`. `test/unit/i18nSurface.test.ts` fails on a string that skips this or lacks a translation.
 
 The integration tests never read your `~/.armada`: they point `ARMADA_DATA_DIR` at an empty temporary directory. To
 run them against a throwaway Admiral, start one with its own data directory and set `ARMADA_VSCODE_TEST_DATA_DIR` to

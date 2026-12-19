@@ -17,3 +17,12 @@ export const REVISION_STATE_TEXT: Record<EmployeeRevision['state'], string> = {
   Superseded: 'In use until a later revision replaced it.',
   RolledBack: 'In use until somebody went back to an earlier definition.',
 };
+
+type Translate = (text: string, params?: Record<string, string | number | null | undefined>) => string;
+
+/** Who changed the definition, by name when the names are known: "VP of Product, directed by Joel". */
+export function revisionAuthorText(t: Translate, revision: Pick<EmployeeRevision, 'origin'>, names: { employee?: string | null; author?: string | null; director?: string | null }): string {
+  if (names.employee && names.director) return t('{{name}}, directed by {{person}}', { name: names.employee, person: names.director });
+  if (names.employee && revision.origin === 'SelfInitiated') return t('{{name}}, on its own', { name: names.employee });
+  return names.employee ?? names.author ?? t(REVISION_ORIGIN_TEXT[revision.origin] ?? revision.origin);
+}

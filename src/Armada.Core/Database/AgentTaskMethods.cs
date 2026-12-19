@@ -200,7 +200,7 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public Task<List<AgentTaskEvent>> EnumerateEventsAsync(string taskId, int limit, CancellationToken token = default)
         {
-            return _Sql.QueryAsync("SELECT id, task_id, tenant_id, sequence, state, text, turn_id, created_utc FROM agent_task_events WHERE task_id = @task ORDER BY sequence " + _Sql.Page(0, limit) + ";",
+            return _Sql.QueryAsync("SELECT id, task_id, tenant_id, sequence, state, text, turn_id, created_utc, kind, payload FROM agent_task_events WHERE task_id = @task ORDER BY sequence " + _Sql.Page(0, limit) + ";",
                 cmd => _Sql.Add(cmd, "@task", taskId), reader => new AgentTaskEvent
                 {
                     Id = BlackBoxSqlDialect.ReadString(reader["id"])!,
@@ -210,7 +210,9 @@ namespace Armada.Core.Database
                     State = BlackBoxSqlDialect.ReadEnum(reader["state"], AgentTaskStateEnum.Submitted),
                     Text = BlackBoxSqlDialect.ReadString(reader["text"]),
                     TurnId = BlackBoxSqlDialect.ReadString(reader["turn_id"]),
-                    CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.MinValue
+                    CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.MinValue,
+                    Kind = BlackBoxSqlDialect.ReadEnum(reader["kind"], AgentTaskEventKindEnum.State),
+                    Payload = BlackBoxSqlDialect.ReadString(reader["payload"])
                 }, token);
         }
 

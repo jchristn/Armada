@@ -30,6 +30,7 @@ every place that used to decide.
 | Process exit | The agent process exited without a result (crash, interruption, signed-out login) | `MaxProcessExitRecoveries` | 3 | 0 to 10 | Work stage: tiers up; review or planning stage: fails |
 | Host lost | The Harbor running the stage went away and did not return in time | `MaxHostLostRecoveries` | 3 | 0 to 10 | Fails |
 | No-op | The stage finished without changing anything it was asked to change | `MaxNoOpRedispatchAttempts` | 1 | 0 to 5 | Work stage: tiers up; otherwise no action |
+| Remote unavailable | The agent of a remote employee could not be reached, or did not finish in its time budget | `RemoteEmployees.MaxRecoveries` | 3 | 0 to 10 | Fails |
 
 Set them in `settings.json` or with `PUT /api/v1/settings`; a value outside its range is refused (400) before
 anything changes. Tier-up itself is limited by `MaxTierUps` (default 2, 0 to
@@ -258,11 +259,11 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 ### Decision table (R17-2.2)
 
 `RecoveryDecisionTable` (Core) is the table as data. A situation is keyed by status, landing mode, cause
-(`RecoveryCauseEnum`: ModelTimeout, ProcessExit, AdmiralRestart, HostLost, NoOp), whether the cause's allowance is
+(`RecoveryCauseEnum`: ModelTimeout, ProcessExit, AdmiralRestart, HostLost, NoOp, RemoteUnavailable), whether the cause's allowance is
 left (`RecoveryBudgetStateEnum`), and stage kind (`RecoveryEmployeeKindEnum`: Work; Review is Judge; Planning is
 Architect, Product Manager, Recorder), and whether a freeze holds the stage (`RecoveryAdmissionStateEnum`: Open,
-Frozen). The rows above `frozen_stage_held` that cover stopped stages apply only when it is Open; every other row
-applies to both. Every key matches exactly one row; `Services.RecoveryDecisionTable` fails when it
+Frozen). The rows above `frozen_stage_held` that cover stopped stages, and the two `remote_unavailable` rows, apply only when
+it is Open; every other row applies to both. Every key matches exactly one row; `Services.RecoveryDecisionTable` fails when it
 does not, and when a new mission status is neither in the table nor listed as needing no recovery.
 
 | Row | Statuses | Modes | Cause | Allowance | Kind | Action | Event |
@@ -275,7 +276,9 @@ does not, and when a new mission status is neither in the table nor listed as ne
 | stage_failure_fail | stopped | any | ModelTimeout, ProcessExit | used up | Review, Planning | Fail | mission.failed |
 | host_lost_relaunch | stopped | any | HostLost | left | any | Relaunch | mission.resumed |
 | host_lost_exhausted | stopped | any | HostLost | used up | any | Fail | mission.failed |
-| frozen_stage_held (Frozen only) | stopped | any | AdmiralRestart, ModelTimeout, ProcessExit, HostLost | any | any | HoldWhileFrozen | mission.held_by_freeze |
+| frozen_stage_held (Frozen only) | stopped | any | AdmiralRestart, ModelTimeout, ProcessExit, HostLost, RemoteUnavailable | any | any | HoldWhileFrozen | mission.held_by_freeze |
+| remote_unavailable_requeue | stopped | any | RemoteUnavailable | left | any | Requeue | mission.redispatched |
+| remote_unavailable_exhausted | stopped | any | RemoteUnavailable | used up | any | Fail | mission.failed |
 | no_op_not_yet_complete | stopped | any | NoOp | any | any | NoAction | |
 | waiting_restart | WaitingForApproval, AwaitingAnswer, AwaitingAmendment | any | AdmiralRestart | any | any | NoAction | |
 | waiting_dock_lost | WaitingForApproval, AwaitingAnswer, AwaitingAmendment | any | HostLost | any | any | NoAction | |

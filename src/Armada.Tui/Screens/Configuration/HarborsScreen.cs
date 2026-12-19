@@ -447,12 +447,12 @@ namespace Armada.Tui.Screens.Configuration
             }
         }
 
-        private static string MetricsError(ArmadaApiException ex)
+        private string MetricsError(ArmadaApiException ex)
         {
             if (ex.IsTransport) return "Cannot reach the server; showing the last activity loaded.";
             if (ex.StatusCode == 401 || ex.StatusCode == 403) return "You are not allowed to see this Harbor's activity.";
             if (ex.StatusCode == 404) return "The server has no activity for this Harbor (it may need updating).";
-            return "Could not load activity (HTTP " + ex.StatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture) + ").";
+            return Context.Loc.T("Could not load activity (HTTP {{status}}).", LocalizationArgs.Of("status", ex.StatusCode.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
 
         private async Task<List<Harbor>> ReadAllAsync(CancellationToken token)

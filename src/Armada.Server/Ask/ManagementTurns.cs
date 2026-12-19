@@ -5,6 +5,7 @@ namespace Armada.Server.Ask
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
 
@@ -69,6 +70,14 @@ namespace Armada.Server.Ask
         {
             ArgumentNullException.ThrowIfNull(note);
             return _Turns.TellAsync(conversationId, note, token);
+        }
+
+        /// <inheritdoc />
+        public async Task StopAsync(string turnId, string reason, CancellationToken token = default)
+        {
+            Turn? turn = String.IsNullOrEmpty(turnId) ? null : await _Database.Turns.ReadAsync(turnId, token).ConfigureAwait(false);
+            if (turn == null || (turn.State != TurnStateEnum.Queued && turn.State != TurnStateEnum.Running)) return;
+            await _Turns.StopAsync(turn, reason, token).ConfigureAwait(false);
         }
 
         #endregion

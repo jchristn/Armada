@@ -54,9 +54,12 @@ describe('useHealthEvaluation', () => {
 
   it('tracks a started (202) job until it succeeds, then calls onFinished once', async () => {
     vi.mocked(evaluateVesselHealth).mockResolvedValue({ jobId: 'job_1', alreadyRunning: false, vesselCount: 2 });
+    // The job ends only once the running state has been seen: a 5 ms poll can otherwise finish first.
+    let finish: () => void = () => undefined;
+    const finished = new Promise<void>((resolve) => { finish = resolve; });
     vi.mocked(getJob)
       .mockResolvedValueOnce(job('Running', 50))
-      .mockResolvedValueOnce(job('Succeeded', 100));
+      .mockImplementationOnce(async () => { await finished; return job('Succeeded', 100); });
     const onFinished = vi.fn();
     const { result } = renderHook(() => useHealthEvaluation({ onFinished, pollMs: 5 }));
 
@@ -66,10 +69,12 @@ describe('useHealthEvaluation', () => {
     });
     expect(evaluateVesselHealth).toHaveBeenCalledWith({ VesselIds: ['vsl_1'], Force: true });
     expect(result.current.running).toBe(true);
+    finish();
 
     await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1));
     expect(onlyCallArgs(onFinished)[0].status).toBe('Succeeded');
-    expect(result.current.running).toBe(false);
+    // The callback runs before React commits the state that ends the run.
+    await waitFor(() => expect(result.current.running).toBe(false));
     expect(result.current.activeJob).toBeNull();
     expect(result.current.lastJob?.status).toBe('Succeeded');
   });

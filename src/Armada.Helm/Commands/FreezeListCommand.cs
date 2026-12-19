@@ -1,5 +1,6 @@
 namespace Armada.Helm.Commands
 {
+    using System.Linq;
     using System;
     using System.Collections.Generic;
     using System.ComponentModel;
@@ -12,6 +13,7 @@ namespace Armada.Helm.Commands
     using Armada.Core.Services;
     using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
+    using Armada.Tui.Services;
 
     /// <summary>
     /// List freezes with the work they hold.
@@ -36,13 +38,19 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            Table table = new Table();
-            foreach (string column in new[] { "ID", "Scope", "On", "Holds", "Placed by", "Placed (UTC)", "Released (UTC)", "Reason" }) table.AddColumn(column);
+            EntityNames names = await ReadNamesAsync(page.Objects.SelectMany(f => new[] { f.ScopeId, f.PlacedByEmployeeId, f.PlacedByUserId })).ConfigureAwait(false);
+            Table table = OrganizationWords.TableWithId(null, "What is frozen, and why", "Placed by", "ID");
             foreach (Freeze freeze in page.Objects)
-                table.AddRow(Markup.Escape(freeze.Id), freeze.Scope + (freeze.Cancel ? " (cancel)" : ""), Markup.Escape(freeze.ScopeId ?? freeze.TenantId ?? "-"),
-                    freeze.HeldCount.HasValue ? freeze.HeldCount + " waiting, " + freeze.RunningCount + " running" : "-",
-                    freeze.PlacedBy.ToString(), freeze.CreatedUtc.ToString("yyyy-MM-dd HH:mm"), freeze.ReleasedUtc?.ToString("yyyy-MM-dd HH:mm") ?? "-", Markup.Escape(freeze.Reason));
+            {
+                string what = FreezeText.Scope(null, freeze.Scope, names.Of(freeze.ScopeId)) + "\n" + freeze.Reason;
+                if (freeze.ReleasedUtc.HasValue) what += "\nReleased " + OrganizationWords.Time(freeze.ReleasedUtc.Value) + " UTC";
+                else if (freeze.HeldCount.HasValue) what += "\n" + freeze.HeldCount + " waiting, " + freeze.RunningCount + (freeze.Cancel ? " stopping" : " finishing");
+                string placer = freeze.PlacedBy == FreezePlacerEnum.Guard ? "Armada, at a limit" : names.Of(freeze.PlacedByEmployeeId ?? freeze.PlacedByUserId) ?? (freeze.PlacedBy == FreezePlacerEnum.Person ? "A person" : "A manager");
+                table.AddRow(Markup.Escape(what), Markup.Escape(placer + "\n" + OrganizationWords.Time(freeze.CreatedUtc)), Markup.Escape(freeze.Id));
+            }
+
             AnsiConsole.Write(table);
+            TableRenderer.RenderPaginationHeader(page);
             return 0;
         }
     }

@@ -55,8 +55,7 @@ namespace Armada.Tui.Screens.Organization
             Grid.EmptyText = "No revisions found.";
             Grid.AddColumn(new GridColumn<EmployeeRevision>("number", "Number", r => r.Number.ToString(CultureInfo.InvariantCulture) + (InUse(r) ? " *" : "")) { Width = 8 });
             Grid.AddColumn(new GridColumn<EmployeeRevision>("state", "State", r => T(EmployeeRevisionLabels.State(r.State))) { Width = 13, Style = (r, t) => InUse(r) ? t.Success : t.Muted });
-            Grid.AddColumn(new GridColumn<EmployeeRevision>("origin", "Origin", r => T(EmployeeRevisionLabels.Origin(r.Origin))) { Weight = 2, MinWidth = 10 });
-            Grid.AddColumn(new GridColumn<EmployeeRevision>("author", "Author", EmployeeRevisionText.Author) { Weight = 2, MinWidth = 10 });
+            Grid.AddColumn(new GridColumn<EmployeeRevision>("author", "Changed by", r => EmployeeRevisionText.Author(_Context, r)) { Weight = 3, MinWidth = 18 });
             Grid.AddColumn(new GridColumn<EmployeeRevision>("reason", "Reason", r => EntityUi.Dash(r.Reason)) { Weight = 5, MinWidth = 16, Primary = true });
             Grid.AddColumn(new GridColumn<EmployeeRevision>("createdUtc", "Created", r => EntityUi.When(_Context, r.CreatedUtc)) { Width = 12 });
             Grid.Activated += (s, r) => Read();
@@ -139,7 +138,7 @@ namespace Armada.Tui.Screens.Organization
             string id = _Employee.Id;
             EntityUi.Run<EmployeeRevision?>(_Context, ct => _Context.Client.Employees.GetRevisionAsync(id, revision.Number - 1, ct), previous =>
             {
-                if (previous != null) Compare(Name(previous.Number), previous.Definition, Name(revision.Number), revision.Definition);
+                if (previous != null) Compare(Name(previous.Number), previous.Definition, Name(revision.Number), revision.Definition, revision);
             }, "Failed to load the revision.");
         }
 
@@ -178,12 +177,37 @@ namespace Armada.Tui.Screens.Organization
             return EntityUi.T(_Context, "Revision {{number}}", "number", number);
         }
 
-        private void Compare(string beforeName, EmployeeDefinition before, string afterName, EmployeeDefinition after)
+        private void Compare(string beforeName, EmployeeDefinition before, string afterName, EmployeeDefinition after, EmployeeRevision? changed = null)
         {
             string first = EmployeeRevisionText.Definition(_Context, before, _Captains);
             string second = EmployeeRevisionText.Definition(_Context, after, _Captains);
-            string diff = String.Equals(first, second, StringComparison.Ordinal) ? "" : ProfileFormSupport.LineDiff(beforeName, first, afterName, second);
-            Show(beforeName + " -> " + afterName, new DiffViewer(diff), "Diff");
+            string diff = String.Equals(first, second, StringComparison.Ordinal) ? "" : Short(ProfileFormSupport.LineDiff(beforeName, first, afterName, second));
+            Show(beforeName + " -> " + afterName, new DiffViewer(Why(changed, diff)), "Diff");
+        }
+
+        // Who made the change and why, above what it changed.
+        private string Why(EmployeeRevision? changed, string diff)
+        {
+            if (changed == null || diff.Length == 0) return diff;
+            return T("Changed by") + ": " + EmployeeRevisionText.Author(_Context, changed) + "\n"
+                + T("Reason") + ": " + EntityUi.Dash(changed.Reason) + "\n\n" + diff;
+        }
+
+        // A definition has many lines that did not change; each change keeps the two lines around it.
+        private static string Short(string diff)
+        {
+            string[] lines = diff.Split('\n');
+            List<string> kept = new List<string>();
+            bool skipping = false;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                bool near = i < 2 || Enumerable.Range(Math.Max(3, i - 2), 5).Any(n => n < lines.Length && (lines[n].StartsWith('+') || lines[n].StartsWith('-')));
+                if (near) kept.Add(lines[i]);
+                else if (!skipping && i > 2) kept.Add(" ...");
+                skipping = !near;
+            }
+
+            return String.Join("\n", kept);
         }
 
         private void Show(string title, ScrollTextView viewer, string copied)

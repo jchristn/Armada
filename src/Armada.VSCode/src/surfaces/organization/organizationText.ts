@@ -37,10 +37,12 @@ export const ORGANIZATION_TEXT = keys({
   hub: 'Employees, the duties each one has, and who reports to whom',
   chart: 'Every employee under its manager',
   employees: 'Employees with their duties, instructions, captains and revisions. A duty is a kind of work an employee may be given, such as Build or Judge.',
+  directory: 'Find an employee by what it does, and see how to reach it.',
+  templates: 'Job descriptions to hire from: title, duties, instructions and the role each usually reports to.',
 });
 
 /** Navigation labels (navLayout.ts holds them as literals). */
-keys({ organization: 'Organization', chart: 'Org Chart', employees: 'Employees' });
+keys({ organization: 'Organization', chart: 'Org Chart', employees: 'Employees', directory: 'Directory', templates: 'Templates' });
 
 /** How a mission page and a captain page name the employee behind the work. */
 export const EMPLOYEE_WORK = keys({
@@ -106,7 +108,7 @@ export const EMPLOYEE_TEXT = keys({
   successor: 'Who takes over the direct reports of {{name}}?',
   successorManager: 'Its manager',
   successorNone: 'Nobody: each of them answers to a person',
-  retireConfirm: 'Retire {{name}}? It takes no more work. Its record, revisions and history stay, and its name stays taken. This cannot be undone.',
+  retireReason: 'Reason (optional)',
   retireButton: 'Retire',
   retiredNotice: 'Armada: retired {{name}}.',
   builtIn: 'built in',
@@ -155,9 +157,9 @@ export const CHANGE_TEXT = keys({
   moveConfirm: 'Move {{name}} from {{from}} to {{to}}?',
   moveButton: 'Move',
   moving: '{count, plural, one {# employee moves} other {# employees move}}, counting those below it.',
-  authorityLost: 'Authority it would lose:',
-  noAuthorityLost: 'It loses no authority.',
-  aPerson: 'a person',
+  authorityLost: 'Permissions taken back, because the new manager cannot pass them on:',
+  noAuthorityLost: 'No permission is taken back.',
+  treeTop: 'the top of the tree',
   moved: 'Armada: moved {{name}} under {{to}}.',
   refused: 'Armada: refused. {{reasons}}',
   retuneTitle: 'Retune {{name}}',
@@ -190,13 +192,79 @@ export const CHANGE_TEXT = keys({
   stopTrialHint: 'Its revision is rolled back. Optional: say why.',
   trialStopped: 'Armada: the trial was stopped and its revision rolled back.',
   showTrial: 'Show the trial',
-  trialLine: '{{kind}} of revision {{number}}: {{state}}',
-  trialCounts: '{{candidatePassed}} of {{candidateRuns}} passed, baseline {{baselinePassed}} of {{baselineRuns}}',
+  trialCounts: 'New revision: {{candidatePassed}} of {{candidateRuns}} missions passed. Revision in use: {{baselinePassed}} of {{baselineRuns}}.',
+  trialNoRuns: 'No missions have finished yet.',
   hiredBy: 'Hired by {{name}}',
   createdByPerson: 'Created by a person',
   since: 'Since {{date}}',
   advice: 'Advice',
   adviceCount: '{count, plural, one {# piece of advice} other {# pieces of advice}}',
+});
+
+/** The directory search, retired employees and remote employees in the Organization view. */
+export const DIRECTORY_TEXT = keys({
+  search: 'Search the directory',
+  searchPrompt: 'Words from the name, title or description. Narrow it with duty:Build, skill:name or tag:name.',
+  searchExample: 'For example: payments duty:Build',
+  unknownDuty: 'There is no duty "{{duty}}". Use one of: {{duties}}.',
+  showing: 'Directory: "{{search}}"',
+  matches: '{count, plural, one {# employee matches} other {# employees match}}. Clear the search to see the whole organization.',
+  noMatch: 'Nobody matches. Try fewer words, or another duty.',
+  retiredShown: 'with retired',
+  skills: 'Skills: {{skills}}',
+  remote: 'An agent outside Armada does its work.',
+  exposedTenant: 'Other agents of your organization may reach it with a credential.',
+  exposedPublic: 'Anyone may read its Agent Card. Sending it a task needs a credential.',
+});
+
+/** Bringing back a retired employee. */
+export const RESTORE_TEXT = keys({
+  action: 'Bring Back...',
+  pick: 'Whom do you bring back?',
+  nobody: 'No employee is retired.',
+  question: 'Bring {{name}} back?',
+  effect: 'It takes work again with the definition it had, under its old manager if that one still works here. Permissions that stopped stay stopped, and the employees that moved stay where they are.',
+  button: 'Bring back',
+  otherManager: 'Choose another manager...',
+  managerTitle: 'Who manages {{name}} now?',
+  oldManager: 'The manager it had',
+  done: '{{name}} is back.',
+  notRetired: '{{name}} is not retired.',
+});
+
+/** Sending a message, with the code selected in the editor, to an employee. */
+export const SEND_TEXT = keys({
+  action: 'Send a Message...',
+  title: 'Send to {{name}}',
+  prompt: 'What do you want it to do? Its answer arrives in the chat.',
+  promptSelection: 'What do you want it to do? The selected lines of {{file}} go with it. Its answer arrives in the chat.',
+  promptFile: 'What do you want it to do? The path of {{file}} goes with it. Its answer arrives in the chat.',
+  empty: 'Write a message.',
+  remote: '{{name}} is a remote employee: an agent outside Armada. It takes work from its manager and from pipeline stages, not from a conversation.',
+});
+
+/** Permissions, states, fields, retirements and revisions in words (organizationSay.ts). */
+export const SAY_TEXT = keys({
+  retireQuestion: 'Retire {{name}}',
+  retireEffect: '{{name}} takes no new work. Its inbox closes, its permissions stop, and every record stays.',
+  openWork: 'Work that is not finished:',
+  noReports: 'It has no direct reports.',
+  reportsMove: 'Its direct reports move to {{successor}}:',
+  treeTop: 'the top of the tree',
+  permissionsStop: 'Permissions that stop with it:',
+  standingOrders: 'Standing orders it holds: {{count}}.',
+  secretGrants: 'Secret grants it holds: {{count}}.',
+  aPerson: 'a person',
+  askedBy: '{{name}}, asked by {{person}}',
+  onItsOwn: '{{name}}, on its own',
+  changedBy: 'Changed by',
+  state: 'State',
+  created: 'Created',
+  reason: 'Reason',
+  whatChanged: 'What changed',
+  trial: 'Trial',
+  shadowRun: 'Shadow run',
+  trialLine: '{{kind}} of revision {{number}}: {{state}}',
 });
 
 /** Hire and retune requests in Needs You. */

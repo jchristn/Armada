@@ -1193,7 +1193,8 @@ namespace Armada.Server.Routes
                 Executives = _settings.Executives,
                 Conversations = _settings.Conversations,
                 Push = RedactPush(_settings.Push),
-                Weathertop = _settings.Weathertop
+                Weathertop = _settings.Weathertop,
+                A2A = _settings.A2A
             };
         }
 

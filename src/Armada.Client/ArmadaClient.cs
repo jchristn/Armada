@@ -265,6 +265,11 @@ namespace Armada.Client
         public FindingsClient Findings { get; }
 
         /// <summary>
+        /// A2A management: peers, remote employees and employees offered as MCP tools.
+        /// </summary>
+        public A2AManagementClient A2AManagement { get; }
+
+        /// <summary>
         /// Freezes: placed, previewed and released.
         /// </summary>
         public FreezesClient Freezes { get; }
@@ -549,6 +554,7 @@ namespace Armada.Client
             Escalations = new EscalationsClient(_Transport);
             Disputes = new DisputesClient(_Transport);
             Findings = new FindingsClient(_Transport);
+            A2AManagement = new A2AManagementClient(_Transport);
             Freezes = new FreezesClient(_Transport);
             Budgets = new BudgetsClient(_Transport);
             Hiring = new HiringClient(_Transport);

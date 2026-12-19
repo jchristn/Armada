@@ -1,7 +1,7 @@
 {
   "name": "armada-ai",
   "displayName": "Armada AI",
-  "description": "Armada in VS Code: connect to your Armada Admiral, navigate every Armada area, see your organization of employees, and work the mission and voyage black box (failures, FIX THIS briefs, recovery, timelines, attempt diffs, overlap previews, conflict decorations) with live updates.",
+  "description": "%description%",
   "version": "2.0.0",
   "publisher": "LatticeAI",
   "license": "MIT",
@@ -53,74 +53,74 @@
         "armada.tenant": {
           "type": "string",
           "default": "",
-          "description": "Optional tenant id (ten_...). Admin credentials use it to narrow lists to one tenant; other credentials are already scoped to their own tenant.",
+          "description": "%setting.armada.tenant%",
           "order": 1
         },
         "armada.dashboardUrl": {
           "type": "string",
           "default": "",
-          "description": "Armada dashboard URL used for dashboard links. Empty means Harbor's configured dashboard for Harbor's Admiral, else the connected Admiral followed by /dashboard."
+          "description": "%setting.armada.dashboardUrl%"
         },
         "armada.fixThis.openPreview": {
           "type": "boolean",
           "default": true,
-          "description": "Open a Markdown preview beside the FIX THIS editor."
+          "description": "%setting.armada.fixThis.openPreview%"
         },
         "armada.failures.showInExplorer": {
           "type": "boolean",
           "default": false,
-          "description": "Also show the Armada Failures view in the Explorer (it always appears in the Armada view container)."
+          "description": "%setting.armada.failures.showInExplorer%"
         },
         "armada.failures.filterToWorkspaceVessel": {
           "type": "boolean",
           "default": true,
-          "description": "Show only entries for the vessel whose repository (git remote URL) is open. Falls back to every vessel when none matches."
+          "description": "%setting.armada.failures.filterToWorkspaceVessel%"
         },
         "armada.failures.includeResolved": {
           "type": "boolean",
           "default": false,
-          "description": "Also list resolved entries in the Armada Failures view."
+          "description": "%setting.armada.failures.includeResolved%"
         },
         "armada.failures.maxEntries": {
           "type": "number",
           "default": 50,
           "minimum": 1,
           "maximum": 500,
-          "description": "Maximum entries loaded per vessel."
+          "description": "%setting.armada.failures.maxEntries%"
         },
         "armada.liveUpdates.useWebSocket": {
           "type": "boolean",
           "default": true,
-          "description": "Listen for black box events on the Armada WebSocket. When the socket is unavailable the extension polls."
+          "description": "%setting.armada.liveUpdates.useWebSocket%"
         },
         "armada.liveUpdates.pollIntervalSeconds": {
           "type": "number",
           "default": 60,
           "minimum": 10,
           "maximum": 3600,
-          "description": "Polling interval used when the WebSocket is disabled or down."
+          "description": "%setting.armada.liveUpdates.pollIntervalSeconds%"
         },
         "armada.decorations.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Decorate files that conflicted in open entries and the vessel's hotspot directories."
+          "description": "%setting.armada.decorations.enabled%"
         },
         "armada.decorations.hotspotLimit": {
           "type": "number",
           "default": 10,
           "minimum": 0,
           "maximum": 100,
-          "description": "Number of hotspot directories to decorate (0 turns hotspot decorations off)."
+          "description": "%setting.armada.decorations.hotspotLimit%"
         },
         "armada.notifications.onCapture": {
           "type": "boolean",
           "default": true,
-          "description": "Show a notification when a black box entry is captured for the open repository's vessel."
+          "description": "%setting.armada.notifications.onCapture%"
         },
         "armada.notifications.needsYou": {
           "type": "boolean",
           "default": true,
-          "description": "Show a notification when something new needs you (a review, a failure, a CLI permission request, an alert)."
+          "description": "%setting.armada.notifications.needsYou%"
         },
         "armada.language": {
           "type": "string",
@@ -138,7 +138,7 @@
             "yue-Hant"
           ],
           "enumDescriptions": [
-            "VS Code's display language",
+            "%setting.armada.language.auto%",
             "English",
             "Español",
             "Français",
@@ -149,7 +149,7 @@
             "繁體中文",
             "粵語"
           ],
-          "description": "Language of Armada's labels in the views, pages and forms, from the Admiral's translation catalog. \"auto\" follows VS Code's display language."
+          "description": "%setting.armada.language%"
         },
         "armada.pages.openRecords": {
           "type": "string",
@@ -158,11 +158,11 @@
             "details"
           ],
           "enumDescriptions": [
-            "The dashboard's own page in an editor tab: the same charts, forms, pickers and actions as the browser dashboard.",
-            "The extension's compact detail views."
+            "%setting.armada.pages.openRecords.dashboardPage%",
+            "%setting.armada.pages.openRecords.details%"
           ],
           "default": "dashboardPage",
-          "description": "How missions, voyages, captains, records and Needs You items open from commands, notifications and the status bar. The Manage view always opens dashboard pages.",
+          "description": "%setting.armada.pages.openRecords%",
           "order": 2
         },
         "armada.pages.tabReuse": {
@@ -173,12 +173,12 @@
             "never"
           ],
           "enumDescriptions": [
-            "One tab per area (Missions, Activity, Dispatch, ...): opening another page in the same area navigates that tab.",
-            "One tab for every page.",
-            "A new tab for every page."
+            "%setting.armada.pages.tabReuse.area%",
+            "%setting.armada.pages.tabReuse.single%",
+            "%setting.armada.pages.tabReuse.never%"
           ],
           "default": "area",
-          "description": "How dashboard page tabs are reused. Cmd/Ctrl+click a link inside a page, or use its Open in Another Tab button, to open a second tab either way.",
+          "description": "%setting.armada.pages.tabReuse%",
           "order": 3
         }
       }
@@ -187,48 +187,48 @@
       "armada": [
         {
           "id": "armadaNeedsYou",
-          "name": "Needs You",
+          "name": "%view.armadaNeedsYou%",
           "icon": "media/icon.png",
-          "contextualTitle": "Armada: Needs You"
+          "contextualTitle": "%view.armadaNeedsYou.contextualTitle%"
         },
         {
           "id": "armadaAsk",
-          "name": "Executives",
+          "name": "%view.armadaAsk%",
           "type": "webview",
           "contextualTitle": "Armada",
           "icon": "media/icon.png"
         },
         {
           "id": "armadaConversations",
-          "name": "Conversations",
+          "name": "%view.armadaConversations%",
           "icon": "media/icon.png",
-          "contextualTitle": "Executives"
+          "contextualTitle": "%view.armadaConversations.contextualTitle%"
         },
         {
           "id": "armadaOrganization",
-          "name": "Organization",
+          "name": "%view.armadaOrganization%",
           "icon": "media/icon.png",
-          "contextualTitle": "Armada: Organization",
+          "contextualTitle": "%view.armadaOrganization.contextualTitle%",
           "visibility": "collapsed"
         },
         {
           "id": "armadaMissions",
-          "name": "Missions",
+          "name": "%view.armadaMissions%",
           "icon": "media/icon.png",
-          "contextualTitle": "Armada: Missions",
+          "contextualTitle": "%view.armadaMissions.contextualTitle%",
           "visibility": "collapsed"
         },
         {
           "id": "armadaNav",
-          "name": "Manage",
+          "name": "%view.armadaNav%",
           "icon": "media/icon.png",
-          "contextualTitle": "Armada: Manage"
+          "contextualTitle": "%view.armadaNav.contextualTitle%"
         }
       ],
       "explorer": [
         {
           "id": "armadaFailuresExplorer",
-          "name": "Armada Failures",
+          "name": "%view.armadaFailuresExplorer%",
           "contextualTitle": "Armada",
           "when": "config.armada.failures.showInExplorer"
         }
@@ -237,972 +237,1020 @@
     "viewsWelcome": [
       {
         "view": "armadaFailuresExplorer",
-        "contents": "Connecting to the Armada Admiral...",
+        "contents": "%welcome.connecting%",
         "when": "armada.connectionState == connecting"
       },
       {
         "view": "armadaFailuresExplorer",
-        "contents": "Not connected to an Armada Admiral. The extension uses the Admiral of a running Harbor, a TUI profile or the local Admiral, and the sign-in already on this machine.\n[Connect](command:armada.connect)\n[Show Output](command:armada.showOutput)",
+        "contents": "%welcome.armadaFailuresExplorer.disconnected%",
         "when": "!armada.connected && armada.connectionState != connecting"
       },
       {
         "view": "armadaNav",
-        "contents": "Connecting to the Armada Admiral...",
+        "contents": "%welcome.connecting%",
         "when": "armada.connectionState == connecting"
       },
       {
         "view": "armadaNav",
-        "contents": "Not connected to an Armada Admiral. The extension uses the Admiral of a running Harbor, a TUI profile or the local Admiral, and the sign-in already on this machine.\n[Connect](command:armada.connect)\n[Show Output](command:armada.showOutput)",
+        "contents": "%welcome.armadaNav.disconnected%",
         "when": "!armada.connected && armada.connectionState != connecting"
       },
       {
         "view": "armadaConversations",
-        "contents": "Connecting to the Armada Admiral...",
+        "contents": "%welcome.connecting%",
         "when": "armada.connectionState == connecting"
       },
       {
         "view": "armadaConversations",
         "when": "!armada.connected && armada.connectionState != connecting",
-        "contents": "Connect to an Armada Admiral to see your conversations with executives.\n[Connect](command:armada.connect)"
+        "contents": "%welcome.armadaConversations.disconnected%"
       },
       {
         "view": "armadaConversations",
         "when": "armada.connected && !armada.conversations.filtered",
-        "contents": "No conversations yet. Write to an executive in the chat above.\n[New Conversation](command:armada.conversations.new)"
+        "contents": "%welcome.armadaConversations.empty%"
       },
       {
         "view": "armadaOrganization",
-        "contents": "Connecting to the Armada Admiral...",
+        "contents": "%welcome.connecting%",
         "when": "armada.connectionState == connecting"
       },
       {
         "view": "armadaOrganization",
-        "contents": "Connect to an Armada Admiral to see its employees and who reports to whom.\n[Connect](command:armada.connect)",
+        "contents": "%welcome.armadaOrganization.disconnected%",
         "when": "!armada.connected && armada.connectionState != connecting"
       },
       {
         "view": "armadaNeedsYou",
-        "contents": "Connecting to the Armada Admiral...",
+        "contents": "%welcome.connecting%",
         "when": "armada.connectionState == connecting"
       },
       {
         "view": "armadaNeedsYou",
-        "contents": "Connect to an Armada Admiral to see what waits for your answer, problems to fix and what is good to know.\n[Connect](command:armada.connect)",
+        "contents": "%welcome.armadaNeedsYou.disconnected%",
         "when": "!armada.connected && armada.connectionState != connecting"
       },
       {
         "view": "armadaMissions",
-        "contents": "Connecting to the Armada Admiral...",
+        "contents": "%welcome.connecting%",
         "when": "armada.connectionState == connecting"
       },
       {
         "view": "armadaMissions",
-        "contents": "Connect to an Armada Admiral to see the missions that wait for review, run and wait in the queue.\n[Connect](command:armada.connect)",
+        "contents": "%welcome.armadaMissions.disconnected%",
         "when": "!armada.connected && armada.connectionState != connecting"
       }
     ],
     "commands": [
       {
         "command": "armada.connect",
-        "title": "Connect",
+        "title": "%command.armada.connect%",
         "category": "Armada",
         "icon": "$(plug)"
       },
       {
         "command": "armada.reconnect",
-        "title": "Reconnect",
+        "title": "%command.armada.reconnect%",
         "category": "Armada",
         "icon": "$(refresh)"
       },
       {
         "command": "armada.disconnect",
-        "title": "Disconnect",
+        "title": "%command.armada.disconnect%",
         "category": "Armada",
         "icon": "$(debug-disconnect)"
       },
       {
         "command": "armada.showConnectionActions",
-        "title": "Connection Actions...",
+        "title": "%command.armada.showConnectionActions%",
         "category": "Armada",
         "icon": "$(plug)"
       },
       {
         "command": "armada.showOutput",
-        "title": "Show Output",
+        "title": "%command.armada.showOutput%",
         "category": "Armada",
         "icon": "$(output)"
       },
       {
         "command": "armada.openSettings",
-        "title": "Open Settings",
+        "title": "%command.armada.openSettings%",
         "category": "Armada",
         "icon": "$(gear)"
       },
       {
         "command": "armada.openDashboard",
-        "title": "Open Dashboard in Browser",
+        "title": "%command.armada.openDashboard%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.refreshFailures",
-        "title": "Refresh Failures",
+        "title": "%command.armada.refreshFailures%",
         "category": "Armada",
         "icon": "$(refresh)"
       },
       {
         "command": "armada.toggleWorkspaceFilter",
-        "title": "Toggle Workspace Vessel Filter",
+        "title": "%command.armada.toggleWorkspaceFilter%",
         "category": "Armada",
         "icon": "$(filter)"
       },
       {
         "command": "armada.openEntry",
-        "title": "Open Black Box",
+        "title": "%command.armada.openEntry%",
         "category": "Armada"
       },
       {
         "command": "armada.openBlackBox",
-        "title": "Open Black Box for Mission...",
+        "title": "%command.armada.openBlackBox%",
         "category": "Armada",
         "icon": "$(open-preview)"
       },
       {
         "command": "armada.copyFixThis",
-        "title": "Copy FIX THIS",
+        "title": "%command.armada.copyFixThis%",
         "category": "Armada",
         "icon": "$(copy)"
       },
       {
         "command": "armada.openFixThisInEditor",
-        "title": "Open FIX THIS in Editor",
+        "title": "%command.armada.openFixThisInEditor%",
         "category": "Armada",
         "icon": "$(markdown)"
       },
       {
         "command": "armada.sendFixThisToChat",
-        "title": "Send FIX THIS to Chat",
+        "title": "%command.armada.sendFixThisToChat%",
         "category": "Armada",
         "icon": "$(comment-discussion)"
       },
       {
         "command": "armada.runRecoveryPath",
-        "title": "Run Recovery Path...",
+        "title": "%command.armada.runRecoveryPath%",
         "category": "Armada",
         "icon": "$(debug-restart)"
       },
       {
         "command": "armada.resolveEntry",
-        "title": "Resolve Black Box Entry",
+        "title": "%command.armada.resolveEntry%",
         "category": "Armada",
         "icon": "$(check)"
       },
       {
         "command": "armada.addNote",
-        "title": "Add Note",
+        "title": "%command.armada.addNote%",
         "category": "Armada",
         "icon": "$(note)"
       },
       {
         "command": "armada.askArmada",
-        "title": "Ask an Executive About This Failure",
+        "title": "%command.armada.askArmada%",
         "category": "Armada",
         "icon": "$(question)"
       },
       {
         "command": "armada.showBlackBoxTimeline",
-        "title": "Show Black Box Timeline",
+        "title": "%command.armada.showBlackBoxTimeline%",
         "category": "Armada",
         "icon": "$(history)"
       },
       {
         "command": "armada.compareBlackBoxAttempts",
-        "title": "Compare Black Box Attempts",
+        "title": "%command.armada.compareBlackBoxAttempts%",
         "category": "Armada",
         "icon": "$(diff)"
       },
       {
         "command": "armada.previewMissionOverlap",
-        "title": "Preview Mission Overlap",
+        "title": "%command.armada.previewMissionOverlap%",
         "category": "Armada",
         "icon": "$(warning)"
       },
       {
         "command": "armada.draftArmadaFixMission",
-        "title": "Draft Armada Fix Mission",
+        "title": "%command.armada.draftArmadaFixMission%",
         "category": "Armada",
         "icon": "$(tools)"
       },
       {
         "command": "armada.showResilienceGaps",
-        "title": "Show Resilience Gaps",
+        "title": "%command.armada.showResilienceGaps%",
         "category": "Armada",
         "icon": "$(shield)"
       },
       {
         "command": "armada.ops.refresh",
-        "title": "Refresh",
+        "title": "%command.armada.ops.refresh%",
         "category": "Armada",
         "icon": "$(refresh)"
       },
       {
         "command": "armada.dispatch",
-        "title": "Dispatch Mission...",
+        "title": "%command.armada.dispatch%",
         "category": "Armada",
         "icon": "$(add)"
       },
       {
         "command": "armada.dispatchVoyage",
-        "title": "Dispatch Voyage...",
+        "title": "%command.armada.dispatchVoyage%",
         "category": "Armada",
         "icon": "$(rocket)"
       },
       {
         "command": "armada.runtimeLogin.discover",
-        "title": "Discover Runtime Logins on a Host...",
+        "title": "%command.armada.runtimeLogin.discover%",
         "category": "Armada",
         "icon": "$(key)"
       },
       {
         "command": "armada.mission.open",
-        "title": "Open Mission",
+        "title": "%command.armada.mission.open%",
         "category": "Armada"
       },
       {
         "command": "armada.mission.viewLog",
-        "title": "View Mission Log",
+        "title": "%command.armada.mission.viewLog%",
         "category": "Armada",
         "icon": "$(output)"
       },
       {
         "command": "armada.mission.viewDiff",
-        "title": "View Mission Changes",
+        "title": "%command.armada.mission.viewDiff%",
         "category": "Armada",
         "icon": "$(diff)"
       },
       {
         "command": "armada.mission.cancel",
-        "title": "Cancel Mission",
+        "title": "%command.armada.mission.cancel%",
         "category": "Armada",
         "icon": "$(circle-slash)"
       },
       {
         "command": "armada.mission.restart",
-        "title": "Restart Mission",
+        "title": "%command.armada.mission.restart%",
         "category": "Armada",
         "icon": "$(debug-restart)"
       },
       {
         "command": "armada.mission.approve",
-        "title": "Approve Review",
+        "title": "%command.armada.mission.approve%",
         "category": "Armada",
         "icon": "$(check)"
       },
       {
         "command": "armada.mission.deny",
-        "title": "Deny Review...",
+        "title": "%command.armada.mission.deny%",
         "category": "Armada",
         "icon": "$(close)"
       },
       {
         "command": "armada.mission.copyId",
-        "title": "Copy Mission ID",
+        "title": "%command.armada.mission.copyId%",
         "category": "Armada",
         "icon": "$(copy)"
       },
       {
         "command": "armada.voyage.open",
-        "title": "Open Voyage",
+        "title": "%command.armada.voyage.open%",
         "category": "Armada"
       },
       {
         "command": "armada.voyage.cancel",
-        "title": "Cancel Voyage",
+        "title": "%command.armada.voyage.cancel%",
         "category": "Armada",
         "icon": "$(circle-slash)"
       },
       {
         "command": "armada.captain.open",
-        "title": "Open Captain",
+        "title": "%command.armada.captain.open%",
         "category": "Armada"
       },
       {
         "command": "armada.captain.viewLog",
-        "title": "View Captain Log",
+        "title": "%command.armada.captain.viewLog%",
         "category": "Armada",
         "icon": "$(output)"
       },
       {
         "command": "armada.captain.stop",
-        "title": "Stop Captain",
+        "title": "%command.armada.captain.stop%",
         "category": "Armada",
         "icon": "$(debug-stop)"
       },
       {
         "command": "armada.captain.restart",
-        "title": "Restart Captain",
+        "title": "%command.armada.captain.restart%",
         "category": "Armada",
         "icon": "$(debug-restart)"
       },
       {
         "command": "armada.merge.open",
-        "title": "Open Merge Entry",
+        "title": "%command.armada.merge.open%",
         "category": "Armada"
       },
       {
         "command": "armada.merge.process",
-        "title": "Process Merge Entry",
+        "title": "%command.armada.merge.process%",
         "category": "Armada",
         "icon": "$(play)"
       },
       {
         "command": "armada.merge.cancel",
-        "title": "Remove from Merge Queue",
+        "title": "%command.armada.merge.cancel%",
         "category": "Armada",
         "icon": "$(trash)"
       },
       {
         "command": "armada.merge.processAll",
-        "title": "Process Merge Queue",
+        "title": "%command.armada.merge.processAll%",
         "category": "Armada",
         "icon": "$(run-all)"
       },
       {
         "command": "armada.inbox.open",
-        "title": "Open",
+        "title": "%command.armada.inbox.open%",
         "category": "Armada"
       },
       {
         "command": "armada.vessel.openFolder",
-        "title": "Open Vessel Folder in New Window",
+        "title": "%command.armada.vessel.openFolder%",
         "category": "Armada",
         "icon": "$(folder-opened)"
       },
       {
         "command": "armada.copyText",
-        "title": "Copy",
+        "title": "%command.armada.copyText%",
         "category": "Armada"
       },
       {
         "command": "armada.openUrl",
-        "title": "Open URL",
+        "title": "%command.armada.openUrl%",
         "category": "Armada"
       },
       {
         "command": "armada.openInBrowser",
-        "title": "Open in Browser",
+        "title": "%command.armada.openInBrowser%",
         "category": "Armada"
       },
       {
         "command": "armada.ask.open",
-        "title": "Open Executives",
+        "title": "%command.armada.ask.open%",
         "category": "Armada",
         "icon": "$(comment-discussion)"
       },
       {
         "command": "armada.ask.new",
-        "title": "New Conversation",
+        "title": "%command.armada.ask.new%",
         "category": "Armada",
         "icon": "$(add)"
       },
       {
         "command": "armada.ask.history",
-        "title": "Earlier Conversations",
+        "title": "%command.armada.ask.history%",
         "category": "Armada",
         "icon": "$(history)"
       },
       {
         "command": "armada.resource.open",
-        "title": "Open",
+        "title": "%command.armada.resource.open%",
         "category": "Armada"
       },
       {
         "command": "armada.resource.refresh",
-        "title": "Refresh",
+        "title": "%command.armada.resource.refresh%",
         "category": "Armada",
         "icon": "$(refresh)"
       },
       {
         "command": "armada.resource.create",
-        "title": "New...",
+        "title": "%command.armada.resource.create%",
         "category": "Armada",
         "icon": "$(add)"
       },
       {
         "command": "armada.resource.edit",
-        "title": "Edit...",
+        "title": "%command.armada.resource.edit%",
         "category": "Armada",
         "icon": "$(edit)"
       },
       {
         "command": "armada.resource.delete",
-        "title": "Delete...",
+        "title": "%command.armada.resource.delete%",
         "category": "Armada",
         "icon": "$(trash)"
       },
       {
         "command": "armada.resource.action",
-        "title": "Actions...",
+        "title": "%command.armada.resource.action%",
         "category": "Armada",
         "icon": "$(gear)"
       },
       {
         "command": "armada.vessel.create",
-        "title": "New Vessel...",
+        "title": "%command.armada.vessel.create%",
         "category": "Armada",
         "icon": "$(repo-create)"
       },
       {
         "command": "armada.fleet.create",
-        "title": "New Fleet...",
+        "title": "%command.armada.fleet.create%",
         "category": "Armada",
         "icon": "$(new-folder)"
       },
       {
         "command": "armada.captain.create",
-        "title": "New Captain...",
+        "title": "%command.armada.captain.create%",
         "category": "Armada",
         "icon": "$(person-add)"
       },
       {
         "command": "armada.captain.edit",
-        "title": "Edit Captain...",
+        "title": "%command.armada.captain.edit%",
         "category": "Armada",
         "icon": "$(edit)"
       },
       {
         "command": "armada.vessel.edit",
-        "title": "Edit Vessel...",
+        "title": "%command.armada.vessel.edit%",
         "category": "Armada",
         "icon": "$(edit)"
       },
       {
         "command": "armada.fleet.edit",
-        "title": "Edit Fleet...",
+        "title": "%command.armada.fleet.edit%",
         "category": "Armada",
         "icon": "$(edit)"
       },
       {
         "command": "armada.home",
-        "title": "Show Armada Overview",
+        "title": "%command.armada.home%",
         "category": "Armada",
         "icon": "$(home)"
       },
       {
         "command": "armada.planning.new",
-        "title": "Plan on a Vessel...",
+        "title": "%command.armada.planning.new%",
         "category": "Armada",
         "icon": "$(comment-discussion)"
       },
       {
         "command": "armada.vessel.import",
-        "title": "Import Vessels...",
+        "title": "%command.armada.vessel.import%",
         "category": "Armada",
         "icon": "$(cloud-download)"
       },
       {
         "command": "armada.api.call",
-        "title": "Call the Armada API...",
+        "title": "%command.armada.api.call%",
         "category": "Armada",
         "icon": "$(symbol-interface)"
       },
       {
         "command": "armada.harbor.openLogs",
-        "title": "Open Harbor Log",
+        "title": "%command.armada.harbor.openLogs%",
         "category": "Armada",
         "icon": "$(output)"
       },
       {
         "command": "armada.harbor.openFolder",
-        "title": "Open Harbor Folder",
+        "title": "%command.armada.harbor.openFolder%",
         "category": "Armada",
         "icon": "$(folder-opened)"
       },
       {
         "command": "armada.harbor.copyId",
-        "title": "Copy Harbor ID",
+        "title": "%command.armada.harbor.copyId%",
         "category": "Armada",
         "icon": "$(copy)"
       },
       {
         "command": "armada.copyMcpUrl",
-        "title": "Copy MCP URL",
+        "title": "%command.armada.copyMcpUrl%",
         "category": "Armada",
         "icon": "$(link)"
       },
       {
         "command": "armada.copyDiagnostics",
-        "title": "Copy Diagnostics",
+        "title": "%command.armada.copyDiagnostics%",
         "category": "Armada",
         "icon": "$(clippy)"
       },
       {
         "command": "armada.docs",
-        "title": "Documentation",
+        "title": "%command.armada.docs%",
         "category": "Armada",
         "icon": "$(book)"
       },
       {
+        "command": "armada.changelog",
+        "title": "%command.armada.changelog%",
+        "category": "Armada",
+        "icon": "$(history)"
+      },
+      {
+        "command": "armada.community",
+        "title": "%command.armada.community%",
+        "category": "Armada",
+        "icon": "$(comment-discussion)"
+      },
+      {
         "command": "armada.reportIssue",
-        "title": "Report an Issue",
+        "title": "%command.armada.reportIssue%",
         "category": "Armada",
         "icon": "$(issues)"
       },
       {
         "command": "armada.backup.download",
-        "title": "Download Backup...",
+        "title": "%command.armada.backup.download%",
         "category": "Armada",
         "icon": "$(cloud-download)"
       },
       {
         "command": "armada.backup.restore",
-        "title": "Restore from Backup...",
+        "title": "%command.armada.backup.restore%",
         "category": "Armada",
         "icon": "$(history)"
       },
       {
         "command": "armada.account.changePassword",
-        "title": "Change Password...",
+        "title": "%command.armada.account.changePassword%",
         "category": "Armada",
         "icon": "$(key)"
       },
       {
         "command": "armada.vessel.openWorkspace",
-        "title": "Open Vessel Workspace",
+        "title": "%command.armada.vessel.openWorkspace%",
         "category": "Armada",
         "icon": "$(files)"
       },
       {
         "command": "armada.vessel.search",
-        "title": "Search Vessel Files...",
+        "title": "%command.armada.vessel.search%",
         "category": "Armada",
         "icon": "$(search)"
       },
       {
         "command": "armada.vessel.exec",
-        "title": "Run Command in Vessel...",
+        "title": "%command.armada.vessel.exec%",
         "category": "Armada",
         "icon": "$(terminal)"
       },
       {
         "command": "armada.vessel.changes",
-        "title": "Show Vessel Changes",
+        "title": "%command.armada.vessel.changes%",
         "category": "Armada",
         "icon": "$(diff)"
       },
       {
         "command": "armada.vessel.openTerminal",
-        "title": "Open Terminal on Vessel Host",
+        "title": "%command.armada.vessel.openTerminal%",
         "category": "Armada",
         "icon": "$(terminal-bash)"
       },
       {
         "command": "armada.mission.more",
-        "title": "More...",
+        "title": "%command.armada.mission.more%",
         "category": "Armada",
         "icon": "$(ellipsis)"
       },
       {
         "command": "armada.blackbox.more",
-        "title": "More...",
+        "title": "%command.armada.blackbox.more%",
         "category": "Armada",
         "icon": "$(ellipsis)"
       },
       {
         "command": "armada.charts",
-        "title": "Show Activity Charts",
+        "title": "%command.armada.charts%",
         "category": "Armada",
         "icon": "$(graph)"
       },
       {
         "command": "armada.merge.delete",
-        "title": "Delete Merge Entry",
+        "title": "%command.armada.merge.delete%",
         "category": "Armada",
         "icon": "$(trash)"
       },
       {
         "command": "armada.pickVessels",
-        "title": "Pick Vessels",
+        "title": "%command.armada.pickVessels%",
         "category": "Armada"
       },
       {
         "command": "armada.captain.stopAll",
-        "title": "Stop All Captains",
+        "title": "%command.armada.captain.stopAll%",
         "category": "Armada",
         "icon": "$(debug-stop)"
       },
       {
         "command": "armada.blackbox.search",
-        "title": "Search the Black Box...",
+        "title": "%command.armada.blackbox.search%",
         "category": "Armada",
         "icon": "$(search)"
       },
       {
         "command": "armada.harbor.start",
-        "title": "Start Harbor",
+        "title": "%command.armada.harbor.start%",
         "category": "Armada",
         "icon": "$(play)"
       },
       {
         "command": "armada.harbor.stop",
-        "title": "Stop Harbor",
+        "title": "%command.armada.harbor.stop%",
         "category": "Armada",
         "icon": "$(debug-stop)"
       },
       {
         "command": "armada.harbor.restart",
-        "title": "Restart Harbor",
+        "title": "%command.armada.harbor.restart%",
         "category": "Armada",
         "icon": "$(debug-restart)"
       },
       {
         "command": "armada.harbor.show",
-        "title": "Show Harbor",
+        "title": "%command.armada.harbor.show%",
         "category": "Armada",
         "icon": "$(window)"
       },
       {
         "command": "armada.mcp.install",
-        "title": "Install Armada MCP for Agents...",
+        "title": "%command.armada.mcp.install%",
         "category": "Armada",
         "icon": "$(plug)"
       },
       {
         "command": "armada.about",
-        "title": "About Armada",
+        "title": "%command.armada.about%",
         "category": "Armada",
         "icon": "$(info)"
       },
       {
         "command": "armada.showResult",
-        "title": "Show Result",
+        "title": "%command.armada.showResult%",
         "category": "Armada"
       },
       {
         "command": "armada.ask.openInEditor",
-        "title": "Executives in an Editor Tab",
+        "title": "%command.armada.ask.openInEditor%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.executive.pick",
-        "title": "Change Executive",
+        "title": "%command.armada.executive.pick%",
         "category": "Armada",
         "icon": "$(person)"
       },
       {
         "command": "armada.executive.open",
-        "title": "Open an Executive",
+        "title": "%command.armada.executive.open%",
         "category": "Armada"
       },
       {
         "command": "armada.needsYou.more",
-        "title": "Show More in Needs You",
+        "title": "%command.armada.needsYou.more%",
         "category": "Armada"
       },
       {
         "command": "armada.inbox.approve",
-        "title": "Approve",
+        "title": "%command.armada.inbox.approve%",
         "category": "Armada",
         "icon": "$(check)"
       },
       {
         "command": "armada.inbox.deny",
-        "title": "Deny...",
+        "title": "%command.armada.inbox.deny%",
         "category": "Armada",
         "icon": "$(close)"
       },
       {
         "command": "armada.inbox.allow",
-        "title": "Approve and Allow From Now On...",
+        "title": "%command.armada.inbox.allow%",
         "category": "Armada"
       },
       {
         "command": "armada.inbox.snooze",
-        "title": "Snooze...",
+        "title": "%command.armada.inbox.snooze%",
         "category": "Armada",
         "icon": "$(clock)"
       },
       {
         "command": "armada.tab.open",
-        "title": "Open a View in an Editor Tab...",
+        "title": "%command.armada.tab.open%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.tab.refresh",
-        "title": "Refresh View Tab",
+        "title": "%command.armada.tab.refresh%",
         "category": "Armada"
       },
       {
         "command": "armada.tab.armadaNeedsYou",
-        "title": "Open in Editor Tab",
+        "title": "%command.armada.tab.armadaNeedsYou%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.tab.armadaMissions",
-        "title": "Open in Editor Tab",
+        "title": "%command.armada.tab.armadaMissions%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.tab.armadaVoyages",
-        "title": "Open in Editor Tab",
+        "title": "%command.armada.tab.armadaVoyages%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.tab.armadaCaptains",
-        "title": "Open in Editor Tab",
+        "title": "%command.armada.tab.armadaCaptains%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.tab.armadaFleet",
-        "title": "Open in Editor Tab",
+        "title": "%command.armada.tab.armadaFleet%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.tab.armadaMergeQueue",
-        "title": "Open in Editor Tab",
+        "title": "%command.armada.tab.armadaMergeQueue%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.tab.armadaFailures",
-        "title": "Open in Editor Tab",
+        "title": "%command.armada.tab.armadaFailures%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.tab.armadaBacklog",
-        "title": "Open in Editor Tab",
+        "title": "%command.armada.tab.armadaBacklog%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.tab.armadaFleetActions",
-        "title": "Open in Editor Tab",
+        "title": "%command.armada.tab.armadaFleetActions%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.tab.armadaDelivery",
-        "title": "Open in Editor Tab",
+        "title": "%command.armada.tab.armadaDelivery%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.tab.armadaConfiguration",
-        "title": "Open in Editor Tab",
+        "title": "%command.armada.tab.armadaConfiguration%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.tab.armadaActivity",
-        "title": "Open in Editor Tab",
+        "title": "%command.armada.tab.armadaActivity%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.tab.armadaSystem",
-        "title": "Open in Editor Tab",
+        "title": "%command.armada.tab.armadaSystem%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.nav.openTab",
-        "title": "Open in Editor Tab",
+        "title": "%command.armada.nav.openTab%",
         "category": "Armada",
         "icon": "$(link-external)"
       },
       {
         "command": "armada.nav.refresh",
-        "title": "Refresh",
+        "title": "%command.armada.nav.refresh%",
         "category": "Armada",
         "icon": "$(refresh)"
       },
       {
         "command": "armada.nav.reveal",
-        "title": "Show in Manage",
+        "title": "%command.armada.nav.reveal%",
         "category": "Armada"
       },
       {
         "command": "armada.conversations.open",
-        "title": "Open Conversation",
+        "title": "%command.armada.conversations.open%",
         "category": "Armada",
         "icon": "$(comment-discussion)"
       },
       {
         "command": "armada.conversations.new",
-        "title": "New Conversation",
+        "title": "%command.armada.conversations.new%",
         "category": "Armada",
         "icon": "$(add)"
       },
       {
         "command": "armada.conversations.refresh",
-        "title": "Refresh Conversations",
+        "title": "%command.armada.conversations.refresh%",
         "category": "Armada",
         "icon": "$(refresh)"
       },
       {
         "command": "armada.conversations.search",
-        "title": "Search Conversations...",
+        "title": "%command.armada.conversations.search%",
         "category": "Armada",
         "icon": "$(search)"
       },
       {
         "command": "armada.conversations.clearSearch",
-        "title": "Clear Conversation Search",
+        "title": "%command.armada.conversations.clearSearch%",
         "category": "Armada",
         "icon": "$(clear-all)"
       },
       {
         "command": "armada.conversations.showArchived",
-        "title": "Show Archived Conversations",
+        "title": "%command.armada.conversations.showArchived%",
         "category": "Armada",
         "icon": "$(archive)"
       },
       {
         "command": "armada.conversations.hideArchived",
-        "title": "Hide Archived Conversations",
+        "title": "%command.armada.conversations.hideArchived%",
         "category": "Armada",
         "icon": "$(eye-closed)"
       },
       {
         "command": "armada.conversations.rename",
-        "title": "Rename...",
+        "title": "%command.armada.conversations.rename%",
         "category": "Armada",
         "icon": "$(edit)"
       },
       {
         "command": "armada.conversations.pin",
-        "title": "Pin",
+        "title": "%command.armada.conversations.pin%",
         "category": "Armada",
         "icon": "$(pin)"
       },
       {
         "command": "armada.conversations.unpin",
-        "title": "Unpin",
+        "title": "%command.armada.conversations.unpin%",
         "category": "Armada",
         "icon": "$(pinned)"
       },
       {
         "command": "armada.conversations.archive",
-        "title": "Archive",
+        "title": "%command.armada.conversations.archive%",
         "category": "Armada",
         "icon": "$(archive)"
       },
       {
         "command": "armada.conversations.unarchive",
-        "title": "Unarchive",
+        "title": "%command.armada.conversations.unarchive%",
         "category": "Armada",
         "icon": "$(inbox)"
       },
       {
         "command": "armada.conversations.markRead",
-        "title": "Mark as Read",
+        "title": "%command.armada.conversations.markRead%",
         "category": "Armada",
         "icon": "$(check)"
       },
       {
         "command": "armada.conversations.markUnread",
-        "title": "Mark as Unread",
+        "title": "%command.armada.conversations.markUnread%",
         "category": "Armada",
         "icon": "$(circle-filled)"
       },
       {
         "command": "armada.conversations.summarize",
-        "title": "Summarize",
+        "title": "%command.armada.conversations.summarize%",
         "category": "Armada",
         "icon": "$(note)"
       },
       {
         "command": "armada.conversations.delete",
-        "title": "Delete...",
+        "title": "%command.armada.conversations.delete%",
         "category": "Armada",
         "icon": "$(trash)"
       },
       {
         "command": "armada.page.pick",
-        "title": "Open Page...",
+        "title": "%command.armada.page.pick%",
         "category": "Armada",
         "icon": "$(browser)"
       },
       {
         "command": "armada.page.open",
-        "title": "Open Dashboard Page",
+        "title": "%command.armada.page.open%",
         "category": "Armada"
       },
       {
         "command": "armada.page.openList",
-        "title": "Open List Page",
+        "title": "%command.armada.page.openList%",
         "category": "Armada"
       },
       {
         "command": "armada.organization.refresh",
-        "title": "Refresh Organization",
+        "title": "%command.armada.organization.refresh%",
         "category": "Armada",
         "icon": "$(refresh)"
       },
       {
         "command": "armada.employee.create",
-        "title": "New Employee...",
+        "title": "%command.armada.employee.create%",
         "category": "Armada",
         "icon": "$(add)"
       },
       {
         "command": "armada.employee.open",
-        "title": "Open Employee...",
+        "title": "%command.armada.employee.open%",
         "category": "Armada"
       },
       {
         "command": "armada.employee.edit",
-        "title": "Edit Employee...",
+        "title": "%command.armada.employee.edit%",
         "category": "Armada"
       },
       {
         "command": "armada.employee.actions",
-        "title": "Employee Actions...",
+        "title": "%command.armada.employee.actions%",
         "category": "Armada"
       },
       {
         "command": "armada.employee.retire",
-        "title": "Retire Employee...",
+        "title": "%command.armada.employee.retire%",
         "category": "Armada"
       },
       {
         "command": "armada.employee.hire",
-        "title": "Hire an Employee...",
+        "title": "%command.armada.employee.hire%",
         "category": "Armada",
         "icon": "$(person-add)"
       },
       {
         "command": "armada.employee.move",
-        "title": "Move Employee To...",
+        "title": "%command.armada.employee.move%",
         "category": "Armada"
       },
       {
         "command": "armada.employee.retune",
-        "title": "Retune Employee...",
+        "title": "%command.armada.employee.retune%",
         "category": "Armada"
       },
       {
         "command": "armada.employee.trials",
-        "title": "Employee Trials...",
+        "title": "%command.armada.employee.trials%",
         "category": "Armada"
       },
       {
         "command": "armada.employee.talk",
-        "title": "Talk With Employee...",
+        "title": "%command.armada.employee.talk%",
         "category": "Armada",
         "icon": "$(comment-discussion)"
       },
       {
+        "command": "armada.employee.send",
+        "title": "%command.armada.employee.send%",
+        "category": "Armada",
+        "icon": "$(send)"
+      },
+      {
+        "command": "armada.employee.restore",
+        "title": "%command.armada.employee.restore%",
+        "category": "Armada",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "armada.organization.search",
+        "title": "%command.armada.organization.search%",
+        "category": "Armada",
+        "icon": "$(search)"
+      },
+      {
+        "command": "armada.organization.clearSearch",
+        "title": "%command.armada.organization.clearSearch%",
+        "category": "Armada",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "armada.organization.showRetired",
+        "title": "%command.armada.organization.showRetired%",
+        "category": "Armada",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "armada.organization.hideRetired",
+        "title": "%command.armada.organization.hideRetired%",
+        "category": "Armada",
+        "icon": "$(eye-closed)"
+      },
+      {
         "command": "armada.inbox.review",
-        "title": "Review Request...",
+        "title": "%command.armada.inbox.review%",
         "category": "Armada",
         "icon": "$(eye)"
       }
@@ -1480,6 +1528,12 @@
           "command": "armada.docs"
         },
         {
+          "command": "armada.changelog"
+        },
+        {
+          "command": "armada.community"
+        },
+        {
           "command": "armada.reportIssue"
         },
         {
@@ -1735,6 +1789,30 @@
           "when": "armada.connected"
         },
         {
+          "command": "armada.employee.send",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.employee.restore",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.organization.search",
+          "when": "armada.connected"
+        },
+        {
+          "command": "armada.organization.clearSearch",
+          "when": "armada.connected && armada.organization.searching"
+        },
+        {
+          "command": "armada.organization.showRetired",
+          "when": "armada.connected && !armada.organization.retired"
+        },
+        {
+          "command": "armada.organization.hideRetired",
+          "when": "armada.connected && armada.organization.retired"
+        },
+        {
           "command": "armada.executive.open",
           "when": "false"
         },
@@ -1929,9 +2007,19 @@
           "group": "7_help@1"
         },
         {
-          "command": "armada.reportIssue",
+          "command": "armada.changelog",
           "when": "view == armadaNav",
           "group": "7_help@2"
+        },
+        {
+          "command": "armada.reportIssue",
+          "when": "view == armadaNav",
+          "group": "7_help@3"
+        },
+        {
+          "command": "armada.community",
+          "when": "view == armadaNav",
+          "group": "7_help@4"
         },
         {
           "command": "armada.account.changePassword",
@@ -1989,9 +2077,29 @@
           "group": "navigation@1"
         },
         {
-          "command": "armada.organization.refresh",
+          "command": "armada.organization.search",
           "when": "view == armadaOrganization && armada.connected",
           "group": "navigation@2"
+        },
+        {
+          "command": "armada.organization.clearSearch",
+          "when": "view == armadaOrganization && armada.connected && armada.organization.searching",
+          "group": "navigation@3"
+        },
+        {
+          "command": "armada.organization.refresh",
+          "when": "view == armadaOrganization && armada.connected",
+          "group": "navigation@4"
+        },
+        {
+          "command": "armada.organization.showRetired",
+          "when": "view == armadaOrganization && armada.connected && !armada.organization.retired",
+          "group": "1_show@1"
+        },
+        {
+          "command": "armada.organization.hideRetired",
+          "when": "view == armadaOrganization && armada.connected && armada.organization.retired",
+          "group": "1_show@1"
         },
         {
           "command": "armada.ops.refresh",
@@ -2452,7 +2560,7 @@
         },
         {
           "command": "armada.employee.edit",
-          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\b/",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.(active|frozen)\\b/",
           "group": "2_edit@1"
         },
         {
@@ -2464,6 +2572,11 @@
           "command": "armada.employee.talk",
           "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.active\\b/",
           "group": "1_open@2"
+        },
+        {
+          "command": "armada.employee.send",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.active\\b/",
+          "group": "1_open@3"
         },
         {
           "command": "armada.employee.hire",
@@ -2487,7 +2600,12 @@
         },
         {
           "command": "armada.employee.retire",
-          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.own\\b/",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.(active|frozen)\\b.*armadaEmployee\\.own\\b/",
+          "group": "9_retire@1"
+        },
+        {
+          "command": "armada.employee.restore",
+          "when": "view == armadaOrganization && viewItem =~ /armadaEmployee\\.retired\\b/",
           "group": "9_retire@1"
         },
         {
@@ -2525,6 +2643,13 @@
           "when": "viewItem =~ /armadaInbox\\.request\\./",
           "group": "1_answer@0"
         }
+      ],
+      "editor/context": [
+        {
+          "command": "armada.employee.send",
+          "when": "armada.connected && resourceScheme == file",
+          "group": "z_armada@1"
+        }
       ]
     }
   },
@@ -2534,6 +2659,7 @@
     "build": "npm run typecheck && npm run bundle",
     "lint": "eslint . --max-warnings 0 && npm run lint:shared",
     "lint:shared": "cd ../.. && node src/Armada.VSCode/node_modules/eslint/bin/eslint.js --max-warnings 0 --config src/Armada.VSCode/eslint.dashboard-shared.config.mjs src/Armada.Dashboard/src sdk/typescript/src",
+    "words": "node words.mjs",
     "compile-tests": "node esbuild.mjs --tests",
     "test": "npm run compile-tests && node --require ./out/test/setup.js --test \"out/test/unit/**/*.test.js\"",
     "test:integration": "npm run build && npm run compile-tests && node ./out/test/integration/runTest.js",

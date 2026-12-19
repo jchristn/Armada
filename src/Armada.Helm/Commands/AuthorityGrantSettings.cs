@@ -51,6 +51,27 @@ namespace Armada.Helm.Commands
         public int? Depth { get; set; }
 
         /// <summary>
+        /// Most retunes per period.
+        /// </summary>
+        [Description("For Retune: most retunes it may make in its team per period")]
+        [CommandOption("--retunes <N>")]
+        public int? Retunes { get; set; }
+
+        /// <summary>
+        /// The period the retunes are counted over, in hours.
+        /// </summary>
+        [Description("For Retune: the period --retunes counts over, in hours (default 24)")]
+        [CommandOption("--retune-hours <HOURS>")]
+        public int? RetuneHours { get; set; }
+
+        /// <summary>
+        /// Whether every retune must be tried first.
+        /// </summary>
+        [Description("For Retune: every retune must be tried on a share of the work first")]
+        [CommandOption("--trial-required")]
+        public bool TrialRequired { get; set; } = false;
+
+        /// <summary>
         /// Days until it ends.
         /// </summary>
         [Description("Days until it ends (default: it does not)")]

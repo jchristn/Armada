@@ -204,6 +204,23 @@ namespace Armada.Server
         /// </summary>
         internal FindingService Findings { get; set; } = null!;
 
+        /// <summary>
+        /// The A2A binding (AG-4.4): agents at /a2a/{tenant}/{handle}, answered in PreRouting.
+        /// </summary>
+        internal Armada.Server.A2A.A2AHost? A2A { get; set; } = null;
+
+        /// <summary>Peers (AG-4.12).</summary>
+        internal Armada.Core.Services.Peers.PeerService Peers { get; set; } = null!;
+
+        /// <summary>Remote employees (AG-4.13, AG-4.14).</summary>
+        internal Armada.Core.Services.Remote.RemoteEmployeeService RemoteEmployees { get; set; } = null!;
+
+        /// <summary>Employees offered as MCP tools (AG-4.15).</summary>
+        internal EmployeeToolService EmployeeTools { get; set; } = null!;
+
+        /// <summary>Stages of remote employees (AG-4.13).</summary>
+        internal Armada.Core.Services.Remote.RemoteStageRunner RemoteStages { get; set; } = null!;
+
         internal Armada.Core.Services.Authority.AuthorityService Authority { get; set; } = null!;
 
         internal Armada.Core.Services.Authority.AuthorityGrantService AuthorityGrants { get; set; } = null!;

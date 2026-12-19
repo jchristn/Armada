@@ -96,6 +96,19 @@ namespace Armada.Tui.Services
         #region Public-Methods
 
         /// <summary>
+        /// The refresh mode in the person's language ("auto 15s", "manual" or "paused"), or empty without a refreshing screen.
+        /// </summary>
+        /// <param name="loc">Localizer.</param>
+        /// <returns>Text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="loc"/> is null.</exception>
+        public string Status(ITextLocalizer loc)
+        {
+            if (loc == null) throw new ArgumentNullException(nameof(loc));
+            string text = StatusText;
+            return text.StartsWith("auto ", StringComparison.Ordinal) ? loc.T("auto {{seconds}}s", LocalizationArgs.Of("seconds", IntervalSeconds)) : loc.T(text);
+        }
+
+        /// <summary>
         /// Start the one-second ticker.
         /// </summary>
         public void Start()

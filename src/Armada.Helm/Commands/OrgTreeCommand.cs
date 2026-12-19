@@ -79,7 +79,7 @@ namespace Armada.Helm.Commands
             Employee employee = node.Employee;
             return "[bold]" + Markup.Escape(employee.Name) + "[/]"
                 + (String.IsNullOrEmpty(employee.Title) ? "" : ", " + Markup.Escape(employee.Title))
-                + " [dim]" + Markup.Escape("(" + String.Join(", ", employee.Duties) + ")") + "[/]"
+                + (employee.Duties.Count == 0 ? "" : " [dim](" + OrganizationWords.Duties(employee.Duties) + ")[/]")
                 + (employee.Status == EmployeeStatusEnum.Active ? "" : " [gold1]" + employee.Status + "[/]")
                 + " [dim]" + Markup.Escape(employee.Id) + "[/]";
         }

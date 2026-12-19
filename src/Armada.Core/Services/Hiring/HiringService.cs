@@ -14,6 +14,7 @@ namespace Armada.Core.Services.Hiring
     using Armada.Core.Services.Ask;
     using Armada.Core.Services.Authority;
     using Armada.Core.Settings;
+    using Armada.Core.Services.Remote;
 
     /// <summary>
     /// Hiring (AG-3.1). A person hires as with create_employee, and may grant the hire authority as with a grant. An employee
@@ -23,7 +24,7 @@ namespace Armada.Core.Services.Hiring
     /// hirer and an origin the server derives: PersonDirected, with the message, when a person's message started the turn,
     /// and SelfInitiated otherwise. Thread safe.
     /// </summary>
-    public sealed class HiringService
+    public sealed class HiringService : IRemoteHire
     {
         #region Public-Members
 
@@ -140,74 +141,70 @@ namespace Armada.Core.Services.Hiring
         /// <exception cref="GuardTrippedException">Thrown when the tree depth or span guard refuses the hire.</exception>
         /// <exception cref="DuplicateEntityException">Thrown when the name is taken in the tenant.</exception>
         /// <exception cref="TenantLimitExceededException">Thrown when the tenant has as many employees as it may.</exception>
-        public async Task<AuthorityResult<HireResult>> HireAsync(AuthContext caller, HireRequest request, CancellationToken token = default)
+        public Task<AuthorityResult<HireResult>> HireAsync(AuthContext caller, HireRequest request, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(request);
-            HirePlan plan = await PlanAsync(caller, request, token).ConfigureAwait(false);
-            bool byEmployee = plan.Hirer != null;
-            if (plan.Failure != null)
+            return HireAsync(caller, request, null, token);
+        }
+
+        /// <summary>
+        /// Hire a remote employee (AG-4.13): an agent outside Armada, already checked, whose runtime kind is Remote. Its manager, when
+        /// it has one, must pass the tree's Span and TreeDepth guards as any hire and move does.
+        /// </summary>
+        /// <param name="caller">Who hires it. Its authority was decided before.</param>
+        /// <param name="employee">The employee.</param>
+        /// <param name="reason">Why, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result; TreeRefused when a guard refuses the manager.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task<EmployeeWriteResult> CreateAsync(AuthContext caller, Employee employee, string? reason, CancellationToken token)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            ArgumentNullException.ThrowIfNull(employee);
+            string tenantId = String.IsNullOrEmpty(employee.TenantId) ? TenantOf(caller) : employee.TenantId;
+            EmployeeWriteResult? refused = await TreeRefusalAsync(caller, tenantId, employee.ParentEmployeeId, token).ConfigureAwait(false);
+            if (refused != null) return refused;
+            EmployeeWriteResult written = await _Employees.CreateAsync(caller, employee, new EmployeeChangeNote { Reason = reason }, null, token, EmployeeRuntimeKindEnum.Remote).ConfigureAwait(false);
+            if (written.Status == EmployeeWriteStatusEnum.Ok && written.Employee != null && !String.IsNullOrEmpty(written.Employee.ParentEmployeeId))
+                await RecordHiredAsync(caller, new HirePlan(), written.Employee, token).ConfigureAwait(false);
+            return written;
+        }
+
+        /// <summary>
+        /// Place an announced remote employee under a manager, or under its owner, with its duties (AG-4.14). The manager must
+        /// pass the tree's Span and TreeDepth guards.
+        /// </summary>
+        /// <param name="caller">Who accepts it. Its authority was decided before.</param>
+        /// <param name="employee">The employee.</param>
+        /// <param name="parentEmployeeId">Its manager, or null.</param>
+        /// <param name="duties">Its duties, or null to keep them.</param>
+        /// <param name="reason">Why, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result; TreeRefused when a guard refuses the manager.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task<EmployeeWriteResult> PlaceAsync(AuthContext caller, Employee employee, string? parentEmployeeId, List<DutyEnum>? duties, string? reason, CancellationToken token)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            ArgumentNullException.ThrowIfNull(employee);
+            string? managerId = String.IsNullOrWhiteSpace(parentEmployeeId) ? null : parentEmployeeId.Trim();
+            string tenantId = String.IsNullOrEmpty(employee.TenantId) ? TenantOf(caller) : employee.TenantId;
+            EmployeeWriteResult? refused = await TreeRefusalAsync(caller, tenantId, managerId, token).ConfigureAwait(false);
+            if (refused != null) return refused;
+            AuthContext owner = new AuthContext
             {
-                HiringTelemetry.Hired(byEmployee, HireOutcomeEnum.Refused);
-                return AuthorityResult<HireResult>.Fail(plan.Failure.Status, plan.Failure.Message, plan.Failure.Code);
+                IsAuthenticated = true, TenantId = tenantId, UserId = caller.UserId ?? employee.OwnerUserId, IsTenantAdmin = true, AuthMethod = "remote-hire"
+            };
+            EmployeeUpdateRequest update = new EmployeeUpdateRequest { Reason = reason, Duties = duties };
+            if (managerId != null)
+            {
+                update.ParentEmployeeId = managerId;
+                update.ParentEmployeeIdPresent = true;
             }
 
-            if (plan.Trip != null)
-            {
-                await _Guard.RecordAsync(plan.Trip, token).ConfigureAwait(false);
-                if (plan.Trip.Action == GuardActionEnum.Refuse)
-                {
-                    HiringTelemetry.Hired(true, HireOutcomeEnum.Refused);
-                    throw new GuardTrippedException(plan.Trip);
-                }
-
-                Proposal filed = await FileRequestAsync(caller, plan, token).ConfigureAwait(false);
-                HiringTelemetry.Hired(true, HireOutcomeEnum.Requested);
-                AgentActScope.Proposed(filed.Id);
-                return AuthorityResult<HireResult>.Success(new HireResult
-                {
-                    Outcome = HireOutcomeEnum.Requested, HireRequestId = filed.Id, Guard = plan.Trip.Guard, Message = plan.Trip.Detail + " Filed as hire request " + filed.Id + "."
-                });
-            }
-
-            PromptTemplate? instructions = await StoreInstructionsAsync(caller, plan, token).ConfigureAwait(false);
-            List<AuthorityItem> items = plan.Lines.Where(l => l.Granted != null).Select(l => l.Granted!).ToList();
-            EmployeeWriteResult written;
-            try
-            {
-                written = plan.Note == null
-                    ? await _Employees.CreateAsync(caller, plan.Employee, new EmployeeChangeNote { Reason = request.Reason }, items.Count > 0 ? items : null, token).ConfigureAwait(false)
-                    : await _Employees.CreateHireAsync(caller, plan.Employee, plan.Note, items, token).ConfigureAwait(false);
-            }
-            catch
-            {
-                if (instructions != null) await _Database.PromptTemplates.DeleteAsync(instructions.Id, CancellationToken.None).ConfigureAwait(false);
-                throw;
-            }
-
-            if (written.Status != EmployeeWriteStatusEnum.Ok)
-            {
-                if (instructions != null) await _Database.PromptTemplates.DeleteAsync(instructions.Id, CancellationToken.None).ConfigureAwait(false);
-                HiringTelemetry.Hired(byEmployee, HireOutcomeEnum.Refused);
-                return AuthorityResult<HireResult>.Fail(written.Status, written.Message);
-            }
-
-            // A person's grant gives the hire an office through EmployeeService; a hire by an employee never has one.
-            Employee hired = written.Employee!;
-            foreach (AuthorityItem item in items)
-            {
-                if (plan.Hirer == null) await _Grants.RecordGrantAsync(caller, hired, item, token).ConfigureAwait(false);
-                else await _Grants.RecordPassedDownAsync(caller, hired, item, plan.Hirer, token).ConfigureAwait(false);
-            }
-
-            await RecordHiredAsync(caller, plan, hired, token).ConfigureAwait(false);
-            HiringTelemetry.Hired(byEmployee, HireOutcomeEnum.Hired);
-            List<string> cut = plan.Lines.Where(l => l.Cut).Select(l => l.Asked.Kind + (l.Granted == null ? " was left out: " : " was cut down: ") + l.Why).ToList();
-            return AuthorityResult<HireResult>.Success(new HireResult
-            {
-                Outcome = HireOutcomeEnum.Hired, Employee = hired, Revision = written.Revision, Authority = items,
-                Message = "Hired " + hired.Name + " (" + hired.Id + ")." + (cut.Count == 0 ? "" : " " + String.Join(" ", cut))
-            });
+            EmployeeWriteResult written = await _Employees.UpdateAsync(owner, employee.Id, update, update, token).ConfigureAwait(false);
+            if (written.Status == EmployeeWriteStatusEnum.Ok && written.Employee != null) await RecordHiredAsync(caller, new HirePlan(), written.Employee, token).ConfigureAwait(false);
+            return written;
         }
 
         /// <summary>
@@ -313,6 +310,81 @@ namespace Armada.Core.Services.Hiring
         #endregion
 
         #region Private-Methods
+
+        // The hire itself. A manifest passes its note, so revision 1 says which apply it came from.
+        internal async Task<AuthorityResult<HireResult>> HireAsync(AuthContext caller, HireRequest request, EmployeeChangeNote? manifest, CancellationToken token)
+        {
+            HirePlan plan = await PlanAsync(caller, request, token).ConfigureAwait(false);
+            if (manifest != null && plan.Note != null)
+            {
+                plan.Note.Origin = EmployeeRevisionOriginEnum.Manifest;
+                plan.Note.Evidence.AddRange(manifest.Evidence ?? new List<string>());
+            }
+
+            bool byEmployee = plan.Hirer != null;
+            if (plan.Failure != null)
+            {
+                HiringTelemetry.Hired(byEmployee, HireOutcomeEnum.Refused);
+                return AuthorityResult<HireResult>.Fail(plan.Failure.Status, plan.Failure.Message, plan.Failure.Code);
+            }
+
+            if (plan.Trip != null)
+            {
+                await _Guard.RecordAsync(plan.Trip, token).ConfigureAwait(false);
+                if (plan.Trip.Action == GuardActionEnum.Refuse)
+                {
+                    HiringTelemetry.Hired(true, HireOutcomeEnum.Refused);
+                    throw new GuardTrippedException(plan.Trip);
+                }
+
+                Proposal filed = await FileRequestAsync(caller, plan, token).ConfigureAwait(false);
+                HiringTelemetry.Hired(true, HireOutcomeEnum.Requested);
+                AgentActScope.Proposed(filed.Id);
+                return AuthorityResult<HireResult>.Success(new HireResult
+                {
+                    Outcome = HireOutcomeEnum.Requested, HireRequestId = filed.Id, Guard = plan.Trip.Guard, Message = plan.Trip.Detail + " Filed as hire request " + filed.Id + "."
+                });
+            }
+
+            PromptTemplate? instructions = await StoreInstructionsAsync(caller, plan, token).ConfigureAwait(false);
+            List<AuthorityItem> items = plan.Lines.Where(l => l.Granted != null).Select(l => l.Granted!).ToList();
+            EmployeeWriteResult written;
+            try
+            {
+                written = plan.Note == null
+                    ? await _Employees.CreateAsync(caller, plan.Employee, new EmployeeChangeNote { Reason = request.Reason }, items.Count > 0 ? items : null, token).ConfigureAwait(false)
+                    : await _Employees.CreateHireAsync(caller, plan.Employee, plan.Note, items, token).ConfigureAwait(false);
+            }
+            catch
+            {
+                if (instructions != null) await _Database.PromptTemplates.DeleteAsync(instructions.Id, CancellationToken.None).ConfigureAwait(false);
+                throw;
+            }
+
+            if (written.Status != EmployeeWriteStatusEnum.Ok)
+            {
+                if (instructions != null) await _Database.PromptTemplates.DeleteAsync(instructions.Id, CancellationToken.None).ConfigureAwait(false);
+                HiringTelemetry.Hired(byEmployee, HireOutcomeEnum.Refused);
+                return AuthorityResult<HireResult>.Fail(written.Status, written.Message);
+            }
+
+            // A person's grant gives the hire an office through EmployeeService; a hire by an employee never has one.
+            Employee hired = written.Employee!;
+            foreach (AuthorityItem item in items)
+            {
+                if (plan.Hirer == null) await _Grants.RecordGrantAsync(caller, hired, item, token).ConfigureAwait(false);
+                else await _Grants.RecordPassedDownAsync(caller, hired, item, plan.Hirer, token).ConfigureAwait(false);
+            }
+
+            await RecordHiredAsync(caller, plan, hired, token).ConfigureAwait(false);
+            HiringTelemetry.Hired(byEmployee, HireOutcomeEnum.Hired);
+            List<string> cut = plan.Lines.Where(l => l.Cut).Select(l => l.Asked.Kind + (l.Granted == null ? " was left out: " : " was cut down: ") + l.Why).ToList();
+            return AuthorityResult<HireResult>.Success(new HireResult
+            {
+                Outcome = HireOutcomeEnum.Hired, Employee = hired, Revision = written.Revision, Authority = items,
+                Message = "Hired " + hired.Name + " (" + hired.Id + ")." + (cut.Count == 0 ? "" : " " + String.Join(" ", cut))
+            });
+        }
 
         private async Task<HirePlan> PlanAsync(AuthContext caller, HireRequest request, CancellationToken token)
         {
@@ -488,8 +560,10 @@ namespace Armada.Core.Services.Hiring
             {
                 TenantId = item.TenantId, EmployeeId = item.EmployeeId, Kind = item.Kind, Delegable = item.Delegable, Reason = item.Reason,
                 ParallelLimit = Min(item.ParallelLimit, source.ParallelLimit), HeadcountLimit = Min(item.HeadcountLimit, source.HeadcountLimit),
+                RetuneLimit = Min(item.RetuneLimit, source.RetuneLimit), TrialRequired = item.TrialRequired || source.TrialRequired,
                 ExpiresUtc = item.ExpiresUtc.HasValue && source.ExpiresUtc.HasValue ? (item.ExpiresUtc < source.ExpiresUtc ? item.ExpiresUtc : source.ExpiresUtc) : item.ExpiresUtc ?? source.ExpiresUtc
             };
+            if (narrowed.RetuneLimit.HasValue) narrowed.RetunePeriodHours = Math.Max(item.RetunePeriodHours ?? 24, source.RetuneLimit.HasValue ? source.RetunePeriodHours ?? 24 : 1);
             if (source.DepthLimit.HasValue)
             {
                 int left = source.DepthLimit.Value - levels;
@@ -536,8 +610,19 @@ namespace Armada.Core.Services.Hiring
         {
             HireRevisionNote note = new HireRevisionNote { HirerEmployeeId = hirer.Id, Origin = EmployeeRevisionOriginEnum.SelfInitiated, Reason = reason };
             Turn? turn = String.IsNullOrEmpty(caller.TurnId) ? null : await _Database.Turns.ReadAsync(hirer.TenantId!, caller.TurnId, token).ConfigureAwait(false);
-            if (turn == null || turn.Kind != TurnKindEnum.Message || String.IsNullOrEmpty(turn.ConversationId) || String.IsNullOrEmpty(turn.UserId)
-                || turn.InboxItemId != null || turn.ToldByTurnId != null) return note;
+            if (turn == null || turn.Kind != TurnKindEnum.Message || String.IsNullOrEmpty(turn.ConversationId) || String.IsNullOrEmpty(turn.UserId) || turn.ToldByTurnId != null) return note;
+
+            // Every turn of an office answers an inbox item. What a person wrote is a message of the conversation; an assignment or a note is not.
+            EmployeeInboxItem? item = turn.InboxItemId == null ? null : await _Database.EmployeeInbox.ReadAsync(turn.InboxItemId, token).ConfigureAwait(false);
+            if (turn.InboxItemId != null && (item?.Kind != InboxItemKindEnum.Message || item.MessageId == null || item.SenderEmployeeId != null)) return note;
+            if (item != null)
+            {
+                note.Origin = EmployeeRevisionOriginEnum.PersonDirected;
+                note.DirectedByUserId = item.SenderUserId ?? turn.UserId;
+                note.Evidence.Add(item.MessageId!);
+                return note;
+            }
+
             ConversationMessagePage page = await _Database.ConversationMessages.EnumerateAsync(hirer.TenantId!, turn.ConversationId, null, 50, token).ConfigureAwait(false);
             ConversationMessage? message = page.Messages.LastOrDefault(m => m.Role == ConversationMessageRoleEnum.User && m.CreatedUtc <= turn.CreatedUtc.AddSeconds(1));
             note.Origin = EmployeeRevisionOriginEnum.PersonDirected;
@@ -605,7 +690,8 @@ namespace Armada.Core.Services.Hiring
             return new AuthorityGrantRequest
             {
                 Kind = item.Kind, Scopes = item.Scopes.Select(s => new AuthorityScope(s.Kind, s.Value)).ToList(), Delegable = item.Delegable, ParallelLimit = item.ParallelLimit,
-                HeadcountLimit = item.HeadcountLimit, DepthLimit = item.DepthLimit, ExpiresUtc = item.ExpiresUtc, Reason = item.Reason
+                HeadcountLimit = item.HeadcountLimit, DepthLimit = item.DepthLimit, RetuneLimit = item.RetuneLimit, RetunePeriodHours = item.RetunePeriodHours,
+                TrialRequired = item.TrialRequired, ExpiresUtc = item.ExpiresUtc, Reason = item.Reason
             };
         }
 
@@ -679,6 +765,28 @@ namespace Armada.Core.Services.Hiring
                 DecidedByUserId = proposal.DecidedByUserId, DecidedUtc = proposal.DecidedUtc, DecisionReason = proposal.DecisionReason,
                 ResultText = proposal.ResultText ?? proposal.ErrorText, CreatedUtc = proposal.CreatedUtc
             };
+        }
+
+        // A remote employee joins the tree as a leaf, so it fits where a hire fits: the manager keeps within the Span guard and
+        // the new employee within the TreeDepth guard. A refusal by an employee's run is recorded as its guard event.
+        private async Task<EmployeeWriteResult?> TreeRefusalAsync(AuthContext caller, string tenantId, string? managerId, CancellationToken token)
+        {
+            if (String.IsNullOrWhiteSpace(managerId)) return null;
+            List<Employee> chain = await _Database.Employees.EnumerateChainAsync(tenantId, managerId, token).ConfigureAwait(false);
+            if (!chain.Any(e => e.Id == managerId)) return null;
+            List<Employee> team = await _Database.Employees.EnumerateSubtreeAsync(tenantId, managerId, token).ConfigureAwait(false);
+            HireGuardFacts facts = new HireGuardFacts
+            {
+                TenantId = tenantId, HirerEmployeeId = caller.EmployeeId ?? "", ManagerEmployeeId = managerId, LineageId = caller.LineageId, Depth = chain.Count,
+                Reports = team.Count(e => e.ParentEmployeeId == managerId && e.Status != EmployeeStatusEnum.Retired)
+            };
+            GuardSettings limits = await _Guard.Policy.EffectiveAsync(tenantId, managerId, null, token).ConfigureAwait(false);
+            HireGuardLine? tripped = LoopGuard.DescribeHire(facts, limits).FirstOrDefault(l => (l.Guard == GuardEnum.TreeDepth || l.Guard == GuardEnum.Span) && !l.Passes);
+            if (tripped == null) return null;
+            GuardEvent? trip = _Guard.EvaluateHire(facts, limits);
+            string detail = trip != null && trip.Guard == tripped.Guard ? trip.Detail : tripped.Guard + " guard: " + tripped.Used + " is over the limit of " + tripped.Limit + ".";
+            if (trip != null && trip.Guard == tripped.Guard && !String.IsNullOrEmpty(caller.EmployeeId)) await _Guard.RecordAsync(trip, token).ConfigureAwait(false);
+            return new EmployeeWriteResult { Status = EmployeeWriteStatusEnum.TreeRefused, Message = detail };
         }
 
         private static EmployeeRevisionOriginEnum Origin(AuthContext caller)

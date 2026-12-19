@@ -124,7 +124,7 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.WaitForText("Concurrency"), "section\n" + host.Screen());
                     AssertTrue(host.WaitForText("2 / 2 in use"), "voyage slots\n" + host.Screen());
                     string frame = host.Screen();
-                    TuiCase.Contains(frame, "p50 1m, p95 10m, max 15m (3 missions)", "24h slot wait");
+                    TuiCase.Contains(frame, "median 1m, 95th percentile 10m, longest 15m (3 missions)", "24h slot wait");
                     TuiCase.Contains(frame, "No waits recorded", "empty 7d window");
                     TuiCase.Contains(frame, "Audit logging  2 running, 1 pending", "holder");
                     TuiCase.Contains(frame, "Queued work  Vessel voyage slot  9m", "waiting mission");

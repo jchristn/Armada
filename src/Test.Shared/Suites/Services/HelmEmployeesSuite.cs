@@ -72,7 +72,7 @@ namespace Test.Shared.Suites.Services
                 using RecordingAdmiralStub stub = Stub();
                 HelmCliRun run = await RunAsync(stub, "employee", "revisions", "Worker", "--number", "2", "--diff").ConfigureAwait(false);
                 AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
-                AssertContains("PromptTemplateContent", run.Output, "the field");
+                AssertContains("Instructions", run.Output, "the field in words");
                 AssertContains("- Do the work.", run.Output, "the old text");
                 AssertContains("+ Do the work well.", run.Output, "the new text");
                 run = await RunAsync(stub, "employee", "revisions", "Worker", "--diff", "--json").ConfigureAwait(false);

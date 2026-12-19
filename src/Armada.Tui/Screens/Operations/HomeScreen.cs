@@ -793,8 +793,8 @@ namespace Armada.Tui.Screens.Operations
                 int x = SurfaceText.Draw(s, 0, 0, Tr("System Status"), Theme.Accent.WithAttribute(CellAttributes.Bold, true), width);
                 SurfaceText.Draw(s, x + 2, 0, Tr("Overview of fleet health, active missions, and recent activity."), Theme.Muted, width - x - 2);
             }));
-            string refresh = Context.Refresh.StatusText;
-            string right = (refresh.Length > 0 ? "[" + Tr(refresh) + "]  " : "") + "F5 " + Tr("Refresh");
+            string refresh = Context.Refresh.Status(Context.Loc);
+            string right = (refresh.Length > 0 ? "[" + refresh + "]  " : "") + "F5 " + Tr("Refresh");
             y = st.Place(HeaderButtons, 1).Y;
             HomeBlock header = HomeBlock.For(HeaderButtons, y, 1, 0, Math.Max(10, width - TextCells.Width(right) - 2));
             header.RegionRight = width;
@@ -904,7 +904,7 @@ namespace Armada.Tui.Screens.Operations
                     Context.Navigate("/missions/" + Uri.EscapeDataString(m.Id));
                     return true;
                 case 'j':
-                    ShowJson("Mission: " + m.Title, m);
+                    ShowJson(Context.Loc.T("Mission") + ": " + m.Title, m);
                     return true;
                 case 'r':
                     if (!Restartable(m)) return false;
@@ -928,7 +928,7 @@ namespace Armada.Tui.Screens.Operations
             List<ActionMenuItem> items = new List<ActionMenuItem>
             {
                 new ActionMenuItem(Tr("View Detail"), () => Context.Navigate("/missions/" + Uri.EscapeDataString(m.Id)), "o"),
-                new ActionMenuItem(Tr("View JSON"), () => ShowJson("Mission: " + m.Title, m), "j"),
+                new ActionMenuItem(Tr("View JSON"), () => ShowJson(Context.Loc.T("Mission") + ": " + m.Title, m), "j"),
             };
             if (Restartable(m)) items.Add(new ActionMenuItem(Tr("Restart"), () => RestartMission(m), "r"));
             items.Add(new ActionMenuItem("! " + Tr("Delete"), () => DeleteMission(m), "Del"));
@@ -958,7 +958,7 @@ namespace Armada.Tui.Screens.Operations
 
         private void ShowVoyageJson(VoyageProgress v)
         {
-            ShowJson("Voyage: " + (v.Voyage?.Title ?? v.Voyage?.Id ?? ""), v.Voyage);
+            ShowJson(Context.Loc.T("Voyage") + ": " + (v.Voyage?.Title ?? v.Voyage?.Id ?? ""), v.Voyage);
         }
 
         #endregion

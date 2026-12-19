@@ -56,7 +56,7 @@ ENTRIES = [
     ("API artifacts", "Postman collections, mocks and simulations", r"(Armada\.postman_collection\.json$|postman/)", "AG-1.23 AG-2.36", ""),
     ("API artifacts", "The frozen 1.x surface", r"docs/(api-surface-1\.0\.json|API_SURFACE_1\.0\.md)$", "", "Frozen at 1.8.0 on purpose. The removal list is checked against it"),
     ("API artifacts", "The 2.0 surface", r"docs/(api-surface-2\.0\.json|API_SURFACE_2\.0\.md)$", "AG-12.3", ""),
-    ("API artifacts", "API references", r"docs/(REST|MCP|WEBSOCKET|PROXY)_API\.md$", "AG-12.3", ""),
+    ("API artifacts", "API references", r"docs/(REST|MCP|WEBSOCKET|PROXY|A2A)_API\.md$", "AG-12.3", ""),
     ("API artifacts", "Black box record schema", r"docs/(BLACKBOX_SCHEMA\.md|blackbox-record\.schema\.json)$", "AG-1.9 AG-12.2", ""),
 
     ("Docs", "Employee and duty pages", r"docs/(EMPLOYEES(_GUIDE)?|DUTIES)\.md$", "AG-1.34", ""),
@@ -69,6 +69,7 @@ ENTRIES = [
     ("Docs", "The organization: manifests, their schema and an example", r"(docs/ORG_MANIFESTS\.md$|docs/schemas/organization-manifest\.|examples/organizations/)", "AG-3.12", ""),
     ("Docs", "The organization: retunes, locks, trials and shadow runs", r"docs/RETUNING\.md$", "AG-3.6 AG-3.7", ""),
     ("Docs", "The organization: hiring and employee templates, with the 31 role templates", r"(docs/HIRING\.md$|examples/employee-templates/)", "AG-3.1 AG-3.2", ""),
+    ("Docs", "Peers, remote employees and employees as MCP tools", r"docs/REMOTE_EMPLOYEES\.md$", "AG-4.12 AG-4.13 AG-4.14 AG-4.15", ""),
     ("Docs", "Harness guides", r"docs/(INSTRUCTIONS_FOR_\w+|\w+_AS_ORCHESTRATOR)\.md$", "AG-2.9 AG-12.7", ""),
     ("Docs", "Upgrading and compatibility", r"docs/(UPGRADING|COMPATIBILITY)\.md$", "AG-12.5", ""),
     ("Docs", "Routing, pipelines, recovery and captains", r"docs/(CAPTAIN_ROUTING|PIPELINES|RECOVERY|CAPTAINS|OPEN_MODELS|MODEL_HETEROGENEITY)\.md$", "AG-2.1 AG-6.30 AG-7.30", ""),
