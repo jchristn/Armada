@@ -2,7 +2,7 @@ import type { A2ASigningKey, AgentTask, AgentTaskDetail, AgentTaskQuery, Employe
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
 import type { EmployeeToolGrant, EmployeeToolGrants, ToolServer, ToolServerProbeResult, ToolServerRequest } from '../types/models.ts';
-import type { OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretKind, SecretWriteRequest } from '../types/models.ts';
+import type { MasterKeyChange, OutboundAllowedNetworks, RevealScope, RevealedSecret, Secret, SecretKind, SecretWriteRequest } from '../types/models.ts';
 import type { A2AMessageRequest, A2APeer, A2APeerQuery, A2APeerRegistration, A2APeerRequest, EmployeeTool, EmployeeToolRequest, EmployeeToolWithdrawal, RemoteAnnouncement, RemoteAnnouncementResult, RemoteEmployee, RemoteEmployeeRequest, RemoteHireRequest, A2AStreamUpdate } from '../types/models.ts';
 import type { AgentCardDetail, AgentCardLint, AgentCardOverrides, DirectoryEntry, DirectorySearchQuery, EmployeeSkills, TeamConnection, TeamConnectionQuery, TeamConnectionRequest } from '../types/models.ts';
 import type { MissionAssignmentExplanation, PipelineComposeRequest, PipelineComposition, PipelineSuggestions, PipelineSuggestRequest } from '../types/models.ts';
@@ -1318,14 +1318,42 @@ export const getSecret = (idOrName: string) => get<Secret>(`/api/v1/secrets/${en
 /** Store a secret. A tenant admin's act from an elevated session. */
 export const createSecret = (name: string, value: string, kind: SecretKind = 'Token', description?: string) =>
   post<Secret>('/api/v1/secrets', { Name: name, Value: value, Kind: kind, ...(description ? { Description: description } : {}) });
+function secretBody(secret: SecretWriteRequest) {
+  const lease = secret.lease;
+  return {
+    ...(secret.name !== undefined ? { Name: secret.name } : {}),
+    ...(secret.kind !== undefined ? { Kind: secret.kind } : {}),
+    ...(secret.description !== undefined ? { Description: secret.description } : {}),
+    ...(secret.value !== undefined ? { Value: secret.value } : {}),
+    ...(secret.provider !== undefined ? { Provider: secret.provider } : {}),
+    ...(secret.harborId !== undefined ? { HarborId: secret.harborId } : {}),
+    ...(secret.referenceKey !== undefined ? { ReferenceKey: secret.referenceKey } : {}),
+    ...(secret.referenceField !== undefined ? { ReferenceField: secret.referenceField } : {}),
+    ...(secret.expiresUtc !== undefined ? { ExpiresUtc: secret.expiresUtc } : {}),
+    ...(secret.removeExpiry !== undefined ? { RemoveExpiry: secret.removeExpiry } : {}),
+    ...(lease !== undefined
+      ? {
+          Lease: {
+            ...(lease.lifetimeSeconds !== undefined ? { LifetimeSeconds: lease.lifetimeSeconds } : {}),
+            Arguments: lease.arguments ?? [],
+            RevokeCommand: lease.revokeCommand ?? null,
+            RevokeArguments: lease.revokeArguments ?? [],
+            ...(lease.subjectProvider !== undefined ? { SubjectProvider: lease.subjectProvider } : {}),
+            SubjectKey: lease.subjectKey ?? null,
+            Audience: lease.audience ?? null,
+            Scope: lease.scope ?? null,
+            RevocationUrl: lease.revocationUrl ?? null,
+          },
+        }
+      : {}),
+  };
+}
+/** Store a secret, or name one that a Harbor holds or a provider answers. A value only for one the Admiral stores. */
+export const createSecretReference = (secret: SecretWriteRequest) => post<Secret>('/api/v1/secrets', secretBody(secret));
 /** Rename, describe or replace the value of a secret; a field left out is kept. */
-export const updateSecret = (idOrName: string, change: SecretWriteRequest) =>
-  put<Secret>(`/api/v1/secrets/${encodeURIComponent(idOrName)}`, {
-    ...(change.name !== undefined ? { Name: change.name } : {}),
-    ...(change.kind !== undefined ? { Kind: change.kind } : {}),
-    ...(change.description !== undefined ? { Description: change.description } : {}),
-    ...(change.value !== undefined ? { Value: change.value } : {}),
-  });
+export const updateSecret = (idOrName: string, change: SecretWriteRequest) => put<Secret>(`/api/v1/secrets/${encodeURIComponent(idOrName)}`, secretBody(change));
+/** Change the master key and encrypt every stored value again under it. A global admin's act from an elevated session. */
+export const rotateMasterKey = () => post<MasterKeyChange>('/api/v1/vault/rotate-key', {});
 /** Delete a secret and every reveal scope that names it. */
 export const deleteSecret = (idOrName: string) => del<void>(`/api/v1/secrets/${encodeURIComponent(idOrName)}`);
 /** Read a secret's value. A person gives a reason; a personal token scoped to the secret may leave it out. */

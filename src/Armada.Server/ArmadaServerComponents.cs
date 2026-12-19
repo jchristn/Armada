@@ -422,6 +422,11 @@ namespace Armada.Server
         internal Armada.Core.Services.Secrets.SettingsSecretService SettingsSecrets { get; set; } = null!;
 
         /// <summary>
+        /// Keeps in step with the secrets that live on Harbors (AG-8.33).
+        /// </summary>
+        internal Armada.Core.Services.Secrets.HeldSecretService HeldSecrets { get; set; } = null!;
+
+        /// <summary>
         /// Changes the master key (AG-8.1).
         /// </summary>
         internal Armada.Core.Services.Secrets.MasterKeyChangeService MasterKeyChange { get; set; } = null!;

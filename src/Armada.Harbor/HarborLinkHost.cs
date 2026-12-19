@@ -68,6 +68,9 @@ namespace Armada.Harbor
         /// <summary>The job runner, created with the first session and kept for the host's lifetime; null before.</summary>
         public Armada.Runtimes.LocalHarborJobRunner? JobRunner => _JobRunner;
 
+        /// <summary>The secrets that live only on this computer (AG-8.33).</summary>
+        public HostSecretStore HeldSecrets { get; } = HarborAppSettings.OpenHeldSecrets();
+
         #endregion
 
         #region Private-Members
@@ -196,6 +199,7 @@ namespace Armada.Harbor
                     client.RuntimeLoginCleanup = (request, cleanupToken) => new Armada.Runtimes.Logins.RuntimeLoginHostCleanup().HandleAsync(request, cleanupToken);
                     // Probe, discovery, sign-in and import requests for this Harbor's logins run here.
                     client.RuntimeLoginHandler = runtimeLoginHandler;
+                    client.HeldSecrets = HeldSecrets;
                     client.StorageCollector = async storageToken =>
                     {
                         HarborDockSettings storageDocks = _Settings.BuildDockSettings();

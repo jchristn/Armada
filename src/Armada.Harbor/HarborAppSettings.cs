@@ -342,6 +342,16 @@ namespace Armada.Harbor
         }
 
         /// <summary>
+        /// The secrets that live only on this computer (AG-8.33). Their key is in the operating system's credential store, or in
+        /// an owner-only file for a Harbor with a folder of its own (ARMADA_HARBOR_HOME) and where there is no such store.
+        /// </summary>
+        /// <returns>The store.</returns>
+        public static Armada.Core.Harbor.HostSecretStore OpenHeldSecrets()
+        {
+            return Armada.Core.Harbor.HostSecretStore.ForHarbor(SettingsDirectory(), String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ARMADA_HARBOR_HOME")));
+        }
+
+        /// <summary>
         /// The folder this Harbor resolves the default runtime login root under (UX2-T20): the ARMADA_HARBOR_HOME folder when
         /// that variable is set, so a relocated Harbor creates its logins in <c>&lt;ARMADA_HARBOR_HOME&gt;/logins</c> and
         /// nothing under the real home; null otherwise, which keeps the 1.6.0 default <c>~/.armada/logins</c>.

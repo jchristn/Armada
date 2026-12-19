@@ -607,6 +607,7 @@ namespace Armada.Server
             _Components.RuntimeFactory.ContextDiscovery = contextDiscovery.EnsureAsync;
             _Components.HarborMetricsRecorder.ContextDiscovery = contextDiscovery;
             _Components.StorageInventory = new StorageInventoryService(_Components.Database, _Components.Settings, _Components.HarborConnectionManager.IsConnected);
+            _Components.HarborConnectionManager.HeldSecretsReported = _Components.HeldSecrets.ReportedAsync;
             _Components.HarborConnectionManager.StorageReportReceived = _Components.StorageInventory.Receive;
 
             // Operations that need a vessel's checkout outside a mission (check runs, Workspace, readiness, health, branch
