@@ -1,13 +1,13 @@
 ---
 type: "Reference"
-title: "Ask thread token always wins; mixed identities are refused (F-31)"
-description: "An Ask captain's per-thread session token takes precedence over any other credential on the MCP request; a thread token combined with a different identity, the API key, or an invalid bearer is refused."
-timestamp: "2026-10-05T05:34:17.2078240Z"
+title: "The run token always wins; mixed identities are refused (F-31)"
+description: "A run token (a conversation turn's or a mission's) decides who calls MCP, whatever other credential is on the request, and a refused run token is not rescued by a good credential beside it."
+timestamp: "2026-12-19T12:00:00.0000000Z"
 created: "2026-10-05T05:34:16.9279600Z"
 slug: "ask-thread-token-precedence"
 category: "cat_muusxza5_YzPgstGgnd5CojTlWvb"
 links: ["ask-captain-auto-approve-off", "security-identities", "tui-approvals-center"]
-version: "1"
+version: "3"
 salience: "0.5"
 ---
-Ask thread turns run a captain with a strict per-turn MCP config carrying a session token bound to that thread. That token is MCP-only (refused on REST and WebSocket) and turns state-changing tool calls into proposals the user must approve. F-31 (found by the usability workstream): a captain CLI that also sent the user's own bearer credential was authenticated by the bearer, bypassing the approval gate. Fix: when a thread token is present it always wins; a thread token alongside a credential for a different identity, the API key, or an invalid bearer gets the request refused. Test: Services.AskThreadTokenPrecedence. Related: Ask turns also run with auto-approve forced off (ask-captain-auto-approve-off), and approved proposals execute as the Ask caller through the MCP authorization wrapper.
+A conversation turn and a mission launch each carry a run token (armada_rt_...), called the thread token until 2.0.0. It is accepted by MCP only; REST and /ws refuse it. F-31: a captain CLI that also sent its owner's bearer token was authenticated by that token and passed the approval gate. Since then a run token wins over any other credential on the request, and when it is refused the request is refused. It stops with its run (401 RunEnded). Test: Services.RunTokens. Read docs/MCP_API.md#run-tokens and docs/AUTHORITY.md.

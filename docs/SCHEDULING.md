@@ -44,7 +44,7 @@ of the first. Raise `MaxParallelVoyages` on a repository that several executives
 seconds instead of after 34 and 56 ([the measurement](PERFORMANCE.md#three-executives-at-once-200)). More at once also means more
 branches that land beside each other, so raise `MaxParallelSlices` after it, not before.
 
-**Turns.** An Ask Armada turn is admitted by the same dispatcher as missions, before them in each pass, and oldest first. It
+**Turns.** The turn of an executive is admitted by the same dispatcher as missions, before them in each pass, and oldest first. It
 takes one slot of its captain and counts in every limit above except the vessel's. A waiting turn has a reason from the same list as a
 mission (see [Why a Mission Is Waiting](#why-a-mission-is-waiting)).
 
@@ -156,7 +156,7 @@ The Admiral runs a health-check loop on a configurable interval controlled by th
 3. **Reconciles landings** -- open pull requests that have merged, and Landing Mode `None` missions whose branch was merged by hand.
 4. **Runs recovery and background work** -- deployment rollout windows, the merge queue, background job maintenance, the vessel health schedule, mission failure recovery, and fleet action runs.
 
-Every 10 cycles (about every 100 seconds at the default interval) it also rotates logs, reclaims idle reading docks of conversations (`conversations.readingDockIdleMinutes`), and sweeps model endpoint health. Every 100 cycles (about every 17 minutes at the default interval) it runs data expiry (every database provider) and retention pruning (request history, Ask threads, finished jobs, import batches, and fleet action runs).
+Every 10 cycles (about every 100 seconds at the default interval) it also rotates logs, reclaims idle reading docks of conversations (`conversations.readingDockIdleMinutes`), and sweeps model endpoint health. Every 100 cycles (about every 17 minutes at the default interval) it runs data expiry (every database provider) and retention pruning (request history, conversations, finished jobs, import batches, and fleet action runs).
 
 ## Manual Priority Override
 

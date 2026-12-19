@@ -136,7 +136,7 @@ entitled to:
 | Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `voyage.blockers_changed`, `captain.changed`, `employee.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
 | Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `wake.changed`, `trigger.fired`, `report.filed`, `peer.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
 | Black box events (`blackbox.*`) | Sockets of the entry's tenant, plus global admins opted in to all tenants (not narrowed to the entry's owner). `blackbox.gc_completed` has no tenant and goes to global admins only. |
-| Ask Armada events (`conversation.*`, `turn.*` and `proposal.*`) | Only the sockets of the thread owner (same tenant and user). The all-tenants opt-in does not apply. |
+| Conversation events (`conversation.*`, `turn.*` and `proposal.*`) | Only the sockets of the thread owner (same tenant and user). The all-tenants opt-in does not apply. |
 | CLI permission events (`cli_permission.*`) | The request's approvers and owner: global admins of the request's tenant or opted in to all tenants, the tenant's tenant admins, and the owner of the conversation or mission. Each copy carries that recipient's own `canDecide` and `canRemember`. |
 
 A command (`Route: "command"`) may do what its caller may do over REST (see [command](#command)).
@@ -265,7 +265,7 @@ before applying events.
 ```
 
 A global administrator may add `"AllTenants": true` to receive entity events of every tenant (the snapshot echoes
-`"allTenants": true`). The flag is ignored for everyone else. Ask Armada events stay owner-only either way.
+`"allTenants": true`). The flag is ignored for everyone else. Conversation events stay owner-only either way.
 
 **Server responds with:** a [`status.snapshot`](#statussnapshot) message.
 
@@ -340,7 +340,7 @@ aggregate that `GET /api/v1/status` returns for the socket's identity: a global 
       "Complete": 10,
       "Failed": 1
     },
-    "recentSignals": [],
+    "recentEvents": [],
     "remoteTunnel": {
       "enabled": false,
       "state": "Disabled",
@@ -1425,7 +1425,7 @@ recommendation `Recommendation <id> ...` (with `recommendationId` set).
 
 Broadcast when the Admiral records an entity event that has no dedicated payload (deletions, purges, review
 decisions, landing outcomes, captain launches). Every generic event has the
-same payload. The generic event types in 1.0 (also listed in [API_SURFACE_2.0.md](API_SURFACE_2.0.md#events)) are:
+same payload. The generic event types (also listed in [API_SURFACE_2.0.md](API_SURFACE_2.0.md#events)) are:
 
 | Entity | Generic event types |
 |---|---|
@@ -1435,7 +1435,6 @@ same payload. The generic event types in 1.0 (also listed in [API_SURFACE_2.0.md
 | Fleet | `fleet.batch_deleted` |
 | Merge queue | `merge.purged`, `merge.batch_purged` |
 | Mission | `mission.completed`, `mission.deleted`, `mission.landing_failed`, `mission.manual_complete_no_dock`, `mission.pull_request_open`, `mission.restarted`, `mission.review_approved`, `mission.review_denied`, `mission.work_produced`, `mission.batch_deleted`, the 1.7.0 stage time events `mission.stage_over_budget`, `mission.stage_rerouted` and `mission.stage_tiered_up_for_time` (see below), and [`mission.status_changed`](#missionstatus_changed) (which adds `status` and `previousStatus`) |
-| Signal | `signal.batch_deleted` |
 | Vessel | `vessel.batch_deleted` |
 | Voyage | `voyage.deleted`, `voyage.batch_deleted` |
 
@@ -2808,9 +2807,6 @@ All `list_*` actions and the `enumerate` action support an optional `query` obje
 | `voyageId` | string | null | Filter by voyage ID |
 | `missionId` | string | null | Filter by mission ID |
 | `eventType` | string | null | Filter events by type |
-| `signalType` | string | null | Filter signals by [SignalTypeEnum](#signaltypeenum) |
-| `toCaptainId` | string | null | Filter signals by recipient captain |
-| `unreadOnly` | bool | false | Filter signals to unread only |
 
 ### Enumeration Response Format
 
@@ -2866,6 +2862,8 @@ An invalid transition or an unknown status name returns `command.error` with `co
 ---
 
 ## Error Handling
+
+A command error carries the same codes as REST; [ERRORS.md](ERRORS.md) lists them.
 
 ### Command Errors
 
@@ -2974,7 +2972,7 @@ recognize.
 | `openVoyages` | int | Number of Open voyages |
 | `memoryPressureDeferrals` | int | Cumulative dispatch attempts deferred because the host was under memory pressure |
 | `missionsByStatus` | object | Map of status string to count (e.g., `{"Pending": 3, "InProgress": 2}`) |
-| `recentSignals` | array | List of recent [Signal](#signal) objects |
+| `recentEvents` | array | The last 10 events, newest first ([ArmadaEvent](#armadaevent)) |
 | `remoteTunnel` | [RemoteTunnelStatus](#remotetunnelstatus) | Current outbound remote tunnel status |
 | `timestampUtc` | string | ISO 8601 UTC timestamp of the snapshot |
 
@@ -3092,18 +3090,6 @@ mission or a voyage's missions are read; WebSocket commands and events do not co
 | `createdUtc` | string | ISO 8601 creation timestamp |
 | `lastUpdateUtc` | string | ISO 8601 last update timestamp |
 
-#### Signal
-
-| Field | Type | Description |
-|---|---|---|
-| `id` | string | Signal ID (prefix `sig_`) |
-| `fromCaptainId` | string \| null | Sender captain ID (null = Admiral) |
-| `toCaptainId` | string \| null | Recipient captain ID (null = Admiral) |
-| `type` | string | [SignalTypeEnum](#signaltypeenum) value |
-| `payload` | string \| null | JSON payload string |
-| `read` | bool | Whether the signal has been read |
-| `createdUtc` | string | ISO 8601 creation timestamp |
-
 #### ArmadaEvent
 
 | Field | Type | Description |
@@ -3207,18 +3193,6 @@ mission or a voyage's missions are read; WebSocket commands and events do not co
 | `Stopping` | In process of stopping |
 | `Quarantined` | Excluded from dispatch until its quarantine expires (usage-limit or auth failure, or crash loop) |
 | `Analyzing` | Reserved for a one-off analysis job (for example fleet categorization of imported repositories) |
-
-#### SignalTypeEnum
-
-| Value | Description |
-|---|---|
-| `Assignment` | Mission assignment notification |
-| `Progress` | Progress update from captain |
-| `Completion` | Mission completion notification |
-| `Error` | Error notification |
-| `Heartbeat` | Heartbeat signal |
-| `Nudge` | Ephemeral nudge message |
-| `Mail` | Persistent mail message |
 
 #### AgentRuntimeEnum
 

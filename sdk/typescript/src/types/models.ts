@@ -5223,7 +5223,7 @@ export interface ExecutiveSettingsData {
 }
 
 // ---------------------------------------------------------------------------
-// Conversations with executives (docs/ASK_ARMADA_HOME_BASE.md). The server sends PascalCase; the API client camelizes.
+// Conversations with executives (docs/EXECUTIVES.md). The server sends PascalCase; the API client camelizes.
 // Every field the plan does not pin down is optional so the UI tolerates a slightly different server shape.
 // ---------------------------------------------------------------------------
 

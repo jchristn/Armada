@@ -5,7 +5,7 @@
 <h1 align="center">Armada</h1>
 
 <p align="center">
-  <strong>Run a fleet of AI coding agents across all of your repositories: in parallel, isolated, reviewed, and on the record.</strong>
+  <strong>Orchestration for coding agents, and a platform for running organizations of them: you talk to an executive, its employees do the work, and every act is bounded and on the record.</strong>
   <br />
   <em>v2.0.0</em>
 </p>
@@ -16,7 +16,8 @@
   <a href="#how-it-compares">How It Compares</a> |
   <a href="#quick-start">Quick Start</a> |
   <a href="#how-it-works">How It Works</a> |
-  <a href="#ask-armada">Ask Armada</a> |
+  <a href="#organizations-of-agents">Organizations</a> |
+  <a href="#executives">Executives</a> |
   <a href="#black-box-why-did-it-fail-and-what-now">Black Box</a> |
   <a href="#pipelines">Pipelines</a> |
   <a href="#terminal-ui">TUI</a> |
@@ -34,7 +35,40 @@
 
 ---
 
-Armada is a self-hosted coordinator for the coding agents you already use: Claude Code, Codex, Gemini CLI, Antigravity, Cursor, Mux, OpenCode, pi, and any model behind an API endpoint. You describe the work. Armada hands it to agents, gives each one its own git worktree and branch, runs it through the stages you choose (plan, implement, test, review), lands the result the way you choose (merge, pull request, or merge queue), and records every log, diff, and decision in a database you can query later.
+Armada is two things in one self-hosted server.
+
+- **Orchestration for coding agents.** It coordinates the agents you already use: Claude Code, Codex, Gemini CLI, Antigravity, Cursor, Mux, OpenCode, pi, and any model behind an API endpoint.
+- **A platform for organizations of agents.** You hire employees, put them under an executive, say what each may do without asking, and talk to the executive instead of to every agent.
+
+Start with either. You can dispatch work yourself and never create an employee, or give one executive a repository and let it run the work.
+
+## Organizations of agents
+
+The first example is a **VP of Product**: an executive that looks after one product. It decides what to work on next, turns that into missions, follows them, and reports back to you.
+
+```bash
+armada login                                           # sign in once
+armada executive create "Product" --template VpOfProduct
+armada executive say "Product" "What should we work on next in my-app?" --follow
+```
+
+It starts with no authority, so it reads and answers, and everything else comes to you as a proposal to approve. Let it start work by itself on one repository with `--start dispatch --vessel my-app`, and go further (`run-a-team`, `ship`) when you trust it. Giving authority asks for your password.
+
+The others are one click away:
+
+| You want | Start from |
+|---|---|
+| Another role: a CEO, a security engineer, a data analyst, a support engineer | 31 job descriptions in the [library](examples/employee-templates), under **Organization** in the dashboard or `armada employee-template library` ([docs/HIRING.md](docs/HIRING.md)) |
+| A whole team at once | An organization in one YAML file: `armada org apply examples/organizations/platform-team.yaml --dry-run` ([docs/ORG_MANIFESTS.md](docs/ORG_MANIFESTS.md)) |
+| Work that has no repository, such as a report or an analysis | A [workspace](docs/WORKSPACES.md), with the result kept as an [artifact](docs/ARTIFACTS.md) |
+| An employee that acts when nobody writes to it | A [standing order](docs/STANDING_ORDERS.md) or a [trigger](docs/TRIGGERS.md) |
+| An agent from another company or product on your team | A [peer](docs/PEERS.md) or a [remote employee](docs/REMOTE_EMPLOYEES.md), over the open A2A protocol |
+
+How authority, findings, escalations, guards and freezes fit together is one page: [docs/ORGANIZATIONS.md](docs/ORGANIZATIONS.md).
+
+## Orchestration
+
+You describe the work. Armada hands it to agents, gives each one its own git worktree and branch, runs it through the stages you choose (plan, implement, test, review), lands the result the way you choose (merge, pull request, or merge queue), and records every log, diff, and decision in a database you can query later.
 
 - **The problem.** One agent in one terminal is easy. Five agents across twelve repositories is not: you juggle branches and worktrees, babysit sessions, lose track of what landed and what failed, and rebuild context every time you switch projects.
 - **What Armada does.** It turns agent work into durable, tracked units (missions) that run in parallel, in isolation, through review gates, with automatic recovery when an agent stalls or fails. When something does fail, the [black box](#black-box-why-did-it-fail-and-what-now) records where, how and why, and hands you a FIX THIS brief with ranked recovery paths.
@@ -47,7 +81,7 @@ armada go "Add rate limiting" --task "Add rate limiting middleware" --task "Add 
 armada watch
 ```
 
-Three missions, three captains, three worktrees, three branches. Watch them in the terminal, the [dashboard](#quick-start), the [TUI](#terminal-ui), or the [mobile app](#mobile-app).
+This makes three missions, each with its own captain, worktree and branch. Watch them in the terminal, the [dashboard](#quick-start), the [TUI](#terminal-ui), or the [mobile app](#mobile-app).
 
 ---
 
@@ -109,11 +143,11 @@ Set `Tested` as a vessel's default pipeline and every dispatch becomes Worker, t
 
 ### On the go: review and approve from your phone
 
-The [mobile app](#mobile-app) for iOS and Android pushes the things that need a person: Ask proposals, CLI tool permission requests, mission reviews, deployment approvals, failed missions and landings, and stalled captains. Deny straight from the notification; Approve opens the full request in the app so you see exactly what you are approving. Connect over your LAN, a public URL, or through [Armada.Proxy](#remote-access-through-armadaproxy) when you are away.
+The [mobile app](#mobile-app) for iOS and Android pushes the things that need a person: an executive's proposals, CLI tool permission requests, mission reviews, deployment approvals, failed missions and landings, and stalled captains. Deny straight from the notification; Approve opens the full request in the app so you see exactly what you are approving. Connect over your LAN, a public URL, or through [Armada.Proxy](#remote-access-through-armadaproxy) when you are away.
 
 ### Conversational operations: run Armada by asking
 
-Open [Ask Armada](#ask-armada) and type "What failed overnight on my-api? Restart it and add rate limiting." The captain answers from live fleet state and turns each state-changing step into a confirm card with the exact arguments. Approve, and the conversation tracks the work through to landing.
+Open an [executive](#executives) (Ask Armada is there from the start) and type "What failed overnight on my-api? Restart it and add rate limiting." The captain answers from live fleet state and turns each state-changing step it has no authority for into a proposal with the exact arguments. Approve, and the conversation tracks the work through to landing.
 
 ### Agents on your machine, Admiral elsewhere (experimental)
 
@@ -149,44 +183,24 @@ Armada does not replace your agent. It runs it. The comparison is with the work 
 
 ---
 
-## v1.7.0: stages that do not wait forever
+## New in 2.0.0
 
-A 45-cell end-to-end matrix in December 2026 found mixed pipelines as reliable as single-model ones: every cell without
-the local Qwen model passed, 30 of 30. It also found that every voyage with Qwen on a stage waited until the 180-minute
-cap ended it, because Armada had no idea what to do with a captain that is alive but slow.
+- **Organizations.** Personas became [employees](docs/EMPLOYEES.md) with duties, a manager, skills, a memory and a track record. [Executives](docs/EXECUTIVES.md) are the employees you talk to; the Ask Armada chat is now one of them.
+- **Authority instead of trust.** Nothing is allowed until a person grants it, item by item, and a [lineage](docs/LINEAGE.md) records what every request caused. [Guards](docs/GUARDS.md), [budgets](docs/BUDGETS.md) and [freezes](docs/FREEZES.md) stop work that runs away.
+- **Agents that answer each other.** [Findings](docs/FEEDBACK.md) must be answered, and [escalations](docs/ESCALATIONS.md) climb to a manager before they reach you.
+- **Open protocols.** Employees have [Agent Cards](docs/AGENT_CARDS.md) and take work over [A2A](docs/A2A_API.md) and as [MCP tools](docs/REMOTE_EMPLOYEES.md).
+- **Client libraries** for [.NET, TypeScript and Python](docs/SDKS.md).
+- **Closed by default.** There is no default password, calls from your own machine need a token, and `X-Api-Key` is gone.
 
-In 1.7.0 each pipeline stage, employee and captain can carry a **first-response timeout** and a **stage budget**. A
-stage that overruns moves to another eligible captain on its own branch, moves up a tier, or is held with a reason and
-the actions that apply (extend the budget, choose a captain, cancel). Recovery is counted per cause, so restarting the
-Admiral can no longer use up a stage's model-timeout allowance. Every voyage answers **why it is not finished** in one
-call: `armada voyage why`, the banner on the voyage page, or `GET /api/v1/voyages/{id}/blockers`.
-
-Voyages are faster too. A size probe caps the plan before the Architect writes it, disjoint slices run in parallel in
-their own docks, later stages read the prior stage's work from files instead of a pasted prompt, and routing breaks
-ties in favor of the captain that finishes sooner. SQLite and PostgreSQL are the two supported database providers.
-Three defaults change how an existing pipeline runs, so read the
-[upgrade notes](docs/UPGRADING.md#changes-to-act-on-when-coming-to-170) before upgrading. Recovery and time budgets are
-in [docs/RECOVERY.md](docs/RECOVERY.md), settings for slow local models in
-[docs/OPEN_MODELS.md](docs/OPEN_MODELS.md#time-budgets-for-slow-local-models-170), and every change in
-[CHANGELOG.md](CHANGELOG.md).
-
-## v1.6.0: several accounts per harness
-
-Most people who run Armada seriously have more than one subscription. Before 1.6.0, three Claude Code captains on one
-machine all ran as whichever account the host was signed into, and a five-hour limit on one stopped the other two. A
-**runtime login** now names one vendor account (a subscription sign-in or an API key) for one harness on one host,
-for Claude Code, Codex, Gemini and the new **Antigravity** runtime, and each captain can be bound to one. Every surface
-shows which account a captain runs as, how much of its five-hour and weekly limits is left, and when its sign-in
-expires; a limit on one login cools down only that login's captains.
-
-Dispatch, voyages, employee priorities and pipeline stages can ask for **this captain**, **any captain on a login**,
-**any captain of a runtime** or **the captain whose login has the most allowance left**, and every mission records
-why it ran where it did. Optional **usage cost** prices token usage from Weathertop rate cards. Armada now targets
-.NET 10 only. Start with [docs/RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md) and
-[docs/CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md); upgrade notes are in
-[UPGRADING.md](docs/UPGRADING.md#changes-to-act-on-when-coming-to-160).
+Coming from 1.x, read [docs/UPGRADING.md](docs/UPGRADING.md) first: names were removed, and scripts that relied on an open localhost need a token. Earlier releases are in [CHANGELOG.md](CHANGELOG.md).
 
 ## What You Get
+
+**Organizations**
+- Employees with duties, a manager and their own instructions, hired from 31 job descriptions, from your own, or from a manifest.
+- Authority per employee, with a scope; proposals for everything it does not cover; an executive cannot do for you what you could not do yourself.
+- Standing orders and triggers, budgets, guards and freezes, findings, escalations and consults, and a lineage for every request.
+- A [vault](docs/VAULT.md) for the keys employees use, and marking of [untrusted content](docs/UNTRUSTED_CONTENT.md).
 
 **Orchestration**
 - Parallel dispatch of missions and voyages (batches) to many captains across many repositories.
@@ -204,7 +218,7 @@ why it ran where it did. Optional **usage cost** prices token usage from Weather
 **Safety and control**
 - Git isolation: one worktree and branch per mission; your checkout is untouched until landing.
 - Landing modes and a built-in merge queue that merges, tests, and lands branches one at a time per target ([docs/MERGING.md](docs/MERGING.md)).
-- Approvals: Ask Armada confirm cards, CLI tool permission requests with remembered allow and deny rules, mission reviews, and deployment approvals, gathered in Needs You (dashboard) and the Approvals center (TUI and mobile app).
+- Approvals: executives' proposals, CLI tool permission requests with remembered allow and deny rules, mission reviews, and deployment approvals, gathered in Needs You (dashboard) and the Approvals center (TUI and mobile app).
 - Auto-recovery: stall detection with dock repair and relaunch, plus bounded rescue missions for mechanical failures ([Auto-Recovery](#auto-recovery)).
 - Multi-tenant authentication with global admins, tenant admins, and users; bearer tokens shown once; audit events for commands run.
 
@@ -217,14 +231,14 @@ why it ran where it did. Optional **usage cost** prices token usage from Weather
 
 **Surfaces**
 - Web dashboard (React) served by the Admiral at `/dashboard`, with a repository Workspace (file tree, editing, search, git status) and an API Explorer.
-- [Ask Armada](#ask-armada): private conversations that read fleet state and propose actions for approval.
+- [Executives](#executives): private or shared conversations that read fleet state, act within their authority, and propose the rest.
 - [Terminal UI](#terminal-ui) (`armada tui`) covering every dashboard screen, for SSH sessions and terminals.
 - [Mobile app](#mobile-app) for iOS and Android with push approvals and biometric unlock.
 - [CLI](#cli-reference), [REST API](#rest-api) with OpenAPI, WebSocket events, and an [MCP server](#mcp-integration).
 
 **Models and runtimes**
 - CLI runtimes: Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, and pi, plus a `Custom` runtime, behind one pluggable `IAgentRuntime` interface.
-- `ApiEndpoint` captains: an in-process tool-calling loop against a registered inference endpoint, also usable for Ask Armada.
+- `ApiEndpoint` captains: an in-process tool-calling loop against a registered inference endpoint, also usable for conversations.
 - Managed model endpoints for inference and embeddings (Ollama, OpenAI, OpenAI-compatible, Azure OpenAI, Anthropic, Gemini, Vertex AI, Bedrock, VoyageAI, Ollama Cloud, xAI Grok) with health checks and write-only API keys.
 
 **Many repositories**
@@ -259,7 +273,7 @@ why it ran where it did. Optional **usage cost** prices token usage from Weather
   - Mux (`mux`)
   - [OpenCode](https://opencode.ai) (`opencode`)
   - [pi](https://pi.dev) (`pi`; install with `curl -fsSL https://pi.dev/install.sh | sh` or `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`, sign in to a provider or set its API key, and confirm with `pi auth check --provider <name>`). See [docs/INSTRUCTIONS_FOR_PI.md](docs/INSTRUCTIONS_FOR_PI.md).
-- Optional: Node.js to rebuild the dashboard (without it, the install uses the prebuilt bundle committed in the repository).
+- Optional: Node.js to rebuild the dashboard (without it, the install needs a dashboard that was built before: `src/Armada.Dashboard/dist` is not in the repository).
 
 ### Install
 
@@ -286,14 +300,22 @@ TLS-inspecting proxies make the dashboard's npm build fail with `SELF_SIGNED_CER
 ### Your First Dispatch
 
 ```bash
+armada server start
+armada login   # admin@armada, and the password from ~/.armada/first-sign-in.txt
 cd your-project
 armada go "Add input validation to the signup form"
 armada watch   # live progress
 ```
 
-`armada go` starts the Admiral if it is not running, detects your runtime, registers the current repository as a vessel, creates a captain, provisions a worktree, and dispatches. With the default landing mode (`MergeAndPush`), finished work is merged into your checkout's default branch and pushed. Pass `--landing-mode PullRequest` to open a pull request instead, or `--landing-mode None` to leave the branch for you to review.
+`armada go` detects your runtime, registers the current repository as a vessel, creates a captain, provisions a worktree, and dispatches. With the default landing mode (`MergeAndPush`), finished work is merged into your checkout's default branch and pushed. Pass `--landing-mode PullRequest` to open a pull request instead, or `--landing-mode None` to leave the branch for you to review.
 
-Prefer to talk it through? Open Ask Armada at `http://localhost:7890/dashboard/ask` or run `armada tui`, describe the change, and approve the dispatch card the captain proposes. See [Ask Armada](#ask-armada).
+### Your First Executive's Answer
+
+```bash
+armada executive say "Ask Armada" "What is running, and what did the last mission change?" --follow
+```
+
+The same conversation is open under **Executives** at `http://localhost:7890/dashboard/executives` and in `armada tui`. Describe a change there and approve the dispatch it proposes. See [Executives](#executives).
 
 To let Claude Code (or Codex, Gemini, Cursor, Mux, OpenCode, pi, Antigravity) drive Armada, run `armada login` and then `armada mcp install`. See [MCP Integration](#mcp-integration). For a longer walkthrough, see the [Getting Started Guide](GETTING_STARTED.md); to onboard many repositories through an agent, see [FAST_TRACK_SETUP.md](FAST_TRACK_SETUP.md).
 
@@ -322,7 +344,7 @@ A headless installation that nobody signs in to can redeem one enrollment code f
 
 Captains run as CLI agents with your account's permissions, and by default with their auto-approve flags (Claude Code `--dangerously-skip-permissions`, Codex `--sandbox workspace-write`, or `--dangerously-bypass-approvals-and-sandbox` on Windows, Gemini `--approval-mode yolo`, Cursor `--force`, Mux `--yolo`, OpenCode `--auto`, pi by default since it never prompts), so they can read, write, and execute without confirmation. To run a captain or an employee without them, set its **CLI tool permissions** to Refuse (MCP `set_captain_cli_permission_policy` or `set_employee_cli_permission_policy`); the runtime then uses its safer mode (for example Claude Code `--permission-mode acceptEdits`, Codex `--sandbox workspace-write`, pi `--exclude-tools bash,powershell`).
 
-Which of a captain's own tools may run is set by the CLI tool permission policy of the employee, or of the captain it runs on: `Refuse`, `ApproveInArmada` (permission prompts become approval cards in Ask, the Approvals center, Needs You, and the mobile app, with remembered allow and deny rules; available for Claude Code, Mux 1.5.0 or later, pi (through Armada's pi permission gate extension), and `ApiEndpoint` captains), or `Bypass`. See [CLI tool permissions](docs/CAPTAINS.md#cli-tool-permissions) and the `Permissions` settings.
+Which of a captain's own tools may run is set by the CLI tool permission policy of the employee, or of the captain it runs on: `Refuse`, `ApproveInArmada` (permission prompts become approval cards in the conversation, the Approvals center, Needs You, and the mobile app, with remembered allow and deny rules; available for Claude Code, Mux 1.5.0 or later, pi (through Armada's pi permission gate extension), and `ApiEndpoint` captains), or `Bypass`. See [CLI tool permissions](docs/CAPTAINS.md#cli-tool-permissions) and the `Permissions` settings.
 
 Run Armada under a dedicated account, keep it on localhost unless you need remote access (then follow [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md): a non-default admin password, TLS in front, and one bearer token per user or machine), and review `audit.command` events for commands run through workspace exec, fleet actions, and check runs. See [Running agents safely](docs/SECURITY_REVIEW.md#running-agents-safely) and [SECURITY.md](SECURITY.md).
 
@@ -385,13 +407,13 @@ flowchart LR
 - **Local mode (default):** the Admiral launches captain processes as children on its own machine.
 - **Split mode (experimental):** a Harbor opens an outbound link to the Admiral and runs host work there. See [Harbor](#harbor-run-agents-on-your-machine) for what runs on a Harbor today.
 - **Remote access:** each Admiral opens an outbound tunnel to Armada.Proxy, so remote browsers and the mobile app can reach it without exposing the Admiral. Alternatively, expose the Admiral directly ([docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md)).
-- **Captains call home:** every mission and every Ask Armada turn gets its own run token, which stops working when the run ends, so agents can read and update Armada as themselves and never as an administrator.
+- **Captains call home:** every mission and every conversation turn gets its own run token, which stops working when the run ends, so agents can read and update Armada as themselves and never as an administrator.
 
 ### Mission lifecycle
 
 ```mermaid
 flowchart TD
-    dispatch["Dispatch<br/>armada go, dashboard, Ask Armada, MCP, REST"]
+    dispatch["Dispatch<br/>armada go, dashboard, executives, MCP, REST"]
     resolve["Resolve pipeline<br/>dispatch, then vessel, then fleet, then WorkerOnly"]
     create["Create voyage and missions<br/>one mission per task per stage: Pending"]
     assign["Assign a captain<br/>preferred captain, employee, tier, Harbor routing"]
@@ -491,21 +513,23 @@ Armada recovers from these kinds of trouble without you:
 
 ---
 
-## Ask Armada
+<a id="ask-armada"></a>
 
-Ask Armada is the place you run Armada from. In 2.0.0 it is the built-in [executive](docs/EXECUTIVES.md): an employee you talk to, under **Executives** in the dashboard (`http://localhost:7890/dashboard/executives`), in the TUI (`armada tui`), in the mobile app, and with `armada executive say`. All of them work on the same server-side conversations, so you can start in the browser and continue in a terminal or on your phone.
+## Executives
 
-**Conversations.** Create one by typing (it is named after your first message), or press `n` in the TUI list. Search, rename, pin, summarize, archive, and delete; unread counts and a "working" marker show activity. A conversation is private to the user who created it (another user, even an admin, gets 404), but the work it starts is ordinary tenant work visible on the normal pages. Idle conversations are archived after 90 days (pinned ones never); see [data retention](docs/UPGRADING.md#data-retention).
+An [executive](docs/EXECUTIVES.md) is an employee you talk to. Ask Armada is the one every tenant starts with, and you [create others](#organizations-of-agents) when a product or a team needs its own. You find them under **Executives** in the dashboard (`http://localhost:7890/dashboard/executives`), in the TUI (`armada tui`), in the mobile app, and with `armada executive say`. All of them work on the same server-side conversations, so you can start in the browser and continue in a terminal or on your phone.
+
+**Conversations.** Create one by typing (it is named after your first message), or press `n` in the TUI list. Search, rename, pin, summarize, archive, and delete; unread counts and a "working" marker show activity. A conversation is private to the user who created it unless they turn on **Shared** (another user, even an admin, gets 404), but the work it starts is ordinary tenant work visible on the normal pages. Idle conversations are archived after 90 days (pinned ones never); see [data retention](docs/UPGRADING.md#data-retention).
 
 **The captain.** Each conversation has a captain that answers in plain language and calls Armada's MCP tools for you through the turn's run token. Pick it in the conversation header (in the TUI, press `Esc` to leave the message box, then `c`). Choose **No captain (quick actions only)** to use the conversation only for quick actions. The captain must run on a runtime that can hold a call for approval; Antigravity and `Custom` captains cannot answer a conversation. See [docs/CAPTAINS.md](docs/CAPTAINS.md) for per-runtime details.
 
 **What you can do**
 
 - **Ask about fleet state.** "What is running?", "Any failures since yesterday?", "Which vessels fail health?" Read-only tools run without asking.
-- **Propose work.** Dispatch a voyage, restart a mission, run a fleet action, evaluate health, import repositories. Anything that changes state and that the executive holds no [authority](docs/AUTHORITY.md) for becomes a **confirm card** with the tool, a summary, and the exact arguments. It waits until somebody answers it.
-- **Approve or reject.** Approve runs the stored call as you, through the same handler and permission checks as a direct call. In the TUI, `a` approves and `r` rejects; `Ctrl+A` opens the **Approvals center** (Ask proposals, CLI permission requests, mission reviews, deployment approvals, failed landings, stalled captains).
+- **Propose work.** Dispatch a voyage, restart a mission, run a fleet action, evaluate health, import repositories. Anything that changes state and that the executive holds no [authority](docs/AUTHORITY.md) for becomes a **proposal** with the tool, a summary, and the exact arguments. It waits until somebody answers it.
+- **Approve or reject.** Approve runs the stored call as you, through the same handler and permission checks as a direct call. In the TUI, `a` approves and `r` rejects; `Ctrl+A` opens the **Approvals center** (proposals, CLI permission requests, mission reviews, deployment approvals, failed landings, stalled captains).
 - **Quick actions.** Type `/`: `/dispatch`, `/fleet-action`, `/status`, `/health`, and `/import`. Submitting the form is the confirmation. They work without a captain.
-- **Let the executive act by itself.** Give it an authority, such as dispatching to one vessel, on its page or with **approve and allow from now on**. What its authority covers runs without a confirm card.
+- **Let the executive act by itself.** Give it an authority, such as dispatching to one vessel, on its page or with **approve and allow from now on**. What its authority covers runs without a proposal.
 - **Track work to landing.** Whatever a conversation starts appears as a live **work card** through captain assignment, pipeline stage, checks, merge queue, pull request, and landing, with progress updates at each milestone.
 
 ```
@@ -555,14 +579,14 @@ The panel shows the same sections as the brief, **Copy Markdown**, **Copy JSON**
 
 Over MCP, an agent can take "Review the black box for mission msn_x and fix it" end to end: read the summary, read the sections and evidence it needs, dry run a recorded recovery path, confirm it with the token, and resolve the entry. It can only run actions recorded in the entry, each authorized as if you had called that tool, and anything that risks data loss needs an explicit acknowledgement.
 
-In Ask Armada, ask:
+Ask an executive:
 
 ```
 Show me the pertinent details from the black box for mission msn_x and give me your opinion
 on why it failed and what could have been done differently.
 ```
 
-The captain reads the entry (read tools need no approval), answers with what happened, why, its opinion clearly labeled, and what you or Armada could change, and offers the recovery paths as confirm cards.
+The captain reads the entry (read tools need no approval), answers with what happened, why, its opinion clearly labeled, and what you or Armada could change, and offers the recovery paths as proposals.
 
 **Storage and retention**
 
@@ -687,28 +711,28 @@ armada tui --server http://127.0.0.1:7890  # a specific server (saved as a profi
 armada tui --profile work --route /missions
 ```
 
-Every dashboard screen opens a real TUI screen (Ask Armada, Home, Needs You, Dispatch with its Planning and Backlog tabs, Fleet Actions, Missions, Voyages, Merge Queue, Activity, Vessels, Captains and Docks, Delivery, Configuration, API Explorer, Settings with its Storage and CLI Tool Permissions tabs), plus an Approvals center. Profiles live in `~/.armada/tui.json` with tokens in the OS keychain, and are shared with `armada profile`.
+Every dashboard screen opens a real TUI screen (Executives, Home, Needs You, Dispatch with its Planning and Backlog tabs, Fleet Actions, Missions, Voyages, Merge Queue, Activity, Vessels, Captains and Docks, Delivery, Configuration, API Explorer, Settings with its Storage and CLI Tool Permissions tabs), plus an Approvals center. Profiles live in `~/.armada/tui.json` with tokens in the OS keychain, and are shared with `armada profile`.
 
 | Key | Does |
 |-----|------|
 | `Ctrl+K` | Command palette: every screen, tab, and command; type an id (`msn_...`, `vsl_...`) to open it |
-| `g` then a letter | Go to: `g a` Ask, `g h` Home, `g i` Needs You, `g m` Missions, `g v` Vessels, `g c` Captains, `g d` Delivery, `g s` Settings, `g k` Settings > CLI Tool Permissions |
+| `g` then a letter | Go to: `g a` Executives, `g h` Home, `g i` Needs You, `g m` Missions, `g v` Vessels, `g c` Captains, `g d` Delivery, `g s` Settings, `g k` Settings > CLI Tool Permissions |
 | `Ctrl+A` | Approvals center |
-| `Ctrl+J` | Ask dock on any screen |
+| `Ctrl+J` | Conversation dock on any screen |
 | `Alt+A` | Ask about this: a new conversation about the current screen's subject |
 | `F10`, `?`, `Ctrl+N` | Menu bar, help for the current screen, notification center |
 
 Dark, Light, High contrast, and Auto themes; Unicode or ASCII icons; works from 80x24 up; no state is shown by color alone. See [docs/TUI.md](docs/TUI.md) for every screen and the full key map.
 
 <details>
-<summary>Text capture: Ask Armada (120x40)</summary>
+<summary>Text capture: an executive's conversation (120x40)</summary>
 
 ```
  Armada  [Default Tenant] admin@armada  [Global Admin]                                             o Offline  [bell 0]
  File  Go  View  Actions  Ask  Help                                                                            F10 Menu
 +----------------------++----------------------------------------------------------------------------------------------+
 |  Dashboard           || Release checklist [e]                                  Captain: claude-1 (ClaudeCode) [Esc c]|
-|> Ask Armada          || CLI tools: Inherit [Esc p]                                                                   |
+|> Executives          || CLI tools: Inherit [Esc p]                                                                   |
 |- OPERATIONS          |+----------------------------------------------------------------------------------------------+
 |   Needs You          ||  You                                                                                   1m ago|
 |   Dispatch           ||    What is left before we cut the 1.0 release?                                               |
@@ -754,8 +778,8 @@ More captures: [login](docs/tui-screens/login-120x40.txt), [Home](docs/tui-scree
 
 Armada for iPhone, iPad, and Android phones and tablets (`src/Armada.Mobile`, Expo / React Native) is a client of the Admiral like the web dashboard: the same REST API and WebSocket, the same data, and every dashboard screen, laid out for touch.
 
-- **Ask, Approvals, Work, and More tabs** on phones; a sidebar with list and detail side by side on tablets.
-- **Push notifications** for Ask proposals, CLI permission requests, mission reviews, deployment approvals, failed missions and landings, stalled captains, and finished voyages. Deny from the notification; Approve opens the full request in the app.
+- **Executives, Approvals, Work, and More tabs** on phones; a sidebar with list and detail side by side on tablets.
+- **Push notifications** for proposals, CLI permission requests, mission reviews, deployment approvals, failed missions and landings, stalled captains, and finished voyages. Deny from the notification; Approve opens the full request in the app.
 - **Face ID, Touch ID, or fingerprint** unlock, and an optional saved password in the device keychain.
 - **Connect** directly (LAN or public URL) or through Armada.Proxy, with several server profiles.
 - `src/Armada.Mobile/parity.json` maps every dashboard surface to its mobile screen, and CI fails when the dashboard gains one the app does not cover.
@@ -783,7 +807,7 @@ Browse the dashboard, Harbor desktop app, and terminal UI. Expand a section to v
 
 ![System status and mission history](assets/screenshot-dashboard-1.png)
 
-### Ask Armada conversation and status report
+### A conversation with Ask Armada, and its status report
 
 ![Ask Armada conversation and status report](assets/screenshot-dashboard-2.png)
 
@@ -987,8 +1011,8 @@ A Harbor (`Armada.Harbor`, a small tray app) is the host runner for split mode. 
 
 **What runs on a Harbor today**
 
-- **Interactive turns:** Ask Armada turns and narrations, captain chat, planning and refinement turns, and vessel context builds run on an eligible connected Harbor, using your CLI logins. Chat turns use a scratch directory the Harbor creates.
-- **Missions:** the Admiral picks a Harbor that can serve the vessel before it creates the dock. The dock is a worktree of your own checkout on the Harbor's machine (set per vessel in Harbor's Repositories settings, or found by remote URL under root folders you list), or of the Harbor's own clone when you have none, under `~/.armada-harbor/docks`. Instruction files, the commit, and landing (merge into your checkout, or push and open a pull request) run there; your working tree and current branch are not touched while the mission runs. When no connected Harbor can serve the vessel, the mission waits with a reason naming what to set (`requireHarborForLaunch` on) or runs on the Admiral host. Merge-queue landing and planning and vessel-context docks still run on the Admiral. See [docs/HARBOR.md](docs/HARBOR.md#dock-affinity-and-routing).
+- **Interactive turns:** conversation turns and narrations, captain chat, and vessel context builds run on an eligible connected Harbor, using your CLI logins. Chat turns use a scratch directory the Harbor creates.
+- **Missions:** the Admiral picks a Harbor that can serve the vessel before it creates the dock. The dock is a worktree of your own checkout on the Harbor's machine (set per vessel in Harbor's Repositories settings, or found by remote URL under root folders you list), or of the Harbor's own clone when you have none, under `~/.armada-harbor/docks`. Instruction files, the commit, and landing (merge into your checkout, or push and open a pull request) run there; your working tree and current branch are not touched while the mission runs. When no connected Harbor can serve the vessel, the mission waits with a reason naming what to set (`requireHarborForLaunch` on) or runs on the Admiral host. Merge-queue landing and vessel-context docks still run on the Admiral. See [docs/HARBOR.md](docs/HARBOR.md#dock-affinity-and-routing).
 - `ApiEndpoint` captains always run in-process on the Admiral.
 
 Split mode is **experimental** in 1.0 (decision D3 in [archive/V1_READINESS.md](archive/V1_READINESS.md)): the link, the Harbor REST routes and MCP tools, and the `harbor.*`, `deploymentMode`, and `requireHarborForLaunch` settings are outside the [compatibility promise](docs/COMPATIBILITY.md) and may change in a minor release.
@@ -1174,7 +1198,7 @@ armada config init              # Interactive setup (optional)
 | `Mcp.ToolCallsPerSecond` | 100 | Per-client MCP tool call limit; 0 disables it |
 | `Permissions.TurnDefaultPolicy` | `ApproveInArmada` | CLI tool permission policy for an executive's turns when no conversation, employee or captain sets one: `Refuse`, `ApproveInArmada`, or `Bypass` |
 | `Permissions.MissionDefaultPolicy` | `Bypass` | CLI tool permission policy for missions when neither the employee nor its captain sets one |
-| `Permissions.AllowOwnerApproval` | false | Let the owner of a mission or Ask conversation decide its CLI permission requests (admins always can) |
+| `Permissions.AllowOwnerApproval` | false | Let the owner of a mission or conversation decide its CLI permission requests (admins always can) |
 | `Permissions.PromptParkSeconds` | 600 | Seconds a run waits for an answer before it is stopped with its work kept; the request stays open (10-3600) |
 | `TerminalBell` | true | Ring terminal bell during `armada watch` |
 | `DefaultRuntime` | null (auto-detect) | Default agent runtime |
@@ -1215,7 +1239,7 @@ curl -H "$AUTH" $API/captains            # List captains
 curl $API/status/health                  # Health check (no auth required)
 ```
 
-Full CRUD is available for fleets, vessels, missions, voyages, captains, events, playbooks, prompt templates, employees, pipelines, model endpoints, Harbors, tenants, users, and credentials. Beyond those, the API covers Ask Armada threads, the vessel Workspace, workflow profiles, check runs, objectives and backlog, releases, environments, deployments, incidents, runbooks, the cross-entity history timeline, request history, push devices, and Mux endpoint discovery. Live OpenAPI is at `/openapi.json` and `/swagger`, and the dashboard's API Explorer can run any route.
+Full CRUD is available for fleets, vessels, missions, voyages, captains, events, playbooks, prompt templates, employees, pipelines, model endpoints, Harbors, tenants, users, and credentials. Beyond those, the API covers conversations, the vessel Workspace, workflow profiles, check runs, objectives and backlog, releases, environments, deployments, incidents, runbooks, the cross-entity history timeline, request history, push devices, and Mux endpoint discovery. Live OpenAPI is at `/openapi.json` and `/swagger`, and the dashboard's API Explorer can run any route.
 
 See [docs/REST_API.md](docs/REST_API.md), [docs/WEBSOCKET_API.md](docs/WEBSOCKET_API.md), [docs/DELIVERY_OPERATIONS.md](docs/DELIVERY_OPERATIONS.md) for the delivery workflow, and [docs/TELEMETRY.md](docs/TELEMETRY.md) for metrics and dashboards.
 
@@ -1244,7 +1268,7 @@ claude mcp add --scope user armada -- armada mcp stdio
 
 Check the connection with `claude mcp list`; inside Claude Code, `/mcp` lists Armada's tools. On **enterprise-managed** Claude Code this may fail with `not allowed by enterprise policy`; an administrator must allow `http://localhost:7891/mcp` in `allowedMcpServers` (see [docs/MCP_API.md](docs/MCP_API.md#http-transport)). For orchestrator instructions to paste into a `CLAUDE.md`, see [docs/INSTRUCTIONS_FOR_CLAUDE_CODE.md](docs/INSTRUCTIONS_FOR_CLAUDE_CODE.md).
 
-You do not need any of this for Ask Armada or missions: every Ask turn and every mission gets a run token of its own, valid only while that turn or mission runs. Your own entry is kept out of every captain's launch; an Antigravity captain is refused while its profile holds one, and `armada doctor` says so. See [docs/MCP_API.md](docs/MCP_API.md#run-tokens).
+You do not need any of this for conversations or missions: every conversation turn and every mission gets a run token of its own, valid only while that turn or mission runs. Your own entry is kept out of every captain's launch; an Antigravity captain is refused while its profile holds one, and `armada doctor` says so. See [docs/MCP_API.md](docs/MCP_API.md#run-tokens).
 
 MCP clients can call `status`, `dispatch`, `enumerate`, `voyage_status`, `cancel_voyage`, the black box tools (`get_blackbox`, `read_blackbox_section`, `read_blackbox_object`, `list_blackbox_entries`, `search_blackbox`, `run_blackbox_recovery`, `apply_blackbox_recommendation`, `resolve_blackbox`, `annotate_blackbox` and the retention and storage tools, plus the `armada://blackbox/...` resources and the `review_blackbox` and `explain_blackbox` prompts), and tools for checks, releases, objectives, deployments, runbooks, playbooks, employees, pipelines, prompt templates, memory, model endpoints, Harbors, vessel import (`discover_vessels`, `import_vessels`), fleet actions (`run_fleet_action`, `fleet_action_run_status`), and vessel health (`vessel_health`, `evaluate_vessel_health`). A failed call returns `isError` with a machine-readable `ErrorCode` (`NotFound`, `InvalidArgument`, `Conflict`, `Forbidden`, `Unavailable`, `Failed`); branch on the code, not the text. Tool calls are rate limited per client (`mcp.toolCallsPerSecond`, default 100). See [docs/MCP_API.md](docs/MCP_API.md).
 
@@ -1265,7 +1289,7 @@ Claude Code (orchestrator) --MCP--> Armada Admiral --launches--> Captain agents 
    and dispatch them via Armada. Monitor progress and redispatch failures."
 ```
 
-Setup guides: [Claude Code](docs/CLAUDE_CODE_AS_ORCHESTRATOR.md), [Codex](docs/CODEX_AS_ORCHESTRATOR.md), [Gemini](docs/GEMINI_AS_ORCHESTRATOR.md), [Cursor](docs/CURSOR_AS_ORCHESTRATOR.md), [Mux](docs/MUX_AS_ORCHESTRATOR.md), [OpenCode](docs/OPENCODE_AS_ORCHESTRATOR.md), and [pi](docs/PI_AS_ORCHESTRATOR.md).
+Setup guides: [Claude Code](docs/CLAUDE_CODE_AS_ORCHESTRATOR.md), [Codex](docs/CODEX_AS_ORCHESTRATOR.md), [Gemini](docs/GEMINI_AS_ORCHESTRATOR.md), [Cursor](docs/CURSOR_AS_ORCHESTRATOR.md), [Mux](docs/MUX_AS_ORCHESTRATOR.md), [OpenCode](docs/OPENCODE_AS_ORCHESTRATOR.md), [pi](docs/PI_AS_ORCHESTRATOR.md), and [Antigravity](docs/ANTIGRAVITY_AS_ORCHESTRATOR.md).
 
 ---
 
@@ -1339,7 +1363,7 @@ erDiagram
     MISSION }o--o| MISSION : "depends on"
 ```
 
-ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (mission), `vyg_` (voyage), `emp_` (employee), `dck_` (dock), `fnd_` (finding), `mrg_` (merge entry), `evt_` (event), `hbr_` (Harbor), `ath_` (Ask thread), `usr_`, `ten_`, and `crd_`. Each mission carries the employee of its stage and depends on the previous stage's mission.
+ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (mission), `vyg_` (voyage), `emp_` (employee), `dck_` (dock), `fnd_` (finding), `mrg_` (merge entry), `evt_` (event), `hbr_` (Harbor), `ath_` (conversation), `usr_`, `ten_`, and `crd_`. Each mission carries the employee of its stage and depends on the previous stage's mission.
 
 ### Technology Stack
 
@@ -1361,25 +1385,34 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 
 | Topic | Read |
 |-------|------|
-| First steps | [GETTING_STARTED.md](GETTING_STARTED.md), [FAST_TRACK_SETUP.md](FAST_TRACK_SETUP.md) |
+| First steps | [GETTING_STARTED.md](GETTING_STARTED.md), [FAST_TRACK_SETUP.md](FAST_TRACK_SETUP.md), [docs/NEW_REPOSITORIES.md](docs/NEW_REPOSITORIES.md) |
 | The organization on one page, and its words | [docs/ORGANIZATIONS.md](docs/ORGANIZATIONS.md), [docs/GLOSSARY.md](docs/GLOSSARY.md), and for people who know Garrison [docs/GARRISON_PARITY.md](docs/GARRISON_PARITY.md) |
-| Executives, authority and approvals | [docs/EXECUTIVES.md](docs/EXECUTIVES.md), [docs/AUTHORITY.md](docs/AUTHORITY.md), [docs/FREEZES.md](docs/FREEZES.md), [docs/GUARDS.md](docs/GUARDS.md), [docs/LINEAGE.md](docs/LINEAGE.md), [docs/BUDGETS.md](docs/BUDGETS.md), [docs/INSIGHTS.md](docs/INSIGHTS.md) |
+| Employees: hiring, changing, finding them | [docs/EMPLOYEES.md](docs/EMPLOYEES.md), [docs/EMPLOYEES_GUIDE.md](docs/EMPLOYEES_GUIDE.md), [docs/DUTIES.md](docs/DUTIES.md), [docs/HIRING.md](docs/HIRING.md), [docs/RETUNING.md](docs/RETUNING.md), [docs/EMPLOYEE_MEMORY.md](docs/EMPLOYEE_MEMORY.md), [docs/DIRECTORY.md](docs/DIRECTORY.md), [docs/ORG_MANIFESTS.md](docs/ORG_MANIFESTS.md) |
+| Executives, authority and approvals | [docs/EXECUTIVES.md](docs/EXECUTIVES.md), [docs/AUTHORITY.md](docs/AUTHORITY.md), [docs/LINEAGE.md](docs/LINEAGE.md), [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md) |
+| Limits and stops | [docs/GUARDS.md](docs/GUARDS.md), [docs/FREEZES.md](docs/FREEZES.md), [docs/BUDGETS.md](docs/BUDGETS.md), [docs/CONTAINMENT.md](docs/CONTAINMENT.md), [docs/UNTRUSTED_CONTENT.md](docs/UNTRUSTED_CONTENT.md) |
 | Findings, disputes and messages | [docs/FEEDBACK.md](docs/FEEDBACK.md), [docs/ESCALATIONS.md](docs/ESCALATIONS.md), [docs/CONSULTS_AND_MESSAGES.md](docs/CONSULTS_AND_MESSAGES.md) |
-| Open models in mixed pipelines | [docs/OPEN_MODELS.md](docs/OPEN_MODELS.md), [docs/MODEL_GUIDANCE.md](docs/MODEL_GUIDANCE.md), [docs/MODEL_HETEROGENEITY.md](docs/MODEL_HETEROGENEITY.md) |
-| Runtimes and captains | [docs/CAPTAINS.md](docs/CAPTAINS.md), [docs/CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md), [docs/SCHEDULING.md](docs/SCHEDULING.md) |
-| Pipelines and employees | [docs/PIPELINES.md](docs/PIPELINES.md), [docs/EMPLOYEES.md](docs/EMPLOYEES.md), [docs/EMPLOYEES_GUIDE.md](docs/EMPLOYEES_GUIDE.md), [docs/DUTIES.md](docs/DUTIES.md) |
-| Landing and the merge queue | [docs/MERGING.md](docs/MERGING.md) |
+| Work that starts by itself | [docs/STANDING_ORDERS.md](docs/STANDING_ORDERS.md), [docs/TRIGGERS.md](docs/TRIGGERS.md) |
+| How it is going | [docs/REPORTS_AND_BRIEFS.md](docs/REPORTS_AND_BRIEFS.md), [docs/INSIGHTS.md](docs/INSIGHTS.md), [docs/USAGE_COST.md](docs/USAGE_COST.md) |
+| Breaking work down and assigning it | [docs/BACKLOG.md](docs/BACKLOG.md), [docs/WORK_BREAKDOWN.md](docs/WORK_BREAKDOWN.md), [docs/AGENT_TASKS.md](docs/AGENT_TASKS.md) |
+| Work without a repository | [docs/WORKSPACES.md](docs/WORKSPACES.md), [docs/ARTIFACTS.md](docs/ARTIFACTS.md) |
+| Skills, tools and keys | [docs/SKILLS.md](docs/SKILLS.md), [docs/TOOL_SERVERS.md](docs/TOOL_SERVERS.md), [docs/VAULT.md](docs/VAULT.md) |
+| Agents elsewhere | [docs/A2A_API.md](docs/A2A_API.md), [docs/AGENT_CARDS.md](docs/AGENT_CARDS.md), [docs/PEERS.md](docs/PEERS.md), [docs/REMOTE_EMPLOYEES.md](docs/REMOTE_EMPLOYEES.md), [docs/REGISTRIES.md](docs/REGISTRIES.md) |
+| Runtimes, captains and models | [docs/CAPTAINS.md](docs/CAPTAINS.md), [docs/CAPTAIN_ACTIVE.md](docs/CAPTAIN_ACTIVE.md), [docs/CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md), [docs/RUNTIME_LOGINS.md](docs/RUNTIME_LOGINS.md), [docs/SCHEDULING.md](docs/SCHEDULING.md), [docs/OPEN_MODELS.md](docs/OPEN_MODELS.md), [docs/MODEL_GUIDANCE.md](docs/MODEL_GUIDANCE.md), [docs/MODEL_HETEROGENEITY.md](docs/MODEL_HETEROGENEITY.md) |
+| Pipelines, recovery and landing | [docs/PIPELINES.md](docs/PIPELINES.md), [docs/RECOVERY.md](docs/RECOVERY.md), [docs/MERGING.md](docs/MERGING.md), [docs/MESSAGE_TEMPLATES.md](docs/MESSAGE_TEMPLATES.md) |
 | Why a mission failed (black box) | [docs/BLACKBOX.md](docs/BLACKBOX.md), [docs/BLACKBOX_SCHEMA.md](docs/BLACKBOX_SCHEMA.md) |
 | Many repositories | [docs/FLEET_ACTIONS.md](docs/FLEET_ACTIONS.md), [docs/VESSEL_HEALTH.md](docs/VESSEL_HEALTH.md) |
-| Delivery workflows | [docs/DELIVERY_OPERATIONS.md](docs/DELIVERY_OPERATIONS.md) |
-| Terminal UI and mobile | [docs/TUI.md](docs/TUI.md), [docs/MOBILE.md](docs/MOBILE.md) |
+| Delivery and publishing | [docs/DELIVERY_OPERATIONS.md](docs/DELIVERY_OPERATIONS.md), [docs/PUBLISHING.md](docs/PUBLISHING.md) |
+| Dashboard, terminal UI and mobile | [docs/DASHBOARD_NAVIGATION.md](docs/DASHBOARD_NAVIGATION.md), [docs/TUI.md](docs/TUI.md), [docs/MOBILE.md](docs/MOBILE.md), [docs/LOCALIZATION.md](docs/LOCALIZATION.md) |
 | Harbors and split mode | [docs/HARBOR.md](docs/HARBOR.md), [docs/HARBOR_PROTOCOL.md](docs/HARBOR_PROTOCOL.md) |
-| Remote access | [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md), [docs/REMOTE_MGMT.md](docs/REMOTE_MGMT.md), [docs/PROXY_API.md](docs/PROXY_API.md), [docs/TUNNEL_OPERATIONS.md](docs/TUNNEL_OPERATIONS.md) |
-| APIs | [docs/REST_API.md](docs/REST_API.md), [docs/MCP_API.md](docs/MCP_API.md), [docs/WEBSOCKET_API.md](docs/WEBSOCKET_API.md), [docs/API_SURFACE_2.0.md](docs/API_SURFACE_2.0.md), [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) |
-| Operating an install | [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/DOCKER.md](docs/DOCKER.md), [docs/RUN_ON_STARTUP.md](docs/RUN_ON_STARTUP.md), [docs/UPGRADING.md](docs/UPGRADING.md), [docs/TELEMETRY.md](docs/TELEMETRY.md), [docs/ALERTS.md](docs/ALERTS.md) |
+| Remote access | [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md), [docs/REMOTE_MGMT.md](docs/REMOTE_MGMT.md), [docs/PROXY_API.md](docs/PROXY_API.md), [docs/TUNNEL_OPERATIONS.md](docs/TUNNEL_OPERATIONS.md), [docs/TUNNEL_PROTOCOL.md](docs/TUNNEL_PROTOCOL.md) |
+| Client libraries | [docs/SDKS.md](docs/SDKS.md), [docs/SDK_MIGRATION_2.0.md](docs/SDK_MIGRATION_2.0.md) |
+| API references | [docs/REST_API.md](docs/REST_API.md), [docs/MCP_API.md](docs/MCP_API.md), [docs/WEBSOCKET_API.md](docs/WEBSOCKET_API.md), [docs/CLI_REFERENCE.md](docs/CLI_REFERENCE.md), [docs/ERRORS.md](docs/ERRORS.md), [docs/ENUMERATION.md](docs/ENUMERATION.md), [docs/API_SURFACE_2.0.md](docs/API_SURFACE_2.0.md), [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) |
+| Your own agent as the orchestrator | [Claude Code](docs/INSTRUCTIONS_FOR_CLAUDE_CODE.md), [Codex](docs/INSTRUCTIONS_FOR_CODEX.md), [Gemini](docs/INSTRUCTIONS_FOR_GEMINI.md), [Cursor](docs/INSTRUCTIONS_FOR_CURSOR.md), [Mux](docs/INSTRUCTIONS_FOR_MUX.md), [OpenCode](docs/INSTRUCTIONS_FOR_OPENCODE.md), [pi](docs/INSTRUCTIONS_FOR_PI.md), [Antigravity](docs/INSTRUCTIONS_FOR_ANTIGRAVITY.md) |
+| Upgrading from 1.x | [docs/UPGRADING.md](docs/UPGRADING.md), [docs/REMOVED_IN_2.0.md](docs/REMOVED_IN_2.0.md) |
+| Operating an install | [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/DOCKER.md](docs/DOCKER.md), [docs/KUBERNETES.md](docs/KUBERNETES.md), [docs/HOSTED_PLATFORM_CONTRACT.md](docs/HOSTED_PLATFORM_CONTRACT.md), [docs/RUN_ON_STARTUP.md](docs/RUN_ON_STARTUP.md), [docs/TELEMETRY.md](docs/TELEMETRY.md), [docs/ALERTS.md](docs/ALERTS.md), [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
 | Security | [SECURITY.md](SECURITY.md), [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) |
-| Activity and screenshot data | [TOKEN_USAGE_HEATMAP.md](archive/TOKEN_USAGE_HEATMAP.md), [docs/SYNTHETIC_ACTIVITY.md](docs/SYNTHETIC_ACTIVITY.md) |
-| Contributing and testing | [docs/TESTING.md](docs/TESTING.md), [BUILDING_INSTALLERS.md](BUILDING_INSTALLERS.md), [docs/RELEASING.md](docs/RELEASING.md) |
+| Activity and screenshot data | [TOKEN_USAGE_HEATMAP.md](archive/TOKEN_USAGE_HEATMAP.md), [docs/SYNTHETIC_ACTIVITY.md](docs/SYNTHETIC_ACTIVITY.md), [docs/DEMO_ADMIRAL.md](docs/DEMO_ADMIRAL.md) |
+| Contributing and testing | [docs/TESTING.md](docs/TESTING.md), [docs/TESTING_PIPELINES.md](docs/TESTING_PIPELINES.md), [docs/CONCURRENCY_TESTING.md](docs/CONCURRENCY_TESTING.md), [docs/TUI_PERFORMANCE.md](docs/TUI_PERFORMANCE.md), [BUILDING_INSTALLERS.md](BUILDING_INSTALLERS.md), [docs/RELEASING.md](docs/RELEASING.md), [docs/RELEASE_INVENTORY_2.0.md](docs/RELEASE_INVENTORY_2.0.md) |
 
 ## Community
 

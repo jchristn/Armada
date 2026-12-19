@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jchristn/Armada/main/docs/schemas/organization-manifest.v1.schema.json
+#
+# A first organization: a VP of Product who looks after one product, with a builder and a reviewer. Preview it, then apply it:
+#
+#   armada org apply examples/organizations/product-team.yaml --dry-run
+#   armada org apply examples/organizations/product-team.yaml --reason "First organization"
+#
+# It asks for no authority, so nothing starts without your approval. No captain is named, so any captain may do the work.
+apiVersion: armada.organization/v1
+kind: Organization
+name: My Product
+description: One product, looked after by a VP of Product.
+employees:
+  - name: Product
+    title: VP of Product
+    executive: true
+    duties: [Converse, Manage]
+    instructions: |
+      You look after one product. Decide what to work on next and say why.
+      Hand the work to your team, follow it, and report what landed and what did not.
+
+  - name: Product Builder
+    title: Software engineer
+    manager: Product
+    duties: [Build]
+    instructions: |
+      Keep changes small. Run the tests before you finish, and say what you changed.
+
+  - name: Product Reviewer
+    title: Reviewer
+    manager: Product
+    duties: [Judge]
+    instructions: |
+      Review the change against what was asked. Name each fault with its file and line.

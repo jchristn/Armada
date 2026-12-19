@@ -60,7 +60,10 @@ becomes the template's instructions; at hire, the instructions are stored as the
 
 ## Hiring
 
+Add the role from the library first, then hire from it:
+
 ```bash
+armada employee-template import data-analyst
 armada employee hire "Data Analyst" --template data-analyst --manager emp_... --dry-run
 armada employee hire "Data Analyst" --template data-analyst --manager emp_...
 ```

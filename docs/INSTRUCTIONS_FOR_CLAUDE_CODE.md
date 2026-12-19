@@ -16,7 +16,7 @@ Your Armada entry holds a harness token of the person you work for. You have tha
 | **Vessel** | A single git repository | `vsl_` |
 | **Voyage** | A batch of related missions | `vyg_` |
 | **Mission** | An atomic work unit for one agent | `msn_` |
-| **Captain** | A worker AI agent (Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, or a model API endpoint) | `cpt_` |
+| **Captain** | A worker AI agent (Claude Code, Codex, Gemini CLI, Antigravity, Cursor, Mux, OpenCode, pi, or a model API endpoint) | `cpt_` |
 | **Dock** | A git worktree where a captain works | `dck_` |
 | **Finding** | A defect one employee raises about another's work | `fnd_` |
 | **Merge entry** | A branch waiting in the merge queue | `mrg_` |
@@ -185,7 +185,7 @@ For a quick system-wide overview:
 status()
 ```
 
-To see everything that needs a human's attention or action right now -- missions in Review, deployments pending approval, Ask Armada action proposals awaiting approval, failed missions/landings/merges/deployments, and stalled captains -- most-urgent first:
+To see everything that needs a human's attention or action right now -- missions in Review, deployments pending approval, proposals of employees awaiting approval, failed missions/landings/merges/deployments, and stalled captains -- most-urgent first:
 
 ```
 enumerate({ entityType: "inbox", maxResults: 25 })
@@ -224,6 +224,28 @@ a stronger model. Look at what was tried before you redispatch, or you may repea
    - Files overlapped with another mission -> narrow the scope or combine into one mission
    - `LandingFailed` status -> the code was produced but couldn't merge into the target branch. This almost always means another mission modified the same files. Check if the work is already on `main` from a prior mission before redispatching. If you need to redispatch, wait until all other missions on the same files have landed first.
 
+## Employees and Executives
+
+An **employee** (`emp_`) does a kind of work: its duties say whether it plans, builds, judges, tests or manages. An **executive** is an employee that people talk to, with an organization below it. Every call you make acts as the person you work for.
+
+**Talk to an executive, or dispatch yourself?**
+
+- Dispatch yourself when you know which files change and what the result must be.
+- Talk to an executive when the person names one, when the goal is clear but the missions are not, or when the work belongs to an organization that already looks after it. Do not dispatch the same work yourself while the executive has it.
+
+```
+enumerate({ entityType: "executives", maxResults: 10 })                        -> whom you can talk to
+create_conversation({ employeeId: "emp_...", vesselId: "vsl_..." })            -> a conversation; vesselId is optional
+send_conversation_message({ conversationId: "ath_...", content: "...", waitSeconds: 120 })
+enumerate({ entityType: "conversation_messages", conversationId: "ath_..." })  -> the answer, when the wait ran out first
+```
+
+What an executive may not do by itself becomes a proposal (`aap_`). Tell the person what it asks for and that it waits in Needs You. Approve it with `approve_proposal` only when the person told you to. If the answer is `PersonOnly`, their token was not lent that approval: they decide it in Armada, or lend it with `armada token create --kind harness --approve Proposal`. `reject_proposal` needs no loan.
+
+**Ask an employee as a tool.** Tools that are not in the reference below, usually named `employee_<handle>`, are employees that the person offers to you. Pass `text` with your question. A long answer comes back as a task: read it with `get_agent_task({ taskId })`.
+
+**Find the right employee** with `find_employees({ duty: "Judge" })`, and name it on a mission with `employee`.
+
 ## Tool Reference
 
 ### Status & Control
@@ -231,7 +253,7 @@ a stronger model. Look at what was tried before you redispatch, or you may repea
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `status` | -- | Aggregate status: captain counts, mission counts by status, active voyages |
-| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now -- missions in Review to approve or reject, deployments pending approval, Ask Armada action proposals awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains -- most-urgent first. Use this to answer "is anything waiting on me?" |
+| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now -- missions in Review to approve or reject, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains -- most-urgent first. Use this to answer "is anything waiting on me?" |
 | `stop_server` | -- | Graceful shutdown of the Admiral server |
 
 ### Enumeration
@@ -310,7 +332,7 @@ Complete, Failed, and Cancelled are terminal.
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `get_captain` | `captainId` (required) | Get captain details |
-| `create_captain` | `name` (required), `runtime` (ClaudeCode/Codex/Gemini/Cursor/Mux/OpenCode; default ClaudeCode), `model`, `reasoningEffort`, `tier`, `systemInstructions`, `allowedDuties`, `mux*` options | Register a new captain |
+| `create_captain` | `name` (required), `runtime` (ClaudeCode/Codex/Gemini/Antigravity/Cursor/Mux/OpenCode/Pi/ApiEndpoint/Custom; default ClaudeCode), `model`, `reasoningEffort`, `tier`, `systemInstructions`, `allowedDuties`, `mux*` options | Register a new captain |
 | `update_captain` | `captainId` (required), plus any `create_captain` field | Update captain |
 | `release_captain` | `captainId` (required) | Lift a captain's quarantine and return it to the Idle pool |
 | `stop_captain` | `captainId` (required) | Stop a specific captain |
@@ -363,7 +385,7 @@ List them with `enumerate` and `entityType: "findings"`.
 
 ### More Tools
 
-Armada exposes more MCP tools than this reference lists: objectives and backlog refinement, employees, pipelines, playbooks, prompt templates, check runs, releases, deployments, runbooks, memory, fleet actions, vessel health, vessel import, model endpoints, papercuts, and token usage. Your MCP client's tool list shows every tool with its full schema; see [`MCP_API.md`](MCP_API.md) for the complete reference.
+Armada exposes more MCP tools than this reference lists: objectives (backlog items), conversations, employees, authority, pipelines, playbooks, prompt templates, check runs, releases, deployments, runbooks, memory, fleet actions, vessel health, vessel import, model endpoints, papercuts, and token usage. Your MCP client's tool list shows every tool with its full schema; see [`MCP_API.md`](MCP_API.md) for the complete reference.
 
 ## Decision-Making Guidance
 

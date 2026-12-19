@@ -13,7 +13,7 @@ Resilience bias).
 This document has two parts:
 
 - **Part 1, user guide** (sections 1 to 12): concepts, what an entry contains, the FIX THIS brief, where to find
-  entries, recovery, MCP and Ask Armada usage, storage targets, retention and garbage collection, security,
+  entries, recovery, use from MCP and from a conversation, storage targets, retention and garbage collection, security,
   troubleshooting and the prevention, forensics and operations extensions.
 - **Part 2, developer contract** (section 13): the services, storage, database, models, events and rules the
   surfaces build on.
@@ -37,7 +37,7 @@ Part 1, user guide
 4. [Where to find entries](#4-where-to-find-entries)
 5. [Recovery paths and recommendations](#5-recovery-paths-and-recommendations)
 6. [Using the black box over MCP](#6-using-the-black-box-over-mcp)
-7. [Ask Armada](#7-ask-armada)
+7. [Conversations with an executive](#7-conversations-with-an-executive)
 8. [Storage targets](#8-storage-targets)
 9. [Retention and garbage collection](#9-retention-and-garbage-collection)
 10. [Security and redaction](#10-security-and-redaction)
@@ -123,7 +123,7 @@ resolved are left alone; a pinned entry is resolved and stays pinned. Each resol
 **Fingerprint.** A hash of phase, step, kind, failure site and the normalized reason, so the same failure mode groups
 across missions and Armada versions (lists, hotspots, trends, the maintainer bundle).
 
-**Notes.** Annotations by operators, agents, Ask Armada and Armada itself. Every recovery dry run and run is noted on
+**Notes.** Annotations by operators, agents, executives and Armada itself. Every recovery dry run and run is noted on
 the entry automatically. Briefs include the ten newest notes.
 
 ### 1.1 Resilience bias
@@ -178,7 +178,7 @@ the Armada angle ("Armada's landing could not finish ...; Armada could have ..."
 and Helm show the section in their entry views, with a **Suspected Armada defect** marker and a **Draft Armada fix
 mission** action; the **Armada resilience gaps** list (`POST /api/v1/blackbox/resilience-gaps/enumerate`, MCP
 `list_blackbox_resilience_gaps`, `armada blackbox gaps`) groups the in-scope ArmadaDefect entries by fingerprint with
-their recurrence; the maintainer bundle defaults to those gaps; and Ask Armada first asks whether Armada's handoff and
+their recurrence; the maintainer bundle defaults to those gaps; and an executive first asks whether Armada's handoff and
 landing could have handled the failure.
 
 ## 2. What an entry contains
@@ -271,7 +271,7 @@ Three ways to get a brief:
 | REST | `/api/v1/missions/{id}/blackbox`, `/api/v1/voyages/{id}/blackbox`, `/api/v1/blackbox/...` | Available |
 | MCP | 24 tools, 4 resources, 2 prompts | Available |
 | WebSocket | Commands `blackbox.get`, `blackbox.brief`, `blackbox.list`; eight `blackbox.*` events | Available |
-| Ask Armada | Black box read tools without approval; write tools as proposals; `/blackbox`; black box cards | Available |
+| Conversations | Black box read tools without approval; write tools as proposals; `/blackbox`; black box cards | Available |
 
 ### Dashboard
 
@@ -282,11 +282,11 @@ detection gap and invariant, severity with recurrence, recoveries already attemp
 commit, proposed Armada changes with Copy on each brief, the regression test and the collapsed handoff trail; one line
 outside the scope) with **Draft Armada fix mission** (opens Dispatch prefilled with the top change's title and mission
 brief, targeted at the vessel named Armada or whose repository URL ends in armada; without one, or without a proposed
-change, it opens Ask Armada), Where, How, Why, Conflict (files, directories and conflicting missions), What would have prevented
+change, it opens a conversation with an executive), Where, How, Why, Conflict (files, directories and conflicting missions), What would have prevented
 it (with **Dry run...** then confirm to apply a recommendation), What Armada could change, Recovery (each path dry runs
 first and runs only after you confirm; data-loss paths are flagged), Configuration (each value with its source),
-Attempts (switch between attempts), Evidence, Similar failures and Notes. Actions: **Copy Markdown** (the FIX THIS brief), **Copy JSON** (the entry and its record), **Download .zip**, **Ask Armada
-about this failure** (opens Ask with the prompt filled in; nothing is sent until you press Send), Resolve (with a
+Attempts (switch between attempts), Evidence, Similar failures and Notes. Actions: **Copy Markdown** (the FIX THIS brief), **Copy JSON** (the entry and its record), **Download .zip**, **Ask an
+Executive About This Failure** (opens a conversation with the prompt filled in; nothing is sent until you press Send), Resolve (with a
 note and link), Pin or Unpin, Reanalyze, Add note and **Open full page**. The panel updates live from the
 `blackbox.*` events, including while analysis is still running.
 
@@ -301,7 +301,7 @@ in `?bbtab=` (for example `/missions?tab=blackbox&bbtab=fingerprints`), since th
 
 **Settings.** The server settings page has a Black Box section: storage target and its credentials (masked), compress,
 key prefix, fallback to the database, a store health check, **Migrate stored entries** with progress, and the retention
-policy. **Inbox** failure rows have Copy Markdown, Copy JSON and Ask Armada actions, and the Storage page counts black box usage.
+policy. **Inbox** failure rows have Copy Markdown, Copy JSON and Ask an Executive actions, and the Storage page counts black box usage.
 
 ### TUI
 
@@ -311,7 +311,7 @@ fields, before the recovery paths), resolution, the ranked recovery paths and th
 screen's and the status bar lists them: `c` copies the FIX THIS brief to the clipboard (OSC 52), `x` exports
 it to a file (default `blackbox-{entryId}.md` in the current directory), `r` lists the recovery paths (choosing one
 dry runs it and shows the plan; confirming runs it with the confirm token, and a data-loss path asks you to type
-`LOSE DATA` first; notes are written as Operator), `a` opens Ask Armada with the prompt filled in, `j` shows the entry
+`LOSE DATA` first; notes are written as Operator), `a` opens a conversation with the prompt filled in, `j` shows the entry
 as JSON, `A` drafts an Armada fix mission (opens Dispatch at `/dispatch?from=blackbox` prefilled with the top proposed
 change's mission brief on the Armada vessel; listed only when the entry proposes a change), `s` resolves, `p` pins or unpins, `n` adds a note and `o` opens the entry. Every action is also in the `.`
 menu and the palette. Without an entry the tab says so and the screen's own keys (for example `r` Restart) apply.
@@ -353,8 +353,8 @@ armada blackbox gaps [--vessel vsl_...] [--resolution Open] [--phase Landing] [-
                      [--max-results N] [--skip N | --continuation-token T] [--json]
 armada blackbox backfill [--since 30d] [--max N]
 armada blackbox export-fixture <entryId> [--name] [-o dir]
-armada mission failure <id>        (alias of blackbox show for a mission)
-armada voyage failure <id>         (alias of blackbox show for a voyage)
+armada mission failure <id>        # alias of blackbox show for a mission
+armada voyage failure <id>        # alias of blackbox show for a voyage
 ```
 
 The prevention and forensics commands (`timeline`, `diff`, `nearby`, `recovery-stats`, `cascade`, `vessel
@@ -376,7 +376,7 @@ The extension in `src/Armada.VSCode` (see its [README](../src/Armada.VSCode/READ
 view to its Armada view container, and optionally to the Explorer with `armada.failures.showInExplorer` (entries grouped by vessel, filtered to the open repository's vessel by remote URL, with a badge
 for open entries), **Copy FIX THIS**, **Open FIX THIS in Editor**, **Send FIX THIS to Chat**, **Run Recovery Path...**
 (dry run, modal confirmation, explicit acknowledgement for data-loss paths), **Resolve Black Box Entry**, **Add
-Note**, **Ask Armada about this failure**, an entry view, `BX` decorations on files that conflicted in an open entry and
+Note**, **Ask an Executive About This Failure**, an entry view, `BX` decorations on files that conflicted in an open entry and
 `H` decorations on hotspot directories, the Armada resilience section right after the Summary in the entry view (with
 the suspected badge), **Draft Armada Fix Mission** (copies the top proposed change's mission brief and opens the editor
 chat with it), **Show Resilience Gaps** (25 per page, filtered to the open repository's vessel), and live updates over the WebSocket with a polling fallback. It connects to the
@@ -387,9 +387,9 @@ Admiral...** (the key is kept in VS Code secret storage).
 
 The mobile app shows the black box on mission and voyage detail (the summary, the Armada resilience section right after
 it with the Suspected Armada defect badge, Copy fix brief on each proposed change and **Draft Armada fix mission**
-(opens Ask Armada prefilled), the FIX THIS brief, recovery paths with a
+(opens a conversation with the prompt filled in), the FIX THIS brief, recovery paths with a
 dry run and a confirmation sheet, Resolve, notes, Copy and Share of the brief through the platform share sheet, and
-Ask Armada with the prompt prefilled), and a **Black Box** tab on the Missions hub (filtered by vessel and failure
+a conversation with the prompt filled in), and a **Black Box** tab on the Missions hub (filtered by vessel and failure
 kind on the server, paged as you scroll, refreshed on `blackbox.*` events) with a full entry screen at
 `/blackbox/{id}`. See [MOBILE.md](MOBILE.md).
 
@@ -458,7 +458,7 @@ and `Link`, or MCP `resolve_blackbox`), and pin entries you want to keep past th
 
 ## 6. Using the black box over MCP
 
-Any MCP-connected agent (Claude Code, Codex, an Armada captain, Ask Armada) can take "Review the black box for mission
+Any MCP-connected agent (Claude Code, Codex, an Armada captain, an executive) can take "Review the black box for mission
 msn_abc and fix it" end to end:
 
 ```
@@ -517,14 +517,14 @@ Errors are typed: `NotFound` with `Code` `BlackBoxNotFound` (also for an entry y
 ids). A resource read of a missing entry or object currently returns the generic JSON-RPC error -32603 instead of a
 typed error; use the tools when you need the code.
 
-## 7. Ask Armada
+## 7. Conversations with an executive
 
 The black box read tools (`get_blackbox`, `read_blackbox_section`, `list_blackbox_objects`, `read_blackbox_object`,
 `list_blackbox_entries`, `search_blackbox`, `list_blackbox_notes`, `get_blackbox_bundle`, `list_blackbox_hotspots`, `list_blackbox_resilience_gaps`,
 `list_blackbox_fingerprints`, `get_blackbox_fingerprint_trend`, `get_blackbox_retention`, `get_blackbox_storage`) are on
-the Ask Armada read-only allowlist, so the thread captain calls them without approval. The write tools
+the list of tools that executives call without approval. The write tools
 (`run_blackbox_recovery`, `apply_blackbox_recommendation`, `resolve_blackbox`, `annotate_blackbox` and the rest) stay
-behind the Ask gate: Ask turns them into proposals you approve or reject.
+behind the approval gate: Conversation turns them into proposals you approve or reject.
 
 Ask it:
 
@@ -540,7 +540,7 @@ change), and next steps as proposals, offering **Draft an Armada fix mission** w
 change.
 
 Admin-level reads (`get_blackbox_retention` for tenant admins, `get_blackbox_storage` and `export_blackbox_fixture`
-for admins) run as you: from Ask they are refused when you lack the role, never proposed.
+for admins) run as you: from a conversation they are refused when you lack the role, never proposed.
 
 - **`/blackbox <missionId> [question]`** shows the entry's card in the conversation (`get_blackbox`) and then sends
   your question, if any, to the captain. On the dashboard `/blackbox` alone opens a form listing recent failures.
@@ -557,8 +557,8 @@ for admins) run as you: from Ask they are refused when you lack the role, never 
   to save the opinion as a note (a proposal; the note's `authorKind` is AskArmada). A customized template gets the
   section appended to the turn prompt; an untouched built-in template from before the resilience bias is upgraded in
   place at startup.
-- **Entry points**: "Ask Armada about this failure" on the dashboard panel and Inbox, the TUI, VS Code and mobile open
-  a new conversation with the prompt above in the message box (`/ask?prompt=<text>`, removed from the URL once read).
+- **Entry points**: "Ask an Executive About This Failure" on the dashboard panel and Inbox, the TUI, VS Code and mobile open
+  a new conversation with the prompt above in the message box (`/executives?prompt=<text>`, removed from the URL once read).
 
 ## 8. Storage targets
 
@@ -591,10 +591,10 @@ The full `blackBox.storage` block with its defaults (the Admiral writes every pr
   "maxEntryBytes": 8388608,
   "fallbackToDatabase": true,
   "disk": { "directory": null },
-  "s3": { "endpoint": null, "region": "us-east-1", "bucket": null, "accessKey": null, "secretKey": null, "usePathStyle": true, "useSsl": true },
-  "azureBlob": { "accountName": null, "container": null, "accessKey": null, "connectionString": null, "endpoint": null },
+  "s3": { "endpoint": null, "region": "us-east-1", "bucket": null, "accessKeySecret": null, "secretKeySecret": null, "usePathStyle": true, "useSsl": true },
+  "azureBlob": { "accountName": null, "container": null, "accessKeySecret": null, "connectionStringSecret": null, "endpoint": null },
   "googleCloud": { "projectId": null, "bucket": null, "credentialsPath": null, "endpoint": null },
-  "cifs": { "hostname": null, "share": null, "domain": null, "username": null, "password": null, "port": 445, "preferEncryption": true },
+  "cifs": { "hostname": null, "share": null, "domain": null, "username": null, "passwordSecret": null, "port": 445, "preferEncryption": true },
   "nfs": { "hostname": null, "exportPath": null, "version": 3, "port": null, "mountPort": null, "userId": 0, "groupId": 0 }
 }
 ```
@@ -607,6 +607,10 @@ The full `blackBox.storage` block with its defaults (the Admiral writes every pr
 | `maxEvidenceObjectBytes` | 1048576 (1 MB) | 64 KB to 16 MB | Cap per evidence object (head and tail kept) |
 | `maxEntryBytes` | 8388608 (8 MB) | 1 MB to 64 MB | Cap per entry |
 | `fallbackToDatabase` | true | | Write to the database when the external target fails |
+
+A setting whose name ends in `Secret` holds the name of a secret in the vault, never the value. Store the value first, with
+`armada secret add` or under Settings, and put its name here. A plain `accessKey` of 1.x is moved into the vault at the first start
+([UPGRADING.md](UPGRADING.md#secrets-leave-settingsjson)).
 
 Out-of-range numbers are clamped. `PUT /api/v1/settings` validates `blackBox.storage` before applying anything and
 answers 400 "Invalid black box storage settings: ..." with every error, each naming the setting and never a secret.
@@ -630,7 +634,7 @@ AWS S3 (no `endpoint`; without keys the AWS SDK's default credential chain is us
 ```json
 "storage": {
   "target": "S3",
-  "s3": { "endpoint": null, "region": "us-west-2", "bucket": "acme-armada-blackbox", "accessKey": "AKIA...", "secretKey": "...", "usePathStyle": true, "useSsl": true }
+  "s3": { "endpoint": null, "region": "us-west-2", "bucket": "acme-armada-blackbox", "accessKeySecret": "blackbox-s3-access-key", "secretKeySecret": "blackbox-s3-secret-key", "usePathStyle": true, "useSsl": true }
 }
 ```
 
@@ -639,7 +643,7 @@ Less3 or MinIO (a custom endpoint needs both keys; its scheme must agree with `u
 ```json
 "storage": {
   "target": "S3",
-  "s3": { "endpoint": "http://less3.internal:8000", "region": "us-west-1", "bucket": "armada", "accessKey": "default", "secretKey": "default", "usePathStyle": true, "useSsl": false }
+  "s3": { "endpoint": "http://less3.internal:8000", "region": "us-west-1", "bucket": "armada", "accessKeySecret": "less3-access-key", "secretKeySecret": "less3-secret-key", "usePathStyle": true, "useSsl": false }
 }
 ```
 
@@ -653,7 +657,7 @@ Account name and key:
 ```json
 "storage": {
   "target": "AzureBlob",
-  "azureBlob": { "accountName": "acmearmada", "container": "blackbox", "accessKey": "base64key==", "connectionString": null, "endpoint": null }
+  "azureBlob": { "accountName": "acmearmada", "container": "blackbox", "accessKeySecret": "blackbox-azure-access-key", "connectionStringSecret": null, "endpoint": null }
 }
 ```
 
@@ -662,7 +666,7 @@ Or a connection string (AccountName and AccountKey, optional BlobEndpoint, for e
 ```json
 "storage": {
   "target": "AzureBlob",
-  "azureBlob": { "container": "blackbox", "connectionString": "DefaultEndpointsProtocol=https;AccountName=acmearmada;AccountKey=base64key==;EndpointSuffix=core.windows.net" }
+  "azureBlob": { "container": "blackbox", "connectionStringSecret": "blackbox-azure-connection-string" }
 }
 ```
 
@@ -684,7 +688,7 @@ The service account JSON file must exist when the settings are saved. `endpoint`
 ```json
 "storage": {
   "target": "Cifs",
-  "cifs": { "hostname": "nas.internal", "share": "armada", "domain": "ACME", "username": "svc-armada", "password": "...", "port": 445, "preferEncryption": true }
+  "cifs": { "hostname": "nas.internal", "share": "armada", "domain": "ACME", "username": "svc-armada", "passwordSecret": "blackbox-cifs-password", "port": 445, "preferEncryption": true }
 }
 ```
 
@@ -710,9 +714,10 @@ is optional.
 - **Fallback.** When an external write fails and `fallbackToDatabase` is true, the entry is written to the database
   instead and `blackbox.storage_fallback` is emitted. With fallback off, the index row and `record.json` still go to the
   database (capture is never lost) and the other objects are marked missing (`ObjectMissing`).
-- **Secrets** (`s3.accessKey`, `s3.secretKey`, `azureBlob.accessKey`, `azureBlob.connectionString`,
-  `googleCloud.credentialsPath`, `cifs.password`) are masked as `********` in `GET /api/v1/settings`, kept when written
-  back masked, never logged, and registered with the redactor so they never reach an entry.
+- **Secrets** are in the vault, and the settings hold their names (`s3.accessKeySecret`, `s3.secretKeySecret`,
+  `azureBlob.accessKeySecret`, `azureBlob.connectionStringSecret`, `cifs.passwordSecret`). `googleCloud.credentialsPath` is masked as
+  `********` in `GET /api/v1/settings` and kept when written back masked. None of them is logged, and the redactor keeps their
+  values out of every entry.
 - **Harbor split mode.** Evidence that lives on a Harbor is read over the Harbor link during enrichment, but objects
   are always written by the Admiral to the Admiral's target. See [HARBOR.md](HARBOR.md).
 - **Storage inventory.** `GET /api/v1/storage` reports black box bytes per target as a `BlackBox` location.
@@ -863,7 +868,7 @@ Metrics on the Admiral's Prometheus endpoint: `armada_blackbox_entries_total{pha
 ## 12. Prevention, forensics and operations
 
 Built on the black box (plan section 13); the developer contract is in section 13.21. Every read is scoped like the
-entry reads (a user sees their own entries, vessels and voyages) and every MCP tool below is read-only, so Ask Armada
+entry reads (a user sees their own entries, vessels and voyages) and every MCP tool below is read-only, so an executive
 calls them without a proposal.
 
 - **Overlap warnings at dispatch.** Before a mission is created, Armada estimates the files it will touch (its
@@ -2082,7 +2087,7 @@ Tests: `Services.BlackBoxPrevention`, `Services.BlackBoxForensicsExtensions`, `S
 `Database.BlackBoxInsights` (both providers), `E2E.BlackBoxInsightsApi`, `Client.Contract.BlackBoxInsights`, and the
 new tools in `E2E.McpTenantIsolation`.
 
-### 13.22 Ask Armada
+### 13.22 Conversations
 
 Plan section 10. The pieces, in `Armada.Core.Services.Ask` unless noted:
 
@@ -2109,7 +2114,7 @@ Plan section 10. The pieces, in `Armada.Core.Services.Ask` unless noted:
   an approved proposal, or a thread read); the write tools refresh it; `LinkMentionedBlackBoxesAsync` links the cards
   of mentioned missions (`AskTurnCoordinator.OnConversationText`).
 - **Approval**: an approved `run_blackbox_recovery` or `apply_blackbox_recommendation` proposal runs the dry run, then
-  confirms it with its token (`DryRunThenConfirmAsync`); `McpBlackBoxTools.CallerAuthorKind` attributes Ask notes to
+  confirms it with its token (`DryRunThenConfirmAsync`); `McpBlackBoxTools.CallerAuthorKind` attributes the notes of a conversation to
   AskArmada.
 - **Tests**: `Services.AskBlackBox` (plan 16.8), `Services.PromptTemplateService`, `Tui.Ask`, dashboard
   `AskBlackBoxCard.test.tsx`, `askBlackBox.test.ts` and `AskArmada.test.tsx`; the prompt evaluation script has a

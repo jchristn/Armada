@@ -238,6 +238,30 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(toolNames.Count >= 42, "Armada tool count should include the expected baseline set");
             }));
 
+            cases.Add(CaseAsync("employee_tool_is_listed_once", "AG-12.7: an employee offered as a tool is in the whole list once, however many pages the list has", TestTags.Positive, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
+                Employee asked = JsonHelper.Deserialize<Employee>(await fx.AuthClient.GetStringAsync("/api/v1/employees/by-name/Ask%20Armada").ConfigureAwait(false));
+                string toolName = "ask_once_" + Guid.NewGuid().ToString("N").Substring(0, 6);
+                string route = "/api/v1/employees/" + asked.Id + "/mcp-tool";
+                (await fx.AuthClient.PutAsync(route, JsonHelper.ToJsonContent(new { ToolName = toolName })).ConfigureAwait(false)).EnsureSuccessStatusCode();
+                try
+                {
+                    Dictionary<string, string> headers = new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken };
+                    using (Armada.Runtimes.Mcp.McpToolClient client = new Armada.Runtimes.Mcp.McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, headers, null, 60))
+                    {
+                        await client.InitializeAsync().ConfigureAwait(false);
+                        List<string> names = (await client.ListToolsAsync().ConfigureAwait(false)).Select(t => t.Name).ToList();
+                        AssertTrue(names.Count > 100, "the list has more than one page");
+                        AssertEqual(1, names.Count(n => n == toolName));
+                    }
+                }
+                finally
+                {
+                    await fx.AuthClient.DeleteAsync(route).ConfigureAwait(false);
+                }
+            }));
+
             cases.Add(CaseAsync("tools_list_contains_all_expected_tool_names", "ToolsList_ContainsAllExpectedToolNames", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);

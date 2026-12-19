@@ -1,13 +1,13 @@
 ---
 type: "Project"
-title: "O-13 (Low, open): planning and check-run output broadcast without secret scrubbing"
-description: "Planning-session tool output and check-run output go to every WebSocket in the tenant without SecretRedactor; planned: scrub and deliver to the owner only."
-timestamp: "2026-10-05T05:36:55.9918090Z"
+title: "O-13 (Low, partly closed): process output in WebSocket broadcasts"
+description: "2.0.0 cleans check-run output and every broadcast of the values handed to runs; planning sessions, the other half of the finding, are removed. docs/SECURITY_REVIEW.md still lists it."
+timestamp: "2026-12-19T12:00:00.0000000Z"
 created: "2026-10-05T05:36:55.5854690Z"
 slug: "open-o13-unscrubbed-broadcasts"
 category: "cat_muusxza5_YzPgstGgnd5CojTlWvb"
 links: ["secrets-redaction-and-request-history", "websocket-authentication"]
-version: "1"
+version: "2"
 salience: "0.5"
 ---
-WebSocket broadcasts of planning-session tool output and check-run output reach every socket in the tenant and are not passed through SecretRedactor, so a secret printed by a tool or test run is visible to other tenant users' dashboards. Planned W1 follow-up: run these broadcasts through SecretRedactor and deliver owner-only where appropriate. Status 2026-10-04: open. New broadcast payloads containing process output should be redacted.
+Found in 1.x: planning-session tool output and check-run output reached every socket in the tenant without SecretRedactor. Since 2.0.0 planning sessions do not exist, and check-run output and every broadcast are cleaned of the secret values handed to runs. docs/SECURITY_REVIEW.md keeps the entry for owner-only delivery. A new broadcast payload with process output must pass the same cleaning.

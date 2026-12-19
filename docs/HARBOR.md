@@ -121,7 +121,7 @@ PascalCase and case-sensitive: a camelCase key is ignored and replaced with the 
 To increase capacity, open Harbor **Settings > General > Jobs at once**, change the limit (1–64),
 and **Save**. Saving reconnects the link to advertise the new `MaxConcurrentJobs`. Change the setting
 on the Harbor itself: a server-side capacity edit can be overwritten by the next Harbor handshake.
-Ask turns and other interactive work consume slots as well as missions, so idle captains do not
+Conversation turns and other interactive work consume slots as well as missions, so idle captains do not
 necessarily mean free slots. Check **Running now** to see what occupies this computer. Queued missions
 wait for capacity; a failed interactive request must be retried once a slot is available.
 
@@ -152,14 +152,14 @@ Overview:
     Branch armada/msn_mhq2k7c9xw4e8r1t    msn_mhq2k7c9xw4e8r1t [copy]
     > Running tests: dotnet test src/PrettyId.sln
                                        [Open in Dashboard] [View output]
-(o) Ask turn: "What MCP tools do you have for Armada?"    [Codex]
+(o) conversation turn: "What MCP tools do you have for Armada?"    [Codex]
     Captain grace (gpt-5)  -  conversation ath_...k3 [copy]   41s
     > Calling tool armada_status
 ```
 
-- The first line is the mission's title (or "Ask turn:" and the first line of the question) and the runtime; then the
+- The first line is the mission's title (or "conversation turn:" and the first line of the question) and the runtime; then the
   vessel and the voyage with the mission's position in it, the elapsed time, the captain with its model and the
-  pipeline stage (or, for an Ask turn, the conversation), the branch and the mission ID, and the captain's latest
+  pipeline stage (or, for a conversation turn, the conversation), the branch and the mission ID, and the captain's latest
   activity. These come from the launch's display fields (see [HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md)); with an older
   Admiral that sends none, the row shows the kind of job and the captain's ID instead. When the launch names an
   employee, the captain's line starts with the employee's name, title and duty ("Ada, Staff Engineer  -  Judge duty") in
@@ -177,12 +177,12 @@ Overview:
   conversation it runs in.
 - The `>` line is the captain's latest activity (a tool call with its command or path, text it wrote, or reasoning),
   read from the runtime's structured output (Claude Code stream-json, Codex exec --json) and refreshed every second.
-  Missions stream it (see [Mission progress streaming](CAPTAINS.md#mission-progress-streaming)); Ask and chat turns,
+  Missions stream it (see [Mission progress streaming](CAPTAINS.md#mission-progress-streaming)); Conversation and chat turns,
   which already stream JSON for the Admiral, are read for it too without changing what reaches the Admiral. Runtimes
   without structured output show no `>` line.
 - A click on a row (or Enter or Space on it) shows its last five output lines (readable output and activity lines; the
-  raw events of an Ask turn are not shown); a second click hides them.
-- **Open in Dashboard** opens the mission (`/missions/{id}`) or the Ask conversation (`/ask/{id}`) under the dashboard
+  raw events of a conversation turn are not shown); a second click hides them.
+- **Open in Dashboard** opens the mission (`/missions/{id}`) or the conversation (`/ask/{id}`) under the dashboard
   address in Settings > General. **View output** opens Status > Logs on the job's log in
   `~/.armada-harbor/logs/jobs`, which records the same activity lines.
 
@@ -356,7 +356,7 @@ Admiral does. The link itself always uses the Harbor credential. The health line
   or `git show-ref --verify --quiet` for no match, or from `git ls-files --error-unmatch` for an untracked file) is not
   a failure.
 - Shown: connecting, the handshake, settings saved, job launches, starts, and exits (`Mission msn_mv092791 exited ok in
-  36.7s (first output 36.4s)`, `Ask turn started (ClaudeCode)`), docks made and removed, check runs and other commands
+  36.7s (first output 36.4s)`, `conversation turn started (ClaudeCode)`), docks made and removed, check runs and other commands
   an operator asked for, failures, and heartbeats (consecutive heartbeats collapse into one line with a count).
 
 **Show details**, in the Activity header, shows every entry as logged instead: each request and result, with request
@@ -405,7 +405,7 @@ that turns split mode on or off. Whenever at least one Harbor is connected, each
 |---|---|---|
 | `harbor.linkPath` | `/v1.0/harbor/connect` | WebSocket path Harbors connect to, on the REST port. Restart required. |
 | `harbor.requireAuth` | `false` | When true, every Harbor must present a credential. When false, a Harbor without a credential is still accepted only if the Admiral listens on a loopback hostname and the Harbor connects from loopback. |
-| `harbor.advertisedMcpBaseUrl` | Derived: `http://<rest.hostname>:<mcpPort>/mcp` (`localhost` when listening on all interfaces) | MCP URL sent to Harbors in `handshakeAck` so captains can call home. When the file leaves it empty, the Admiral derives it from its own MCP port and hostname and writes it to `settings.json` at startup, which is right in Local mode; in split mode change it to a URL the Harbor host can reach. Ask turns and other interactive launches on a Harbor also bind their token to this URL, so it must be a plain `http://host:port/mcp` URL the Harbor host can reach (for an Admiral in Docker, use the published host port, not the container's 7891). Left at the derived value with a Harbor on another machine, captains get the Admiral's `localhost` URL and report that the Armada MCP server failed to connect. |
+| `harbor.advertisedMcpBaseUrl` | Derived: `http://<rest.hostname>:<mcpPort>/mcp` (`localhost` when listening on all interfaces) | MCP URL sent to Harbors in `handshakeAck` so captains can call home. When the file leaves it empty, the Admiral derives it from its own MCP port and hostname and writes it to `settings.json` at startup, which is right in Local mode; in split mode change it to a URL the Harbor host can reach. Conversation turns and other interactive launches on a Harbor also bind their token to this URL, so it must be a plain `http://host:port/mcp` URL the Harbor host can reach (for an Admiral in Docker, use the published host port, not the container's 7891). Left at the derived value with a Harbor on another machine, captains get the Admiral's `localhost` URL and report that the Armada MCP server failed to connect. |
 | `requireHarborForLaunch` | `false` | When true, a mission is assigned only while an eligible Harbor owned by the mission's user is connected; it stays Pending otherwise and never runs on the Admiral host or another user's Harbor. A Harbor's owner is the user who created its `AccessKey` credential. |
 | `deploymentMode` | `Local` | `Local` or `Split`. Reserved and informational in 1.0: nothing reads it. Routing to a Harbor happens whenever one is connected; `requireHarborForLaunch` is what keeps captains off the Admiral host. |
 
@@ -620,7 +620,7 @@ not advertise the `harbor-docks` capability) are never asked; with only such Har
 and before a launch goes to a Harbor the Admiral asks it (`git -C <dock> rev-parse --git-dir`) whether the dock exists
 there. A Harbor that does not have it never receives the launch; with `requireHarborForLaunch` off the captain runs on
 the Admiral host, and otherwise (or with the captain's CLI missing there) the mission fails once (`Infra`) with a reason
-naming the Harbor and the dock path. Ask Armada turns and chat are unaffected: they run in Harbor scratch directories.
+naming the Harbor and the dock path. Conversation turns and chat are unaffected: they run in Harbor scratch directories.
 
 A dock that is already pinned to a Harbor never moves to another Harbor. If that Harbor is offline or no longer
 registered, a relaunch of a dock created on the Admiral runs on the Admiral host when `requireHarborForLaunch` is off (a
@@ -628,7 +628,7 @@ warning names the pinned Harbor) and is refused when it is on; a dock created on
 
 ## Checkouts outside missions
 
-Missions are not the only work that needs a vessel's code. Check runs (including the ones Ask Armada starts with
+Missions are not the only work that needs a vessel's code. Check runs (including the ones an executive starts with
 `run_check`), Workspace (browse, read, save, search, exec, changes, and diff), readiness, vessel health, the vessel's
 git status and branch, history, push, and merge views, the manual-landing check, and fleet categorization all work in
 the vessel's checkout. Armada finds it the same way for all of them:
@@ -670,7 +670,7 @@ When neither has a checkout, the operation fails with a reason that says what to
 or, with no Harbor connected, "No connected Harbor has a checkout of DocConverter, and it has no working directory on
 the Admiral host; start Harbor on the machine that has the checkout and, in Harbor > Settings > Repositories, set its
 folder or add a root folder that contains it." REST returns 409 with `data.code` `VesselCheckoutUnavailable` and
-`data.reason` `NoHarborConnected` or `NoHarborCheckout`; MCP tools (and so Ask Armada) return an `Unavailable` tool error
+`data.reason` `NoHarborConnected` or `NoHarborCheckout`; MCP tools (and so an executive) return an `Unavailable` tool error
 with `code` `VesselCheckoutUnavailable.NoHarborConnected` or `VesselCheckoutUnavailable.NoHarborCheckout` and the same
 message. Readiness reports it as the `working_directory_missing` issue with `checkoutErrorCode`; the read-only views
 (Workspace status, git status, branches, and history) return it in their `error` field.

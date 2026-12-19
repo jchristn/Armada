@@ -29,7 +29,7 @@ Give `MaxResults`, then the `ContinuationToken` of the last result to read on. U
 `MaxResults` has a default and bounds for each list: normally 10 (`CollectionLimits.DefaultPageSize`), minimum 1,
 maximum 1000. A value outside the range is normalized to the nearest
 bound, on REST, MCP, the WebSocket and the CLI alike, and the result shows the size used. The maximum is stated once, as
-`CollectionLimits.MaxPageSize`; the lists with a lower one are usage snapshots, gate reports and conversations (100), Ask
+`CollectionLimits.MaxPageSize`; the lists with a lower one are usage snapshots, gate reports and conversations (100), conversation
 messages (200), the targets of one fleet action (500), black box resilience gaps (50) and pages read from GitHub (100). A
 querystring number that is not a whole number is refused with `PagingValueInvalid`. `Skip` below 0
 becomes 0. A page past the end returns an empty `Objects` with accurate totals.
@@ -68,7 +68,7 @@ How the next page is found depends on the list:
 
 | Lists | Next page | While rows are added or removed |
 |---|---|---|
-| Events, request history, token usage, usage snapshots, Harbor jobs, stage outcomes, captain selection history, Ask tool calls, black box entries, model probe runs, history (the merged timeline) | Keyset: rows after the last `(time, id)`, read from an index (`KeysetPage`; the history is merged and cut in memory) | No row repeats and none is missed |
+| Events, request history, token usage, usage snapshots, Harbor jobs, stage outcomes, captain selection history, tool calls of conversations, black box entries, model probe runs, history (the merged timeline) | Keyset: rows after the last `(time, id)`, read from an index (`KeysetPage`; the history is merged and cut in memory) | No row repeats and none is missed |
 | Ask messages | Keyset on the message's sequence. No `Skip` | The same |
 | Every other list | Offset inside the token | A row can repeat or be missed, as with any offset. These lists hold configuration and work items, or are cut from files, git, GitHub or a Harbor. Also the lists ordered by update time |
 
@@ -104,7 +104,7 @@ calls `CollectionBounds.Validate(model)`, which enforces the declared limits on 
 contains. The `E2E.ResponseShape` guard fails for a collection property reachable from a response that declares no
 bound, and for any array in a live response that is neither a page's `Objects` nor a declared bounded property.
 
-Collections fixed in code (for example the Ask quick-action catalog, the doctor checks, or the six model probe results)
+Collections fixed in code (for example the catalog of conversation actions, the doctor checks, or the six model probe results)
 are bounded by construction and listed in the checklist with the code that bounds them.
 
 ## Checklist

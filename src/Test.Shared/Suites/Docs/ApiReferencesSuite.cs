@@ -36,7 +36,10 @@ namespace Test.Shared.Suites.Docs
                 new TestCaseDescriptor(SuiteId, "lists_are_current", "The lists of every route, tool and event are what the surface file says", (CancellationToken ct) => Lists(), new List<string> { TestTags.Positive }),
                 new TestCaseDescriptor(SuiteId, "routes_exist", "A method and an address named together in a reference are a route, unless the text says they were removed", (CancellationToken ct) => Routes(), new List<string> { TestTags.Positive }),
                 new TestCaseDescriptor(SuiteId, "tools_exist", "A heading of the MCP reference that names a tool names one that exists", (CancellationToken ct) => Tools(), new List<string> { TestTags.Positive }),
-                new TestCaseDescriptor(SuiteId, "a2a_addresses_exist", "Every A2A address of the protocol has its operation in the A2A reference", (CancellationToken ct) => Protocol(), new List<string> { TestTags.Positive })
+                new TestCaseDescriptor(SuiteId, "a2a_addresses_exist", "Every A2A address of the protocol has its operation in the A2A reference", (CancellationToken ct) => Protocol(), new List<string> { TestTags.Positive }),
+                new TestCaseDescriptor(SuiteId, "errors_are_current", "ERRORS.md is what the registry of codes says", (CancellationToken ct) => Page(ErrorCodeMarkdown.FileName, ErrorCodeMarkdown.Render()), new List<string> { TestTags.Positive }),
+                new TestCaseDescriptor(SuiteId, "removed_is_current", "REMOVED_IN_2.0.md is what the removal list says", (CancellationToken ct) => Page(RemovedNamesMarkdown.FileName, RemovedNamesMarkdown.Render()), new List<string> { TestTags.Positive }),
+                new TestCaseDescriptor(SuiteId, "cli_is_current", "CLI_REFERENCE.md is what the command tree says", (CancellationToken ct) => Page(CliReferenceMarkdown.FileName, CliReferenceMarkdown.Render(Armada.Helm.Program.DescribeCommandModelXml())), new List<string> { TestTags.Positive })
             });
         }
 
@@ -58,6 +61,12 @@ namespace Test.Shared.Suites.Docs
                 AssertTrue(document == ReferenceIndexMarkdown.Apply(name, document, surface), name + " is stale: run scripts/common/generate-api-surface.sh");
             }
 
+            return Task.CompletedTask;
+        }
+
+        private static Task Page(string name, string expected)
+        {
+            AssertTrue(Read(name) == expected, name + " is stale: run scripts/common/generate-api-surface.sh");
             return Task.CompletedTask;
         }
 

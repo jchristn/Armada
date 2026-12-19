@@ -38,6 +38,13 @@ namespace Armada.Onboarding.Database.Implementations
         }
 
         /// <inheritdoc />
+        public async Task<bool> CreateIfAbsentAsync(StaffUser user, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(user);
+            return await _Runner.ExecuteAsync(_InsertSql + " ON CONFLICT (email) DO NOTHING", Params(user), token).ConfigureAwait(false) > 0;
+        }
+
+        /// <inheritdoc />
         public Task<StaffUser?> ReadAsync(string id, CancellationToken token = default)
         {
             return _Runner.QueryFirstAsync("SELECT " + _Columns + " FROM " + _Table + " WHERE id = @p", new Dictionary<string, object?> { { "p", id } }, Map, token);

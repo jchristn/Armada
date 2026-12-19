@@ -74,6 +74,8 @@ with `kubectl` access. They use `kubectl`, or `k3s kubectl` on a node without a 
    the token in `ARMADA_ONBOARDING_ADMIRAL_TOKEN` in `secrets.yaml`, and run `./install.sh` again, then
    `kubectl -n armada rollout restart deployment/armada-onboarding`.
 
+8. Check it from outside with `scripts/common/smoke-deployment.sh` ([how](../docs/KUBERNETES.md#check-a-deployment)).
+
 ## The Harbor link URL
 
 The Admiral runs in hosted mode: missions run only on Harbors, which dial out to it over a WebSocket. In each

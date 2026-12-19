@@ -95,8 +95,8 @@ PUT /api/v1/employees/{id}/mcp-tool   { "ToolName": "ask_reviewer", "Description
 The owner of an employee, or an admin, offers it on the Admiral's MCP server. Its tool is named `employee_` and its
 handle unless renamed, never begins `armada_`, and never takes the name of one of the Admiral's tools. A person's own
 session sees the employees it may see that are offered, at most 20; a run sees none. Calling one takes `text` and
-creates the same task as any other question: an employee that runs turns answers it in its next turn, and a remote
-employee's agent answers it. The call waits up to `RemoteEmployees.ToolCallWaitSeconds` for the answer and otherwise
+creates the same task as any other question: an employee that runs turns (an executive, or one with the duty Manage) answers it in
+its next turn, and a remote employee's agent answers it. Another employee takes no questions, and the call says so. The call waits up to `RemoteEmployees.ToolCallWaitSeconds` for the answer and otherwise
 returns the task, to follow with `get_agent_task`.
 
 ## Hosted mode

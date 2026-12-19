@@ -39,7 +39,7 @@ namespace Armada.Core.Errors
             Refusal("DuplicateEntity", "A value that must be unique is already taken.", "Choose another value."),
             Refusal("CollectionLimitExceeded", "A list in the request is longer than allowed.", "Send fewer items."),
             Refusal("PagingValueInvalid", "A paging number in the querystring of a list is not a whole number.", "Send a whole number, or leave it out."),
-            Refusal("PagingStyleMixed", "A list query combined ContinuationToken with Skip, or with BeforeSequence for Ask messages.", "Send one of them."),
+            Refusal("PagingStyleMixed", "A list query combined ContinuationToken with Skip, or with BeforeSequence for the messages of a conversation.", "Send one of them."),
             Refusal("ContinuationTokenInvalid", "The continuation token is damaged or from another version.", "Send it exactly as received, or start over without it."),
             Refusal("ContinuationTokenMismatch", "The continuation token was issued for another list, filter or order.", "Keep the query the same while following a token, or start over without it."),
             Refusal("TenantLimitExceeded", "The tenant is at a limit of its entitlements.", "Remove something, or ask for a higher limit."),

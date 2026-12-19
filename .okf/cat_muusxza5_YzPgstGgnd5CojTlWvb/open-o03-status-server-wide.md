@@ -1,13 +1,13 @@
 ---
 type: "Project"
-title: "O-03 (Medium, open): GET /api/v1/status and the WebSocket snapshot are server-wide"
-description: "Captain and mission counts, active voyage titles, and last signals of every tenant reach any authenticated user via /status, the subscribe snapshot, and the MCP status tool. Owner: W2.3."
-timestamp: "2026-10-05T05:36:04.3558010Z"
+title: "O-03 (closed): GET /api/v1/status is scoped to the caller's tenant"
+description: "Status on REST, the MCP status tool and the WebSocket snapshot show the caller's tenant; global admins see every tenant. Test: E2E.SurfaceScoping."
+timestamp: "2026-12-19T12:00:00.0000000Z"
 created: "2026-10-05T05:36:04.0987280Z"
 slug: "open-o03-status-server-wide"
 category: "cat_muusxza5_YzPgstGgnd5CojTlWvb"
 links: ["websocket-authentication", "security-review-living-document"]
-version: "1"
+version: "2"
 salience: "0.5"
 ---
-GET /api/v1/status (Status:Read, Authenticated), the WebSocket subscribe snapshot, and the MCP status tool return a server-wide shape: captain and mission counts, active voyage titles, and the last signals of every tenant. In a multi-tenant install any authenticated user learns other tenants' activity. Planned fix W2.3: scope the status shape per caller. Status as of 2026-10-04: open. Do not add more cross-tenant fields to these payloads.
+In early 1.x the status shape was server-wide: counts, active voyage titles and the last signals of every tenant reached any authenticated user. Closed: REST, MCP and the WebSocket snapshot scope it to the caller's tenant, and global admins still see every tenant (E2E.SurfaceScoping). The server-wide fields RemoteTunnel and MemoryPressureDeferrals remain visible. Do not add cross-tenant fields to these payloads. Since 2.0.0 the field is RecentEvents, not RecentSignals.

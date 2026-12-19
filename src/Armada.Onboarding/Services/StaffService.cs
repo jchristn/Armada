@@ -63,7 +63,7 @@ namespace Armada.Onboarding.Services
                 Active = true,
                 CreatedUtc = _Context.Now
             };
-            await _Context.Database.StaffUsers.CreateAsync(staff, token).ConfigureAwait(false);
+            if (!await _Context.Database.StaffUsers.CreateIfAbsentAsync(staff, token).ConfigureAwait(false)) return false;
             await _Context.Audit.WriteAsync(null, RequestActor.System, "staff.seed", staff.Email, token).ConfigureAwait(false);
             _Context.Logging.Info(_Header + "created staff user " + staff.Email);
             return true;

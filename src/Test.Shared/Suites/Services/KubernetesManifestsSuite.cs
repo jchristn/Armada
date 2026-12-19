@@ -450,6 +450,8 @@ namespace Test.Shared.Suites.Services
                 workloads++;
                 string where = label + ": " + document.Kind + " " + document.Name;
                 AssertTrue(Regex.IsMatch(document.Text, @"^\s+runAsNonRoot:\s*true\s*$", RegexOptions.Multiline), where + " sets runAsNonRoot: true");
+                // Without it Kubernetes sets ARMADA_ONBOARDING_PORT=tcp://... for the Service, and the onboarding service refuses its settings.
+                AssertTrue(Regex.IsMatch(document.Text, @"^\s+enableServiceLinks:\s*false\s*$", RegexOptions.Multiline), where + " sets enableServiceLinks: false");
                 int containers = Regex.Matches(document.Text, @"^[\s-]+image:\s*\S+", RegexOptions.Multiline).Count;
                 AssertTrue(containers > 0, where + " has containers");
                 AssertEqual(containers, Regex.Matches(document.Text, @"^\s+allowPrivilegeEscalation:\s*false\s*$", RegexOptions.Multiline).Count, where + " forbids privilege escalation in every container");

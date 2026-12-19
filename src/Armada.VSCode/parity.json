@@ -1421,7 +1421,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -1549,7 +1549,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -1701,7 +1701,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -2117,7 +2117,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -2725,7 +2725,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -2733,7 +2733,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -2741,7 +2741,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -3053,7 +3053,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -3165,7 +3165,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -3173,7 +3173,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -3181,7 +3181,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -3581,7 +3581,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -3589,7 +3589,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -4669,7 +4669,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -5813,7 +5813,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -5821,7 +5821,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -6253,7 +6253,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -6621,7 +6621,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -6709,7 +6709,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -6965,7 +6965,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -7061,7 +7061,7 @@
       "status": "implemented",
       "surface": "view:armadaConversations",
       "milestone": "",
-      "notes": "Ask Armada threads (docs/ASK_ARMADA_HOME_BASE.md)"
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",

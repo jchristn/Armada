@@ -18,7 +18,6 @@ from armada_client.models import UserMaster, UserUpsertRequest, Vessel
 REPOSITORY = Path(__file__).resolve().parents[3]
 START_TIMEOUT = 600.0
 ADMIN_EMAIL = "admin@armada"
-ADMIN_PASSWORD = "test-admin-password"  # TestAdmin.Password
 EMAIL = "sdk@example.invalid"
 ADMIN_PASSWORD = "test-admin-password"  # TestAdmin.Password in src/Test.Shared
 PASSWORD = "a long enough password 42"
