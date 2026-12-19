@@ -24371,7 +24371,8 @@
         "Answer of {{name}}": "{{name}} 的回答",
         "{{name}} did not finish the task: {{reason}}": "{{name}} 没有完成任务：{{reason}}",
         "Works": "工作方式",
-        "An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.": "它的工作由 Armada 之外的代理完成。请从仪表板、编辑器或命令行向它发送任务。"
+        "An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.": "它的工作由 Armada 之外的代理完成。请从仪表板、编辑器或命令行向它发送任务。",
+        "Sending...": "发送中..."
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -36064,7 +36065,8 @@
         "Answer of {{name}}": "{{name}} 的回答",
         "{{name}} did not finish the task: {{reason}}": "{{name}} 沒有完成任務：{{reason}}",
         "Works": "工作方式",
-        "An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.": "它的工作由 Armada 之外的代理完成。請從儀表板、編輯器或命令列向它傳送任務。"
+        "An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.": "它的工作由 Armada 之外的代理完成。請從儀表板、編輯器或命令列向它傳送任務。",
+        "Sending...": "傳送中..."
       },
       "sections": {}
     },
@@ -47720,7 +47722,8 @@
         "Answer of {{name}}": "{{name}} 嘅回答",
         "{{name}} did not finish the task: {{reason}}": "{{name}} 冇完成任務：{{reason}}",
         "Works": "做嘢方式",
-        "An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.": "佢嘅工作由 Armada 以外嘅代理做。請喺儀表板、編輯器或者命令列傳送任務俾佢。"
+        "An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.": "佢嘅工作由 Armada 以外嘅代理做。請喺儀表板、編輯器或者命令列傳送任務俾佢。",
+        "Sending...": "傳送緊..."
       },
       "sections": {}
     },
@@ -59392,7 +59395,8 @@
         "Answer of {{name}}": "{{name}} の回答",
         "{{name}} did not finish the task: {{reason}}": "{{name}} はタスクを完了しませんでした: {{reason}}",
         "Works": "働く場所",
-        "An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.": "Armada の外のエージェントがその仕事をします。タスクはダッシュボード、エディター、またはコマンドラインから送ってください。"
+        "An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.": "Armada の外のエージェントがその仕事をします。タスクはダッシュボード、エディター、またはコマンドラインから送ってください。",
+        "Sending...": "送信中..."
       },
       "sections": {}
     },
@@ -71055,7 +71059,8 @@
         "Answer of {{name}}": "Antwort von {{name}}",
         "{{name}} did not finish the task: {{reason}}": "{{name}} hat die Aufgabe nicht abgeschlossen: {{reason}}",
         "Works": "Arbeitet",
-        "An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.": "Ein Agent außerhalb von Armada erledigt seine Arbeit. Senden Sie ihm eine Aufgabe im Dashboard, im Editor oder in der Befehlszeile."
+        "An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.": "Ein Agent außerhalb von Armada erledigt seine Arbeit. Senden Sie ihm eine Aufgabe im Dashboard, im Editor oder in der Befehlszeile.",
+        "Sending...": "Wird gesendet..."
       },
       "sections": {}
     },
@@ -82718,7 +82723,8 @@
         "Answer of {{name}}": "Réponse de {{name}}",
         "{{name}} did not finish the task: {{reason}}": "{{name}} n'a pas terminé la tâche : {{reason}}",
         "Works": "Travaille",
-        "An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.": "Un agent extérieur à Armada fait son travail. Envoyez-lui une tâche depuis le tableau de bord, l'éditeur ou la ligne de commande."
+        "An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.": "Un agent extérieur à Armada fait son travail. Envoyez-lui une tâche depuis le tableau de bord, l'éditeur ou la ligne de commande.",
+        "Sending...": "Envoi en cours..."
       },
       "sections": {}
     },
@@ -94381,7 +94387,8 @@
         "Answer of {{name}}": "Risposta di {{name}}",
         "{{name}} did not finish the task: {{reason}}": "{{name}} non ha completato l'attività: {{reason}}",
         "Works": "Lavora",
-        "An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.": "Un agente esterno ad Armada svolge il suo lavoro. Gli invii un'attività dalla dashboard, dall'editor o dalla riga di comando."
+        "An agent outside Armada does its work. Send it a task from the dashboard, the editor or the command line.": "Un agente esterno ad Armada svolge il suo lavoro. Gli invii un'attività dalla dashboard, dall'editor o dalla riga di comando.",
+        "Sending...": "Invio in corso..."
       },
       "sections": {}
     }
