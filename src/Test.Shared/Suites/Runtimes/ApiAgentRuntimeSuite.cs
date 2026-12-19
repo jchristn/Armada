@@ -521,6 +521,7 @@ namespace Test.Shared.Suites.Runtimes
                 AssertEqual(true, noPrompt.PermissionDenied, "ApproveInArmada without a prompt refuses");
                 AssertEqual(true, (await RunShellAsync(Armada.Core.Enums.CliPermissionPolicyEnum.Bypass, null).ConfigureAwait(false)).Ok, "Bypass runs");
                 AssertEqual(true, (await RunShellAsync(null, null).ConfigureAwait(false)).Ok, "no policy keeps the previous behavior");
+                AssertEqual(true, (await RunShellAsync(null, null, true).ConfigureAwait(false)).PermissionDenied, "a Publish stage refuses what nobody can be asked about");
             }));
 
             cases.Add(CaseAsync("large_mcp_catalog_discovers_then_routes", "Large MCP catalogs load exact schemas on demand and preserve scoped calls and isError", TestTags.Positive, async () =>
@@ -1359,7 +1360,7 @@ namespace Test.Shared.Suites.Runtimes
             }
         }
 
-        private static async Task<ApiRuntimeToolEvent> RunShellAsync(Armada.Core.Enums.CliPermissionPolicyEnum? policy, Func<string, string, CancellationToken, Task<Armada.Core.Models.CliPermissionPromptOutcome>>? prompt)
+        private static async Task<ApiRuntimeToolEvent> RunShellAsync(Armada.Core.Enums.CliPermissionPolicyEnum? policy, Func<string, string, CancellationToken, Task<Armada.Core.Models.CliPermissionPromptOutcome>>? prompt, bool everyTool = false)
         {
             string dir = NewTempDir();
             try
@@ -1375,6 +1376,7 @@ namespace Test.Shared.Suites.Runtimes
                 ModelEndpoint endpoint = new ModelEndpoint { InferenceOptions = new InferenceOptions { StreamingMode = InferenceStreamingModeEnum.Off }, Name = "test-endpoint", Provider = ModelProviderEnum.OpenAICompatible, Kind = ModelEndpointKindEnum.Inference, Model = "test-model", BaseUrl = "http://localhost:1" };
                 ApiAgentRuntime runtime = new ApiAgentRuntime(endpoint, CreateLogging(), 20, (ep, log) => new ScriptedClient(script, log));
                 runtime.ShellPolicy = policy;
+                runtime.AskEveryTool = everyTool;
                 runtime.PermissionPrompt = prompt;
                 List<ApiRuntimeToolEvent> events = new List<ApiRuntimeToolEvent>();
                 ManualResetEventSlim exited = new ManualResetEventSlim(false);

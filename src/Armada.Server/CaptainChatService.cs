@@ -684,6 +684,16 @@ namespace Armada.Server
                         && Armada.Core.Services.CaptainThreadMcpPlanner.SupportsApprovalGating(captain.Runtime))
                     {
                         remoteRuntime.McpSessionToken = options.McpSessionToken;
+
+                        // AG-6.28: an employee's turn gets the tool servers that may run on this Harbor. None that needs a secret.
+                        if (LaunchRouter != null && LaunchRouter.HarborSupports(remoteRuntime.HarborId, Armada.Core.Harbor.HarborCapabilityFlags.ToolServers))
+                        {
+                            Armada.Core.Models.ToolServerLaunchSet remoteServers = await Armada.Core.Services.ToolServerLaunchPlanner.PlanAsync(_Database, options.TenantId, options.EmployeeId,
+                                remoteRuntime.HarborId, captain.Runtime, false, token: token).ConfigureAwait(false);
+                            remoteRuntime.ToolServers = remoteServers.Entries;
+                            string remoteSection = Armada.Core.Services.ToolServerLaunchPlanner.PromptSection(remoteServers.Entries);
+                            if (remoteSection.Length > 0) prompt += "\n\n" + remoteSection;
+                        }
                     }
 
                     // API-endpoint Harbors require an explicit policy; omitted values fail closed there.

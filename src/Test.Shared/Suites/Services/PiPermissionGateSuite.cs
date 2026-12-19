@@ -64,6 +64,16 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(FakePermissionPromptMcpServer.SessionId, call.SessionId, "the tool call uses the initialized MCP session");
             }));
 
+            cases.Add(Case("every_tool_is_asked_for", "A Publish stage asks for the file and search tools too, so none of them reads the host's files on its own", TestTags.Negative, skip, async () =>
+            {
+                using FakePermissionPromptMcpServer server = new FakePermissionPromptMcpServer();
+                server.Decide = call => Task.FromResult(FakePermissionPromptMcpServer.Deny("not this one"));
+                List<PiGateEvent> tools = new List<PiGateEvent> { new PiGateEvent { ToolName = "read", ToolCallId = "toolu_read" }, new PiGateEvent { ToolName = "grep", ToolCallId = "toolu_grep" } };
+                AssertTrue((await PiPermissionGateHarness.RunAsync(tools, server.Url, Token, 30).ConfigureAwait(false)).All(o => o.Allowed), "another run reads its workspace freely");
+                AssertEqual(0, server.Calls.Count);
+                AssertTrue((await PiPermissionGateHarness.RunAsync(tools, server.Url, Token, 30, true).ConfigureAwait(false)).All(o => !o.Allowed), "a Publish stage does not");
+                AssertEqual(2, server.Calls.Count);
+            }));
             cases.Add(Case("deny_blocks_with_reason", "A deny decision blocks the call and hands Armada's reason to pi as the tool result", TestTags.Negative, skip, async () =>
             {
                 using FakePermissionPromptMcpServer server = new FakePermissionPromptMcpServer();

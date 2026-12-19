@@ -29,6 +29,7 @@ namespace Armada.Core.Harbor
             { HarborCapabilityFlags.RuntimeLogins, "running captains as their own runtime logins" },
             { HarborCapabilityFlags.RuntimeLoginTerminal, "opening a sign-in terminal for a runtime login from the Admiral" },
             { HarborCapabilityFlags.SecretDelivery, "handing a run its granted secrets" },
+            { HarborCapabilityFlags.ToolServers, "starting a run with its tool servers" },
             { HarborCapabilityFlags.HeldSecrets, "keeping secrets on this computer only" }
         };
 

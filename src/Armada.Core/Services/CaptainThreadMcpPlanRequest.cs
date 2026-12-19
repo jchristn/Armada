@@ -139,6 +139,12 @@ namespace Armada.Core.Services
         public List<Armada.Core.Models.ToolServerLaunchEntry> ToolServers { get; set; } = new List<Armada.Core.Models.ToolServerLaunchEntry>();
 
         /// <summary>
+        /// Whether the launch puts every tool call to Armada: no settings file of the CLI is read, so none of its rules can
+        /// allow a tool (AG-8.12).
+        /// </summary>
+        public bool AskEveryTool { get; set; } = false;
+
+        /// <summary>
         /// Armada's MCP URL, or null when neither a URL nor a valid port is set.
         /// </summary>
         /// <returns>The URL, or null.</returns>

@@ -37,10 +37,18 @@ namespace Test.Shared.Suites.E2E
             await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
             List<string> wrong = new List<string>();
             bool ran = false;
+            // The Publisher also holds a secret for its other work in this repository. A Publish stage does not get it.
+            string otherKey = SecretGrantFixture.Canary();
+            (await rig.Server.Client.PostAsync("/api/v1/secrets", JsonHelper.ToJsonContent(new { Name = "other-key", Kind = "Token", Value = otherKey })).ConfigureAwait(false)).EnsureSuccessStatusCode();
+            await rig.Admin.SecretGrants.GrantAsync(new SecretGrantRequest
+            {
+                Secret = "other-key", Employee = rig.Publisher.Id, VariableName = "OTHER_KEY", Scopes = new List<SecretGrantScope> { new SecretGrantScope { Kind = SecretGrantScopeKindEnum.Vessel, Value = rig.Repository.Vessel.Id } }
+            }).ConfigureAwait(false);
             rig.BeforePublish = async run =>
             {
                 ran = true;
                 if (run.Environment.Values.Count(v => v == ReleaseRig.Canary) != 1) wrong.Add("the key is there once");
+                if (run.Environment.ContainsKey("OTHER_KEY") || run.Environment.Values.Any(v => v.Contains(otherKey, StringComparison.Ordinal))) wrong.Add("another grant of the Publisher");
                 if (Directory.Exists(Path.Combine(run.WorkingDirectory, ".git")) || File.Exists(Path.Combine(run.WorkingDirectory, "build.py"))) wrong.Add("a source tree");
                 string script = File.ReadAllText(Path.Combine(run.WorkingDirectory, "publish-1.sh"));
                 if (!script.Contains("export HOME=\"$PWD/home\"", StringComparison.Ordinal) || script.Contains(ReleaseRig.Canary, StringComparison.Ordinal)) wrong.Add("a home of its own, and no key in a file: " + script);

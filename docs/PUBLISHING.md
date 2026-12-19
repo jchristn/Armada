@@ -86,12 +86,14 @@ grant covers the registry; the release holds the publish intent; the key is ther
 not hold.
 
 The stage has no source tree. Its directory holds the verified files and one script for each push, with a home directory of
-its own. The key is in no file. A request to run anything else is refused, and so is a script or a package that changed. With
+its own. The key is in no file, and no other secret the employee holds is handed over. The stage also
+loses every variable of the host that looks like a credential, except those its own harness signs in with. A request to run anything else is refused, and so is a script or a package that changed. With
 `--brokered true`, or a brokered grant, the agent never has the key: it calls `publish_package`, and Armada pushes. Choose that
 where you can.
 
 **What remains.** An agent that holds a key can use it in another way than its script does. A captain that runs outside the CLI
-permission prompt is not stopped by it. The reach of the key and the registry's own rules are the last line, so prefer brokered registries.
+permission prompt is not stopped by it, so a Publish stage runs only on a captain that can be made to ask for everything: Claude Code, Pi, or
+an API endpoint. For Claude Code the host's and the repository's own settings, hooks and allow rules are not read in that stage. The reach of the key and the registry's own rules are the last line, so prefer brokered registries.
 
 ### Once, and what happens after a crash
 

@@ -237,6 +237,13 @@ namespace Armada.Core.Harbor
         public List<HarborSecret>? Secrets { get; set; } = null;
 
         /// <summary>
+        /// The tool servers of the run, without any secret value: the Harbor fills those in from <see cref="Secrets"/>. Sent only
+        /// to a Harbor that advertises <see cref="HarborCapabilityFlags.ToolServers"/>.
+        /// </summary>
+        [Armada.Core.Services.CollectionBound(Armada.Core.Services.CollectionLimits.MaxConfigItems)]
+        public List<Armada.Core.Models.ToolServerLaunchEntry>? ToolServers { get; set; } = null;
+
+        /// <summary>
         /// The runtime login (rlg_ prefix) the captain runs as on this Harbor, or null to use the Harbor user's default login
         /// (1.5.0 behavior). Sent only to a Harbor that advertises <see cref="HarborCapabilityFlags.RuntimeLogins"/>; added in
         /// 1.6.0 additively, protocol 1.0. Never carries a token or key.

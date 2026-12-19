@@ -87,13 +87,19 @@ namespace Armada.Core.Harbor
         public const string HeldSecrets = "held-secrets-v1";
 
         /// <summary>
+        /// Starts a run with the tool servers of its employee (AG-6.28): writes them into the run's own MCP configuration on this
+        /// host and fills in their secrets there. Without it the Admiral leaves them out of the run.
+        /// </summary>
+        public const string ToolServers = "tool-servers-v1";
+
+        /// <summary>
         /// Every flag name this class declares, whether or not this build implements it yet.
         /// </summary>
         public static IReadOnlyList<string> All { get; } = new List<string>
         {
             InferenceStreaming, SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, MalformedCallRetry,
             RepetitionGuard, ReasoningHygiene, ToolLimitsScaled, EditEncodingPreserve, EditLinePrefixGuard, ContextDiscovery, ModelWarmup,
-            RuntimeLogins, RuntimeLoginTerminal, SecretDelivery, HeldSecrets
+            RuntimeLogins, RuntimeLoginTerminal, SecretDelivery, HeldSecrets, ToolServers
         };
 
         /// <summary>
@@ -103,7 +109,7 @@ namespace Armada.Core.Harbor
         public static IReadOnlyList<string> Advertised { get; } = new List<string>
         {
             SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, RepetitionGuard, ToolLimitsScaled, EditEncodingPreserve,
-            EditLinePrefixGuard, ContextDiscovery, MalformedCallRetry, ReasoningHygiene, ModelWarmup, RuntimeLogins, SecretDelivery, HeldSecrets
+            EditLinePrefixGuard, ContextDiscovery, MalformedCallRetry, ReasoningHygiene, ModelWarmup, RuntimeLogins, SecretDelivery, HeldSecrets, ToolServers
         };
 
         #endregion

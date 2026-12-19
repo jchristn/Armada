@@ -129,7 +129,7 @@ namespace Armada.Core.Services.Secrets
             Secret? secret = await _Database.VaultSecrets.ReadAsync(run.TenantId, grant.SecretId, token).ConfigureAwait(false);
             string name = secret?.Name ?? grant.SecretName ?? grant.SecretId;
             SecretWithheld? refused = RefuseRun(run) ?? RefuseEmployee(grant, employee) ?? await RefuseGrantAsync(grant, token).ConfigureAwait(false) ?? RefuseSecret(secret, Hosted)
-                ?? RefuseScope(run, grant) ?? (secret == null ? null : RefuseCheck(run, secret)) ?? (secret == null || anyHost ? null : RefuseHost(run, grant, secret));
+                ?? RefuseScope(run, grant) ?? RefusePublish(run, grant) ?? (secret == null ? null : RefuseCheck(run, secret)) ?? (secret == null || anyHost ? null : RefuseHost(run, grant, secret));
             if (refused == null && grant.Scopes.Any(s => s.Kind == SecretGrantScopeKindEnum.Registry)) refused = await RefuseRegistryAsync(run, grant, token).ConfigureAwait(false);
             if (refused == null && secret != null)
             {
@@ -217,6 +217,13 @@ namespace Armada.Core.Services.Secrets
             if (duties.Count > 0 && (run.Duty == null || !duties.Contains(run.Duty.Value.ToString(), StringComparer.OrdinalIgnoreCase)))
                 return Withhold(SecretWithheldEnum.WrongDuty, "The grant covers the duties " + String.Join(", ", duties) + " and not " + (run.Duty?.ToString() ?? "a run without a duty") + ".");
             return null;
+        }
+
+        // A Publish stage gets the key of its registry. Nothing else the employee holds goes along, its tool servers' secrets included (AG-8.12).
+        private static SecretWithheld? RefusePublish(SecretRun run, SecretGrant grant)
+        {
+            if (run.RegistryId == null || grant.Scopes.Any(s => s.Kind == SecretGrantScopeKindEnum.Registry)) return null;
+            return Withhold(SecretWithheldEnum.WrongRegistry, "A Publish stage is handed the key of its registry and nothing else. The grant does not name the registry.");
         }
 
         private static SecretWithheld? RefuseCheck(SecretRun run, Secret secret)

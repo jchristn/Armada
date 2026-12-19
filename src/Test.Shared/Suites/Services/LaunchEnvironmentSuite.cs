@@ -31,6 +31,7 @@ namespace Test.Shared.Suites.Services
             return new TestSuiteDescriptor(SuiteId, "Launch environments", new List<TestCaseDescriptor>
             {
                 Case("strip", "Every ARMADA_ variable goes, in any case, and nothing else", TestTags.Positive, StripAsync),
+                Case("strip_credentials", "A Publish stage inherits no credential of the host but what its own harness signs in with", TestTags.Negative, StripCredentialsAsync),
                 Case("captain", "A captain inherits the host's environment without Armada's variables, and gets what its launch sets and its secret", TestTags.Process, CaptainAsync),
                 Case("command", "A check's command inherits the same, gets its own secret, and the next command does not", TestTags.Process, CommandAsync),
                 Case("names", "A grant cannot set a variable that decides which program runs or that Armada uses", TestTags.Negative, NamesAsync)
@@ -42,6 +43,16 @@ namespace Test.Shared.Suites.Services
             Dictionary<string, string?> environment = new Dictionary<string, string?> { ["ARMADA_MASTER_KEY"] = "x", ["armada_home"] = "x", ["PATH"] = "/bin", ["NOT_ARMADA_X"] = "x" };
             LaunchEnvironment.Strip(environment);
             AssertEqual("NOT_ARMADA_X,PATH", String.Join(",", environment.Keys.OrderBy(k => k, StringComparer.Ordinal)));
+            return Task.CompletedTask;
+        }
+
+        private static Task StripCredentialsAsync()
+        {
+            Dictionary<string, string?> environment = new Dictionary<string, string?>();
+            foreach (string name in new[] { "NPM_TOKEN", "github_token", "AWS_SECRET_ACCESS_KEY", "AWS_ACCESS_KEY_ID", "NUGET_API_KEY", "TWINE_PASSWORD", "GH_PAT", "SSH_AUTH_SOCK", "GOOGLE_APPLICATION_CREDENTIALS",
+                "PATH", "PATHEXT", "GOPATH", "HOME", "LANG", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN" }) environment[name] = "x";
+            LaunchEnvironment.StripCredentials(environment);
+            AssertEqual("ANTHROPIC_API_KEY,CLAUDE_CODE_OAUTH_TOKEN,GOPATH,HOME,LANG,OPENAI_API_KEY,PATH,PATHEXT", String.Join(",", environment.Keys.OrderBy(k => k, StringComparer.Ordinal)));
             return Task.CompletedTask;
         }
 

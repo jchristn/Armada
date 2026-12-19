@@ -75,6 +75,17 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// Whether Armada can make a runtime ask about every tool call, whatever the CLI's own settings allow (AG-8.12). Mux
+        /// cannot: its configuration may approve tools itself, and no flag is known to switch that off.
+        /// </summary>
+        /// <param name="runtime">Runtime.</param>
+        /// <returns>True when it can.</returns>
+        public static bool CanAskEveryTool(AgentRuntimeEnum runtime)
+        {
+            return runtime == AgentRuntimeEnum.ClaudeCode || runtime == AgentRuntimeEnum.ApiEndpoint || runtime == AgentRuntimeEnum.Pi;
+        }
+
+        /// <summary>
         /// Whether a runtime reaches Armada's permission prompt tool over its scoped MCP connection, so ApproveInArmada
         /// needs a run token.
         /// </summary>

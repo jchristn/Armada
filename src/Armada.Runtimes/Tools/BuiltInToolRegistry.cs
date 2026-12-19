@@ -30,7 +30,8 @@ namespace Armada.Runtimes.Tools
         /// <param name="taskPlan">The per-run task plan the task tools write to, or null to omit the task tools.</param>
         /// <param name="limits">Output limits scaled to the endpoint's context window, or null for the limits of an unknown window.</param>
         /// <param name="processEnvironment">Variables the commands of this run get on top of the inherited ones (its granted secrets), or null.</param>
-        public BuiltInToolRegistry(TaskPlan? taskPlan = null, ToolLimits? limits = null, IReadOnlyDictionary<string, string>? processEnvironment = null)
+        /// <param name="withoutHostCredentials">Whether the commands inherit no variable of the host that looks like a credential.</param>
+        public BuiltInToolRegistry(TaskPlan? taskPlan = null, ToolLimits? limits = null, IReadOnlyDictionary<string, string>? processEnvironment = null, bool withoutHostCredentials = false)
         {
             ToolLimits toolLimits = limits ?? new ToolLimits();
             RegisterTool(new ReadFileTool(toolLimits), ToolMutationKind.ReadOnly);
@@ -43,7 +44,7 @@ namespace Armada.Runtimes.Tools
             RegisterTool(new ManageDirectoryTool(), ToolMutationKind.Mutating);
             RegisterTool(new GlobTool(), ToolMutationKind.ReadOnly);
             RegisterTool(new GrepTool(), ToolMutationKind.ReadOnly);
-            RegisterTool(new RunProcessTool(toolLimits, processEnvironment), ToolMutationKind.Mutating);
+            RegisterTool(new RunProcessTool(toolLimits, processEnvironment, withoutHostCredentials), ToolMutationKind.Mutating);
 
             if (taskPlan != null)
             {

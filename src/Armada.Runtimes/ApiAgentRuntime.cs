@@ -34,6 +34,11 @@ namespace Armada.Runtimes
     {
         #region Public-Members
 
+        /// <summary>
+        /// Whether every built-in tool is put to <see cref="PermissionPrompt"/> first, not only the shell (a Publish stage, AG-8.12).
+        /// </summary>
+        public bool AskEveryTool { get; set; } = false;
+
         /// <inheritdoc />
         public SecretRunMaterial? SecretMaterial { get; set; } = null;
 
@@ -674,7 +679,7 @@ namespace Armada.Runtimes
                 }
 
                 TaskPlan taskPlan = new TaskPlan();
-                BuiltInToolRegistry registry = new BuiltInToolRegistry(taskPlan, ToolLimits.ForContextWindow(settings.ContextLength, settings.ToolOutputWindowPercent), secrets?.Environment);
+                BuiltInToolRegistry registry = new BuiltInToolRegistry(taskPlan, ToolLimits.ForContextWindow(settings.ContextLength, settings.ToolOutputWindowPercent), secrets?.Environment, AskEveryTool);
                 List<PolyToolDefinition> tools = BuildToolDefinitions(registry)
                     .Where(t => (!settings.ReadOnlyTools || registry.GetMutationKind(t.Name) == ToolMutationKind.ReadOnly)
                         && (settings.AllowedTools == null || settings.AllowedTools.Contains(t.Name, StringComparer.Ordinal))).ToList();
@@ -906,10 +911,12 @@ namespace Armada.Runtimes
             }
 
             // CLI tool permissions for the built-in shell tool (the equivalent of a CLI captain's Bash tool).
-            if (String.Equals(call.Name, ShellToolName, StringComparison.Ordinal) && ShellPolicy.HasValue && ShellPolicy.Value != Armada.Core.Enums.CliPermissionPolicyEnum.Bypass)
+            bool discovery = deferredCatalog != null && call.Name == DeferredMcpToolCatalog.DiscoveryName;
+            bool asked = AskEveryTool ? !discovery : String.Equals(call.Name, ShellToolName, StringComparison.Ordinal) && ShellPolicy.HasValue && ShellPolicy.Value != Armada.Core.Enums.CliPermissionPolicyEnum.Bypass;
+            if (asked)
             {
                 string? refusal = null;
-                if (ShellPolicy.Value == Armada.Core.Enums.CliPermissionPolicyEnum.Refuse || PermissionPrompt == null)
+                if (ShellPolicy == Armada.Core.Enums.CliPermissionPolicyEnum.Refuse || PermissionPrompt == null)
                 {
                     refusal = "This command requires approval: the CLI tool permission policy for this session is Refuse.";
                 }
