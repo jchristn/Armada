@@ -47,7 +47,7 @@ namespace Armada.Tui.Screens.Feedback
             Grid.AddColumn(new GridColumn<Escalation>("severity", "Severity", r => Context.Loc.T(r.Severity.ToString())) { Width = 10, Style = (r, t) => r.Severity == EscalationSeverityEnum.Critical ? t.Error : r.Severity == EscalationSeverityEnum.High ? t.Warning : t.Muted });
             Grid.AddColumn(new GridColumn<Escalation>("createdUtc", "Created", r => ScreenOps.Relative(Context, r.CreatedUtc)) { Width = 9, Style = (r, t) => t.Muted });
             Grid.Loader = LoadAsync;
-            Start("No question here. An employee asks its manager first, and a person only when nobody below can answer.");
+            Start("No questions. A person is asked only when no manager can answer.");
         }
 
         #endregion

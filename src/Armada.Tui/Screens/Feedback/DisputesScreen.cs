@@ -46,7 +46,7 @@ namespace Armada.Tui.Screens.Feedback
             Grid.AddColumn(new GridColumn<Dispute>("decision", "Decision", r => Context.Loc.T(FeedbackText.Decision(r.Decision))) { Weight = 2, MinWidth = 12 });
             Grid.AddColumn(new GridColumn<Dispute>("createdUtc", "Created", r => ScreenOps.Relative(Context, r.CreatedUtc)) { Width = 9, Style = (r, t) => t.Muted });
             Grid.Loader = LoadAsync;
-            Start("No dispute here. One starts when an employee rejects a finding and the reviewer stands by it.");
+            Start("No disputes. One starts when a reviewer stands by a rejected finding.");
         }
 
         #endregion

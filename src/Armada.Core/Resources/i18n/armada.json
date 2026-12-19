@@ -13218,12 +13218,9 @@
         "Moved to": "Movido a",
         "New limit": "Nuevo límite",
         "No budget is set, so nothing is limited.": "No hay ningún presupuesto, así que nada está limitado.",
-        "No dispute here. One starts when an employee rejects a finding and the reviewer stands by it.": "No hay disputas. Una empieza cuando un empleado rechaza un hallazgo y el revisor lo mantiene.",
         "No employee asked another one yet.": "Ningún empleado ha preguntado a otro todavía.",
-        "No finding here. A reviewer's findings appear as soon as a review reports them.": "No hay hallazgos. Los de un revisor aparecen en cuanto una revisión los comunica.",
         "No limit was reached.": "No se alcanzó ningún límite.",
         "No message yet. Leave one for an employee from its page.": "Aún no hay mensajes. Deja uno a un empleado desde su página.",
-        "No question here. An employee asks its manager first, and a person only when nobody below can answer.": "No hay preguntas. Un empleado pregunta primero a su responsable, y a una persona solo si nadie por debajo puede responder.",
         "Nobody answered": "Nadie respondió",
         "Nobody can write here any more. Start a new thread instead.": "Ya nadie puede escribir aquí. Empieza un hilo nuevo.",
         "None of them": "Ninguna de ellas",
@@ -13323,7 +13320,10 @@
         "Enter a subject.": "Escribe un asunto.",
         "Set A Budget": "Fijar un presupuesto",
         "{{days}} d {{hours}} h": "{{days}} d {{hours}} h",
-        "{{seconds}} s": "{{seconds}} s"
+        "{{seconds}} s": "{{seconds}} s",
+        "No findings. They appear as soon as a review reports them.": "No hay hallazgos. Aparecen en cuanto una revisión los comunica.",
+        "No disputes. One starts when a reviewer stands by a rejected finding.": "No hay disputas. Empiezan si el revisor mantiene un hallazgo rechazado.",
+        "No questions. A person is asked only when no manager can answer.": "No hay preguntas. Solo te llegan si ningún responsable puede responder."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -25645,12 +25645,9 @@
         "Moved to": "移至",
         "New limit": "新上限",
         "No budget is set, so nothing is limited.": "未设置预算，因此没有限制。",
-        "No dispute here. One starts when an employee rejects a finding and the reviewer stands by it.": "这里没有争议。当员工拒绝某条发现而审查者坚持时，争议就会产生。",
         "No employee asked another one yet.": "还没有员工向其他员工提问。",
-        "No finding here. A reviewer's findings appear as soon as a review reports them.": "这里没有发现。审查一报告，审查者的发现就会出现。",
         "No limit was reached.": "没有达到任何限制。",
         "No message yet. Leave one for an employee from its page.": "还没有消息。可在员工的页面上给其留言。",
-        "No question here. An employee asks its manager first, and a person only when nobody below can answer.": "这里没有问题。员工会先问其上级，只有下面无人能回答时才会问人。",
         "Nobody answered": "无人回答",
         "Nobody can write here any more. Start a new thread instead.": "这里已无法再写消息。请开始新的会话串。",
         "None of them": "都不选",
@@ -25750,7 +25747,10 @@
         "Enter a subject.": "请输入主题。",
         "Set A Budget": "设置预算",
         "{{days}} d {{hours}} h": "{{days}} 天 {{hours}} 小时",
-        "{{seconds}} s": "{{seconds}} 秒"
+        "{{seconds}} s": "{{seconds}} 秒",
+        "No findings. They appear as soon as a review reports them.": "没有发现。审查一报告就会出现。",
+        "No disputes. One starts when a reviewer stands by a rejected finding.": "没有争议。审查者坚持被拒绝的发现时才会产生。",
+        "No questions. A person is asked only when no manager can answer.": "没有问题。只有经理都无法回答时才会问人。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -38039,12 +38039,9 @@
         "Moved to": "移至",
         "New limit": "新上限",
         "No budget is set, so nothing is limited.": "未設定預算，因此沒有限制。",
-        "No dispute here. One starts when an employee rejects a finding and the reviewer stands by it.": "這裡沒有爭議。當員工拒絕某條發現而審查者堅持時，爭議就會產生。",
         "No employee asked another one yet.": "還沒有員工向其他員工提問。",
-        "No finding here. A reviewer's findings appear as soon as a review reports them.": "這裡沒有發現。審查一報告，審查者的發現就會出現。",
         "No limit was reached.": "沒有達到任何限制。",
         "No message yet. Leave one for an employee from its page.": "還沒有訊息。可在員工的頁面上給其留言。",
-        "No question here. An employee asks its manager first, and a person only when nobody below can answer.": "這裡沒有問題。員工會先問其上級，只有下面無人能回答時才會問人。",
         "Nobody answered": "無人回答",
         "Nobody can write here any more. Start a new thread instead.": "這裡已無法再寫訊息。請開始新的討論串。",
         "None of them": "都不選",
@@ -38144,7 +38141,10 @@
         "Enter a subject.": "請輸入主題。",
         "Set A Budget": "設定預算",
         "{{days}} d {{hours}} h": "{{days}} 天 {{hours}} 小時",
-        "{{seconds}} s": "{{seconds}} 秒"
+        "{{seconds}} s": "{{seconds}} 秒",
+        "No findings. They appear as soon as a review reports them.": "沒有發現。審查一報告就會出現。",
+        "No disputes. One starts when a reviewer stands by a rejected finding.": "沒有爭議。審查者堅持被拒絕的發現時才會產生。",
+        "No questions. A person is asked only when no manager can answer.": "沒有問題。只有經理都無法回答時才會問人。"
       },
       "sections": {}
     },
@@ -50398,12 +50398,9 @@
         "Moved to": "移去",
         "New limit": "新上限",
         "No budget is set, so nothing is limited.": "未設定預算，所以冇限制。",
-        "No dispute here. One starts when an employee rejects a finding and the reviewer stands by it.": "呢度冇爭議。當員工拒絕某條發現而審查者堅持，就會有爭議。",
         "No employee asked another one yet.": "仲未有員工問過其他員工。",
-        "No finding here. A reviewer's findings appear as soon as a review reports them.": "呢度冇發現。審查一報告，審查者嘅發現就會出現。",
         "No limit was reached.": "未到過任何限制。",
         "No message yet. Leave one for an employee from its page.": "仲未有訊息。可以喺員工嘅頁面留言畀佢。",
-        "No question here. An employee asks its manager first, and a person only when nobody below can answer.": "呢度冇問題。員工會先問佢嘅主管，下面冇人答到先會問人。",
         "Nobody answered": "冇人回答",
         "Nobody can write here any more. Start a new thread instead.": "呢度已經寫唔到訊息。請開個新嘅討論串。",
         "None of them": "全部都唔揀",
@@ -50503,7 +50500,10 @@
         "Enter a subject.": "請輸入主題。",
         "Set A Budget": "設定預算",
         "{{days}} d {{hours}} h": "{{days}} 日 {{hours}} 個鐘",
-        "{{seconds}} s": "{{seconds}} 秒"
+        "{{seconds}} s": "{{seconds}} 秒",
+        "No findings. They appear as soon as a review reports them.": "冇發現。審查一報告就會出現。",
+        "No disputes. One starts when a reviewer stands by a rejected finding.": "冇爭議。審查者堅持被拒絕嘅發現先會有。",
+        "No questions. A person is asked only when no manager can answer.": "冇問題。所有經理都答唔到先會問人。"
       },
       "sections": {}
     },
@@ -62773,12 +62773,9 @@
         "Moved to": "移動先",
         "New limit": "新しい上限",
         "No budget is set, so nothing is limited.": "予算が設定されていないため、制限はありません。",
-        "No dispute here. One starts when an employee rejects a finding and the reviewer stands by it.": "争点はありません。従業員が指摘を却下し、レビュー担当者が譲らないときに生じます。",
         "No employee asked another one yet.": "まだ従業員どうしの質問はありません。",
-        "No finding here. A reviewer's findings appear as soon as a review reports them.": "指摘はありません。レビューで報告されるとすぐに表示されます。",
         "No limit was reached.": "上限に達したものはありません。",
         "No message yet. Leave one for an employee from its page.": "まだメッセージはありません。従業員のページから残せます。",
-        "No question here. An employee asks its manager first, and a person only when nobody below can answer.": "質問はありません。従業員はまず上司に尋ね、下の誰も答えられないときだけ人に尋ねます。",
         "Nobody answered": "回答なし",
         "Nobody can write here any more. Start a new thread instead.": "ここにはもう書き込めません。新しいスレッドを始めてください。",
         "None of them": "どれでもない",
@@ -62878,7 +62875,10 @@
         "Enter a subject.": "件名を入力してください。",
         "Set A Budget": "予算を設定",
         "{{days}} d {{hours}} h": "{{days}} 日 {{hours}} 時間",
-        "{{seconds}} s": "{{seconds}} 秒"
+        "{{seconds}} s": "{{seconds}} 秒",
+        "No findings. They appear as soon as a review reports them.": "指摘はありません。レビューで報告されるとすぐに表示されます。",
+        "No disputes. One starts when a reviewer stands by a rejected finding.": "争点はありません。却下された指摘をレビュー担当者が譲らないと生じます。",
+        "No questions. A person is asked only when no manager can answer.": "質問はありません。どのマネージャーも答えられないときだけ人に尋ねます。"
       },
       "sections": {}
     },
@@ -75139,12 +75139,9 @@
         "Moved to": "Verschoben nach",
         "New limit": "Neue Grenze",
         "No budget is set, so nothing is limited.": "Es ist kein Budget gesetzt, also ist nichts begrenzt.",
-        "No dispute here. One starts when an employee rejects a finding and the reviewer stands by it.": "Hier gibt es keinen Streitfall. Er beginnt, wenn ein Mitarbeiter einen Befund ablehnt und der Prüfer daran festhält.",
         "No employee asked another one yet.": "Noch hat kein Mitarbeiter einen anderen gefragt.",
-        "No finding here. A reviewer's findings appear as soon as a review reports them.": "Hier gibt es keinen Befund. Die Befunde eines Prüfers erscheinen, sobald eine Prüfung sie meldet.",
         "No limit was reached.": "Es wurde keine Grenze erreicht.",
-        "No message yet. Leave one for an employee from its page.": "Noch keine Nachricht. Hinterlassen Sie einem Mitarbeiter auf seiner Seite eine.",
-        "No question here. An employee asks its manager first, and a person only when nobody below can answer.": "Hier gibt es keine Frage. Ein Mitarbeiter fragt zuerst seinen Vorgesetzten und einen Menschen nur, wenn darunter niemand antworten kann.",
+        "No message yet. Leave one for an employee from its page.": "Noch keine Nachricht. Schreiben Sie eine auf der Seite eines Mitarbeiters.",
         "Nobody answered": "Niemand hat geantwortet",
         "Nobody can write here any more. Start a new thread instead.": "Hier kann niemand mehr schreiben. Beginnen Sie einen neuen Thread.",
         "None of them": "Keine davon",
@@ -75244,7 +75241,10 @@
         "Enter a subject.": "Geben Sie einen Betreff ein.",
         "Set A Budget": "Budget festlegen",
         "{{days}} d {{hours}} h": "{{days}} T {{hours}} h",
-        "{{seconds}} s": "{{seconds}} s"
+        "{{seconds}} s": "{{seconds}} s",
+        "No findings. They appear as soon as a review reports them.": "Keine Befunde. Sie erscheinen, sobald eine Prüfung sie meldet.",
+        "No disputes. One starts when a reviewer stands by a rejected finding.": "Kein Streitfall. Er beginnt, wenn ein Prüfer auf einem Befund beharrt.",
+        "No questions. A person is asked only when no manager can answer.": "Keine Fragen. Ein Mensch wird erst gefragt, wenn kein Vorgesetzter weiterweiß."
       },
       "sections": {}
     },
@@ -87505,12 +87505,9 @@
         "Moved to": "Déplacé vers",
         "New limit": "Nouvelle limite",
         "No budget is set, so nothing is limited.": "Aucun budget n'est défini, donc rien n'est limité.",
-        "No dispute here. One starts when an employee rejects a finding and the reviewer stands by it.": "Aucun litige ici. Il commence quand un employé rejette un constat et que le relecteur le maintient.",
         "No employee asked another one yet.": "Aucun employé n'en a encore interrogé un autre.",
-        "No finding here. A reviewer's findings appear as soon as a review reports them.": "Aucun constat ici. Ceux d'un relecteur apparaissent dès qu'une revue les signale.",
         "No limit was reached.": "Aucune limite n'a été atteinte.",
         "No message yet. Leave one for an employee from its page.": "Pas encore de message. Laissez-en un à un employé depuis sa page.",
-        "No question here. An employee asks its manager first, and a person only when nobody below can answer.": "Aucune question ici. Un employé demande d'abord à son responsable, et à une personne seulement si nul en dessous ne peut répondre.",
         "Nobody answered": "Personne n'a répondu",
         "Nobody can write here any more. Start a new thread instead.": "Plus personne ne peut écrire ici. Ouvrez un nouveau fil.",
         "None of them": "Aucune d'elles",
@@ -87610,7 +87607,10 @@
         "Enter a subject.": "Saisissez un objet.",
         "Set A Budget": "Définir un budget",
         "{{days}} d {{hours}} h": "{{days}} j {{hours}} h",
-        "{{seconds}} s": "{{seconds}} s"
+        "{{seconds}} s": "{{seconds}} s",
+        "No findings. They appear as soon as a review reports them.": "Aucun constat. Ils apparaissent dès qu'une revue les signale.",
+        "No disputes. One starts when a reviewer stands by a rejected finding.": "Aucun litige. Il naît quand le relecteur maintient un constat rejeté.",
+        "No questions. A person is asked only when no manager can answer.": "Aucune question. Une personne n'est sollicitée qu'en dernier recours."
       },
       "sections": {}
     },
@@ -99871,12 +99871,9 @@
         "Moved to": "Spostato in",
         "New limit": "Nuovo limite",
         "No budget is set, so nothing is limited.": "Nessun budget impostato, quindi nulla è limitato.",
-        "No dispute here. One starts when an employee rejects a finding and the reviewer stands by it.": "Nessuna disputa. Nasce quando un dipendente rifiuta un rilievo e il revisore lo conferma.",
         "No employee asked another one yet.": "Nessun dipendente ha ancora interpellato un altro.",
-        "No finding here. A reviewer's findings appear as soon as a review reports them.": "Nessun rilievo. Quelli di un revisore compaiono appena una revisione li segnala.",
         "No limit was reached.": "Nessun limite è stato raggiunto.",
         "No message yet. Leave one for an employee from its page.": "Ancora nessun messaggio. Lasciane uno a un dipendente dalla sua pagina.",
-        "No question here. An employee asks its manager first, and a person only when nobody below can answer.": "Nessuna domanda. Un dipendente chiede prima al suo responsabile, e a una persona solo se nessuno sotto può rispondere.",
         "Nobody answered": "Nessuno ha risposto",
         "Nobody can write here any more. Start a new thread instead.": "Qui non si può più scrivere. Inizia una nuova discussione.",
         "None of them": "Nessuna di queste",
@@ -99976,7 +99973,10 @@
         "Enter a subject.": "Inserisci un oggetto.",
         "Set A Budget": "Imposta un budget",
         "{{days}} d {{hours}} h": "{{days}} g {{hours}} h",
-        "{{seconds}} s": "{{seconds}} s"
+        "{{seconds}} s": "{{seconds}} s",
+        "No findings. They appear as soon as a review reports them.": "Nessun rilievo. Compaiono appena una revisione li segnala.",
+        "No disputes. One starts when a reviewer stands by a rejected finding.": "Nessuna disputa. Nasce se il revisore conferma un rilievo rifiutato.",
+        "No questions. A person is asked only when no manager can answer.": "Nessuna domanda. Si chiede a una persona solo come ultima risorsa."
       },
       "sections": {}
     }

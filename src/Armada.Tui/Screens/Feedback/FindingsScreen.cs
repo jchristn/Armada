@@ -56,15 +56,15 @@ namespace Armada.Tui.Screens.Feedback
             Filters.Add("State", StateFilter, 17);
             Filters.Add("Severity", SeverityFilter, 14);
             Filters.Add("Outcome", OutcomeFilter, 14);
-            Grid.AddColumn(new GridColumn<Finding>("finding", "Finding", f => FeedbackText.FindingSign + " " + f.Scenario) { Weight = 4, MinWidth = 20, Primary = true, Style = (f, t) => t.Link });
+            Grid.AddColumn(new GridColumn<Finding>("finding", "Finding", f => FeedbackText.FindingSign + " " + f.Scenario) { Weight = 4, MinWidth = 18, Primary = true, Style = (f, t) => t.Link });
             Grid.AddColumn(new GridColumn<Finding>("state", "State", f => StatusBadge.Marker(FeedbackText.Severity(f.State)) + " " + Context.Loc.T(FeedbackText.State(f.State))) { Width = 25, Style = (f, t) => StatusBadge.Style(FeedbackText.Severity(f.State), t) });
-            Grid.AddColumn(new GridColumn<Finding>("outcome", "Outcome", f => Context.Loc.T(FeedbackText.Disposition(f.Disposition))) { Width = 16 });
+            Grid.AddColumn(new GridColumn<Finding>("outcome", "Outcome", f => Context.Loc.T(FeedbackText.Disposition(f.Disposition))) { Width = 12 });
             Grid.AddColumn(new GridColumn<Finding>("to", "For", f => FeedbackText.Addressee(Context, f)) { Weight = 2, MinWidth = 10 });
             Grid.AddColumn(new GridColumn<Finding>("from", "Found by", f => FeedbackText.Who(Context, f.AuthorEmployeeName, f.AuthorEmployeeId, f.AuthorUserId)) { Weight = 2, MinWidth = 10 });
             Grid.AddColumn(new GridColumn<Finding>("severity", "Severity", f => Context.Loc.T(FeedbackText.Weight(f.Severity))) { Width = 15, Style = (f, t) => f.Severity == HandoffFindingSeverityEnum.Blocking ? t.Error : t.Muted });
             Grid.AddColumn(new GridColumn<Finding>("createdUtc", "Created", f => ScreenOps.Relative(Context, f.CreatedUtc)) { Width = 9, Style = (f, t) => t.Muted });
             Grid.Loader = LoadAsync;
-            Start("No finding here. A reviewer's findings appear as soon as a review reports them.");
+            Start("No findings. They appear as soon as a review reports them.");
         }
 
         #endregion
