@@ -1153,6 +1153,9 @@ export interface MissionAssignmentBlocker {
   advice?: AssignmentBlockerAdvice[];
   reason: MissionAssignmentBlockerReason;
   summary: string;
+  /** Catalog key and values of summary; absent when it is English only. */
+  summaryKey?: string | null;
+  summaryParams?: Record<string, string> | null;
   untilUtc: string | null;
   dependsOnMissionId: string | null;
   /** The first 25 holding missions; blockingMissionCount is the full count. */

@@ -10,6 +10,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Localization;
     using SyslogLogging;
 
     /// <summary>
@@ -211,12 +212,10 @@ namespace Armada.Core.Services
             if (hold == null) return null;
             Mission? run = hold.AmendmentMissionId == null ? null : missions.FirstOrDefault(m => m.Id == hold.AmendmentMissionId);
             bool working = run != null && !MissionStateMachine.IsTerminal(run.Status) && FindingStates.AwaitsAnswer(hold.State);
-            MissionAssignmentBlocker blocker = new MissionAssignmentBlocker
-            {
-                Reason = MissionAssignmentBlockerReasonEnum.AwaitingAmendment,
-                Summary = "Finding " + hold.Id + " says the plan" + (hold.SubjectSlice == null ? "" : " of slice " + hold.SubjectSlice) + " is wrong. "
-                    + (working ? "The planner is answering it in mission " + run!.Id + "." : "No planner is working on it: answer the finding to let the work go on.")
-            };
+            ServerMessage words = working
+                ? new ServerMessage(ServerMessages.PlanAnswered, "finding", hold.Id, "holder", String.IsNullOrEmpty(run!.EmployeeName) ? run.Title : run.EmployeeName, "mission", run.Id)
+                : new ServerMessage(ServerMessages.PlanUnanswered, "finding", hold.Id);
+            MissionAssignmentBlocker blocker = new MissionAssignmentBlocker { Reason = MissionAssignmentBlockerReasonEnum.AwaitingAmendment }.Say(words);
             if (run != null) blocker.SetBlockingMissions(new[] { run.Id });
             return blocker;
         }
