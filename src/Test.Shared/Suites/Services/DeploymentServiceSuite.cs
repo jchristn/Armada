@@ -200,6 +200,21 @@ namespace Test.Shared.Suites.Services
                     await testDb.Driver.Deployments.UpdateAsync(cut).ConfigureAwait(false);
                     await deployments.MonitorRolloutWindowsAsync().ConfigureAwait(false);
                     AssertEqual(DeploymentStatusEnum.Failed, (await testDb.Driver.Deployments.ReadAsync(later.Id).ConfigureAwait(false))!.Status, "no process rolls it back any more");
+
+                    // What was never deployed is not verified into a success or rolled back, and an edit does not undo a running deploy.
+                    await AssertThrowsAsync<InvalidOperationException>(() => deployments.VerifyAsync(auth, denied.Id)).ConfigureAwait(false);
+                    await AssertThrowsAsync<InvalidOperationException>(() => deployments.RollbackAsync(auth, denied.Id)).ConfigureAwait(false);
+                    Deployment busy = await deployments.CreateAsync(auth, new DeploymentUpsertRequest { VesselId = vessel.Id, WorkflowProfileId = profile.Id, EnvironmentId = environment.Id, Title = "Busy", AutoExecute = false }).ConfigureAwait(false);
+                    Task<Deployment> running = deployments.ApproveAsync(auth, busy.Id);
+                    await AssertThrowsAsync<InvalidOperationException>(() => deployments.UpdateAsync(auth, busy.Id, new DeploymentUpsertRequest { Title = "Edited" })).ConfigureAwait(false);
+                    AssertEqual(DeploymentStatusEnum.Succeeded, (await running.ConfigureAwait(false)).Status);
+                    Deployment verifying = (await testDb.Driver.Deployments.ReadAsync(busy.Id).ConfigureAwait(false))!;
+                    verifying.VerificationStatus = DeploymentVerificationStatusEnum.Running;
+                    await testDb.Driver.Deployments.UpdateAsync(verifying).ConfigureAwait(false);
+                    await deployments.MonitorRolloutWindowsAsync().ConfigureAwait(false);
+                    Deployment settled = (await testDb.Driver.Deployments.ReadAsync(busy.Id).ConfigureAwait(false))!;
+                    AssertEqual(DeploymentVerificationStatusEnum.NotRun, settled.VerificationStatus, "a verification that was cut off does not run for ever");
+                    AssertEqual(DeploymentStatusEnum.Succeeded, settled.Status, "the deploy stands");
                 }
                 finally
                 {

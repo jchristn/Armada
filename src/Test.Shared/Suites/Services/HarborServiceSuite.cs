@@ -87,6 +87,23 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(!disabled.Enabled, "Expected Harbor to be disabled.");
                 Harbor enabled = await service.SetEnabledAsync(auth, created.Id, true).ConfigureAwait(false);
                 AssertTrue(enabled.Enabled, "Expected Harbor to be re-enabled.");
+
+                // Heartbeats that arrive at the same time do not turn it back on.
+                for (int round = 0; round < 10; round++)
+                {
+                    List<Task> writes = new List<Task>();
+                    for (int beat = 0; beat < 4; beat++) writes.Add(Task.Run(() => service.MarkConnectionAsync(created.Id, HarborConnectionStatusEnum.Connected, true)));
+                    bool on = round % 2 == 1;
+                    writes.Add(Task.Run(() => service.SetEnabledAsync(auth, created.Id, on)));
+                    for (int beat = 0; beat < 4; beat++) writes.Add(Task.Run(() => service.MarkConnectionAsync(created.Id, HarborConnectionStatusEnum.Connected, true)));
+                    await Task.WhenAll(writes).ConfigureAwait(false);
+                    AssertEqual(on, (await testDb.Driver.Harbors.ReadAsync(created.Id).ConfigureAwait(false))!.Enabled, "round " + round);
+                }
+
+                // Its tools go with it.
+                await testDb.Driver.HostToolchains.ReplaceForHostAsync(created.Id, new[] { new HostToolchain { TenantId = "ten_e", HostName = "Toggle", Tool = "npm" } }).ConfigureAwait(false);
+                await service.DeleteAsync(auth, created.Id).ConfigureAwait(false);
+                AssertEqual(0, (await testDb.Driver.HostToolchains.ListByHostAsync(created.Id).ConfigureAwait(false)).Count);
             }));
 
             cases.Add(CaseAsync("upsert_from_handshake_creates_then_updates", "UpsertFromHandshakeAsync creates then updates and marks connected", TestTags.Positive, async () =>
