@@ -153,10 +153,23 @@ namespace Test.Shared.Suites.Services
                     TaskCompletionSource<bool> gate = Hold(h);
                     await SendAsync(h, owner, thread, "Look it up three times.").ConfigureAwait(false);
                     await UntilCallsAsync(h, 1).ConfigureAwait(false);
+                    TrackedWork second = new TrackedWork();
                     foreach (string part in new[] { "first", "second" })
-                        AssertTrue(await h.Db.Driver.EmployeeInbox.TryCreateAsync(new EmployeeInboxItem { TenantId = Constants.DefaultTenantId, EmployeeId = lead.Id, Kind = InboxItemKindEnum.CompletionNotice, ConversationId = thread.Id, LineageId = "lin_x", TrackedWorkId = "atw_" + part, AfterSequence = 1000, DedupeKey = part, Body = new string('a', 5000) + " the " + part + " source" }).ConfigureAwait(false));
-                    h.Runner.Gate = null;
-                    gate.SetResult(true);
+                    {
+                        second = await h.Db.Driver.TrackedWork.CreateOrGetAsync(new TrackedWork { TenantId = Constants.DefaultTenantId, ConversationId = thread.Id, EmployeeId = lead.Id, LineageId = "lin_x", EntityType = TrackedEntityTypeEnum.Mission, EntityId = "msn_" + part, Title = part, State = part == "first" ? TrackedWorkStateEnum.Succeeded : TrackedWorkStateEnum.Active }).ConfigureAwait(false);
+                        EmployeeInboxItem notice = new EmployeeInboxItem { TenantId = Constants.DefaultTenantId, EmployeeId = lead.Id, Kind = InboxItemKindEnum.CompletionNotice, ConversationId = thread.Id, LineageId = "lin_x", TrackedWorkId = second.Id, AfterSequence = 1000, DedupeKey = part, Body = new string('a', 5000) + " the " + part + " source" };
+                        if (part == "first") AssertTrue(await h.Db.Driver.EmployeeInbox.TryCreateAsync(notice).ConfigureAwait(false));
+                        if (part == "first") continue;
+                        h.Runner.Gate = null;
+                        gate.SetResult(true);
+                        AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(h.Turns.ActiveTurnId(thread.Id) == null && h.Runner.Calls.Count == (manages ? 1 : 2)), 30000).ConfigureAwait(false), "a manager waits for the other part: " + manages);
+                        AssertFalse(manages && await h.Turns.StartNextAsync(thread.Id).ConfigureAwait(false), "and still waits");
+                        second.State = TrackedWorkStateEnum.Succeeded;
+                        await h.Db.Driver.TrackedWork.UpdateAsync(second).ConfigureAwait(false);
+                        AssertTrue(await h.Db.Driver.EmployeeInbox.TryCreateAsync(notice).ConfigureAwait(false));
+                        await h.Turns.StartNextAsync(thread.Id).ConfigureAwait(false);
+                    }
+
                     await UntilIdleAsync(h, thread).ConfigureAwait(false);
                     AssertEqual(manages ? 2 : 3, h.Runner.Calls.Count, "turns when it manages: " + manages);
                     AssertContains("the first source", h.Runner.Calls[1].Prompt, "the end of a long report is not cut");

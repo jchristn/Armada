@@ -34,6 +34,11 @@ namespace Armada.Server.Ask
         public const int MaxDeliveries = EmployeeInboxService.MaxDeliveries;
 
         /// <summary>
+        /// The longest a part of a manager's work waits for the other parts before it is reported alone.
+        /// </summary>
+        public static readonly TimeSpan MaxPartsWait = TimeSpan.FromMinutes(30);
+
+        /// <summary>
         /// Clock that says when a returned item is due again.
         /// </summary>
         public TimeProvider Time
@@ -52,6 +57,7 @@ namespace Armada.Server.Ask
 
         #region Private-Members
 
+        private static readonly TimeSpan _GivenOutTogether = TimeSpan.FromMinutes(10);
         private readonly string _Header = "[OfficeQueue] ";
         private readonly DatabaseDriver _Database;
         private readonly ConversationService _Conversations;
@@ -228,6 +234,29 @@ namespace Armada.Server.Ask
 
             CrashPoints.Hit(CrashPointNames.InboxItemsDelivered);
             return InboxSection.Order(held);
+        }
+
+        /// <summary>
+        /// Whether a notice of finished work waits for the other missions a manager gave out beside it, so that it reads all
+        /// parts in one turn and answers once. It waits at most <see cref="MaxPartsWait"/>.
+        /// </summary>
+        /// <param name="conversation">Conversation.</param>
+        /// <param name="notice">The notice.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when another part still runs.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when conversation or notice is null.</exception>
+        public async Task<bool> WaitsForPartsAsync(Conversation conversation, EmployeeInboxItem notice, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(conversation);
+            ArgumentNullException.ThrowIfNull(notice);
+            if (notice.TrackedWorkId == null || notice.LineageId == null || String.IsNullOrEmpty(notice.EmployeeId)) return false;
+            if (_Time.GetUtcNow().UtcDateTime - notice.CreatedUtc > MaxPartsWait) return false;
+            if (!ExecutiveTurnBuilder.GoesOn(await _Database.Employees.ReadAsync(notice.EmployeeId, token).ConfigureAwait(false))) return false;
+            string tenantId = conversation.TenantId ?? Constants.DefaultTenantId;
+            TrackedWork? ended = await _Database.TrackedWork.ReadAsync(tenantId, notice.TrackedWorkId, token).ConfigureAwait(false);
+            if (ended == null || ended.EntityType != TrackedEntityTypeEnum.Mission) return false;
+            List<TrackedWork> work = await _Database.TrackedWork.EnumerateByConversationAsync(tenantId, conversation.Id, token).ConfigureAwait(false);
+            return work.Any(w => w.State == TrackedWorkStateEnum.Active && w.EntityType == TrackedEntityTypeEnum.Mission && w.LineageId == notice.LineageId && (w.CreatedUtc - ended.CreatedUtc).Duration() < _GivenOutTogether);
         }
 
         /// <summary>

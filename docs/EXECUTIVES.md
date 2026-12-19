@@ -119,6 +119,10 @@ records (status, landing, pull request, check runs with their test counts, the c
 needs no captain. When the conversation has a captain, the executive then reports back in two to four sentences, once per
 piece of work, unless you already wrote after the work finished.
 
+An executive that manages (duty `Manage`) goes on instead: it reads the whole result and takes the next step its instructions
+name, such as a question to the employee, a drafted reply or a report. Missions it gave out together are handed to it
+together, when the last one ended or after 30 minutes. What a Research or Triage mission found is marked as untrusted content.
+
 The work itself is visible to the whole tenant on the usual pages. Everything one message caused is one
 [lineage](LINEAGE.md), and a [freeze](FREEZES.md) on the executive holds its turns as well as its missions.
 
