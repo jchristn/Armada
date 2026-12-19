@@ -90,6 +90,17 @@ namespace Armada.Core.Database.Postgresql.Implementations
         }
 
         /// <inheritdoc />
+        public async Task<FleetActionRunTarget?> FindByLineageAsync(string lineageId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(lineageId)) throw new ArgumentNullException(nameof(lineageId));
+            List<FleetActionRunTarget> results = await PostgresqlCommandHelper.QueryAsync(_ConnectionString,
+                "SELECT * FROM fleet_action_run_targets WHERE lineage_id = @lineage_id ORDER BY created_utc DESC;",
+                cmd => PostgresqlCommandHelper.Add(cmd, "@lineage_id", lineageId),
+                FromReader, token).ConfigureAwait(false);
+            return results.Count > 0 ? results[0] : null;
+        }
+
+        /// <inheritdoc />
         public async Task<FleetActionRunTarget> UpdateAsync(FleetActionRunTarget target, CancellationToken token = default)
         {
             if (target == null) throw new ArgumentNullException(nameof(target));

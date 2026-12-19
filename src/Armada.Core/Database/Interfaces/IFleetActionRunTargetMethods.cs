@@ -42,6 +42,14 @@ namespace Armada.Core.Database.Interfaces
         Task<List<FleetActionRunTarget>> ReadAllByRunAsync(string runId, CancellationToken token = default);
 
         /// <summary>
+        /// The target that runs in a lineage, or null (AG-8.16).
+        /// </summary>
+        /// <param name="lineageId">Lineage identifier.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The target.</returns>
+        Task<FleetActionRunTarget?> FindByLineageAsync(string lineageId, CancellationToken token = default);
+
+        /// <summary>
         /// Delete every target of a run.
         /// </summary>
         Task DeleteByRunAsync(string runId, CancellationToken token = default);

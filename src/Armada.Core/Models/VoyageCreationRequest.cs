@@ -89,5 +89,12 @@ namespace Armada.Core.Models
         /// being refused.
         /// </summary>
         public bool AllowBareVoyage { get; set; } = false;
+
+        /// <summary>
+        /// Where its missions stand, or null to open a lineage for them. Armada's own dispatches set it, such as the updates of a
+        /// propagation (AG-8.16); a request never carries it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public LineagePosition? Lineage { get; set; } = null;
     }
 }
