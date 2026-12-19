@@ -773,9 +773,23 @@ list takes. A value the filter cannot have, such as `status=Runing` or `createdA
 `POST /api/v1/missions` with `key`, `parentKey`, `ownedPaths`, `estimate` or `verifier` answers `400`; it ignored them before.
 They are read for the missions of a voyage (`POST /api/v1/voyages`). A mission with neither a title nor a description is refused too.
 
+#### A voyage needs a vessel and a mission
+
+`POST /api/v1/voyages` and MCP `dispatch` without a vessel or without missions answer `400`. 1.x created an empty voyage, and dropped
+the missions of a request that named no vessel. Send `Draft: true` (`draft` over MCP) to create a voyage empty and add its missions later.
+
+A "not found" message names the id that was asked for (`Vessel not found: vsl_abc`) where the request names one. The same text
+answers for a record of another tenant. Branch on the code `NotFound`, not on the message.
+
 #### CLI commands that print no list refuse the paging options
 
 `--max-results`, `--skip` and `--continuation-token` were accepted by many commands that do not page, and did nothing there.
+
+#### CLI commands that delete or stop something ask first
+
+`armada fleet remove`, `voyage cancel`, `vessel remove`, `token revoke`, `server stop`, `server restart`, `freeze --cancel` and
+every other command of this kind say what goes with the act and ask. A script passes `--yes` (`-y`). Without a terminal, or
+with `--json`, a command without `--yes` changes nothing and exits 1.
 
 #### The dashboard, mobile app and VS Code
 

@@ -691,7 +691,7 @@ When an MCP tool encounters an error, it returns a JSON object with a machine-re
 
 | `ErrorCode` | Meaning |
 |---|---|
-| `NotFound` | The referenced entity does not exist or is not visible to the caller (including another tenant's entities) |
+| `NotFound` | The referenced entity does not exist or is not visible to the caller (including another tenant's entities). `Error` names the id that was asked for |
 | `InvalidArgument` | An argument is missing, malformed, or out of range |
 | `Conflict` | The entity's state does not allow the operation (for example deleting a working captain), or it already exists (a value that must be unique is taken: `Code` `DuplicateEntity`, see below) |
 | `Forbidden` | The caller lacks the permission the operation needs |
@@ -3794,6 +3794,7 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
         "required": ["playbookId", "deliveryMode"]
       }
     },
+    "draft": { "type": "boolean", "description": "True to create the voyage empty and add its missions later with create_mission and voyageId. Without it vesselId and at least one mission are required. Default false." },
     "objectiveId": {
       "type": "string",
       "description": "Optional objective (obj_ prefix) to link this voyage to; must exist. Parity with REST dispatch."
@@ -3825,8 +3826,9 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
 |---|---|---|---|
 | `title` | string | Yes | Voyage title |
 | `description` | string | No | Voyage description |
-| `vesselId` | string | No | Target vessel ID (prefix `vsl_`). Omit (with no `missions`) to create a bare voyage; missions are added later. |
-| `missions` | array | No | Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding employee priorities), `tier` (minimum captain tier for every stage), `employee` (when every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it), and `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`). Omit for a bare voyage. |
+| `vesselId` | string | Yes, unless a draft | Target vessel ID (prefix `vsl_`) |
+| `draft` | boolean | No | `true` to create the voyage empty and add its missions later with `create_mission` and `voyageId`; it then takes no `missions`. Default `false` |
+| `missions` | array | Yes, unless a draft | At least one. Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding employee priorities), `tier` (minimum captain tier for every stage), `employee` (when every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it), and `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`). |
 | `pipelineId` | string | No | Pipeline ID to use for this voyage (overrides vessel/fleet default) |
 | `pipeline` | string | No | Pipeline name to use (convenience alias for `pipelineId` -- resolves by name; a bad name is rejected) |
 | `objectiveId` | string | No | Objective (prefix `obj_`) to link this voyage to; must exist |
@@ -3836,8 +3838,8 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
 | `isEvaluation` | boolean | No | `true` for evaluation work (fixture battery, model evaluation): the voyage and every mission it creates are flagged `IsEvaluation`, and their stage outcomes never count as production data. Default `false` |
 
 > **Parity with REST.** This tool and `POST /api/v1/voyages` funnel through the same validation: a linked
-> objective must exist, a pipeline name must resolve, and a request with no vessel or no missions is created
-> as a **bare voyage** rather than dispatched. Both surfaces accept and reject the same inputs; only the error
+> objective must exist, a pipeline name must resolve, and a request with no vessel or no missions is refused
+> unless `draft` is `true`. Both surfaces accept and reject the same inputs; only the error
 > shape differs (structured `{ "Error": ..., "ErrorCode": ... }` here, HTTP status codes over REST).
 
 **Example Input:**
@@ -8038,7 +8040,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `disconnect_teams` | Remove a team connection. | `teamConnectionId`* | Authenticated |
 | `discover_runtime_logins` | List login locations on the Admiral host (or a Harbor) that Armada does not track yet, ready to adopt. | `harborId`, `idempotencyKey` | TenantAdmin |
 | `discover_vessels` | Discover git repositories on the Admiral host to onboard as vessels. | `directories`, `idempotencyKey`, `maxDepth`, `roots`, `runInBackground` | TenantAdmin |
-| `dispatch` | Dispatch a new voyage with missions to a vessel | `title`*, `approvalOptions`, `captainAssignments`, `captainTarget`, `description`, `idempotencyKey`, `isEvaluation`, `landingMode`, `missions`, `objectiveId`, `pipeline`, `pipelineId`, `selectedPlaybooks`, `vesselId` | TenantAdmin |
+| `dispatch` | Dispatch a new voyage with missions to a vessel | `title`*, `approvalOptions`, `captainAssignments`, `captainTarget`, `description`, `draft`, `idempotencyKey`, `isEvaluation`, `landingMode`, `missions`, `objectiveId`, `pipeline`, `pipelineId`, `selectedPlaybooks`, `vesselId` | TenantAdmin |
 | `dispose_finding` | Answer a finding that is addressed to you: Fixed (with commitHash for a change), Rejected (with reason), Deferred (with reason; it goes to the backlog as an objective) or Duplicate (with reason and duplicateOfFindingId). | `disposition`*, `findingId`*, `commitHash`, `duplicateOfFindingId`, `idempotencyKey`, `objectiveId`, `reason` | Authenticated |
 | `draft_failure_cause_rule` | Draft (without storing) a failure-cause rule from a classified stage outcome: its cause and tenant, priority 5, and a match on its failure kind, runtime failure kind, stage-check status and reason, disposition and employee. | `outcomeId`* | Authenticated |
 | `duplicate_model_endpoint` | Create an edited copy of an editable endpoint. | `configuration`*, `endpointId`*, `idempotencyKey` | Authenticated |

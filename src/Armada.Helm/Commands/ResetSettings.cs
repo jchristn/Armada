@@ -14,8 +14,15 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Skip confirmation prompt.
         /// </summary>
-        [Description("Skip confirmation prompt")]
+        [Description("The same as --yes")]
         [CommandOption("--force|-f")]
         public bool Force { get; set; } = false;
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

@@ -53,9 +53,9 @@ namespace Armada.Helm.Commands
                     AnsiConsole.MarkupLine("[dim]Nothing was changed.[/]");
                     return 0;
                 }
-
-                if (!ConfirmOrExplain("Retire [bold]" + Markup.Escape(employee.Name) + "[/]?", "retire " + employee.Name)) return 1;
             }
+
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Retire " + employee.Name + "?", "It takes no new work, its inbox items are closed and its authority stops. Its record and its history stay.")) return 1;
 
             TreeOperationResult? result = await PostAsync<TreeOperationResult>(PathOf(employee) + "/retire", request).ConfigureAwait(false);
             if (IsJsonMode(settings))

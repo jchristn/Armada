@@ -270,8 +270,8 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(BlackBoxNoteAuthorKindEnum.Operator, note.AuthorKind);
                     Ok(await Run(stub, "blackbox", "pin", "bbx_1", "bbx_2").ConfigureAwait(false));
                     Ok(await Run(stub, "blackbox", "unpin", "bbx_1").ConfigureAwait(false));
-                    Ok(await Run(stub, "blackbox", "delete", "bbx_1").ConfigureAwait(false));
-                    Ok(await Run(stub, "blackbox", "delete", "bbx_1", "bbx_2").ConfigureAwait(false));
+                    Ok(await Run(stub, "blackbox", "delete", "bbx_1", "--yes").ConfigureAwait(false));
+                    Ok(await Run(stub, "blackbox", "delete", "bbx_1", "bbx_2", "--yes").ConfigureAwait(false));
                     List<RecordedAdmiralRequest> r = stub.Requests();
                     AssertTrue(r.Any(x => x.Method == "POST" && x.Path == "/api/v1/blackbox/bbx_2/pin"), "second pin");
                     AssertTrue(r.Any(x => x.Method == "POST" && x.Path == "/api/v1/blackbox/bbx_1/unpin"), "unpin");
@@ -296,7 +296,7 @@ namespace Test.Shared.Suites.Services
 
                         Ok(await Run(stub, "blackbox", "gc", "--dry-run").ConfigureAwait(false));
                         AssertTrue(Body<BlackBoxGcRunRequest>(stub, "POST", "/api/v1/blackbox/gc").DryRun, "--dry-run");
-                        Ok(await Run(stub, "blackbox", "gc").ConfigureAwait(false));
+                        Ok(await Run(stub, "blackbox", "gc", "--yes").ConfigureAwait(false));
                         AssertFalse(Body<BlackBoxGcRunRequest>(stub, "POST", "/api/v1/blackbox/gc").DryRun, "a real run without --dry-run");
                         HelmCliRun retention = await Run(stub, "blackbox", "retention").ConfigureAwait(false);
                         AssertEqual(0, retention.ExitCode, retention.StandardError);

@@ -1761,7 +1761,7 @@ namespace Test.Shared.Suites.Services
                     AdmiralService service = CreateAdmiralService(CreateLogging(), testDb.Driver, CreateSettings(), new StubGitService());
                     Vessel vessel = await testDb.Driver.Vessels.CreateAsync(new Vessel("v", "https://github.com/test/repo.git"));
 
-                    DispatchValidationResult result = await service.ValidateDispatchAsync(null, null, null, vessel.Id, 2, allowBareVoyage: true);
+                    DispatchValidationResult result = await service.ValidateDispatchAsync(null, null, null, vessel.Id, 2, allowBareVoyage: false);
                     AssertTrue(result.IsValid, "a full request should be valid");
                     AssertFalse(result.IsBareVoyage, "a vessel with missions is not a bare voyage");
                 }
@@ -1774,7 +1774,7 @@ namespace Test.Shared.Suites.Services
                     AdmiralService service = CreateAdmiralService(CreateLogging(), testDb.Driver, CreateSettings(), new StubGitService());
                     Vessel vessel = await testDb.Driver.Vessels.CreateAsync(new Vessel("v", "https://github.com/test/repo.git"));
 
-                    DispatchValidationResult result = await service.ValidateDispatchAsync("obj_missing", null, null, vessel.Id, 1, allowBareVoyage: true);
+                    DispatchValidationResult result = await service.ValidateDispatchAsync("obj_missing", null, null, vessel.Id, 1, allowBareVoyage: false);
                     AssertFalse(result.IsValid, "an unknown objective should reject");
                     AssertEqual(DispatchValidationErrorEnum.ObjectiveNotFound, result.Error);
                 }
@@ -1787,7 +1787,7 @@ namespace Test.Shared.Suites.Services
                     AdmiralService service = CreateAdmiralService(CreateLogging(), testDb.Driver, CreateSettings(), new StubGitService());
                     Vessel vessel = await testDb.Driver.Vessels.CreateAsync(new Vessel("v", "https://github.com/test/repo.git"));
 
-                    DispatchValidationResult result = await service.ValidateDispatchAsync(null, null, "NoSuchPipeline", vessel.Id, 1, allowBareVoyage: true);
+                    DispatchValidationResult result = await service.ValidateDispatchAsync(null, null, "NoSuchPipeline", vessel.Id, 1, allowBareVoyage: false);
                     AssertFalse(result.IsValid, "an unknown pipeline name should reject");
                     AssertEqual(DispatchValidationErrorEnum.PipelineNotFound, result.Error);
                 }
@@ -1800,14 +1800,14 @@ namespace Test.Shared.Suites.Services
                     AdmiralService service = CreateAdmiralService(CreateLogging(), testDb.Driver, CreateSettings(), new StubGitService());
                     Vessel vessel = await testDb.Driver.Vessels.CreateAsync(new Vessel("v", "https://github.com/test/repo.git"));
 
-                    DispatchValidationResult missing = await service.ValidateDispatchAsync(null, "ppl_doesnotexist", null, vessel.Id, 1, allowBareVoyage: true);
+                    DispatchValidationResult missing = await service.ValidateDispatchAsync(null, "ppl_doesnotexist", null, vessel.Id, 1, allowBareVoyage: false);
                     AssertFalse(missing.IsValid, "an unknown pipeline id should reject");
                     AssertEqual(DispatchValidationErrorEnum.PipelineNotFound, missing.Error);
 
                     Pipeline pipeline = new Pipeline("NamedPipe");
                     pipeline.Stages.Add(new PipelineStage(1, "Worker"));
                     pipeline = await testDb.Driver.Pipelines.CreateAsync(pipeline);
-                    DispatchValidationResult byName = await service.ValidateDispatchAsync(null, "NamedPipe", null, vessel.Id, 1, allowBareVoyage: true);
+                    DispatchValidationResult byName = await service.ValidateDispatchAsync(null, "NamedPipe", null, vessel.Id, 1, allowBareVoyage: false);
                     AssertTrue(byName.IsValid, "a pipeline name passed as the id still resolves");
                     AssertEqual(pipeline.Id, byName.ResolvedPipelineId);
                 }

@@ -37,8 +37,9 @@ namespace Armada.Helm.Commands
             {
                 if (!await PreviewRetireAsync(executive, new RetireRequest { SuccessorId = successorId }).ConfigureAwait(false)) return 1;
                 AnsiConsole.MarkupLine("Its conversations stay and take no more messages.");
-                if (!ConfirmOrExplain("Retire [bold]" + Markup.Escape(executive.Name) + "[/]?", "retire " + executive.Name)) return 1;
             }
+
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Retire " + executive.Name + "?", "It takes no new work, its inbox items are closed and its authority stops. Its record and its history stay.")) return 1;
 
             Employee? retired = await DeleteWithResultAsync<Employee>(OfficeOf(executive) + query).ConfigureAwait(false);
             if (IsJsonMode(settings)) WriteResponseJson(retired);

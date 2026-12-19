@@ -716,7 +716,7 @@ Every REST error is an `ApiErrorResponse` with a stable `Error` code that matche
   "Error": "NotFound",
   "StatusCode": 404,
   "Description": "The requested resource was not found.",
-  "Message": "Mission not found",
+  "Message": "Mission not found: msn_abc123",
   "Data": null
 }
 ```
@@ -738,7 +738,7 @@ Every REST error is an `ApiErrorResponse` with a stable `Error` code that matche
 | `BadRequest` | 400 | Invalid input, missing required fields, invalid state transition. A body that is not JSON has `Data.Code` `MalformedJson`, and a value of the wrong type `InvalidJsonValue` with its `Field` |
 | `NotAuthorized` | 401 | Missing, invalid, or expired credentials |
 | `Forbidden` | 403 | Authenticated, but the caller's role does not allow the operation on a resource it can see |
-| `NotFound` | 404 | No such route or entity, or the entity belongs to another tenant (or, for user-scoped records, another user) |
+| `NotFound` | 404 | No such route or entity, or the entity belongs to another tenant (or, for user-scoped records, another user). The message names the id that was asked for, and reads the same in both cases |
 | `Conflict` | 409 | The operation conflicts with the current state (deleting an active voyage, purging a non-terminal merge entry), or a value that must be unique (a name, email, or file name) is already taken (see [Duplicate entities](#duplicate-entities)) |
 | `RequestTimeout` | 408 | The request timed out |
 | `SlowDown` | 429 | Rate limited |
@@ -3788,7 +3788,8 @@ With the querystring `includeBlockers=true` each voyage carries `Blockers` ([Voy
 
 #### POST /api/v1/voyages
 
-Create a new voyage with optional missions. Missions are automatically dispatched to the target vessel.
+Create a voyage and dispatch its missions to the target vessel. A voyage without a vessel or without missions answers `400`,
+unless `Draft` is `true`: then it is created empty, and its missions are added later with `POST /api/v1/missions` and its `VoyageId`.
 
 **Permission:** TenantAdmin
 
@@ -3798,8 +3799,9 @@ Create a new voyage with optional missions. Missions are automatically dispatche
 |---|---|---|---|
 | `Title` | string | yes | Voyage title |
 | `Description` | string | no | Voyage description |
-| `VesselId` | string | yes | Target vessel ID |
-| `Missions` | array | no | List of [MissionRequest](#missionrequest) objects |
+| `VesselId` | string | yes, unless a draft | Target vessel ID |
+| `Missions` | array | yes, unless a draft | List of [MissionRequest](#missionrequest) objects, at least one |
+| `Draft` | bool | no | `true` to create the voyage empty; it then takes no `Missions`. Default `false` |
 | `SelectedPlaybooks` | array | no | Ordered [SelectedPlaybook](#selectedplaybook) rows to apply to all created missions |
 | `PipelineId` | string | no | Pipeline ID to use for this voyage (overrides vessel/fleet default) |
 | `Pipeline` | string | no | Pipeline name to use for this voyage (alternative to `PipelineId`) |
@@ -14082,8 +14084,9 @@ Request body for creating a voyage with missions.
 |---|---|---|---|
 | `Title` | string | yes | Voyage title |
 | `Description` | string | no | Voyage description |
-| `VesselId` | string | yes | Target vessel ID |
-| `Missions` | array | no | List of MissionRequest objects |
+| `VesselId` | string | yes, unless a draft | Target vessel ID |
+| `Missions` | array | yes, unless a draft | List of MissionRequest objects, at least one |
+| `Draft` | bool | no | `true` to create the voyage empty; it then takes no `Missions`. Default `false` |
 | `SelectedPlaybooks` | array | no | Ordered [SelectedPlaybook](#selectedplaybook) rows to apply to the voyage |
 | `PipelineId` | string | no | Pipeline ID override |
 | `Pipeline` | string | no | Pipeline name override |

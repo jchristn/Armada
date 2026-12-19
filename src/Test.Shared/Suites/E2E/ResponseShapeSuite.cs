@@ -561,7 +561,7 @@ namespace Test.Shared.Suites.E2E
                 seed.VesselId = vessel.Id;
                 Captain captain = await CreateAsync<Captain>(fx, "/api/v1/captains", new { Name = "shape-captain-" + suffix }).ConfigureAwait(false);
                 seed.CaptainId = captain.Id;
-                Voyage voyage = await CreateAsync<Voyage>(fx, "/api/v1/voyages", new { Title = "shape-voyage-" + suffix }).ConfigureAwait(false);
+                Voyage voyage = await CreateAsync<Voyage>(fx, "/api/v1/voyages", new { Title = "shape-voyage-" + suffix, Draft = true }).ConfigureAwait(false);
                 seed.VoyageId = voyage.Id;
 
                 using (HttpResponseMessage response = await fx.AuthClient.PostAsync("/api/v1/missions", JsonHelper.ToJsonContent(new { Title = "shape-mission-" + suffix, VesselId = vessel.Id })).ConfigureAwait(false))

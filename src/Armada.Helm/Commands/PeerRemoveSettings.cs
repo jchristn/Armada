@@ -14,5 +14,12 @@ namespace Armada.Helm.Commands
         [Description("Peer ID (apr_ prefix)")]
         [CommandArgument(0, "<peer>")]
         public string Peer { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

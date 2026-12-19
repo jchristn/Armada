@@ -184,12 +184,13 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 Remove a peer; its credential stops working at once
 
 ```
-armada a2a peer remove <peer>
+armada a2a peer remove <peer> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `peer` | Peer ID (apr_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada a2a send
 
@@ -238,12 +239,13 @@ Run fleet actions (a command or AI prompt across many vessels)
 Cancel a fleet action run
 
 ```
-armada action cancel <run>
+armada action cancel <run> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `run` | Fleet action run ID (far_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada action list
 
@@ -402,13 +404,14 @@ armada authority grant Product dispatch --scope Vessel=my-app --dry-run
 Take authority back, with everything handed down from it
 
 ```
-armada authority revoke <name> <id>
+armada authority revoke <name> <id> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name (for example Worker or Judge) |
 | `id` | Authority item (aui_ prefix), as armada authority show lists it |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada authority show
 
@@ -470,12 +473,13 @@ armada backlog create --title "Import customer incidents" --priority P1 --backlo
 Delete a backlog item
 
 ```
-armada backlog delete <backlog>
+armada backlog delete <backlog> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `backlog` | Backlog item ID (obj_) or title |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ```bash
 armada backlog delete obj_abc123
@@ -597,6 +601,7 @@ armada battery cancel <run> [options]
 |---|---|
 | `run` | Battery run ID (bat_ prefix) |
 | `--reason <VALUE>` | Reason recorded on the run (at most 500 characters) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ```bash
 armada battery cancel bat_example --reason "Wrong pack"
@@ -769,12 +774,13 @@ armada blackbox cat bbx_abc123 evidence/git-status.txt --offset 0 --length 65536
 Delete entries and their evidence
 
 ```
-armada blackbox delete <ids>
+armada blackbox delete <ids> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `ids` | Black box entry IDs (bbx_) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada blackbox diff
 
@@ -860,6 +866,7 @@ armada blackbox gc [options]
 | Argument or option | What it does |
 |---|---|
 | `--dry-run` | Report what garbage collection would remove without deleting anything |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ```bash
 armada blackbox gc --dry-run
@@ -1178,12 +1185,13 @@ Limit what work uses; nothing is limited until you set one
 Remove a budget
 
 ```
-armada budget clear <id>
+armada budget clear <id> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `id` | Budget ID (bdg_...) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada budget list
 
@@ -1270,24 +1278,26 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 Remove a captain (accepts name or ID)
 
 ```
-armada captain remove <captain>
+armada captain remove <captain> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `captain` | Captain name or ID |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada captain stop
 
 Recall a captain (accepts name or ID)
 
 ```
-armada captain stop <captain>
+armada captain stop <captain> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `captain` | Captain name or ID |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada captain update
 
@@ -1742,6 +1752,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `--topic <TOPIC>` | Topic, for example code-style |
 | `--type <TYPE>` | Episodic, Semantic (default) or Procedural |
 | `--untrusted` | The note came from untrusted content (an issue, a pull request, a file, command output) |
+| `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
 armada employee memory add Worker --content "Run the linter before committing" --key lint --pin
@@ -1773,6 +1784,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `--topic <TOPIC>` | Topic, for example code-style |
 | `--type <TYPE>` | Episodic, Semantic (default) or Procedural |
 | `--untrusted` | The note came from untrusted content (an issue, a pull request, a file, command output) |
+| `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
 armada employee memory list Worker --reads --pinned
@@ -1803,6 +1815,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `--topic <TOPIC>` | Topic, for example code-style |
 | `--type <TYPE>` | Episodic, Semantic (default) or Procedural |
 | `--untrusted` | The note came from untrusted content (an issue, a pull request, a file, command output) |
+| `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
 armada employee memory pin Worker mem_abc
@@ -1833,6 +1846,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `--topic <TOPIC>` | Topic, for example code-style |
 | `--type <TYPE>` | Episodic, Semantic (default) or Procedural |
 | `--untrusted` | The note came from untrusted content (an issue, a pull request, a file, command output) |
+| `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
 armada employee memory remove Worker mem_abc
@@ -1863,6 +1877,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `--topic <TOPIC>` | Topic, for example code-style |
 | `--type <TYPE>` | Episodic, Semantic (default) or Procedural |
 | `--untrusted` | The note came from untrusted content (an issue, a pull request, a file, command output) |
+| `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
 armada employee memory show Worker mem_abc
@@ -1893,6 +1908,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `--topic <TOPIC>` | Topic, for example code-style |
 | `--type <TYPE>` | Episodic, Semantic (default) or Procedural |
 | `--untrusted` | The note came from untrusted content (an issue, a pull request, a file, command output) |
+| `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
 armada employee memory unpin Worker mem_abc
@@ -1923,6 +1939,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `--topic <TOPIC>` | Topic, for example code-style |
 | `--type <TYPE>` | Episodic, Semantic (default) or Procedural |
 | `--untrusted` | The note came from untrusted content (an issue, a pull request, a file, command output) |
+| `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
 armada employee memory update Worker mem_abc --content "Run lint and tests"
@@ -2330,13 +2347,14 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 Take a person out of an office
 
 ```
-armada executive members remove <name> <user>
+armada executive members remove <name> <user> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name (for example Worker or Judge) |
 | `user` | User ID (usr_ prefix), or an email when you administer the tenant |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada executive retire
 
@@ -2480,12 +2498,13 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 Remove a fleet (accepts name or ID)
 
 ```
-armada fleet remove <fleet>
+armada fleet remove <fleet> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `fleet` | Fleet name or ID |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ## armada freeze
 
@@ -2505,6 +2524,7 @@ armada freeze employee [id] [options]
 | `--cancel` | Also stop the work that runs now; its missions end Cancelled, with what they did kept on their branches |
 | `--dry-run` | Show the work it would hold and stop, and change nothing |
 | `--reason <TEXT>` | Why; shown to everyone the freeze holds |
+| `-y, --yes` | With --cancel: do not ask (required without a terminal, and with --json) |
 
 ### armada freeze lineage
 
@@ -2520,6 +2540,7 @@ armada freeze lineage [id] [options]
 | `--cancel` | Also stop the work that runs now; its missions end Cancelled, with what they did kept on their branches |
 | `--dry-run` | Show the work it would hold and stop, and change nothing |
 | `--reason <TEXT>` | Why; shown to everyone the freeze holds |
+| `-y, --yes` | With --cancel: do not ask (required without a terminal, and with --json) |
 
 ### armada freeze list
 
@@ -2549,6 +2570,7 @@ armada freeze server [id] [options]
 | `--cancel` | Also stop the work that runs now; its missions end Cancelled, with what they did kept on their branches |
 | `--dry-run` | Show the work it would hold and stop, and change nothing |
 | `--reason <TEXT>` | Why; shown to everyone the freeze holds |
+| `-y, --yes` | With --cancel: do not ask (required without a terminal, and with --json) |
 
 ### armada freeze subtree
 
@@ -2564,6 +2586,7 @@ armada freeze subtree [id] [options]
 | `--cancel` | Also stop the work that runs now; its missions end Cancelled, with what they did kept on their branches |
 | `--dry-run` | Show the work it would hold and stop, and change nothing |
 | `--reason <TEXT>` | Why; shown to everyone the freeze holds |
+| `-y, --yes` | With --cancel: do not ask (required without a terminal, and with --json) |
 
 ### armada freeze tenant
 
@@ -2579,6 +2602,7 @@ armada freeze tenant [id] [options]
 | `--cancel` | Also stop the work that runs now; its missions end Cancelled, with what they did kept on their branches |
 | `--dry-run` | Show the work it would hold and stop, and change nothing |
 | `--reason <TEXT>` | Why; shown to everyone the freeze holds |
+| `-y, --yes` | With --cancel: do not ask (required without a terminal, and with --json) |
 
 ```bash
 armada freeze tenant --cancel --reason "wrong branch"
@@ -3334,12 +3358,13 @@ armada mission attempts msn_example
 Cancel a mission
 
 ```
-armada mission cancel <mission>
+armada mission cancel <mission> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `mission` | Mission ID or title |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada mission create
 
@@ -3448,6 +3473,7 @@ armada mission restart <mission> [options]
 | `-d, --description <TEXT>` | New mission description/instructions |
 | `--stage-budget <MINUTES>` | New stage budget in minutes (1 to 1440) for a stage held over its budget |
 | `-t, --title <TITLE>` | New mission title |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada mission retry
 
@@ -3610,12 +3636,13 @@ armada notify list
 Remove an endpoint, its signing secret and its delivery log
 
 ```
-armada notify remove <id>
+armada notify remove <id> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `id` | Endpoint ID (nep_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada notify test
 
@@ -3848,12 +3875,13 @@ armada org connect "Payments lead" "Platform lead" --reason "Shared billing work
 Remove a team connection
 
 ```
-armada org disconnect <id>
+armada org disconnect <id> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `id` | Team connection ID (tcn_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ```bash
 armada org disconnect tcn_abc
@@ -3890,6 +3918,7 @@ armada org revert <id> [options]
 |---|---|
 | `id` | Manifest apply ID (mfa_ prefix), as printed by org apply |
 | `--reason <TEXT>` | Why; recorded on the apply and on every revision the revert writes |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ```bash
 armada org revert mfa_abc123
@@ -4099,12 +4128,13 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 Delete a playbook (accepts ID or file name)
 
 ```
-armada playbook remove <playbook>
+armada playbook remove <playbook> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `playbook` | Playbook ID or file name |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada playbook show
 
@@ -4149,12 +4179,13 @@ armada profile list
 Remove a profile and its stored token
 
 ```
-armada profile remove <name>
+armada profile remove <name> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `name` | Profile name ('local' means this machine's Admiral) |
+| `-y, --yes` | Do not ask (required without a terminal) |
 
 ### armada profile use
 
@@ -4222,12 +4253,13 @@ armada registry probe <REGISTRY> [options]
 Remove a registry from Armada; what was published stays
 
 ```
-armada registry remove <REGISTRY>
+armada registry remove <REGISTRY> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `REGISTRY` | Registry: its name or ID (reg_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada registry update
 
@@ -4291,12 +4323,13 @@ armada release audit <release> [options]
 End a release that is under way; what was published stays
 
 ```
-armada release cancel <RELEASE>
+armada release cancel <RELEASE> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `RELEASE` | Release ID (rel_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada release list
 
@@ -4472,7 +4505,8 @@ armada reset [options]
 
 | Argument or option | What it does |
 |---|---|
-| `-f, --force` | Skip confirmation prompt |
+| `-f, --force` | The same as --yes |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ## armada runtime-login
 
@@ -4707,12 +4741,13 @@ Manage scratch workspaces: directories of missions without a repository
 Delete a scratch workspace's directory now
 
 ```
-armada scratch clean <ID>
+armada scratch clean <ID> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `ID` | Scratch workspace id (swk_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada scratch list
 
@@ -4811,12 +4846,13 @@ armada secret list
 Delete a secret
 
 ```
-armada secret remove <NAME>
+armada secret remove <NAME> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `NAME` | Secret name or id (sec_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada secret replace
 
@@ -4859,12 +4895,13 @@ armada secret reveals
 Take a secret grant back
 
 ```
-armada secret revoke <GRANT>
+armada secret revoke <GRANT> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `GRANT` | Grant id (sgr_ prefix), as `armada secret grants` shows it |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada secret rotate-key
 
@@ -4901,10 +4938,14 @@ Manage the Admiral server
 Restart the Admiral server
 
 ```
-armada server restart
+armada server restart [options]
 ```
 
 Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada server start
 
@@ -4931,10 +4972,14 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 Stop the Admiral server
 
 ```
-armada server stop
+armada server stop [options]
 ```
 
 Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ## armada status
 
@@ -5029,12 +5074,13 @@ armada token reveals
 Revoke a token
 
 ```
-armada token revoke <ID>
+armada token revoke <ID> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `ID` | Credential id (crd_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada token rotate
 
@@ -5048,6 +5094,7 @@ armada token rotate [ID] [options]
 |---|---|
 | `ID` | Credential id (crd_ prefix) |
 | `--issued-before-upgrade` | Replace every token a 1.x release issued |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada token update
 
@@ -5143,25 +5190,27 @@ armada toolserver probe <SERVER>
 Remove a tool server and every grant of it
 
 ```
-armada toolserver remove <SERVER>
+armada toolserver remove <SERVER> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `SERVER` | Tool server name or id (tls_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada toolserver revoke
 
 Take a tool server away from an employee
 
 ```
-armada toolserver revoke <SERVER> <EMPLOYEE>
+armada toolserver revoke <SERVER> <EMPLOYEE> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `SERVER` | Tool server name or id (tls_ prefix) |
 | `EMPLOYEE` | Employee name or id (emp_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada toolserver update
 
@@ -5250,6 +5299,7 @@ armada trial stop <id> [options]
 |---|---|
 | `id` | Trial ID (trl_ prefix) |
 | `--reason <TEXT>` | Why, kept on the record |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ## armada trigger
 
@@ -5284,12 +5334,13 @@ armada trigger create [options]
 Delete a trigger
 
 ```
-armada trigger delete <NAME>
+armada trigger delete <NAME> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `NAME` | Trigger name or id (trg_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada trigger fires
 
@@ -5565,12 +5616,13 @@ armada vessel overlap-preview my-repo --brief-file brief.md
 Decommission a vessel (accepts name or ID)
 
 ```
-armada vessel remove <vessel>
+armada vessel remove <vessel> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `vessel` | Vessel name or ID |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada vessel reservations
 
@@ -5635,12 +5687,13 @@ Manage voyages (batches of missions)
 Cancel a voyage
 
 ```
-armada voyage cancel <voyage>
+armada voyage cancel <voyage> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `voyage` | Voyage ID or title |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada voyage cascade
 

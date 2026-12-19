@@ -332,7 +332,7 @@ namespace Armada.Helm.Commands
             if (ex is System.Net.Http.HttpRequestException http && http.StatusCode == System.Net.HttpStatusCode.NotFound)
                 Say("[dim]SKIP  " + what + " (this Admiral is older than this check)[/]");
             else
-                Warn(what + " could not be checked: " + Markup.Escape(ex.Message));
+                Warn(what + " could not be checked: " + Markup.Escape(DoctorSkip.Reason(ex)));
         }
 
         private async Task CheckSecretExpiryAsync()

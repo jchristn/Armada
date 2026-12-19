@@ -17,6 +17,12 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, McpRemoveSettings settings, CancellationToken cancellationToken)
         {
+            if (!settings.DryRun && !settings.Yes && (IsJsonMode(settings) || !AnsiConsole.Profile.Capabilities.Interactive || Console.IsInputRedirected))
+            {
+                HelmConfirmation.Ask(false, IsJsonMode(settings), "Remove the Armada entries from your MCP clients?", "Their harness token is revoked too.");
+                return 1;
+            }
+
             ArmadaSettings armadaSettings = await ArmadaSettings.LoadAsync().ConfigureAwait(false);
             AdmiralTarget admiral = GetTarget();
             List<McpConfigHelper.ConfigTarget> targets = McpConfigHelper.BuildInstalledTargets(McpEndpoints.Resolve(admiral, null, armadaSettings), admiral.BaseUrl, McpConfigHelper.TokenPlaceholder);

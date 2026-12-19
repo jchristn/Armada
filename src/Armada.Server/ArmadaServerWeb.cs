@@ -83,6 +83,7 @@ namespace Armada.Server
             // 409 Conflict, never a 500 carrying provider text.
             app.Middleware.Add(RouteErrorMapper.DuplicateEntityMiddlewareAsync);
             app.Middleware.Add(_Components.SocketCommandOrigin.ReplyFormatMiddlewareAsync);
+            app.Middleware.Add(NotFoundAnswers.MiddlewareAsync);
             // A repeat answered from its idempotency key runs nothing, so it is neither attributed nor counted as an act.
             app.Middleware.Add(_Components.RequestRecords.RunOnceAsync);
             app.Middleware.Add(_Components.RequestRecords.AttributeAsync);

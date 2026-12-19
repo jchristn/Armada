@@ -158,7 +158,7 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(vessel.Id, item.Scopes.Single().Value, "the name became the id");
             AssertNotNull(item.ExpiresUtc, "for seven days");
             AssertContains(item.Id, (await world.CliAsync("authority", "show", name, "--json").ConfigureAwait(false)).StandardOutput, "shown");
-            HelmCliRun revoked = await world.CliAsync("authority", "revoke", name, item.Id).ConfigureAwait(false);
+            HelmCliRun revoked = await world.CliAsync("authority", "revoke", name, item.Id, "--yes").ConfigureAwait(false);
             AssertEqual(0, revoked.ExitCode, revoked.StandardError + revoked.Output);
             AssertNotNull((await world.Db.AuthorityItems.ReadAsync(Constants.DefaultTenantId, item.Id).ConfigureAwait(false))!.RevokedUtc, "taken back");
         }

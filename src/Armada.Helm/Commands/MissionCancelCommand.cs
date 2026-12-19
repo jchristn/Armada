@@ -22,11 +22,8 @@ namespace Armada.Helm.Commands
         {
             string missionId = await ResolveMissionIdAsync(settings.Id).ConfigureAwait(false);
 
-            if (!AnsiConsole.Confirm($"Cancel mission [bold]{Markup.Escape(missionId)}[/]?"))
-            {
-                AnsiConsole.MarkupLine("[dim]Aborted.[/]");
-                return 0;
-            }
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Cancel mission " + missionId + "?",
+                "Its run stops. What it did stays on its branch, and the mission stays in the list as Cancelled.")) return 1;
 
             try
             {

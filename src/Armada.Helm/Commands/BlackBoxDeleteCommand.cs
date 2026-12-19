@@ -8,16 +8,17 @@ namespace Armada.Helm.Commands
     using Armada.Core.Models;
     using Spectre.Console.Cli;
     using Spectre.Console;
+    using Armada.Helm.Infrastructure;
 
     /// <summary>
     /// <c>armada blackbox delete &lt;entryId...&gt;</c>: deletes entries and their objects (one id through
     /// <c>DELETE /api/v1/blackbox/{id}</c>, several through the bounded bulk route).
     /// </summary>
     [Description("Delete black box entries and their evidence")]
-    public class BlackBoxDeleteCommand : BlackBoxCommandBase<BlackBoxIdsSettings>
+    public class BlackBoxDeleteCommand : BlackBoxCommandBase<BlackBoxDeleteSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, BlackBoxIdsSettings settings, CancellationToken cancellationToken)
+        public override async Task<int> ExecuteAsync(CommandContext context, BlackBoxDeleteSettings settings, CancellationToken cancellationToken)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             if (settings.Ids.Length == 0)
@@ -25,6 +26,9 @@ namespace Armada.Helm.Commands
                 Status("Error: name at least one entry id.");
                 return 1;
             }
+
+            if (!HelmConfirmation.Ask(settings.Yes, settings.Json, "Delete " + (settings.Ids.Length == 1 ? "black box entry " + settings.Ids[0] : settings.Ids.Length + " black box entries") + "?",
+                "Their captured files, links and notes go too, and cannot be brought back.")) return 1;
 
             return await RunBlackBoxAsync(settings.Json, async client =>
             {
