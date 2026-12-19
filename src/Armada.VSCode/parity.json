@@ -1593,6 +1593,14 @@
     },
     {
       "kind": "api",
+      "key": "checkChatChannel",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
       "key": "classifyStageOutcome",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -3618,6 +3626,14 @@
     {
       "kind": "api",
       "key": "getChatLink",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "getChatManifest",
       "status": "planned",
       "surface": "",
       "milestone": "",

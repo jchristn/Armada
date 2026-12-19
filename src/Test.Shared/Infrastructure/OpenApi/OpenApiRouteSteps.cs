@@ -110,6 +110,7 @@ namespace Test.Shared.Infrastructure.OpenApi
             Step("PUT", "employees/{id}/memory/{memoryId}", "{\"Content\":\"c two\",\"ExpectedVersion\":1}"),
             Step("POST", "chat/connections", "{\"Name\":\"tour-chat\",\"Provider\":\"Teams\",\"WorkspaceId\":\"11111111-1111-1111-1111-111111111111\",\"AppId\":\"22222222-2222-2222-2222-222222222222\",\"ClientSecret\":\"tour-secret\",\"Enabled\":false}", "connections"),
             Step("PUT", "chat/connections/{id}", "{\"Name\":\"tour-chat-2\"}"),
+            Step("POST", "chat/connections/{id}/check-channel", "{\"ChannelId\":\"direct\"}"),
             Step("POST", "chat/connections/{id}/link-code"),
             Step("POST", "chat/links", "{\"ConnectionId\":\"{{connections}}\",\"ChannelId\":\"19:tour@thread.tacv2\",\"Kind\":\"NeedsYou\"}", "links"),
             Step("PUT", "chat/links/{id}", "{\"Show\":\"Full\"}"),

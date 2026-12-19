@@ -12510,6 +12510,9 @@
         "The push was declared lost. The release ended.": "El envío se declaró perdido. La versión terminó.",
         "The registry holds the version, so the release goes on.": "El registro tiene la versión, así que la publicación continúa.",
         "Withdrawing hides the version from new installs. Whoever has it keeps it.": "La retirada oculta la versión a las instalaciones nuevas. Quien ya la tiene la conserva.",
+        "The client secret of the Teams connection {{name}} expires on {{date}}": "El secreto de cliente de la conexión de Teams {{name}} caduca el {{date}}",
+        "The client secret of the Teams connection {{name}} expired on {{date}}": "El secreto de cliente de la conexión de Teams {{name}} caducó el {{date}}",
+        "Create a new client secret in Microsoft Entra, then enter it and its date at the connection. Until then Teams stops working when the old one expires.": "Crea un nuevo secreto de cliente en Microsoft Entra e introdúcelo con su fecha en la conexión. Si no, Teams dejará de funcionar cuando caduque el anterior.",
         "Registry key {{key}} expires on {{date}}": "La clave de registro {{key}} caduca el {{date}}",
         "Registry key {{key}} expired on {{date}}": "La clave de registro {{key}} caducó el {{date}}",
         "A registry refused key {{key}}": "Un registro rechazó la clave {{key}}",
@@ -19854,7 +19857,8 @@
         "{people, plural, one {# person may write} other {# people may write}}": "{people, plural, one {Puede escribir # persona} other {Pueden escribir # personas}}",
         "{{name}} is linked. Send a test to see that it works.": "{{name}} está vinculado. Envía una prueba para ver que funciona.",
         "{{name}} is not linked any more.": "{{name}} ya no está vinculado.",
-        "{{name}} uses https now.": "{{name}} usa https ahora."
+        "{{name}} uses https now.": "{{name}} usa https ahora.",
+        "The channel cannot be checked here.": "El canal no se puede comprobar aquí."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -31471,6 +31475,9 @@
         "The push was declared lost. The release ended.": "推送已声明为丢失。发布已结束。",
         "The registry holds the version, so the release goes on.": "注册表已有该版本，因此发布继续。",
         "Withdrawing hides the version from new installs. Whoever has it keeps it.": "撤回后，新的安装将看不到该版本。已安装的人仍保留它。",
+        "The client secret of the Teams connection {{name}} expires on {{date}}": "Teams 连接 {{name}} 的客户端密码将于 {{date}} 过期",
+        "The client secret of the Teams connection {{name}} expired on {{date}}": "Teams 连接 {{name}} 的客户端密码已于 {{date}} 过期",
+        "Create a new client secret in Microsoft Entra, then enter it and its date at the connection. Until then Teams stops working when the old one expires.": "请在 Microsoft Entra 中创建新的客户端密码，然后在该连接中输入密码及其到期日期。否则旧密码过期后 Teams 将停止工作。",
         "Registry key {{key}} expires on {{date}}": "注册表密钥 {{key}} 将于 {{date}} 过期",
         "Registry key {{key}} expired on {{date}}": "注册表密钥 {{key}} 已于 {{date}} 过期",
         "A registry refused key {{key}}": "注册表拒绝了密钥 {{key}}",
@@ -39251,7 +39258,8 @@
         "{people, plural, one {# person may write} other {# people may write}}": "{people, plural, other {# 人可以发言}}",
         "{{name}} is linked. Send a test to see that it works.": "{{name}} 已关联。请发送测试，确认其正常工作。",
         "{{name}} is not linked any more.": "{{name}} 已取消关联。",
-        "{{name}} uses https now.": "{{name}} 现在使用 https。"
+        "{{name}} uses https now.": "{{name}} 现在使用 https。",
+        "The channel cannot be checked here.": "无法在此检查频道。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -50835,6 +50843,9 @@
         "The push was declared lost. The release ended.": "推送已宣告為遺失。發布已結束。",
         "The registry holds the version, so the release goes on.": "登錄庫已有該版本，因此發布繼續。",
         "Withdrawing hides the version from new installs. Whoever has it keeps it.": "撤回後，新的安裝將看不到該版本。已安裝的人仍保留它。",
+        "The client secret of the Teams connection {{name}} expires on {{date}}": "Teams 連線 {{name}} 的用戶端密碼將於 {{date}} 到期",
+        "The client secret of the Teams connection {{name}} expired on {{date}}": "Teams 連線 {{name}} 的用戶端密碼已於 {{date}} 到期",
+        "Create a new client secret in Microsoft Entra, then enter it and its date at the connection. Until then Teams stops working when the old one expires.": "請在 Microsoft Entra 建立新的用戶端密碼，然後在該連線輸入密碼及其到期日。否則舊密碼到期後 Teams 將停止運作。",
         "Registry key {{key}} expires on {{date}}": "登錄庫金鑰 {{key}} 將於 {{date}} 到期",
         "Registry key {{key}} expired on {{date}}": "登錄庫金鑰 {{key}} 已於 {{date}} 到期",
         "A registry refused key {{key}}": "登錄庫拒絕了金鑰 {{key}}",
@@ -58626,7 +58637,8 @@
         "{people, plural, one {# person may write} other {# people may write}}": "{people, plural, other {# 人可以發言}}",
         "{{name}} is linked. Send a test to see that it works.": "{{name}} 已連結。請傳送測試，確認其正常運作。",
         "{{name}} is not linked any more.": "{{name}} 已取消連結。",
-        "{{name}} uses https now.": "{{name}} 現在使用 https。"
+        "{{name}} uses https now.": "{{name}} 現在使用 https。",
+        "The channel cannot be checked here.": "無法在此檢查頻道。"
       },
       "sections": {}
     },
@@ -70175,6 +70187,9 @@
         "The push was declared lost. The release ended.": "已經宣告個推送唔見咗。發佈完咗。",
         "The registry holds the version, so the release goes on.": "登錄庫已經有呢個版本，所以發佈會繼續。",
         "Withdrawing hides the version from new installs. Whoever has it keeps it.": "撤回之後，新嘅安裝就見唔到呢個版本。已經裝咗嘅人會保留。",
+        "The client secret of the Teams connection {{name}} expires on {{date}}": "Teams 連線 {{name}} 嘅用戶端密碼會喺 {{date}} 到期",
+        "The client secret of the Teams connection {{name}} expired on {{date}}": "Teams 連線 {{name}} 嘅用戶端密碼已經喺 {{date}} 到期",
+        "Create a new client secret in Microsoft Entra, then enter it and its date at the connection. Until then Teams stops working when the old one expires.": "請喺 Microsoft Entra 建立新嘅用戶端密碼，然後喺個連線度輸入密碼同到期日。唔係嘅話，舊密碼到期之後 Teams 就會停止運作。",
         "Registry key {{key}} expires on {{date}}": "登錄庫金鑰 {{key}} 會喺 {{date}} 到期",
         "Registry key {{key}} expired on {{date}}": "登錄庫金鑰 {{key}} 已經喺 {{date}} 到期",
         "A registry refused key {{key}}": "登錄庫拒絕咗金鑰 {{key}}",
@@ -77986,7 +78001,8 @@
         "{people, plural, one {# person may write} other {# people may write}}": "{people, plural, other {# 個人可以寫}}",
         "{{name}} is linked. Send a test to see that it works.": "{{name}} 已經連結。傳送測試，睇下得唔得。",
         "{{name}} is not linked any more.": "{{name}} 已經取消連結。",
-        "{{name}} uses https now.": "{{name}} 而家用 https。"
+        "{{name}} uses https now.": "{{name}} 而家用 https。",
+        "The channel cannot be checked here.": "喺呢度檢查唔到頻道。"
       },
       "sections": {}
     },
@@ -89553,6 +89569,9 @@
         "The push was declared lost. The release ended.": "プッシュは失われたと宣言されました。リリースは終了しました。",
         "The registry holds the version, so the release goes on.": "レジストリにこのバージョンがあるため、リリースを続行します。",
         "Withdrawing hides the version from new installs. Whoever has it keeps it.": "取り下げると、新しいインストールからそのバージョンが見えなくなります。すでに持っている人の手元には残ります。",
+        "The client secret of the Teams connection {{name}} expires on {{date}}": "Teams 接続 {{name}} のクライアント シークレットは {{date}} に期限が切れます",
+        "The client secret of the Teams connection {{name}} expired on {{date}}": "Teams 接続 {{name}} のクライアント シークレットは {{date}} に期限が切れました",
+        "Create a new client secret in Microsoft Entra, then enter it and its date at the connection. Until then Teams stops working when the old one expires.": "Microsoft Entra で新しいクライアント シークレットを作成し、その値と有効期限を接続に入力してください。入力しないと、古いシークレットの期限が切れた時点で Teams が動作しなくなります。",
         "Registry key {{key}} expires on {{date}}": "レジストリキー {{key}} は {{date}} に期限が切れます",
         "Registry key {{key}} expired on {{date}}": "レジストリキー {{key}} は {{date}} に期限が切れました",
         "A registry refused key {{key}}": "レジストリがキー {{key}} を拒否しました",
@@ -97352,7 +97371,8 @@
         "{people, plural, one {# person may write} other {# people may write}}": "{people, plural, other {# 人が書き込めます}}",
         "{{name}} is linked. Send a test to see that it works.": "{{name}} をリンクしました。テストを送って動作を確認してください。",
         "{{name}} is not linked any more.": "{{name}} のリンクは解除されました。",
-        "{{name}} uses https now.": "{{name}} は https を使うようになりました。"
+        "{{name}} uses https now.": "{{name}} は https を使うようになりました。",
+        "The channel cannot be checked here.": "ここではチャンネルを確認できません。"
       },
       "sections": {}
     },
@@ -108908,6 +108928,9 @@
         "The push was declared lost. The release ended.": "Die Übertragung wurde für verloren erklärt. Das Release ist beendet.",
         "The registry holds the version, so the release goes on.": "Die Registry hat die Version, daher geht das Release weiter.",
         "Withdrawing hides the version from new installs. Whoever has it keeps it.": "Nach der Rücknahme sehen neue Installationen die Version nicht mehr. Wer sie hat, behält sie.",
+        "The client secret of the Teams connection {{name}} expires on {{date}}": "Das Clientgeheimnis der Teams-Verbindung {{name}} läuft am {{date}} ab",
+        "The client secret of the Teams connection {{name}} expired on {{date}}": "Das Clientgeheimnis der Teams-Verbindung {{name}} ist am {{date}} abgelaufen",
+        "Create a new client secret in Microsoft Entra, then enter it and its date at the connection. Until then Teams stops working when the old one expires.": "Erstelle in Microsoft Entra ein neues Clientgeheimnis und trage es mit seinem Datum bei der Verbindung ein. Sonst funktioniert Teams nicht mehr, sobald das alte abläuft.",
         "Registry key {{key}} expires on {{date}}": "Der Registry-Schlüssel {{key}} läuft am {{date}} ab",
         "Registry key {{key}} expired on {{date}}": "Der Registry-Schlüssel {{key}} ist am {{date}} abgelaufen",
         "A registry refused key {{key}}": "Eine Registry hat den Schlüssel {{key}} abgelehnt",
@@ -116714,7 +116737,8 @@
         "{people, plural, one {# person may write} other {# people may write}}": "{people, plural, one {# Person darf schreiben} other {# Personen dürfen schreiben}}",
         "{{name}} is linked. Send a test to see that it works.": "{{name}} ist verknüpft. Senden Sie einen Test, um zu sehen, dass es funktioniert.",
         "{{name}} is not linked any more.": "{{name}} ist nicht mehr verknüpft.",
-        "{{name}} uses https now.": "{{name}} nutzt jetzt https."
+        "{{name}} uses https now.": "{{name}} nutzt jetzt https.",
+        "The channel cannot be checked here.": "Der Kanal kann hier nicht geprüft werden."
       },
       "sections": {}
     },
@@ -128270,6 +128294,9 @@
         "The push was declared lost. The release ended.": "L'envoi a été déclaré perdu. La version est terminée.",
         "The registry holds the version, so the release goes on.": "Le registre a la version, donc la publication continue.",
         "Withdrawing hides the version from new installs. Whoever has it keeps it.": "Le retrait masque la version aux nouvelles installations. Ceux qui l'ont la gardent.",
+        "The client secret of the Teams connection {{name}} expires on {{date}}": "Le secret client de la connexion Teams {{name}} expire le {{date}}",
+        "The client secret of the Teams connection {{name}} expired on {{date}}": "Le secret client de la connexion Teams {{name}} a expiré le {{date}}",
+        "Create a new client secret in Microsoft Entra, then enter it and its date at the connection. Until then Teams stops working when the old one expires.": "Créez un nouveau secret client dans Microsoft Entra, puis saisissez-le avec sa date dans la connexion. Sinon, Teams cessera de fonctionner à l'expiration de l'ancien.",
         "Registry key {{key}} expires on {{date}}": "La clé de registre {{key}} expire le {{date}}",
         "Registry key {{key}} expired on {{date}}": "La clé de registre {{key}} a expiré le {{date}}",
         "A registry refused key {{key}}": "Un registre a refusé la clé {{key}}",
@@ -136074,7 +136101,8 @@
         "{people, plural, one {# person may write} other {# people may write}}": "{people, plural, one {# personne peut écrire} other {# personnes peuvent écrire}}",
         "{{name}} is linked. Send a test to see that it works.": "{{name}} est lié. Envoyez un test pour voir que cela fonctionne.",
         "{{name}} is not linked any more.": "{{name}} n'est plus lié.",
-        "{{name}} uses https now.": "{{name}} utilise https maintenant."
+        "{{name}} uses https now.": "{{name}} utilise https maintenant.",
+        "The channel cannot be checked here.": "Le canal ne peut pas être vérifié ici."
       },
       "sections": {}
     },
@@ -147630,6 +147658,9 @@
         "The push was declared lost. The release ended.": "L'invio è stato dichiarato perso. La release è terminata.",
         "The registry holds the version, so the release goes on.": "Il registro ha la versione, quindi la release prosegue.",
         "Withdrawing hides the version from new installs. Whoever has it keeps it.": "Il ritiro nasconde la versione alle nuove installazioni. Chi la possiede la conserva.",
+        "The client secret of the Teams connection {{name}} expires on {{date}}": "Il segreto client della connessione Teams {{name}} scade il {{date}}",
+        "The client secret of the Teams connection {{name}} expired on {{date}}": "Il segreto client della connessione Teams {{name}} è scaduto il {{date}}",
+        "Create a new client secret in Microsoft Entra, then enter it and its date at the connection. Until then Teams stops working when the old one expires.": "Crea un nuovo segreto client in Microsoft Entra, poi inseriscilo con la sua data nella connessione. Altrimenti Teams smetterà di funzionare alla scadenza del vecchio.",
         "Registry key {{key}} expires on {{date}}": "La chiave del registro {{key}} scade il {{date}}",
         "Registry key {{key}} expired on {{date}}": "La chiave del registro {{key}} è scaduta il {{date}}",
         "A registry refused key {{key}}": "Un registro ha rifiutato la chiave {{key}}",
@@ -155434,7 +155465,8 @@
         "{people, plural, one {# person may write} other {# people may write}}": "{people, plural, one {# persona può scrivere} other {# persone possono scrivere}}",
         "{{name}} is linked. Send a test to see that it works.": "{{name}} è collegato. Invia una prova per vedere che funziona.",
         "{{name}} is not linked any more.": "{{name}} non è più collegato.",
-        "{{name}} uses https now.": "{{name}} usa https ora."
+        "{{name}} uses https now.": "{{name}} usa https ora.",
+        "The channel cannot be checked here.": "Il canale non può essere controllato qui."
       },
       "sections": {}
     }

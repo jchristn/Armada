@@ -288,11 +288,55 @@ export interface ChatConnection {
   hasCredentials: boolean;
   /** Teams over Https: the path Microsoft calls, after the Admiral's public address. */
   inboundPath: string | null;
+  /** Teams: when the client secret runs out, as a person entered it. */
+  secretExpiresUtc: string | null;
+  /** What the app was not allowed, with what does not work without it. */
+  missingPermissions: ChatMissingPermission[];
   connectedUtc: string | null;
   lastEventUtc: string | null;
   createdByUserId: string | null;
   createdUtc: string;
   lastUpdateUtc: string;
+}
+
+/** A permission that the app was not given, by the service's name, and what does not work without it. */
+export interface ChatMissingPermission {
+  permission: string;
+  effect: string;
+}
+
+/** What the service says about a channel before it is linked. Null: it did not say. */
+export interface ChatChannelCheck {
+  /** The id, read from the link when one was given. */
+  channelId: string;
+  /** Whether it can be linked now. */
+  ready: boolean;
+  exists: boolean | null;
+  appIsIn: boolean | null;
+  /** Teams tells a bot no name. */
+  name: string | null;
+  hasOutsidePeople: boolean | null;
+  /** The link it has already. */
+  linkId: string | null;
+  /** linked, not_found, not_in_channel, archived, or a code of the service. */
+  code: string | null;
+  message: string;
+}
+
+/** What creates Armada's app at Slack or Teams. */
+export interface ChatAppManifest {
+  provider: ChatProvider;
+  /** JSON to copy. */
+  content: string;
+  /** Where it goes; for Slack it opens with the manifest filled in. */
+  createUrl: string;
+  /** Teams: the address to enter for the bot. */
+  messagingEndpoint: string | null;
+  /** Teams: the app package (zip) in base64. */
+  package: string | null;
+  packageFileName: string | null;
+  /** What is missing before the service can reach Armada. */
+  note: string | null;
 }
 
 /** Body of adding or changing a connection. On a change, a field left out is kept. */
@@ -311,6 +355,8 @@ export interface ChatConnectionRequest {
   appToken?: string;
   /** Teams: the client secret. */
   clientSecret?: string;
+  /** Teams: the day the client secret runs out, so that Armada warns before it. */
+  secretExpiresUtc?: string;
 }
 
 /** A channel and what it is tied to. */
@@ -10595,6 +10641,8 @@ export interface RegistryKeyStatus {
   suspectReason?: string | null;
   /** Page where a person makes a new key, or null. */
   keyPageUrl?: string | null;
+  /** The chat connection (`chc_`) whose client secret this is, or null for the key of a registry. */
+  chatConnectionId?: string | null;
   /** Every registry that uses this key. */
   registryIds: string[];
   /** The releases under way that need it. */

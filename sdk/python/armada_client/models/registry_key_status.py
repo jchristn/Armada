@@ -25,6 +25,7 @@ _WIRE_NAMES = camel_names(
     "ExpiresUtc",
     "SuspectReason",
     "KeyPageUrl",
+    "ChatConnectionId",
 )
 
 
@@ -42,6 +43,7 @@ class RegistryKeyStatus:
         expires_utc (datetime.datetime | None | Unset):
         suspect_reason (None | str | Unset):
         key_page_url (None | str | Unset):
+        chat_connection_id (None | str | Unset):
     """
 
     secret_id: str
@@ -54,6 +56,7 @@ class RegistryKeyStatus:
     expires_utc: datetime.datetime | None | Unset = UNSET
     suspect_reason: None | str | Unset = UNSET
     key_page_url: None | str | Unset = UNSET
+    chat_connection_id: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -95,6 +98,12 @@ class RegistryKeyStatus:
         else:
             key_page_url = self.key_page_url
 
+        chat_connection_id: None | str | Unset
+        if isinstance(self.chat_connection_id, Unset):
+            chat_connection_id = UNSET
+        else:
+            chat_connection_id = self.chat_connection_id
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -115,6 +124,8 @@ class RegistryKeyStatus:
             field_dict["SuspectReason"] = suspect_reason
         if key_page_url is not UNSET:
             field_dict["KeyPageUrl"] = key_page_url
+        if chat_connection_id is not UNSET:
+            field_dict["ChatConnectionId"] = chat_connection_id
 
         return field_dict
 
@@ -177,6 +188,15 @@ class RegistryKeyStatus:
 
         key_page_url = _parse_key_page_url(d.pop("KeyPageUrl", UNSET))
 
+        def _parse_chat_connection_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        chat_connection_id = _parse_chat_connection_id(d.pop("ChatConnectionId", UNSET))
+
         registry_key_status = cls(
             secret_id=secret_id,
             issued_utc=issued_utc,
@@ -188,6 +208,7 @@ class RegistryKeyStatus:
             expires_utc=expires_utc,
             suspect_reason=suspect_reason,
             key_page_url=key_page_url,
+            chat_connection_id=chat_connection_id,
         )
 
         registry_key_status.additional_properties = d

@@ -140,27 +140,22 @@ namespace Armada.Core.Services.Chat
         }
 
         /// <summary>
-        /// Ask the provider about a channel, through the open connection.
+        /// Ask the service of a connection about a channel. Any Admiral can ask, also while the connection is down.
         /// </summary>
         /// <param name="connection">Connection.</param>
-        /// <param name="channelId">Channel, by the provider's id.</param>
+        /// <param name="channelId">The provider's id of the channel.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The channel, or null when this Admiral does not hold the connection or the provider does not say.</returns>
+        /// <returns>The channel, or null when the service knows none of that id.</returns>
         /// <exception cref="ArgumentNullException">Thrown when the connection is null.</exception>
-        public async Task<ChatChannel?> FindChannelAsync(ChatConnection connection, string channelId, CancellationToken token = default)
+        /// <exception cref="ChatConnectorException">Thrown when the service does not say.</exception>
+        public async Task<ChatChannel?> LookUpAsync(ChatConnection connection, string channelId, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(connection);
             IChatConnector? connector = _Runners.TryGetValue(connection.Id, out ChatRunner? runner) ? runner.Connector : null;
-            if (connector == null) return null;
-            try
-            {
-                return await connector.FindChannelAsync(channelId, token).ConfigureAwait(false);
-            }
-            catch (ChatConnectorException ex)
-            {
-                _Logging.Debug(_Header + "channel lookup on " + connection.Id + " answered " + ex.Code);
-                return null;
-            }
+            if (connector == null && !connection.Enabled) throw new ChatConnectorException("off", "The connection is turned off. Turn it on, then check again.", true);
+            if (connector != null) return await connector.FindChannelAsync(channelId, token).ConfigureAwait(false);
+            await using IChatConnector once = _Factory.Create(await _Connections.OpenAsync(connection, token).ConfigureAwait(false));
+            return await once.FindChannelAsync(channelId, token).ConfigureAwait(false);
         }
 
         /// <summary>

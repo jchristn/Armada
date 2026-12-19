@@ -36,7 +36,6 @@ export default function ChatConnectionDetail() {
   const [problem, setProblem] = useState<'missing' | string | null>(null);
   const [linked, setLinked] = useState<boolean | null>(null);
   const [channels, setChannels] = useState<{ linked: boolean; worked: boolean } | null>(null);
-  const [changes, setChanges] = useState(0);
   const [slow, setSlow] = useState(false);
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -163,9 +162,9 @@ export default function ChatConnectionDetail() {
           </ol>
         </section>
       )}
-      <ChatLinksCard connection={connection} onChanged={() => { loadSteps(); setChanges((count) => count + 1); }} />
+      <ChatLinksCard connection={connection} onChanged={loadSteps} />
       <ChatPeopleCard connection={connection} withMine={!setup} onLinked={setLinked} />
-      {admin && <ChatPostsCard connectionId={connection.id} changes={changes} />}
+      {admin && <ChatPostsCard connectionId={connection.id} />}
       {editing && (
         <DialogShell open title={t('Edit {{name}}', { name })} onClose={() => setEditing(false)} subtitle={t('Armada connects again when you save.')}>
           <ChatConnectForm provider={connection.provider} connection={connection} onCancel={() => setEditing(false)} onSaved={(saved) => { setEditing(false); setConnection(saved); pushToast('success', t('{{name}} is saved.', { name: saved.name })); }} />

@@ -51,6 +51,11 @@ namespace Armada.Core.Models
         public string? KeyPageUrl { get; set; } = null;
 
         /// <summary>
+        /// The chat connection (chc_ prefix) whose client secret this is, or null for the key of a registry.
+        /// </summary>
+        public string? ChatConnectionId { get; set; } = null;
+
+        /// <summary>
         /// Every registry that uses this key.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxRequestItems)]

@@ -10,6 +10,7 @@ namespace Armada.Core.Database
     using Armada.Core.Database.Interfaces;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Chat.Slack;
 
     /// <summary>
     /// Database operations for chat connections (AG-16.2) and the lease of the one Admiral that holds each. The same SQL for both providers.
@@ -33,10 +34,10 @@ namespace Armada.Core.Database
         {
             ArgumentNullException.ThrowIfNull(connection);
             await _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx, "INSERT INTO " + _Table + " (id, tenant_id, name, provider, delivery, enabled, state, last_error, last_error_code, workspace_id, workspace_name, app_id, "
-                        + "bot_user_id, secret_id, app_secret_id, service_url, lease_owner, lease_until_utc, connected_utc, last_event_utc, "
+                        + "bot_user_id, secret_id, app_secret_id, service_url, missing_permissions, lease_owner, lease_until_utc, connected_utc, last_event_utc, "
                         + "created_by_user_id, created_utc, last_update_utc) "
                         + "VALUES (@id, @tenant_id, @name, @provider, @delivery, @enabled, @state, @last_error, @last_error_code, @workspace_id, @workspace_name, "
-                        + "@app_id, @bot_user_id, @secret_id, @app_secret_id, @service_url, @lease_owner, @lease_until_utc, @connected_utc, "
+                        + "@app_id, @bot_user_id, @secret_id, @app_secret_id, @service_url, @missing_permissions, @lease_owner, @lease_until_utc, @connected_utc, "
                         + "@last_event_utc, @created_by_user_id, @created_utc, @last_update_utc);", cmd => Bind(cmd, connection), token), token).ConfigureAwait(false);
             return connection;
         }
@@ -81,7 +82,7 @@ namespace Armada.Core.Database
             if (String.IsNullOrEmpty(owner)) throw new ArgumentNullException(nameof(owner));
             int changed = 0;
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) => changed = await _Sql.ExecuteAsync(conn, tx, "UPDATE " + _Table + " SET state = @state, last_error = @last_error, last_error_code = @last_error_code, "
-                + "workspace_id = @workspace_id, workspace_name = @workspace_name, app_id = @app_id, bot_user_id = @bot_user_id, connected_utc = @connected_utc WHERE id = @id AND lease_owner = @owner;", cmd =>
+                + "workspace_id = @workspace_id, workspace_name = @workspace_name, app_id = @app_id, bot_user_id = @bot_user_id, missing_permissions = @missing_permissions, connected_utc = @connected_utc WHERE id = @id AND lease_owner = @owner;", cmd =>
             {
                 Bind(cmd, connection);
                 _Sql.Add(cmd, "@owner", owner);
@@ -208,6 +209,7 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@secret_id", connection.SecretId);
             _Sql.Add(cmd, "@app_secret_id", connection.AppSecretId);
             _Sql.Add(cmd, "@service_url", connection.ServiceUrl);
+            _Sql.Add(cmd, "@missing_permissions", connection.MissingPermissions.Count == 0 ? null : String.Join(",", connection.MissingPermissions.Select(p => p.Permission)));
             _Sql.Add(cmd, "@lease_owner", connection.LeaseOwner);
             _Sql.AddDate(cmd, "@lease_until_utc", connection.LeaseUntilUtc);
             _Sql.AddDate(cmd, "@connected_utc", connection.ConnectedUtc);
@@ -237,6 +239,7 @@ namespace Armada.Core.Database
                 SecretId = BlackBoxSqlDialect.ReadString(reader["secret_id"]),
                 AppSecretId = BlackBoxSqlDialect.ReadString(reader["app_secret_id"]),
                 ServiceUrl = BlackBoxSqlDialect.ReadString(reader["service_url"]),
+                MissingPermissions = SlackPermissions.Describe(BlackBoxSqlDialect.ReadString(reader["missing_permissions"])),
                 LeaseOwner = BlackBoxSqlDialect.ReadString(reader["lease_owner"]),
                 LeaseUntilUtc = _Sql.ReadDate(reader["lease_until_utc"]),
                 ConnectedUtc = _Sql.ReadDate(reader["connected_utc"]),

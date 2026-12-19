@@ -1751,6 +1751,14 @@
     },
     {
       "kind": "api",
+      "key": "checkChatChannel",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.CheckChannelAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
       "key": "classifyStageOutcome",
       "status": "implemented",
       "tui": "ArmadaClient.StageOutcomes.ClassifyAsync",
@@ -3778,6 +3786,14 @@
       "key": "getChatLink",
       "status": "implemented",
       "tui": "ArmadaClient.Chat.GetLinkAsync",
+      "workstream": "W0.2",
+      "notes": "Chat: Slack and Microsoft Teams"
+    },
+    {
+      "kind": "api",
+      "key": "getChatManifest",
+      "status": "implemented",
+      "tui": "ArmadaClient.Chat.GetManifestAsync",
       "workstream": "W0.2",
       "notes": "Chat: Slack and Microsoft Teams"
     },

@@ -286,6 +286,15 @@ namespace Armada.Core.Services.Localization
         /// <summary>Inbox detail.</summary>
         public const string InboxKeyBlockedDetail = "Releases that wait for this key: {{count}}. Create a new key on the registry's page and replace the value in the Vault. Who may use it stays the same. On a phone, finish this on a computer.";
 
+        /// <summary>Inbox title.</summary>
+        public const string InboxChatSecretExpires = "The client secret of the Teams connection {{name}} expires on {{date}}";
+
+        /// <summary>Inbox title.</summary>
+        public const string InboxChatSecretExpired = "The client secret of the Teams connection {{name}} expired on {{date}}";
+
+        /// <summary>Inbox detail.</summary>
+        public const string InboxChatSecretDetail = "Create a new client secret in Microsoft Entra, then enter it and its date at the connection. Until then Teams stops working when the old one expires.";
+
         /// <summary>Push title.</summary>
         public const string RegistryKey = "Registry key";
 

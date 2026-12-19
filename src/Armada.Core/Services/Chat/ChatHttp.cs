@@ -1,6 +1,7 @@
 namespace Armada.Core.Services.Chat
 {
     using System;
+    using System.Collections.Generic;
     using System.IO;
     using System.Net;
     using System.Net.Http;
@@ -54,7 +55,7 @@ namespace Armada.Core.Services.Chat
                 TimeSpan? wait = RetryAfter(response);
                 if (response.StatusCode == HttpStatusCode.TooManyRequests)
                     throw new ChatConnectorException(ChatConnectorException.Limited, _Service + " asks for a pause.", false, wait ?? TimeSpan.FromSeconds(30));
-                return new ChatHttpAnswer { Status = (int)response.StatusCode, Body = await ReadAsync(response, limit.Token).ConfigureAwait(false), RetryAfter = wait };
+                return new ChatHttpAnswer { Status = (int)response.StatusCode, Body = await ReadAsync(response, limit.Token).ConfigureAwait(false), RetryAfter = wait, Scopes = response.Headers.TryGetValues("x-oauth-scopes", out IEnumerable<string>? scopes) ? String.Join(",", scopes) : null };
             }
             catch (OutboundUrlRefusedException ex)
             {
