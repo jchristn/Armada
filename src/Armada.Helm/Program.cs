@@ -203,7 +203,7 @@ namespace Armada.Helm
             HelpRow("report", "Reports employees file");
             HelpRow("brief", "What an executive reports to its owner");
             HelpRow("order", "Standing orders: what an employee looks after, and when it wakes");
-            HelpRow("wake", "The wakes of standing orders");
+            HelpRow("wake", "Wakes of standing orders, and one-time wakes (schedule, cancel)");
             HelpRow("trigger", "What starts work on a webhook, an event or a GitHub delivery");
             HelpRow("notify", "Addresses Armada posts events to");
 
@@ -1073,11 +1073,16 @@ namespace Armada.Helm
             });
             config.AddBranch("wake", wake =>
             {
-                wake.SetDescription("The wakes of standing orders");
+                wake.SetDescription("Wakes of standing orders, and one-time wakes");
                 wake.AddCommand<WakeListCommand>("list")
                     .WithDescription("List wakes");
                 wake.AddCommand<WakeListCommand>("show")
                     .WithDescription("Show a wake");
+                wake.AddCommand<WakeScheduleCommand>("schedule")
+                    .WithDescription("Wake an employee once, at a time or after a delay")
+                    .WithExample("wake", "schedule", "Watcher", "\"Check that the deploy is healthy\"", "--after", "2h");
+                wake.AddCommand<WakeCancelCommand>("cancel")
+                    .WithDescription("Cancel a one-time wake that still waits");
             });
             config.AddBranch("consult", consult =>
             {

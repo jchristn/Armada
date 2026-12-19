@@ -297,12 +297,12 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Wake")
             {
                 Word = "wake",
-                Routes = new List<string> { "POST /api/v1/wakes/enumerate", "GET /api/v1/wakes/{id}" },
+                Routes = new List<string> { "POST /api/v1/wakes/enumerate", "GET /api/v1/wakes/{id}", "POST /api/v1/wakes", "POST /api/v1/wakes/{id}/cancel", "GET /api/v1/employees/{id}/next-wake" },
                 // Waking an order is a verb of both concepts.
-                Tools = new List<string> { "armada_submit_wake_outcome", "wake_standing_order" },
-                SocketCommands = new List<string> { "get_wake" },
+                Tools = new List<string> { "armada_submit_wake_outcome", "wake_standing_order", "schedule_wake", "cancel_wake" },
+                SocketCommands = new List<string> { "get_wake", "get_next_wake" },
                 EntityTypes = new List<string> { "wakes" },
-                Commands = new List<string> { "wake list", "wake show" },
+                Commands = new List<string> { "wake list", "wake show", "wake schedule", "wake cancel" },
                 Client = "WakesClient",
                 Events = new List<string> { "wake.changed" },
                 IdPrefix = "wak_"

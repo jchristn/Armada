@@ -73,7 +73,7 @@ namespace Test.Shared.Suites.Services
                   "PromptViaStdin": true,
                   "Arguments": [],
                   "Environment": {
-                    "ARMADA_MCP_TOOL_SCOPE": "get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate,file_finding,dispose_finding,verify_finding,voyage_status,armada_amend_plan,armada_submit_plan",
+                    "ARMADA_MCP_TOOL_SCOPE": "get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate,file_finding,dispose_finding,verify_finding,schedule_wake,cancel_wake,voyage_status,armada_amend_plan,armada_submit_plan",
                     "ARMADA_FIRST_RESPONSE_TIMEOUT_MS": "45000",
                     "ARMADA_SUBMIT_TOOL": "armada_submit_plan",
                     "ARMADA_SUBMIT_DUTY": "Plan"
@@ -143,7 +143,7 @@ namespace Test.Shared.Suites.Services
                   "Arguments": [],
                   "Environment": {
                     "ARMADA_REQUIRES_COMPLETION_LINE": "1",
-                    "ARMADA_MCP_TOOL_SCOPE": "get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate,file_finding,dispose_finding,verify_finding,armada_submit_result",
+                    "ARMADA_MCP_TOOL_SCOPE": "get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate,file_finding,dispose_finding,verify_finding,schedule_wake,cancel_wake,armada_submit_result",
                     "ARMADA_SUBMIT_TOOL": "armada_submit_result",
                     "ARMADA_SUBMIT_DUTY": "Build"
                   },
@@ -689,7 +689,7 @@ namespace Test.Shared.Suites.Services
                 finalMessage: <root>/logs/final-messages/<mission>.txt
                 env.ARMADA_FIRST_RESPONSE_TIMEOUT_MS: 45000
                 env.ARMADA_MCP_TOKEN: <token>
-                env.ARMADA_MCP_TOOL_SCOPE: get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate,file_finding,dispose_finding,verify_finding,voyage_status,armada_amend_plan,armada_submit_plan
+                env.ARMADA_MCP_TOOL_SCOPE: get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate,file_finding,dispose_finding,verify_finding,schedule_wake,cancel_wake,voyage_status,armada_amend_plan,armada_submit_plan
                 env.ARMADA_MCP_URL: http://localhost:7891/mcp
                 env.ARMADA_SUBMIT_DUTY: Plan
                 env.ARMADA_SUBMIT_TOOL: armada_submit_plan
@@ -707,7 +707,7 @@ namespace Test.Shared.Suites.Services
                 log: <root>/logs/missions/<mission>.log
                 finalMessage: <root>/logs/final-messages/<mission>.txt
                 env.ARMADA_MCP_TOKEN: <token>
-                env.ARMADA_MCP_TOOL_SCOPE: get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate,file_finding,dispose_finding,verify_finding
+                env.ARMADA_MCP_TOOL_SCOPE: get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate,file_finding,dispose_finding,verify_finding,schedule_wake,cancel_wake
                 env.ARMADA_MCP_URL: http://localhost:7891/mcp
                 env.ARMADA_REQUIRES_COMPLETION_LINE: 1
                 shellPolicy: Bypass
@@ -724,7 +724,7 @@ namespace Test.Shared.Suites.Services
                 log: <root>/logs/missions/<mission>.log
                 finalMessage: <root>/logs/final-messages/<mission>.txt
                 env.ARMADA_MCP_TOKEN: <token>
-                env.ARMADA_MCP_TOOL_SCOPE: get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate,file_finding,dispose_finding,verify_finding,armada_submit_result
+                env.ARMADA_MCP_TOOL_SCOPE: get_handoff_artifact,search_memory,mission_status,update_vessel_context,find_employees,get_agent_card,consult_employee,get_consult,send_message,escalate,file_finding,dispose_finding,verify_finding,schedule_wake,cancel_wake,armada_submit_result
                 env.ARMADA_MCP_URL: http://localhost:7891/mcp
                 env.ARMADA_REQUIRES_COMPLETION_LINE: 1
                 env.ARMADA_SUBMIT_DUTY: Build

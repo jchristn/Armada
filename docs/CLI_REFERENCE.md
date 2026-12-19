@@ -93,7 +93,7 @@ takes them says so. A list without them prints every record.
 | [`usage`](#armada-usage) | Show tokens and their API-equivalent cost |
 | [`vessel`](#armada-vessel) | Manage vessels (repositories) |
 | [`voyage`](#armada-voyage) | Manage voyages (batches of missions) |
-| [`wake`](#armada-wake) | The wakes of standing orders |
+| [`wake`](#armada-wake) | Wakes of standing orders, and one-time wakes |
 | [`watch`](#armada-watch) | Live-updating status dashboard |
 | [`whoami`](#armada-whoami) | Show who you are signed in as |
 
@@ -5833,7 +5833,21 @@ armada voyage why vyg_abc123
 
 ## armada wake
 
-The wakes of standing orders
+Wakes of standing orders, and one-time wakes
+
+### armada wake cancel
+
+Cancel a one-time wake that still waits
+
+```
+armada wake cancel <wake>
+```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `wake` | The one-time wake (wak_...) |
 
 ### armada wake list
 
@@ -5851,7 +5865,28 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `--employee <ID>` | Only the wakes of this employee (ID) |
 | `--order <ID>` | Only the wakes of this standing order (ID) |
 | `--outcome <OUTCOME>` | Quiet, Acted, Attention, Escalated, Failed, Skipped or Unreported |
-| `--status <STATE>` | Claimed, Running or Ended (default: all) |
+| `--status <STATE>` | Waiting (one-time wakes), Claimed, Running or Ended (default: all) |
+
+### armada wake schedule
+
+Wake an employee once, at a time or after a delay
+
+```
+armada wake schedule <employee> <note> [options]
+```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `employee` | The employee to wake (ID or name) |
+| `note` | What to look at or do then |
+| `--after <DURATION>` | How long from now, for example 30m, 2h or 3d |
+| `--at <TIME>` | The time, for example "2027-01-04 09:00"; this computer's time unless it has an offset |
+
+```bash
+armada wake schedule Watcher "Check that the deploy is healthy" --after 2h
+```
 
 ### armada wake show
 
@@ -5869,7 +5904,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `--employee <ID>` | Only the wakes of this employee (ID) |
 | `--order <ID>` | Only the wakes of this standing order (ID) |
 | `--outcome <OUTCOME>` | Quiet, Acted, Attention, Escalated, Failed, Skipped or Unreported |
-| `--status <STATE>` | Claimed, Running or Ended (default: all) |
+| `--status <STATE>` | Waiting (one-time wakes), Claimed, Running or Ended (default: all) |
 
 ## armada watch
 

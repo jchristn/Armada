@@ -1513,6 +1513,7 @@ if TYPE_CHECKING:
     from .runtime_login_terminal_result import RuntimeLoginTerminalResult
     from .runtime_login_usage import RuntimeLoginUsage
     from .runtime_login_usage_summary import RuntimeLoginUsageSummary
+    from .schedule_wake_request import ScheduleWakeRequest
     from .scope_enum import ScopeEnum
     from .scratch_workspace import ScratchWorkspace
     from .scratch_workspace_kind_enum import ScratchWorkspaceKindEnum
@@ -3382,6 +3383,7 @@ _MODULES = {
     "RuntimeLoginTerminalResult": ".runtime_login_terminal_result",
     "RuntimeLoginUsage": ".runtime_login_usage",
     "RuntimeLoginUsageSummary": ".runtime_login_usage_summary",
+    "ScheduleWakeRequest": ".schedule_wake_request",
     "ScopeEnum": ".scope_enum",
     "ScratchWorkspace": ".scratch_workspace",
     "ScratchWorkspaceKindEnum": ".scratch_workspace_kind_enum",
@@ -5252,6 +5254,7 @@ __all__ = (
     "RuntimeLoginTerminalResult",
     "RuntimeLoginUsage",
     "RuntimeLoginUsageSummary",
+    "ScheduleWakeRequest",
     "ScopeEnum",
     "ScratchWorkspace",
     "ScratchWorkspaceKindEnum",

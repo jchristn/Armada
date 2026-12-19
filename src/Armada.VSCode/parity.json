@@ -1561,6 +1561,14 @@
     },
     {
       "kind": "api",
+      "key": "cancelWake",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "captureCaptainUsage",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -6678,6 +6686,14 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "scheduleWake",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",

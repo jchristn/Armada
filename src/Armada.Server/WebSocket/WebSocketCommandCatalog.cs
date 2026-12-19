@@ -569,6 +569,9 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Standing orders", "wake_standing_order", "POST", "/standing-orders/{id}/wake"));
             list.Add(Call("Standing orders", "enumerate_standing_order_revisions", "POST", "/standing-orders/{id}/revisions/enumerate"));
             list.Add(Call("Standing orders", "get_wake", "GET", "/wakes/{id}"));
+            list.Add(Call("Standing orders", "get_next_wake", "GET", "/employees/{id}/next-wake"));
+            list.Add(Call("Standing orders", "schedule_wake", "POST", "/wakes"));
+            list.Add(Call("Standing orders", "cancel_wake", "POST", "/wakes/{id}/cancel"));
             list.Add(Call("Lineages and freezes", "freeze", "POST", "/freezes"));
             list.Add(Call("Lineages and freezes", "preview_freeze", "POST", "/freezes/preview"));
             list.Add(Call("Lineages and freezes", "get_freeze", "GET", "/freezes/{id}"));

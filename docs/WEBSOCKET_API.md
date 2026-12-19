@@ -1660,7 +1660,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-709 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+711 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2328,6 +2328,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `wake_standing_order` | `POST /api/v1/standing-orders/{id}/wake` | `id` | `StandingOrderActRequest` | Authenticated |
 | `enumerate_standing_order_revisions` | `POST /api/v1/standing-orders/{id}/revisions/enumerate` | `id` | `EnumerationQuery` | Authenticated |
 | `get_wake` | `GET /api/v1/wakes/{id}` | `id` |  | Authenticated |
+| `schedule_wake` | `POST /api/v1/wakes` |  | `ScheduleWakeRequest` | Authenticated |
+| `cancel_wake` | `POST /api/v1/wakes/{id}/cancel` | `id` |  | Authenticated |
 
 ### Budgets
 

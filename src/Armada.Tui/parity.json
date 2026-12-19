@@ -1719,6 +1719,14 @@
     },
     {
       "kind": "api",
+      "key": "cancelWake",
+      "status": "implemented",
+      "tui": "ArmadaClient.Wakes.CancelAsync",
+      "workstream": "W0.2",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "captureCaptainUsage",
       "status": "implemented",
       "tui": "UsageLimitsScreen",
@@ -6836,6 +6844,14 @@
       "tui": "ArmadaClient.Fleets.ScanDependenciesAsync",
       "workstream": "W0.2",
       "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "scheduleWake",
+      "status": "implemented",
+      "tui": "ArmadaClient.Wakes.ScheduleAsync",
+      "workstream": "W0.2",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",

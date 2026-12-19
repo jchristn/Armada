@@ -1633,6 +1633,14 @@
     },
     {
       "kind": "api",
+      "key": "cancelWake",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Standing orders and wakes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "captureCaptainUsage",
       "status": "implemented",
       "mobile": "src/screens/usage/UsageView.tsx",
@@ -6782,6 +6790,14 @@
       "mobile": "",
       "workstream": "AG-8.31",
       "notes": "Dependents and their updates are started at a desk; the phone shows them on the release page (listPropagations)"
+    },
+    {
+      "kind": "api",
+      "key": "scheduleWake",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-5.25",
+      "notes": "Standing orders and wakes (2.0.0)"
     },
     {
       "kind": "api",

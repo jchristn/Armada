@@ -39,7 +39,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// State filter.
         /// </summary>
-        [Description("Claimed, Running or Ended (default: all)")]
+        [Description("Waiting (one-time wakes), Claimed, Running or Ended (default: all)")]
         [CommandOption("--status <STATE>")]
         public string? Status { get; set; }
     }

@@ -517,8 +517,8 @@ at 3.2 characters per token:
 | Caller | Budget of the list | What is listed |
 |---|---|---|
 | A person's token | 90,000 tokens, the employees offered as tools included | Everything that fits; destructive tools come first, and tools that diagnose and measure models are left out first |
-| A turn or a wake of an executive | 14,500 of the 20,000 tokens its tools and prompt may take together | The tools an executive needs, and those of the authority it holds |
-| A turn of another employee | 7,300 of 12,000 | The tools a manager needs, and those of the authority it holds |
+| A turn or a wake of an executive | 14,700 of the 20,000 tokens its tools and prompt may take together | The tools an executive needs, and those of the authority it holds |
+| A turn of another employee | 7,600 of 12,000 | The tools a manager needs, and those of the authority it holds |
 | A mission, or a turn that answers a consult | 6,000 | The tools of its duty; for a consult, reads |
 
 When something is left out, three more tools reach it. A list holds the ones it needs:
@@ -7933,7 +7933,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 
 <!-- BEGIN GENERATED: tools (scripts/common/generate-api-surface.sh) -->
 
-390 tools. A `*` marks an argument that is required.
+392 tools. A `*` marks an argument that is required.
 
 | Tool | What it does | Arguments | Auth |
 |---|---|---|---|
@@ -7971,6 +7971,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `cancel_model_probe_run` | Cancel a running Evaluate (Quick or Full): no further probe, battery task or grading starts, the open battery mission is cancelled (releasing its dock and captain), and the run ends Cancelled with what finished kept; a Full run keeps a partial report marked incomplete. | `id`*, `idempotencyKey` | TenantAdmin |
 | `cancel_turn` | Stop the turn running in a conversation. | `conversationId`*, `idempotencyKey` | Authenticated |
 | `cancel_voyage` | Cancel an entire voyage and its Pending, Assigned, and Blocked missions. | `voyageId`*, `idempotencyKey` | TenantAdmin |
+| `cancel_wake` | Cancel a one-time wake of yours that still waits. | `wakeId`* | Authenticated |
 | `capture_captain_usage` | Capture usage for a tenant-owned captain. | `captainId`*, `harborId`, `idempotencyKey` | TenantAdmin |
 | `categorize_vessel_import` | Run or retry fleet categorization for an import batch whose import finished: a captain reads a manifest of the batch's selected repositories and recommends fleets (FleetCategorization background job). | `batchId`*, `applyFleetsAutomatically`, `captainId`, `idempotencyKey`, `prompt` | TenantAdmin |
 | `check_published` | Ask a registry whether it holds a version of a package and with which digest. | `package`*, `registryId`*, `version`* | Authenticated |
@@ -8255,6 +8256,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `run_fleet_action` | Start a fleet action run over vessels. | `actionId`, `applicabilityCommand`, `applicabilityCommandWindows`, `approvalOptions`, `commandText`, `commandWindows`, `concurrency`, `fromRunId`, `fromTargetStatuses`, `idempotencyKey`, `inputValues`, `inputs`, `kind`, `missionMode`, `name`, `outputParser`, `pipelineId`, `promptTemplate`, `requiredTools`, `requiresCleanWorkingTree`, `requiresNetwork`, `scanSourceActionKey`, `timeoutSeconds`, `vesselIds` | TenantAdmin |
 | `run_reviewer_battery` | Measure whether the reviewers catch defects: queue one battery run for each verifying employee on each captain it uses. | `captainIds`, `createFixtureVessel`, `employees`, `idempotencyKey`, `packs`, `preview`, `runCount` | Authenticated |
 | `scaffold_vessel` | Start a new project: create a repository and register it as a vessel. | `account`*, `fleetId`*, `name`*, `defaultBranch`, `description`, `idempotencyKey`, `instructions`, `template`, `visibility` | TenantAdmin |
+| `schedule_wake` | Ask to be woken once, 1 minute to 30 days from now, to check or do something then. | `note`*, `afterMinutes`, `atUtc`, `employeeId`, `idempotencyKey` | Authenticated |
 | `search_blackbox` | Full-text search over the reason, summary and notes of the black box entries visible to the caller (query 1 to 200 characters), with the same filters and paging as list_blackbox_entries. | `query`*, `captainId`, `continuationToken`, `createdAfter`, `createdBefore`, `fingerprint`, `fleetId`, `isCurrent`, `kind`, `maxResults`, `missionId`, `order`, `path`, `phase`, `pinned`, `resilienceScope`, `resolution`, `skip`, `state`, `step`, `subjectType`, `triage`, `vesselId`, `voyageId` | Authenticated |
 | `search_memory` | Search durable memories, most salient and newest first. | `continuationToken`, `employee`, `maxResults`, `memoryScope`, `pinned`, `search`, `skip`, `topic`, `type`, `vesselId` | Authenticated |
 | `send_conversation_message` | Send a message in a conversation; its captain answers in the background. | `content`*, `conversationId`*, `idempotencyKey`, `showThinking`, `waitSeconds` | Authenticated |

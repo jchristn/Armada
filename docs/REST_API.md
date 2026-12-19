@@ -14437,7 +14437,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 
 <!-- BEGIN GENERATED: routes (scripts/common/generate-api-surface.sh) -->
 
-863 routes.
+865 routes.
 
 | Method | Route | What it does | Body | Auth |
 |---|---|---|---|---|
@@ -15271,8 +15271,10 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | GET | `/api/v1/voyages/{id}/blockers` | Why a voyage is not finished |  | Authenticated |
 | DELETE | `/api/v1/voyages/{id}/purge` | Permanently delete a voyage |  | TenantAdmin |
 | GET | `/api/v1/voyages/{id}/tree` | Get a voyage's mission tree |  | Authenticated |
+| POST | `/api/v1/wakes` | Ask for a one-time wake | `ScheduleWakeRequest` | Authenticated |
 | POST | `/api/v1/wakes/enumerate` | Enumerate wakes | `WakeEnumerateRequest` | Authenticated |
 | GET | `/api/v1/wakes/{id}` | Get a wake |  | Authenticated |
+| POST | `/api/v1/wakes/{id}/cancel` | Cancel a one-time wake |  | Authenticated |
 | GET | `/api/v1/whoami` | Get current identity |  | Authenticated |
 | GET | `/api/v1/workflow-profiles` | List workflow profiles |  | Authenticated |
 | POST | `/api/v1/workflow-profiles` | Create a workflow profile | `WorkflowProfile` | TenantAdmin |

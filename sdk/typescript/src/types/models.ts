@@ -4202,6 +4202,8 @@ export interface OrganizationTreeNode {
   /** The worst of its latest report and what Armada measured. */
   health?: ReportHealth;
   healthReasons?: string[];
+  /** When it wakes by itself next and why; null where the tree is read without it. */
+  nextWake?: NextWake | null;
   reports: OrganizationTreeNode[];
 }
 
@@ -5913,6 +5915,8 @@ export interface ExecutiveTemplate {
   title: string;
   description: string;
   promptTemplateName: string;
+  /** The standing order it brings as a draft. A cron schedule without a time zone takes the tenant's. */
+  standingOrder: StandingOrderDefinition;
 }
 
 /** GET /api/v1/executives/templates. */
@@ -5940,6 +5944,10 @@ export interface ExecutiveCreateRequest {
   /** With RunATeam and Ship: most employees below it. */
   headcountLimit?: number | null;
   authority?: AuthorityGrantRequest[];
+  /** Changes to the standing order of the template. */
+  standingOrder?: StandingOrderRequest | null;
+  /** Start that order now; otherwise it is kept as a draft. */
+  startStandingOrder?: boolean;
   reason?: string | null;
 }
 
@@ -7868,11 +7876,11 @@ export type WakeCatchUp = 'Skip' | 'RunOnce';
 /** Who made a change of a standing order. */
 export type StandingOrderOrigin = 'Person' | 'Employee' | 'Manager' | 'Admiral';
 /** The state of a wake. */
-export type WakeState = 'Claimed' | 'Running' | 'Ended';
+export type WakeState = 'Waiting' | 'Claimed' | 'Running' | 'Ended';
 /** How a wake ended. */
 export type WakeOutcome = 'Quiet' | 'Acted' | 'Attention' | 'Escalated' | 'Failed' | 'Skipped' | 'Unreported';
 /** What started a wake. */
-export type WakeSource = 'Schedule' | 'Manual' | 'Webhook' | 'Event' | 'GitHub';
+export type WakeSource = 'Schedule' | 'Manual' | 'Webhook' | 'Event' | 'GitHub' | 'Once';
 
 /** What a standing order says, as each revision records it. */
 export interface StandingOrderDefinition {
@@ -7937,16 +7945,25 @@ export interface StandingOrderRevision {
   createdUtc: string;
 }
 
-/** One wake of a standing order. */
+/** One wake: of a standing order, or a one-time wake with the source Once. */
 export interface Wake {
   id: string;
   tenantId: string;
+  /** Empty for a one-time wake. */
   standingOrderId: string;
   employeeId: string;
   dueUtc: string;
   source: WakeSource;
   sourceReference: string | null;
   note: string | null;
+  /** When a one-time wake was asked for; null for every other wake. */
+  askedUtc: string | null;
+  /** The conversation a one-time wake was asked for in, where its turn answers. */
+  conversationId: string | null;
+  /** The mission a one-time wake was asked for in. */
+  missionId: string | null;
+  /** The note and the outcome text were left out: it was asked for in another person's conversation. */
+  isPrivate: boolean;
   state: WakeState;
   outcome: WakeOutcome | null;
   summary: string | null;
@@ -7997,6 +8014,31 @@ export interface StandingOrderRequest {
   /** Draft or Active, on create only. */
   state?: StandingOrderState | null;
   reason?: string | null;
+}
+
+/** When an employee wakes by itself next. With no dueUtc and no triggers, nothing wakes it. */
+export interface NextWake {
+  employeeId: string;
+  dueUtc: string | null;
+  /** Schedule for a standing order, Once for a one-time wake. */
+  source: WakeSource | null;
+  standingOrderId: string | null;
+  title: string | null;
+  wakeId: string | null;
+  frozen: boolean;
+  triggers: number;
+  drafts: number;
+  paused: number;
+}
+
+/** A one-time wake of an employee: at a time, or after a delay. */
+export interface ScheduleWakeRequest {
+  employeeId?: string | null;
+  /** What to look at or do then. */
+  note: string;
+  /** Give this or afterMinutes. */
+  atUtc?: string | null;
+  afterMinutes?: number | null;
 }
 
 export interface StandingOrderQuery extends PageParams {
