@@ -4611,7 +4611,7 @@ Land the finished work of a mission that did not land: a landing that failed, or
 
 ### cancel_voyage
 
-Cancel an entire voyage and its `Pending`, `Assigned`, and `Blocked` missions, each the same way `cancel_mission` does (a running agent is stopped first). In-progress missions and missions that are already `Complete` or `Cancelled` are not affected. A mission whose agent did not confirm it stopped is left unchanged and counted in `NotCancelledMissions`; read which missions remain with `enumerate` (missions, `voyageId`, `status`).
+Cancel an entire voyage and its `Pending`, `Assigned`, and `Blocked` missions, each the same way `cancel_mission` does (a running agent is stopped first). Missions that are running, in review or landing go on: `ContinuingMissions` counts them and `Continuing` names the first 20; `cancel_mission` stops one. A mission whose agent did not confirm it stopped is left unchanged and counted in `NotCancelledMissions`; read which missions remain with `enumerate` (missions, `voyageId`, `status`).
 
 **Input Schema:**
 
@@ -4646,7 +4646,9 @@ Returns `{ "Error": "Voyage not found", "ErrorCode": "NotFound" }` if the ID doe
   },
   "CancelledMissions": 3,
   "NotCancelledMissions": 0,
-  "FirstNotCancelledReason": null
+  "FirstNotCancelledReason": null,
+  "ContinuingMissions": 1,
+  "Continuing": [{ "Id": "msn_ghi789", "Title": "Add login form", "Status": "InProgress" }]
 }
 ```
 

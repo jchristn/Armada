@@ -3960,7 +3960,7 @@ The WebSocket event `voyage.blockers_changed` announces a change to the set of b
 
 #### DELETE /api/v1/voyages/{id}
 
-Cancel a voyage. Sets the voyage status to `Cancelled` and cancels its `Pending`, `Assigned`, and `Blocked` missions the same way `DELETE /api/v1/missions/{id}` does (a running agent is stopped first). In-progress missions are not affected. A mission whose agent did not confirm it stopped is left unchanged and counted in `NotCancelledMissions` (the first reason is in `FirstNotCancelledReason`); read which missions remain with the missions enumeration filtered by `voyageId` and `status`.
+Cancel a voyage. Sets the voyage status to `Cancelled` and cancels its `Pending`, `Assigned`, and `Blocked` missions the same way `DELETE /api/v1/missions/{id}` does (a running agent is stopped first). Missions that are running, in review or landing go on: `ContinuingMissions` counts them and `Continuing` names the first 20. A mission whose agent did not confirm it stopped is left unchanged and counted in `NotCancelledMissions` (the first reason is in `FirstNotCancelledReason`); read which missions remain with the missions enumeration filtered by `voyageId` and `status`.
 
 **Permission:** TenantAdmin
 
@@ -3976,7 +3976,9 @@ Cancel a voyage. Sets the voyage status to `Cancelled` and cancels its `Pending`
   "Voyage": { "Id": "vyg_abc123", "Status": "Cancelled", "..." : "..." },
   "CancelledMissions": 3,
   "NotCancelledMissions": 1,
-  "FirstNotCancelledReason": "msn_def456: The mission was not cancelled because its agent process ..."
+  "FirstNotCancelledReason": "msn_def456: The mission was not cancelled because its agent process ...",
+  "ContinuingMissions": 1,
+  "Continuing": [{ "Id": "msn_ghi789", "Title": "Add login form", "Status": "InProgress" }]
 }
 ```
 

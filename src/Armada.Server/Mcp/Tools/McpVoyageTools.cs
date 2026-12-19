@@ -55,7 +55,7 @@ namespace Armada.Server.Mcp.Tools
                     {
                         title = new { type = "string", description = "Voyage title" },
                         description = new { type = "string", description = "Voyage description" },
-                        vesselId = new { type = "string", description = "Target vessel ID" },
+                        vesselId = new { type = "string", description = "Target vessel: its ID (vsl_ prefix), or its name when only one vessel has it" },
                         missions = new
                         {
                             type = "array",
@@ -278,7 +278,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "cancel_voyage",
-                "Cancel an entire voyage and its Pending, Assigned, and Blocked missions. Returns the voyage with CancelledMissions and NotCancelledMissions counts; read which missions remain with enumerate (entityType missions, voyageId).",
+                "Cancel an entire voyage and its Pending, Assigned, and Blocked missions. Missions that are running, in review or landing go on. Returns the voyage with the counts CancelledMissions, NotCancelledMissions and ContinuingMissions, and Continuing, which names the first 20 that go on; cancel_mission stops one.",
                 new
                 {
                     type = "object",

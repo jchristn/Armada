@@ -380,6 +380,7 @@ namespace Armada.Server
                 _Components.Offices.OnOfficeChanged?.Invoke(change.EmployeeId);
                 _Components.WebSocketHub?.BroadcastEmployeeChange(change);
             };
+            _Components.RunHeartbeat = new RunHeartbeat(_Components.Database, _Components.Logging);
             _Components.Authority = new Armada.Core.Services.Authority.AuthorityService(_Components.Database) { LineagePeople = new Armada.Core.Services.Authority.RecordedLineagePeople(_Components.Database), Usage = new Armada.Core.Services.Authority.RecordedAuthorityUsage(_Components.Database), Settings = _Components.Settings, AuthorityLimit = new Armada.Core.Services.Triggers.TriggerAuthorityLimit(_Components.Database) };
             _Components.Containment = new Armada.Core.Services.Containment.ContainmentService(_Components.Database, _Components.Settings, () => _Components.HarborConnectionManager?.ReadHosts() ?? new List<Armada.Core.Services.Containment.ContainmentHarbor>());
             _Components.AuthorityGrants = new Armada.Core.Services.Authority.AuthorityGrantService(_Components.Database, _Components.Authority) { Containment = _Components.Containment };

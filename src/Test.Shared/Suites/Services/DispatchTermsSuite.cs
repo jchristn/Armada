@@ -43,6 +43,7 @@ namespace Test.Shared.Suites.Services
                 Case("restart", "A restart by an employee runs under its authority, and a captain a person names lifts the set", RestartAsync),
                 Case("usage", "Unfinished work counts toward the parallel limit, a voyage once", UsageAsync),
                 Case("parallel_calls", "Two dispatches at once cannot both take the last place", ParallelAsync),
+                Case("vessel_by_name", "dispatch takes a vessel's name, judges the id behind it, and says when a name is unknown or used twice", VesselNameAsync),
                 Case("source", "A captain the employee named is recorded as its choice", SourceAsync)
             });
         }
@@ -265,6 +266,41 @@ namespace Test.Shared.Suites.Services
             })));
             AssertEqual(2, answers.Count(a => a is Mission), "exactly the limit ran");
             AssertEqual(4, answers.Count(a => a is McpToolError), "the rest were refused");
+        }
+
+        private static async Task VesselNameAsync(AuthorityFixture fx)
+        {
+            McpAuthorityGate gate = new McpAuthorityGate(fx.Db, fx.Authority);
+            List<string> seen = new List<string>();
+            Func<JsonElement?, Task<object>> handler = a =>
+            {
+                seen.Add(a!.Value.GetRawText());
+                return Task.FromResult<object>("ran");
+            };
+
+            async Task<object> CallAsync(AuthContext caller, string tool, object args)
+            {
+                using (RpcCallContext.Push(new RpcCallContext(caller.UserId, McpCallerClaims.From(caller))))
+                    return await gate.Wrap(tool, handler)(JsonSerializer.SerializeToElement(args));
+            }
+
+            AssertEqual("ran", await CallAsync(fx.Admin, "dispatch", new { title = "t", vesselId = "Authority Vessel 1" }));
+            AssertContains("\"vesselId\":\"" + fx.Vessel1.Id + "\"", seen[0]);
+            await CallAsync(fx.Admin, "list_objectives", new { VesselId = fx.Vessel2.Name });
+            AssertContains(fx.Vessel2.Id, seen[1], "property names are read without case, as the tools read them");
+            await CallAsync(fx.Admin, "dispatch", new { title = fx.Vessel1.Name, vesselId = fx.Vessel2.Id });
+            AssertEqual("{\"title\":\"" + fx.Vessel1.Name + "\",\"vesselId\":\"" + fx.Vessel2.Id + "\"}", seen[2], "an id goes on as it is");
+
+            McpToolError unknown = (McpToolError)await CallAsync(fx.Admin, "dispatch", new { title = "t", vesselId = "tally" });
+            AssertEqual(McpToolErrorCodeEnum.NotFound, unknown.ErrorCode);
+            AssertContains("\"tally\"", unknown.Error);
+            await fx.Db.Vessels.CreateAsync(new Vessel(fx.Vessel1.Name.ToUpperInvariant(), "https://example.com/acme/three") { TenantId = EmployeeFixture.TenantA });
+            McpToolError twice = (McpToolError)await CallAsync(fx.Admin, "dispatch", new { title = "t", vesselId = "Authority Vessel 1" });
+            AssertEqual(McpToolErrorCodeEnum.InvalidArgument, twice.ErrorCode);
+            AssertContains(fx.Vessel1.Id, twice.Error);
+            AssertEqual(3, seen.Count, "nothing ran on a guess");
+            await CallAsync(fx.Admin, "dispatch", new { title = "t", vesselId = fx.Vessel1.Name });
+            AssertContains(fx.Vessel1.Id, seen[3], "the exact name wins");
         }
 
         private static async Task SourceAsync(AuthorityFixture fx)

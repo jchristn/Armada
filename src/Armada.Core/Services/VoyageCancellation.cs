@@ -2,6 +2,7 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.BlackBox;
@@ -13,7 +14,7 @@ namespace Armada.Core.Services
     /// <summary>
     /// Cancels a voyage the same way on every surface (REST, MCP, WebSocket): the voyage is marked Cancelled, then each
     /// Pending, Assigned, or Blocked mission is cancelled through <see cref="IAdmiralService.CancelMissionAsync(Mission, CancellationToken)"/>.
-    /// In-progress work is left running. The result carries counts only. Thread safe: stateless.
+    /// In-progress work is left running. The result counts and names what goes on. Thread safe: stateless.
     /// </summary>
     public static class VoyageCancellation
     {
@@ -48,7 +49,14 @@ namespace Armada.Core.Services
             foreach (Mission mission in missions)
             {
                 if (mission.Status != MissionStatusEnum.Pending && mission.Status != MissionStatusEnum.Assigned && mission.Status != MissionStatusEnum.Blocked
-                    && !MissionStateMachine.IsWaiting(mission.Status)) continue;
+                    && !MissionStateMachine.IsWaiting(mission.Status))
+                {
+                    if (MissionStateMachine.IsTerminal(mission.Status)) continue;
+                    result.ContinuingMissions++;
+                    if (result.Continuing.Count < VoyageCancelResult.MaxContinuing) result.Continuing.Add(new ContinuingMission { Id = mission.Id, Title = mission.Title, Status = mission.Status });
+                    continue;
+                }
+
                 try
                 {
                     Mission cancelled = await admiral.CancelMissionAsync(mission, token).ConfigureAwait(false);
@@ -66,7 +74,8 @@ namespace Armada.Core.Services
             if (statusBefore != VoyageStatusEnum.Cancelled)
             {
                 await admiral.BlackBox.RecordVoyageFailureAsync(result.Voyage, statusBefore, BlackBoxStepEnum.Cancelled,
-                    "Cancelled by an operator: " + result.CancelledMissions + " mission(s) cancelled" + (result.NotCancelledMissions > 0 ? ", " + result.NotCancelledMissions + " could not be" : "") + ".",
+                    "Cancelled by an operator: " + result.CancelledMissions + " mission(s) cancelled" + (result.NotCancelledMissions > 0 ? ", " + result.NotCancelledMissions + " could not be" : "")
+                        + (result.ContinuingMissions > 0 ? ", " + result.ContinuingMissions + " go on (" + String.Join(", ", result.Continuing.Select(m => m.Id)) + ")" : "") + ".",
                     context => context.Note = result.FirstNotCancelledReason, token).ConfigureAwait(false);
             }
 

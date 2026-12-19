@@ -112,7 +112,7 @@ namespace Armada.Server.Mcp.Tools
                     {
                         title = new { type = "string", description = "Mission title" },
                         description = new { type = "string", description = "Mission description/instructions" },
-                        vesselId = new { type = "string", description = "Target vessel ID (vsl_ prefix). Required for workspaceKind Dock" },
+                        vesselId = new { type = "string", description = "Target vessel: its ID (vsl_ prefix), or its name when only one vessel has it. Required for workspaceKind Dock" },
                         voyageId = new { type = "string", description = "Optional voyage ID to associate with (vyg_ prefix)" },
                         employee = new { type = "string", description = "Employee ID or name for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
                         duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty of the work (default: the employee's first). With no employee, the built-in employee of the duty does it" },

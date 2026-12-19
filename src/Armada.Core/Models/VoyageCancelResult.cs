@@ -5,7 +5,7 @@ namespace Armada.Core.Models
 
     /// <summary>
     /// Result of cancelling a voyage (REST DELETE /api/v1/voyages/{id}, MCP cancel_voyage, WebSocket cancel_voyage):
-    /// the cancelled voyage and counts. Which missions were or were not cancelled is read through the missions
+    /// the cancelled voyage, counts, and the first missions that go on. All of them are read through the missions
     /// enumeration filtered by voyageId (and status).
     /// </summary>
     public class VoyageCancelResult
@@ -32,6 +32,21 @@ namespace Armada.Core.Models
         /// Reason the first mission could not be cancelled, or null when every mission was cancelled.
         /// </summary>
         public string? FirstNotCancelledReason { get; set; } = null;
+
+        /// <summary>
+        /// Number of missions that go on: running, in review or landing. Cancel one by itself to stop it.
+        /// </summary>
+        public int ContinuingMissions { get; set; } = 0;
+
+        /// <summary>
+        /// The missions that go on, at most <see cref="MaxContinuing"/>.
+        /// </summary>
+        public List<ContinuingMission> Continuing { get; set; } = new List<ContinuingMission>();
+
+        /// <summary>
+        /// Most missions named in <see cref="Continuing"/>.
+        /// </summary>
+        public const int MaxContinuing = 20;
 
         /// <summary>
         /// The missions this cancel cancelled, for change broadcasts. Not serialized.

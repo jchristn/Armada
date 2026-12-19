@@ -128,6 +128,55 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("agent_that_outlived_the_admiral_is_judged_by_its_calls", "An agent left from before an Admiral restart is not stalled while it works unseen, its calls count, and silence ends it at the tool limit", TestTags.Reliability, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    ArmadaSettings settings = CreateSettings();
+                    StallTestFixture fixture = await StallTestFixture.CreateAsync(testDb.Driver, settings, DateTime.UtcNow.AddMinutes(-90)).ConfigureAwait(false);
+                    await fixture.OutliveAsync(testDb.Driver, Environment.ProcessId, DateTime.UtcNow.AddMinutes(-90)).ConfigureAwait(false);
+                    await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                    AssertEqual(0, fixture.Stopped.Count, "the silence before the restart does not count");
+
+                    AuthContext run = new AuthContext { MissionId = fixture.Mission.Id, RunTokenId = "rtk_1", MissionCaptainId = fixture.Captain.Id };
+                    LoggingModule logging = new LoggingModule();
+                    logging.Settings.EnableConsole = false;
+                    RunHeartbeat heartbeat = new RunHeartbeat(testDb.Driver, logging);
+                    await heartbeat.TouchAsync(new AuthContext { MissionId = fixture.Mission.Id }).ConfigureAwait(false);
+                    AssertTrue((await testDb.Driver.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!.LastHeartbeatUtc < DateTime.UtcNow.AddMinutes(-80), "a person's call is no sign of the run");
+                    await heartbeat.TouchAsync(run).ConfigureAwait(false);
+                    AssertTrue((await testDb.Driver.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!.LastHeartbeatUtc > DateTime.UtcNow.AddMinutes(-1), "the run's call is");
+
+                    settings.ToolWaitHardLimitMinutes = 1;
+                    settings.StallThresholdMinutes = 1;
+                    StallTestFixture hung = await StallTestFixture.CreateAsync(testDb.Driver, settings, DateTime.UtcNow).ConfigureAwait(false);
+                    await hung.OutliveAsync(testDb.Driver, Environment.ProcessId, DateTime.UtcNow).ConfigureAwait(false);
+                    SettableTimeProvider clock = new SettableTimeProvider();
+                    clock.Advance(DateTimeOffset.UtcNow.AddMinutes(3) - clock.GetUtcNow());
+                    hung.Admiral.Time = clock;
+                    await hung.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                    AssertTrue(hung.Stopped.Contains(hung.Captain.Id), "silence past the limit still ends it");
+                }
+            }));
+
+            cases.Add(CaseAsync("agent_that_outlived_the_admiral_completes_with_its_result", "The end of such an agent completes the stage when it handed in its result, and is a process exit when it did not", TestTags.Reliability, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    foreach (bool handedIn in new[] { true, false })
+                    {
+                        StallTestFixture fixture = await StallTestFixture.CreateAsync(testDb.Driver, CreateSettings(), DateTime.UtcNow).ConfigureAwait(false);
+                        Mission gone = await fixture.OutliveAsync(testDb.Driver, 999999, DateTime.UtcNow).ConfigureAwait(false);
+                        if (handedIn)
+                            await testDb.Driver.StageSubmissions.CreateAsync(new StageSubmission { MissionId = gone.Id, AttemptId = HandoffArtifact.AttemptIdFor(gone.Id, gone.StartedUtc) }).ConfigureAwait(false);
+                        await fixture.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                        Mission after = (await testDb.Driver.Missions.ReadAsync(gone.Id).ConfigureAwait(false))!;
+                        AssertEqual(handedIn ? 0 : 1, after.ProcessExitRecoveries, "handed in " + handedIn + ", now " + after.Status);
+                        AssertEqual(handedIn ? 0 : 1, fixture.Launched.Count, "relaunched only without a result");
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("tool_wait_is_bounded", "Outstanding tools protect quiet work only until the hard limit", TestTags.Reliability, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

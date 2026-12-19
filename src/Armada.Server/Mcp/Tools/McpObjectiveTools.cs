@@ -43,7 +43,7 @@ namespace Armada.Server.Mcp.Tools
                         owner = new { type = "string", description = "Optional owner filter" },
                         category = new { type = "string", description = "Optional category filter" },
                         parentObjectiveId = new { type = "string", description = "Optional parent objective filter" },
-                        vesselId = new { type = "string", description = "Optional vessel filter" },
+                        vesselId = new { type = "string", description = "Optional vessel filter: its ID, or its name when only one vessel has it" },
                         fleetId = new { type = "string", description = "Optional fleet filter" },
                         status = new { type = "string", description = "Optional lifecycle status filter: " + McpToolHelpers.EnumNames<ObjectiveStatusEnum>() },
                         backlogState = new { type = "string", description = "Optional backlog-state filter: " + McpToolHelpers.EnumNames<ObjectiveBacklogStateEnum>() },
