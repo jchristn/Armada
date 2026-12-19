@@ -260,12 +260,12 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
   async function submitReview(verdict: ReviewVerdict, comment: string) {
     if (!mission) return;
     setReviewOpen(false);
-    const { id, title } = mission;
+    const { id, title, reviewRequestedUtc: seenReviewUtc } = mission;
     const answers: Record<ReviewVerdict, { done: string; send: () => Promise<unknown> }> = {
-      approve: { done: t('Review approved for "{{title}}".', { title }), send: () => approveMissionReview(id, { comment: comment || undefined }) },
-      conditional: { done: t('Conditionally approved "{{title}}". The next step will consider your feedback.', { title }), send: () => approveMissionReview(id, { comment, conditional: true }) },
-      morework: { done: t('Sent "{{title}}" back for more work with your feedback.', { title }), send: () => denyMissionReview(id, { comment, action: 'RetryStage' }) },
-      deny: { done: t('Review denied for "{{title}}".', { title }), send: () => denyMissionReview(id, { comment: comment || undefined, action: 'FailPipeline' }) },
+      approve: { done: t('Review approved for "{{title}}".', { title }), send: () => approveMissionReview(id, { comment: comment || undefined, seenReviewUtc }) },
+      conditional: { done: t('Conditionally approved "{{title}}". The next step will consider your feedback.', { title }), send: () => approveMissionReview(id, { comment, conditional: true, seenReviewUtc }) },
+      morework: { done: t('Sent "{{title}}" back for more work with your feedback.', { title }), send: () => denyMissionReview(id, { comment, action: 'RetryStage', seenReviewUtc }) },
+      deny: { done: t('Review denied for "{{title}}".', { title }), send: () => denyMissionReview(id, { comment: comment || undefined, action: 'FailPipeline', seenReviewUtc }) },
     };
     await decide({ kind: INBOX_KINDS.review, itemId: id, title: t('Review: {{title}}', { title }), path: `/missions/${encodeURIComponent(id)}`, ...answers[verdict] });
     void reloadMission();

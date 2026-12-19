@@ -5416,7 +5416,10 @@ export interface InboxItemDetail {
 
 /** Who answered an item first, what and when. It is the data of the 409 (code AlreadyAnswered) that a second answer gets. */
 export interface AlreadyAnsweredDetail {
+  /** AlreadyAnswered, DisputeDecided, or Stale when what the question was based on moved. */
   code: string;
+  /** With Stale: what moved. */
+  moved?: string | null;
   /** The answer, such as Approved or the label of the chosen option, or null when it is not kept. */
   answer?: string | null;
   answeredByUserId?: string | null;
@@ -5430,6 +5433,8 @@ export interface InboxAnswerRequest {
   reason?: string | null;
   /** The choice some options need, such as the action of a model alert. */
   choice?: string | null;
+  /** The waitingSinceUtc of the item that was read. A review that was asked anew since is refused with the code Stale. */
+  seenUtc?: string | null;
   /** Needed for approve_and_allow, after the standing allow was shown. */
   confirm?: boolean;
   /** When an authority created by approve_and_allow ends. */

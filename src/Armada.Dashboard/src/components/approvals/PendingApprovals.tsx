@@ -15,20 +15,20 @@ export function isCardItem(item: InboxItem): boolean {
 }
 
 /** The card that answers one request in place. */
-export function RequestCard({ item, onChanged }: { item: InboxItem; onChanged: () => void }) {
+export function RequestCard({ item, onChanged, onMoved }: { item: InboxItem; onChanged: () => void; onMoved?: () => void }) {
   const { t } = useLocale();
   if (item.kind === CLI_PERMISSION_KIND && item.cliPermission) return <CommandApproval request={item.cliPermission} showThread onDecided={onChanged} onSnoozed={onChanged} />;
-  if (item.kind === INBOX_KINDS.releaseApproval) return <ReleaseApprovalCard approvalId={item.entityId!} vesselName={item.entityName} showRelease onAnswered={onChanged} onSnoozed={onChanged} />;
+  if (item.kind === INBOX_KINDS.releaseApproval) return <ReleaseApprovalCard approvalId={item.entityId!} vesselName={item.entityName} showRelease onAnswered={onChanged} onMoved={onMoved} onSnoozed={onChanged} />;
   return <ProposalApproval proposalId={item.entityId!} title={inboxItemTitle(t, item)} showThread onDecided={onChanged} onSnoozed={onChanged} />;
 }
 
 /** The open requests of employees, one card each. Each proposal card reads its own request, so a long list opens in steps. */
-export default function PendingApprovals({ items, onChanged }: { items: InboxItem[]; onChanged: (item: InboxItem) => void }) {
+export default function PendingApprovals({ items, onChanged, onMoved }: { items: InboxItem[]; onChanged: (item: InboxItem) => void; onMoved?: () => void }) {
   const { t } = useLocale();
   const [limit, setLimit] = useState(STEP);
   return (
     <div className="cli-perm-list">
-      {items.slice(0, limit).map((item, index) => <RequestCard key={inboxItemKey(item, index)} item={item} onChanged={() => onChanged(item)} />)}
+      {items.slice(0, limit).map((item, index) => <RequestCard key={inboxItemKey(item, index)} item={item} onChanged={() => onChanged(item)} onMoved={onMoved} />)}
       {items.length > limit && (
         <button type="button" className="btn btn-sm" onClick={() => setLimit(limit + STEP)}>{t('Show more ({{count}} left)', { count: items.length - limit })}</button>
       )}

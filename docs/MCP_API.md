@@ -7943,7 +7943,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `apply_manifest` | Apply an organization manifest: hire, change, move and retire employees as it says, with revisions of origin Manifest, and record the apply so that revert_manifest undoes it. | `manifest`*, `grantAuthority`, `idempotencyKey`, `only`, `reason` | Authenticated |
 | `apply_model_alert_action` | Apply one suggested action of a model alert, only now and only this one: MoveDown moves the employee captain priority entries that select only this profile's captains to the bottom; RemoveFromEmployee removes them and clears the default captain when it is on this profile; Reevaluate starts a Quick Evaluate of a captain on this profile within the evaluation budgets; Ignore hides the alert for days (1-365, default 7); CompactTemplate is unavailable (no prompt variant per profile and employee). | `action`*, `id`*, `days` | Authenticated |
 | `approve_deployment` | Approve a pending deployment and begin execution. | `deploymentId`*, `comment`, `idempotencyKey` | TenantAdmin |
-| `approve_mission_review` | Approve a mission waiting at a pipeline review gate (status Review). | `missionId`*, `comment`, `conditional` | TenantAdmin |
+| `approve_mission_review` | Approve a mission waiting at a pipeline review gate (status Review). | `missionId`*, `comment`, `conditional`, `seenReviewUtc` | TenantAdmin |
 | `approve_proposal` | Approve an action that Armada or an executive proposed, so it runs now as you. | `proposalId`*, `conversationId`, `idempotencyKey`, `reason` | Authenticated |
 | `armada_amend_plan` | Change slices of your plan that have not started, to answer the finding this run was started for. | `changes`*, `findingId`*, `reason`*, `idempotencyKey` | Authenticated |
 | `armada_submit_plan` | Submit your Architect plan (contract version 5) for this mission. | `contractVersion`*, `missions`*, `decisions`, `requirements` | Authenticated |
@@ -8034,7 +8034,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `delete_workflow_profile` | Delete a workflow profile by ID. | `id`* | TenantAdmin |
 | `delete_workflow_profiles` | Permanently delete multiple workflow profiles by ID. | `ids`* | TenantAdmin |
 | `deny_deployment` | Deny a pending deployment, so it never runs. | `deploymentId`*, `comment`, `idempotencyKey` | TenantAdmin |
-| `deny_mission_review` | Deny a mission waiting at a pipeline review gate (status Review). | `missionId`*, `action`, `comment` | TenantAdmin |
+| `deny_mission_review` | Deny a mission waiting at a pipeline review gate (status Review). | `missionId`*, `action`, `comment`, `seenReviewUtc` | TenantAdmin |
 | `diff_blackbox_entries` | Compare two black box entries (two attempts of a mission, or any two you can see): what differs in captain, runtime, model, employee, status, phase and step, Armada version, failure kind and fingerprint, base commit and target tips, every effective configuration value, and the files each mission changed. | `entryId`*, `otherEntryId`* | Authenticated |
 | `disconnect_teams` | Remove a team connection. | `teamConnectionId`* | Authenticated |
 | `discover_runtime_logins` | List login locations on the Admiral host (or a Harbor) that Armada does not track yet, ready to adopt. | `harborId`, `idempotencyKey` | TenantAdmin |

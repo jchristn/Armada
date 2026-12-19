@@ -219,6 +219,7 @@ namespace Armada.Core.Services.Releases
             if (card != null && card.State == ReleaseApprovalStateEnum.Open) await _Approvals.TryCloseAsync(card, ReleaseApprovalStateEnum.Stale, null, null, null, "More changes landed, so the question for the version is asked again.", token).ConfigureAwait(false);
             // The new changes can ask for another number. The employee's reason was about the old set.
             Adopt(run, proposal);
+            run.ProposalReason = "Asked again, because more changes landed since the last question. " + proposal.Reason;
             await NotesAsync(run, proposal, null, token).ConfigureAwait(false);
             await AskAsync(run, vessel, settings, proposal, "More changes landed since the last question. ", token).ConfigureAwait(false);
             return false;

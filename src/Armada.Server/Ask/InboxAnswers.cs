@@ -2,6 +2,7 @@ namespace Armada.Server.Ask
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using System.Text.Json;
     using System.Threading;
@@ -217,6 +218,7 @@ namespace Armada.Server.Ask
         {
             Dictionary<string, string> arguments = new Dictionary<string, string> { [option.ItemArgument] = itemId };
             if (option.ReasonArgument != null && !String.IsNullOrWhiteSpace(answer.Reason)) arguments[option.ReasonArgument] = answer.Reason;
+            if (option.SeenArgument != null && answer.SeenUtc != null) arguments[option.SeenArgument] = answer.SeenUtc.Value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
             if (option.ChoiceArgument != null) arguments[option.ChoiceArgument] = option.ChoiceValue ?? answer.Choice!;
             if (!_Actions.HasTool(option.Tool)) return Refuse<InboxAnswer>(503, "This server cannot carry the answer out.");
             AskExecutionOutcome outcome = await _Actions.ExecuteAsync(option.Tool, JsonSerializer.Serialize(arguments), auth).ConfigureAwait(false);
@@ -340,7 +342,7 @@ namespace Armada.Server.Ask
             if (refused.StatusCode != 409) return refused;
             AlreadyAnsweredDetail? given = await _Given.ReadAsync(auth.TenantId, itemId, token).ConfigureAwait(false);
             if (given == null) return refused;
-            return new InboxAnswerResult<T> { StatusCode = 409, Message = given.ToMessage(auth.UserId) + (answering ? " Your answer was not saved." : String.Empty), Code = AlreadyAnsweredDetail.ErrorCode, Answered = given };
+            return new InboxAnswerResult<T> { StatusCode = 409, Message = given.ToMessage(auth.UserId) + (answering ? " Your answer was not saved." : String.Empty), Code = given.Code, Answered = given };
         }
 
         private static bool Sees(AuthContext auth, string? tenantId, string? userId)

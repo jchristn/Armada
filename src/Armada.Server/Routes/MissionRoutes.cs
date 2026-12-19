@@ -899,7 +899,7 @@ namespace Armada.Server.Routes
 
                 try
                 {
-                    Mission mission = await _missionService.ApproveReviewAsync(id, ctx.UserId, body.Comment, body.Conditional).ConfigureAwait(false);
+                    Mission mission = await _missionService.ApproveReviewAsync(id, ctx.UserId, body.Comment, body.Conditional, body.SeenReviewUtc).ConfigureAwait(false);
                     await _emitEvent("mission.review_approved", "Mission " + id + " review approved",
                         "mission", id, mission.CaptainId, id, mission.VesselId, mission.VoyageId).ConfigureAwait(false);
                     _webSocketHub?.BroadcastMissionChange(mission, mission.Status.ToString());
@@ -947,7 +947,7 @@ namespace Armada.Server.Routes
 
                 try
                 {
-                    Mission mission = await _missionService.DenyReviewAsync(id, ctx.UserId, body.Comment, denyAction).ConfigureAwait(false);
+                    Mission mission = await _missionService.DenyReviewAsync(id, ctx.UserId, body.Comment, denyAction, body.SeenReviewUtc).ConfigureAwait(false);
                     await _emitEvent("mission.review_denied", "Mission " + id + " review denied",
                         "mission", id, mission.CaptainId, id, mission.VesselId, mission.VoyageId).ConfigureAwait(false);
                     _webSocketHub?.BroadcastMissionChange(mission, mission.Status.ToString());

@@ -4589,9 +4589,6 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
     font-size: 0.8rem;
     line-height: 1.5;
 }
-.review-verdict-actions {
-    flex-wrap: nowrap;
-}
 .review-verdict-actions .btn {
     white-space: nowrap;
 }
@@ -5040,6 +5037,8 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
 
 .modal-actions {
     display: flex;
+    /* On a phone five answers do not fit in one line: the first one must not leave the screen. */
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 0.5rem;
     margin-top: 1rem;

@@ -16306,6 +16306,11 @@
           "name": "missionId",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "seenReviewUtc",
+          "type": "string",
+          "required": false
         }
       ],
       "description": "Approve a mission waiting at a pipeline review gate (status Review). A non-final stage continues to the next stage with this stage's branch, diff, and output; a final stage continues to landing. Set conditional with a comment to pass guidance to the following stages. Refused for captain sessions.",
@@ -19600,6 +19605,11 @@
           "name": "missionId",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "seenReviewUtc",
+          "type": "string",
+          "required": false
         }
       ],
       "description": "Deny a mission waiting at a pipeline review gate (status Review). RetryStage runs the stage again on the same branch with the comment added to its instructions; FailPipeline fails the mission and cancels the following stages. Without action the stage's configured deny action applies. Refused for captain sessions.",
@@ -45351,6 +45361,14 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "seen",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "DateTime?",
           "required": false
         },
         {

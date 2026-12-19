@@ -46,7 +46,8 @@ namespace Armada.Server.Mcp.Tools
                     {
                         missionId = new { type = "string", description = "Mission ID (msn_ prefix)" },
                         comment = new { type = "string", description = "Optional reviewer comment" },
-                        conditional = new { type = "boolean", description = "Approve with conditions: the comment is added as guidance for the following stages" }
+                        conditional = new { type = "boolean", description = "Approve with conditions: the comment is added as guidance for the following stages" },
+                        seenReviewUtc = new { type = "string", description = "reviewRequestedUtc of the mission you read (optional); refused with Stale when the stage ran again since" }
                     },
                     required = new[] { "missionId" }
                 },
@@ -58,11 +59,11 @@ namespace Armada.Server.Mcp.Tools
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     try
                     {
-                        return (object)await missions!.ApproveReviewAsync(request.MissionId, caller.UserId, request.Comment, request.Conditional).ConfigureAwait(false);
+                        return (object)await missions!.ApproveReviewAsync(request.MissionId, caller.UserId, request.Comment, request.Conditional, request.SeenReviewUtc).ConfigureAwait(false);
                     }
                     catch (InvalidOperationException ex)
                     {
-                        return (object)McpToolError.Conflict(ex.Message);
+                        return (object)McpToolError.Conflict(ex.Message, (ex as OrganizationRefusedException)?.Code);
                     }
                 });
 
@@ -76,7 +77,8 @@ namespace Armada.Server.Mcp.Tools
                     {
                         missionId = new { type = "string", description = "Mission ID (msn_ prefix)" },
                         comment = new { type = "string", description = "What to change; added to the retried stage's instructions" },
-                        action = new { type = "string", description = "RetryStage or FailPipeline (optional; defaults to the stage's configured action)" }
+                        action = new { type = "string", description = "RetryStage or FailPipeline (optional; defaults to the stage's configured action)" },
+                        seenReviewUtc = new { type = "string", description = "reviewRequestedUtc of the mission you read (optional); refused with Stale when the stage ran again since" }
                     },
                     required = new[] { "missionId" }
                 },
@@ -96,11 +98,11 @@ namespace Armada.Server.Mcp.Tools
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     try
                     {
-                        return (object)await missions!.DenyReviewAsync(request.MissionId, caller.UserId, request.Comment, action).ConfigureAwait(false);
+                        return (object)await missions!.DenyReviewAsync(request.MissionId, caller.UserId, request.Comment, action, request.SeenReviewUtc).ConfigureAwait(false);
                     }
                     catch (InvalidOperationException ex)
                     {
-                        return (object)McpToolError.Conflict(ex.Message);
+                        return (object)McpToolError.Conflict(ex.Message, (ex as OrganizationRefusedException)?.Code);
                     }
                 });
         }

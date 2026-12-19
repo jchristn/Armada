@@ -317,7 +317,7 @@ export default function Inbox() {
   }
 
   function renderDecision(item: InboxItem, index: number) {
-    if (isCardItem(item)) return <div key={inboxItemKey(item, index)} id={isWanted(item) ? `item-${wanted}` : undefined}><RequestCard item={item} onChanged={() => { void acted([item]); }} /></div>;
+    if (isCardItem(item)) return <div key={inboxItemKey(item, index)} id={isWanted(item) ? `item-${wanted}` : undefined}><RequestCard item={item} onMoved={() => { void load(); }} onChanged={() => { void acted([item]); }} /></div>;
     if (isFeedbackItem(item)) return <FeedbackItemCard key={inboxItemKey(item, index)} item={item} highlighted={isWanted(item)} onChanged={() => { void acted([item]); }} />;
     return renderItem(item, index);
   }

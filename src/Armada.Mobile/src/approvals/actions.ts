@@ -40,7 +40,7 @@ export type ApprovalTarget =
   /** A CLI captain's permission prompt (InboxItemKinds.CliPermission): approve is "Allow once". */
   | { kind: 'cli_permission'; requestId: string }
   /** A mission awaiting review (InboxItemKinds.Review). */
-  | { kind: 'review'; missionId: string }
+  | { kind: 'review'; missionId: string; seenReviewUtc?: string | null }
   /** A deployment awaiting approval (InboxItemKinds.DeploymentApproval). */
   | { kind: 'deployment_approval'; deploymentId: string }
   /** A release that waits for its version, or a withdrawal (InboxItemKinds.ReleaseApproval). */
@@ -90,7 +90,7 @@ function lastPathSegment(path: string | null | undefined, prefix: string): strin
 }
 
 /** The approval target of an inbox item, or null for kinds that are not decisions (failures, stalls). */
-export function approvalTargetFromInboxItem(item: Pick<InboxItem, 'kind' | 'entityId' | 'href' | 'cliPermission'>): ApprovalTarget | null {
+export function approvalTargetFromInboxItem(item: Pick<InboxItem, 'kind' | 'entityId' | 'href' | 'cliPermission'> & Partial<Pick<InboxItem, 'waitingSinceUtc'>>): ApprovalTarget | null {
   const id = item.entityId ?? null;
   switch (item.kind) {
     case INBOX_KINDS.askProposal:
@@ -100,7 +100,7 @@ export function approvalTargetFromInboxItem(item: Pick<InboxItem, 'kind' | 'enti
       return requestId ? { kind: 'cli_permission', requestId } : null;
     }
     case INBOX_KINDS.review:
-      return id ? { kind: 'review', missionId: id } : null;
+      return id ? { kind: 'review', missionId: id, seenReviewUtc: item.waitingSinceUtc } : null;
     case INBOX_KINDS.deploymentApproval:
       return id ? { kind: 'deployment_approval', deploymentId: id } : null;
     case INBOX_KINDS.releaseApproval:
@@ -185,11 +185,11 @@ export async function decideApproval(target: ApprovalTarget, decision: ApprovalD
     case 'review':
       if (approve) {
         result = options.reviewVariant === 'conditional'
-          ? await approveMissionReview(target.missionId, { comment, conditional: true })
-          : await approveMissionReview(target.missionId, { comment });
+          ? await approveMissionReview(target.missionId, { comment, conditional: true, seenReviewUtc: target.seenReviewUtc })
+          : await approveMissionReview(target.missionId, { comment, seenReviewUtc: target.seenReviewUtc });
       } else {
         const action = options.reviewVariant === 'RetryStage' ? 'RetryStage' : 'FailPipeline';
-        result = await denyMissionReview(target.missionId, { comment, action });
+        result = await denyMissionReview(target.missionId, { comment, action, seenReviewUtc: target.seenReviewUtc });
       }
       break;
     case 'deployment_approval':

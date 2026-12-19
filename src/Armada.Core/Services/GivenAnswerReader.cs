@@ -36,6 +36,7 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrEmpty(itemId)) return null;
             AlreadyAnsweredDetail? given = await ReadRecordAsync(tenantId, itemId, token).ConfigureAwait(false);
+            if (given?.Code == AlreadyAnsweredDetail.StaleCode) return given;
             if (given == null || given.AnsweredByUserId == null && given.AnsweredByEmployeeId == null) return null;
             if (given.AnsweredByEmployeeId != null) given.AnsweredByName = (await _Database.Employees.ReadAsync(given.AnsweredByEmployeeId, token).ConfigureAwait(false))?.Name;
             if (given.AnsweredByName == null && given.AnsweredByUserId != null)
@@ -65,7 +66,8 @@ namespace Armada.Core.Services
             if (itemId.StartsWith(Constants.AskActionProposalIdPrefix, StringComparison.Ordinal))
             {
                 Proposal? proposal = String.IsNullOrEmpty(tenantId) ? null : await _Database.Proposals.ReadAsync(tenantId, itemId, token).ConfigureAwait(false);
-                if (proposal == null || proposal.Status == ProposalStatusEnum.Pending || proposal.Status == ProposalStatusEnum.Expired || proposal.Status == ProposalStatusEnum.Stale) return null;
+                if (proposal == null || proposal.Status == ProposalStatusEnum.Pending || proposal.Status == ProposalStatusEnum.Expired) return null;
+                if (proposal.Status == ProposalStatusEnum.Stale) return Outdated(proposal.DecisionReason, proposal.DecidedUtc);
                 return Given(proposal.Status == ProposalStatusEnum.Rejected ? "Denied" : "Approved", proposal.DecidedByUserId, proposal.DecidedByEmployeeId, proposal.DecidedUtc);
             }
 
@@ -79,6 +81,7 @@ namespace Armada.Core.Services
             if (itemId.StartsWith(Constants.ReleaseApprovalIdPrefix, StringComparison.Ordinal))
             {
                 ReleaseApproval? card = await _Database.ReleaseApprovals.ReadAsync(null, itemId, token).ConfigureAwait(false);
+                if (card?.State == ReleaseApprovalStateEnum.Stale) return Outdated("More changes landed since it was asked.", card.AnsweredUtc);
                 if (card == null || card.State != ReleaseApprovalStateEnum.Approved && card.State != ReleaseApprovalStateEnum.Rejected) return null;
                 return Given(card.State == ReleaseApprovalStateEnum.Rejected ? "Denied" : "Approved", card.AnsweredByUserId, null, card.AnsweredUtc);
             }
@@ -118,6 +121,11 @@ namespace Armada.Core.Services
                 case DisputeDecisionEnum.AmendSpecification: return "Change the specification";
                 default: return null;
             }
+        }
+
+        private static AlreadyAnsweredDetail Outdated(string? moved, DateTime? utc)
+        {
+            return new AlreadyAnsweredDetail { Code = AlreadyAnsweredDetail.StaleCode, Moved = moved, AnsweredUtc = utc };
         }
 
         private static AlreadyAnsweredDetail Given(string? answer, string? userId, string? employeeId, DateTime? utc)

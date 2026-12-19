@@ -132,6 +132,12 @@ describe('answering a request', () => {
     assert.strictEqual((await answerProposal('prp_1', 'approve')).outcome, 'gone');
     assert.ok(fake.messages.some((m) => m.text.includes('This no longer waits for an answer.')));
   });
+
+  it('says what moved when the question went out of date, and that nothing was applied', async () => {
+    admiral().on('POST', '/api/v1/inbox/prp_1/answer', { status: 409, json: { Error: 'Conflict', Message: 'Out of date.', Data: { Code: 'Stale', Moved: 'The branch has other commits now than the ones you were asked about.', AnsweredUtc: '2026-12-19T16:39:00Z' } } });
+    assert.strictEqual((await answerProposal('prp_1', 'approve')).outcome, 'gone');
+    assert.ok(fake.messages.some((m) => m.text.includes('Out of date, so nothing was applied. The branch has other commits now than the ones you were asked about.')), JSON.stringify(fake.messages));
+  });
 });
 
 describe('needs you and the status bar', () => {

@@ -26,7 +26,7 @@ export async function answerOption(item: InboxItem): Promise<'answered' | 'dismi
   const answer = row.answer;
   if (!answer) return 'open';
   if (answer.asks && (await vscode.window.showWarningMessage(answer.question, { modal: true }, answer.label)) !== answer.label) return 'dismissed';
-  await answerInboxItem(item.id as string, { option: answer.option });
+  await answerInboxItem(item.id as string, { option: answer.option, ...(item.kind === INBOX_KINDS.review ? { seenUtc: item.waitingSinceUtc } : {}) });
   void vscode.window.showInformationMessage(tf('Answered "{{title}}".', { title: inboxTitle(item) }));
   return 'answered';
 }

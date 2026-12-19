@@ -142,6 +142,8 @@ namespace Test.Shared.Suites.E2E
                 ArmadaEvent told = (await driver.Events.EnumerateRecentAsync(50).ConfigureAwait(false)).Single(e => e.EventType == FirstCredentialService.ResetEvent);
                 AssertContains("by the account ops", told.Message);
                 AssertFalse(told.Message.Contains(code, StringComparison.Ordinal), "the code is not in the event");
+                AssertNull(await service.EnsureAsync(null).ConfigureAwait(false), "an Admiral that starts after the reset keeps the code that the person was given");
+                AssertFalse(File.Exists(Path.Combine(data, FirstCredentialService.NoticeFileName)), "the old first password is written nowhere any more");
             }
 
             AssertFalse((await CredentialApi.SignInAsync(client, lost).ConfigureAwait(false)).Success, "the old password");

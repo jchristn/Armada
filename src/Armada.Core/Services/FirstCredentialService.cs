@@ -92,7 +92,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// Give the default administrator a way in when it has no password: the one supplied, a generated password on a new
         /// installation, or a one-time code on an upgraded one, whose earlier unused codes end. Does nothing when the account
-        /// has a password or is gone.
+        /// has a password, is gone, or holds a code from a reset that still works.
         /// </summary>
         /// <param name="initialPassword">Password from the environment, or null.</param>
         /// <param name="token">Cancellation token.</param>
@@ -117,6 +117,8 @@ namespace Armada.Core.Services
             FirstSignIn first = new FirstSignIn { Email = user.Email };
             if (String.Equals(user.PasswordSha256, UserMaster.PasswordDisabled, StringComparison.Ordinal))
             {
+                // The code of a reset that was made while the Admiral was stopped: the person holds it, so this start must not end it.
+                if ((await _Database.OneTimeCodes.EnumerateRunningAsync(user.Id, OneTimeCodeKindEnum.SignIn, DateTime.UtcNow, token).ConfigureAwait(false)).Count > 0) return null;
                 await _Database.OneTimeCodes.DeleteUnusedAsync(user.Id, OneTimeCodeKindEnum.SignIn, token).ConfigureAwait(false);
                 first.Code = CredentialTokens.CreateCode();
                 WriteNotice("The default password of " + user.Email + " was disabled by the upgrade." + Environment.NewLine + "One-time sign-in code: " + first.Code);
@@ -166,6 +168,7 @@ namespace Armada.Core.Services
             }, token).ConfigureAwait(false);
 
             // The code comes first: a password that is gone before there is a code would lock the installation.
+            if (String.Equals(user.Id, Constants.DefaultUserId, StringComparison.Ordinal)) RemoveNotice();
             user.PasswordSha256 = UserMaster.PasswordDisabled;
             user.LastUpdateUtc = DateTime.UtcNow;
             await _Database.Users.UpdateAsync(user, token).ConfigureAwait(false);

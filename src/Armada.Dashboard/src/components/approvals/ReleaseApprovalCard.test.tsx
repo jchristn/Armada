@@ -12,6 +12,8 @@ const localeValue = {
   formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => v ?? '',
 };
 vi.mock('../../context/LocaleContext', () => ({ useLocale: () => localeValue }));
+const pushToast = vi.fn();
+vi.mock('../../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast }) }));
 vi.mock('../../lib/useEmployeeNames', () => ({ useEmployeeName: () => 'Rhea' }));
 vi.mock('../../lib/useUserNames', () => ({ useUserNames: () => () => 'Ann' }));
 
@@ -70,15 +72,19 @@ describe('ReleaseApprovalCard', () => {
 
   it('shows the question as out of date when more landed meanwhile', async () => {
     const answered = vi.fn();
-    vi.mocked(approveRelease).mockRejectedValue(new ApiError('More changes landed.', 409, null));
-    show({ onAnswered: answered });
+    vi.mocked(approveRelease).mockRejectedValue(new ApiError('More changes landed.', 409, { code: 'Stale' }));
+    const moved = vi.fn();
+    show({ onAnswered: answered, onMoved: moved });
     const approve = await screen.findByRole('button', { name: 'Approve 2.0.0 and publish' });
     vi.mocked(getReleaseApproval).mockResolvedValue(approval({ state: 'Stale' }));
     fireEvent.click(approve);
     expect(await screen.findByText(/More changes landed, so this question is out of date/)).toBeInTheDocument();
     expect(screen.getByText('More changes landed.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /and publish/ })).toBeNull();
-    expect(answered).toHaveBeenCalled();
+    // Moved is not answered: the page keeps its word about the old card.
+    expect(moved).toHaveBeenCalled();
+    expect(answered).not.toHaveBeenCalled();
+    expect(pushToast).toHaveBeenCalledWith('warning', expect.stringContaining('Nothing was released.'));
   });
 
   it('ends the release with a reason', async () => {

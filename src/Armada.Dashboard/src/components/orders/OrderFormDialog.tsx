@@ -151,7 +151,7 @@ export default function OrderFormDialog({ order, employee, bounds, onClose, onSa
         </details>
         {order
           ? <label className="form-field"><span>{t('Why you change it (optional)')}</span><input type="text" value={form.reason} onChange={(event) => set({ reason: event.target.value })} disabled={busy} /></label>
-          : <label className="checkbox-row"><input type="checkbox" checked={form.start} onChange={(event) => set({ start: event.target.checked })} disabled={busy} /> <span>{t('Start it now')}</span></label>}
+          : <label className="checkbox-row"><input type="checkbox" checked={form.start} onChange={(event) => set({ start: event.target.checked })} disabled={busy} /> <span>{t('Turn it on')} <small className="text-dim">{t('It first wakes when its schedule says. To wake it at once, use Wake now on its page.')}</small></span></label>}
         {problem && touched && <p className="form-error" role="status">{t(problem)}</p>}
         {error && <div className="alert alert-error" role="alert">{error}</div>}
       </form>

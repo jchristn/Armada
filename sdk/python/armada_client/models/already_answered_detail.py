@@ -14,6 +14,7 @@ T = TypeVar("T", bound="AlreadyAnsweredDetail")
 
 _WIRE_NAMES = camel_names(
     "Code",
+    "Moved",
     "Answer",
     "AnsweredByUserId",
     "AnsweredByEmployeeId",
@@ -27,6 +28,7 @@ class AlreadyAnsweredDetail:
     """
     Attributes:
         code (str):
+        moved (None | str | Unset):
         answer (None | str | Unset):
         answered_by_user_id (None | str | Unset):
         answered_by_employee_id (None | str | Unset):
@@ -35,6 +37,7 @@ class AlreadyAnsweredDetail:
     """
 
     code: str
+    moved: None | str | Unset = UNSET
     answer: None | str | Unset = UNSET
     answered_by_user_id: None | str | Unset = UNSET
     answered_by_employee_id: None | str | Unset = UNSET
@@ -44,6 +47,12 @@ class AlreadyAnsweredDetail:
 
     def to_dict(self) -> dict[str, Any]:
         code = self.code
+
+        moved: None | str | Unset
+        if isinstance(self.moved, Unset):
+            moved = UNSET
+        else:
+            moved = self.moved
 
         answer: None | str | Unset
         if isinstance(self.answer, Unset):
@@ -84,6 +93,8 @@ class AlreadyAnsweredDetail:
                 "Code": code,
             }
         )
+        if moved is not UNSET:
+            field_dict["Moved"] = moved
         if answer is not UNSET:
             field_dict["Answer"] = answer
         if answered_by_user_id is not UNSET:
@@ -101,6 +112,15 @@ class AlreadyAnsweredDetail:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         code = d.pop("Code")
+
+        def _parse_moved(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        moved = _parse_moved(d.pop("Moved", UNSET))
 
         def _parse_answer(data: object) -> None | str | Unset:
             if data is None:
@@ -157,6 +177,7 @@ class AlreadyAnsweredDetail:
 
         already_answered_detail = cls(
             code=code,
+            moved=moved,
             answer=answer,
             answered_by_user_id=answered_by_user_id,
             answered_by_employee_id=answered_by_employee_id,
