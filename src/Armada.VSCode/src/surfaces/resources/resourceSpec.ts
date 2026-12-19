@@ -129,7 +129,7 @@ export function recordId(spec: ResourceSpec, record: ResourceRecord): string {
 
 /** The record's display title. */
 export function recordTitle(record: ResourceRecord): string {
-  for (const key of ['name', 'title', 'label', 'displayName', 'key', 'email', 'toolName', 'environmentName', 'message', 'eventType', 'type', 'id']) {
+  for (const key of ['name', 'title', 'label', 'displayName', 'key', 'email', 'pattern', 'toolName', 'environmentName', 'message', 'eventType', 'type', 'id']) {
     const value = record[key];
     if (typeof value === 'string' && value.trim()) return value.trim().split('\n')[0].slice(0, 120);
   }

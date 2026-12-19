@@ -24,11 +24,6 @@ namespace Armada.Server
         public string? SessionToken { get; init; } = null;
 
         /// <summary>
-        /// Id (rtk_) of the run token, or null. Safe to log.
-        /// </summary>
-        public string? RunTokenId { get; init; } = null;
-
-        /// <summary>
         /// The connection, with the token redacted.
         /// </summary>
         /// <returns>Text safe to log.</returns>

@@ -2312,7 +2312,8 @@ export const migrateBlackBoxStorage = (request: BlackBoxStorageMigrationRequest)
   post<BlackBoxStorageMigrationJob>(`${BLACKBOX}/storage/migrate`, {
     To: request.to,
     ...(request.from ? { From: request.from } : {}),
-    ...(request.deleteSource ? { DeleteSource: true } : {}),
+    // The server deletes the source copies unless it is told not to, so false is sent too.
+    ...(request.deleteSource != null ? { DeleteSource: request.deleteSource } : {}),
     ...(request.batchSize !== undefined ? { BatchSize: request.batchSize } : {}),
   });
 /** One storage migration job (global admin). */

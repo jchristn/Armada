@@ -511,6 +511,75 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("failed_launch_ends_its_run_token", "A launch that fails after its run token was minted and before a process starts ends the token", TestTags.Negative, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    string? token = null;
+                    LoggingModule logging = CreateLogging();
+                    AgentRuntimeFactory runtimes = new AgentRuntimeFactory(logging);
+                    runtimes.Override(AgentRuntimeEnum.ClaudeCode, () => new ScriptedLaunchRuntime(logging, value => token = value, new InvalidOperationException("the executable is gone")));
+                    AgentLifecycleHandler handler = new AgentLifecycleHandler(
+                        logging, testDb.Driver, CreateSettings(), runtimes, new StubAdmiralService(), new MessageTemplateService(logging), null, null,
+                        (eventType, message, entityType, entityId, captainId, missionId, vesselId, voyageId) => Task.CompletedTask);
+                    RunTokenService tokens = new RunTokenService(testDb.Driver, logging);
+                    handler.SetRunTokenService(tokens);
+                    string worktreePath = Path.Combine(Path.GetTempPath(), "armada_failed_launch_" + Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(worktreePath);
+                    try
+                    {
+                        Captain captain = new Captain("failed-launch-captain", AgentRuntimeEnum.ClaudeCode);
+                        Mission mission = new Mission("Failed launch mission")
+                        {
+                            TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, CaptainId = captain.Id,
+                            BranchName = "feature/failed-launch", Status = MissionStatusEnum.InProgress
+                        };
+                        await testDb.Driver.Captains.CreateAsync(captain).ConfigureAwait(false);
+                        await testDb.Driver.Missions.CreateAsync(mission).ConfigureAwait(false);
+                        Dock dock = new Dock { BranchName = "feature/failed-launch", WorktreePath = worktreePath };
+
+                        await AssertThrowsAsync<InvalidOperationException>(() => handler.HandleLaunchAgentAsync(captain, mission, dock), "the launch fails").ConfigureAwait(false);
+                        AssertNotNull(token, "the launch was handed a run token");
+                        AssertEqual(RunTokenResolution.RunEndedCode, (await tokens.ResolveAsync(token!).ConfigureAwait(false)).Code, "the token ended with the launch");
+                    }
+                    finally
+                    {
+                        try { Directory.Delete(worktreePath, true); } catch { }
+                    }
+                }
+            }));
+
+            cases.Add(CaseAsync("process_that_ended_before_the_launch_returned_is_not_tracked", "A process that ended before its launch returned is not tracked again", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    string? token = null;
+                    LoggingModule logging = CreateLogging();
+                    AgentRuntimeFactory runtimes = new AgentRuntimeFactory(logging);
+                    runtimes.Override(AgentRuntimeEnum.ClaudeCode, () => new ScriptedLaunchRuntime(logging, value => token = value, null));
+                    AgentLifecycleHandler handler = new AgentLifecycleHandler(
+                        logging, testDb.Driver, CreateSettings(), runtimes, new StubAdmiralService(), new MessageTemplateService(logging), null, null,
+                        (eventType, message, entityType, entityId, captainId, missionId, vesselId, voyageId) => Task.CompletedTask);
+                    string worktreePath = Path.Combine(Path.GetTempPath(), "armada_ended_launch_" + Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(worktreePath);
+                    try
+                    {
+                        Captain captain = new Captain("ended-launch-captain", AgentRuntimeEnum.ClaudeCode);
+                        Mission mission = new Mission("Ended launch mission") { BranchName = "feature/ended" };
+                        Dock dock = new Dock { BranchName = "feature/ended", WorktreePath = worktreePath };
+
+                        int processId = await handler.HandleLaunchAgentAsync(captain, mission, dock).ConfigureAwait(false);
+                        AssertTrue(handler.IsProcessExitHandled(processId), "the exit was received during the launch");
+                        AssertFalse(handler.IsProcessTracked(processId), "the launch does not bring the process back");
+                        AssertNull(token, "no token service, no token");
+                    }
+                    finally
+                    {
+                        try { Directory.Delete(worktreePath, true); } catch { }
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("process_exit_carries_structured_provider_error", "A reported provider error decides the typed exit outcome handed to the admiral", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

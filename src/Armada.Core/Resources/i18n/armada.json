@@ -11387,7 +11387,6 @@
         "Match": "Coincidencia",
         "JSON: what a failure must look like for the rule to apply.": "JSON: cómo debe ser un fallo para que se aplique la regla.",
         "Cause": "Causa",
-        "JSON: the cause the rule assigns.": "JSON: la causa que asigna la regla.",
         "Stage Outcome": "Resultado de etapa",
         "Stage Outcomes": "Resultados de etapas",
         "Reclassify All Outcomes": "Reclasificar todos los resultados",
@@ -11960,7 +11959,6 @@
         "Captain id (cpt_...) that reads the repository and writes its context": "Id del capitán (cpt_...) que lee el repositorio y escribe su contexto",
         "Building the project context; the vessel updates when the captain finishes.": "Creando el contexto del proyecto; el repositorio se actualiza cuando el capitán termine.",
         "Override health": "Anular el estado de salud",
-        "Criterion (for example Dependencies, TestInfra)": "Criterio (por ejemplo Dependencies, TestInfra)",
         "Status for {{criterion}}": "Estado de {{criterion}}",
         "Clear override": "Quitar la anulación",
         "Import a GitHub issue or pull request into the backlog": "Importar una incidencia o pull request de GitHub a los pendientes",
@@ -12008,7 +12006,6 @@
         "Read which object?": "¿Qué objeto leer?",
         "Delete unpinned entries older than this many days": "Eliminar las entradas sin fijar con más de estos días",
         "Delete every unpinned black box entry older than {{days}} days?": "¿Eliminar todas las entradas de la caja negra sin fijar con más de {{days}} días?",
-        "Target storage id (from the storage targets listed on this page)": "Id del almacenamiento de destino (de los que aparecen en esta página)",
         "Move black box storage to {{target}}?": "¿Mover el almacenamiento de la caja negra a {{target}}?",
         "Migration status": "Estado de la migración",
         "Migration id": "Id de la migración",
@@ -18859,7 +18856,10 @@
         "Voyages cancelled: {{success}}. Failed: {{failed}}.": "Viajes cancelados: {{success}}. Con error: {{failed}}.",
         "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "Más de un perfil de flujo de trabajo predeterminado tiene el mismo ámbito: {{names}}. Armada usa {{name}}.",
         "Keep only {{name}} as default": "Dejar solo {{name}} como predeterminado",
-        "Duplicate defaults": "Predeterminados duplicados"
+        "Duplicate defaults": "Predeterminados duplicados",
+        "Each source copy is deleted once its copy is verified.": "Cada copia de origen se elimina cuando se ha verificado su copia.",
+        "The source copies are kept.": "Las copias de origen se conservan.",
+        "Keep the source copies": "Conservar las copias de origen"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -29340,7 +29340,6 @@
         "Match": "匹配",
         "JSON: what a failure must look like for the rule to apply.": "JSON：失败符合什么条件时应用此规则。",
         "Cause": "原因",
-        "JSON: the cause the rule assigns.": "JSON：规则指定的原因。",
         "Stage Outcome": "阶段结果",
         "Stage Outcomes": "阶段结果",
         "Reclassify All Outcomes": "重新分类所有结果",
@@ -29923,7 +29922,6 @@
         "Captain id (cpt_...) that reads the repository and writes its context": "读取仓库并编写其上下文的船长 ID (cpt_...)",
         "Building the project context; the vessel updates when the captain finishes.": "正在构建项目上下文；船长完成后仓库会更新。",
         "Override health": "覆盖健康状况",
-        "Criterion (for example Dependencies, TestInfra)": "标准（例如 Dependencies、TestInfra）",
         "Status for {{criterion}}": "{{criterion}} 的状态",
         "Clear override": "清除覆盖",
         "Import a GitHub issue or pull request into the backlog": "将 GitHub 问题或拉取请求导入待办",
@@ -29971,7 +29969,6 @@
         "Read which object?": "读取哪个对象？",
         "Delete unpinned entries older than this many days": "删除早于此天数的未置顶条目",
         "Delete every unpinned black box entry older than {{days}} days?": "删除所有早于 {{days}} 天的未置顶黑匣子条目？",
-        "Target storage id (from the storage targets listed on this page)": "目标存储 ID（来自本页列出的存储目标）",
         "Move black box storage to {{target}}?": "将黑匣子存储移动到 {{target}}？",
         "Migration status": "迁移状态",
         "Migration id": "迁移 ID",
@@ -37191,7 +37188,10 @@
         "Voyages cancelled: {{success}}. Failed: {{failed}}.": "已取消 {{success}} 个航程。{{failed}} 个失败。",
         "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "同一范围内有多个默认工作流配置文件：{{names}}。Armada 使用 {{name}}。",
         "Keep only {{name}} as default": "仅保留 {{name}} 为默认",
-        "Duplicate defaults": "重复的默认项"
+        "Duplicate defaults": "重复的默认项",
+        "Each source copy is deleted once its copy is verified.": "每个源副本会在其新副本通过验证后删除。",
+        "The source copies are kept.": "源副本会保留。",
+        "Keep the source copies": "保留源副本"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -47639,7 +47639,6 @@
         "Match": "相符",
         "JSON: what a failure must look like for the rule to apply.": "JSON：失敗符合什麼條件時應用此規則。",
         "Cause": "原因",
-        "JSON: the cause the rule assigns.": "JSON：規則指定的原因。",
         "Stage Outcome": "階段結果",
         "Stage Outcomes": "階段結果",
         "Reclassify All Outcomes": "重新分類所有結果",
@@ -48222,7 +48221,6 @@
         "Captain id (cpt_...) that reads the repository and writes its context": "讀取儲存庫並編寫其上下文的船長 ID (cpt_...)",
         "Building the project context; the vessel updates when the captain finishes.": "正在建置專案上下文；船長完成後儲存庫會更新。",
         "Override health": "覆蓋健康狀況",
-        "Criterion (for example Dependencies, TestInfra)": "標準（例如 Dependencies、TestInfra）",
         "Status for {{criterion}}": "{{criterion}} 的狀態",
         "Clear override": "清除覆蓋",
         "Import a GitHub issue or pull request into the backlog": "將 GitHub 問題或提取要求匯入待辦",
@@ -48270,7 +48268,6 @@
         "Read which object?": "讀取哪個物件？",
         "Delete unpinned entries older than this many days": "刪除早於此天數的未釘選條目",
         "Delete every unpinned black box entry older than {{days}} days?": "刪除所有早於 {{days}} 天的未釘選黑盒子條目？",
-        "Target storage id (from the storage targets listed on this page)": "目標儲存空間 ID（來自本頁列出的儲存空間目標）",
         "Move black box storage to {{target}}?": "將黑盒子儲存空間移動到 {{target}}？",
         "Migration status": "遷移狀態",
         "Migration id": "遷移 ID",
@@ -55494,7 +55491,10 @@
         "Voyages cancelled: {{success}}. Failed: {{failed}}.": "已取消 {{success}} 個航程。{{failed}} 個失敗。",
         "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "同一範圍內有多個預設工作流程設定檔：{{names}}。Armada 使用 {{name}}。",
         "Keep only {{name}} as default": "只保留 {{name}} 為預設",
-        "Duplicate defaults": "重複的預設"
+        "Duplicate defaults": "重複的預設",
+        "Each source copy is deleted once its copy is verified.": "每個來源副本會在新副本通過驗證後刪除。",
+        "The source copies are kept.": "來源副本會保留。",
+        "Keep the source copies": "保留來源副本"
       },
       "sections": {}
     },
@@ -65906,7 +65906,6 @@
         "Match": "相符",
         "JSON: what a failure must look like for the rule to apply.": "JSON：失敗符合乜條件時應用呢個規則。",
         "Cause": "原因",
-        "JSON: the cause the rule assigns.": "JSON：規則指定嘅原因。",
         "Stage Outcome": "階段結果",
         "Stage Outcomes": "階段結果",
         "Reclassify All Outcomes": "重新分類所有結果",
@@ -66489,7 +66488,6 @@
         "Captain id (cpt_...) that reads the repository and writes its context": "讀取儲存庫並編寫其上下文嘅船長 ID (cpt_...)",
         "Building the project context; the vessel updates when the captain finishes.": "正喺度建置專案上下文；船長完成後儲存庫會更新。",
         "Override health": "覆蓋健康狀況",
-        "Criterion (for example Dependencies, TestInfra)": "標準（例如 Dependencies、TestInfra）",
         "Status for {{criterion}}": "{{criterion}} 嘅狀態",
         "Clear override": "清除覆蓋",
         "Import a GitHub issue or pull request into the backlog": "將 GitHub 問題或提取要求匯入待辦",
@@ -66537,7 +66535,6 @@
         "Read which object?": "讀取邊個物件？",
         "Delete unpinned entries older than this many days": "刪除早於呢個天數嘅未釘選條目",
         "Delete every unpinned black box entry older than {{days}} days?": "刪除所有早於 {{days}} 天嘅未釘選黑盒條目？",
-        "Target storage id (from the storage targets listed on this page)": "目標儲存空間 ID（來自本頁列出嘅儲存空間目標）",
         "Move black box storage to {{target}}?": "將黑盒儲存空間移動到 {{target}}？",
         "Migration status": "遷移狀態",
         "Migration id": "遷移 ID",
@@ -73778,7 +73775,10 @@
         "Voyages cancelled: {{success}}. Failed: {{failed}}.": "已取消 {{success}} 個航程。{{failed}} 個失敗。",
         "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "同一個範圍有多過一個預設工作流程設定檔：{{names}}。Armada 用緊 {{name}}。",
         "Keep only {{name}} as default": "淨係保留 {{name}} 做預設",
-        "Duplicate defaults": "重複嘅預設"
+        "Duplicate defaults": "重複嘅預設",
+        "Each source copy is deleted once its copy is verified.": "每個來源副本會喺新副本通過驗證之後刪除。",
+        "The source copies are kept.": "來源副本會保留。",
+        "Keep the source copies": "保留來源副本"
       },
       "sections": {}
     },
@@ -84206,7 +84206,6 @@
         "Match": "一致条件",
         "JSON: what a failure must look like for the rule to apply.": "JSON: ルールを適用する失敗の条件。",
         "Cause": "原因",
-        "JSON: the cause the rule assigns.": "JSON: ルールが割り当てる原因。",
         "Stage Outcome": "ステージの結果",
         "Stage Outcomes": "ステージの結果",
         "Reclassify All Outcomes": "すべての結果を再分類",
@@ -84789,7 +84788,6 @@
         "Captain id (cpt_...) that reads the repository and writes its context": "リポジトリを読んでコンテキストを書くキャプテンの ID (cpt_...)",
         "Building the project context; the vessel updates when the captain finishes.": "プロジェクトコンテキストを作成しています。キャプテンが終えるとベッセルが更新されます。",
         "Override health": "健全性を上書き",
-        "Criterion (for example Dependencies, TestInfra)": "基準 (例: Dependencies、TestInfra)",
         "Status for {{criterion}}": "{{criterion}} の状態",
         "Clear override": "上書きを解除",
         "Import a GitHub issue or pull request into the backlog": "GitHub の Issue またはプルリクエストをバックログにインポート",
@@ -84837,7 +84835,6 @@
         "Read which object?": "どのオブジェクトを読みますか?",
         "Delete unpinned entries older than this many days": "この日数より古い、ピン留めされていないエントリを削除",
         "Delete every unpinned black box entry older than {{days}} days?": "{{days}} 日より古い、ピン留めされていないブラックボックスのエントリをすべて削除しますか?",
-        "Target storage id (from the storage targets listed on this page)": "移行先のストレージ ID (このページに一覧表示されているもの)",
         "Move black box storage to {{target}}?": "ブラックボックスのストレージを {{target}} に移しますか?",
         "Migration status": "移行の状態",
         "Migration id": "移行 ID",
@@ -92069,7 +92066,10 @@
         "Voyages cancelled: {{success}}. Failed: {{failed}}.": "航海 {{success}} 件をキャンセルしました。{{failed}} 件は失敗しました。",
         "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "同じ範囲に既定のワークフロープロファイルが複数あります: {{names}}。Armada は {{name}} を使用します。",
         "Keep only {{name}} as default": "{{name}} だけを既定にする",
-        "Duplicate defaults": "重複した既定"
+        "Duplicate defaults": "重複した既定",
+        "Each source copy is deleted once its copy is verified.": "各コピー元は、コピーの検証が済むと削除されます。",
+        "The source copies are kept.": "コピー元は残ります。",
+        "Keep the source copies": "コピー元を残す"
       },
       "sections": {}
     },
@@ -102488,7 +102488,6 @@
         "Match": "Übereinstimmung",
         "JSON: what a failure must look like for the rule to apply.": "JSON: wie ein Fehler aussehen muss, damit die Regel gilt.",
         "Cause": "Ursache",
-        "JSON: the cause the rule assigns.": "JSON: die Ursache, die die Regel zuweist.",
         "Stage Outcome": "Stufenergebnis",
         "Stage Outcomes": "Stufenergebnisse",
         "Reclassify All Outcomes": "Alle Ergebnisse neu klassifizieren",
@@ -103071,7 +103070,6 @@
         "Captain id (cpt_...) that reads the repository and writes its context": "ID des Captains (cpt_...), der das Repository liest und seinen Kontext schreibt",
         "Building the project context; the vessel updates when the captain finishes.": "Projektkontext wird erstellt; das Repository wird aktualisiert, sobald der Captain fertig ist.",
         "Override health": "Zustand überschreiben",
-        "Criterion (for example Dependencies, TestInfra)": "Kriterium (zum Beispiel Dependencies, TestInfra)",
         "Status for {{criterion}}": "Status für {{criterion}}",
         "Clear override": "Überschreibung aufheben",
         "Import a GitHub issue or pull request into the backlog": "Ein GitHub-Issue oder einen Pull Request in den Backlog importieren",
@@ -103119,7 +103117,6 @@
         "Read which object?": "Welches Objekt lesen?",
         "Delete unpinned entries older than this many days": "Nicht angeheftete Einträge löschen, die älter als so viele Tage sind",
         "Delete every unpinned black box entry older than {{days}} days?": "Alle nicht angehefteten Blackbox-Einträge löschen, die älter als {{days}} Tage sind?",
-        "Target storage id (from the storage targets listed on this page)": "ID des Zielspeichers (aus den auf dieser Seite gelisteten Zielen)",
         "Move black box storage to {{target}}?": "Blackbox-Speicher nach {{target}} verschieben?",
         "Migration status": "Migrationsstatus",
         "Migration id": "Migrations-ID",
@@ -110357,7 +110354,10 @@
         "Voyages cancelled: {{success}}. Failed: {{failed}}.": "Abgebrochene Voyages: {{success}}. Fehlgeschlagen: {{failed}}.",
         "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "Mehr als ein Standard-Workflow-Profil hat denselben Geltungsbereich: {{names}}. Armada verwendet {{name}}.",
         "Keep only {{name}} as default": "Nur {{name}} als Standard behalten",
-        "Duplicate defaults": "Doppelte Standards"
+        "Duplicate defaults": "Doppelte Standards",
+        "Each source copy is deleted once its copy is verified.": "Jede Quellkopie wird gelöscht, sobald ihre Kopie geprüft ist.",
+        "The source copies are kept.": "Die Quellkopien bleiben erhalten.",
+        "Keep the source copies": "Quellkopien behalten"
       },
       "sections": {}
     },
@@ -120776,7 +120776,6 @@
         "Match": "Correspondance",
         "JSON: what a failure must look like for the rule to apply.": "JSON : à quoi doit ressembler un échec pour que la règle s'applique.",
         "Cause": "Cause",
-        "JSON: the cause the rule assigns.": "JSON : la cause attribuée par la règle.",
         "Stage Outcome": "Résultat d'étape",
         "Stage Outcomes": "Résultats d'étapes",
         "Reclassify All Outcomes": "Reclasser tous les résultats",
@@ -121359,7 +121358,6 @@
         "Captain id (cpt_...) that reads the repository and writes its context": "Id du capitaine (cpt_...) qui lit le dépôt et rédige son contexte",
         "Building the project context; the vessel updates when the captain finishes.": "Construction du contexte du projet ; le dépôt est mis à jour quand le capitaine a terminé.",
         "Override health": "Remplacer l'état de santé",
-        "Criterion (for example Dependencies, TestInfra)": "Critère (par exemple Dependencies, TestInfra)",
         "Status for {{criterion}}": "État de {{criterion}}",
         "Clear override": "Effacer le remplacement",
         "Import a GitHub issue or pull request into the backlog": "Importer un ticket ou une pull request GitHub dans le backlog",
@@ -121407,7 +121405,6 @@
         "Read which object?": "Quel objet lire ?",
         "Delete unpinned entries older than this many days": "Supprimer les entrées non épinglées de plus de ce nombre de jours",
         "Delete every unpinned black box entry older than {{days}} days?": "Supprimer toutes les entrées non épinglées de la boîte noire de plus de {{days}} jours ?",
-        "Target storage id (from the storage targets listed on this page)": "Id du stockage cible (parmi ceux listés sur cette page)",
         "Move black box storage to {{target}}?": "Déplacer le stockage de la boîte noire vers {{target}} ?",
         "Migration status": "État de la migration",
         "Migration id": "Id de la migration",
@@ -128643,7 +128640,10 @@
         "Voyages cancelled: {{success}}. Failed: {{failed}}.": "Voyages annulés : {{success}}. Échecs : {{failed}}.",
         "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "Plusieurs profils de workflow par défaut ont la même portée : {{names}}. Armada utilise {{name}}.",
         "Keep only {{name}} as default": "Garder seulement {{name}} par défaut",
-        "Duplicate defaults": "Doublons par défaut"
+        "Duplicate defaults": "Doublons par défaut",
+        "Each source copy is deleted once its copy is verified.": "Chaque copie source est supprimée une fois sa copie vérifiée.",
+        "The source copies are kept.": "Les copies sources sont conservées.",
+        "Keep the source copies": "Conserver les copies sources"
       },
       "sections": {}
     },
@@ -139062,7 +139062,6 @@
         "Match": "Corrispondenza",
         "JSON: what a failure must look like for the rule to apply.": "JSON: come deve essere un errore perché la regola si applichi.",
         "Cause": "Causa",
-        "JSON: the cause the rule assigns.": "JSON: la causa assegnata dalla regola.",
         "Stage Outcome": "Esito della fase",
         "Stage Outcomes": "Esiti delle fasi",
         "Reclassify All Outcomes": "Riclassifica tutti gli esiti",
@@ -139645,7 +139644,6 @@
         "Captain id (cpt_...) that reads the repository and writes its context": "Id del capitano (cpt_...) che legge il repository e ne scrive il contesto",
         "Building the project context; the vessel updates when the captain finishes.": "Creazione del contesto del progetto; il repository si aggiorna quando il capitano ha finito.",
         "Override health": "Sostituisci lo stato di salute",
-        "Criterion (for example Dependencies, TestInfra)": "Criterio (per esempio Dependencies, TestInfra)",
         "Status for {{criterion}}": "Stato di {{criterion}}",
         "Clear override": "Rimuovi la sostituzione",
         "Import a GitHub issue or pull request into the backlog": "Importa una issue o una pull request di GitHub nel backlog",
@@ -139693,7 +139691,6 @@
         "Read which object?": "Quale oggetto leggere?",
         "Delete unpinned entries older than this many days": "Elimina le voci non fissate più vecchie di questi giorni",
         "Delete every unpinned black box entry older than {{days}} days?": "Eliminare tutte le voci non fissate della scatola nera più vecchie di {{days}} giorni?",
-        "Target storage id (from the storage targets listed on this page)": "Id dell'archiviazione di destinazione (tra quelle elencate in questa pagina)",
         "Move black box storage to {{target}}?": "Spostare l'archiviazione della scatola nera in {{target}}?",
         "Migration status": "Stato della migrazione",
         "Migration id": "Id della migrazione",
@@ -146929,7 +146926,10 @@
         "Voyages cancelled: {{success}}. Failed: {{failed}}.": "Viaggi annullati: {{success}}. Non riusciti: {{failed}}.",
         "More than one default workflow profile has the same scope: {{names}}. Armada uses {{name}}.": "Più di un profilo di workflow predefinito ha lo stesso ambito: {{names}}. Armada usa {{name}}.",
         "Keep only {{name}} as default": "Mantieni solo {{name}} come predefinito",
-        "Duplicate defaults": "Predefiniti duplicati"
+        "Duplicate defaults": "Predefiniti duplicati",
+        "Each source copy is deleted once its copy is verified.": "Ogni copia di origine viene eliminata dopo la verifica della sua copia.",
+        "The source copies are kept.": "Le copie di origine vengono conservate.",
+        "Keep the source copies": "Conserva le copie di origine"
       },
       "sections": {}
     }

@@ -11,21 +11,21 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Target.
         /// </summary>
-        [Description("Target storage: Database, Disk, AzureBlob, GoogleCloud, Cifs, Nfs")]
+        [Description("Target storage: Database, Disk, S3, AzureBlob, GoogleCloud, Cifs, Nfs")]
         [CommandOption("--to <TARGET>")]
         public string? To { get; set; }
 
         /// <summary>
         /// Source.
         /// </summary>
-        [Description("Source storage (default the current target)")]
+        [Description("Source storage (default every other target)")]
         [CommandOption("--from <TARGET>")]
         public string? From { get; set; }
 
         /// <summary>
         /// Delete the source.
         /// </summary>
-        [Description("Delete the source objects after copying")]
+        [Description("Delete each source copy once its copy is verified (default: keep the source)")]
         [CommandOption("--delete-source")]
         public bool DeleteSource { get; set; } = false;
 
