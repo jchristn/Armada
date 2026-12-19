@@ -251,8 +251,10 @@ namespace Test.Shared.Suites.E2E
             AssertContains("is not connected", await RefusalAsync(rig).ConfigureAwait(false));
 
             Armada.Core.Database.DatabaseDriver database = rig.Server.Server!.Database;
-            using ReleaseHarbor shared = await ReleaseHarbor.StartAsync(rig, "hbr_shared", null).ConfigureAwait(false);
+            // The second tenant exists before the shared Harbor links: with one tenant, whoever links an unowned Harbor owns it.
             await database.Tenants.CreateAsync(new TenantMetadata { Id = "ten_other", Name = "Other" }).ConfigureAwait(false);
+            using ReleaseHarbor shared = await ReleaseHarbor.StartAsync(rig, "hbr_shared", null).ConfigureAwait(false);
+            AssertTrue((await database.Harbors.ReadAsync("hbr_shared").ConfigureAwait(false))!.TenantId == null, "the shared Harbor stays shared");
             using ReleaseHarbor theirs = await ReleaseHarbor.StartAsync(rig, "hbr_theirs", "ten_other").ConfigureAwait(false);
             foreach (ReleaseHarbor other in new[] { shared, theirs })
             {
