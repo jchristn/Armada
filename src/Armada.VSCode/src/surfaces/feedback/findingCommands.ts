@@ -5,8 +5,9 @@
 
 import * as vscode from 'vscode';
 import { disposeFinding, getDispute, getEmployee, getFinding, reopenFinding, verifyFinding } from 'armada-ai-client';
-import type { Dispute, Finding, FindingAct, FindingDetail } from 'armada-ai-client/types/models';
-import { DISPUTE_DECISION_TEXT, findingOutcome, findingPlace } from '@dashboard/lib/feedbackWords';
+import type { Dispute, Finding, FindingDetail } from 'armada-ai-client/types/models';
+import { disputeDecisionText, FINDING_ACT_TEXT, FINDING_SEVERITY_TEXT, findingPlace, findingTitle } from '@dashboard/lib/feedback';
+import { findingOutcome } from '@dashboard/lib/feedbackWords';
 import { t, tf, TemplateParams } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { FINDING_SOURCE, FindingDiagnostics } from './findingDiagnostics';
@@ -16,25 +17,20 @@ export const OPEN_FINDING_COMMAND = 'armada.findings.open';
 
 const words = (key: string, params?: TemplateParams): string => (params ? tf(key, params) : t(key));
 
-const ACT_TEXT: Record<FindingAct, string> = {
-  Filed: 'Found', Disposed: 'Answered', Verified: 'Checked and agreed', Reopened: 'Checked and not agreed', Decided: 'Decided',
-  AmendmentStarted: 'The plan is being changed', AmendmentRefused: 'The plan was not changed', Escalated: 'Passed up',
-};
-
 /** A finding with its history as a plain text page. */
 export function findingText({ finding, events }: FindingDetail, dispute: Dispute | null, decidedBy: string | null): string {
   return [
     findingOutcome(words, finding),
-    [t(finding.severity === 'Blocking' ? 'Blocks the work' : 'Does not block the work'), findingPlace(finding)].filter(Boolean).join('\n'),
+    [t(FINDING_SEVERITY_TEXT[finding.severity]), findingPlace(finding)].filter(Boolean).join('\n'),
     finding.scenario,
-    part(t('Found by'), finding.authorEmployeeName),
-    part(t('Fix it asks for'), finding.requiredFix),
-    part(t('Evidence'), finding.evidence),
-    part(t('Reason'), finding.dispositionReason),
+    part(t('Raised by'), finding.authorEmployeeName),
+    part(t('What would settle it'), finding.requiredFix),
+    part(t('What it points to'), finding.evidence),
+    part(t('Why'), finding.dispositionReason),
     part(t('Commit'), finding.commitHash),
-    part(t('What the check found'), finding.verificationEvidence),
-    dispute?.decision ? part(tf('{{name}} decided', { name: decidedBy ?? t('Somebody else') }), [t(DISPUTE_DECISION_TEXT[dispute.decision]), dispute.decisionReason].filter(Boolean).join('. ')) : '',
-    part(t('History'), events.map((event) => `${new Date(event.createdUtc).toLocaleString()}: ${t(ACT_TEXT[event.act] ?? event.act)}`).join('\n')),
+    part(t('What was checked'), finding.verificationEvidence),
+    dispute?.decision ? part(tf('Decided by {{name}}', { name: decidedBy ?? t('A person') }), [t(disputeDecisionText(dispute.decision) ?? ''), dispute.decisionReason].filter(Boolean).join('. ')) : '',
+    part(t('History'), events.map((event) => `${new Date(event.createdUtc).toLocaleString()}: ${t(FINDING_ACT_TEXT[event.act] ?? event.act)}`).join('\n')),
     finding.id,
   ].filter(Boolean).join('\n\n') + '\n';
 }
@@ -53,7 +49,7 @@ export function findingActs(finding: Finding): Act[] {
   const answer = (label: string, title: string, disposition: 'Rejected' | 'Deferred'): Act => ({
     label,
     run: async () => {
-      const reason = await ask(title, t('The reviewer reads this.'));
+      const reason = await ask(title, t('Say why. The other side reads it.'));
       if (reason) await disposeFinding(finding.id, { disposition, reason });
       return !!reason;
     },
@@ -61,22 +57,22 @@ export function findingActs(finding: Finding): Act[] {
   return [
     ...(open ? [
       {
-        label: `$(check) ${t('It is fixed')}`,
+        label: `$(check) ${t('Fixed')}`,
         run: async () => {
-          const commitHash = await ask(t('It is fixed'), t('Commit that fixes it'));
+          const commitHash = await ask(t('Fixed'), t('Commit that fixes it'));
           if (commitHash) await disposeFinding(finding.id, { disposition: 'Fixed', commitHash });
           return !!commitHash;
         },
       },
-      answer(`$(close) ${t('Reject it')}`, t('Reject it'), 'Rejected'),
-      answer(`$(clock) ${t('Put it off until later')}`, t('Put it off until later'), 'Deferred'),
+      answer(`$(close) ${t('Rejected')}`, t('Rejected'), 'Rejected'),
+      answer(`$(clock) ${t('Put off')}`, t('Put off'), 'Deferred'),
     ] : []),
     ...(finding.state === 'Answered' ? [
-      { label: `$(check) ${t('Agree with the answer')}`, run: async () => { await verifyFinding(finding.id); return true; } },
+      { label: `$(check) ${t('Accept the answer')}`, run: async () => { await verifyFinding(finding.id); return true; } },
       {
-        label: `$(debug-restart) ${t('Not settled, open it again')}`,
+        label: `$(debug-restart) ${t('Send it back')}`,
         run: async () => {
-          const evidence = await ask(t('Not settled, open it again'), t('What is still wrong?'));
+          const evidence = await ask(t('Send it back'), t('What shows that it is still wrong'));
           if (evidence) await reopenFinding(finding.id, { evidence });
           return !!evidence;
         },
@@ -91,7 +87,7 @@ async function pick(findings: Finding[]): Promise<string | undefined> {
     void vscode.window.showInformationMessage(`Armada: ${t('No open findings in this workspace.')}`);
     return undefined;
   }
-  const rows = findings.map((finding) => ({ label: plainLine(finding.scenario, 120), description: findingOutcome(words, finding), detail: plainLine(findingPlace(finding)) || undefined, id: finding.id }));
+  const rows = findings.map((finding) => ({ label: plainLine(findingTitle(finding), 120), description: findingOutcome(words, finding), detail: plainLine(findingPlace(finding)) || undefined, id: finding.id }));
   return (await vscode.window.showQuickPick(rows, { title: t('Findings in this workspace'), matchOnDescription: true, matchOnDetail: true }))?.id;
 }
 
@@ -104,7 +100,7 @@ async function open(id: string): Promise<boolean> {
   await showPlainText(findingText(detail, dispute, decidedBy));
   const acts = findingActs(finding);
   if (acts.length === 0) return false;
-  const act = await vscode.window.showQuickPick(acts, { title: plainLine(finding.scenario, 120), placeHolder: findingOutcome(words, finding), ignoreFocusOut: true });
+  const act = await vscode.window.showQuickPick(acts, { title: plainLine(findingTitle(finding), 120), placeHolder: findingOutcome(words, finding), ignoreFocusOut: true });
   return act ? act.run() : false;
 }
 

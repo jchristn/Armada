@@ -50,8 +50,8 @@ export function findingDiagnostic(finding: Finding): vscode.Diagnostic {
   const line = Math.max(0, (finding.line ?? 1) - 1);
   const message = [
     `${findingOutcome(words, finding)}: ${plainLine(finding.scenario, MAX_TEXT)}`,
-    finding.requiredFix ? `${t('Fix it asks for')}: ${plainLine(finding.requiredFix, MAX_TEXT)}` : '',
-    finding.authorEmployeeName ? `${t('Found by')}: ${plainLine(finding.authorEmployeeName, 120)}` : '',
+    finding.requiredFix ? `${t('What would settle it')}: ${plainLine(finding.requiredFix, MAX_TEXT)}` : '',
+    finding.authorEmployeeName ? `${t('Raised by')}: ${plainLine(finding.authorEmployeeName, 120)}` : '',
   ].filter(Boolean).join('\n');
   const diagnostic = new vscode.Diagnostic(new vscode.Range(line, 0, line, 1000), message, finding.severity === 'Blocking' ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Information);
   diagnostic.source = FINDING_SOURCE;

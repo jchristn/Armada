@@ -5,19 +5,17 @@ import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 import { AppState, Text } from 'react-native';
 import * as client from 'armada-ai-client';
-import type { GuardLimitInForce, InboxItem } from 'armada-ai-client/types/models';
-import { FEEDBACK_KINDS, findingOutcome, freezeSentence, GUARD_LIMIT_TEXT } from '@dashboard/lib/feedbackWords';
+import type { InboxItem } from 'armada-ai-client/types/models';
+import { findingOutcome, freezeSentence, limitToPass } from '@dashboard/lib/feedbackWords';
 import ApprovalsLayout from '../app/(app)/(approvals)/_layout';
 import InboxRoute from '../app/(app)/(approvals)/inbox';
 import { clearNames } from '../approvals/names';
 import { AuthProvider } from '../auth/AuthContext';
-import { suggestedLimit } from '../components/approvals/FreezeCard';
 import { LocaleProvider } from '../i18n/LocaleContext';
 import { ApprovalsProvider } from '../notifications/ApprovalsContext';
 import { NotificationProvider } from '../notifications/NotificationContext';
 import { canAct, parsePushData } from '../push/payload';
 import { LineageDetail } from '../screens/operations/LineageDetail';
-import { usedLimits } from '../screens/operations/LineageFeedback';
 import { EmployeeSummary } from '../screens/organization/EmployeeSummary';
 import { SocketProvider } from '../socket/SocketContext';
 import { socketFactory, type FakeSocket } from '../test/fakeSocket';
@@ -125,8 +123,8 @@ describe('questions, disputes and freezes in Needs You (AG-7.26)', () => {
   it('a dispute shows both positions and takes a decision with a reason', async () => {
     api.getInbox.mockResolvedValue([DISPUTE]);
     await show('/inbox');
-    await waitFor(() => expect(screen.getByTestId('dispute-author-fnd_1')).toHaveTextContent(/Judge found this.*The call can hang/));
-    expect(screen.getByTestId('dispute-addressee-fnd_1')).toHaveTextContent(/Worker rejects it.*The client has a default/);
+    await waitFor(() => expect(screen.getByTestId('dispute-author-fnd_1')).toHaveTextContent(/Raised the findingJudge.*The call can hang/));
+    expect(screen.getByTestId('dispute-addressee-fnd_1')).toHaveTextContent(/Does not agreeWorker.*The client has a default/);
     await press('dispute-overrule-fnd_1');
     expect(screen.getByTestId('dispute-confirm')).toBeDisabled();
     await type('dispute-reason', 'The default is 30 seconds.');
@@ -137,9 +135,10 @@ describe('questions, disputes and freezes in Needs You (AG-7.26)', () => {
   it('a guard freeze says in one sentence what tripped, and is released, raised or closed', async () => {
     api.getInbox.mockResolvedValue([FREEZE]);
     await show('/inbox');
-    await waitFor(() => expect(screen.getByTestId('freeze-sentence-frz_1')).toHaveTextContent('This work used 200 answers and missions, and its limit is 200.'));
+    await waitFor(() => expect(screen.getByTestId('freeze-sentence-frz_1')).toHaveTextContent('One request has caused 200 missions and answers. The limit is 200.'));
     await press('freeze-raise-frz_1');
-    expect(screen.getByTestId('freeze-limit').props.value).toBe('400');
+    await type('freeze-limit', '200');
+    expect(screen.getByTestId('freeze-raise-confirm')).toBeDisabled();
     await type('freeze-limit', '500');
     await press('freeze-raise-confirm');
     expect(api.answerInboxItem).toHaveBeenLastCalledWith('frz_1', { option: 'raise_limit', choice: '500' });
@@ -166,7 +165,7 @@ describe('questions, disputes and freezes in Needs You (AG-7.26)', () => {
     api.dismissInboxNotices.mockResolvedValue({ dismissed: ['bdg_1'], kept: [] });
     await show('/inbox');
     await waitFor(() => expect(screen.getByTestId('freeze-release-frz_2')).toHaveTextContent('Let it go on'));
-    expect(screen.getByTestId('freeze-sentence-frz_2')).toHaveTextContent('This work has been open for 14 days, and its limit is 14.');
+    expect(screen.getByTestId('freeze-sentence-frz_2')).toHaveTextContent('This work has been going on for 14 days. The limit is 14.');
     expect(screen.getByTestId('intervention-budget_warning-bdg_1')).toBeTruthy();
     await press('inbox-dismiss-notices');
     expect(api.dismissInboxNotices).toHaveBeenCalledWith({ ids: ['bdg_1'] });
@@ -207,30 +206,32 @@ describe('a lineage tells its feedback (AG-7.32)', () => {
     api.getFinding.mockResolvedValue({ finding: FINDING, events: [{ id: 'fne_1', act: 'Decided', createdUtc: '2026-12-01T00:00:00Z' }] } as never);
     api.enumerateDisputes.mockResolvedValue(page([{ ...(DISPUTE.dispute as object), state: 'Decided', decision: 'Overrule', decisionReason: 'It has a default.', decidedByEmployeeId: 'emp_m' }]));
     api.enumerateEscalations.mockResolvedValue(page([{ ...(ESCALATION.escalation as object), state: 'Answered', answerOption: 2, answeredByEmployeeId: 'emp_m' }]));
-    api.getEffectiveGuards.mockResolvedValue({ guards: [{ limits: [{ setting: 'hopLimit', unit: '', enabled: true, limit: 8, used: 5 }] }] } as never);
+    api.getEffectiveGuards.mockResolvedValue({ guards: [{ guard: 'HopLimit', limits: [{ setting: 'hopLimit', unit: '', enabled: true, limit: 8, used: 5 }] }] } as never);
     await show('/lineages/lin_1');
     await waitFor(() => expect(screen.getByTestId('lineage-counter-hopLimit')).toHaveTextContent('Hop 5 of 8'));
-    expect(screen.getByTestId('lineage-findings')).toHaveTextContent(/1 in all. Every one is settled.*The finding does not stand/);
-    await waitFor(() => expect(screen.getByTestId('lineage-dispute-fnd_1')).toHaveTextContent(/Director decided: It has a default/));
+    expect(screen.getByTestId('lineage-findings')).toHaveTextContent(/1 in all. Every one is settled.*The finding is dropped/);
+    await waitFor(() => expect(screen.getByTestId('lineage-dispute-fnd_1')).toHaveTextContent(/Decided by Director: It has a default/));
     expect(screen.getByTestId('lineage-escalation-esc_1')).toHaveTextContent(/Director: PostgreSQL/);
-    expect(screen.getByText(/two employees going back and forth/)).toBeTruthy();
+    expect(screen.getByText(/back and forth with nothing new/)).toBeTruthy();
     await press('lineage-finding-fnd_1');
-    await waitFor(() => expect(screen.getByTestId('finding-decision')).toHaveTextContent(/Director decided.*The finding does not stand. It has a default/));
-  });
-
-  it('orders the limits by how full they are and leaves out the ones that do not count', () => {
-    const one = (setting: string, used: number | null, limit: number, enabled = true) => ({ setting, used, limit, enabled }) as GuardLimitInForce;
-    expect(usedLimits([one('lineageWork', 10, 200), one('hopLimit', 5, 8), one('headcount', 5, 8), one('lineageAge', null, 14), one('objectiveAge', 1, 60, false)]).map((l) => l.setting)).toEqual(['hopLimit', 'lineageWork']);
+    await waitFor(() => expect(screen.getByTestId('finding-decision')).toHaveTextContent(/Decided by Director.*The finding is dropped. It has a default/));
   });
 });
 
 describe('Leave A Message (AG-7.26)', () => {
+  it('says why a frozen employee takes none', async () => {
+    api.getInbox.mockResolvedValue([]);
+    await show('/employee', { ...EMPLOYEE, status: 'Frozen' });
+    expect(screen.getByTestId('employee-leave-message')).toBeDisabled();
+    expect(screen.getByTestId('employee-summary-when')).toHaveTextContent(/It is frozen, so it takes no message now/);
+  });
+
   it('stands beside Talk with when each is read, and keeps the text when sending fails', async () => {
     api.getInbox.mockResolvedValue([]);
     api.sendMessage.mockRejectedValueOnce(new Error('No way to reach it.')).mockResolvedValueOnce({} as never);
     await show('/employee');
     expect(screen.getByTestId('employee-talk')).toBeTruthy();
-    expect(screen.getByTestId('employee-summary-when')).toHaveTextContent(/it answers now, while you wait.*reads the message at its next run/);
+    expect(screen.getByTestId('employee-summary-when')).toHaveTextContent(/It answers now, while you wait.*It reads it at its next run/);
     await press('employee-leave-message');
     await type('leave-message-body', 'Hold the release.');
     await press('leave-message-send');
@@ -240,7 +241,7 @@ describe('Leave A Message (AG-7.26)', () => {
     await waitFor(() => expect(screen.queryByTestId('leave-message-body')).toBeNull());
   });
 
-  it.each([['Frozen', 'Captain'], ['Retired', 'Captain'], ['Active', 'Remote']])('is not offered for an employee that is %s and %s', async (status, runtimeKind) => {
+  it.each([['Retired', 'Captain'], ['Active', 'Remote']])('is not offered for an employee that is %s and %s', async (status, runtimeKind) => {
     api.getInbox.mockResolvedValue([]);
     await show('/employee', { ...EMPLOYEE, status, runtimeKind });
     expect(screen.getByTestId('employee-summary')).toBeTruthy();
@@ -249,23 +250,15 @@ describe('Leave A Message (AG-7.26)', () => {
 });
 
 describe('words of the feedback loop', () => {
-  it('names every guard without its code name', () => {
-    for (const [guard, text] of Object.entries(GUARD_LIMIT_TEXT)) {
-      expect(text).toMatch(/^Limit: /);
-      expect(text).not.toContain(guard);
-    }
-  });
-
   it('a freeze without figures shows its reason, and another guard its label and figures', () => {
     expect(freezeSentence(en, { ...FREEZE, messageKey: null, messageParams: { subject: 'Ada' }, detail: 'Stop.' })).toBe('Stop.');
-    expect(freezeSentence(en, { ...FREEZE, messageParams: { guard: 'HopLimit', used: '9', limit: '8' } })).toBe('Limit: work passed on too many times (9 / 8).');
-    expect(suggestedLimit({ messageParams: { used: '900', limit: '200' } })).toBe('901');
-    expect(Object.values(FEEDBACK_KINDS)).toHaveLength(4);
+    expect(freezeSentence(en, { ...FREEZE, messageParams: { guard: 'HopLimit', used: '9', limit: '8' } })).toBe('This work was handed from agent to agent 9 times. The limit is 8.');
+    expect(limitToPass({ messageParams: { guard: 'LineageWork', used: '900', limit: '200' } })).toBe(900);
   });
 
   it('says what was done about a finding', () => {
-    expect(findingOutcome(en, { state: 'Answered', disposition: 'Fixed', disputeUpheld: null })).toBe('Fixed. Answered, waits for a check');
+    expect(findingOutcome(en, { state: 'Answered', disposition: 'Fixed', disputeUpheld: null })).toBe('Fixed. Waits for a check');
     expect(findingOutcome(en, { state: 'Closed', disposition: 'Rejected', disputeUpheld: true })).toBe('The finding stands');
-    expect(findingOutcome(en, { state: 'Open', disposition: null, disputeUpheld: null })).toBe('Not answered yet');
+    expect(findingOutcome(en, { state: 'Open', disposition: null, disputeUpheld: null })).toBe('Waits for an answer');
   });
 });

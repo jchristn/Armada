@@ -11,6 +11,7 @@ import * as api from 'armada-ai-client';
 import { fetchAllPages } from 'armada-ai-client/paging';
 import type { Duty, Employee, EmployeeTemplate, HirePreview, HireRequest, MovePreview, OrganizationRefusal, RetunePreview, RetuneRequest, RetuneTrial } from 'armada-ai-client/types/models';
 import { isFinalTask, withoutOutsideMarks } from '@dashboard/lib/agentTasks';
+import { REACH_TEXT } from '@dashboard/lib/feedback';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { FormChangeHandler, FormSpec, showForm } from '../ops/formPanel';
@@ -373,10 +374,10 @@ async function send(deps: OrgChangeDeps, arg: unknown): Promise<void> {
 async function leaveMessage(deps: OrgChangeDeps, employeeId: string): Promise<void> {
   const employee = await api.getEmployee(employeeId);
   if (isRemote(employee)) return sendTask(deps, employee, undefined);
-  const body = await vscode.window.showInputBox({ title: tf('Leave a message for {{name}}', { name: employee.name }), prompt: t('It reads this at its next run. To get an answer while you wait, talk with it instead.'), ignoreFocusOut: true, validateInput: (value) => (value.trim() ? undefined : t(SEND_TEXT.empty)) });
+  const body = await vscode.window.showInputBox({ title: tf('Leave {{name}} a message', { name: employee.name }), prompt: t(REACH_TEXT.message), ignoreFocusOut: true, validateInput: (value) => (value.trim() ? undefined : t(SEND_TEXT.empty)) });
   if (!body?.trim()) return;
   await api.sendMessage({ to: [employee.id], body: body.trim() });
-  void vscode.window.showInformationMessage(`Armada: ${tf('{{name}} reads your message at its next run.', { name: employee.name })}`);
+  void vscode.window.showInformationMessage(`Armada: ${tf('The message waits for {{name}}.', { name: employee.name })}`);
 }
 
 /** Registers the commands that change the organization: hire, move, retune, trials, talk, leave a message and send. */

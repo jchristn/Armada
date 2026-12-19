@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { answerInboxItem } from 'armada-ai-client';
 import type { Escalation, InboxItem } from 'armada-ai-client/types/models';
 import { inboxItemTitle } from '@dashboard/lib/deploymentApprovalLabel';
-import { FEEDBACK_KINDS } from '@dashboard/lib/feedbackWords';
+import { ESCALATION_SEVERITY_TEXT } from '@dashboard/lib/feedback';
+import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { MIN_TOUCH, radius, spacing } from '../../theme/typography';
@@ -32,7 +33,7 @@ export function EscalationCard({ item, escalation, onChanged }: { item: InboxIte
   const [text, setText] = useState('');
   const asker = item.askedBy ?? null;
   const title = inboxItemTitle(t, item);
-  const path = item.lineageId ? `/lineages/${encodeURIComponent(item.lineageId)}` : escalation.missionId ? `/missions/${encodeURIComponent(escalation.missionId)}` : null;
+  const path = item.lineageId ? `/lineages/${encodeURIComponent(item.lineageId)}` : null;
 
   async function answer(send: () => Promise<unknown>) {
     if (await decide(asker ? t('Your answer went to {{name}}.', { name: asker }) : t('Your answer arrived.'), async () => { await send(); return true; })) onChanged();
@@ -46,15 +47,15 @@ export function EscalationCard({ item, escalation, onChanged }: { item: InboxIte
   }
 
   return (
-    <FeedbackFrame item={item} kind={FEEDBACK_KINDS.escalation} path={path} pathLabel={t('See the work it is about')}>
+    <FeedbackFrame item={item} kind={INBOX_KINDS.escalation} path={path} pathLabel={t('Everything this piece of work caused')}>
       <View style={styles.who}>
         {asker ? <AppText variant="caption" muted>{t('{{name}} asks', { name: asker })}</AppText> : null}
-        {escalation.severity !== 'Normal' ? <StatusBadge label={t(escalation.severity === 'Critical' ? 'Critical' : 'High')} tone={escalation.severity === 'Critical' ? 'error' : 'warning'} /> : null}
+        {escalation.severity !== 'Normal' ? <StatusBadge label={t(ESCALATION_SEVERITY_TEXT[escalation.severity])} tone={escalation.severity === 'Critical' ? 'error' : 'warning'} /> : null}
       </View>
       <AppText variant="subheading" selectable>{escalation.question}</AppText>
       {escalation.context ? (
         escalation.context.length > LONG_CONTEXT
-          ? <Disclosure title={t('Background')} testID={`escalation-context-${escalation.id}`}><AppText selectable>{escalation.context}</AppText></Disclosure>
+          ? <Disclosure title={t('What it needs to know')} testID={`escalation-context-${escalation.id}`}><AppText selectable>{escalation.context}</AppText></Disclosure>
           : <AppText muted selectable>{escalation.context}</AppText>
       ) : null}
       <DecisionStatus decision={decision} />

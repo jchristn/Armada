@@ -6,7 +6,9 @@
 
 import * as vscode from 'vscode';
 import { answerInboxItem, getEmployee } from 'armada-ai-client';
-import { DISPUTE_CHOICES, disputeSides, FEEDBACK_KINDS, FREEZE_ACTION_TEXT, isFeedbackKind } from '@dashboard/lib/feedbackWords';
+import { DISPUTE_CHOICES, FINDING_SEVERITY_TEXT } from '@dashboard/lib/feedback';
+import { disputeSides, FREEZE_ACTION_TEXT, isFeedbackKind, limitToPass } from '@dashboard/lib/feedbackWords';
+import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import type { Dispute, Escalation, InboxAnswerRequest, InboxItem } from 'armada-ai-client/types/models';
 import { t, tf } from '../../i18n';
 import { answerProposal, explainFailure } from '../ask/proposalAnswers';
@@ -20,7 +22,7 @@ interface Row extends vscode.QuickPickItem {
 }
 
 const WORDS = {
-  whole: 'Both positions are in the editor. Your decision binds both.',
+  whole: 'Both sides are in the editor. Your decision counts for both, and it is final.',
   answerWords: 'Answer in words',
   snooze: 'Put this aside',
   page: 'Open the page',
@@ -53,7 +55,7 @@ export function escalationText(item: InboxItem, escalation: Escalation): string 
   return [
     item.askedBy ? tf('{{name}} asks', { name: item.askedBy }) : '',
     escalation.question,
-    part(t('Background'), escalation.context),
+    part(t('What it needs to know'), escalation.context),
     ...escalation.options.map((option, index) => `${index + 1}. ${option.label}${escalation.recommendation === index + 1 ? ` (${t('Recommended')})` : ''}${option.detail ? `\n   ${option.detail}` : ''}`),
   ].filter(Boolean).join('\n\n') + '\n';
 }
@@ -62,24 +64,24 @@ export function escalationText(item: InboxItem, escalation: Escalation): string 
 export function disputeText(dispute: Dispute, author: string, addressee: string): string {
   return [
     dispute.subject,
-    t(dispute.blocking ? 'Blocks the work' : 'Does not block the work'),
-    part(tf('{{name}} found this', { name: author }), dispute.author.text),
-    part(t('Evidence'), dispute.author.evidence),
-    part(tf('{{name}} rejects it', { name: addressee }), dispute.addressee.text),
-    part(t('Evidence'), dispute.addressee.evidence),
+    t(dispute.blocking ? FINDING_SEVERITY_TEXT.Blocking : FINDING_SEVERITY_TEXT.NonBlocking),
+    part(`${t('Raised the finding')}: ${author}`, dispute.author.text || t('Gave no reason.')),
+    part(t('What it points to'), dispute.author.evidence),
+    part(`${t('Does not agree')}: ${addressee}`, dispute.addressee.text || t('Gave no reason.')),
+    part(t('What it points to'), dispute.addressee.evidence),
   ].filter(Boolean).join('\n\n') + '\n';
 }
 
 async function disputeRows(item: InboxItem, dispute: Dispute): Promise<Row[]> {
   const names = new Map(await Promise.all(disputeSides(dispute).map(async (id): Promise<[string, string]> => [id, await getEmployee(id).then((employee) => employee.name).catch(() => '')])));
-  const author = names.get(dispute.author.employeeId ?? '') || item.messageParams?.author || t('The reviewer');
-  const addressee = names.get(dispute.addressee.employeeId ?? '') || item.messageParams?.addressee || t('The other side');
+  const author = names.get(dispute.author.employeeId ?? '') || item.messageParams?.author || t('A person');
+  const addressee = names.get(dispute.addressee.employeeId ?? '') || item.messageParams?.addressee || t('A person');
   await showPlainText(disputeText(dispute, author, addressee));
   return DISPUTE_CHOICES.map((choice) => ({
     label: t(choice.label),
-    detail: t(choice.explanation),
+    detail: t(choice.help),
     request: async () => {
-      const reason = await askText(t(choice.label), t('Both employees read this.'));
+      const reason = await askText(t(choice.label), t('Why? Both read this.'));
       return reason ? { option: choice.option, reason } : undefined;
     },
   }));
@@ -87,19 +89,20 @@ async function disputeRows(item: InboxItem, dispute: Dispute): Promise<Row[]> {
 
 function freezeRows(item: InboxItem): Row[] {
   const takes = (option: string): boolean => (item.options ?? ['release']).includes(option);
-  const close = t('Close the work');
+  const close = t('End this work');
+  const passes = limitToPass(item);
   return [
-    { label: `$(play) ${t(item.kind === FEEDBACK_KINDS.lineageRenewal ? 'Let it go on' : 'Release')}`, detail: t(FREEZE_ACTION_TEXT.release), request: async () => ({ option: 'release' }) },
+    { label: `$(play) ${t('Let it go on')}`, detail: t(FREEZE_ACTION_TEXT.release), request: async () => ({ option: 'release' }) },
     ...(takes('raise_limit') ? [{
-      label: `$(arrow-up) ${t('Raise the limit')}`, detail: t(FREEZE_ACTION_TEXT.raise_limit),
+      label: `$(arrow-up) ${t('Go on with a higher limit')}`, detail: t(FREEZE_ACTION_TEXT.raise_limit),
       request: async () => {
-        const limit = await askText(t('New limit'), inboxDetail(item), undefined, (text) => (/^[1-9]\d{0,8}$/.test(text) ? undefined : t('Enter a whole number.')));
+        const limit = await askText(tf('New limit (more than {{limit}})', { limit: passes }), inboxDetail(item), undefined, (text) => (/^[1-9]\d{0,8}$/.test(text) && Number(text) > passes ? undefined : tf('Enter a whole number above {{limit}}.', { limit: passes })));
         return limit ? { option: 'raise_limit', choice: limit } : undefined;
       },
     }] : []),
     ...(takes('close_lineage') ? [{
       label: `$(trash) ${close}`, detail: t(FREEZE_ACTION_TEXT.close_lineage),
-      request: async () => ((await vscode.window.showWarningMessage(t('Close this work?'), { modal: true, detail: t(FREEZE_ACTION_TEXT.close_lineage) }, close)) === close ? { option: 'close_lineage' } : undefined),
+      request: async () => ((await vscode.window.showWarningMessage(t('End this work?'), { modal: true, detail: t(FREEZE_ACTION_TEXT.close_lineage) }, close)) === close ? { option: 'close_lineage' } : undefined),
     }] : []),
   ];
 }
@@ -119,13 +122,13 @@ export async function answerFeedback(item: InboxItem, openPage: () => Promise<vo
   const id = item.id ?? '';
   let rows: Row[];
   let placeHolder: string;
-  if (item.kind === FEEDBACK_KINDS.escalation) {
+  if (item.kind === INBOX_KINDS.escalation) {
     if (!item.escalation) return false;
     // A question with background is read as a page first; the picker alone would cut it off.
     if (item.escalation.context || item.escalation.question.length > 120) await showPlainText(escalationText(item, item.escalation));
     rows = escalationRows(item.escalation);
     placeHolder = plainLine(item.escalation.question);
-  } else if (item.kind === FEEDBACK_KINDS.dispute) {
+  } else if (item.kind === INBOX_KINDS.dispute) {
     if (!item.dispute) return false;
     rows = await disputeRows(item, item.dispute);
     placeHolder = t(WORDS.whole);

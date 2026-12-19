@@ -1,5 +1,4 @@
 import type { Translate } from '@dashboard/lib/deploymentApprovalLabel';
-import { FEEDBACK_KINDS } from '@dashboard/lib/feedbackWords';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
 import { serverWords, type ServerWords } from '@dashboard/lib/serverWords';
 import { appPathFromLink, isRootLink } from '../navigation/deepLinks';
@@ -20,9 +19,6 @@ export const ACTION_DENY = 'armada.deny';
 /** data.kind values: every kind of inbox item, and what happens without waiting for the person (PushNotificationKinds). */
 export const PUSH_KINDS = [
   ...Object.values(INBOX_KINDS),
-  // A question, a dispute, a guard's freeze and work that asks to go on. Each opens its card in Needs You, where it is
-  // answered: none is a plain yes or no, so none carries Approve / Deny.
-  ...Object.values(FEEDBACK_KINDS),
   'voyage_finished',
   // A mission moved up to the next captain on its employee's tier-up ladder, and a mission whose recovery policy ran out
   // (resumes, repairs, and tier-ups spent). Both open the mission; never Approve / Deny.

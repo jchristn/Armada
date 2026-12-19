@@ -2,8 +2,10 @@ import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { enumerateDisputes, enumerateEscalations, enumerateFindings, getEffectiveGuards, getFinding, getLineageRetrospective } from 'armada-ai-client';
-import type { Dispute, Escalation, Finding, GuardLimitInForce, LineageRetrospective, LineageState } from 'armada-ai-client/types/models';
-import { DISPUTE_DECISION_TEXT, disputeSides, findingOutcome, findingPlace, isUnsettled } from '@dashboard/lib/feedbackWords';
+import type { Dispute, Escalation, Finding, LineageRetrospective, LineageState } from 'armada-ai-client/types/models';
+import { DISPUTE_STATE_TEXT, disputeDecisionText, ESCALATION_STATE_TEXT, escalationAnswerText, FEEDBACK_EVENT_PREFIXES, FINDING_ACT_TEXT, FINDING_SEVERITY_TEXT, findingPlace, findingTitle, isUnsettledFinding } from '@dashboard/lib/feedback';
+import { disputeSides, findingOutcome } from '@dashboard/lib/feedbackWords';
+import { guardShare, lineageCounters } from '@dashboard/lib/guards';
 import { formatMissionDuration } from '@dashboard/lib/missionActions';
 import { useNames } from '../../approvals/names';
 import { Field, FieldCard } from '../../components/resource/DetailParts';
@@ -22,19 +24,6 @@ import { spacing } from '../../theme/typography';
 
 /** Rows shown of each kind; the rest is on the dashboard. */
 const PAGE = 50;
-
-/** The limits a lineage runs into, with what each counts. Catalog keys. */
-const COUNTERS: Record<string, string> = {
-  hopLimit: 'Hop {{used}} of {{limit}}',
-  lineageWork: '{{used}} of {{limit}} answers and missions',
-  lineageAge: 'Open for {{used}} of {{limit}} days',
-  objectiveAge: 'Open for {{used}} of {{limit}} days',
-};
-
-/** Pure: the limits in force that this piece of work has used a part of, the fullest first. */
-export function usedLimits(limits: readonly GuardLimitInForce[]): GuardLimitInForce[] {
-  return limits.filter((one) => COUNTERS[one.setting] && one.enabled && one.used !== null && one.limit > 0).sort((a, b) => b.used! / b.limit - a.used! / a.limit);
-}
 
 /** How close an open piece of work is to each limit that would stop it, or what it took once it is closed. */
 export function LineageCounters({ lineageId, state }: { lineageId: string; state: LineageState }) {
@@ -55,17 +44,16 @@ export function LineageCounters({ lineageId, state }: { lineageId: string; state
       </FieldCard>
     );
   }
-  const limits = usedLimits(guards.data?.guards.flatMap((guard) => guard.limits) ?? []);
-  if (limits.length === 0) return null;
+  const counters = lineageCounters(t, guards.data, formatNumber);
+  if (counters.length === 0) return null;
   return (
     <FieldCard title={t('How close it is to its limits')} testID="lineage-counters">
-      {limits.map((one) => {
-        const percent = (one.used! / one.limit) * 100;
-        const text = t(COUNTERS[one.setting], { used: formatNumber(one.used!), limit: formatNumber(one.limit) });
+      {counters.map((counter) => {
+        const used = guardShare(counter.limit);
         return (
-          <View key={one.setting} style={styles.counter} testID={`lineage-counter-${one.setting}`}>
-            <AppText variant="label">{text}</AppText>
-            <View style={styles.bar}><ProgressBar percent={percent} label={text} color={percent >= 100 ? 'danger' : percent >= 75 ? 'warning' : 'info'} /></View>
+          <View key={counter.setting} style={styles.counter} testID={`lineage-counter-${counter.setting}`}>
+            <AppText variant="label">{counter.text}</AppText>
+            <View style={styles.bar}><ProgressBar percent={(used?.share ?? 0) * 100} label={counter.text} color={used?.level === 'reached' ? 'danger' : used?.level === 'near' ? 'warning' : 'info'} /></View>
           </View>
         );
       })}
@@ -74,7 +62,7 @@ export function LineageCounters({ lineageId, state }: { lineageId: string; state
 }
 
 function findingTone(finding: Finding): StatusTone {
-  if (!isUnsettled(finding)) return finding.disposition === 'Fixed' ? 'success' : 'skipped';
+  if (!isUnsettledFinding(finding)) return finding.disposition === 'Fixed' ? 'success' : 'skipped';
   return finding.state === 'Disputed' || finding.severity === 'Blocking' ? 'warning' : 'info';
 }
 
@@ -93,27 +81,23 @@ function FindingSheet({ finding, dispute, decidedBy, onClose }: { finding: Findi
   const router = useRouter();
   const history = useLoad(() => getFinding(finding.id), [finding.id], { live: ['finding.'] });
   const now = history.data?.finding ?? finding;
-  const acts: Record<string, string> = {
-    Filed: t('Found'), Disposed: t('Answered'), Verified: t('Checked and agreed'), Reopened: t('Checked and not agreed'), Decided: t('Decided'),
-    AmendmentStarted: t('The plan is being changed'), AmendmentRefused: t('The plan was not changed'), Escalated: t('Passed up'),
-  };
   return (
     <BottomSheet open title={t('Finding')} onClose={onClose} closeLabel={t('Close')} testID="finding-sheet">
       <AppText variant="subheading">{findingOutcome(t, now)}</AppText>
-      <AppText variant="caption" muted>{t(now.severity === 'Blocking' ? 'Blocks the work' : 'Does not block the work')}</AppText>
+      <AppText variant="caption" muted>{t(FINDING_SEVERITY_TEXT[now.severity])}</AppText>
       {findingPlace(now) ? <AppText variant="mono" selectable>{findingPlace(now)}</AppText> : null}
       <AppText selectable>{now.scenario}</AppText>
-      <Field label={t('Found by')} value={now.authorEmployeeName ?? t('A person')} />
-      {now.requiredFix ? <Field label={t('Fix it asks for')} value={now.requiredFix} /> : null}
-      {now.evidence ? <Field label={t('Evidence')} value={now.evidence} /> : null}
-      {now.dispositionReason ? <Field label={t('Reason')} value={now.dispositionReason} /> : null}
+      <Field label={t('Raised by')} value={now.authorEmployeeName ?? t('A person')} />
+      {now.requiredFix ? <Field label={t('What would settle it')} value={now.requiredFix} /> : null}
+      {now.evidence ? <Field label={t('What it points to')} value={now.evidence} /> : null}
+      {now.dispositionReason ? <Field label={t('Why')} value={now.dispositionReason} /> : null}
       {now.commitHash ? <Field label={t('Commit')} value={now.commitHash} mono /> : null}
-      {now.verificationEvidence ? <Field label={t('What the check found')} value={now.verificationEvidence} /> : null}
-      {dispute?.decision ? <Field label={t('{{name}} decided', { name: decidedBy ?? t('Somebody else') })} value={[t(DISPUTE_DECISION_TEXT[dispute.decision]), dispute.decisionReason].filter(Boolean).join('. ')} testID="finding-decision" /> : null}
+      {now.verificationEvidence ? <Field label={t('What was checked')} value={now.verificationEvidence} /> : null}
+      {dispute?.decision ? <Field label={t('Decided by {{name}}', { name: decidedBy ?? t('A person') })} value={[t(disputeDecisionText(dispute.decision) ?? ''), dispute.decisionReason].filter(Boolean).join('. ')} testID="finding-decision" /> : null}
       {history.data && history.data.events.length > 0 ? (
         <View testID="finding-history">
           <AppText variant="label" accessibilityRole="header">{t('History')}</AppText>
-          {history.data.events.map((event) => <AppText key={event.id} variant="caption" muted>{`${formatDateTime(event.createdUtc)}: ${acts[event.act] ?? event.act}`}</AppText>)}
+          {history.data.events.map((event) => <AppText key={event.id} variant="caption" muted>{`${formatDateTime(event.createdUtc)}: ${t(FINDING_ACT_TEXT[event.act] ?? event.act)}`}</AppText>)}
         </View>
       ) : history.error ? <AppText variant="caption" color="danger">{history.error}</AppText> : null}
       {now.subjectMissionId ? <Button label={t('Open Mission')} variant="secondary" onPress={() => { onClose(); router.push(`/missions/${encodeURIComponent(now.subjectMissionId!)}` as Href); }} /> : null}
@@ -130,7 +114,7 @@ export function LineageFeedback({ lineageId }: { lineageId: string }) {
   const router = useRouter();
   const people = usePeople();
   const [open, setOpen] = useState<Finding | null>(null);
-  const findings = useLoad(() => enumerateFindings({ lineageId, maxResults: PAGE }), [lineageId], { live: ['finding.', 'dispute.'], fallbackError: t('The findings could not be read.') });
+  const findings = useLoad(() => enumerateFindings({ lineageId, maxResults: PAGE }), [lineageId], { live: FEEDBACK_EVENT_PREFIXES, fallbackError: t('The findings could not be read.') });
   const disputes = useLoad(() => enumerateDisputes({ lineageId, maxResults: PAGE }), [lineageId], { live: ['dispute.'], fallbackError: t('The disputes could not be read.') });
   const escalations = useLoad(() => enumerateEscalations({ lineageId, maxResults: PAGE }), [lineageId], { live: ['escalation.'], fallbackError: t('The questions could not be read.') });
   const found = findings.data?.objects ?? [];
@@ -141,41 +125,41 @@ export function LineageFeedback({ lineageId }: { lineageId: string }) {
   const inbox = (id: string) => router.push(`/inbox?item=${encodeURIComponent(id)}` as Href);
   const error = findings.error || disputes.error || escalations.error;
 
-  const unsettled = found.filter(isUnsettled).length;
+  const unsettled = found.filter(isUnsettledFinding).length;
   const total = findings.data?.totalRecords ?? found.length;
   const disputeOf = (finding: Finding) => argued.find((one) => one.id === finding.id) ?? null;
 
   function askedRow(one: Escalation) {
     const asker = who(one.employeeId) ?? t('Unknown');
-    const answer = one.answerOption ? one.options[one.answerOption - 1]?.label ?? one.answerText : one.answerText;
+    const answer = escalationAnswerText(one);
     const subtitle = one.state === 'Answered' ? `${who(one.answeredByEmployeeId, one.answeredByUserId) ?? t('Somebody else')}: ${answer ?? '-'}` : t('{{name}} asks', { name: asker });
-    return <ResourceRow key={one.id} title={one.question} subtitle={subtitle} badge={{ label: t(one.state === 'Open' ? 'Waits for an answer' : one.state), tone: one.state === 'Open' ? 'warning' : 'skipped' }} meta={formatRelativeTime(one.createdUtc)} onPress={one.state === 'Open' && one.level === 'Person' ? () => inbox(one.id) : undefined} testID={`lineage-escalation-${one.id}`} />;
+    return <ResourceRow key={one.id} title={one.question} subtitle={subtitle} badge={{ label: t(ESCALATION_STATE_TEXT[one.state]), tone: one.state === 'Open' ? 'warning' : 'skipped' }} meta={formatRelativeTime(one.createdUtc)} onPress={one.state === 'Open' && one.level === 'Person' ? () => inbox(one.id) : undefined} testID={`lineage-escalation-${one.id}`} />;
   }
 
   return (
     <View testID="lineage-feedback">
       {error ? <AppText color="danger" accessibilityRole="alert" style={styles.note}>{error}</AppText> : null}
-      <FieldCard title={t('What reviewers found')} testID="lineage-findings">
+      <FieldCard title={t('Findings')} testID="lineage-findings">
         <View style={styles.head}>
           <Icon name="search-circle" color="success" size={20} />
           <AppText variant="label">
-            {!findings.data ? t('Loading...') : total === 0 ? t('Nothing. No reviewer reported a problem.') : unsettled === 0 && total <= PAGE ? t('{{count}} in all. Every one is settled.', { count: total }) : t('{{count}} in all, {{open}} not settled yet.', { count: total, open: unsettled })}
+            {!findings.data ? t('Loading...') : total === 0 ? t('The reviewers raised nothing here.') : unsettled === 0 && total <= PAGE ? t('{{count}} in all. Every one is settled.', { count: total }) : t('{{count}} in all, {{open}} not settled yet.', { count: total, open: unsettled })}
           </AppText>
         </View>
         {found.map((finding) => (
-          <ResourceRow key={finding.id} title={finding.scenario} subtitle={[finding.authorEmployeeName, findingPlace(finding)].filter(Boolean).join(', ')} badge={{ label: findingOutcome(t, finding), tone: findingTone(finding) }} meta={formatRelativeTime(finding.createdUtc)} onPress={() => setOpen(finding)} testID={`lineage-finding-${finding.id}`} />
+          <ResourceRow key={finding.id} title={findingTitle(finding)} subtitle={[finding.authorEmployeeName, findingPlace(finding)].filter(Boolean).join(', ')} badge={{ label: findingOutcome(t, finding), tone: findingTone(finding) }} meta={formatRelativeTime(finding.createdUtc)} onPress={() => setOpen(finding)} testID={`lineage-finding-${finding.id}`} />
         ))}
         {total > found.length ? <AppText variant="caption" muted style={styles.note}>{t('and {{count}} more', { count: total - found.length })}</AppText> : null}
       </FieldCard>
       {argued.length > 0 ? (
-        <FieldCard title={t('What was argued')} testID="lineage-disputes">
+        <FieldCard title={t('Disputes')} testID="lineage-disputes">
           <PartHead icon="dispute" text={t('{{done}} of {{count}} decided', { done: argued.filter((one) => one.decision).length, count: argued.length })} />
           {argued.map((one) => (
             <ResourceRow
               key={one.id}
               title={one.subject}
-              subtitle={one.decision ? [t('{{name}} decided', { name: who(one.decidedByEmployeeId, one.decidedByUserId) ?? t('Somebody else') }), one.decisionReason].filter(Boolean).join(': ') : t('{{first}} and {{second}}', { first: who(one.author.employeeId) ?? t('The reviewer'), second: who(one.addressee.employeeId) ?? t('The other side') })}
-              badge={{ label: t(one.decision ? DISPUTE_DECISION_TEXT[one.decision] : 'Waits for a decision'), tone: one.decision ? 'skipped' : 'warning' }}
+              subtitle={one.decision ? [t('Decided by {{name}}', { name: who(one.decidedByEmployeeId, one.decidedByUserId) ?? t('A person') }), one.decisionReason].filter(Boolean).join(': ') : t('{{first}} and {{second}}', { first: who(one.author.employeeId) ?? t('A person'), second: who(one.addressee.employeeId) ?? t('A person') })}
+              badge={{ label: t(disputeDecisionText(one.decision) ?? DISPUTE_STATE_TEXT[one.state]), tone: one.decision ? 'skipped' : 'warning' }}
               meta={formatRelativeTime(one.decidedUtc ?? one.createdUtc)}
               onPress={one.state === 'Open' && one.level === 'Person' ? () => inbox(one.id) : undefined}
               testID={`lineage-dispute-${one.id}`}
@@ -184,7 +168,7 @@ export function LineageFeedback({ lineageId }: { lineageId: string }) {
         </FieldCard>
       ) : null}
       {asked.length > 0 ? (
-        <FieldCard title={t('What employees asked')} testID="lineage-escalations">
+        <FieldCard title={t('Questions that went up')} testID="lineage-escalations">
           <PartHead icon="escalation" text={t('{{done}} of {{count}} answered', { done: asked.filter((one) => one.state === 'Answered').length, count: asked.length })} />
           {asked.map(askedRow)}
         </FieldCard>

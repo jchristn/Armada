@@ -5,7 +5,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { dismissInboxNotices } from 'armada-ai-client';
 import type { InboxItem, WebSocketMessage } from 'armada-ai-client/types/models';
 import { CLI_PERMISSION_EVENT_PREFIX } from '@dashboard/lib/cliPermissions';
-import { isFeedbackKind } from '@dashboard/lib/feedbackWords';
 import { inboxItemKey, isApprovalKind } from '@dashboard/lib/inboxKinds';
 import { useNames } from '../approvals/names';
 import { DecisionStatus } from '../components/approvals/DecisionStatus';
@@ -41,7 +40,7 @@ const TIERS: readonly { tier: Tier; title: string; testID: string }[] = [
 /** Pure: whether an item waits for an answer, is a problem to fix, or only tells something. Older Admirals send no tier. */
 export function tierOf(item: Pick<InboxItem, 'tier' | 'kind'>): Tier {
   if (item.tier === 'Decision' || item.tier === 'Problem' || item.tier === 'Notice') return item.tier;
-  return isApprovalKind(item.kind) || isFeedbackKind(item.kind) ? 'Decision' : 'Problem';
+  return isApprovalKind(item.kind) ? 'Decision' : 'Problem';
 }
 
 /**

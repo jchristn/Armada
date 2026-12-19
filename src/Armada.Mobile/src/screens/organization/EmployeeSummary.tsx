@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { createConversation } from 'armada-ai-client';
 import type { Employee } from 'armada-ai-client/types/models';
-import { LEAVE_MESSAGE_TEXT, TALK_TEXT } from '@dashboard/lib/feedbackWords';
+import { REACH_TEXT } from '@dashboard/lib/feedback';
 import { ActionBar, Field, FieldCard } from '../../components/resource/DetailParts';
 import { resourceStyles } from '../../components/resource/styles';
 import { AppText } from '../../components/ui/AppText';
@@ -61,6 +61,9 @@ export function EmployeeSummary({ employee, employees }: EmployeeSummaryProps) {
       ? t('Hired by {{name}} on {{date}}', { name: nameOf(employee.createdByEmployeeId), date })
       : t('Added by a person on {{date}}', { date });
 
+  const frozen = employee.status !== 'Active';
+  const reads = t(frozen ? 'It is frozen, so it takes no message now.' : REACH_TEXT.message);
+
   async function talk() {
     setOpening(true);
     try {
@@ -91,13 +94,13 @@ export function EmployeeSummary({ employee, employees }: EmployeeSummaryProps) {
       {employee.status !== 'Retired' && employee.runtimeKind !== 'Remote' ? (
         <ActionBar>
           <Button label={t('Talk')} icon="chatbubbles-outline" style={resourceStyles.action} busy={opening} onPress={() => void talk()} accessibilityHint={t('Open a conversation with {{name}}', { name: employee.name })} testID="employee-talk" />
-          {employee.status === 'Active' ? <Button label={t('Leave A Message')} icon="mail-outline" variant="secondary" style={resourceStyles.action} onPress={() => setWriting(true)} accessibilityHint={t(LEAVE_MESSAGE_TEXT)} testID="employee-leave-message" /> : null}
+          <Button label={t('Leave a message')} icon="mail-outline" variant="secondary" style={resourceStyles.action} onPress={() => setWriting(true)} accessibilityHint={reads} disabled={frozen} testID="employee-leave-message" />
         </ActionBar>
       ) : null}
-      {employee.status === 'Active' && employee.runtimeKind !== 'Remote' ? (
+      {employee.status !== 'Retired' && employee.runtimeKind !== 'Remote' ? (
         <View style={styles.when} testID="employee-summary-when">
-          <AppText variant="caption" muted>{t(TALK_TEXT)}</AppText>
-          <AppText variant="caption" muted>{t(LEAVE_MESSAGE_TEXT)}</AppText>
+          <AppText variant="caption" muted>{`${t('Talk')}: ${t(REACH_TEXT.talk)}`}</AppText>
+          <AppText variant="caption" muted>{`${t('Leave a message')}: ${reads}`}</AppText>
         </View>
       ) : null}
       {writing ? <LeaveMessageSheet employee={employee} onClose={() => setWriting(false)} /> : null}
