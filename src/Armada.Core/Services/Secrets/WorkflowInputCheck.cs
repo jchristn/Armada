@@ -109,7 +109,7 @@ namespace Armada.Core.Services.Secrets
         public static bool IsSecret(WorkflowInputReference input)
         {
             ArgumentNullException.ThrowIfNull(input);
-            return input.Provider != WorkflowInputReferenceProviderEnum.EnvironmentVariable && input.Provider != WorkflowInputReferenceProviderEnum.FilePath && input.Provider != WorkflowInputReferenceProviderEnum.DirectoryPath;
+            return SecretDestination.IsSecret(input);
         }
 
         #endregion

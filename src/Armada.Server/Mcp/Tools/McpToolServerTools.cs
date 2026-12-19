@@ -134,6 +134,7 @@ namespace Armada.Server.Mcp.Tools
         {
             if (outcome.Value != null) return outcome.Value;
             string message = outcome.Message ?? "Not done";
+            if (outcome.Code != null) return new McpToolError(McpToolErrorCodeEnum.Forbidden, message, outcome.Code);
             if (outcome.Status == 404) return McpToolError.NotFound(message);
             return outcome.Status == 409 ? McpToolError.Conflict(message) : McpToolError.InvalidArgument(message);
         }

@@ -11,7 +11,7 @@ namespace Armada.Server.ToolServers
         public object? Value { get; set; } = null;
 
         /// <summary>
-        /// HTTP status: 200, 201, 400, 404 or 409.
+        /// HTTP status: 200, 201, 400, 403, 404 or 409.
         /// </summary>
         public int Status { get; set; } = 200;
 
@@ -19,6 +19,11 @@ namespace Armada.Server.ToolServers
         /// Why it failed, or null.
         /// </summary>
         public string? Message { get; set; } = null;
+
+        /// <summary>
+        /// Code of a refusal (PersonOnly, ElevationRequired or AccountHeld), with 403.
+        /// </summary>
+        public string? Code { get; set; } = null;
 
         /// <summary>
         /// A success.

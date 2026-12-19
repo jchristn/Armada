@@ -194,7 +194,7 @@ namespace Test.Shared.Suites.Services
                 using Scenario scenario = new Scenario(testDb, AgentRuntimeEnum.ClaudeCode);
                 ToolServerService tools = new ToolServerService(testDb.Driver, scenario.Settings, null, null, null);
                 Employee employee = await testDb.Driver.Employees.CreateAsync(new Employee("Scout", "employee.scout") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
-                ToolServer server = await tools.CreateAsync(Constants.DefaultTenantId, new ToolServerRequest { Name = "docs", Transport = ToolServerTransportEnum.Stdio, Command = "docs-mcp", EffectClass = ToolServerEffectClassEnum.ReadOnly }, null).ConfigureAwait(false);
+                ToolServer server = await tools.CreateAsync(TestPeople.Elevated(), Constants.DefaultTenantId, new ToolServerRequest { Name = "docs", Transport = ToolServerTransportEnum.Stdio, Command = "docs-mcp", EffectClass = ToolServerEffectClassEnum.ReadOnly }).ConfigureAwait(false);
                 await tools.GrantAsync(employee, server, null).ConfigureAwait(false);
                 scenario.Mission.EmployeeId = employee.Id;
                 await scenario.LaunchAsync(false).ConfigureAwait(false);
