@@ -314,6 +314,7 @@ namespace Armada.Core.Authorization
             Stores("create_employee");
             Stores("create_skill");
             Stores("post_outward");
+            Stores("post_to_chat");
             None("open_dependent_updates", "A release has one propagation: a repeat returns it.");
             None("start_release_workflow", "A release and its approval have one workflow: a repeat returns it.");
             Stores("add_registry");

@@ -61,6 +61,7 @@ namespace Armada.Server
                 Connections = connections, Links = links, People = people, Outbox = outbox, Posts = new ChatPostService(components.Database, links, outbox), Intake = intake, Host = host,
                 Teams = new TeamsInbound(components.Database, intake, components.OutboundPolicy, components.Time)
             };
+            components.Chat.Voice = new ChatVoice(components.Database, components.Authority, outbox);
             ChatAnswers answers = new ChatAnswers(components.Database, outbox, components.Logging);
             intake.Handlers[ChatLinkKindEnum.Office] = new ChatOfficeHandler(components.Database, components.Conversations, components.AskTurns, intake, answers);
             Func<Turn, bool, string?, Task>? ended = components.AskTurns.OnTurnEnded;

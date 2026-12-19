@@ -132,6 +132,7 @@ namespace Armada.Server.Mcp
         /// start nothing until a scheduler runs.</param>
         /// <param name="wakeOutcomes">Optional wake outcome service, for armada_submit_wake_outcome.</param>
         /// <param name="triggers">Optional trigger service; without it the trigger tools answer Unavailable.</param>
+        /// <param name="chatVoice">Reads the service that posts to Slack and Teams, or null: post_to_chat then answers Unavailable.</param>
         /// <param name="insights">Insights. Null builds one on the database.</param>
         public static void RegisterAll(
             RegisterToolDelegate register,
@@ -213,6 +214,7 @@ namespace Armada.Server.Mcp
             StandingOrderService? standingOrders = null,
             WakeOutcomeService? wakeOutcomes = null,
             Armada.Core.Services.Triggers.TriggerService? triggers = null,
+            Func<Armada.Core.Services.Chat.ChatVoice?>? chatVoice = null,
             Armada.Core.Services.Insights.InsightsService? insights = null)
         {
             if (register == null) throw new ArgumentNullException(nameof(register));
@@ -288,6 +290,7 @@ namespace Armada.Server.Mcp
             McpToolServerTools.Register(register, toolServers);
             McpSecretGrantTools.Register(register, secretGrants);
             McpPublishingTools.Register(register, publishing);
+            McpChatTools.Register(register, chatVoice ?? (() => null));
             McpReleasePipelineTools.Register(register, releasePipeline);
             McpEventTools.Register(register, database, emitEvent);
             McpPapercutTools.Register(register, database);

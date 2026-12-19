@@ -1,10 +1,12 @@
 namespace Armada.Core.Services.Chat.Teams
 {
     using System;
+    using System.Linq;
     using System.Net.Http;
     using System.Net.Http.Headers;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Models;
     using Armada.Core.Enums;
     using Armada.Core.Services.Interfaces;
     using SyslogLogging;
@@ -95,6 +97,11 @@ namespace Armada.Core.Services.Chat.Teams
             return ValueTask.CompletedTask;
         }
 
+        private static string NameOf(ChatMention mention)
+        {
+            return mention.Name.Replace("<", "", StringComparison.Ordinal).Replace(">", "", StringComparison.Ordinal);
+        }
+
         private async Task<string> ServiceAsync(CancellationToken token)
         {
             return (_Context.ServiceUrl == null ? null : await _Context.ServiceUrl(token).ConfigureAwait(false)) ?? _Addresses.Service;
@@ -108,8 +115,11 @@ namespace Armada.Core.Services.Chat.Teams
         private async Task<string> CallAsync(HttpMethod method, string path, ChatOutgoing message, CancellationToken token)
         {
             string service = await ServiceAsync(token).ConfigureAwait(false);
-            string text = String.IsNullOrEmpty(message.AuthorName) ? message.Text : "**" + message.AuthorName + "** (agent)\n\n" + message.Text;
+            string body = String.Concat(message.Mentions.Select(m => "<at>" + NameOf(m) + "</at> ")) + message.Text;
+            string text = String.IsNullOrEmpty(message.AuthorName) ? body : "**" + message.AuthorName + "** (agent)\n\n" + body;
             TeamsActivity activity = new TeamsActivity { Type = "message", Text = text, TextFormat = "markdown" };
+            if (message.Mentions.Count > 0)
+                activity.Entities = message.Mentions.Select(m => new TeamsEntity { Type = "mention", Text = "<at>" + NameOf(m) + "</at>", Mentioned = new TeamsAccount { Id = m.AccountId, Name = NameOf(m) } }).ToList();
             for (bool fresh = false; ; fresh = true)
             {
                 using HttpRequestMessage request = new HttpRequestMessage(method, service.TrimEnd('/') + "/" + path);

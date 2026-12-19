@@ -1,6 +1,7 @@
 namespace Armada.Server
 {
     using System;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
@@ -39,6 +40,7 @@ namespace Armada.Server
         internal const string NoFiles = "Armada does not read files from a chat. Attach them in Armada, or paste the text here.";
 
         private const int _MaxContent = 32000;
+        private const int _MaxOpening = 2000;
         private readonly DatabaseDriver _Database;
         private readonly ConversationService _Conversations;
         private readonly AskTurnCoordinator _Turns;
@@ -90,8 +92,7 @@ namespace Armada.Server
             }
 
             string content = chatEvent.HasFiles ? chatEvent.Text + "\n\n(The message came with files that Armada did not read.)" : chatEvent.Text;
-            if (content.Length > _MaxContent) content = content.Substring(0, _MaxContent);
-            AskTurnStart start = await SayAsync(link, chatEvent, speaker, executive, content, token).ConfigureAwait(false);
+            AskTurnStart start = await SayAsync(link, chatEvent, speaker, executive, Clip(content), token).ConfigureAwait(false);
             if (start.Response == null)
             {
                 await RefuseAsync(connection, chatEvent, start.Message ?? "Refused.", "refused:" + chatEvent.Id, start.Message ?? "Armada could not take this message.", token).ConfigureAwait(false);
@@ -123,7 +124,22 @@ namespace Armada.Server
             Conversation conversation = await _Conversations.CreateConversationAsync(speaker.Caller, new ConversationCreateRequest { EmployeeId = executive.Id, Shared = !chatEvent.IsDirect }, token).ConfigureAwait(false);
             await _Database.ChatThreads.CreateAsync(new ChatThread { TenantId = link.TenantId, ConnectionId = link.ConnectionId, LinkId = link.Id, ChannelId = chatEvent.ChannelId, ThreadId = key, ConversationId = conversation.Id }, token).ConfigureAwait(false);
             chatEvent.ConversationId = conversation.Id;
+            content = await WithOpeningAsync(chatEvent, content, token).ConfigureAwait(false);
             return await _Turns.SendMessageAsync(speaker.Caller, conversation.Id, new ConversationMessageSendRequest { Content = content }, token).ConfigureAwait(false);
+        }
+
+        // An employee wrote first, and this answers it. The new conversation has to know what was said.
+        private async Task<string> WithOpeningAsync(ChatEvent chatEvent, string content, CancellationToken token)
+        {
+            ChatPost? opening = chatEvent.ThreadId == null ? null : await _Database.ChatPosts.ReadByMessageAsync(chatEvent.ConnectionId, chatEvent.ChannelId, chatEvent.ThreadId, token).ConfigureAwait(false);
+            if (opening == null) return content;
+            string said = opening.Text.Length <= _MaxOpening ? opening.Text : opening.Text.Substring(0, _MaxOpening) + "...";
+            return Clip("(This answers what " + (opening.AuthorName ?? "Armada") + " posted in the channel:)\n" + String.Join("\n", said.Split('\n').Select(line => "> " + line)) + "\n\n" + content);
+        }
+
+        private static string Clip(string content)
+        {
+            return content.Length <= _MaxContent ? content : content.Substring(0, _MaxContent);
         }
 
         private async Task RefuseAsync(ChatConnection connection, ChatEvent chatEvent, string note, string key, string answer, CancellationToken token)

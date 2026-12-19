@@ -118,6 +118,7 @@ namespace Armada.Core.Services.Chat
                 {
                     TenantId = template.TenantId, ConnectionId = template.ConnectionId, LinkId = template.LinkId, ChannelId = template.ChannelId, ThreadId = template.ThreadId,
                     SourceKey = template.SourceKey == null ? null : template.SourceKey + (i == 0 ? "" : "#" + (i + 1)), Text = parts[i],
+                    Mentions = i == 0 ? template.Mentions : new List<ChatMention>(), ThreadPostId = template.ThreadPostId,
                     EmployeeId = template.EmployeeId, AuthorName = template.AuthorName, LineageId = template.LineageId, ConversationId = template.ConversationId,
                     CreatedUtc = now.AddTicks(i * 10), NextAttemptUtc = now
                 };
@@ -150,6 +151,12 @@ namespace Armada.Core.Services.Chat
                 DateTime now = _Time.GetUtcNow().UtcDateTime;
                 string channel = connection.Id + "/" + post.ChannelId;
                 if (post.NextAttemptUtc > now || (_NextByChannel.TryGetValue(channel, out DateTime next) && next > now)) continue;
+                if (!await PlaceAsync(post, token).ConfigureAwait(false))
+                {
+                    settled++;
+                    continue;
+                }
+
                 if (await HoldAsync(post, now, token).ConfigureAwait(false))
                 {
                     if (post.State == ChatPostStateEnum.Undelivered) settled++;
@@ -184,6 +191,17 @@ namespace Armada.Core.Services.Chat
         #endregion
 
         #region Private-Methods
+
+        // Posts of a channel go out in their order, so the one that opens the thread was sent before, or never will be.
+        private async Task<bool> PlaceAsync(ChatPost post, CancellationToken token)
+        {
+            if (post.ThreadPostId == null || post.ThreadId != null) return true;
+            ChatPost? first = await _Database.ChatPosts.ReadAsync(post.TenantId, post.ThreadPostId, token).ConfigureAwait(false);
+            post.ThreadId = first?.ThreadId ?? first?.ProviderMessageId;
+            if (post.ThreadId != null) return true;
+            await GiveUpAsync(post, "no_thread", "The post that opens its thread was not delivered.", token).ConfigureAwait(false);
+            return false;
+        }
 
         // A freeze keeps the post waiting. One that waited too long is given up, because it answers nobody any more.
         private async Task<bool> HoldAsync(ChatPost post, DateTime now, CancellationToken token)
@@ -237,7 +255,7 @@ namespace Armada.Core.Services.Chat
             await _Database.ChatPosts.UpdateAsync(post, token).ConfigureAwait(false);
             try
             {
-                post.ProviderMessageId = await connector.SendAsync(new ChatOutgoing { ChannelId = post.ChannelId, ThreadId = post.ThreadId, Text = post.Text, AuthorName = post.AuthorName }, token).ConfigureAwait(false);
+                post.ProviderMessageId = await connector.SendAsync(new ChatOutgoing { ChannelId = post.ChannelId, ThreadId = post.ThreadId, Text = post.Text, AuthorName = post.AuthorName, Mentions = post.Mentions }, token).ConfigureAwait(false);
             }
             catch (ChatConnectorException ex)
             {
