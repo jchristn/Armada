@@ -62,7 +62,7 @@ namespace Armada.Tui.Screens.Feedback
             MultilineField words = form.AddField(option == null ? "Answer" : "In your words (optional)", new MultilineField(), null, 4);
             form.MarkClean();
             form.Scope.FocusFirst();
-            FormModal modal = new FormModal("Answer the question", form, _Context, "Answer")
+            FormModal modal = new FormModal("Answer the question", form, _Context, "Give Answer")
             {
                 Intro = FeedbackText.EscalationSign + " " + LongText.Start(escalation.Question, 400)
             };

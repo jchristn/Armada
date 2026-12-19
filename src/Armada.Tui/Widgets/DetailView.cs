@@ -148,13 +148,19 @@ namespace Armada.Tui.Widgets
             }
 
             int cursorTop = 0;
+            int cursorLines = 1;
             int y = 0;
             int valueIndex = 0;
             foreach (KeyValuePair<DetailRow, List<string>> entry in laid)
             {
                 if (!entry.Key.IsSection)
                 {
-                    if (valueIndex == _Cursor) cursorTop = y;
+                    if (valueIndex == _Cursor)
+                    {
+                        cursorTop = y;
+                        cursorLines = Math.Clamp(entry.Value.Count, 1, height);
+                    }
+
                     valueIndex++;
                 }
 
@@ -162,7 +168,8 @@ namespace Armada.Tui.Widgets
             }
 
             if (cursorTop < _Scroll) _Scroll = cursorTop;
-            if (cursorTop >= _Scroll + height) _Scroll = cursorTop - height + 1;
+            // All of the row is shown, so that the end of a long last one can be read.
+            if (cursorTop + cursorLines > _Scroll + height) _Scroll = cursorTop + cursorLines - height;
 
             y = -_Scroll;
             valueIndex = 0;

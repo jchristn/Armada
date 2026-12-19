@@ -13,6 +13,7 @@ namespace Armada.Tui.Screens.Guards
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Feedback;
     using Armada.Tui.Screens.Kit;
+    using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
     /// <summary>
@@ -60,7 +61,7 @@ namespace Armada.Tui.Screens.Guards
         /// <param name="context">TUI context.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         public GuardTripsScreen(RouteMatch route, TuiContext context)
-            : base(route, context, "Limits reached", "What was stopped because it passed a limit, and the work that led to it.", "guard-events", e => e.Id)
+            : base(route, context, "Limits reached", "What was stopped at a limit, and what led to it.", "guard-events", e => e.Id)
         {
             Header.AddButton("Refresh", Refresh, "F5");
             AddFixed(Header, w => Header.HeightFor(w));
@@ -73,9 +74,9 @@ namespace Armada.Tui.Screens.Guards
             if (route.Query.TryGetValue("lineage", out string? lineage)) LineageFilter.Value = lineage;
             EmployeeFilter.Placeholder = "Name or ID";
             LineageFilter.Placeholder = "lin_...";
-            Filters.Add("What is limited", GuardFilter, 30);
-            Filters.Add("Employee", EmployeeFilter, 16);
-            Filters.Add("Lineage", LineageFilter, 16);
+            Filters.Add("What is limited", GuardFilter, 32);
+            Filters.Add("Employee", EmployeeFilter, 14);
+            Filters.Add("Lineage", LineageFilter, 14);
             GuardFilter.ValueChanged += (s, e) => Search();
             Filters.Applied += (s, e) => Search();
             AddFixed(Filters, w => Filters.HeightFor(w));
@@ -133,9 +134,10 @@ namespace Armada.Tui.Screens.Guards
             if (trip.Chain.Count > 0) text.Append('\n').Append(context.Loc.T("What led to it, the start first")).Append(":\n");
             foreach (GuardAct act in trip.Chain)
             {
-                text.Append("- ").Append(act.Hop.HasValue ? act.Hop.Value + ". " : "").Append(context.Loc.T(act.Kind == GuardActKindEnum.Turn ? "Answer" : act.Kind.ToString())).Append(": ")
+                text.Append("- ").Append(context.Loc.T(act.Kind == GuardActKindEnum.Turn ? "Answer" : act.Kind.ToString())).Append(": ")
                     .Append(LongText.Start(String.IsNullOrEmpty(act.Title) ? act.Id : act.Title, 120));
                 if (!String.IsNullOrEmpty(act.EmployeeId)) text.Append(", ").Append(context.Names.Employee(act.EmployeeId));
+                if (act.Hop.HasValue) text.Append(" (").Append(context.Loc.T("hop {{count}}", LocalizationArgs.Of("count", act.Hop.Value))).Append(')');
                 text.Append('\n');
             }
 

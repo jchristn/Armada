@@ -60,12 +60,12 @@ namespace Armada.Tui.Screens.Feedback
             _Dialogs = new EscalationDialogs(context);
             Steps = new ArmadaGrid<EscalationStep>(e => e.Id) { MultiSelect = false, Dispatcher = context.Dispatcher, ModalHost = context.Modals };
             Steps.EmptyText = "No step was recorded yet.";
-            Steps.AddColumn(new GridColumn<EscalationStep>("when", "Time", e => ScreenOps.DateTimeText(Context, e.CreatedUtc)) { Width = 18, Style = (e, t) => t.Muted });
+            Steps.AddColumn(new GridColumn<EscalationStep>("when", "Time", e => ScreenOps.Relative(Context, e.CreatedUtc)) { Width = 9, Style = (e, t) => t.Muted });
             Steps.AddColumn(new GridColumn<EscalationStep>("what", "Step", e => T(FeedbackText.Step(e.Step))) { Width = 17 });
             Steps.AddColumn(new GridColumn<EscalationStep>("who", "Who", Actor) { Width = 14 });
             Steps.AddColumn(new GridColumn<EscalationStep>("to", "Goes to", e => GoesTo(e)) { Width = 14 });
             Steps.AddColumn(new GridColumn<EscalationStep>("text", "What was said", e => EntityUi.Dash(e.Text)) { Weight = 1, MinWidth = 14, Primary = true });
-            Steps.Activated += (s, e) => ScreenOps.ShowText(Context, T(FeedbackText.Step(e.Step)) + ", " + Actor(e), EntityUi.Dash(e.Text));
+            Steps.Activated += (s, e) => ScreenOps.ShowText(Context, T(FeedbackText.Step(e.Step)) + ", " + Actor(e) + ", " + ScreenOps.DateTimeText(Context, e.CreatedUtc), EntityUi.Dash(e.Text));
         }
 
         #endregion
@@ -96,7 +96,7 @@ namespace Armada.Tui.Screens.Feedback
         /// <inheritdoc />
         protected override void BuildActions()
         {
-            AddAction("answer", "Answer", () => _Dialogs.Answer(Entity!.Escalation, Reload), () => Entity?.Escalation.State == EscalationStateEnum.Open, "a");
+            AddAction("answer", "Give Answer", () => _Dialogs.Answer(Entity!.Escalation, Reload), () => Entity?.Escalation.State == EscalationStateEnum.Open, "a");
             AddAction("pass-up", "Pass Up", () => _Dialogs.PassUp(Entity!.Escalation, Reload), () => Entity?.Escalation.State == EscalationStateEnum.Open && Entity.Escalation.HolderEmployeeId != null, "u");
             AddJsonAction();
         }

@@ -147,8 +147,8 @@ namespace Armada.Tui.Screens.Feedback
         /// <param name="emptyText">What an empty list says.</param>
         protected void Start(string emptyText)
         {
-            Filters.Add("Employee", EmployeeFilter, 16);
-            Filters.Add("Lineage", LineageFilter, 16);
+            Filters.Add("Employee", EmployeeFilter, 14);
+            Filters.Add("Lineage", LineageFilter, 14);
             AddFixed(Filters, w => Filters.HeightFor(w));
             Grid.EmptyText = emptyText;
             Grid.MultiSelect = false;

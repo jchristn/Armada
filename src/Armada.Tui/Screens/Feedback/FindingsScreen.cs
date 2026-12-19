@@ -53,9 +53,9 @@ namespace Armada.Tui.Screens.Feedback
             Fill(StateFilter, "State", states, String.IsNullOrEmpty(LineageFilter.Value) ? NotSettled : "");
             Fill(SeverityFilter, "Severity", new[] { HandoffFindingSeverityEnum.Blocking, HandoffFindingSeverityEnum.NonBlocking }.Select(s => new SelectOption<string>(s.ToString(), context.Loc.T(FeedbackText.Weight(s)))));
             Fill(OutcomeFilter, "Outcome", Enum.GetValues<FindingDispositionEnum>().Select(d => new SelectOption<string>(d.ToString(), context.Loc.T(FeedbackText.Disposition(d)))));
-            Filters.Add("State", StateFilter, 20);
-            Filters.Add("Severity", SeverityFilter, 15);
-            Filters.Add("Outcome", OutcomeFilter, 15);
+            Filters.Add("State", StateFilter, 17);
+            Filters.Add("Severity", SeverityFilter, 14);
+            Filters.Add("Outcome", OutcomeFilter, 14);
             Grid.AddColumn(new GridColumn<Finding>("finding", "Finding", f => FeedbackText.FindingSign + " " + f.Scenario) { Weight = 4, MinWidth = 20, Primary = true, Style = (f, t) => t.Link });
             Grid.AddColumn(new GridColumn<Finding>("state", "State", f => StatusBadge.Marker(FeedbackText.Severity(f.State)) + " " + Context.Loc.T(FeedbackText.State(f.State))) { Width = 21, Style = (f, t) => StatusBadge.Style(FeedbackText.Severity(f.State), t) });
             Grid.AddColumn(new GridColumn<Finding>("outcome", "Outcome", f => Context.Loc.T(FeedbackText.Disposition(f.Disposition))) { Width = 16 });

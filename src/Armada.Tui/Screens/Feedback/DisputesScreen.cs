@@ -38,8 +38,8 @@ namespace Armada.Tui.Screens.Feedback
         {
             Fill(StateFilter, "State", Enum.GetValues<DisputeStateEnum>().Select(s => new SelectOption<string>(s.ToString(), context.Loc.T(FeedbackText.State(s)))), String.IsNullOrEmpty(LineageFilter.Value) ? nameof(DisputeStateEnum.Open) : "");
             Fill(LevelFilter, "Waits for", Enum.GetValues<EscalationLevelEnum>().Select(l => new SelectOption<string>(l.ToString(), context.Loc.T(FeedbackText.Level(l)))));
-            Filters.Add("State", StateFilter, 20);
-            Filters.Add("Waits for", LevelFilter, 15);
+            Filters.Add("State", StateFilter, 17);
+            Filters.Add("Waits for", LevelFilter, 14);
             Grid.AddColumn(new GridColumn<Dispute>("subject", "Dispute", r => FeedbackText.DisputeSign + " " + r.Subject) { Weight = 4, MinWidth = 20, Primary = true, Style = (r, t) => t.Link });
             Grid.AddColumn(new GridColumn<Dispute>("state", "State", r => Context.Loc.T(FeedbackText.State(r.State))) { Width = 21, Style = (r, t) => r.State == DisputeStateEnum.Open ? t.Warning : t.Muted });
             Grid.AddColumn(new GridColumn<Dispute>("holder", "Waits for", r => r.State == DisputeStateEnum.Open ? FeedbackText.Holder(Context, r.HolderEmployeeId) : "-") { Weight = 2, MinWidth = 10 });

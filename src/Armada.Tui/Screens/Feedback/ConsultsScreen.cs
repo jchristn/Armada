@@ -28,7 +28,7 @@ namespace Armada.Tui.Screens.Feedback
             : base(route, context, "Consults", "Questions employees asked each other, with the answers.", "consults", r => r.Id, ArmadaEventTypes.ConsultChanged)
         {
             Fill(StateFilter, "State", Enum.GetValues<ConsultStateEnum>().Select(s => new SelectOption<string>(s.ToString(), context.Loc.T(FeedbackText.State(s)))));
-            Filters.Add("State", StateFilter, 20);
+            Filters.Add("State", StateFilter, 17);
             Grid.AddColumn(new GridColumn<Consult>("question", "Question", r => r.QuestionText) { Weight = 4, MinWidth = 20, Primary = true, Style = (r, t) => t.Link });
             Grid.AddColumn(new GridColumn<Consult>("state", "State", r => StatusBadge.Marker(FeedbackText.Severity(r.State)) + " " + Context.Loc.T(FeedbackText.State(r.State))) { Width = 17, Style = (r, t) => StatusBadge.Style(FeedbackText.Severity(r.State), t) });
             Grid.AddColumn(new GridColumn<Consult>("asker", "Asked by", r => FeedbackText.Who(Context, r.AskerName, r.AskerEmployeeId, null)) { Weight = 2, MinWidth = 10 });

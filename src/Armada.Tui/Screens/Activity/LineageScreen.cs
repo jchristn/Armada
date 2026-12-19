@@ -128,7 +128,7 @@ namespace Armada.Tui.Screens.Activity
                 Overview.Link("Employee", _Employee ?? lineage.RootEmployeeId, () => Context.Navigate("/employees/" + Uri.EscapeDataString(lineage.RootEmployeeId)));
             Overview.Row("Missions", EntityUi.Number(Context, detail.RootTotals.Missions));
             Overview.Row("Turns", EntityUi.Number(Context, detail.RootTotals.Turns));
-            Overview.Row("Steps from the request", detail.RootTotals.HighestHop.ToString(CultureInfo.InvariantCulture));
+            if (GuardText.Counters(Context.Loc, _Guards).Count == 0) Overview.Row("Steps from the request", detail.RootTotals.HighestHop.ToString(CultureInfo.InvariantCulture));
             Overview.Row("Created", EntityUi.Date(Context, lineage.CreatedUtc));
             Overview.Row("Last activity", EntityUi.Date(Context, lineage.LastActivityUtc));
             if (!String.IsNullOrEmpty(lineage.CausedByLineageId)) Link("Caused by", lineage.CausedByLineageId, "/lineages/");

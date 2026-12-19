@@ -119,10 +119,7 @@ namespace Armada.Tui.Screens.Activity
             view.Row("Missions", loc.FormatNumber(retro.Missions) + (retro.MissionsFailed > 0 ? ", " + loc.T("{{count}} failed", LocalizationArgs.Of("count", retro.MissionsFailed)) : ""));
             view.Row("Rework rounds", loc.FormatNumber(retro.ReworkRounds));
             if (retro.Findings.Recorded && retro.Findings.Total > 0)
-                view.Row("Findings", loc.T("{{total}} in all: {{fixed}} fixed, {{rejected}} rejected, {{deferred}} put off, {{open}} open", new Dictionary<string, object?>
-                {
-                    ["total"] = retro.Findings.Total, ["fixed"] = retro.Findings.Fixed, ["rejected"] = retro.Findings.Rejected, ["deferred"] = retro.Findings.Deferred, ["open"] = retro.Findings.Open
-                }));
+                view.Row("Findings", loc.T("{{total}} in all: {{fixed}} fixed, {{rejected}} rejected, {{deferred}} put off, {{open}} open", Counts(retro.Findings)));
             if (retro.Disputes > 0) view.Row("Disputes", loc.FormatNumber(retro.Disputes));
             if (retro.Escalations > 0) view.Row("Escalations", loc.FormatNumber(retro.Escalations));
             if (retro.GuardTrips > 0) view.Row("Limits reached", loc.FormatNumber(retro.GuardTrips));
@@ -133,6 +130,14 @@ namespace Armada.Tui.Screens.Activity
         #endregion
 
         #region Private-Methods
+
+        private static Dictionary<string, object?> Counts(RetrospectiveFindings findings)
+        {
+            Dictionary<string, object?> counts = LocalizationArgs.Of("total", findings.Total, "fixed", findings.Fixed);
+            foreach (KeyValuePair<string, object?> count in LocalizationArgs.Of("rejected", findings.Rejected, "deferred", findings.Deferred)) counts[count.Key] = count.Value;
+            foreach (KeyValuePair<string, object?> count in LocalizationArgs.Of("open", findings.Open)) counts[count.Key] = count.Value;
+            return counts;
+        }
 
         private static string Span(ITextLocalizer loc, long milliseconds)
         {

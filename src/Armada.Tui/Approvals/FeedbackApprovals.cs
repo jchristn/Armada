@@ -74,6 +74,17 @@ namespace Armada.Tui.Approvals
         }
 
         /// <summary>
+        /// True when <see cref="Lines"/> says more than the server's sentence, which is then left out so that the keys fit
+        /// on the item's line at 80 columns.
+        /// </summary>
+        /// <param name="inbox">Inbox item, or null.</param>
+        /// <returns>True when it does.</returns>
+        public static bool Explains(InboxItem? inbox)
+        {
+            return inbox != null && (inbox.Escalation != null || inbox.Dispute != null || Trip(inbox) != null);
+        }
+
+        /// <summary>
         /// The page of an item: the escalation, the finding in dispute, the frozen work, or the budgets; null for another kind.
         /// </summary>
         /// <param name="inbox">Inbox item, or null.</param>
@@ -103,16 +114,16 @@ namespace Armada.Tui.Approvals
             switch (inbox?.Kind)
             {
                 case InboxItemKinds.Escalation:
-                    keys.Add(new KeyValuePair<string, string>("a", "Answer"));
+                    keys.Add(new KeyValuePair<string, string>("a", "Give Answer"));
                     break;
                 case InboxItemKinds.Dispute:
                     keys.Add(new KeyValuePair<string, string>("a", "Decide"));
                     break;
                 case InboxItemKinds.GuardFreeze:
                 case InboxItemKinds.LineageRenewal:
-                    if (inbox.Options.Contains("release")) keys.Add(new KeyValuePair<string, string>("a", "Go on"));
-                    if (inbox.Options.Contains("raise_limit")) keys.Add(new KeyValuePair<string, string>("l", "Raise the limit"));
-                    if (inbox.Options.Contains("close_lineage")) keys.Add(new KeyValuePair<string, string>("c", "End the work"));
+                    if (inbox.Options.Contains("release")) keys.Add(new KeyValuePair<string, string>("a", "Go On"));
+                    if (inbox.Options.Contains("raise_limit")) keys.Add(new KeyValuePair<string, string>("l", "Raise Limit"));
+                    if (inbox.Options.Contains("close_lineage")) keys.Add(new KeyValuePair<string, string>("c", "End Work"));
                     break;
                 default:
                     break;
@@ -180,7 +191,7 @@ namespace Armada.Tui.Approvals
                 lines.Add(_Context.Loc.T("Nothing was lost. Let the work go on, or end it."));
             }
 
-            if (!String.IsNullOrEmpty(inbox.AskedBy)) lines.Add(_Context.Loc.T("Asked by") + ": " + inbox.AskedBy);
+            if (trip == null && !String.IsNullOrEmpty(inbox.AskedBy)) lines.Add(_Context.Loc.T("Asked by") + ": " + inbox.AskedBy);
             if (!String.IsNullOrEmpty(inbox.WaitsKey)) lines.Add(_Context.Loc.T("What waits") + ": " + ServerWords.Say(_Context.Loc, inbox.WaitsKey, null, inbox.Waits));
             return lines;
         }

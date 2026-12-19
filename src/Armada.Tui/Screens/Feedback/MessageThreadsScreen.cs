@@ -29,7 +29,7 @@ namespace Armada.Tui.Screens.Feedback
             : base(route, context, "Messages", "What employees and people wrote to each other.", "message-threads", r => r.Id, ArmadaEventTypes.MessageSent)
         {
             Fill(StateFilter, "State", Enum.GetValues<MessageThreadStateEnum>().Select(s => new SelectOption<string>(s.ToString(), context.Loc.T(FeedbackText.State(s)))));
-            Filters.Add("State", StateFilter, 20);
+            Filters.Add("State", StateFilter, 17);
             Grid.AddColumn(new GridColumn<MessageThread>("subject", "Subject", r => r.Subject) { Weight = 4, MinWidth = 20, Primary = true, Style = (r, t) => t.Link });
             Grid.AddColumn(new GridColumn<MessageThread>("state", "State", r => Context.Loc.T(FeedbackText.State(r.State))) { Width = 13, Style = (r, t) => r.State == MessageThreadStateEnum.Frozen ? t.Warning : t.Text });
             Grid.AddColumn(new GridColumn<MessageThread>("count", "Messages", r => r.MessageCount.ToString(CultureInfo.InvariantCulture)) { Width = 11 });

@@ -66,11 +66,11 @@ namespace Armada.Tui.Screens.Feedback
             _Dialogs = new FindingDialogs(context);
             Steps = new ArmadaGrid<FindingEvent>(e => e.Id) { MultiSelect = false, Dispatcher = context.Dispatcher, ModalHost = context.Modals };
             Steps.EmptyText = "No step was recorded yet.";
-            Steps.AddColumn(new GridColumn<FindingEvent>("when", "Time", e => ScreenOps.DateTimeText(Context, e.CreatedUtc)) { Width = 18, Style = (e, t) => t.Muted });
+            Steps.AddColumn(new GridColumn<FindingEvent>("when", "Time", e => ScreenOps.Relative(Context, e.CreatedUtc)) { Width = 9, Style = (e, t) => t.Muted });
             Steps.AddColumn(new GridColumn<FindingEvent>("what", "Step", e => T(FeedbackText.Act(e))) { Width = 18 });
             Steps.AddColumn(new GridColumn<FindingEvent>("who", "Who", e => Actor(e)) { Width = 16 });
             Steps.AddColumn(new GridColumn<FindingEvent>("text", "What was said", e => EntityUi.Dash(e.Text)) { Weight = 1, MinWidth = 16, Primary = true });
-            Steps.Activated += (s, e) => ScreenOps.ShowText(Context, T(FeedbackText.Act(e)) + ", " + Actor(e), EntityUi.Dash(e.Text));
+            Steps.Activated += (s, e) => ScreenOps.ShowText(Context, T(FeedbackText.Act(e)) + ", " + Actor(e) + ", " + ScreenOps.DateTimeText(Context, e.CreatedUtc), EntityUi.Dash(e.Text));
         }
 
         #endregion
@@ -117,7 +117,7 @@ namespace Armada.Tui.Screens.Feedback
         protected override void BuildActions()
         {
             AddAction("decide", "Decide", () => _Dialogs.Decide(EntityId, Dispute!.Subject, Reload), () => Dispute?.State == DisputeStateEnum.Open, "d");
-            AddAction("answer", "Answer", () => _Dialogs.Answer(Entity!.Finding, Reload), () => Entity != null && FindingStates.AwaitsAnswer(Entity.Finding.State), "a");
+            AddAction("answer", "Give Answer", () => _Dialogs.Answer(Entity!.Finding, Reload), () => Entity != null && FindingStates.AwaitsAnswer(Entity.Finding.State), "a");
             AddAction("verify", "Accept", () => _Dialogs.Verify(Entity!.Finding, Reload), () => Entity?.Finding.State == FindingStateEnum.Answered, "v");
             AddAction("reopen", "Send Back", () => _Dialogs.Reopen(Entity!.Finding, Reload), () => Entity?.Finding.State == FindingStateEnum.Answered, "o");
             AddJsonAction();
@@ -142,6 +142,10 @@ namespace Armada.Tui.Screens.Feedback
             Overview.Reset();
             Overview.Row("State", T(FeedbackText.State(finding.State)), t => StatusBadge.Style(FeedbackText.Severity(finding.State), t));
             LongText.Add(Overview, "What is wrong", finding.Scenario);
+            // Whoever has to decide reads both positions first.
+            bool open = Dispute?.State == DisputeStateEnum.Open;
+            if (open) ShowDispute(Dispute!);
+            if (open) Overview.Section("The finding");
             LongText.Add(Overview, "What fixes it", finding.RequiredFix);
             LongText.Add(Overview, "Evidence", finding.Evidence);
             if (!String.IsNullOrEmpty(finding.File)) Overview.Row("File", finding.File + (finding.Line.HasValue ? ":" + finding.Line.Value : ""), t => t.Code);
@@ -159,7 +163,7 @@ namespace Armada.Tui.Screens.Feedback
             Link("Change made by", null, finding.AmendmentMissionId, "/missions/");
             if (finding.Verification.HasValue) Overview.Row("Check", T(finding.Verification == FindingVerificationEnum.Verified ? "Accepted" : "Not accepted"), t => finding.Verification == FindingVerificationEnum.Verified ? t.Success : t.Warning);
             LongText.Add(Overview, "What the check found", finding.VerificationEvidence);
-            if (Dispute != null) ShowDispute(Dispute);
+            if (Dispute != null && !open) ShowDispute(Dispute);
 
             Overview.Section("Where it belongs");
             Overview.Row("About", T(FeedbackText.Subject(finding.SubjectKind)));

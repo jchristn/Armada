@@ -40,7 +40,7 @@ namespace Armada.Tui.Screens.Guards
         /// <param name="context">TUI context.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         public GuardsScreen(RouteMatch route, TuiContext context)
-            : base(route, context, "Limits", "Guards stop work that employees keep each other busy with. Work you send out yourself never counts.", "guards", r => r.Limit.Setting)
+            : base(route, context, "Limits", "Where work stops when employees keep each other busy.", "guards", r => r.Limit.Setting)
         {
             Header.AddButton("Refresh", Refresh, "F5");
             AddFixed(Header, w => Header.HeightFor(w));
@@ -58,10 +58,10 @@ namespace Armada.Tui.Screens.Guards
             For.ValueChanged += (s, e) => Grid.Reload();
             filters.Add("Limits for", For, 32);
             AddFixed(filters, w => filters.HeightFor(w));
-            Grid.AddColumn(new GridColumn<GuardLimitRow>("guard", "What is limited", Label) { Weight = 4, MinWidth = 20, Primary = true, Style = (r, t) => t.Link });
+            Grid.AddColumn(new GridColumn<GuardLimitRow>("guard", "What is limited", Label) { Weight = 4, MinWidth = 26, Primary = true, Style = (r, t) => t.Link });
             Grid.AddColumn(new GridColumn<GuardLimitRow>("limit", "Limit", r => GuardText.Limit(Context.Loc, r.Limit)) { Weight = 2, MinWidth = 13, Style = (r, t) => r.Limit.Enabled ? t.Text : t.Warning });
             Grid.AddColumn(new GridColumn<GuardLimitRow>("used", "Used", r => r.Limit.Used.HasValue ? Context.Loc.FormatNumber(r.Limit.Used.Value) : "-") { Width = 8, Style = (r, t) => r.Limit.Enabled && r.Limit.Used >= r.Limit.Limit ? t.Warning : t.Muted });
-            Grid.AddColumn(new GridColumn<GuardLimitRow>("action", "When it is reached", r => Context.Loc.T(GuardText.Action(r.Guard.Action))) { Weight = 4, MinWidth = 18 });
+            Grid.AddColumn(new GridColumn<GuardLimitRow>("action", "When it is reached", r => Context.Loc.T(GuardText.Action(r.Guard.Action))) { Weight = 4, MinWidth = 24 });
             Grid.AddColumn(new GridColumn<GuardLimitRow>("source", "Where it was set", Source) { Weight = 3, MinWidth = 14, Style = (r, t) => r.Limit.Source == GuardLimitScopeEnum.Server ? t.Muted : t.Accent });
             Grid.EmptyText = "This server has no limits.";
             Grid.MultiSelect = false;
@@ -145,7 +145,6 @@ namespace Armada.Tui.Screens.Guards
                 Context.Loc.T(GuardText.Help(row.Guard.Guard)),
                 Context.Loc.T("Limit") + ": " + GuardText.Limit(Context.Loc, row.Limit) + (row.Limit.Used.HasValue ? "\n" + Context.Loc.T("Used") + ": " + Context.Loc.FormatNumber(row.Limit.Used.Value) : ""),
                 Context.Loc.T("At the limit:") + " " + Context.Loc.T(GuardText.Action(row.Guard.Action)),
-                Context.Loc.T(row.Guard.Advice),
                 Source(row)
             }));
         }
@@ -217,7 +216,7 @@ namespace Armada.Tui.Screens.Guards
         {
             string setting = GuardText.Setting(row.Limit.Setting);
             string name = Context.Loc.T(GuardText.Name(row.Guard.Guard));
-            return setting.Length == 0 ? name : name + ": " + Context.Loc.T(setting);
+            return setting.Length == 0 ? name : Context.Loc.T(setting) + ": " + name;
         }
 
         private string Source(GuardLimitRow row)
