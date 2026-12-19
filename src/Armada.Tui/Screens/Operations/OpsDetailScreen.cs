@@ -166,6 +166,25 @@ namespace Armada.Tui.Screens.Operations
         }
 
         /// <summary>
+        /// Remove a panel tab that does not apply to this record. The first panel is shown when the removed one was open.
+        /// </summary>
+        /// <param name="key">Key.</param>
+        public void RemovePanel(string key)
+        {
+            int idx = Tabs.Keys.IndexOf(key);
+            if (idx < 0 || _Panels.Count < 2) return;
+            string? open = Tabs.SelectedKey;
+            Tabs.SelectKey(Tabs.Keys[idx == 0 ? 1 : 0]);
+            string fallback = Tabs.SelectedKey!;
+            Tabs.Keys.RemoveAt(idx);
+            Tabs.Labels.RemoveAt(idx);
+            _Panels.RemoveAt(idx);
+            Tabs.SelectedIndex = Math.Max(0, Tabs.Keys.IndexOf(open == null || open == key ? fallback : open));
+            Tabs.CanFocus = _Panels.Count > 1;
+            ShowPanel();
+        }
+
+        /// <summary>
         /// Select a panel by key.
         /// </summary>
         /// <param name="key">Key.</param>

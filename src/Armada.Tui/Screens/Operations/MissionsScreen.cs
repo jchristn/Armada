@@ -90,7 +90,7 @@ namespace Armada.Tui.Screens.Operations
             Column("id", "ID", m => m.Id, 0, 24);
             Column("status", "Status", m => StatusBadge.Label(m.Status), 0, 16, m => m.Status.ToString(), (m, t) => StatusBadge.Style(m.Status, t));
             Column("priority", "Priority", m => m.Priority.ToString(CultureInfo.InvariantCulture), 0, 8, m => m.Priority).Align = TUIKit.Widgets.CellAlignment.Right;
-            Column("vessel", "Vessel", m => Reference.VesselName(m.VesselId), 2);
+            Column("vessel", "Vessel", m => String.IsNullOrEmpty(m.VesselId) ? Tr("No repository") : Reference.VesselName(m.VesselId), 2);
             Column("captain", "Captain", m => Reference.CaptainName(m.CaptainId), 2);
             Column("voyage", "Voyage", m => m.VoyageId ?? "-", 2);
             Column("branch", "Branch", m => m.BranchName ?? "-", 3);
@@ -103,6 +103,8 @@ namespace Armada.Tui.Screens.Operations
             ScreenActions.Add(bulk);
             ScreenActions.Add(new OpsScreenAction("new", "+ Mission", OpenCreate, "n"));
 
+            ScreenActions.Add(new OpsScreenAction("no-repository", "Work without a repository", () => new Armada.Tui.Screens.Workspaces.NoRepositoryDialogs(Context).Open(), "N"));
+            ScreenActions.Add(new OpsScreenAction("artifacts", "Artifacts", () => Context.Navigate(Armada.Tui.Routing.TabLinks.ArtifactsPath), "a"));
             RowActions.Add(new OpsAction<MissionSummary>("view", "View Detail", m => OpenRow(m), "o"));
             RowActions.Add(new OpsAction<MissionSummary>("edit", "Edit", m => OpenRow(m), "e"));
             RowActions.Add(new OpsAction<MissionSummary>("restart", "Restart", m => Ops.Restart(m.Id, m.Title, false, Refresh), "r"));

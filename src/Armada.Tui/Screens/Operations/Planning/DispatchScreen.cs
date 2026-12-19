@@ -139,6 +139,7 @@ namespace Armada.Tui.Screens.Operations
                 hints.Add(new KeyValuePair<string, string>("Ctrl+S", "Dispatch"));
                 hints.Add(new KeyValuePair<string, string>("Ctrl+E", "Editor"));
                 hints.Add(new KeyValuePair<string, string>("Alt+P", "Preview overlaps"));
+                hints.Add(new KeyValuePair<string, string>("Alt+N", "No repository"));
                 if (!String.IsNullOrEmpty(Vessel.Value)) hints.Add(new KeyValuePair<string, string>("Alt+R", "Vessel Readiness"));
                 if (ObjectiveId != null) hints.Add(new KeyValuePair<string, string>("Alt+B", "Open Backlog Item"));
                 return hints;
@@ -370,6 +371,7 @@ namespace Armada.Tui.Screens.Operations
             list.Add(backlog);
             list.Add(Cmd("edit-description", "Edit description in $EDITOR", () => Description.EditExternally(), "ctrl+e"));
             list.Add(Cmd("preview", "Preview overlaps and brief lint", Preview, "alt+p"));
+            list.Add(Cmd("no-repository", "Work without a repository", () => new Armada.Tui.Screens.Workspaces.NoRepositoryDialogs(Context).Open(Description.Text), "alt+n"));
             list.Add(Cmd("manage-pipelines", "Manage pipelines", () => Context.Navigate("/configuration?tab=pipelines"), null));
             list.Add(Cmd("manage-employees", "Manage employee defaults", () => Context.Navigate(TabLinks.EmployeesPath), null));
             list.Add(Cmd("manage-playbooks", "Manage playbooks", () => Context.Navigate("/configuration?tab=playbooks"), null));
@@ -385,6 +387,12 @@ namespace Armada.Tui.Screens.Operations
                 if (c == 'r' && !String.IsNullOrEmpty(Vessel.Value))
                 {
                     OpsReadiness.ShowDetails(this, Readiness, LoadingReadiness);
+                    return true;
+                }
+
+                if (c == 'n')
+                {
+                    new Armada.Tui.Screens.Workspaces.NoRepositoryDialogs(Context).Open(Description.Text);
                     return true;
                 }
 

@@ -31,6 +31,13 @@ namespace Armada.Tui.Routing
             new HubTab("requests", "Requests", "CliPermissionRequestsScreen", "W3.3"),
             new HubTab("rules", "Rules", "CliPermissionRulesScreen", "W3.3"));
 
+        /// <summary>
+        /// Sections of Vessels, Workspace: the working directories of vessels, and the scratch workspaces beside them.
+        /// </summary>
+        public static HubDefinition WorkspaceSections { get; } = new HubDefinition(TabLinks.SectionParam,
+            new HubTab("vessels", "Vessels", "WorkspacePickerScreen", "W4.6"),
+            new HubTab("scratch", "Scratch Workspaces", "ScratchWorkspacesScreen", "AG-6.24"));
+
         #endregion
 
         #region Public-Methods
@@ -93,7 +100,8 @@ namespace Armada.Tui.Routing
                 new HubTab("playbooks", "Playbooks", "PlaybooksScreen", "W6.7"),
                 new HubTab("endpoints", "Endpoints", "EndpointsScreen", "W6.8"),
                 new HubTab("harbors", "Harbors", "HarborsScreen", "W6.9"),
-                new HubTab("memory", "Memory", "MemoryScreen", "W6.10"));
+                new HubTab("memory", "Memory", "MemoryScreen", "W6.10"),
+                new HubTab("tool-servers", "Tool Servers", "ToolServersScreen", "AG-6.24"));
             HubDefinition organization = new HubDefinition("tab",
                 new HubTab("chart", "Org Chart", "OrgTreeScreen", "AG-1.28"),
                 new HubTab("employees", "Employees", "EmployeesScreen", "W6.4"),
@@ -138,6 +146,7 @@ namespace Armada.Tui.Routing
             r.Add(Screen("/vessels/:id/onboarding", "Vessel Onboarding", "VesselOnboardingScreen", "W4.4"));
             r.Add(Screen("/vessels/:id/history", "Vessel History", "VesselHistoryScreen", "W4.4"));
             r.Add(Redirect("/workspace", "/vessels?tab=workspace"));
+            r.Add(Screen("/workspace/scratch/:id", "Scratch Workspace", "ScratchWorkspaceScreen", "AG-6.24"));
             r.Add(Screen("/workspace/:vesselId", "Workspace", "WorkspaceScreen", "W4.6"));
             r.Add(Screen("/workspace/:vesselId/:panel", "Workspace", "WorkspaceScreen", "W4.6"));
             r.Add(Hub("/captains", "Captains", captains));
@@ -151,6 +160,9 @@ namespace Armada.Tui.Routing
             r.Add(Redirect("/evaluations/:id", "/captains"));
             r.Add(Hub("/missions", "Missions", missions));
             r.Add(Screen("/missions/:id", "Mission", "MissionScreen", "W3.8"));
+            r.Add(Screen("/plans/:id", "Plan Review", "PlanReviewScreen", "AG-6.24"));
+            r.Add(Screen("/artifacts", "Artifacts", "ArtifactsScreen", "AG-6.24"));
+            r.Add(Screen("/artifacts/:id", "Artifact", "ArtifactScreen", "AG-6.24"));
             r.Add(Redirect("/voyages", "/missions?tab=voyages"));
             r.Add(Screen("/voyages/create", "Create Voyage", "VoyageCreateScreen", "W3.9"));
             r.Add(Screen("/voyages/:id", "Voyage", "VoyageScreen", "W3.9"));
@@ -187,6 +199,8 @@ namespace Armada.Tui.Routing
             r.Add(Screen("/workflow-profiles/:id", "Workflow Profile", "WorkflowProfileScreen", "W6.1"));
             r.Add(Redirect("/project-profiles", "/configuration?tab=project-profiles"));
             r.Add(Screen("/project-profiles/:id", "Project Profile", "ProjectProfileScreen", "W6.2"));
+            r.Add(Redirect("/tool-servers", TabLinks.ToolServersPath));
+            r.Add(Screen("/tool-servers/:id", "Tool Server", "ToolServerScreen", "AG-6.24"));
             r.Add(Redirect("/skills", "/configuration?tab=skills"));
             r.Add(Screen("/skills/:id", "Skill", "SkillScreen", "W6.3"));
             r.Add(Screen("/executives", "Executives", "AskScreen", "AG-2.38"));

@@ -32,7 +32,7 @@ namespace Test.Shared.Suites.Tui.Build
                     AssertTrue(host.WaitForText("DemoRepo"), "rows\n" + host.Screen());
                     AssertTrue(host.WaitForText("Workspace ready"), "state\n" + host.Screen());
                     AssertTrue(host.WaitForText("1 active mission(s)"), "status\n" + host.Screen());
-                    WorkspacePickerScreen screen = (WorkspacePickerScreen)((HubScreen)host.Tui.Shell.Screen!).Content;
+                    WorkspacePickerScreen screen = (WorkspacePickerScreen)((HubScreen)((HubScreen)host.Tui.Shell.Screen!).Content).Content;
                     host.Press("/").Type("Demo").Press("esc");
                     AssertTrue(host.PumpUntil(() => !host.Screen().Contains("ApiRepo")), "filter");
                     host.Press("enter");

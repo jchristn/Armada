@@ -15,6 +15,21 @@ namespace Armada.Tui.Routing
         #region Public-Members
 
         /// <summary>
+        /// The artifacts.
+        /// </summary>
+        public const string ArtifactsPath = "/artifacts";
+
+        /// <summary>
+        /// The tool servers.
+        /// </summary>
+        public const string ToolServersPath = "/configuration?tab=tool-servers";
+
+        /// <summary>
+        /// The scratch workspaces, beside the vessels of the Workspace tab.
+        /// </summary>
+        public const string ScratchWorkspacesPath = "/vessels?tab=workspace&section=scratch";
+
+        /// <summary>
         /// The peers of the organization.
         /// </summary>
         public const string PeersPath = "/organization?tab=peers";
@@ -97,6 +112,56 @@ namespace Armada.Tui.Routing
         #endregion
 
         #region Public-Methods
+
+        /// <summary>
+        /// Plan review.
+        /// </summary>
+        /// <param name="missionId">Id of the Plan stage mission.</param>
+        /// <returns>Address.</returns>
+        public static string Plan(string missionId)
+        {
+            return "/plans/" + Uri.EscapeDataString(missionId ?? "");
+        }
+
+        /// <summary>
+        /// One artifact.
+        /// </summary>
+        /// <param name="id">Artifact id.</param>
+        /// <returns>Address.</returns>
+        public static string Artifact(string id)
+        {
+            return ArtifactsPath + "/" + Uri.EscapeDataString(id ?? "");
+        }
+
+        /// <summary>
+        /// The artifacts of a mission.
+        /// </summary>
+        /// <param name="missionId">Mission id.</param>
+        /// <returns>Address.</returns>
+        public static string MissionArtifacts(string missionId)
+        {
+            return ArtifactsPath + "?mission=" + Uri.EscapeDataString(missionId ?? "");
+        }
+
+        /// <summary>
+        /// One tool server.
+        /// </summary>
+        /// <param name="id">Tool server id.</param>
+        /// <returns>Address.</returns>
+        public static string ToolServer(string id)
+        {
+            return "/tool-servers/" + Uri.EscapeDataString(id ?? "");
+        }
+
+        /// <summary>
+        /// One scratch workspace.
+        /// </summary>
+        /// <param name="id">Scratch workspace id.</param>
+        /// <returns>Address.</returns>
+        public static string ScratchWorkspace(string id)
+        {
+            return "/workspace/scratch/" + Uri.EscapeDataString(id ?? "");
+        }
 
         /// <summary>
         /// Link to a conversation.
