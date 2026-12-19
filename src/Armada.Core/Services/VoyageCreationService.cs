@@ -374,6 +374,7 @@ namespace Armada.Core.Services
             // and every mission names its own employee (a Mission fleet action), each runs as one stage with that employee.
             bool employeeDispatch = String.IsNullOrWhiteSpace(pipelineId) && missions.All(md => !String.IsNullOrWhiteSpace(md.Employee) || md.Duty.HasValue);
             Pipeline? pipeline = employeeDispatch ? null : await ResolvePipelineAsync(pipelineId, vessel, token).ConfigureAwait(false);
+            if (Armada.Core.Services.Releases.ReleasePipeline.Is(pipeline)) throw new ArgumentException(Armada.Core.Services.Releases.ReleasePipeline.DispatchRefusal, nameof(request));
             List<PipelineStage?> stages = pipeline == null ? new List<PipelineStage?>() : pipeline.Stages.OrderBy(s => s.Order).Select(s => (PipelineStage?)s).ToList();
 
             // A standard voyage is a pipeline with one Worker stage (or none): one mission per description, titled as

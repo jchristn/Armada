@@ -40,6 +40,7 @@ namespace Armada.Server
             RegistryService registries = new RegistryService(components.Database, components.Settings, new RegistryProbe(components.Settings, http), components.Logging);
             GrantedReleaseKeys keys = new GrantedReleaseKeys(components.Database, new SecretDeliveryService(components.Database, components.SecretProviders), components.SecretProviders, components.Containment);
             registries.Keys = keys;
+            registries.Harbors = new HarborLinkRegistryProbe(components.HarborConnectionManager);
             ReleasePreconditions preconditions = new ReleasePreconditions(components.Database, components.Settings, components.Authority, registries) { Keys = keys };
             PublishIntentService intents = new PublishIntentService(components.Database, components.Settings, events);
             ReleaseGit git = new ReleaseGit(components.Database, components.Settings, components.Git, commands);

@@ -847,6 +847,19 @@ value, also across a restart.
 | `data.message` | string | Its name and the date. Never its value |
 | `data.createdUtc` | string | When, in UTC |
 
+### secret.granted, secret.grant_revoked, secret.withheld
+
+Broadcast (2.0.0) to the tenant when a secret is [granted](VAULT.md#giving-a-secret-to-an-employee), when a grant is taken back, and
+when a mission started without a secret that was granted to its employee. None of them holds a value.
+
+| Field | Type | What it is |
+|---|---|---|
+| `data.grantId`, `data.secretId` | string | The grant and its secret |
+| `data.employeeId`, `data.workflowProfileId`, `data.toolServerId` | string \| null | Who holds the grant. Not in `secret.withheld` |
+| `data.missionId`, `data.reason` | string | Only in `secret.withheld`: the mission, and why, for example `WrongHost` or `WrongRegistry` |
+| `data.message` | string | The same in words |
+| `data.createdUtc` | string | When, in UTC |
+
 ### secret.revealed
 
 Broadcast (2.0.0) when somebody read the value of a secret in the vault ([VAULT.md](VAULT.md#who-reveals-a-secret)). It goes

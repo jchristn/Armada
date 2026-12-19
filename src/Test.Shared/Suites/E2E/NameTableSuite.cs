@@ -360,6 +360,7 @@ namespace Test.Shared.Suites.E2E
                 EntityTypes = new List<string> { "secret_grants" },
                 Commands = new List<string> { "secret grant", "secret grants", "secret revoke" },
                 Client = "SecretGrantsClient",
+                Events = new List<string> { "secret.granted", "secret.grant_revoked", "secret.withheld" },
                 IdPrefix = "sgr_"
             },
             new NameTableRow("Secret use")

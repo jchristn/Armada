@@ -51,7 +51,8 @@ namespace Armada.Core.Services
             if (pipelines == null) throw new ArgumentNullException(nameof(pipelines));
             if (employees == null) throw new ArgumentNullException(nameof(employees));
             List<string> unknown = new List<string>();
-            foreach (Pipeline pipeline in pipelines.OrderBy(p => p.Name, StringComparer.Ordinal))
+            // A release chooses its employees by duty and says itself when there is none.
+            foreach (Pipeline pipeline in pipelines.Where(p => !Armada.Core.Services.Releases.ReleasePipeline.Is(p)).OrderBy(p => p.Name, StringComparer.Ordinal))
             {
                 foreach (PipelineStage stage in pipeline.Stages.OrderBy(s => s.Order))
                 {

@@ -95,6 +95,7 @@ namespace Armada.Core.Services
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginSetSecretResult>> _PendingLoginSecret = new ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginSetSecretResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginCleanupResult>> _PendingLoginCleanup = new ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginCleanupResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginReply>> _PendingRuntimeLogin = new ConcurrentDictionary<string, TaskCompletionSource<HarborRuntimeLoginReply>>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, TaskCompletionSource<HarborRegistryProbeResult>> _PendingRegistryProbe = new ConcurrentDictionary<string, TaskCompletionSource<HarborRegistryProbeResult>>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, string> _PendingOwners = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, IHarborJobListener> _JobListeners = new ConcurrentDictionary<string, IHarborJobListener>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<int, HarborJobHandle> _JobsByProcessId = new ConcurrentDictionary<int, HarborJobHandle>();
@@ -406,6 +407,7 @@ namespace Armada.Core.Services
                 HarborRuntimeLoginSetSecretResult secretReply => secretReply.RequestId ?? String.Empty,
                 HarborRuntimeLoginCleanupResult cleanupReply => cleanupReply.RequestId ?? String.Empty,
                 HarborRuntimeLoginReply loginReply => loginReply.RequestId ?? String.Empty,
+                HarborRegistryProbeResult probeReply => probeReply.RequestId ?? String.Empty,
                 HarborDeferredLaunchAck deferredReply => deferredReply.RequestId ?? String.Empty,
                 _ => null
             };
@@ -691,6 +693,27 @@ namespace Armada.Core.Services
             if (!HarborCapabilityFlags.Supports(connection.Capabilities, HarborCapabilityFlags.RuntimeLogins))
                 throw new InvalidOperationException("Harbor " + harborId + " does not support runtime logins (capability '" + HarborCapabilityFlags.RuntimeLogins + "'); update it.");
             return await SendAndWaitAsync(harborId, connection, request, request.RequestId, _PendingRuntimeLogin, timeoutMs, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Have a connected Harbor ask a package registry with a key it holds. Returns null when it does not answer in time.
+        /// </summary>
+        /// <param name="harborId">The Harbor.</param>
+        /// <param name="request">The request. It names the key and never carries its value.</param>
+        /// <param name="timeoutMs">Timeout in milliseconds; values below 1 mean wait indefinitely.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The answer, or null on timeout.</returns>
+        /// <exception cref="ArgumentNullException">harborId or request is null.</exception>
+        /// <exception cref="InvalidOperationException">The Harbor is not connected, cannot do it, or its link closes first.</exception>
+        public async Task<HarborRegistryProbeResult?> SendRegistryProbeAsync(string harborId, HarborRegistryProbeRequest request, int timeoutMs, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            ArgumentNullException.ThrowIfNull(request);
+            if (!_Connections.TryGetValue(harborId, out HarborConnection? connection) || connection == null)
+                throw new InvalidOperationException("Harbor " + harborId + " is not connected.");
+            if (!HarborCapabilityFlags.Supports(connection.Capabilities, HarborCapabilityFlags.RegistryProbe))
+                throw new InvalidOperationException("Harbor " + harborId + " cannot ask a registry (capability '" + HarborCapabilityFlags.RegistryProbe + "'); update it.");
+            return await SendAndWaitAsync(harborId, connection, request, request.RequestId, _PendingRegistryProbe, timeoutMs, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1460,6 +1483,13 @@ namespace Armada.Core.Services
                 return;
             }
 
+            if (message is HarborRegistryProbeResult probeResult)
+            {
+                if (_PendingRegistryProbe.TryRemove(probeResult.RequestId, out TaskCompletionSource<HarborRegistryProbeResult>? pendingProbe))
+                    pendingProbe.TrySetResult(probeResult);
+                return;
+            }
+
             if (message is HarborRuntimeLoginReply loginResult)
             {
                 if (_PendingRuntimeLogin.TryRemove(loginResult.RequestId, out TaskCompletionSource<HarborRuntimeLoginReply>? pendingLogin))
@@ -1796,6 +1826,7 @@ namespace Armada.Core.Services
                 if (_PendingLoginSecret.TryGetValue(owner.Key, out TaskCompletionSource<HarborRuntimeLoginSetSecretResult>? secret) && secret.TrySetException(reason)) failed++;
                 if (_PendingLoginCleanup.TryGetValue(owner.Key, out TaskCompletionSource<HarborRuntimeLoginCleanupResult>? cleanup) && cleanup.TrySetException(reason)) failed++;
                 if (_PendingRuntimeLogin.TryGetValue(owner.Key, out TaskCompletionSource<HarborRuntimeLoginReply>? login) && login.TrySetException(reason)) failed++;
+                if (_PendingRegistryProbe.TryGetValue(owner.Key, out TaskCompletionSource<HarborRegistryProbeResult>? probe) && probe.TrySetException(reason)) failed++;
             }
             return failed;
         }

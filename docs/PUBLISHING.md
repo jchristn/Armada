@@ -71,6 +71,10 @@ armada release status rel_...
 | Tag | The tag is pushed. For GitHub Releases and tag-driven workflows it is pushed first |
 | Propagate | Repositories that use the package get an update, see [Dependent updates](#dependent-updates) |
 
+Prepare, Verify and Publish are the stages of the built-in pipeline `Release`. Edit it like any pipeline to set, for every release, who
+verifies or publishes, a captain target or time limits. An employee that does not hold the stage's duty is passed over, and the one that
+publishes never verifies. A dispatch with this pipeline is refused.
+
 `GET` and `PUT /api/v1/vessels/{id}/release-settings` hold the tag pattern, the smoke command and the **version locations**: a file and a
 pattern for each place that names the version. Armada finds the common ones itself. A change to one of them outside a release is
 refused, unless a person approved that version for the objective.

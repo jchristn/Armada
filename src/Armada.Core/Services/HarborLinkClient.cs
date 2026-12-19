@@ -139,6 +139,11 @@ namespace Armada.Core.Services
         public Func<HarborRuntimeLoginSetSecretRequest, HarborRuntimeLoginSetSecretResult>? RuntimeLoginSecrets { get; set; }
 
         /// <summary>
+        /// Asks a package registry with a key this host holds. Null answers that this build cannot.
+        /// </summary>
+        public Func<HarborRegistryProbeRequest, CancellationToken, Task<HarborRegistryProbeResult>>? RegistryProbes { get; set; }
+
+        /// <summary>
         /// Removes what a deleted runtime login left on this host for a <c>runtimeLoginCleanup</c> request (the scoped
         /// Keychain item of a Claude Code login). Null answers every request with "runtime logins are not supported".
         /// </summary>
@@ -593,6 +598,12 @@ namespace Armada.Core.Services
                 return;
             }
 
+            if (message is HarborRegistryProbeRequest probe)
+            {
+                _ = Task.Run(() => HandleRegistryProbeAsync(probe, token));
+                return;
+            }
+
             if (message is HarborHeldSecretList heldList)
             {
                 _ = Task.Run(() => ApplyHeldSecretsAsync(heldList, token));
@@ -803,6 +814,22 @@ namespace Armada.Core.Services
             result.CorrelationId = request.CorrelationId;
             Enqueue(result);
             _Logging.Info(_Header + "runtime login " + request.LoginId + " API key " + (result.Success ? "stored" : "not stored" + (result.Error != null ? " (" + result.Error + ")" : "")));
+        }
+
+        private async Task HandleRegistryProbeAsync(HarborRegistryProbeRequest request, CancellationToken token)
+        {
+            HarborRegistryProbeResult result;
+            try
+            {
+                result = RegistryProbes == null ? new HarborRegistryProbeResult { Error = "This Harbor build cannot ask a registry. Update it." } : await RegistryProbes(request, token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { return; }
+            // The message of an unexpected failure could hold what was sent, so only its kind is passed on.
+            catch (Exception ex) { result = new HarborRegistryProbeResult { Error = "The Harbor could not ask the registry (" + ex.GetType().Name + ")." }; }
+
+            result.RequestId = request.RequestId;
+            result.CorrelationId = request.CorrelationId;
+            Enqueue(result);
         }
 
         private async Task HandleRuntimeLoginCleanupAsync(HarborRuntimeLoginCleanupRequest request, CancellationToken token)
