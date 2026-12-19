@@ -3360,7 +3360,7 @@ armada mission restart <mission> [options]
 
 ### armada mission retry
 
-Retry a failed mission (creates a new copy)
+Retry a failed mission (starts it again as it was defined)
 
 ```
 armada mission retry <mission>

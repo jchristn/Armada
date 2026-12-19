@@ -93,7 +93,7 @@ namespace Armada.Helm
             HelpRow("mission create", "Create a standalone mission (--employee, --duty, --mode, --runtime, --login)");
             HelpRow("mission cancel <id>", "Cancel a mission");
             HelpRow("mission restart <id>", "Restart a failed mission (edit instructions)");
-            HelpRow("mission retry <id>", "Retry a failed mission (new copy)");
+            HelpRow("mission retry <id>", "Retry a failed mission as it was defined");
             HelpRow("mission failure <id>", "Show the mission's black box entry (--brief)");
             HelpRow("mission lint-brief", "Lint a mission brief before dispatch (--brief-file, --vessel)");
             HelpRow("mission selection <id>", "Captain selection: summary, --history, or --preview");
@@ -431,7 +431,7 @@ namespace Armada.Helm
                 mission.AddCommand<MissionRestartCommand>("restart")
                     .WithDescription("Restart a failed mission, or a stage held over its budget (with optional instruction, budget or captain changes)");
                 mission.AddCommand<MissionRetryCommand>("retry")
-                    .WithDescription("Retry a failed mission (creates a new copy)");
+                    .WithDescription("Retry a failed mission (starts it again as it was defined)");
                 mission.AddCommand<MissionFailureCommand>("failure")
                     .WithDescription("Show the mission's black box entry (alias of blackbox show)")
                     .WithExample("mission", "failure", "msn_abc123", "--brief");

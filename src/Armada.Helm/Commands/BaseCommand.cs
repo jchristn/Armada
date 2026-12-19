@@ -449,6 +449,7 @@ namespace Armada.Helm.Commands
             }
 
             string? remoteUrl = GitInference.GetRemoteUrl(directory);
+            string root = GitInference.GetRepoRoot(directory) ?? directory;
 
             // Check existing vessels
             EnumerationResult<Vessel>? vesselResult = await GetAllAsync<Vessel>("/api/v1/vessels").ConfigureAwait(false);
@@ -463,19 +464,19 @@ namespace Armada.Helm.Commands
                     match = EntityResolver.ResolveVesselByRemoteUrl(vessels, remoteUrl);
                 }
 
-                // If only one vessel, use it
-                if (match == null && vessels.Count == 1)
+                // A repository without a matching remote can still be the registered working folder of a vessel.
+                if (match == null && IsLocalTarget())
                 {
-                    match = vessels[0];
+                    match = vessels.Find(v => IsSameFolder(v.WorkingDirectory, directory) || IsSameFolder(v.WorkingDirectory, root));
                 }
 
                 if (match != null)
                 {
                     // Backfill WorkingDirectory if it's missing and we're in a git repo. A local path means nothing to a
                     // remote Admiral, so only the local Admiral gets it.
-                    if (IsLocalTarget() && string.IsNullOrEmpty(match.WorkingDirectory) && GitInference.IsGitRepository(directory))
+                    if (IsLocalTarget() && string.IsNullOrEmpty(match.WorkingDirectory))
                     {
-                        match.WorkingDirectory = directory;
+                        match.WorkingDirectory = root;
                         try { await PutAsync<Vessel>($"/api/v1/vessels/{match.Id}", match).ConfigureAwait(false); }
                         catch { }
                     }
@@ -487,11 +488,37 @@ namespace Armada.Helm.Commands
             // Auto-register
             if (string.IsNullOrEmpty(remoteUrl))
             {
-                HelmConsole.Error.MarkupLine("[red]No git remote 'origin' found.[/] Register a vessel manually with [green]armada vessel add[/].");
+                HelmConsole.Error.MarkupLine("[red]No git remote 'origin' found.[/] Register a vessel manually with [green]armada vessel add[/], or name a registered one with [green]--vessel <name>[/].");
                 return null;
             }
 
+            // The first repository of an Admiral, and one named with --repo, is registered without a question. Any other
+            // is asked about: the person may have meant a vessel that is registered already.
+            if (repoPath == null && vessels != null && vessels.Count > 0 && !ConfirmNewRepository(root, remoteUrl, vessels))
+                return null;
+
             return await RegisterVesselFromUrlAsync(remoteUrl).ConfigureAwait(false);
+        }
+
+        private static bool ConfirmNewRepository(string root, string remoteUrl, List<Vessel> vessels)
+        {
+            HelmConsole.Error.MarkupLine("[gold1]This repository is not registered with Armada:[/] " + Markup.Escape(root) + " (" + Markup.Escape(remoteUrl) + ")");
+            if (AnsiConsole.Profile.Capabilities.Interactive && !Console.IsInputRedirected)
+            {
+                if (AnsiConsole.Confirm("Register it and go on?")) return true;
+            }
+
+            HelmConsole.Error.MarkupLine("[red]Nothing was dispatched.[/] To register this repository, add [green]--repo .[/] to the command. To work on a registered one, add [green]--vessel <name>[/]:");
+            foreach (Vessel vessel in vessels.Take(10)) HelmConsole.Error.MarkupLine("  - " + Markup.Escape(vessel.Name) + " (" + Markup.Escape(vessel.Id) + ")");
+            if (vessels.Count > 10) HelmConsole.Error.MarkupLine("  and " + (vessels.Count - 10) + " more: [green]armada vessel list[/]");
+            return false;
+        }
+
+        private static bool IsSameFolder(string? registered, string directory)
+        {
+            if (String.IsNullOrWhiteSpace(registered)) return false;
+            StringComparison comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+            return String.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(registered)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)), comparison);
         }
 
         /// <summary>
