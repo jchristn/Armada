@@ -63,6 +63,15 @@ namespace Test.Shared.Suites.Client
                 finally { fx.Settings.Evaluation.BatteryDirectory = original; }
             }));
 
+            cases.Add(Case("reviewer_runs", "Preview the reviewer battery of an employee that judges; one that does not exist is not found", async (c, fx) =>
+            {
+                Employee judge = (await c.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Reader" + ClientContract.Suffix(), Duties = new List<DutyEnum> { DutyEnum.Judge } }))!;
+                ReviewerBatteryResult preview = (await c.Battery.RunReviewersAsync(new ReviewerBatteryRequest { Employees = new List<string> { judge.Id }, Preview = true }))!;
+                AssertEqual(judge.Id, preview.Runs.Single().EmployeeId);
+                AssertNull(preview.Runs.Single().RunId, "a preview starts nothing");
+                await ClientContract.ExpectErrorAsync(() => c.Battery.RunReviewersAsync(new ReviewerBatteryRequest { Employees = new List<string> { "emp_missing" } }), "unknown employee", 404, 404);
+            }));
+
             cases.Add(Case("battery", "List packs, run the C# pack, get the run; unknown packs and runs fail", async (c, fx) =>
             {
                 Captain captain;

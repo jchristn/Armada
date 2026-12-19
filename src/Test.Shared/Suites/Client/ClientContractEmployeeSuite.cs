@@ -78,6 +78,10 @@ namespace Test.Shared.Suites.Client
             AssertNull(cleared.SelectionStrategy);
             AssertNull(cleared.ParentEmployeeId, "now a root");
 
+            EmployeeTrackRecordReport record = (await c.Employees.GetTrackRecordAsync(created.Id))!;
+            AssertEqual(created.Id, record.EmployeeId);
+            AssertEqual(0, record.Detection.Count, "never measured");
+            AssertNull(record.Precision.Rate, "no findings yet");
             EmployeeDuties duties = (await c.Employees.GetDutiesAsync(created.Id))!;
             AssertEqual(DutyEnum.Judge, duties.Duties.Single().Duty);
             AssertEqual(StageSubmissionKindEnum.Verdict, duties.Duties.Single().OutputContract);
