@@ -3,7 +3,7 @@
 ## 2.0.0 (unreleased)
 
 - **Contract 2.0**: this version connects to a 2.x Admiral only. It refuses a 1.x Admiral, including one that reports no
-  contract version, and says to update Armada or install version 1.8.0 of the extension. Every request, the live socket
+  contract version, and says to update Armada or install version 1.7.0 of the extension. Every request, the live socket
   and the API Explorer send the version in `X-Armada-Contract`.
 - **Organization view**: every employee under its manager, with its duties (the kinds of work it may be given), updated
   live. New commands: New Employee, Open Employee, Edit Employee, Employee Actions, Retire Employee and Refresh

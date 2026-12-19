@@ -1,6 +1,6 @@
 # Triggers
 
-Added in 2.0.0 (AG-5.7, AG-5.8). A trigger starts work when something outside a person's request happens: a service posts
+Added in 2.0.0. A trigger starts work when something outside a person's request happens: a service posts
 a webhook, the Admiral writes an event, or GitHub delivers an issue, a pull request, a comment, a release or a workflow
 run. It replaces the escalation rules of 1.x: see [UPGRADING.md](UPGRADING.md#escalation-rules-are-event-triggers).
 

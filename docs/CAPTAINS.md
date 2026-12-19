@@ -214,7 +214,7 @@ measured on a Harbor.
 | ApiEndpoint | No | Yes | The endpoint's `ReadOnlyTools` policy, which also removes Armada's MCP tools | Depends on the model |
 | Custom | No | No | No | |
 
-Armada uses resume for conversation turns when `Executives.ResumeSessions` is on (2.0.0, AG-5.13): only Claude Code on the
+Armada uses resume for conversation turns when `Executives.ResumeSessions` is on (2.0.0): only Claude Code on the
 Admiral's host, where Armada chooses the session id (`--session-id <uuid>` on the first turn, `--resume <uuid>` after it). The
 other runtimes that resume do so by an id their harness chooses, which Armada does not capture yet, so their turns run fresh.
 See [EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md#session-continuity).

@@ -12,6 +12,11 @@ on:
         description: "Version to release (without leading v), e.g. 0.9.1"
         required: true
         type: string
+      publish_nuget:
+        description: "Also publish the CLI tool to NuGet (fallback, when Armada did not publish it)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -171,9 +176,11 @@ jobs:
           path: artifacts/**/*
 
   # ------------------------------------------------------------------
-  # NuGet global tool: OS-agnostic, runs once.
+  # NuGet global tool: OS-agnostic, runs once. A tag never publishes it, because Armada's own release does and NuGet takes
+  # each version once. A person starts this by hand when that route failed (docs/RELEASING.md).
   # ------------------------------------------------------------------
   nuget:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_nuget }}
     needs: version
     runs-on: ubuntu-latest
     steps:
@@ -192,6 +199,8 @@ jobs:
   # ------------------------------------------------------------------
   release:
     needs: [version, windows, macos, linux, nuget]
+    # A skipped nuget job does not stop the release; a failed or cancelled job does.
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

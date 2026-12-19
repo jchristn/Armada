@@ -355,9 +355,9 @@ program has a token of its own. Do this after the first start:
 7. **Give the tunnel to Armada.Proxy its password**, if you use it. A `remoteControl.password` of your own keeps working. The
    `armadaadmin` that 1.x shipped counts as none: the tunnel does not start and says so under Settings > Remote Control.
 
-Every request that 1.8.0 sent with `X-Api-Key` or without a credential:
+Every request that 1.x sent with `X-Api-Key` or without a credential:
 
-| What sent it | In 1.8.0 | In 2.0.0 |
+| What sent it | In 1.x | In 2.0.0 |
 |---|---|---|
 | CLI (`armada ...`) on the Admiral's machine | `apiKey` from `settings.json` | The session of `armada login`. A script gives `--token` or `ARMADA_TOKEN` |
 | `armada server stop`, `restart`, `reset` | The same | The same; a global administrator |
@@ -771,7 +771,7 @@ list takes. A value the filter cannot have, such as `status=Runing` or `createdA
 #### A mission on its own refuses the fields of a voyage
 
 `POST /api/v1/missions` with `key`, `parentKey`, `ownedPaths`, `estimate` or `verifier` answers `400`; it ignored them before.
-They are read for the missions of a voyage (`POST /api/v1/voyages`). A mission without a title and a description is refused too.
+They are read for the missions of a voyage (`POST /api/v1/voyages`). A mission with neither a title nor a description is refused too.
 
 #### CLI commands that print no list refuse the paging options
 
@@ -1554,7 +1554,7 @@ The `Upgrade.AtScale` suite runs after it. It fills an old database with 20,000 
 ```bash
 scripts/common/run-upgrade-test.sh                          # SQLite, baseline v1.7.0
 scripts/common/run-upgrade-test.sh --providers all          # plus PostgreSQL in Docker
-scripts/common/run-upgrade-test.sh --from-ref v1.8.0        # any other baseline from 1.7.0 on
+scripts/common/run-upgrade-test.sh --from-ref <tag>         # any other baseline from 1.7.0 on
 ```
 
 The baseline defaults to the `v1.7.0` tag when the repository has one, and to its commit `74dddc30` otherwise. An older baseline is refused, as an Admiral refuses it. Run it before every release candidate.

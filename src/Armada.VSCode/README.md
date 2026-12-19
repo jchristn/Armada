@@ -9,8 +9,7 @@ your coding agent, and runs recovery paths with a dry run and a confirmation.
 
 Everything is native VS Code: trees with live updates, context menus and inline actions, pages drawn with the editor's
 own theme, logs and changes as read-only documents, forms for dispatch, create and edit, and the chat with an executive in the
-sidebar. The extension is being built out to full parity with the dashboard, the TUI, Harbor and the CLI
-([archive/VSCODE_EXTENSION_PLAN.md](../../archive/VSCODE_EXTENSION_PLAN.md)); the areas without a native view yet are listed there.
+sidebar. What has no view here opens in the dashboard.
 
 ## The Armada view container
 
@@ -251,7 +250,7 @@ whether it responds, and whether a sign-in was found) and **Enter an Admiral URL
 Each connection probes `GET /api/v1/status/health`, checks the Admiral's contract version (the major part must match
 the extension's; otherwise it says whether the Admiral or the extension is too old; an Admiral from before contract
 versions, 1.3.0 and earlier, reports none, is treated as contract 1 and is refused). The message for an Admiral that is
-too old names the last version of the extension that works with it, 1.8.0 (Extensions view, **Install Specific
+too old names the last version of the extension that works with it, 1.7.0 (Extensions view, **Install Specific
 Version...**). The extension then proves the credential with `GET /api/v1/whoami`. The context keys
 `armada.connected`, `armada.connectionState`, `armada.role.globalAdmin` and `armada.role.tenantAdmin` follow the result, for menus and `when` clauses.
 

@@ -369,7 +369,7 @@ the product.
 
 ### Peers and remote employees
 
-Added in 2.0.0 (AG-4.32). Peer names, employee names and endpoints never appear in a metric.
+Added in 2.0.0. Peer names, employee names and endpoints never appear in a metric.
 
 | Prometheus series | Type | Labels | Meaning |
 |---|---|---|---|

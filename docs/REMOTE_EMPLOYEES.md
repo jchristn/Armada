@@ -1,6 +1,6 @@
 # Remote employees and employees as MCP tools
 
-Added in 2.0.0 (AG-4.13 to AG-4.15, AG-4.20). Armada works with agents outside it in three ways:
+Added in 2.0.0. Armada works with agents outside it in three ways:
 
 - A **peer** is another agent system that may send tasks to this Admiral's exposed employees over A2A
   ([PEERS.md](PEERS.md)).

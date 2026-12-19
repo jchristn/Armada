@@ -359,7 +359,7 @@ Stop all answered `409` when a captain did not confirm its stop. A freeze answer
 
 ## Credentials
 
-| 1.8.0 | 2.0.0 |
+| 1.x | 2.0.0 |
 |---|---|
 | `ArmadaClientOptions.ApiKey`, `X-Api-Key` | Removed. `BearerToken` for a token, `Token` for the session of `client.Auth.AuthenticateAsync` |
 | `ArmadaApiClient(baseUrl, apiKey)` | `ArmadaApiClient(baseUrl, token)`, sent as `Authorization: Bearer` |

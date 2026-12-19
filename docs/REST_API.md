@@ -2056,7 +2056,7 @@ Executive settings (see [Conversations and executives](#conversations-and-execut
 | `ReportResultsOnCompletion` | `true` | After the final milestone of a voyage, mission, or fleet action run that succeeded or failed, the conversation's captain posts a short report of the outcome (a `WorkReport` message). When false only the final milestone, which always carries the outcome, is posted. |
 | `NarrationTimeoutSeconds` | 60 | Seconds a milestone narration may take before the deterministic sentence is used. Clamped to 10..600. |
 | `TurnTimeoutMinutes` | 15 | Minutes a captain turn may run before it is stopped and marked failed. Clamped to 1..120. |
-| `ResumeSessions` | `false` | A conversation whose captain runs Claude Code on the Admiral's host continues the harness session of its last completed turn and sends only what is new (AG-5.13). A session that cannot be continued runs the turn fresh. See [EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md#session-continuity). |
+| `ResumeSessions` | `false` | A conversation whose captain runs Claude Code on the Admiral's host continues the harness session of its last completed turn and sends only what is new. A session that cannot be continued runs the turn fresh. See [EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md#session-continuity). |
 
 Memory settings (see [Employee memory](#employee-memory)): `GET /api/v1/settings` returns a `Memory` object, and when `Memory`
 is supplied on PUT it replaces the whole object. Out-of-range values are clamped, and every value applies live.
@@ -10300,7 +10300,7 @@ an employee with `PUT /api/v1/employees/{id}` and `ParentEmployeeId`.
 
 #### Organization manifests
 
-The organization as one YAML file (AG-3.12): export it, preview what applying a file would do, apply it, and revert an
+The organization as one YAML file: export it, preview what applying a file would do, apply it, and revert an
 apply. The format, what an apply changes and the checklist are in [ORG_MANIFESTS.md](ORG_MANIFESTS.md).
 
 | Method | Route | Response |
@@ -10319,7 +10319,7 @@ the rest becomes one request in Needs You, whose id is `ProposalId`.
 #### Organization advice
 
 `GET /api/v1/organization/advice` (and `POST /api/v1/organization/advice/enumerate`) returns
-`EnumerationResult<OrganizationAdvice>` (AG-3.15): employees with no work in 30 days (`Idle`), managers at their span
+`EnumerationResult<OrganizationAdvice>`: employees with no work in 30 days (`Idle`), managers at their span
 limit (`AtSpanLimit`), two employees with the same definition (`DuplicateDefinition`), employees no captain may serve
 (`NoCaptain`) and Agent Cards that fail the lint (`CardLint`), each with `Message` and `Suggestion`. Filters: `kind`,
 `employeeId` (the subtree below it). A run of an employee sees its own subtree. Advice changes nothing.
@@ -10847,7 +10847,7 @@ employee's notes are at [Employee memory](#employee-memory). A `Memory` also car
 
 #### Employee memory
 
-An employee's notes (AG-5.1, [EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md)): its own (`MemoryScope` `Employee`), the team notes it
+An employee's notes ([EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md)): its own (`MemoryScope` `Employee`), the team notes it
 writes as a manager (`Team`, read by everyone below it) and the organization notes it writes as the root (`Organization`, read
 by the whole organization). A person who can see the employee reads and writes them; a run of an employee writes only its own.
 

@@ -12,7 +12,7 @@ Notifications to people (push, delivery preferences and notification endpoints) 
 ## The inbox of an employee
 
 Every employee has an inbox (`employee_inbox_items`, ids `eib_`). A person's message to an executive waits there for its
-next run, as it did in Phase 2, and so does everything else that is filed for an employee:
+next run, and so does everything else that is filed for an employee:
 
 | Kind | Who files it | Notes |
 |---|---|---|

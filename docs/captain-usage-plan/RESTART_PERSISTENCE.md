@@ -1,4 +1,4 @@
-# Account usage restart persistence — 2026-11-02
+# Account usage restart persistence, 2026-11-02
 
 Latest account usage is a persisted projection, not scheduler state. The old
 implementation nevertheless had three gaps: latest reads silently applied a
