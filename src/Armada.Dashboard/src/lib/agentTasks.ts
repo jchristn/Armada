@@ -40,7 +40,7 @@ export const AGENT_TASK_STATE_HELP_TEXT: Record<AgentTaskState, string> = {
   Rejected: 'The employee did not take it.',
 };
 
-export const AGENT_TASK_KIND_TEXT: Record<AgentTaskKind, string> = { Question: 'Question', Mission: 'Mission', Voyage: 'Voyage', Objective: 'Objective' };
+export const AGENT_TASK_KIND_TEXT: Record<AgentTaskKind, string> = { Question: 'Question', Mission: 'Mission', Voyage: 'Voyage', Objective: 'Objective', Consult: 'Consult' };
 
 export const AGENT_TASK_CALLER_TEXT: Record<AgentTaskCallerKind, string> = { Employee: 'An employee', Person: 'A person', Peer: 'A peer' };
 

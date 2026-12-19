@@ -72,6 +72,7 @@ export function SelectField({
           <SearchField value={query} onChangeText={setQuery} placeholder={searchLabel ?? label} clearLabel={closeLabel} testID={testID ? `${testID}-search` : undefined} />
         ) : null}
         <FlatList
+          initialNumToRender={20}
           scrollEnabled={false}
           data={shown}
           keyExtractor={(o) => o.value || '__empty'}
