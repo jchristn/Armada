@@ -42,6 +42,11 @@ export const DELIVERY_KIND_TEXT: Record<string, string> = {
   selection_blocked: 'Missions that no captain can take',
   background_job_failed: 'Background jobs that failed',
   model_alert: 'Alerts about a model',
+  escalation: 'Questions from employees',
+  dispute: 'Disputes about a finding',
+  guard_freeze: 'Work a guard stopped',
+  lineage_renewal: 'Lineages to renew',
+  budget_warning: 'Budgets nearly used up',
 };
 
 /** The preferences with one tier changed. */

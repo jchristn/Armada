@@ -17137,7 +17137,12 @@
         "AwaitingAnswer": "Esperando una respuesta",
         "AwaitingAmendment": "Esperando el plan corregido",
         "Set standing order": "Definir orden permanente",
-        "Set envelope": "Definir límites de tarea"
+        "Set envelope": "Definir límites de tarea",
+        "Questions from employees": "Preguntas de los empleados",
+        "Disputes about a finding": "Disputas sobre un hallazgo",
+        "Work a guard stopped": "Trabajo detenido por una protección",
+        "Lineages to renew": "Linajes por renovar",
+        "Budgets nearly used up": "Presupuestos casi agotados"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -33742,7 +33747,12 @@
         "AwaitingAnswer": "等待回答",
         "AwaitingAmendment": "等待修订计划",
         "Set standing order": "设置常设指令",
-        "Set envelope": "设置任务上限"
+        "Set envelope": "设置任务上限",
+        "Questions from employees": "员工的提问",
+        "Disputes about a finding": "关于问题的争议",
+        "Work a guard stopped": "被防护停止的工作",
+        "Lineages to renew": "需要续期的谱系",
+        "Budgets nearly used up": "即将用完的预算"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -50318,7 +50328,12 @@
         "AwaitingAnswer": "等待回答",
         "AwaitingAmendment": "等待修訂計畫",
         "Set standing order": "設定常設指令",
-        "Set envelope": "設定任務上限"
+        "Set envelope": "設定任務上限",
+        "Questions from employees": "員工的提問",
+        "Disputes about a finding": "關於問題的爭議",
+        "Work a guard stopped": "被防護停止的工作",
+        "Lineages to renew": "需要續期的譜系",
+        "Budgets nearly used up": "即將用完的預算"
       },
       "sections": {}
     },
@@ -66875,7 +66890,12 @@
         "AwaitingAnswer": "等緊回答",
         "AwaitingAmendment": "等緊修訂計劃",
         "Set standing order": "設定常設指令",
-        "Set envelope": "設定任務上限"
+        "Set envelope": "設定任務上限",
+        "Questions from employees": "員工嘅提問",
+        "Disputes about a finding": "關於問題嘅爭議",
+        "Work a guard stopped": "被防護停咗嘅工作",
+        "Lineages to renew": "要續期嘅譜系",
+        "Budgets nearly used up": "就快用完嘅預算"
       },
       "sections": {}
     },
@@ -83439,7 +83459,12 @@
         "AwaitingAnswer": "回答待ち",
         "AwaitingAmendment": "計画の修正待ち",
         "Set standing order": "継続指示を設定",
-        "Set envelope": "タスク上限を設定"
+        "Set envelope": "タスク上限を設定",
+        "Questions from employees": "従業員からの質問",
+        "Disputes about a finding": "指摘をめぐる争点",
+        "Work a guard stopped": "ガードが止めた作業",
+        "Lineages to renew": "更新が必要な系譜",
+        "Budgets nearly used up": "残りわずかな予算"
       },
       "sections": {}
     },
@@ -99998,7 +100023,12 @@
         "AwaitingAnswer": "Wartet auf eine Antwort",
         "AwaitingAmendment": "Wartet auf geänderten Plan",
         "Set standing order": "Dauerauftrag festlegen",
-        "Set envelope": "Aufgabengrenzen festlegen"
+        "Set envelope": "Aufgabengrenzen festlegen",
+        "Questions from employees": "Fragen von Mitarbeitern",
+        "Disputes about a finding": "Streitfälle zu einem Befund",
+        "Work a guard stopped": "Von einer Schutzregel gestoppte Arbeit",
+        "Lineages to renew": "Zu verlängernde Abstammungen",
+        "Budgets nearly used up": "Fast aufgebrauchte Budgets"
       },
       "sections": {}
     },
@@ -116557,7 +116587,12 @@
         "AwaitingAnswer": "En attente d'une réponse",
         "AwaitingAmendment": "En attente du plan modifié",
         "Set standing order": "Définir la consigne permanente",
-        "Set envelope": "Définir les limites de tâche"
+        "Set envelope": "Définir les limites de tâche",
+        "Questions from employees": "Questions des employés",
+        "Disputes about a finding": "Litiges sur un constat",
+        "Work a guard stopped": "Travail arrêté par un garde-fou",
+        "Lineages to renew": "Lignées à renouveler",
+        "Budgets nearly used up": "Budgets presque épuisés"
       },
       "sections": {}
     },
@@ -133116,7 +133151,12 @@
         "AwaitingAnswer": "In attesa di risposta",
         "AwaitingAmendment": "In attesa del piano modificato",
         "Set standing order": "Imposta ordine permanente",
-        "Set envelope": "Imposta limiti attività"
+        "Set envelope": "Imposta limiti attività",
+        "Questions from employees": "Domande dei dipendenti",
+        "Disputes about a finding": "Dispute su un rilievo",
+        "Work a guard stopped": "Lavoro fermato da una protezione",
+        "Lineages to renew": "Discendenze da rinnovare",
+        "Budgets nearly used up": "Budget quasi esauriti"
       },
       "sections": {}
     }
