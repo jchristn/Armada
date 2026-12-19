@@ -39,7 +39,7 @@ export default function ChatConnectionCreate() {
                 <label className="checkbox-row"><input type="radio" name="chat-delivery" checked={delivery === 'Https'} onChange={() => setDelivery('Https')} /> <span><strong>{t('Over https')}</strong> <span className="text-dim">{t('Recommended. Microsoft calls this Admiral, so it needs a public https address.')}</span></span></label>
                 <label className="checkbox-row"><input type="radio" name="chat-delivery" checked={delivery === 'Socket'} onChange={() => setDelivery('Socket')} /> <span><strong>{t('Over a socket')}</strong> <span className="text-dim">{t('Needs no public address. It is a preview of Microsoft: it works only for new bots, and it can change.')}</span></span></label>
               </fieldset>
-              <button type="button" className="btn btn-primary" onClick={() => setFirst(false)}>{t('Next')}</button>
+              <button type="button" className="btn btn-primary" onClick={() => setFirst(false)}>{t('Continue')}</button>
             </ChatStep>
           )}
           <ChatStep level={3} title={provider === 'Slack' ? t('Copy two tokens') : t('Register the app and copy three values')} state={first ? 'later' : 'open'}>

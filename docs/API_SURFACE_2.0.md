@@ -33,7 +33,7 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 726 | 0 |
 | WebSocket event types | 114 | 0 |
-| CLI commands | 338 | 0 |
+| CLI commands | 322 | 0 |
 | Settings keys | 565 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
@@ -1538,22 +1538,6 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada captain remove` | `<captain>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada captain stop` | `<captain>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada captain update` | `<captain>*` | `--active`, `--first-response-timeout`, `--host-default`, `--json`, `--login`, `--model\|-m`, `--model-endpoint`, `--mux-adapter-type`, `--mux-approval-policy`, `--mux-base-url`, `--mux-endpoint`, `--mux-max-tokens`, `--mux-system-prompt-path`, `--mux-temperature`, `--name\|-n`, `--overrun-action`, `--profile`, `--runtime\|-r`, `--server`, `--stage-budget`, `--token`, `--verbose` |
-| `armada chat connection add` | `<NAME>*` | `--app-id`, `--app-token-file`, `--bot-token-file`, `--client-secret-file`, `--delivery`, `--json`, `--profile`, `--provider`, `--secret-expires`, `--server`, `--tenant-id`, `--token`, `--verbose` |
-| `armada chat connection list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada chat connection remove` | `<CONNECTION>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
-| `armada chat connection show` | `<CONNECTION>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada chat connection update` | `<CONNECTION>*` | `--app-id`, `--app-token-file`, `--bot-token-file`, `--client-secret-file`, `--delivery`, `--enabled`, `--json`, `--name`, `--profile`, `--replace-credentials`, `--secret-expires`, `--server`, `--tenant-id`, `--token`, `--verbose` |
-| `armada chat link add` | `<CHANNEL>*` `<CONNECTION>*` | `--employee`, `--json`, `--kind`, `--lineage`, `--listen`, `--outside-people`, `--person`, `--profile`, `--server`, `--show`, `--token`, `--verbose` |
-| `armada chat link list` |  | `--connection`, `--continuation-token`, `--employee`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada chat link remove` | `<LINK>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
-| `armada chat link show` | `<LINK>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada chat link test` | `<LINK>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada chat link update` | `<LINK>*` | `--employee`, `--enabled`, `--json`, `--lineage`, `--listen`, `--outside-people`, `--person`, `--profile`, `--server`, `--show`, `--token`, `--verbose` |
-| `armada chat manifest` | `<SERVICE>*` | `--address`, `--app-id`, `--connection`, `--force\|-f`, `--json`, `--name`, `--output\|-o`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada chat person link` | `<CONNECTION>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada chat person list` |  | `--connection`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada chat person unlink` | `<ACCOUNT>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
-| `armada chat post list` |  | `--connection`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--state`, `--token`, `--verbose` |
 | `armada config init` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada config set` | `<key>*` `<value>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada config show` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |

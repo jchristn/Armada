@@ -19,7 +19,7 @@ export default function SlackAppStep({ onNext }: { onNext: () => void }) {
       <p>{t('Slack opens with everything filled in. Choose your workspace, then Create, then Install to Workspace.')}</p>
       <div className="chat-buttons">
         {manifest && <a className="btn" href={manifest.createUrl} target="_blank" rel="noopener noreferrer">{t('Create the app in Slack')}</a>}
-        <button type="button" className="btn btn-primary" onClick={onNext}>{t('Next')}</button>
+        <button type="button" className="btn btn-primary" onClick={onNext}>{t('Continue')}</button>
       </div>
       {manifest && (
         <details>

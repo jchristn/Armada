@@ -145,7 +145,7 @@ export default function ChatConnectionDetail() {
         {admin && connection.missingPermissions.length > 0 && (
           <>
             <p>{t('The app was not allowed everything. What does not work without it:')} <a href={chatAppUrl(connection)} target="_blank" rel="noopener noreferrer">{t('Open the app in {{service}}', { service })}</a></p>
-            <ul>{connection.missingPermissions.map((row) => <li key={row.permission}><code>{row.permission}</code>: {t(row.effect)}</li>)}</ul>
+            <ul id="chat-state-missing">{connection.missingPermissions.map((row) => <li key={row.permission}><code>{row.permission}</code>: {t(row.effect)}</li>)}</ul>
           </>
         )}
       </section>
