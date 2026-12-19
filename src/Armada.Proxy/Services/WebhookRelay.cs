@@ -1,6 +1,7 @@
 namespace Armada.Proxy.Services
 {
     using System;
+    using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Globalization;
     using System.IO;
@@ -22,11 +23,12 @@ namespace Armada.Proxy.Services
     public class WebhookRelay
     {
         private const string _Header = "[WebhookRelay] ";
-        private static readonly string[] _Relayed = new string[] { TriggerSignature.ArmadaHeader, TriggerSignature.GitHubHeader, TriggerSignature.GitHubEventHeader, TriggerSignature.GitHubDeliveryHeader };
+        private static readonly string[] _Relayed = new string[] { TriggerSignature.ArmadaHeader, TriggerSignature.GitHubHeader, TriggerSignature.GitHubEventHeader, TriggerSignature.GitHubDeliveryHeader, Armada.Core.Services.LineageTrace.TraceParentHeader };
         private readonly InstanceRegistry _Registry;
         private readonly ProxySettings _Settings;
         private readonly LoggingModule _Logging;
         private readonly A2ACallerLimiter _Limiter;
+        private readonly ConcurrentDictionary<string, long> _Counts = new ConcurrentDictionary<string, long>(StringComparer.Ordinal);
 
         /// <summary>
         /// Instantiate.
@@ -41,6 +43,16 @@ namespace Armada.Proxy.Services
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Limiter = new A2ACallerLimiter(() => _Settings.WebhooksPerMinute, () => _Settings.A2AOpenRequestsPerCaller);
+        }
+
+        /// <summary>
+        /// Deliveries relayed to an instance since the proxy started.
+        /// </summary>
+        /// <param name="instanceId">Instance.</param>
+        /// <returns>The count.</returns>
+        public long CountOf(string instanceId)
+        {
+            return _Counts.TryGetValue(instanceId, out long count) ? count : 0;
         }
 
         /// <summary>
@@ -110,6 +122,7 @@ namespace Armada.Proxy.Services
                 if (!String.IsNullOrWhiteSpace(value)) request.Headers[name] = value;
             }
 
+            _Counts.AddOrUpdate(instanceId, 1, (string key, long count) => count + 1);
             try
             {
                 RemoteTunnelEnvelope answer = await _Registry.SendRequestAsync(instanceId, "armada.http.request", request, ctx.Token, callerAddress).ConfigureAwait(false);

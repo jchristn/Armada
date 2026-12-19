@@ -181,7 +181,7 @@ namespace Armada.Core.Services.Releases
                     TenantId = tenantId, UserId = caller.UserId, VesselId = vessel.Id, Title = String.IsNullOrWhiteSpace(request.Title) ? (request.DryRun ? "Dry run of " : "Release of ") + vessel.Name : request.Title.Trim(), Status = ReleaseStatusEnum.Draft
                 }, token).ConfigureAwait(false);
                 run.ReleaseId = release.Id;
-                Lineage lineage = await _Lineages.OpenAsync(new LineageOpening { TenantId = tenantId, RootKind = LineageRootKindEnum.Release, RootReference = release.Id, UserIds = caller.UserId == null ? new List<string>() : new List<string> { caller.UserId } }, token).ConfigureAwait(false);
+                Lineage lineage = await _Lineages.OpenAsync(new LineageOpening { TenantId = tenantId, RootKind = LineageRootKindEnum.Release, RootReference = release.Id, Cause = await _Lineages.PositionOfAsync(caller, token).ConfigureAwait(false), UserIds = caller.UserId == null ? new List<string>() : new List<string> { caller.UserId }, WorkTraceParents = await ShippedWork.TracesAsync(Parts.Database, tenantId, vessel.Id, token).ConfigureAwait(false) }, token).ConfigureAwait(false);
                 run.LineageId = lineage.Id;
                 Conductor.Enter(run, ReleaseStageEnum.Prepare);
                 run.Message = "Started.";

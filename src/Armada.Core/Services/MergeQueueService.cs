@@ -669,7 +669,12 @@ namespace Armada.Core.Services
         internal async Task ProcessResolvedEntryAsync(MergeEntry entry, MergeQueueHost host, MergeQueueGroupState state, CancellationToken token)
         {
             int requeues = 0;
+            Mission? mission = String.IsNullOrEmpty(entry.MissionId) ? null : await _Database.Missions.ReadAsync(entry.MissionId, token).ConfigureAwait(false);
+            await LineageTrace.EnsureAsync(_Database, mission?.LineageId, token).ConfigureAwait(false);
+            using LineageSpan span = LineageTrace.Enter(LineageTrace.LandingSpan, mission == null ? new RunWork() : RunWork.Of(mission));
+            span.Activity?.SetTag("armada.merge_entry.id", entry.Id);
             while (await ProcessEntryAsync(entry, host, state, requeues, token).ConfigureAwait(false)) requeues++;
+            span.End(TelemetryLabel.Name(entry.Status), entry.Status == MergeStatusEnum.Failed);
         }
 
         internal async Task FailUnprocessedAsync(MergeEntry entry, string reason, CancellationToken token)

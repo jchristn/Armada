@@ -26,6 +26,7 @@ namespace Armada.Core.Services
         private static readonly ObservableGauge<long> _Attention = _Meter.CreateObservableGauge<long>("armada.attention.open", ObserveAttention, null, "Items that wait for a person, by kind");
         private static readonly ObservableGauge<long> _Frozen = _Meter.CreateObservableGauge<long>("armada.guards.frozen_lineages", ObserveFrozen, null, "Lineages a guard froze and nobody released");
         private static readonly ObservableGauge<long> _Freezes = _Meter.CreateObservableGauge<long>("armada.freezes.active", ObserveFreezes, null, "Freezes in force, by scope and origin");
+        private static readonly ObservableGauge<long> _A2ATasks = _Meter.CreateObservableGauge<long>("armada.a2a.tasks.active", ObserveTasks, null, "Tasks of peers and of remote employees that have not ended, by direction and state");
         private static readonly ObservableGauge<long> _Lineages = _Meter.CreateObservableGauge<long>("armada.lineages.open", ObserveLineages, null, "Lineages that are not closed, by root");
         private static readonly ObservableGauge<double> _FrozenLongest = _Meter.CreateObservableGauge<double>("armada.lineages.frozen_longest", ObserveFrozenLongest, "s", "How long the oldest freeze on a lineage has held, or 0 when none does");
 
@@ -59,6 +60,7 @@ namespace Armada.Core.Services
         /// <returns>True when the database was read.</returns>
         public async Task<bool> RefreshAsync(DateTime nowUtc, CancellationToken token = default)
         {
+            HeldSpans.CloseOlderThan(nowUtc);
             await _Gate.WaitAsync(token).ConfigureAwait(false);
             try
             {
@@ -88,6 +90,14 @@ namespace Armada.Core.Services
             census.Waiting[AttentionItemKindEnum.StandingOrder] = (await _Database.StandingOrders.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, new ScopedEnumerationFilter(), new StandingOrderCriteria { HeldOnly = true }, token).ConfigureAwait(false)).TotalRecords;
             census.Waiting[AttentionItemKindEnum.Escalation] = (await _Database.Escalations.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, new ScopedEnumerationFilter(), new EscalationCriteria { State = EscalationStateEnum.Open, Level = EscalationLevelEnum.Person }, token).ConfigureAwait(false)).TotalRecords;
             census.Waiting[AttentionItemKindEnum.Dispute] = (await _Database.Disputes.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, new ScopedEnumerationFilter(), new DisputeCriteria { State = DisputeStateEnum.Open, Level = EscalationLevelEnum.Person }, token).ConfigureAwait(false)).TotalRecords;
+            census.Waiting[AttentionItemKindEnum.ReleaseApproval] = (await _Database.ReleaseApprovals.EnumerateAsync(new EnumerationQuery { MaxResults = 1 }, null, ReleaseApprovalStateEnum.Open, null, token).ConfigureAwait(false)).TotalRecords;
+            census.Waiting[AttentionItemKindEnum.OrgAlert] = (await _Database.OrgAlerts.EnumerateOpenAsync(null, token).ConfigureAwait(false)).Count;
+            foreach (AgentTask task in await _Database.AgentTasks.EnumerateUnfinishedAsync(5000, token).ConfigureAwait(false))
+            {
+                if (task.CallerKind == AgentTaskCallerKindEnum.Peer) census.InboundTasks[task.State] = census.InboundTasks.GetValueOrDefault(task.State) + 1;
+                if (task.EmployeeId != null && await _Database.RemoteAgents.ReadAsync(task.EmployeeId, token).ConfigureAwait(false) != null) census.OutboundTasks[task.State] = census.OutboundTasks.GetValueOrDefault(task.State) + 1;
+            }
+
             foreach (LineageRootKindEnum root in Enum.GetValues<LineageRootKindEnum>())
             {
                 long open = 0;
@@ -132,6 +142,18 @@ namespace Armada.Core.Services
                     yield return new Measurement<long>(census.Freezes.Count(f => f.Scope == scope && f.PlacedBy == origin),
                         new KeyValuePair<string, object?>("scope", TelemetryLabel.Of<FreezeScopeEnum>(scope)),
                         new KeyValuePair<string, object?>("origin", TelemetryLabel.Of<FreezePlacerEnum>(origin)));
+        }
+
+        private static IEnumerable<Measurement<long>> ObserveTasks()
+        {
+            ControlCensus? census = _Census;
+            if (census == null) yield break;
+            foreach (AgentTaskStateEnum state in Enum.GetValues<AgentTaskStateEnum>().Where(s => !AgentTaskStates.IsFinal(s)))
+            {
+                KeyValuePair<string, object?> label = new KeyValuePair<string, object?>("state", TelemetryLabel.Of<AgentTaskStateEnum>(state));
+                yield return new Measurement<long>(census.InboundTasks.GetValueOrDefault(state), new KeyValuePair<string, object?>("direction", Peers.PeerTelemetry.Inbound), label);
+                yield return new Measurement<long>(census.OutboundTasks.GetValueOrDefault(state), new KeyValuePair<string, object?>("direction", Peers.PeerTelemetry.Outbound), label);
+            }
         }
 
         private static IEnumerable<Measurement<long>> ObserveLineages()

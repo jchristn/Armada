@@ -1,6 +1,7 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Text.Json.Serialization;
     using Armada.Core.Enums;
 
     /// <summary>
@@ -97,5 +98,11 @@ namespace Armada.Core.Models
         /// Last update time, UTC.
         /// </summary>
         public DateTime LastUpdateUtc { get; set; } = DateTime.UtcNow;
+
+        /// <summary>
+        /// Trace context it is sent under (W3C traceparent), or null.
+        /// </summary>
+        [JsonIgnore]
+        public string? TraceParent { get; set; } = null;
     }
 }

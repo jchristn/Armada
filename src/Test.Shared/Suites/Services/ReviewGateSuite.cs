@@ -80,6 +80,26 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("overdue_review_and_dangling_handoff_are_counted", "A review nobody answered frees its captain and a handoff nobody finished is driven again, and both are counted", TestTags.Reliability, async () =>
+            {
+                using MeasurementLog measured = new MeasurementLog("armada.reviews.overdue", "armada.handoffs.redriven");
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                ReviewScenario scenario = await CreateScenarioAsync(testDb.Driver, true, approvalOptions: new RunApprovalOptions { TimeoutSeconds = 30 }).ConfigureAwait(false);
+                await scenario.Missions.HandleCompletionAsync(scenario.WorkerCaptain, scenario.WorkerMission.Id).ConfigureAwait(false);
+                Mission held = (await testDb.Driver.Missions.ReadAsync(scenario.WorkerMission.Id).ConfigureAwait(false))!;
+                held.RequiresReview = false;
+                held.ReviewDeadlineUtc = DateTime.UtcNow.AddSeconds(-1);
+                await testDb.Driver.Missions.UpdateAsync(held).ConfigureAwait(false);
+                await scenario.Admiral.Recovery.RecoverOverdueReviewsAsync(CancellationToken.None).ConfigureAwait(false);
+                AssertTrue(measured.Sum("armada.reviews.overdue") >= 1, "the overdue review is counted");
+
+                held = (await testDb.Driver.Missions.ReadAsync(held.Id).ConfigureAwait(false))!;
+                held.Status = MissionStatusEnum.WorkProduced;
+                await testDb.Driver.Missions.UpdateAsync(held).ConfigureAwait(false);
+                await scenario.Admiral.HealthCheckAsync().ConfigureAwait(false);
+                AssertTrue(measured.Sum("armada.handoffs.redriven") >= 1, "the handoff is counted");
+            }));
+
             cases.Add(CaseAsync("reviewed_stage_enters_review_and_blocks_downstream_dispatch", "Reviewed stage enters Review and blocks downstream dispatch", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())

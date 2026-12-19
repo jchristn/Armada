@@ -66,8 +66,8 @@ namespace Armada.Core.Services
         {
             try
             {
-                _Decisions.Add(1, new TagList { { "mode", mode.ToString() }, { "outcome", Label(outcome) }, { "trigger", Label(trigger) },
-                    { "target_kind", targetKind?.ToString() ?? "None" }, { "strategy", strategy?.ToString() ?? "Server" } });
+                _Decisions.Add(1, new TagList { { "mode", TelemetryLabel.Name(mode) }, { "outcome", Label(outcome) }, { "trigger", Label(trigger) },
+                    { "target_kind", targetKind.HasValue ? TelemetryLabel.Name(targetKind.Value) : "None" }, { "strategy", strategy.HasValue ? TelemetryLabel.Name(strategy.Value) : "Server" } });
             }
             catch (Exception) { }
         }
@@ -77,7 +77,7 @@ namespace Armada.Core.Services
         /// <param name="reason">Semantic reason code.</param>
         public static void Wait(UsageSelectionModeEnum mode, string? reason)
         {
-            try { _Waits.Add(1, new TagList { { "mode", mode.ToString() }, { "reason", Label(reason) } }); }
+            try { _Waits.Add(1, new TagList { { "mode", TelemetryLabel.Name(mode) }, { "reason", Label(reason) } }); }
             catch (Exception) { }
         }
 
@@ -85,7 +85,7 @@ namespace Armada.Core.Services
         /// <param name="strategy">Configured strategy.</param>
         public static void ObserveDivergence(CaptainSelectionStrategyEnum strategy)
         {
-            try { _Divergence.Add(1, new KeyValuePair<string, object?>("strategy", strategy.ToString())); }
+            try { _Divergence.Add(1, new KeyValuePair<string, object?>("strategy", TelemetryLabel.Name(strategy))); }
             catch (Exception) { }
         }
 
@@ -156,7 +156,7 @@ namespace Armada.Core.Services
 
         internal static void RecordStage(string stage, string outcome, double seconds)
         {
-            try { _StageDuration.Record(seconds, new TagList { { "stage", stage }, { "outcome", Label(outcome) } }); }
+            try { _StageDuration.Record(seconds, new TagList { { "stage", TelemetryLabel.Known(stage, "evidence", "evaluation", "transaction", "reconcile", "retention") }, { "outcome", Label(outcome) } }); }
             catch (Exception) { }
         }
 

@@ -187,7 +187,7 @@ namespace Armada.Core.Services.Releases
         public async Task<RegistryProbeResult> ProbeAsync(PackageRegistry registry, string package, string version, string runId, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(registry);
-            using System.Diagnostics.Activity? span = PublishTelemetry.StartSpan("probe", null, registry.Name, package);
+            using System.Diagnostics.Activity? span = PublishTelemetry.StartSpan("probe", RunLogScope.LineageId, null, registry.Name, package);
             RegistryProbeResult result = await _Probe.CheckAsync(registry, package, version, null, token).ConfigureAwait(false);
             if (result.State == RegistryVersionStateEnum.NeedsCredential && registry.SecretId != null && Keys != null)
             {

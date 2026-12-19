@@ -157,7 +157,8 @@ These work in any mode and are what the onboarding service uses. See [REST_API.m
   closed, with their history and their disputes. `MessageRetentionDays` deletes message threads that have been quiet for that
   many days, and consults finished that long ago. Open findings, frozen threads and unread messages stay.
 - Usage, data export (7 days), and purge with a receipt. The Admiral purges a `PendingDeletion` tenant when its date
-  passes, checking every 5 minutes.
+  passes, checking every 5 minutes. The onboarding portal shows a customer (Subscription) and staff (the account) employees,
+  executives, wakes, A2A tasks and storage beside their limits, from `GET /api/v1/tenants/{id}/usage`.
 
 ## Shadow runs and restores
 

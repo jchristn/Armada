@@ -272,7 +272,7 @@ namespace Armada.Core.Services
             workspace = await _Database.ScratchWorkspaces.UpdateAsync(workspace, token).ConfigureAwait(false);
             if (created)
             {
-                ArmadaMetrics.WorkspacesCreated.Add(1, new KeyValuePair<string, object?>("kind", workspace.Kind.ToString()));
+                ArmadaMetrics.WorkspacesCreated.Add(1, new KeyValuePair<string, object?>("kind", TelemetryLabel.Name(workspace.Kind)));
                 _Logging.Info(_Header + "made " + workspace.Kind + " scratch workspace " + workspace.Id + " for mission " + mission.Id + " at " + workspace.Path
                     + (workspace.HarborId != null ? " on Harbor " + workspace.HarborId : " on the Admiral"));
             }

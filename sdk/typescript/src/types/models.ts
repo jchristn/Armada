@@ -7625,6 +7625,8 @@ export interface Lineage {
   lastActivityUtc: string;
   closedUtc: string | null;
   closedByUserId: string | null;
+  /** W3C trace context of the root span, or null while nothing collected traces. The second part is the trace id. */
+  traceParent?: string | null;
 }
 
 export interface LineageMission {

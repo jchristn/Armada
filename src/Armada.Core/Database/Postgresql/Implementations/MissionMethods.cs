@@ -1349,11 +1349,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
             cmd.Parameters.AddWithValue("@process_id", mission.ProcessId.HasValue ? (object)mission.ProcessId.Value : DBNull.Value);
             cmd.Parameters.AddWithValue("@pr_url", (object?)mission.PrUrl ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@commit_hash", (object?)mission.CommitHash ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@diff_snapshot", (object?)DeliveredSecrets.Redact(mission.DiffSnapshot) ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@agent_output", (object?)DeliveredSecrets.Redact(mission.AgentOutput) ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@diff_snapshot", (object?)DeliveredSecrets.Redact(mission.DiffSnapshot, RedactionStreamEnum.Handoff) ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@agent_output", (object?)DeliveredSecrets.Redact(mission.AgentOutput, RedactionStreamEnum.Handoff) ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@employee_name", (object?)mission.EmployeeName ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@depends_on_mission_id", (object?)mission.DependsOnMissionId ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@failure_reason", (object?)DeliveredSecrets.Redact(mission.FailureReason) ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@failure_reason", (object?)DeliveredSecrets.Redact(mission.FailureReason, RedactionStreamEnum.Handoff) ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@failure_kind", MissionFailureKindColumn.ToDbValue(mission.FailureKind));
             cmd.Parameters.AddWithValue("@last_blackbox_entry_id", (object?)mission.LastBlackBoxEntryId ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@start_commit", (object?)mission.StartCommit ?? DBNull.Value);

@@ -1,102 +1,480 @@
 {
-  "annotations": { "list": [] },
+  "annotations": {
+    "list": []
+  },
   "editable": true,
   "graphTooltip": 0,
   "title": "Armada Reliability",
   "uid": "armada-reliability",
-  "tags": ["armada"],
+  "tags": [
+    "armada"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
-  "time": { "from": "now-6h", "to": "now" },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
   "refresh": "30s",
-  "templating": { "list": [] },
+  "templating": {
+    "list": []
+  },
   "panels": [
     {
       "type": "stat",
       "title": "Stalls (1h)",
-      "datasource": { "type": "prometheus", "uid": "armada-prometheus" },
-      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
       "targets": [
-        { "expr": "sum(increase(armada_captains_stalls_total[1h]))", "refId": "A" }
+        {
+          "expr": "sum(increase(armada_captains_stalls_total[1h]))",
+          "refId": "A"
+        }
       ]
     },
     {
       "type": "stat",
       "title": "Recoveries (1h)",
-      "datasource": { "type": "prometheus", "uid": "armada-prometheus" },
-      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
       "targets": [
-        { "expr": "sum(increase(armada_captains_recoveries_total[1h]))", "refId": "A" }
+        {
+          "expr": "sum(increase(armada_captains_recoveries_total[1h]))",
+          "refId": "A"
+        }
       ]
     },
     {
       "type": "stat",
       "title": "Reviews Overdue (1h)",
-      "datasource": { "type": "prometheus", "uid": "armada-prometheus" },
-      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
       "targets": [
-        { "expr": "sum(increase(armada_reviews_overdue_total[1h]))", "refId": "A" }
+        {
+          "expr": "sum(increase(armada_reviews_overdue_total[1h]))",
+          "refId": "A"
+        }
       ]
     },
     {
       "type": "stat",
       "title": "Runaways Force-Failed (1h)",
-      "datasource": { "type": "prometheus", "uid": "armada-prometheus" },
-      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
       "targets": [
-        { "expr": "sum(increase(armada_missions_runtime_exceeded_total[1h]))", "refId": "A" }
+        {
+          "expr": "sum(increase(armada_missions_runtime_exceeded_total[1h]))",
+          "refId": "A"
+        }
       ]
     },
     {
       "type": "timeseries",
       "title": "Captain stalls & recoveries (rate/min)",
-      "datasource": { "type": "prometheus", "uid": "armada-prometheus" },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
       "targets": [
-        { "expr": "sum(rate(armada_captains_stalls_total[5m])) * 60", "legendFormat": "stalls", "refId": "A" },
-        { "expr": "sum(rate(armada_captains_recoveries_total[5m])) * 60", "legendFormat": "recoveries", "refId": "B" }
+        {
+          "expr": "sum(rate(armada_captains_stalls_total[5m])) * 60",
+          "legendFormat": "stalls",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(armada_captains_recoveries_total[5m])) * 60",
+          "legendFormat": "recoveries",
+          "refId": "B"
+        }
       ]
     },
     {
       "type": "timeseries",
       "title": "Dock churn (rate/min)",
-      "datasource": { "type": "prometheus", "uid": "armada-prometheus" },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
       "targets": [
-        { "expr": "sum(rate(armada_docks_provisioned_total[5m])) * 60", "legendFormat": "provisioned", "refId": "A" },
-        { "expr": "sum(rate(armada_docks_reclaimed_total[5m])) * 60", "legendFormat": "reclaimed", "refId": "B" }
+        {
+          "expr": "sum(rate(armada_docks_provisioned_total[5m])) * 60",
+          "legendFormat": "provisioned",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(armada_docks_reclaimed_total[5m])) * 60",
+          "legendFormat": "reclaimed",
+          "refId": "B"
+        }
       ]
     },
     {
       "type": "timeseries",
       "title": "Handoffs re-driven & reviews overdue (rate/min)",
-      "datasource": { "type": "prometheus", "uid": "armada-prometheus" },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 12
+      },
       "targets": [
-        { "expr": "sum(rate(armada_handoffs_redriven_total[5m])) * 60", "legendFormat": "handoffs re-driven", "refId": "A" },
-        { "expr": "sum(rate(armada_reviews_overdue_total[5m])) * 60", "legendFormat": "reviews overdue", "refId": "B" }
+        {
+          "expr": "sum(rate(armada_handoffs_redriven_total[5m])) * 60",
+          "legendFormat": "handoffs re-driven",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(armada_reviews_overdue_total[5m])) * 60",
+          "legendFormat": "reviews overdue",
+          "refId": "B"
+        }
       ]
     },
     {
       "type": "timeseries",
       "title": "Mission failures & merge-queue processed (rate/min)",
-      "datasource": { "type": "prometheus", "uid": "armada-prometheus" },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 12
+      },
       "targets": [
-        { "expr": "sum(rate(armada_missions_failed_total[5m])) * 60", "legendFormat": "missions failed", "refId": "A" },
-        { "expr": "sum(rate(armada_mergequeue_processed_total[5m])) * 60", "legendFormat": "merge processed", "refId": "B" }
+        {
+          "expr": "sum(rate(armada_missions_failed_total[5m])) * 60",
+          "legendFormat": "missions failed",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(armada_mergequeue_processed_total[5m])) * 60",
+          "legendFormat": "merge processed",
+          "refId": "B"
+        }
       ]
     },
     {
       "type": "timeseries",
       "title": "Concurrency limit violations (per 5m, expect 0)",
-      "datasource": { "type": "prometheus", "uid": "armada-prometheus" },
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 20 },
-      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } }, "overrides": [] },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
       "targets": [
-        { "expr": "sum by (gate, cause) (increase(armada_concurrency_limit_violations_total[5m]))", "legendFormat": "{{gate}} {{cause}}", "refId": "A" }
+        {
+          "expr": "sum by (gate, cause) (increase(armada_concurrency_limit_violations_total[5m]))",
+          "legendFormat": "{{gate}} {{cause}}",
+          "refId": "A"
+        }
       ]
+    },
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Black box entries (per hour)",
+      "description": "Entries written to the black box, by phase and triage.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 28
+      },
+      "targets": [
+        {
+          "expr": "sum by (phase,triage) (increase(armada_blackbox_entries_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{phase}} {{triage}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Black box captures that failed (per hour, expect 0)",
+      "description": "Moments the black box could not record.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 28
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(armada_blackbox_capture_failures_total[1h]))",
+          "refId": "A",
+          "legendFormat": "failures"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Socket commands (per hour)",
+      "description": "Commands clients ran over the WebSocket, by outcome.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 36
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (increase(armada_websocket_commands_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Socket command time (p95)",
+      "description": "Time from reading a command to its reply, for the commands that take longest.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 36
+      },
+      "targets": [
+        {
+          "expr": "topk(10, histogram_quantile(0.95, sum by (le,command) (rate(armada_websocket_commands_duration_seconds_bucket[1h]))))",
+          "refId": "A",
+          "legendFormat": "{{command}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Tool calls (per hour)",
+      "description": "Calls of tools, by source and outcome.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 44
+      },
+      "targets": [
+        {
+          "expr": "sum by (source,outcome) (increase(armada_tools_calls_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{source}} {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Tool server probes (per hour)",
+      "description": "Probes of tool servers, by what they found.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 44
+      },
+      "targets": [
+        {
+          "expr": "sum by (health) (increase(armada_tool_servers_probes_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{health}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Insights rollup lag",
+      "description": "How old the newest work was that a rollup had not counted yet, on average per run. An alert fires above an hour.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 52
+      },
+      "targets": [
+        {
+          "expr": "sum by (table) (increase(armada_insights_rollup_lag_seconds_sum[2h])) / sum by (table) (increase(armada_insights_rollup_lag_seconds_count[2h]))",
+          "refId": "A",
+          "legendFormat": "{{table}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Insights rollup time (p95)",
+      "description": "How long a rollup takes, by table.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 52
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,table) (rate(armada_insights_rollup_duration_seconds_bucket[1h])))",
+          "refId": "A",
+          "legendFormat": "{{table}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
     }
   ]
 }

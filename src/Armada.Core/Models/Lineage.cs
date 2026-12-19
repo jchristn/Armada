@@ -101,6 +101,12 @@ namespace Armada.Core.Models
         public string? ClosedByUserId { get; set; } = null;
 
         /// <summary>
+        /// Trace context of the lineage's root span (W3C traceparent), or null while no one collected traces. The second part is the
+        /// trace id to look up. Set by Armada.
+        /// </summary>
+        public string? TraceParent { get; set; } = null;
+
+        /// <summary>
         /// The people it runs for.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxLinkedIds)]

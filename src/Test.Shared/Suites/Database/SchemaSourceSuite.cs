@@ -150,7 +150,8 @@ namespace Test.Shared.Suites.Database
             ReleaseWorkflowsSchema.Definition,
             HostToolchainsSchema.Definition,
             OutwardAuthoritySchema.Definition,
-            ReleaseHostSchema.Definition
+            ReleaseHostSchema.Definition,
+            TraceAndOrgAlertsSchema.Definition
         };
 
         /// <summary>

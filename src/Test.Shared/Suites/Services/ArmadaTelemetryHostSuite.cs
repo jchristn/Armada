@@ -183,7 +183,7 @@ namespace Test.Shared.Suites.Services
                 using (Armada.Core.Services.RunLogScope.Push("lin_test"))
                 {
                     logging.Info("inside password=" + "hunter" + "two");
-                    using (Armada.Core.Services.RunLogScope.Push(null)) logging.Info("still inside");
+                    using (Armada.Core.Services.RunLogScope.Push(new Armada.Core.Services.RunWork { EmployeeId = "emp_test", MissionId = "msn_test", TurnId = "trn_test", Duty = Armada.Core.Enums.DutyEnum.Build })) logging.Info("still inside");
                 }
 
                 logging.Info("outside");
@@ -191,6 +191,11 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("lin_test", sink.Calls[0].Field(ArmadaTelemetryHost.LineageField) as string, "inside");
                 AssertEqual("lin_test", sink.Calls[1].Field(ArmadaTelemetryHost.LineageField) as string, "work without a lineage of its own keeps it");
                 AssertNull(sink.Calls[2].Field(ArmadaTelemetryHost.LineageField), "outside");
+                AssertEqual("emp_test", sink.Calls[1].Field(ArmadaTelemetryHost.EmployeeField) as string, "the employee");
+                AssertEqual("msn_test", sink.Calls[1].Field(ArmadaTelemetryHost.MissionField) as string, "the mission");
+                AssertEqual("trn_test", sink.Calls[1].Field(ArmadaTelemetryHost.TurnField) as string, "the turn");
+                AssertEqual("Build", sink.Calls[1].Field(ArmadaTelemetryHost.DutyField) as string, "the duty");
+                AssertNull(sink.Calls[0].Field(ArmadaTelemetryHost.MissionField), "only what is known");
                 AssertFalse(sink.Calls[0].Text.Contains("lin_test", StringComparison.Ordinal) || sink.Calls[0].Text.Contains("huntertwo", StringComparison.Ordinal), "the text stays the redacted message");
                 AssertEqual(sink.Calls[0].Text, sink.Calls[0].Field("ArmadaMessage") as string, "the message is a field too");
             }

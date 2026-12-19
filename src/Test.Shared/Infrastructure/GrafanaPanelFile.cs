@@ -14,6 +14,18 @@ namespace Test.Shared.Infrastructure
         [JsonPropertyName("description")]
         public string? Description { get; set; }
 
+        /// <summary>Kind of panel, such as <c>timeseries</c>, or <c>row</c> for a heading.</summary>
+        [JsonPropertyName("type")]
+        public string Type { get; set; } = "";
+
+        /// <summary>Place in the grid.</summary>
+        [JsonPropertyName("gridPos")]
+        public GrafanaGridFile GridPos { get; set; } = new GrafanaGridFile();
+
+        /// <summary>Data source, or null for the default one.</summary>
+        [JsonPropertyName("datasource")]
+        public GrafanaDatasourceFile? Datasource { get; set; } = null;
+
         /// <summary>Query targets.</summary>
         [JsonPropertyName("targets")]
         public List<GrafanaTargetFile> Targets { get; set; } = new List<GrafanaTargetFile>();

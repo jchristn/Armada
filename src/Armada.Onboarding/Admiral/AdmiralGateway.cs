@@ -307,7 +307,9 @@ namespace Armada.Onboarding.Admiral
                     ToolServers = usage.ToolServers,
                     Secrets = usage.Secrets,
                     Registries = usage.Registries,
-                    ReleasesInRange = usage.ReleasesInRange
+                    ReleasesInRange = usage.ReleasesInRange,
+                    WakesInRange = usage.WakesInRange,
+                    A2ATasksInRange = usage.A2ATasksInRange
                 };
             }
         }

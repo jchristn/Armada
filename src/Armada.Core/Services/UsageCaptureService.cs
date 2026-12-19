@@ -815,8 +815,8 @@ namespace Armada.Core.Services
             if (report.Outcome != RuntimeLoginRenewalOutcomeEnum.NotNeeded)
             {
                 ArmadaMetrics.RuntimeLoginRenewals.Add(1,
-                    new KeyValuePair<string, object?>("runtime", group.Runtime.ToString()),
-                    new KeyValuePair<string, object?>("result", report.Outcome.ToString()));
+                    new KeyValuePair<string, object?>("runtime", TelemetryLabel.Name(group.Runtime)),
+                    new KeyValuePair<string, object?>("result", TelemetryLabel.Name(report.Outcome)));
             }
 
             try { await _LoginObservations.RecordRenewalAsync(group.TenantId, group.LoginId, report, token).ConfigureAwait(false); }

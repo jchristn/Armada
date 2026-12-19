@@ -257,6 +257,7 @@ namespace Armada.Core.Services
             lineage.HighestHop = lineage.OriginHop;
             lineage.GreatestDepth = lineage.OriginDepth;
             lineage.RootLineageId = cause?.RootLineageId ?? lineage.Id;
+            LineageTrace.Open(lineage, cause, opening.CallerTraceParent, opening.WorkTraceParents);
             lineage = await _Database.Lineages.CreateAsync(lineage, token).ConfigureAwait(false);
             Events?.LineageChanged(new LineageChange(lineage));
             return lineage;

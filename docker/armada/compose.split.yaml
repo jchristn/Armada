@@ -104,6 +104,26 @@ services:
       armada-server:
         condition: service_healthy
 
+  # --- Optional: Alertmanager, which sends the alerts on ---
+  # Without it, the alerts show only at http://127.0.0.1:9090/alerts. To use it: remove the leading "# " from this
+  # service and from the volume alertmanager-data below, remove it from the "alerting" block of
+  # observability/prometheus.yml, and set your receiver in observability/alertmanager.yml. See docs/ALERTS.md.
+  # alertmanager:
+  #   image: prom/alertmanager:v0.28.0
+  #   ports:
+  #     - "127.0.0.1:9093:9093"
+  #   volumes:
+  #     - ./observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+  #     - alertmanager-data:/alertmanager
+  #   command:
+  #     - "--config.file=/etc/alertmanager/alertmanager.yml"
+  #     - "--storage.path=/alertmanager"
+  #   healthcheck:
+  #     test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9093/-/healthy"]
+  #     interval: 5s
+  #     timeout: 3s
+  #     retries: 2
+
   loki:
     image: grafana/loki:3.3.2
     ports:
@@ -154,3 +174,4 @@ volumes:
   loki-data:
   grafana-data:
   tempo-data:
+  # alertmanager-data:

@@ -91,6 +91,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("inline_import_creates_vessels", "Inline import creates vessels with WorkingDirectory set and LocalPath null", TestTags.Positive, async () =>
             {
+                using MeasurementLog measured = new MeasurementLog("armada.vessel_import.");
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 string root = TestTemp.NewDirectory("import");
                 string repo = MakeFakeRepo(Path.Combine(root, "alpha"));
@@ -125,6 +126,7 @@ namespace Test.Shared.Suites.Services
                 VesselImportBatch? stored = await testDb.Driver.VesselImportBatches.ReadAsync(discovered.BatchId).ConfigureAwait(false);
                 AssertNotNull(stored!.CompletedUtc, "CompletedUtc");
                 AssertEqual(fleet.Id, stored.FleetId);
+                AssertTrue(measured.Sum("armada.vessel_import.items", "outcome=Created") >= 1, "the item is counted");
             }));
 
             cases.Add(CaseAsync("reimport_is_idempotent", "Importing the same batch twice creates no duplicates", TestTags.Positive, async () =>

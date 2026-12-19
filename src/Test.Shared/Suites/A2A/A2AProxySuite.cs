@@ -223,6 +223,7 @@ namespace Test.Shared.Suites.A2A
         {
             string root = agentUrl.Substring(0, agentUrl.IndexOf("/instances/", StringComparison.Ordinal));
             string cards = root + "/proxy-api/v1/instances/" + _Instance + "/a2a";
+            using HttpClient anyone = new HttpClient();
             using HttpClient person = new HttpClient();
             AssertEqual(HttpStatusCode.Unauthorized, (await person.GetAsync(cards).ConfigureAwait(false)).StatusCode, "without a proxy session");
             ChallengeAnswer challenge = JsonSerializer.Deserialize<ChallengeAnswer>(await person.GetStringAsync(root + "/proxy-api/v1/auth/challenge").ConfigureAwait(false), RemoteTunnelProtocol.JsonOptions)!;
@@ -240,6 +241,16 @@ namespace Test.Shared.Suites.A2A
             AssertEqual(0, answer.Published!.PublicCount);
             AssertEqual(1, answer.Published.TenantCount);
             AssertFalse(tenantOnly.Contains(world.Executive.Name, StringComparison.Ordinal), "a card for the tenant is counted and not named");
+
+            // What other agents and senders of webhooks asked through the proxy, for each instance (AG-9.20).
+            string instances = root + "/proxy-api/v1/instances";
+            AssertEqual(HttpStatusCode.Unauthorized, (await anyone.GetAsync(instances).ConfigureAwait(false)).StatusCode, "the counts need a session too");
+            string before = (await person.GetStringAsync(instances).ConfigureAwait(false)).Replace(" ", "", StringComparison.Ordinal);
+            AssertContains("\"a2ARequestsRelayed\":0,\"webhooksRelayed\":0", before);
+            (await anyone.GetAsync(agentUrl + "/.well-known/agent-card.json").ConfigureAwait(false)).Dispose();
+            (await anyone.PostAsync(agentUrl.Substring(0, agentUrl.IndexOf("/a2a/", StringComparison.Ordinal)) + "/api/v1/triggers/trg_none/webhook", new StringContent("{}")).ConfigureAwait(false)).Dispose();
+            (await anyone.PostAsync(root + "/instances/elsewhere/api/v1/triggers/trg_none/webhook", new StringContent("{}")).ConfigureAwait(false)).Dispose();
+            AssertContains("\"a2ARequestsRelayed\":1,\"webhooksRelayed\":1", (await person.GetStringAsync(instances).ConfigureAwait(false)).Replace(" ", "", StringComparison.Ordinal), "one of each, and none for an instance it does not know");
         }
 
         private static async Task WebhookAsync(A2AWorld world, ArmadaProxyServer proxy, string agentUrl)
@@ -249,15 +260,19 @@ namespace Test.Shared.Suites.A2A
             byte[] body = Encoding.UTF8.GetBytes("{\"service\":\"api\",\"status\":\"failed\"}");
             string signature = TriggerSignature.SignArmada(trigger.SigningSecret!, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), body);
             using HttpClient sender = new HttpClient();
+            const string trace = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
             async Task<HttpResponseMessage> DeliverAsync(string path, byte[] bytes, string? signed)
             {
                 using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, root + path) { Content = new ByteArrayContent(bytes) };
+                request.Headers.TryAddWithoutValidation(LineageTrace.TraceParentHeader, trace);
                 if (signed != null) request.Headers.TryAddWithoutValidation(TriggerSignature.ArmadaHeader, signed);
                 return await sender.SendAsync(request).ConfigureAwait(false);
             }
 
             using HttpResponseMessage accepted = await DeliverAsync(trigger.Trigger.WebhookPath!, body, signature).ConfigureAwait(false);
             AssertEqual(HttpStatusCode.Accepted, accepted.StatusCode, await accepted.Content.ReadAsStringAsync().ConfigureAwait(false));
+            TriggerFire fire = (await world.Server.Server!.Database.TriggerFires.ReadAsync(trigger.Trigger.TenantId!, JsonSerializer.Deserialize<TriggerReceipt>(await accepted.Content.ReadAsStringAsync().ConfigureAwait(false), RemoteTunnelProtocol.JsonOptions)!.FireId!).ConfigureAwait(false))!;
+            AssertEqual(trace, fire.TraceParent, "the trace of the sender goes on");
             using HttpResponseMessage replayed = await DeliverAsync(trigger.Trigger.WebhookPath!, body, signature).ConfigureAwait(false);
             AssertContains("Replayed", await replayed.Content.ReadAsStringAsync().ConfigureAwait(false));
             using HttpResponseMessage forged = await DeliverAsync(trigger.Trigger.WebhookPath!, body, "t=1,v1=00").ConfigureAwait(false);

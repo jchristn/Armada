@@ -55,11 +55,12 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("uncommitted_without_checks", "A dock with uncommitted work cannot land even when no checks are configured", async () =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync();
-                StubGitService git = new() { WorkingTreeStatusResult = new GitWorkingTreeStatus { ModifiedCount = 1 } };
-                bool refused = false;
+                StubGitService git = new() { WorkingTreeStatusResult = new GitWorkingTreeStatus { UntrackedCount = 1, Paths = new List<string> { "commit.txt" } } };
+                string refusal = "";
                 try { await LandingVerification.VerifyAsync(db.Driver, git, new FakeHostCommandExecutor(), "/dock", false, Array.Empty<string>(), 1); }
-                catch (InvalidOperationException) { refused = true; }
-                AssertTrue(refused, "Uncommitted work must not be reported as published.");
+                catch (InvalidOperationException ex) { refusal = ex.Message; }
+                AssertTrue(refusal.Length > 0, "Uncommitted work must not be reported as published.");
+                AssertContains("commit.txt", refusal, "the refusal names the file");
             }));
             cases.Add(CaseAsync("retry_preserves_new_owner", "Landing retry preserves cancellation that occurs during repository fetch", async () =>
             {

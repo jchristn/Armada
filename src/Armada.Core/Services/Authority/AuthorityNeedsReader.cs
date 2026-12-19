@@ -41,6 +41,8 @@ namespace Armada.Core.Services.Authority
 
         internal const string SetSliceTargetTool = "set_slice_target";
 
+        internal const string PreviewHireTool = "preview_hire";
+
         internal ArmadaSettings? Settings { get; set; } = null;
 
         #endregion
@@ -64,6 +66,13 @@ namespace Armada.Core.Services.Authority
             {
                 // The handler may read what this reader could not, so nothing covers the call.
                 return needs;
+            }
+
+            if (act.Name == PreviewHireTool)
+            {
+                // The name is the one the new employee would get. What a preview reads is the place under the manager.
+                args.Name = null;
+                args.EmployeeId = args.ParentEmployeeId;
             }
 
             if (String.Equals(requirement.ResourceType, "Employee", StringComparison.Ordinal))

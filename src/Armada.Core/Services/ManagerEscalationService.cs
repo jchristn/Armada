@@ -246,6 +246,7 @@ namespace Armada.Core.Services
             EscalationStep step = new EscalationStep { Step = EscalationStepEnum.Answered, ByEmployeeId = escalation.AnsweredByEmployeeId, ByUserId = escalation.AnsweredByUserId, ToEmployeeId = escalation.EmployeeId, Text = AnswerOf(escalation), CreatedUtc = escalation.AnsweredUtc.Value };
             if (!await _Database.Escalations.TryUpdateAsync(escalation, holder, step, token).ConfigureAwait(false)) throw Moved(escalation.Id);
             EscalationTelemetry.Count(escalation.Blocking, escalation.Level, EscalationStepEnum.Answered);
+            await TraceAsync(escalation, token).ConfigureAwait(false);
             EscalationTelemetry.Answered(escalation.Blocking, escalation.Level, escalation.AnsweredUtc.Value - escalation.CreatedUtc);
             _Logging.Info(_Header + escalation.Id + " answered by " + (escalation.AnsweredByEmployeeId ?? escalation.AnsweredByUserId));
             Changed(escalation);
@@ -642,8 +643,17 @@ namespace Armada.Core.Services
             EscalationStep step = new EscalationStep { Step = EscalationStepEnum.Cancelled, Text = "The mission that asked has ended.", CreatedUtc = escalation.AnsweredUtc.Value };
             if (!await _Database.Escalations.TryUpdateAsync(escalation, escalation.HolderEmployeeId, step, token).ConfigureAwait(false)) return false;
             EscalationTelemetry.Count(escalation.Blocking, escalation.Level, EscalationStepEnum.Cancelled);
+            await TraceAsync(escalation, token).ConfigureAwait(false);
             Changed(escalation);
             return true;
+        }
+
+        // Written when the wait is over, because an answer can take days.
+        private async Task TraceAsync(Escalation escalation, CancellationToken token)
+        {
+            await LineageTrace.EnsureAsync(_Database, escalation.LineageId, token).ConfigureAwait(false);
+            LineageTrace.Record(LineageTrace.EscalationSpan, new RunWork { LineageId = escalation.LineageId, EmployeeId = escalation.EmployeeId, MissionId = escalation.MissionId, TurnId = escalation.TurnId }, escalation.CreatedUtc,
+                escalation.AnsweredUtc ?? _UtcNow(), TelemetryLabel.Name(escalation.State), "armada.escalation.id", escalation.Id);
         }
 
         private async Task<Escalation> ReadVisibleAsync(AuthContext caller, string? id, CancellationToken token)

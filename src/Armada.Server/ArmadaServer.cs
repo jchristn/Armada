@@ -1270,6 +1270,7 @@ namespace Armada.Server
             _Components.StorageInventory?.Dispose();
             _Components.UsageSelectionConfiguration?.Dispose();
             _Components.Database?.Dispose();
+            HeldSpans.CloseAll();
             _Components.TelemetryHost?.Dispose();
             _Components.UsagePricing?.Dispose();
             OnStopping?.Invoke();

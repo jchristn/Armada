@@ -5,6 +5,7 @@ namespace Armada.Server.WebSocket
     using System.Diagnostics.Metrics;
     using Armada.Core;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Measures one WebSocket command (AG-1.33): <c>armada.websocket.commands.total</c> and
@@ -37,7 +38,7 @@ namespace Armada.Server.WebSocket
         internal void Record(WebSocketCommandOutcomeEnum outcome)
         {
             KeyValuePair<string, object?> command = new KeyValuePair<string, object?>("command", Command?.Name ?? OtherCommand);
-            KeyValuePair<string, object?> result = new KeyValuePair<string, object?>("outcome", outcome.ToString());
+            KeyValuePair<string, object?> result = new KeyValuePair<string, object?>("outcome", TelemetryLabel.Name(outcome));
             _Commands.Add(1, command, result);
             _Duration.Record(Stopwatch.GetElapsedTime(_Started).TotalSeconds, command, result);
         }

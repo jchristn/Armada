@@ -38,6 +38,7 @@ namespace Test.Shared.Suites.Services
                 OrgCase("validator_findings", "Unknown and unqualified employees, a builder that verifies and a captain out of scope each give a finding", TestTags.Negative, ValidatorFindingsAsync),
                 OrgCase("preview_changes_nothing", "A preview answers the fit of each slice with the vessel's ceiling, and writes nothing", TestTags.Positive, PreviewAsync),
                 OrgCase("tool_authority", "set_employee_envelope needs the Envelope class, and set_slice_target ChooseCaptain that reaches the tier", TestTags.Negative, ToolAuthorityAsync),
+                PlanCase("sent_back_after_format_repair", "A planner whose format was repaired before still gets the fit check's one send-back", TestTags.Positive, SentBackAfterRepairAsync),
                 PlanCase("sent_back_once_then_escalated", "A plan too large is sent back once; the second fails the stage and tells the executive", TestTags.Reliability, SentBackAsync),
                 PlanCase("cheapest_tier_first", "Slices that name no tier go to the lowest tier whose envelope fits, also on a captain whose tier comes from its model", TestTags.Positive, CheapestAsync),
                 OrgCase("dispatch_is_cheapest_first", "A dispatch with estimates goes to the cheapest employee and tier that fit, and a workspace that cannot be made writes nothing", TestTags.Positive, DispatchAsync),
@@ -161,6 +162,20 @@ namespace Test.Shared.Suites.Services
             AssertTrue(decision.IsAllowed, decision.Message);
             AssertFalse((await fx.EvaluateAsync(fx.Director, "set_slice_target", JsonHelper.Serialize(new { planId = "msn_1", sliceNumber = 1, tier = "Premium" }))).IsAllowed, "a tier out of reach");
             AssertFalse((await fx.EvaluateAsync(fx.Vp, "set_slice_target", JsonHelper.Serialize(new { planId = "msn_1", sliceNumber = 1, tier = "Economy" }))).IsAllowed, "no authority");
+        }
+
+        private static async Task SentBackAfterRepairAsync(PlanFitHarness h)
+        {
+            await LimitBuilderAsync(h, 3);
+            h.Plan = PlanFitHarness.PlanOf(2, 9, 1);
+            h.Plan.Missions[1].Employee = "Builder";
+            Mission planner = (await h.Org.Db.Missions.ReadAsync(h.Architect.Id))!;
+            planner.OutputRepairAttempts = 1;
+            await h.Org.Db.Missions.UpdateAsync(planner);
+            Mission architect = await h.CompletePlanAsync();
+            AssertEqual(MissionStatusEnum.Pending, architect.Status, "sent back");
+            AssertEqual(2, architect.OutputRepairAttempts, "beyond the one repair it had");
+            AssertEqual("SentBack", await OutcomesAsync(h));
         }
 
         private static async Task SentBackAsync(PlanFitHarness h)

@@ -186,6 +186,7 @@ namespace Armada.Core.Services
                 SubjectId = occurrence.SubjectId,
                 DedupeKey = dedupe,
                 IsTest = test,
+                TraceParent = occurrence.TraceParent ?? LineageTrace.Current(),
                 CreatedUtc = now,
                 LastUpdateUtc = now,
                 NextAttemptUtc = now

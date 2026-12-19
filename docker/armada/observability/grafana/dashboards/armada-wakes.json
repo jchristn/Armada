@@ -250,7 +250,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (kind,outcome) (increase(armada_messages_total[1h]))",
+          "expr": "sum by (kind,outcome) (increase(armada_inbox_items_total[1h]))",
           "refId": "A",
           "legendFormat": "{{kind}} {{outcome}}"
         }
@@ -273,12 +273,12 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.5, sum by (le,urgency) (rate(armada_messages_delivery_lag_seconds_bucket[1h])))",
+          "expr": "histogram_quantile(0.5, sum by (le,urgency) (rate(armada_inbox_delivery_lag_seconds_bucket[1h])))",
           "refId": "A",
           "legendFormat": "{{urgency}} p50"
         },
         {
-          "expr": "histogram_quantile(0.95, sum by (le,urgency) (rate(armada_messages_delivery_lag_seconds_bucket[1h])))",
+          "expr": "histogram_quantile(0.95, sum by (le,urgency) (rate(armada_inbox_delivery_lag_seconds_bucket[1h])))",
           "refId": "B",
           "legendFormat": "{{urgency}} p95"
         }
@@ -317,6 +317,35 @@
           "legendFormat": "redelivered"
         }
       ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Notification deliveries",
+      "description": "Attempts to deliver to notification endpoints, per hour. Pending is an attempt that will be made again; Failed is a delivery that was given up, and an alert fires for it.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "armada-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 37
+      },
+      "targets": [
+        {
+          "expr": "sum by (state) (increase(armada_notifications_attempts_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
     }
   ]
 }

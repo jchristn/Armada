@@ -27,7 +27,13 @@ namespace Armada.Core.Services.Secrets
         public static void Strip(IDictionary<string, string?> environment)
         {
             ArgumentNullException.ThrowIfNull(environment);
-            foreach (string name in environment.Keys.Where(IsArmadas).ToList()) environment.Remove(name);
+            foreach (string name in environment.Keys.Where(n => IsArmadas(n) || IsTrace(n)).ToList()) environment.Remove(name);
+        }
+
+        private static bool IsTrace(string name)
+        {
+            // The trace Armada itself was started in is not the one of the work it starts.
+            return String.Equals(name, LineageTrace.TraceParentVariable, StringComparison.OrdinalIgnoreCase) || String.Equals(name, "TRACESTATE", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

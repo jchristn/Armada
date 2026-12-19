@@ -51,5 +51,10 @@ namespace Armada.Core.Models
         /// When it happened, UTC.
         /// </summary>
         public DateTime OccurredUtc { get; set; } = DateTime.UtcNow;
+
+        /// <summary>
+        /// Trace context of what happened (W3C traceparent), or null for the context it is raised under.
+        /// </summary>
+        public string? TraceParent { get; set; } = null;
     }
 }

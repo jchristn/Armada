@@ -447,6 +447,7 @@ namespace Test.Shared.Suites.Services
                 TestFixture work = await SetupFixtureAsync(db, captainCount: 2, missionCount: 2);
                 work.Vessel.MaxParallelVoyages = 0; work.Vessel.MaxParallelMissionsPerVoyage = 0; await db.Vessels.UpdateAsync(work.Vessel);
                 long timeouts = 0;
+                using MeasurementLog measured = new MeasurementLog("armada.admission.lock_wait_seconds");
                 using System.Diagnostics.Metrics.MeterListener listener = new System.Diagnostics.Metrics.MeterListener();
                 listener.InstrumentPublished = (instrument, l) => { if (instrument.Name == "armada.admission.lock_timeouts") l.EnableMeasurementEvents(instrument); };
                 listener.SetMeasurementEventCallback<long>((instrument, value, tags, state) => Interlocked.Add(ref timeouts, value));
@@ -462,6 +463,7 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(watch.Elapsed < TimeSpan.FromSeconds(10), "it returns after the lock timeout, not after the slow admission");
                 listener.RecordObservableInstruments();
                 AssertTrue(Interlocked.Read(ref timeouts) >= 1, "the timeout is counted");
+                AssertTrue(measured.Entries.Any(e => e.Name == "armada.admission.lock_wait_seconds" && e.Tags.Contains("lock=vessel")), "the wait is recorded");
                 release.SetResult(true);
                 AssertTrue(await slow, "the slow admission still completes");
                 services.Missions.CanAssignMissionAsync = null;

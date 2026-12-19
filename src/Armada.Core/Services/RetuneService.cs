@@ -354,6 +354,8 @@ namespace Armada.Core.Services
 
             await DecideEffectAsync(caller, before, request, preview, token).ConfigureAwait(false);
             preview.Explanation = Explain(preview);
+            if (preview.Origin == EmployeeRevisionOriginEnum.SelfInitiated && preview.Refusals.Count > 0 && !String.IsNullOrEmpty(caller.ConversationId) && String.IsNullOrWhiteSpace(request.ConfirmationMessageId))
+                preview.Explanation += " This is how it stands on your own initiative. When a person here asked for the change, show them this diff; after they accept it, send retune_employee with the id of that message as confirmationMessageId, and neither evidence nor the retune guards are needed.";
             return plan;
         }
 

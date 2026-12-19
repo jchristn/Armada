@@ -41,6 +41,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("clean_branch_lands_and_completes_mission", "Clean branch lands on origin main and completes the mission", TestTags.Positive, async () =>
             {
+                using MeasurementLog measured = new MeasurementLog("armada.mergequeue.");
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     MergeQueueRepoSet repos = MergeQueueRepoSet.Create();
@@ -59,6 +60,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(MissionStatusEnum.Complete, updated!.Status);
                     AssertNull(updated.FailureReason, "successful landing clears the prior failure reason");
                 }
+                AssertTrue(measured.Sum("armada.mergequeue.processed") >= 1, "the entry is counted");
             }));
 
             cases.Add(CaseAsync("child_entry_waits_for_parent_landing", "A hierarchy child's entry stays queued until its parent lands (section 7.4)", TestTags.Positive, async () =>

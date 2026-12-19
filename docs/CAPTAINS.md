@@ -660,7 +660,8 @@ conversation, so they ask instead.
 
 ### When nobody answers
 
-A prompt holds its run while it waits. After `Permissions.PromptParkSeconds` Armada stops the run instead of denying the
+A prompt holds its run while it waits. After `Permissions.PromptParkSeconds` (at most 85 seconds for a Mux captain, because
+Mux ends the waiting call itself after 100) Armada stops the run instead of denying the
 call: it commits the work to the mission branch, frees the captain, and gives the mission the status
 `WaitingForApproval`. The request stays open in Needs You for as long as it takes, with the same choices.
 

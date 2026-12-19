@@ -46,7 +46,7 @@ namespace Armada.Core.Services
         /// <param name="origin">One of the origin constants.</param>
         public static void Written(MemoryScopeEnum scope, string origin)
         {
-            _Writes.Add(1, new TagList { { "scope", scope.ToString() }, { "origin", Origin(origin) } });
+            _Writes.Add(1, new TagList { { "scope", TelemetryLabel.Name(scope) }, { "origin", Origin(origin) } });
         }
 
         /// <summary>
@@ -58,7 +58,7 @@ namespace Armada.Core.Services
         public static void Injected(MemoryScopeEnum scope, string origin, int characters)
         {
             if (characters <= 0) return;
-            _Injected.Record((characters + 3) / 4, new TagList { { "scope", scope.ToString() }, { "origin", Origin(origin) } });
+            _Injected.Record((characters + 3) / 4, new TagList { { "scope", TelemetryLabel.Name(scope) }, { "origin", Origin(origin) } });
         }
 
         private static string Origin(string origin)

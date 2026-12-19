@@ -117,6 +117,16 @@ namespace Armada.Core.Services
 
         internal async Task<bool> TryScheduleOutputRepairAsync(Mission mission, string problem, CancellationToken token)
         {
+            return await TryScheduleOutputRepairAsync(mission, problem, false, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Run a stage again with what was wrong quoted. A caller that keeps its own count of one (the fit check of a plan,
+        /// AG-6.3) is not refused because an earlier output broke its format and used the repairs up. Turning repairs off
+        /// turns that off too.
+        /// </summary>
+        internal async Task<bool> TryScheduleOutputRepairAsync(Mission mission, string problem, bool ownCount, CancellationToken token)
+        {
             // A person decides review-gated stages; never re-run behind their back.
             if (mission.RequiresReview) return false;
 
@@ -127,13 +137,13 @@ namespace Armada.Core.Services
             RecoveryDecision repair = RecoveryPolicyEngine.Decide(new RecoveryFacts(RecoverySiteEnum.OutputContract)
             {
                 ReviewGated = mission.RequiresReview,
-                OutputRepairs = mission.OutputRepairAttempts
+                OutputRepairs = ownCount ? 0 : mission.OutputRepairAttempts
             }, repairPolicy);
             if (repair.First.Action != RecoveryActionEnum.Repair) return false;
 
             MissionStatusEnum observedStatus = mission.Status;
             int attempt = mission.OutputRepairAttempts + 1;
-            string note = "## Output contract repair (attempt " + attempt + " of " + max + ")\n"
+            string note = "## Output contract repair (attempt " + attempt + " of " + Math.Max(max, attempt) + ")\n"
                 + "Your previous response for this mission could not be used: " + problem.Trim() + "\n"
                 + "Do the same job again from the current branch and respond in exactly the format of the Output Contract section at the end of these instructions. Nothing else about the task has changed.";
 
@@ -157,7 +167,7 @@ namespace Armada.Core.Services
             }
 
             _Logging.Warn(_Header + "mission " + mission.Id + " (" + (mission.EmployeeName ?? "stage") + ") broke its output contract (" + problem.Trim()
-                + "); running it again with the contract errors quoted (repair " + attempt + "/" + max + ")");
+                + "); running it again with the contract errors quoted (repair " + attempt + "/" + Math.Max(max, attempt) + ")");
             return true;
         }
 

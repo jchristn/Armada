@@ -4059,11 +4059,16 @@ up. The whole organization can be written to a file and applied to another Admir
   `E2E.Manifests refused_with_lines` (400 `ManifestInvalid`, the line and a suggestion). Merged tree, 2026-12-18:
   3,191 of 3,199 on SQLite (8 skipped), 1,978 of 1,987 on PostgreSQL (9 skipped), upgrade 10 of 10 on both; TypeScript
   241, dashboard 2,292, mobile 1,645, VS Code 265, Python 224. Committed locally, not pushed.
-- [ ] **AG-3.33** Exit. On the scripted captain and then on real captains: the VP of Product hires an Engineering
+- [x] **AG-3.33** Exit. On the scripted captain and then on real captains: the VP of Product hires an Engineering
   Director and a QA Lead, the director hires three engineers on three captains, the VP retunes one engineer on a
   person's direction and one on evidence with a trial, and the tree is exported and applied to a second Admiral. The
   guards for depth, span, headcount, hire rate and retune each refuse a scripted violation. The starting points this
-  phase wrote before its first item (AG-0.22) are under its heading. Evidence:
+  phase wrote before its first item (AG-0.22) are under its heading. Evidence: Run on real captains on 2026-12-18
+  (Claude Code, Codex, a local model on Mux): the VP hired a director and a QA lead, the director three engineers;
+  one retune directed by a person and one that the VP began on cited missions, whose trial ended Inconclusive and
+  kept the baseline, so no trial was seen to be adopted. The export was applied to a second Admiral and reverted.
+  Depth, span and retune interval refused and the hire rate became a request, with the span and hire rate limits
+  lowered to reach them; headcount was refused only on the scripted captain (`E2E.Organization`).
 
 ## Phase 4: A2A (iteration 4)
 
@@ -4514,9 +4519,13 @@ restart. Before this iteration an employee exists between runs only as a definit
   Built and merged 2026-12-18. `v2-land56`: SQLite `Services.` and `Database.` 6,283 of 6,298 with 14 skipped and
   one failure fixed and rerun; PostgreSQL 1,249 of 1,259, likewise; upgrade 10 of 10 on both databases. On the join
   with the clients 1,981 of 1,990 with 8 skipped (targeted suites, SQLite) and one test corrected and rerun.
-- [ ] **AG-5.13** Session continuity. Where AG-0.17 found that a harness can resume a session, consecutive turns of
+- [x] **AG-5.13** Session continuity. Where AG-0.17 found that a harness can resume a session, consecutive turns of
   one conversation and consecutive wakes of one order may resume it. Off by default. Measure the tokens saved and
-  the mistakes caused by stale context before proposing any other default. Evidence:
+  the mistakes caused by stale context before proposing any other default. Evidence: `Services.SessionContinuity`.
+  Measured on Claude Code (Haiku 5.5) on 2026-12-18, three questions a run, two runs an arm: with sessions on, input
+  6 percent lower, uncached input 77, output 60, time 32. Stale context: 3 of 3 answers were wrong at first, and 0
+  of 6 since a continued session is told to read records again. A small sample on one model, so it stays off by
+  default.
 - [x] **AG-5.14** Restart safety. Extend the crash-point harness from 1.5.0 (`ICrashPointInjector`) with points in
   the wake claim, turn start, outcome submission, inbox delivery, completion notice, trigger fire and notification
   send. Every effect carries an idempotency key from the service of AG-2.27. R10 reports this item's test. Evidence:
@@ -5616,22 +5625,28 @@ client, complete traces and alerts. [Telemetry and analytics](#telemetry-and-ana
   attention caused), `compare_revisions`, `get_lineage_summary` and `get_attention_summary`. Results are tables cut
   to a size that fits a prompt, with a note when rows were dropped. Briefs (AG-5.10) and retune evidence (AG-3.6)
   read their numbers here from now on. Evidence:
-- [ ] **AG-9.7** One trace per lineage. The root span is written and closed when the lineage opens, and later spans
+- [x] **AG-9.7** One trace per lineage. The root span is written and closed when the lineage opens, and later spans
   attach to it, so work that stays open for days holds no span open. Turns, authority decisions, dispatches,
   selections, stages, stage checks, consults, message deliveries, escalation waits, landings and publishes are
   children. `TRACEPARENT` is set for every captain process, `HarborMessage.TraceParent` on every launch and job
   message, and the standard header on A2A requests, push notifications and outbound webhooks in both directions. A
-  tool call is joined to its run's span by the run token that made it. Evidence:
-- [ ] **AG-9.8** Logs, complete. Lines written inside a run have carried the lineage id since AG-2.43. `employeeId`,
+  tool call is joined to its run's span by the run token that made it. Evidence: `E2E.TraceContinuity`: one trace id
+  from a message through a Harbor to a publish, no span left open, and no prompt or key in a span or a log line. A
+  release joins the trace of its changes when one lineage made them all, and otherwise links to each. Joined run of
+  2026-12-19: 88 of 88 affected cases.
+- [x] **AG-9.8** Logs, complete. Lines written inside a run have carried the lineage id since AG-2.43. `employeeId`,
   `missionId` and `duty` join it here as structured fields wherever a run writes a line, and every component is
   checked for both. Loki labels stay service, level and component. A lineage page links to its log query. Evidence:
+  `Services.ArmadaTelemetryHost`. The fields are named `armada.employee.id`, `armada.mission.id` and `armada.duty`.
+  Joined run of 2026-12-19: 88 of 88 affected cases.
 - [ ] **AG-9.9** Instrument audit. Every instrument in the [Instruments](#instruments) table exists, uses bounded
   labels with `Other` for anything outside the enum, has a metrics test, and has a Grafana panel or an "API only"
   line in `docs/TELEMETRY.md`. The `persona` label is gone from every instrument. `Services.TelemetryCoverage`
   fails when a new instrument arrives without those. Evidence:
-- [ ] **AG-9.10** Grafana. The seven new dashboards are complete and the eight existing ones read the new labels.
-  All are provisioned by the compose stack, their JSON is validated in CI, and a suite fails when a panel queries
-  an instrument that does not exist. Evidence:
+- [x] **AG-9.10** Grafana. The seven new dashboards are complete and the eight existing ones read the new labels.
+  All are provisioned by the compose stack, their JSON is validated in CI, and a suite fails when a panel queries an
+  instrument that does not exist. Evidence: `Services.GrafanaDashboards`. The compose stack itself was not started.
+  Joined run of 2026-12-19: 88 of 88 affected cases.
 - [ ] **AG-9.11** Alerts. The Prometheus rules file has shipped since AG-2.43, and each iteration added its rules.
   The list in [Alerts](#alerts) is completed here with the rollup lag rule, and the compose stack gains an
   Alertmanager service, commented out, with instructions. Organization alerts reach owners through Needs You as
@@ -6452,3 +6467,5 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-18 | AG-7.1 to AG-7.31 | Phase 7 joined with Phases 5, 6 and 8 at 0364f067c; AG-7.14, 7.15 and 7.31 stay open | 481 of 481 affected .NET cases, jest 1,131, vitest 2,581, VS Code 338, no warnings. Before the last client merge: PostgreSQL 1,014 of 1,023 with 9 skipped, upgrade from v1.7.0 10 of 10 on each provider |
 | 2026-12-18 | AG-8.5 to 8.33, AG-6.10, 6.17, 6.28 | The server gaps of Phase 8 merged; AG-8.22 stays open | 175 of 175, no warnings. Missing in AG-8.22: a release built and published on a Harbor |
 | 2026-12-18 | AG-7.14, AG-7.31, AG-8.36 | The adversarial suite is complete and exposed three defects, all fixed | 19 of 19, release pipeline 15 of 15, 135 of 135 affected service cases, no warnings |
+| 2026-12-18 | AG-3.33, 5.13, 5.33, 6.34, 4.37 | The first runs on real captains | AG-3.33 and 5.13 closed. Open: the two real days of AG-5.33, the tier mix of AG-6.34 (the rest ran: an oversized plan was sent back, amended and landed), the phone and the public address of AG-4.37 (a remote Judge answered PASS). Defects found and fixed: turns were not shown the tools to assign, report and end a wake; Mux gave up on permission prompts; a remote stage got neither handoff nor contract; a plan lost its one send-back. 418 of 418 affected cases |
+| 2026-12-19 | AG-9.7 to 9.11, 9.20 | Traces, logs, instruments, dashboards, alerts and the portals merged | 88 of 88, no warnings; before the join PostgreSQL 68 of 68 and the upgrade from v1.7.0 10 of 10 on each provider. AG-9.9, 9.11 and 9.20 stay open until the rollups of AG-9.1 supply their lag and the counts of wakes and A2A tasks |

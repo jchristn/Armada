@@ -16,6 +16,7 @@ import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { GUARD_ACTION_TEXT, guardTripText } from '../lib/guards';
 import { FREEZES_PATH } from '../lib/freezes';
+import { lineageLogsUrl, traceUrl } from '../lib/observability';
 import { lineageHref, LINEAGES_PATH, lineageSteps, ROOT_KIND_TEXT, rootHref, type LineageStep } from '../lib/lineages';
 import { useEmployeeNames } from '../lib/useEmployeeNames';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
@@ -25,7 +26,7 @@ import { useUserNames } from '../lib/useUserNames';
 export default function LineageDetail() {
   const { t, formatDateTime, formatRelativeTime, locale } = useLocale();
   const { id = '' } = useParams();
-  const { isTenantAdmin, user } = useAuth();
+  const { isAdmin, isTenantAdmin, user } = useAuth();
   const { pushToast } = useNotifications();
   const userName = useUserNames();
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -61,6 +62,7 @@ export default function LineageDetail() {
   const mine = lineage.people.some((person) => person.userId === user?.user?.id);
   const canFreeze = lineage.state === 'Open' && (isTenantAdmin || mine);
   const start = rootHref(lineage);
+  const trace = traceUrl(lineage.traceParent, lineage.createdUtc, lineage.closedUtc);
   const person = (userId: string | null) => userName(userId) ?? userId ?? '';
 
   // What started it and who reads better than an ID, which the breadcrumb already shows.
@@ -107,6 +109,9 @@ export default function LineageDetail() {
           {lineage.causedByLineageId && <div><dt>{t('Caused by')}</dt><dd><Link to={lineageHref(lineage.causedByLineageId)}>{lineage.causedByLineageId}</Link></dd></div>}
           <div><dt>{t('Last activity')}</dt><dd title={formatDateTime(lineage.lastActivityUtc)}>{formatRelativeTime(lineage.lastActivityUtc)}</dd></div>
           <div><dt>{t('Records')}</dt><dd><Link to={`/activity?source=agent-acts&lineage=${encodeURIComponent(lineage.id)}`}>{t('What employees did here')}</Link></dd></div>
+          {isAdmin && trace && (
+            <div><dt>{t('In Grafana')}</dt><dd><a href={trace} target="_blank" rel="noopener noreferrer">{t('Trace')}</a><span aria-hidden="true"> · </span><a href={lineageLogsUrl(lineage.id, lineage.createdUtc, lineage.closedUtc)} target="_blank" rel="noopener noreferrer">{t('Log lines')}</a></dd></div>
+          )}
         </dl>
       </div>
       <ArtifactsCard of={{ lineageId: lineage.id }} />

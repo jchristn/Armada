@@ -67,6 +67,12 @@ namespace Armada.Core.Services
         public Armada.Core.Services.Releases.IPublishStageGate? PublishStage { get; set; } = null;
 
         /// <summary>
+        /// Longest wait of a prompt that Mux holds. Mux 3.0.0 cancels an MCP call after 100 seconds, whatever
+        /// <c>--permission-prompt-timeout</c> says, so Armada parks the request before that.
+        /// </summary>
+        public static readonly TimeSpan MuxPromptWait = TimeSpan.FromSeconds(85);
+
+        /// <summary>
         /// How long a prompt waits for a decision instead of Permissions.PromptParkSeconds, or null (the setting).
         /// Lets hosts and tests use a shorter wait than the setting's 10-second minimum.
         /// </summary>
@@ -187,6 +193,9 @@ namespace Armada.Core.Services
             request.ExecutiveId = context.ExecutiveId;
             request.InputKey = CliPermissionInputKey.Of(trimmedTool, input);
             TimeSpan timeout = PromptTimeoutOverride ?? TimeSpan.FromSeconds(approvalOptions?.TimeoutSeconds ?? _Settings.Permissions.PromptParkSeconds);
+            // Mux gives up on the call itself before a longer wait ends, and then nothing would be left to answer. An answer by
+            // the clock keeps the time the person set.
+            if (context.Runtime == AgentRuntimeEnum.Mux && request.TimeoutDecision == null && timeout > MuxPromptWait) timeout = MuxPromptWait;
             request.ExpiresUtc = request.CreatedUtc.Add(timeout);
 
             CliPermissionPromptProgress progress = new CliPermissionPromptProgress

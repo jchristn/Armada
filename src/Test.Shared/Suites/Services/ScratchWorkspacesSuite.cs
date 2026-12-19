@@ -46,6 +46,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task SeedAsync()
         {
+            using MeasurementLog measured = new MeasurementLog("armada.workspaces.");
             using Fixture f = await Fixture.CreateAsync().ConfigureAwait(false);
             string template = Path.Combine(f.Service.TemplatesRoot, "report");
             Directory.CreateDirectory(Path.Combine(template, "in"));
@@ -65,6 +66,7 @@ namespace Test.Shared.Suites.Services
             await f.Service.FinishMissionAsync(mission).ConfigureAwait(false);
             AssertEqual(13L, (await f.Service.ReadForMissionAsync(mission.Id).ConfigureAwait(false))!.BytesUsed);
             AssertNull(mission.DockId, "no dock");
+            AssertTrue(measured.Sum("armada.workspaces.created.total") >= 1, "the workspace is counted");
         }
 
         private static async Task BadRequestAsync()

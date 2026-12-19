@@ -322,6 +322,7 @@ namespace Armada.Runtimes
             // endpoint runtime reads ARMADA_MCP_URL / ARMADA_MCP_TOKEN; CLI runtimes get the same scoped
             // configuration as a local mission launch, against the MCP URL the Admiral advertised in the handshake.
             Dictionary<string, string> environment = new Dictionary<string, string>(request.Environment ?? new Dictionary<string, string>());
+            if (!environment.ContainsKey(LineageTrace.TraceParentVariable) && LineageTrace.Accept(request.TraceParent) is string traceParent) environment[LineageTrace.TraceParentVariable] = traceParent;
             // A launch without a scoped binding must not inherit the Harbor process's credentials.
             environment[CaptainThreadMcpPlanner.TokenEnvironmentVariable] = String.Empty;
             environment["ARMADA_MCP_URL"] = String.Empty;

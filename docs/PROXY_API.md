@@ -247,11 +247,15 @@ Requires a proxy session (`401` otherwise). Returns `{ "count": 1, "instances": 
   "lastDisconnectUtc": null,
   "lastError": null,
   "recentEventCount": 12,
-  "pendingRequestCount": 0
+  "pendingRequestCount": 0,
+  "a2ARequestsRelayed": 12,
+  "webhooksRelayed": 3
 }
 ```
 
-`state` is `connected`, `stale`, or `offline`.
+`state` is `connected`, `stale`, or `offline`. `a2ARequestsRelayed` and `webhooksRelayed` count what the proxy passed on to the
+instance since the proxy started, also when the instance then refused it; what the proxy refused itself is not counted. The
+portal shows both in the column Relayed requests.
 
 ### `GET /proxy-api/v1/instances/{instanceId}/a2a`
 
@@ -363,8 +367,8 @@ is in [TUNNEL_OPERATIONS.md](TUNNEL_OPERATIONS.md#publishing-employees-through-t
 
 `POST /instances/{instanceId}/api/v1/triggers/{id}/webhook` goes to that instance's
 `/api/v1/triggers/{id}/webhook` ([TRIGGERS.md](TRIGGERS.md#through-the-proxy)), which is how GitHub reaches an Admiral at home.
-No proxy session is asked for: the Admiral checks the signature of the body. Only the signature and `X-GitHub-*` headers and the
-content type are passed on, and no other route of the REST API has an address there. The proxy refuses another method (405),
+No proxy session is asked for: the Admiral checks the signature of the body. Only the signature, `X-GitHub-*` and `traceparent` headers
+and the content type are passed on, and no other route of the REST API has an address there. The proxy refuses another method (405),
 a body over 256 KiB (413), an address over `webhooksPerMinute` (429 with `Retry-After`) and an instance it does not know (404); an
 instance that is not connected answers 503. `webhookRelay` set to `false` turns it off.
 

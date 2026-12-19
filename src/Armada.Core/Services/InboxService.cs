@@ -203,6 +203,10 @@ namespace Armada.Core.Services
                     case InboxItemKinds.BudgetWarning:
                         sections.Add(MemorySection(snoozed, kind, t => BudgetWarningsAsync(auth, t)));
                         break;
+                    case InboxItemKinds.OrgAlert:
+                        // One row for each condition that holds, so there are few.
+                        sections.Add(MemorySection(snoozed, kind, t => OrgAlertItemsAsync(auth, t)));
+                        break;
                     case InboxItemKinds.SelectionBlocked:
                         sections.Add(SelectionBlockedSection(auth, snoozed));
                         break;
@@ -335,6 +339,28 @@ namespace Armada.Core.Services
                     Kind = InboxItemKinds.BudgetWarning, Severity = InboxSeverityEnum.Info, EntityName = name, EntityType = "budget", EntityId = budget.Id,
                     Href = employee ? "/employees/" + Uri.EscapeDataString(budget.ScopeId!) : budget.Scope == BudgetScopeEnum.Lineage ? "/lineages/" + Uri.EscapeDataString(budget.ScopeId!) : "/server?tab=guards&view=budgets"
                 }.Say(new ServerMessage(ServerMessages.InboxBudgetWarning, "scope", name), new ServerMessage(detail, "limit", budget.Limit.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))));
+            }
+
+            return items;
+        }
+
+        // For the people of the organization: its owner, the members of its office and the administrators.
+        private async Task<List<InboxItem>> OrgAlertItemsAsync(AuthContext auth, CancellationToken token)
+        {
+            List<InboxItem> items = new List<InboxItem>();
+            if (CallerKinds.IsRun(auth)) return items;
+            List<OrgAlert> open = await _Database.OrgAlerts.EnumerateOpenAsync(auth.IsAdmin ? null : auth.TenantId ?? Constants.DefaultTenantId, token).ConfigureAwait(false);
+            if (open.Count == 0) return items;
+            ManagerLine line = new ManagerLine(_Database);
+            foreach (OrgAlert alert in open)
+            {
+                if (!await line.CoversAsync(auth, alert.TenantId, null, null, alert.ExecutiveId, false, token).ConfigureAwait(false)) continue;
+                string name = (alert.EmployeeId == null ? null : await _Database.Employees.ReadAsync(alert.EmployeeId, token).ConfigureAwait(false))?.Name ?? alert.EmployeeId ?? "";
+                items.Add(new InboxItem
+                {
+                    Kind = InboxItemKinds.OrgAlert, Severity = InboxSeverityEnum.Info, EntityName = name, EntityType = "org_alert", EntityId = alert.Id, ExecutiveId = alert.ExecutiveId,
+                    Href = alert.EscalationId != null ? "/inbox?item=" + Uri.EscapeDataString(alert.EscalationId) : "/employees/" + Uri.EscapeDataString(alert.EmployeeId ?? "")
+                }.Say(OrgAlertMessages.Title(alert, name), OrgAlertMessages.Detail(alert)));
             }
 
             return items;

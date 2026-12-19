@@ -222,6 +222,24 @@ namespace Armada.Core.Services
             return chain;
         }
 
+        /// <summary>
+        /// Mark the artifacts whose stage read outside text (Research and Triage), so the prompt wraps their output (AG-6.11).
+        /// </summary>
+        /// <param name="previousStage">The prior stage.</param>
+        /// <param name="artifact">Its artifact.</param>
+        /// <param name="earlier">The artifacts of the stages behind it.</param>
+        /// <param name="token">Cancellation token.</param>
+        internal async Task MarkOutsideOutputAsync(Mission previousStage, HandoffArtifact artifact, List<HandoffArtifact> earlier, CancellationToken token)
+        {
+            foreach (HandoffArtifact item in earlier.Append(artifact))
+            {
+                Mission? stage = String.Equals(item.MissionId, previousStage.Id, StringComparison.Ordinal) ? previousStage : await _Database.Missions.ReadAsync(item.MissionId, token).ConfigureAwait(false);
+                if (stage == null) continue;
+                DutyEnum duty = DutyResolver.Of(stage);
+                if (duty == DutyEnum.Research || duty == DutyEnum.Triage) item.OutputSource = UntrustedSourceEnum.ResearchResult;
+            }
+        }
+
         #endregion
 
         #region Private-Methods

@@ -27,7 +27,7 @@ namespace Armada.Core.Services
         public static void Attempted(string eventName, NotificationDeliveryStateEnum state)
         {
             string label = eventName == NotificationEventCatalog.Test || NotificationEventCatalog.Find(eventName) != null ? eventName : TelemetryLabel.Other;
-            _Attempts.Add(1, new TagList { { "event", label }, { "state", state.ToString() } });
+            _Attempts.Add(1, new TagList { { "event", label }, { "state", TelemetryLabel.Name(state) } });
         }
 
         #endregion

@@ -70,8 +70,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
                     cmd.Parameters.AddWithValue("@mission_id", (object?)armadaEvent.MissionId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@vessel_id", (object?)armadaEvent.VesselId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@voyage_id", (object?)armadaEvent.VoyageId ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@message", DeliveredSecrets.Redact(armadaEvent.Message));
-                    cmd.Parameters.AddWithValue("@payload", (object?)DeliveredSecrets.Redact(armadaEvent.Payload) ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@message", DeliveredSecrets.Redact(armadaEvent.Message, RedactionStreamEnum.Event));
+                    cmd.Parameters.AddWithValue("@payload", (object?)DeliveredSecrets.Redact(armadaEvent.Payload, RedactionStreamEnum.Event) ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@created_utc", SqliteDatabaseDriver.ToIso8601(armadaEvent.CreatedUtc));
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }

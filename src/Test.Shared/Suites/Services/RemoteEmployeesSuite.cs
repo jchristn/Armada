@@ -61,6 +61,8 @@ namespace Test.Shared.Suites.Services
                 Case("tree_guards", "Hiring a remote employee goes through the hiring service: a manager at the Span limit or one at the TreeDepth limit is refused, for an added agent and an accepted draft", TestTags.Negative, TreeGuardsAsync),
                 Case("announcement_lifetime", "A peer's announcement makes a draft a person accepts into a tree, a renewal keeps it, and a lapsed one is unavailable", TestTags.Positive, AnnouncementAsync),
                 Case("remote_stage", "A stage of a remote employee goes to its agent and completes with the wrapped report; an unavailable one waits with RemoteUnavailable", TestTags.Positive, RemoteStageAsync),
+                Case("remote_verdict", "A review stage of a remote employee is sent the change and the contract, and a verdict given as JSON in plain text is checked and stored", TestTags.Positive, RemoteVerdictAsync),
+                Case("remote_verdict_refused", "A text without JSON, and JSON that does not meet the contract, fail the review stage", TestTags.Negative, RemoteVerdictRefusedAsync),
                 Case("remote_stage_recovery", "An unreachable agent requeues the stage while the RemoteUnavailable allowance lasts and fails it after", TestTags.Negative, RemoteStageRecoveryAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Remote employees (AG-4.13, AG-4.14)", cases);
@@ -489,6 +491,46 @@ namespace Test.Shared.Suites.Services
             AssertTrue(await rig.Runner.TryTakeAsync(waiting, default));
             AssertEqual(MissionStatusEnum.Pending, (await rig.Db.Missions.ReadAsync(waiting.Id))!.Status, "it waits");
             AssertFalse(await rig.Runner.TryTakeAsync(await rig.MissionAsync(rig.Fx.Builder, DutyEnum.Record), default), "a local employee's stage is not the runner's");
+        }
+
+        private static async Task RemoteVerdictAsync(Rig rig)
+        {
+            using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Outside Reviewer");
+            agent.AnswerText = "My review. " + StandInPayload + "\n\n```json\n{\"verdict\":\"PASS\",\"correctness\":\"The function returns the sum of its two arguments for every number it can receive, which is what was asked for.\",\"blastRadius\":\"It is one new file that nothing else imports yet, so no existing behavior can change.\",\"sourceFidelity\":\"The diff holds the one function the mission names and touches nothing outside that scope.\",\"summary\":\"Correct and small.\",\"evidence\":{\"inspectedFiles\":[\"add.py\"]}}\n```";
+            RemoteEmployee remote = await rig.AddAsync(agent, DutyEnum.Judge);
+            Mission built = await rig.MissionAsync(rig.Fx.Builder, DutyEnum.Build);
+            built.Status = MissionStatusEnum.Complete;
+            built.AgentOutput = "Added add().";
+            built.DiffSnapshot = "diff --git a/add.py b/add.py\n--- /dev/null\n+++ b/add.py\n@@ -0,0 +1 @@\n+def add(a, b): return a + b\n";
+            await rig.Db.Missions.UpdateAsync(built);
+            Mission review = await rig.MissionAsync(remote.Employee, DutyEnum.Judge);
+            review.DependsOnMissionId = built.Id;
+            await rig.Db.Missions.UpdateAsync(review);
+
+            AssertTrue(await rig.Runner.TryTakeAsync(review, default), "the runner takes the stage");
+            Mission? ended = await rig.WaitAsync(review.Id, m => m.Status != MissionStatusEnum.Pending && m.Status != MissionStatusEnum.Assigned && m.Status != MissionStatusEnum.InProgress);
+            AssertTrue(ended != null && ended.Status != MissionStatusEnum.Failed, "ended " + ended?.Status + ": " + ended?.FailureReason);
+            string sent = String.Join("|", agent.Received);
+            AssertContains("def add(a, b)", sent, "the change goes with the stage");
+            AssertContains("blastRadius", sent, "and so does the contract");
+            StageSubmission? stored = await rig.Db.StageSubmissions.ReadLatestForAttemptAsync(review.Id, HandoffArtifact.AttemptIdFor(ended!.Id, ended.StartedUtc));
+            AssertEqual(StageSubmissionKindEnum.Verdict, stored?.Kind, "the verdict is stored");
+            AssertTrue(UntrustedContent.HasBlock(ended.AgentOutput), "the output is wrapped");
+        }
+
+        private static async Task RemoteVerdictRefusedAsync(Rig rig)
+        {
+            using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Outside Reviewer");
+            RemoteEmployee remote = await rig.AddAsync(agent, DutyEnum.Judge);
+            foreach (string answer in new[] { "PASS, it looks fine.", "```json\n{\"verdict\":\"PASS\"}\n```" })
+            {
+                agent.AnswerText = answer;
+                Mission review = await rig.MissionAsync(remote.Employee, DutyEnum.Judge);
+                AssertTrue(await rig.Runner.TryTakeAsync(review, default), "the runner takes the stage");
+                Mission? ended = await rig.WaitAsync(review.Id, m => m.Status == MissionStatusEnum.Failed);
+                AssertEqual(MissionStatusEnum.Failed, ended?.Status, "no verdict from: " + answer);
+                AssertContains("contract", ended?.FailureReason ?? "");
+            }
         }
 
         private static async Task RemoteStageRecoveryAsync(Rig rig)

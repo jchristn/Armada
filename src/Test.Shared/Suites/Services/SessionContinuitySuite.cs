@@ -145,6 +145,7 @@ namespace Test.Shared.Suites.Services
             AssertTrue(launches[1].Resume, "the second turn continues it");
             AssertEqual(launches[0].SessionId, launches[1].SessionId);
             AssertContains("Second question", launches[1].Prompt);
+            AssertContains("read it again now", launches[1].Prompt, "what earlier turns read may be out of date");
             AssertFalse(launches[1].Prompt.Contains("First question", StringComparison.Ordinal), "the session holds the history");
             AssertTrue(launches[1].Prompt.Length < launches[0].Prompt.Length / 2, "shorter: " + launches[1].Prompt.Length + " of " + launches[0].Prompt.Length);
 

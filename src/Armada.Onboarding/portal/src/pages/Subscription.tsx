@@ -7,6 +7,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Meter } from '../components/Meter';
 import { PageHeader } from '../components/PageHeader';
 import { StatusTag } from '../components/StatusTag';
+import { UsageRows } from '../components/UsageRows';
 import { useSession } from '../context/SessionContext';
 import { errorMessage, formatDate, formatMoney, formatNumber } from '../lib/format';
 
@@ -113,7 +114,7 @@ export function Subscription() {
         <dl className="details">
           <dt>Missions at once</dt><dd>{limitText(e?.MaxConcurrentMissions)}</dd>
           <dt>Standing orders</dt><dd>{limitText(e?.MaxStandingOrders)}</dd>
-          <dt>Wakes per day</dt><dd>{limitText(e?.MaxWakesPerDay)}</dd>
+          <UsageRows usage={u} entitlements={e} />
           <dt>Triggers</dt><dd>{limitText(e?.MaxTriggers)}</dd>
           <dt>Tool servers</dt><dd>{limitText(e?.MaxToolServers)}</dd>
           <dt>History kept</dt><dd>{limitText(e?.RetentionDays, ' days')}</dd>

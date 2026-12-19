@@ -145,7 +145,7 @@ namespace Armada.Core.Services
                     foreach (EmployeeCensusGroup group in census.Groups)
                         if (group.Status == status && KindOf(group) == kind) employees += group.Employees;
                     yield return new Measurement<long>(employees,
-                        new KeyValuePair<string, object?>("status", status.ToString()),
+                        new KeyValuePair<string, object?>("status", TelemetryLabel.Name(status)),
                         new KeyValuePair<string, object?>("kind", kind));
                 }
             }
