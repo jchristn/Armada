@@ -351,15 +351,43 @@ namespace Armada.Core.Services
             if (lineage != null) await Guard.AfterWorkAsync(lineage, token).ConfigureAwait(false);
         }
 
-        // A turn that answers an agent task stands where the task stands, so a chain of tasks keeps its count of hands.
+        // A turn that answers an agent task stands where the task stands, so a chain of tasks keeps its count of hands. Any other
+        // turn of a lineage that other work caused, such as a wake or a trigger, stands no nearer to the root than the lineage began.
         private async Task PlaceByTaskAsync(Turn turn, CancellationToken token)
         {
-            if (turn.Hop > 0 || String.IsNullOrEmpty(turn.InboxItemId)) return;
-            List<AgentTask> tasks = await _Database.AgentTasks.EnumerateByInboxItemsAsync(new List<string> { turn.InboxItemId }, token).ConfigureAwait(false);
-            AgentTask? task = tasks.FirstOrDefault(t => String.Equals(t.LineageId, turn.LineageId, StringComparison.Ordinal));
-            if (task == null) return;
-            turn.Hop = task.Hop;
-            turn.Depth = task.Depth;
+            if (turn.Hop > 0) return;
+            if (!String.IsNullOrEmpty(turn.InboxItemId))
+            {
+                List<AgentTask> tasks = await _Database.AgentTasks.EnumerateByInboxItemsAsync(new List<string> { turn.InboxItemId }, token).ConfigureAwait(false);
+                AgentTask? task = tasks.FirstOrDefault(t => String.Equals(t.LineageId, turn.LineageId, StringComparison.Ordinal));
+                if (task != null)
+                {
+                    turn.Hop = task.Hop;
+                    turn.Depth = task.Depth;
+                    return;
+                }
+
+                AgentMessage? message = await WokenByAsync(turn.InboxItemId, token).ConfigureAwait(false);
+                if (message != null && String.Equals(message.LineageId, turn.LineageId, StringComparison.Ordinal))
+                {
+                    turn.Hop = message.Hop;
+                    return;
+                }
+            }
+
+            Lineage? lineage = await _Database.Lineages.ReadAsync(turn.LineageId!, token).ConfigureAwait(false);
+            if (lineage == null || lineage.OriginHop == 0) return;
+            turn.Hop = lineage.OriginHop;
+            turn.Depth = Math.Max(turn.Depth, lineage.OriginDepth);
+        }
+
+        // The urgent message behind a wake. The wake's own note is not the message, so the turn does not count as having taken it up.
+        private async Task<AgentMessage?> WokenByAsync(string inboxItemId, CancellationToken token)
+        {
+            EmployeeInboxItem? item = await _Database.EmployeeInbox.ReadAsync(inboxItemId, token).ConfigureAwait(false);
+            if (item?.DedupeKey == null || !item.DedupeKey.StartsWith(WakeScheduler.DedupePrefix, StringComparison.Ordinal)) return null;
+            Wake? wake = await _Database.Wakes.ReadAsync(item.DedupeKey.Substring(WakeScheduler.DedupePrefix.Length), token).ConfigureAwait(false);
+            return wake?.Source == WakeSourceEnum.Manual && !String.IsNullOrEmpty(wake.SourceReference) ? await _Database.AgentMessages.ReadAsync(wake.SourceReference, token).ConfigureAwait(false) : null;
         }
 
         /// <summary>
