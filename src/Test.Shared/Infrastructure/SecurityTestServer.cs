@@ -163,12 +163,14 @@ namespace Test.Shared.Infrastructure
 
             // Bind through TestPorts: a reserved port that something else bound before the Admiral did is replaced
             // by fresh ports instead of failing the suite with "Address already in use".
+            StubAgents = new StubAgentProcesses(logging);
             Server = await TestPorts.StartOnFreePortsAsync(2, async ports =>
             {
                 UsePorts(ports[0], ports[1]);
                 ArmadaServer candidate = new ArmadaServer(logging, Settings, quiet: true);
                 candidate.RuntimeToolDiscoverySource = new RecordingRuntimeToolDiscoverySource();
                 candidate.PushTransport = new RecordingPushTransport();
+                StubAgents.InstallOn(candidate);
                 candidate.PricingHttpHandler = PricingHttpHandler;
                 candidate.GitHubHttpHandler = new StubHttpHandler();
                 try
@@ -183,8 +185,6 @@ namespace Test.Shared.Infrastructure
                 }
             }).ConfigureAwait(false);
             Admin = await TestAdmin.SignInAsync(Server).ConfigureAwait(false);
-            StubAgents = new StubAgentProcesses(logging);
-            StubAgents.InstallOn(Server);
 
             using (HttpClient client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) })
             {

@@ -101,6 +101,7 @@ namespace Armada.Runtimes.Usage
             string? workingDirectory, IReadOnlyDictionary<string, string?>? environment)
         {
             if (String.IsNullOrWhiteSpace(executable)) throw new ArgumentNullException(nameof(executable));
+            HarnessLaunchGuard.Check(executable);
             ProcessStartInfo startInfo = new ProcessStartInfo
             {
                 FileName = executable,

@@ -541,6 +541,7 @@ namespace Test.Shared.Suites.E2E
             ArmadaServer server = new ArmadaServer(logging, settings, quiet: true);
             server.RuntimeToolDiscoverySource = new RecordingRuntimeToolDiscoverySource();
             server.PushTransport = new RecordingPushTransport();
+            new StubAgentProcesses(logging).InstallOn(server);
             return server;
         }
 

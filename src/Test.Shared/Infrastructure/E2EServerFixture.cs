@@ -383,6 +383,8 @@ namespace Test.Shared.Infrastructure
             _Server.GitHubHttpHandler = GitHub;
             _Server.RuntimeToolDiscoverySource = RuntimeToolDiscovery;
             _Server.PushTransport = PushTransport;
+            StubAgents = new StubAgentProcesses(logging);
+            StubAgents.InstallOn(_Server);
             try
             {
                 await _Server.StartAsync().ConfigureAwait(false);
@@ -395,9 +397,6 @@ namespace Test.Shared.Infrastructure
             _AdminTokensByRestPort[RestPort] = Admin.Token;
             Admin.SignIn(AuthClient);
             McpClient.DefaultRequestHeaders.Add("Authorization", "Bearer " + AdminToken);
-
-            StubAgents = new StubAgentProcesses(logging);
-            StubAgents.InstallOn(_Server);
 
             ReadinessProbe probe = await WaitForReadyAsync(TimeSpan.FromSeconds(_ReadyTimeoutSeconds)).ConfigureAwait(false);
             if (probe.Ready) return null;

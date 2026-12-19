@@ -66,6 +66,7 @@ namespace Test.Shared.Infrastructure
             EnsureExitHook();
             IsolateUserProfile();
             TestGitEnvironment.Pin();
+            RealHarnessGuard.Arm();
         }
 #pragma warning restore CA2255
 

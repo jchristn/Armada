@@ -228,7 +228,11 @@ namespace Test.Shared.Suites.Runtimes
                 suiteId: SuiteId,
                 caseId: caseId,
                 displayName: displayName,
-                executeAsync: (CancellationToken ct) => body(),
+                executeAsync: (CancellationToken ct) =>
+                {
+                    RealHarnessGuard.Allow();
+                    return body();
+                },
                 tags: new List<string> { TestTags.EndToEnd },
                 skip: skipReason != null,
                 skipReason: skipReason);

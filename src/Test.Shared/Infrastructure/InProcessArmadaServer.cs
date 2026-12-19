@@ -73,6 +73,7 @@ namespace Test.Shared.Infrastructure
 
         private TimeProvider? _Time = null;
         private ArmadaServer? _Server;
+        private AgentRuntimeFactory? _Runtimes = null;
         private readonly StubAgentProcesses _StubAgents = new StubAgentProcesses(new LoggingModule { Settings = { EnableConsole = false } });
 
         #endregion
@@ -155,6 +156,7 @@ namespace Test.Shared.Infrastructure
                 candidate.RuntimeToolDiscoverySource = new RecordingRuntimeToolDiscoverySource();
                 if (_Time != null) candidate.Components.Time = _Time;
                 candidate.PushTransport = new RecordingPushTransport();
+                _StubAgents.InstallOn(candidate, _Runtimes);
                 try
                 {
                     await candidate.StartAsync().ConfigureAwait(false);
@@ -166,8 +168,8 @@ namespace Test.Shared.Infrastructure
                     throw;
                 }
             }).ConfigureAwait(false);
-            _StubAgents.InstallOn(server);
             _Server = server;
+            _Runtimes = server.RuntimeFactory;
 
             BaseUrl = "http://127.0.0.1:" + Settings.AdmiralPort;
             Client?.Dispose();

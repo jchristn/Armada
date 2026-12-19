@@ -82,6 +82,12 @@ namespace Armada.Server
         /// <summary>The server's runtime factory.</summary>
         internal AgentRuntimeFactory RuntimeFactory { get; set; } = null!;
 
+        /// <summary>
+        /// Called with the runtime factory as soon as it exists, before anything is dispatched. A started server takes up waiting
+        /// work at once, so a test that replaced the runtimes after the start could launch a real agent CLI.
+        /// </summary>
+        internal Action<AgentRuntimeFactory>? RuntimesCreated { get; set; } = null;
+
         /// <summary>The server's runtime logins.</summary>
         internal RuntimeLoginService? RuntimeLogins { get; set; } = null;
 

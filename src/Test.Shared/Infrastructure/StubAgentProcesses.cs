@@ -71,13 +71,20 @@ namespace Test.Shared.Infrastructure
         #region Public-Methods
 
         /// <summary>
-        /// Make every CLI runtime of a started server launch stub processes from this instance.
+        /// Make every CLI runtime of a server launch stub processes from this instance. Call it before the server starts: a
+        /// started server dispatches waiting work at once, and would launch the real CLI.
         /// </summary>
-        /// <param name="server">A started server.</param>
-        public void InstallOn(ArmadaServer server)
+        /// <param name="server">A server that has not started.</param>
+        /// <param name="previous">Runtimes of the server this one replaces, whose scripts it keeps, or null.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="server"/> is null.</exception>
+        public void InstallOn(ArmadaServer server, AgentRuntimeFactory? previous = null)
         {
             if (server == null) throw new ArgumentNullException(nameof(server));
-            foreach (AgentRuntimeEnum runtime in CliRuntimes) server.RuntimeFactory.Override(runtime, CreateRuntime);
+            server.Components.RuntimesCreated = factory =>
+            {
+                foreach (AgentRuntimeEnum runtime in CliRuntimes)
+                    factory.Override(runtime, previous == null ? CreateRuntime : () => previous.Create(runtime));
+            };
         }
 
         /// <summary>

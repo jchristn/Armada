@@ -154,6 +154,20 @@ namespace Test.Shared.Suites.E2E
                 AssertContains(captain.Name, organization.Errors.First(), "it names the captain");
             }));
 
+            cases.Add(Case("no_real_agent_after_a_restart", "A test server launches no real agent CLI, also for work that waits while it starts, and keeps its scripts over a restart", TestTags.Negative, async (client, server) =>
+            {
+                AssertTrue(server.Server!.RuntimeFactory.Create(AgentRuntimeEnum.ClaudeCode) is TestAgentRuntime, "a stub from the start");
+                AssertNotNull(server.Server!.Components.RuntimesCreated, "put in place before the start, when nothing is dispatched yet");
+                new ScriptedOrganization().Install(server.Server!);
+                for (int restart = 0; restart < 2; restart++)
+                {
+                    server.Stop();
+                    await server.StartAgainAsync().ConfigureAwait(false);
+                    AssertTrue(server.Server!.RuntimeFactory.Create(AgentRuntimeEnum.ClaudeCode) is StubCaptainRuntime, "the scripts of the server before it");
+                    AssertTrue(server.Server!.RuntimeFactory.Create(AgentRuntimeEnum.Codex) is TestAgentRuntime, "and a stub for the rest");
+                }
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Scripted captain for organization tests", cases: cases);
         }
 
