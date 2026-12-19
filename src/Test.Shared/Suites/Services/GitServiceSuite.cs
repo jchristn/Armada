@@ -111,6 +111,35 @@ namespace Test.Shared.Suites.Services
                     AssertTrue(LocalRemotePush.IsLocalPath(path), path);
             }));
 
+            cases.Add(CaseAsync("merge_whose_push_times_out_leaves_the_target_unchanged", "A merge whose push timed out counts as merged only when the remote took it", TestTags.Negative, async () =>
+            {
+                foreach (bool arrives in new[] { false, true })
+                {
+                    LocalHostCommandExecutor local = new LocalHostCommandExecutor();
+                    HookedHostCommands commands = new HookedHostCommands(async (request, token) =>
+                    {
+                        if (!request.Arguments.Contains("push")) return await local.RunAsync(request, token).ConfigureAwait(false);
+                        if (arrives) await local.RunAsync(request, token).ConfigureAwait(false);
+                        return new HostCommandResult { TimedOut = true, ExitCode = -1 };
+                    });
+                    GitService service = CreateService(commands);
+                    string rootDir = TestTemp.NewDirectory("gitservice");
+                    string sourceDir = TestGitRepoHelper.CreateWorkingRepoCopy();
+                    string bareDir = Path.Combine(rootDir, "bare.git");
+                    string worktreeDir = Path.Combine(rootDir, "worktree");
+                    await service.CloneBareAsync(sourceDir, bareDir).ConfigureAwait(false);
+                    await service.CreateWorktreeAsync(bareDir, worktreeDir, "armada/work", "main").ConfigureAwait(false);
+                    File.WriteAllText(Path.Combine(worktreeDir, "landed.txt"), "one");
+                    await RunGitAsync(worktreeDir, "add", "-A").ConfigureAwait(false);
+                    await RunGitAsync(worktreeDir, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "work").ConfigureAwait(false);
+
+                    if (arrives) await service.MergeBranchesAsync(bareDir, "armada/work", "main", true).ConfigureAwait(false);
+                    else await AssertThrowsAsync<TimeoutException>(() => service.MergeBranchesAsync(bareDir, "armada/work", "main", true)).ConfigureAwait(false);
+                    AssertEqual((await RunGitAsync(sourceDir, "rev-parse", "main").ConfigureAwait(false)).Trim(), (await RunGitAsync(bareDir, "rev-parse", "main").ConfigureAwait(false)).Trim(), "the clone's target is what the remote has");
+                    AssertEqual(arrives, File.Exists(Path.Combine(sourceDir, "landed.txt")));
+                }
+            }));
+
             cases.Add(CaseAsync("remove_worktree_async_removes_registered_worktree_from_outside_repo", "RemoveWorktreeAsync Removes Registered Worktree From Outside Repo", TestTags.Positive, async () =>
             {
                 GitService service = CreateService();

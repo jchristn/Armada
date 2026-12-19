@@ -728,6 +728,71 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("signed_out_login_keeps_uncommitted_work", "A mission rerouted because its login signed out commits its work before the dock goes", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                DatabaseDriver db = testDb.Driver;
+                StubGitService git = new StubGitService();
+                TestCaptainLoginVerifier verifier = new TestCaptainLoginVerifier();
+                LoggingModule logging = CreateLogging();
+                ArmadaSettings settings = CreateSettings();
+                DockService docks = new DockService(logging, db, settings, git);
+                CaptainService captains = new CaptainService(logging, db, settings, git, docks);
+                MissionService missions = new MissionService(logging, db, settings, docks, captains, git: git);
+                AdmiralService service = new AdmiralService(logging, db, settings, captains, missions, new VoyageService(logging, db), docks, hosts: new AdmiralHosts { LoginVerifier = verifier });
+                RuntimeLogin login = await db.RuntimeLogins.CreateAsync(new RuntimeLogin
+                {
+                    Name = "work@example.net", Runtime = AgentRuntimeEnum.ClaudeCode, Mode = RuntimeLoginModeEnum.ConfigDirectory,
+                    ConfigDirectory = TestTemp.NewDirectory("signed_out_login"), Status = RuntimeLoginStatusEnum.SignedOut
+                }).ConfigureAwait(false);
+                verifier.Verify = (failed, token) => db.RuntimeLogins.ReadAsync(failed.LoginId!, token);
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("signed-out-work", "https://github.com/test/repo.git")).ConfigureAwait(false);
+                Dock dock = await db.Docks.CreateAsync(new Dock(vessel.Id) { WorktreePath = TestTemp.NewDirectory("signed_out_dock"), Active = true, BranchName = "armada/work" }).ConfigureAwait(false);
+                Mission mission = await db.Missions.CreateAsync(new Mission("Half done", "Do the work.") { VesselId = vessel.Id, Status = MissionStatusEnum.InProgress, ProcessId = 4747, DockId = dock.Id, BranchName = "armada/work" }).ConfigureAwait(false);
+                Captain captain = new Captain("claude-work", AgentRuntimeEnum.ClaudeCode) { LoginId = login.Id, State = CaptainStateEnum.Working, Assignment = mission, ProcessId = 4747 };
+                await CaptainAssignmentFixture.CreateAsync(db, captain).ConfigureAwait(false);
+
+                await service.HandleProcessExitAsync(4747, RuntimeFailureClassifier.Decide(1, new RuntimeProviderError { Message = "Please run /login" }), captain.Id, mission.Id).ConfigureAwait(false);
+                AssertEqual(MissionStatusEnum.Pending, (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!.Status, "the mission goes back to routing");
+                AssertTrue(git.CommitAllCalls.Contains(dock.WorktreePath!), "what the captain had written is on the branch");
+            }));
+
+            cases.Add(CaseAsync("failed_exit_is_recorded_after_an_edit", "A mission edited while its failed exit is handled still fails, and keeps the edit", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                DatabaseDriver db = testDb.Driver;
+                LoggingModule logging = CreateLogging();
+                ArmadaSettings settings = CreateSettings();
+                StubGitService git = new StubGitService();
+                DockService docks = new DockService(logging, db, settings, git);
+                CaptainService captains = new CaptainService(logging, db, settings, git, docks);
+                int launches = 0;
+                captains.OnLaunchAgent = (_, _, _) => { launches++; return Task.FromResult(7300 + launches); };
+                AdmiralService service = new AdmiralService(logging, db, settings, captains, new MissionService(logging, db, settings, docks, captains), new VoyageService(logging, db), docks);
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("edited-exit", "https://github.com/test/repo.git")).ConfigureAwait(false);
+                Dock dock = await db.Docks.CreateAsync(new Dock(vessel.Id) { WorktreePath = TestTemp.NewDirectory("edited_exit_dock"), Active = true }).ConfigureAwait(false);
+                Mission mission = await db.Missions.CreateAsync(new Mission("Before", "Do the work.") { VesselId = vessel.Id, Status = MissionStatusEnum.InProgress, DockId = dock.Id }).ConfigureAwait(false);
+                Captain captain = new Captain("editing-captain") { State = CaptainStateEnum.Working, Assignment = mission };
+                await CaptainAssignmentFixture.CreateAsync(db, captain).ConfigureAwait(false);
+                Mission handled = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
+                Mission edited = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
+                edited.Title = "Between";
+                await db.Missions.UpdateAsync(edited).ConfigureAwait(false);
+
+                int launchesBefore = launches;
+                AssertTrue(await service.ProcessExits.TryResumeInPlaceAsync(captain, handled, "stopped", CancellationToken.None).ConfigureAwait(false), "it resumes");
+                AssertEqual(launchesBefore + 1, launches, "an edit does not stop the resume either");
+                handled = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
+                edited = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
+                edited.Title = "After";
+                await db.Missions.UpdateAsync(edited).ConfigureAwait(false);
+                await service.ProcessExits.HandleTerminalProcessExitFailureAsync(captain, handled, mission.Id, "Agent process exited with code 1", RuntimeFailureKindEnum.Crash, CancellationToken.None).ConfigureAwait(false);
+                Mission after = (await db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!;
+                AssertEqual(MissionStatusEnum.Failed, after.Status, "nothing runs it any more, so it does not stay InProgress");
+                AssertEqual("After", after.Title, "the edit is kept");
+                AssertEqual(CaptainStateEnum.Idle, (await db.Captains.ReadAsync(captain.Id).ConfigureAwait(false))!.State, "its captain is free");
+            }));
+
             cases.Add(CaseAsync("model_profile_recovery_policy_overrides_unclassified_resumes", "RS-5.5: a captain's model profile recovery policy replaces the global Unclassified resume limit for its missions", TestTags.Reliability, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
