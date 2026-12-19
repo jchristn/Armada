@@ -154,7 +154,8 @@ namespace Armada.Tui.Screens.Configuration
         /// <inheritdoc />
         protected override async Task<List<KpiItem>?> FetchKpisAsync(CancellationToken token)
         {
-            List<WorkflowProfile> all = await EntityLookups.WorkflowProfilesAsync(Context.Client, token).ConfigureAwait(false);
+            // A failed read must fail here: the figures then keep their last values instead of showing 0.
+            List<WorkflowProfile> all = await ArmadaPaging.ReadAllAsync(new ArmadaPageQuery(), (q, ct) => Context.Client.WorkflowProfiles.ListAsync(q, ct), 20, token).ConfigureAwait(false);
             return new List<KpiItem>
             {
                 new KpiItem("Total Profiles", EntityUi.Number(Context, all.Count)),

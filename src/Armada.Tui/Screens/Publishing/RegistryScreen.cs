@@ -78,7 +78,7 @@ namespace Armada.Tui.Screens.Publishing
         {
             AddAction("probe", "Ask About a Version", () => _Dialogs.Probe(Entity!), () => Entity != null, "k");
             AddAction("package", "Add a Package", () => _Dialogs.Package(Entity!, null, _Names.Vessels, _ => Reload()), Changeable, "n");
-            AddAction("change-package", "Change Package", () => _Dialogs.Package(Entity!, Packages.Current, _Names.Vessels, _ => Reload()), () => Changeable() && ActivePanel == "packages" && Packages.Current != null, "c");
+            AddAction("change-package", "Change Package", () => _Dialogs.Package(Entity!, Packages.Current, _Names.Vessels, _ => Reload()), () => Changeable() && ActivePanel == "packages" && Packages.Current != null, "w");
             AddAction("remove-package", "Remove Package", () => _Dialogs.RemovePackage(Entity!, Packages.Current!, _ => Reload()), () => Changeable() && ActivePanel == "packages" && Packages.Current != null, "x");
             AddAction("replace-key", "Replace the Key", () => new SecretDialogs(Context).Replace(new Secret { Id = Entity!.Key!.SecretId, Name = Entity.Key.SecretName ?? Entity.Key.SecretId }, Reload), () => Changeable() && Entity?.Key != null, "r");
             AddAction("key-page", "Open the Key Page", () => Context.External.OpenUrl(KeyPage()!), () => KeyPage() != null, "o");

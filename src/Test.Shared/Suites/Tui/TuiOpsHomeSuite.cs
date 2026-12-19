@@ -64,6 +64,10 @@ namespace Test.Shared.Suites.Tui
                     home.Scope.Focus(home.Missions);
                     host.Press("r");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/missions/msn_x/restart") == 1), "restart failed mission");
+                    stub.Json("POST", "/api/v1/missions/msn_x/restart", "{\"Error\":\"Conflict\",\"Message\":\"It is running.\"}", System.Net.HttpStatusCode.Conflict);
+                    host.Press("r");
+                    AssertTrue(host.WaitForText("Restart failed: "), "a refused restart is said\n" + host.Screen());
+                    if (host.Tui.Context.Modals.IsModalOpen) host.Press("esc");
                     host.Press("del");
                     TuiCase.Contains(host.Screen(), "Delete this mission?", "delete confirm");
                     host.Press("y");

@@ -138,7 +138,7 @@ namespace Armada.Tui.Screens.Build
 
             RowActions.Add(new OpsAction<Vessel>("dispatch", "Dispatch", v => Context.Navigate(DispatchRoute(v)), "d"));
             RowActions.Add(new OpsAction<Vessel>("branches", "Manage Branches", v => ManageBranches(v), "b"));
-            RowActions.Add(new OpsAction<Vessel>("cleanup", "Cleanup", v => Cleanup(v), "c"));
+            RowActions.Add(new OpsAction<Vessel>("cleanup", "Cleanup", v => Cleanup(v), "C"));
             RowActions.Add(new OpsAction<Vessel>("objectives", "Manage Objectives", v => Context.Navigate(ObjectivesRoute(v)), "O"));
             RowActions.Add(new OpsAction<Vessel>("fleet", "Manage Fleet", v => Context.Navigate("/fleets/" + Uri.EscapeDataString(v.FleetId!)), "f", v => !String.IsNullOrEmpty(v.FleetId)));
             RowActions.Add(new OpsAction<Vessel>("workspace", "Open Workspace", v => Context.Navigate("/workspace/" + Uri.EscapeDataString(v.Id)), "w"));

@@ -295,7 +295,14 @@ namespace Armada.Tui.Screens.Operations
             RenderHeader(surface, items, width);
             if (items.Count == 0)
             {
-                bool loading = !Context.Status.InboxChecked && Context.Approvals.Count == 0 && Context.Events.IsLive;
+                if (Context.Status.InboxError != null)
+                {
+                    List<string> lines = TextCells.Wrap(ReadFailure(), Math.Max(1, width - 4));
+                    for (int i = 0; i < lines.Count && _HeaderRows + i < height; i++) SurfaceText.Draw(surface, 2, _HeaderRows + i, lines[i], Theme.Error, width - 4);
+                    return;
+                }
+
+                bool loading = !Context.Status.InboxChecked;
                 SurfaceText.Draw(surface, 2, _HeaderRows, Tr(loading ? "Loading..." : DecisionsOnly ? "Nothing needs your decision right now." : "You are all caught up."), Theme.Success, width - 4);
                 SurfaceText.Draw(surface, 2, _HeaderRows + 1, DecisionsOnly ? "f " + Tr("Show everything") : loading ? "" : Tr("Nothing needs your attention right now."), Theme.Muted, width - 4);
                 return;
@@ -387,6 +394,11 @@ namespace Armada.Tui.Screens.Operations
             return true;
         }
 
+        private string ReadFailure()
+        {
+            return "! " + Tr("Failed to load") + ": " + Context.Status.InboxError + "  (F5 " + Tr("Retry") + ")";
+        }
+
         private void RenderHeader(ISurface surface, List<ApprovalItem> items, int width)
         {
             SurfaceText.FillRow(surface, 0, 0, width, Theme.Header);
@@ -395,6 +407,12 @@ namespace Armada.Tui.Screens.Operations
             string right = "F5 " + Tr("Refresh") + "  Enter " + Tr("Open|verb");
             int x = Math.Max(TextCells.Width(head) + 3, width - TextCells.Width(right) - 1);
             if (x + TextCells.Width(right) <= width) SurfaceText.Draw(surface, x, 0, right, Theme.Header.WithForeground(Theme.Muted.Foreground), width);
+            if (items.Count > 0 && Context.Status.InboxError != null)
+            {
+                SurfaceText.Draw(surface, 1, 1, ReadFailure(), Theme.Error, width - 2);
+                return;
+            }
+
             int unread = Context.Notifications.UnreadCount;
             if (unread == 0) return;
             string newest = Context.Notifications.RenderTitle(Context.Notifications.History.First(n => !n.Read));
