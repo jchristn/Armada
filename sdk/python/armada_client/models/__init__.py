@@ -484,6 +484,8 @@ if TYPE_CHECKING:
     from .employee_tool_grants import EmployeeToolGrants
     from .employee_tool_request import EmployeeToolRequest
     from .employee_tool_withdrawal import EmployeeToolWithdrawal
+    from .employee_track_record import EmployeeTrackRecord
+    from .employee_track_record_report import EmployeeTrackRecordReport
     from .employee_update_request import EmployeeUpdateRequest
     from .endpoint_health_status_enum import EndpointHealthStatusEnum
     from .enroll_request import EnrollRequest
@@ -540,6 +542,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_fleet_action import EnumerationResultOfFleetAction
     from .enumeration_result_of_fleet_action_run import EnumerationResultOfFleetActionRun
     from .enumeration_result_of_fleet_action_run_target_summary import EnumerationResultOfFleetActionRunTargetSummary
+    from .enumeration_result_of_fleet_dependency import EnumerationResultOfFleetDependency
     from .enumeration_result_of_freeze import EnumerationResultOfFreeze
     from .enumeration_result_of_gate_report import EnumerationResultOfGateReport
     from .enumeration_result_of_git_hub_pull_request_check import EnumerationResultOfGitHubPullRequestCheck
@@ -552,6 +555,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_harbor_job_record import EnumerationResultOfHarborJobRecord
     from .enumeration_result_of_hire_request_record import EnumerationResultOfHireRequestRecord
     from .enumeration_result_of_historical_timeline_entry import EnumerationResultOfHistoricalTimelineEntry
+    from .enumeration_result_of_host_toolchain import EnumerationResultOfHostToolchain
     from .enumeration_result_of_inbox_item import EnumerationResultOfInboxItem
     from .enumeration_result_of_incident import EnumerationResultOfIncident
     from .enumeration_result_of_job import EnumerationResultOfJob
@@ -573,13 +577,18 @@ if TYPE_CHECKING:
     from .enumeration_result_of_office_member import EnumerationResultOfOfficeMember
     from .enumeration_result_of_organization_advice import EnumerationResultOfOrganizationAdvice
     from .enumeration_result_of_organization_tree_node import EnumerationResultOfOrganizationTreeNode
+    from .enumeration_result_of_outward_post import EnumerationResultOfOutwardPost
+    from .enumeration_result_of_package_registry import EnumerationResultOfPackageRegistry
     from .enumeration_result_of_pipeline import EnumerationResultOfPipeline
     from .enumeration_result_of_playbook import EnumerationResultOfPlaybook
     from .enumeration_result_of_project_profile import EnumerationResultOfProjectProfile
     from .enumeration_result_of_prompt_template import EnumerationResultOfPromptTemplate
+    from .enumeration_result_of_propagation import EnumerationResultOfPropagation
     from .enumeration_result_of_proposal import EnumerationResultOfProposal
+    from .enumeration_result_of_publish_intent import EnumerationResultOfPublishIntent
     from .enumeration_result_of_push_device import EnumerationResultOfPushDevice
     from .enumeration_result_of_release import EnumerationResultOfRelease
+    from .enumeration_result_of_release_approval import EnumerationResultOfReleaseApproval
     from .enumeration_result_of_report import EnumerationResultOfReport
     from .enumeration_result_of_request_history_entry import EnumerationResultOfRequestHistoryEntry
     from .enumeration_result_of_retune_trial import EnumerationResultOfRetuneTrial
@@ -589,6 +598,8 @@ if TYPE_CHECKING:
     from .enumeration_result_of_runtime_login import EnumerationResultOfRuntimeLogin
     from .enumeration_result_of_scratch_workspace import EnumerationResultOfScratchWorkspace
     from .enumeration_result_of_secret import EnumerationResultOfSecret
+    from .enumeration_result_of_secret_grant import EnumerationResultOfSecretGrant
+    from .enumeration_result_of_secret_use import EnumerationResultOfSecretUse
     from .enumeration_result_of_skill import EnumerationResultOfSkill
     from .enumeration_result_of_stage_outcome import EnumerationResultOfStageOutcome
     from .enumeration_result_of_standing_order import EnumerationResultOfStandingOrder
@@ -661,6 +672,7 @@ if TYPE_CHECKING:
     from .finding_event import FindingEvent
     from .finding_state_enum import FindingStateEnum
     from .finding_subject_kind_enum import FindingSubjectKindEnum
+    from .finding_tally import FindingTally
     from .finding_verification_enum import FindingVerificationEnum
     from .finding_verify_request import FindingVerifyRequest
     from .first_pass_rate import FirstPassRate
@@ -687,6 +699,8 @@ if TYPE_CHECKING:
     from .fleet_action_target_status_enum import FleetActionTargetStatusEnum
     from .fleet_action_upsert_request import FleetActionUpsertRequest
     from .fleet_categorization_default_prompt import FleetCategorizationDefaultPrompt
+    from .fleet_dependency import FleetDependency
+    from .fleet_dependency_scan_result import FleetDependencyScanResult
     from .fleet_detail_response import FleetDetailResponse
     from .fleet_input import FleetInput
     from .fleet_recommendation_apply_fleet import FleetRecommendationApplyFleet
@@ -734,12 +748,19 @@ if TYPE_CHECKING:
     from .get_missions_summaries_order import GetMissionsSummariesOrder
     from .get_missions_summaries_waiting_gate import GetMissionsSummariesWaitingGate
     from .get_missions_waiting_gate import GetMissionsWaitingGate
+    from .get_outward_posts_order import GetOutwardPostsOrder
     from .get_pipelines_order import GetPipelinesOrder
     from .get_playbooks_order import GetPlaybooksOrder
     from .get_prompt_templates_order import GetPromptTemplatesOrder
+    from .get_propagations_order import GetPropagationsOrder
+    from .get_publish_intents_order import GetPublishIntentsOrder
+    from .get_registries_order import GetRegistriesOrder
+    from .get_release_approvals_order import GetReleaseApprovalsOrder
     from .get_reveals_order import GetRevealsOrder
     from .get_runtime_logins_order import GetRuntimeLoginsOrder
     from .get_scratch_workspaces_order import GetScratchWorkspacesOrder
+    from .get_secret_grants_order import GetSecretGrantsOrder
+    from .get_secret_uses_order import GetSecretUsesOrder
     from .get_secrets_order import GetSecretsOrder
     from .get_tenants_order import GetTenantsOrder
     from .get_tool_servers_order import GetToolServersOrder
@@ -816,6 +837,7 @@ if TYPE_CHECKING:
     from .host_command_result import HostCommandResult
     from .host_platform_enum import HostPlatformEnum
     from .host_shell_enum import HostShellEnum
+    from .host_toolchain import HostToolchain
     from .idempotent_replay_notice import IdempotentReplayNotice
     from .inbox_answer import InboxAnswer
     from .inbox_answer_request import InboxAnswerRequest
@@ -880,6 +902,7 @@ if TYPE_CHECKING:
     from .manifest_step_kind_enum import ManifestStepKindEnum
     from .manifest_step_outcome_enum import ManifestStepOutcomeEnum
     from .manifest_validation_error import ManifestValidationError
+    from .master_key_change import MasterKeyChange
     from .memory import Memory
     from .memory_enumerate_request import MemoryEnumerateRequest
     from .memory_input import MemoryInput
@@ -1036,6 +1059,8 @@ if TYPE_CHECKING:
     from .objective_reorder_result import ObjectiveReorderResult
     from .objective_status_enum import ObjectiveStatusEnum
     from .objective_upsert_request import ObjectiveUpsertRequest
+    from .objective_version_approval import ObjectiveVersionApproval
+    from .objective_version_request import ObjectiveVersionRequest
     from .office_member import OfficeMember
     from .office_member_request import OfficeMemberRequest
     from .onboarding_request import OnboardingRequest
@@ -1054,6 +1079,13 @@ if TYPE_CHECKING:
     from .outbound_allowed_network_entry import OutboundAllowedNetworkEntry
     from .outbound_allowed_networks import OutboundAllowedNetworks
     from .outbound_allowed_networks_request import OutboundAllowedNetworksRequest
+    from .outward_post import OutwardPost
+    from .outward_post_kind_enum import OutwardPostKindEnum
+    from .outward_post_request import OutwardPostRequest
+    from .outward_post_state_enum import OutwardPostStateEnum
+    from .package_ecosystem_enum import PackageEcosystemEnum
+    from .package_registry import PackageRegistry
+    from .package_registry_input import PackageRegistryInput
     from .paged_query import PagedQuery
     from .password_change_request import PasswordChangeRequest
     from .password_verify_request import PasswordVerifyRequest
@@ -1185,10 +1217,15 @@ if TYPE_CHECKING:
     from .post_objectives_enumerate_status import PostObjectivesEnumerateStatus
     from .post_organization_advice_enumerate_kind import PostOrganizationAdviceEnumerateKind
     from .post_organization_manifest_applies_enumerate_order import PostOrganizationManifestAppliesEnumerateOrder
+    from .post_outward_posts_enumerate_order import PostOutwardPostsEnumerateOrder
     from .post_pipelines_enumerate_order import PostPipelinesEnumerateOrder
     from .post_playbooks_enumerate_order import PostPlaybooksEnumerateOrder
     from .post_project_profiles_enumerate_scope import PostProjectProfilesEnumerateScope
     from .post_prompt_templates_enumerate_order import PostPromptTemplatesEnumerateOrder
+    from .post_propagations_enumerate_order import PostPropagationsEnumerateOrder
+    from .post_publish_intents_enumerate_order import PostPublishIntentsEnumerateOrder
+    from .post_registries_enumerate_order import PostRegistriesEnumerateOrder
+    from .post_release_approvals_enumerate_order import PostReleaseApprovalsEnumerateOrder
     from .post_releases_enumerate_status import PostReleasesEnumerateStatus
     from .post_reports_enumerate_health import PostReportsEnumerateHealth
     from .post_reports_enumerate_kind import PostReportsEnumerateKind
@@ -1200,6 +1237,8 @@ if TYPE_CHECKING:
     from .post_runtime_logins_enumerate_runtime import PostRuntimeLoginsEnumerateRuntime
     from .post_runtime_logins_enumerate_sort_by import PostRuntimeLoginsEnumerateSortBy
     from .post_scratch_workspaces_enumerate_order import PostScratchWorkspacesEnumerateOrder
+    from .post_secret_grants_enumerate_order import PostSecretGrantsEnumerateOrder
+    from .post_secret_uses_enumerate_order import PostSecretUsesEnumerateOrder
     from .post_secrets_enumerate_order import PostSecretsEnumerateOrder
     from .post_standing_orders_enumerate_action import PostStandingOrdersEnumerateAction
     from .post_standing_orders_enumerate_order import PostStandingOrdersEnumerateOrder
@@ -1231,12 +1270,23 @@ if TYPE_CHECKING:
     from .prompt_template import PromptTemplate
     from .prompt_template_input import PromptTemplateInput
     from .prompt_variant_enum import PromptVariantEnum
+    from .propagation import Propagation
+    from .propagation_hold_reason_enum import PropagationHoldReasonEnum
+    from .propagation_open_request import PropagationOpenRequest
+    from .propagation_state_enum import PropagationStateEnum
+    from .propagation_target import PropagationTarget
+    from .propagation_target_state_enum import PropagationTargetStateEnum
     from .proposal import Proposal
     from .proposal_answer_request import ProposalAnswerRequest
     from .proposal_basis_enum import ProposalBasisEnum
     from .proposal_source_enum import ProposalSourceEnum
     from .proposal_status_enum import ProposalStatusEnum
     from .proposal_wait_enum import ProposalWaitEnum
+    from .publish_intent import PublishIntent
+    from .publish_intent_abandon_request import PublishIntentAbandonRequest
+    from .publish_intent_part import PublishIntentPart
+    from .publish_intent_part_state_enum import PublishIntentPartStateEnum
+    from .publish_intent_state_enum import PublishIntentStateEnum
     from .purge_merge_entries_request import PurgeMergeEntriesRequest
     from .push_category_enum import PushCategoryEnum
     from .push_device import PushDevice
@@ -1254,11 +1304,50 @@ if TYPE_CHECKING:
     from .readiness_severity_enum import ReadinessSeverityEnum
     from .reasoning_effort_enum import ReasoningEffortEnum
     from .recovery_policy import RecoveryPolicy
+    from .registry_file import RegistryFile
+    from .registry_key_state_enum import RegistryKeyStateEnum
+    from .registry_key_status import RegistryKeyStatus
+    from .registry_key_status_input import RegistryKeyStatusInput
+    from .registry_key_window_enum import RegistryKeyWindowEnum
+    from .registry_kind_enum import RegistryKindEnum
+    from .registry_package import RegistryPackage
+    from .registry_package_input import RegistryPackageInput
+    from .registry_probe_request import RegistryProbeRequest
+    from .registry_probe_result import RegistryProbeResult
+    from .registry_version_state_enum import RegistryVersionStateEnum
     from .release import Release
+    from .release_answer_request import ReleaseAnswerRequest
+    from .release_approval import ReleaseApproval
+    from .release_approval_kind_enum import ReleaseApprovalKindEnum
+    from .release_approval_line import ReleaseApprovalLine
+    from .release_approval_line_kind_enum import ReleaseApprovalLineKindEnum
+    from .release_approval_state_enum import ReleaseApprovalStateEnum
     from .release_artifact import ReleaseArtifact
+    from .release_audit import ReleaseAudit
+    from .release_audit_act import ReleaseAuditAct
+    from .release_audit_act_kind_enum import ReleaseAuditActKindEnum
+    from .release_change import ReleaseChange
+    from .release_command_preview import ReleaseCommandPreview
+    from .release_condition_enum import ReleaseConditionEnum
+    from .release_condition_result import ReleaseConditionResult
+    from .release_dependent import ReleaseDependent
+    from .release_package import ReleasePackage
+    from .release_preview import ReleasePreview
+    from .release_proposal import ReleaseProposal
+    from .release_publisher_enum import ReleasePublisherEnum
     from .release_query import ReleaseQuery
+    from .release_resume_request import ReleaseResumeRequest
+    from .release_run import ReleaseRun
+    from .release_run_state_enum import ReleaseRunStateEnum
+    from .release_secret_preview import ReleaseSecretPreview
+    from .release_stage_enum import ReleaseStageEnum
+    from .release_start_request import ReleaseStartRequest
     from .release_status_enum import ReleaseStatusEnum
     from .release_upsert_request import ReleaseUpsertRequest
+    from .release_version_proposal_request import ReleaseVersionProposalRequest
+    from .release_withdraw_request import ReleaseWithdrawRequest
+    from .release_workflow import ReleaseWorkflow
+    from .release_workflow_state_enum import ReleaseWorkflowStateEnum
     from .reliability_summary import ReliabilitySummary
     from .reliability_summary_row import ReliabilitySummaryRow
     from .reliability_summary_row_failure_kinds import ReliabilitySummaryRowFailureKinds
@@ -1272,6 +1361,8 @@ if TYPE_CHECKING:
     from .remote_employee import RemoteEmployee
     from .remote_employee_request import RemoteEmployeeRequest
     from .remote_hire_request import RemoteHireRequest
+    from .remote_protection import RemoteProtection
+    from .remote_protection_state_enum import RemoteProtectionStateEnum
     from .remote_protocol_enum import RemoteProtocolEnum
     from .remote_tunnel_capability_manifest import RemoteTunnelCapabilityManifest
     from .remote_tunnel_state_enum import RemoteTunnelStateEnum
@@ -1318,6 +1409,10 @@ if TYPE_CHECKING:
     from .revealed_credential import RevealedCredential
     from .revealed_secret import RevealedSecret
     from .review_deny_action_enum import ReviewDenyActionEnum
+    from .reviewer_battery_request import ReviewerBatteryRequest
+    from .reviewer_battery_result import ReviewerBatteryResult
+    from .reviewer_battery_run import ReviewerBatteryRun
+    from .reviewer_detection import ReviewerDetection
     from .routing_chooser_enum import RoutingChooserEnum
     from .routing_data_settings import RoutingDataSettings
     from .routing_data_settings_input import RoutingDataSettingsInput
@@ -1393,8 +1488,28 @@ if TYPE_CHECKING:
     from .scratch_workspace_request_input import ScratchWorkspaceRequestInput
     from .scratch_workspace_status_enum import ScratchWorkspaceStatusEnum
     from .secret import Secret
+    from .secret_delivery_mode_enum import SecretDeliveryModeEnum
+    from .secret_expiry_stage_enum import SecretExpiryStageEnum
+    from .secret_grant import SecretGrant
+    from .secret_grant_preview import SecretGrantPreview
+    from .secret_grant_query import SecretGrantQuery
+    from .secret_grant_request import SecretGrantRequest
+    from .secret_grant_run import SecretGrantRun
+    from .secret_grant_scope import SecretGrantScope
+    from .secret_grant_scope_input import SecretGrantScopeInput
+    from .secret_grant_scope_kind_enum import SecretGrantScopeKindEnum
+    from .secret_grant_state_enum import SecretGrantStateEnum
+    from .secret_grantee_kind_enum import SecretGranteeKindEnum
     from .secret_kind_enum import SecretKindEnum
+    from .secret_lease_options import SecretLeaseOptions
+    from .secret_lease_options_input import SecretLeaseOptionsInput
+    from .secret_provider_enum import SecretProviderEnum
     from .secret_reveal_scope import SecretRevealScope
+    from .secret_run_kind_enum import SecretRunKindEnum
+    from .secret_use import SecretUse
+    from .secret_use_query import SecretUseQuery
+    from .secret_value_change import SecretValueChange
+    from .secret_withheld_enum import SecretWithheldEnum
     from .secret_write_request import SecretWriteRequest
     from .selected_playbook import SelectedPlaybook
     from .selected_playbook_input import SelectedPlaybookInput
@@ -1436,6 +1551,8 @@ if TYPE_CHECKING:
     from .stage_output_check_input import StageOutputCheckInput
     from .stage_output_check_kind_enum import StageOutputCheckKindEnum
     from .stage_overrun_action_enum import StageOverrunActionEnum
+    from .stage_release_artifact import StageReleaseArtifact
+    from .stage_release_submission import StageReleaseSubmission
     from .stage_report_section import StageReportSection
     from .stage_report_source import StageReportSource
     from .stage_report_submission import StageReportSubmission
@@ -1506,6 +1623,8 @@ if TYPE_CHECKING:
     from .tenant_state_enum import TenantStateEnum
     from .tenant_state_request import TenantStateRequest
     from .tenant_usage_summary import TenantUsageSummary
+    from .tier_rate_settings import TierRateSettings
+    from .tier_rate_settings_input import TierRateSettingsInput
     from .timeout_policy import TimeoutPolicy
     from .timeout_source_enum import TimeoutSourceEnum
     from .token_usage_bucket import TokenUsageBucket
@@ -1525,6 +1644,7 @@ if TYPE_CHECKING:
     from .tool_server_secret_reference import ToolServerSecretReference
     from .tool_server_secret_reference_input import ToolServerSecretReferenceInput
     from .tool_server_transport_enum import ToolServerTransportEnum
+    from .track_record_rate import TrackRecordRate
     from .tracked_entity_type_enum import TrackedEntityTypeEnum
     from .tracked_work import TrackedWork
     from .tracked_work_mission_snapshot import TrackedWorkMissionSnapshot
@@ -1598,6 +1718,11 @@ if TYPE_CHECKING:
     from .usage_window_reset_kind_enum import UsageWindowResetKindEnum
     from .user_master import UserMaster
     from .user_upsert_request import UserUpsertRequest
+    from .verification_settings import VerificationSettings
+    from .verification_settings_input import VerificationSettingsInput
+    from .version_bump_enum import VersionBumpEnum
+    from .version_location import VersionLocation
+    from .version_location_input import VersionLocationInput
     from .vessel import Vessel
     from .vessel_browse_entry import VesselBrowseEntry
     from .vessel_browse_result import VesselBrowseResult
@@ -1652,6 +1777,8 @@ if TYPE_CHECKING:
     from .vessel_input import VesselInput
     from .vessel_readiness_issue import VesselReadinessIssue
     from .vessel_readiness_result import VesselReadinessResult
+    from .vessel_release_settings import VesselReleaseSettings
+    from .vessel_release_settings_input import VesselReleaseSettingsInput
     from .vessel_reservation import VesselReservation
     from .vessel_reservation_page import VesselReservationPage
     from .vessel_scaffold import VesselScaffold
@@ -2206,6 +2333,8 @@ _MODULES = {
     "EmployeeToolGrants": ".employee_tool_grants",
     "EmployeeToolRequest": ".employee_tool_request",
     "EmployeeToolWithdrawal": ".employee_tool_withdrawal",
+    "EmployeeTrackRecord": ".employee_track_record",
+    "EmployeeTrackRecordReport": ".employee_track_record_report",
     "EmployeeUpdateRequest": ".employee_update_request",
     "EndpointHealthStatusEnum": ".endpoint_health_status_enum",
     "EnrollRequest": ".enroll_request",
@@ -2260,6 +2389,7 @@ _MODULES = {
     "EnumerationResultOfFleetAction": ".enumeration_result_of_fleet_action",
     "EnumerationResultOfFleetActionRun": ".enumeration_result_of_fleet_action_run",
     "EnumerationResultOfFleetActionRunTargetSummary": ".enumeration_result_of_fleet_action_run_target_summary",
+    "EnumerationResultOfFleetDependency": ".enumeration_result_of_fleet_dependency",
     "EnumerationResultOfFreeze": ".enumeration_result_of_freeze",
     "EnumerationResultOfGateReport": ".enumeration_result_of_gate_report",
     "EnumerationResultOfGitHubPullRequestCheck": ".enumeration_result_of_git_hub_pull_request_check",
@@ -2272,6 +2402,7 @@ _MODULES = {
     "EnumerationResultOfHarborJobRecord": ".enumeration_result_of_harbor_job_record",
     "EnumerationResultOfHireRequestRecord": ".enumeration_result_of_hire_request_record",
     "EnumerationResultOfHistoricalTimelineEntry": ".enumeration_result_of_historical_timeline_entry",
+    "EnumerationResultOfHostToolchain": ".enumeration_result_of_host_toolchain",
     "EnumerationResultOfInboxItem": ".enumeration_result_of_inbox_item",
     "EnumerationResultOfIncident": ".enumeration_result_of_incident",
     "EnumerationResultOfJob": ".enumeration_result_of_job",
@@ -2293,13 +2424,18 @@ _MODULES = {
     "EnumerationResultOfOfficeMember": ".enumeration_result_of_office_member",
     "EnumerationResultOfOrganizationAdvice": ".enumeration_result_of_organization_advice",
     "EnumerationResultOfOrganizationTreeNode": ".enumeration_result_of_organization_tree_node",
+    "EnumerationResultOfOutwardPost": ".enumeration_result_of_outward_post",
+    "EnumerationResultOfPackageRegistry": ".enumeration_result_of_package_registry",
     "EnumerationResultOfPipeline": ".enumeration_result_of_pipeline",
     "EnumerationResultOfPlaybook": ".enumeration_result_of_playbook",
     "EnumerationResultOfProjectProfile": ".enumeration_result_of_project_profile",
     "EnumerationResultOfPromptTemplate": ".enumeration_result_of_prompt_template",
+    "EnumerationResultOfPropagation": ".enumeration_result_of_propagation",
     "EnumerationResultOfProposal": ".enumeration_result_of_proposal",
+    "EnumerationResultOfPublishIntent": ".enumeration_result_of_publish_intent",
     "EnumerationResultOfPushDevice": ".enumeration_result_of_push_device",
     "EnumerationResultOfRelease": ".enumeration_result_of_release",
+    "EnumerationResultOfReleaseApproval": ".enumeration_result_of_release_approval",
     "EnumerationResultOfReport": ".enumeration_result_of_report",
     "EnumerationResultOfRequestHistoryEntry": ".enumeration_result_of_request_history_entry",
     "EnumerationResultOfRetuneTrial": ".enumeration_result_of_retune_trial",
@@ -2309,6 +2445,8 @@ _MODULES = {
     "EnumerationResultOfRuntimeLogin": ".enumeration_result_of_runtime_login",
     "EnumerationResultOfScratchWorkspace": ".enumeration_result_of_scratch_workspace",
     "EnumerationResultOfSecret": ".enumeration_result_of_secret",
+    "EnumerationResultOfSecretGrant": ".enumeration_result_of_secret_grant",
+    "EnumerationResultOfSecretUse": ".enumeration_result_of_secret_use",
     "EnumerationResultOfSkill": ".enumeration_result_of_skill",
     "EnumerationResultOfStageOutcome": ".enumeration_result_of_stage_outcome",
     "EnumerationResultOfStandingOrder": ".enumeration_result_of_standing_order",
@@ -2381,6 +2519,7 @@ _MODULES = {
     "FindingEvent": ".finding_event",
     "FindingStateEnum": ".finding_state_enum",
     "FindingSubjectKindEnum": ".finding_subject_kind_enum",
+    "FindingTally": ".finding_tally",
     "FindingVerificationEnum": ".finding_verification_enum",
     "FindingVerifyRequest": ".finding_verify_request",
     "FirstPassRate": ".first_pass_rate",
@@ -2407,6 +2546,8 @@ _MODULES = {
     "FleetActionTargetStatusEnum": ".fleet_action_target_status_enum",
     "FleetActionUpsertRequest": ".fleet_action_upsert_request",
     "FleetCategorizationDefaultPrompt": ".fleet_categorization_default_prompt",
+    "FleetDependency": ".fleet_dependency",
+    "FleetDependencyScanResult": ".fleet_dependency_scan_result",
     "FleetDetailResponse": ".fleet_detail_response",
     "FleetInput": ".fleet_input",
     "FleetRecommendationApplyFleet": ".fleet_recommendation_apply_fleet",
@@ -2454,12 +2595,19 @@ _MODULES = {
     "GetMissionsSummariesOrder": ".get_missions_summaries_order",
     "GetMissionsSummariesWaitingGate": ".get_missions_summaries_waiting_gate",
     "GetMissionsWaitingGate": ".get_missions_waiting_gate",
+    "GetOutwardPostsOrder": ".get_outward_posts_order",
     "GetPipelinesOrder": ".get_pipelines_order",
     "GetPlaybooksOrder": ".get_playbooks_order",
     "GetPromptTemplatesOrder": ".get_prompt_templates_order",
+    "GetPropagationsOrder": ".get_propagations_order",
+    "GetPublishIntentsOrder": ".get_publish_intents_order",
+    "GetRegistriesOrder": ".get_registries_order",
+    "GetReleaseApprovalsOrder": ".get_release_approvals_order",
     "GetRevealsOrder": ".get_reveals_order",
     "GetRuntimeLoginsOrder": ".get_runtime_logins_order",
     "GetScratchWorkspacesOrder": ".get_scratch_workspaces_order",
+    "GetSecretGrantsOrder": ".get_secret_grants_order",
+    "GetSecretUsesOrder": ".get_secret_uses_order",
     "GetSecretsOrder": ".get_secrets_order",
     "GetTenantsOrder": ".get_tenants_order",
     "GetToolServersOrder": ".get_tool_servers_order",
@@ -2536,6 +2684,7 @@ _MODULES = {
     "HostCommandResult": ".host_command_result",
     "HostPlatformEnum": ".host_platform_enum",
     "HostShellEnum": ".host_shell_enum",
+    "HostToolchain": ".host_toolchain",
     "IdempotentReplayNotice": ".idempotent_replay_notice",
     "InboxAnswer": ".inbox_answer",
     "InboxAnswerRequest": ".inbox_answer_request",
@@ -2600,6 +2749,7 @@ _MODULES = {
     "ManifestStepKindEnum": ".manifest_step_kind_enum",
     "ManifestStepOutcomeEnum": ".manifest_step_outcome_enum",
     "ManifestValidationError": ".manifest_validation_error",
+    "MasterKeyChange": ".master_key_change",
     "Memory": ".memory",
     "MemoryEnumerateRequest": ".memory_enumerate_request",
     "MemoryInput": ".memory_input",
@@ -2756,6 +2906,8 @@ _MODULES = {
     "ObjectiveReorderResult": ".objective_reorder_result",
     "ObjectiveStatusEnum": ".objective_status_enum",
     "ObjectiveUpsertRequest": ".objective_upsert_request",
+    "ObjectiveVersionApproval": ".objective_version_approval",
+    "ObjectiveVersionRequest": ".objective_version_request",
     "OfficeMember": ".office_member",
     "OfficeMemberRequest": ".office_member_request",
     "OnboardingRequest": ".onboarding_request",
@@ -2774,6 +2926,13 @@ _MODULES = {
     "OutboundAllowedNetworkEntry": ".outbound_allowed_network_entry",
     "OutboundAllowedNetworks": ".outbound_allowed_networks",
     "OutboundAllowedNetworksRequest": ".outbound_allowed_networks_request",
+    "OutwardPost": ".outward_post",
+    "OutwardPostKindEnum": ".outward_post_kind_enum",
+    "OutwardPostRequest": ".outward_post_request",
+    "OutwardPostStateEnum": ".outward_post_state_enum",
+    "PackageEcosystemEnum": ".package_ecosystem_enum",
+    "PackageRegistry": ".package_registry",
+    "PackageRegistryInput": ".package_registry_input",
     "PagedQuery": ".paged_query",
     "PasswordChangeRequest": ".password_change_request",
     "PasswordVerifyRequest": ".password_verify_request",
@@ -2895,10 +3054,15 @@ _MODULES = {
     "PostObjectivesEnumerateStatus": ".post_objectives_enumerate_status",
     "PostOrganizationAdviceEnumerateKind": ".post_organization_advice_enumerate_kind",
     "PostOrganizationManifestAppliesEnumerateOrder": ".post_organization_manifest_applies_enumerate_order",
+    "PostOutwardPostsEnumerateOrder": ".post_outward_posts_enumerate_order",
     "PostPipelinesEnumerateOrder": ".post_pipelines_enumerate_order",
     "PostPlaybooksEnumerateOrder": ".post_playbooks_enumerate_order",
     "PostProjectProfilesEnumerateScope": ".post_project_profiles_enumerate_scope",
     "PostPromptTemplatesEnumerateOrder": ".post_prompt_templates_enumerate_order",
+    "PostPropagationsEnumerateOrder": ".post_propagations_enumerate_order",
+    "PostPublishIntentsEnumerateOrder": ".post_publish_intents_enumerate_order",
+    "PostRegistriesEnumerateOrder": ".post_registries_enumerate_order",
+    "PostReleaseApprovalsEnumerateOrder": ".post_release_approvals_enumerate_order",
     "PostReleasesEnumerateStatus": ".post_releases_enumerate_status",
     "PostReportsEnumerateHealth": ".post_reports_enumerate_health",
     "PostReportsEnumerateKind": ".post_reports_enumerate_kind",
@@ -2910,6 +3074,8 @@ _MODULES = {
     "PostRuntimeLoginsEnumerateRuntime": ".post_runtime_logins_enumerate_runtime",
     "PostRuntimeLoginsEnumerateSortBy": ".post_runtime_logins_enumerate_sort_by",
     "PostScratchWorkspacesEnumerateOrder": ".post_scratch_workspaces_enumerate_order",
+    "PostSecretGrantsEnumerateOrder": ".post_secret_grants_enumerate_order",
+    "PostSecretUsesEnumerateOrder": ".post_secret_uses_enumerate_order",
     "PostSecretsEnumerateOrder": ".post_secrets_enumerate_order",
     "PostStandingOrdersEnumerateAction": ".post_standing_orders_enumerate_action",
     "PostStandingOrdersEnumerateOrder": ".post_standing_orders_enumerate_order",
@@ -2941,12 +3107,23 @@ _MODULES = {
     "PromptTemplate": ".prompt_template",
     "PromptTemplateInput": ".prompt_template_input",
     "PromptVariantEnum": ".prompt_variant_enum",
+    "Propagation": ".propagation",
+    "PropagationHoldReasonEnum": ".propagation_hold_reason_enum",
+    "PropagationOpenRequest": ".propagation_open_request",
+    "PropagationStateEnum": ".propagation_state_enum",
+    "PropagationTarget": ".propagation_target",
+    "PropagationTargetStateEnum": ".propagation_target_state_enum",
     "Proposal": ".proposal",
     "ProposalAnswerRequest": ".proposal_answer_request",
     "ProposalBasisEnum": ".proposal_basis_enum",
     "ProposalSourceEnum": ".proposal_source_enum",
     "ProposalStatusEnum": ".proposal_status_enum",
     "ProposalWaitEnum": ".proposal_wait_enum",
+    "PublishIntent": ".publish_intent",
+    "PublishIntentAbandonRequest": ".publish_intent_abandon_request",
+    "PublishIntentPart": ".publish_intent_part",
+    "PublishIntentPartStateEnum": ".publish_intent_part_state_enum",
+    "PublishIntentStateEnum": ".publish_intent_state_enum",
     "PurgeMergeEntriesRequest": ".purge_merge_entries_request",
     "PushCategoryEnum": ".push_category_enum",
     "PushDevice": ".push_device",
@@ -2964,11 +3141,50 @@ _MODULES = {
     "ReadinessSeverityEnum": ".readiness_severity_enum",
     "ReasoningEffortEnum": ".reasoning_effort_enum",
     "RecoveryPolicy": ".recovery_policy",
+    "RegistryFile": ".registry_file",
+    "RegistryKeyStateEnum": ".registry_key_state_enum",
+    "RegistryKeyStatus": ".registry_key_status",
+    "RegistryKeyStatusInput": ".registry_key_status_input",
+    "RegistryKeyWindowEnum": ".registry_key_window_enum",
+    "RegistryKindEnum": ".registry_kind_enum",
+    "RegistryPackage": ".registry_package",
+    "RegistryPackageInput": ".registry_package_input",
+    "RegistryProbeRequest": ".registry_probe_request",
+    "RegistryProbeResult": ".registry_probe_result",
+    "RegistryVersionStateEnum": ".registry_version_state_enum",
     "Release": ".release",
+    "ReleaseAnswerRequest": ".release_answer_request",
+    "ReleaseApproval": ".release_approval",
+    "ReleaseApprovalKindEnum": ".release_approval_kind_enum",
+    "ReleaseApprovalLine": ".release_approval_line",
+    "ReleaseApprovalLineKindEnum": ".release_approval_line_kind_enum",
+    "ReleaseApprovalStateEnum": ".release_approval_state_enum",
     "ReleaseArtifact": ".release_artifact",
+    "ReleaseAudit": ".release_audit",
+    "ReleaseAuditAct": ".release_audit_act",
+    "ReleaseAuditActKindEnum": ".release_audit_act_kind_enum",
+    "ReleaseChange": ".release_change",
+    "ReleaseCommandPreview": ".release_command_preview",
+    "ReleaseConditionEnum": ".release_condition_enum",
+    "ReleaseConditionResult": ".release_condition_result",
+    "ReleaseDependent": ".release_dependent",
+    "ReleasePackage": ".release_package",
+    "ReleasePreview": ".release_preview",
+    "ReleaseProposal": ".release_proposal",
+    "ReleasePublisherEnum": ".release_publisher_enum",
     "ReleaseQuery": ".release_query",
+    "ReleaseResumeRequest": ".release_resume_request",
+    "ReleaseRun": ".release_run",
+    "ReleaseRunStateEnum": ".release_run_state_enum",
+    "ReleaseSecretPreview": ".release_secret_preview",
+    "ReleaseStageEnum": ".release_stage_enum",
+    "ReleaseStartRequest": ".release_start_request",
     "ReleaseStatusEnum": ".release_status_enum",
     "ReleaseUpsertRequest": ".release_upsert_request",
+    "ReleaseVersionProposalRequest": ".release_version_proposal_request",
+    "ReleaseWithdrawRequest": ".release_withdraw_request",
+    "ReleaseWorkflow": ".release_workflow",
+    "ReleaseWorkflowStateEnum": ".release_workflow_state_enum",
     "ReliabilitySummary": ".reliability_summary",
     "ReliabilitySummaryRow": ".reliability_summary_row",
     "ReliabilitySummaryRowFailureKinds": ".reliability_summary_row_failure_kinds",
@@ -2982,6 +3198,8 @@ _MODULES = {
     "RemoteEmployee": ".remote_employee",
     "RemoteEmployeeRequest": ".remote_employee_request",
     "RemoteHireRequest": ".remote_hire_request",
+    "RemoteProtection": ".remote_protection",
+    "RemoteProtectionStateEnum": ".remote_protection_state_enum",
     "RemoteProtocolEnum": ".remote_protocol_enum",
     "RemoteTunnelCapabilityManifest": ".remote_tunnel_capability_manifest",
     "RemoteTunnelStateEnum": ".remote_tunnel_state_enum",
@@ -3028,6 +3246,10 @@ _MODULES = {
     "RevealedCredential": ".revealed_credential",
     "RevealedSecret": ".revealed_secret",
     "ReviewDenyActionEnum": ".review_deny_action_enum",
+    "ReviewerBatteryRequest": ".reviewer_battery_request",
+    "ReviewerBatteryResult": ".reviewer_battery_result",
+    "ReviewerBatteryRun": ".reviewer_battery_run",
+    "ReviewerDetection": ".reviewer_detection",
     "RoutingChooserEnum": ".routing_chooser_enum",
     "RoutingDataSettings": ".routing_data_settings",
     "RoutingDataSettingsInput": ".routing_data_settings_input",
@@ -3101,8 +3323,28 @@ _MODULES = {
     "ScratchWorkspaceRequestInput": ".scratch_workspace_request_input",
     "ScratchWorkspaceStatusEnum": ".scratch_workspace_status_enum",
     "Secret": ".secret",
+    "SecretDeliveryModeEnum": ".secret_delivery_mode_enum",
+    "SecretExpiryStageEnum": ".secret_expiry_stage_enum",
+    "SecretGrant": ".secret_grant",
+    "SecretGrantPreview": ".secret_grant_preview",
+    "SecretGrantQuery": ".secret_grant_query",
+    "SecretGrantRequest": ".secret_grant_request",
+    "SecretGrantRun": ".secret_grant_run",
+    "SecretGrantScope": ".secret_grant_scope",
+    "SecretGrantScopeInput": ".secret_grant_scope_input",
+    "SecretGrantScopeKindEnum": ".secret_grant_scope_kind_enum",
+    "SecretGrantStateEnum": ".secret_grant_state_enum",
+    "SecretGranteeKindEnum": ".secret_grantee_kind_enum",
     "SecretKindEnum": ".secret_kind_enum",
+    "SecretLeaseOptions": ".secret_lease_options",
+    "SecretLeaseOptionsInput": ".secret_lease_options_input",
+    "SecretProviderEnum": ".secret_provider_enum",
     "SecretRevealScope": ".secret_reveal_scope",
+    "SecretRunKindEnum": ".secret_run_kind_enum",
+    "SecretUse": ".secret_use",
+    "SecretUseQuery": ".secret_use_query",
+    "SecretValueChange": ".secret_value_change",
+    "SecretWithheldEnum": ".secret_withheld_enum",
     "SecretWriteRequest": ".secret_write_request",
     "SelectedPlaybook": ".selected_playbook",
     "SelectedPlaybookInput": ".selected_playbook_input",
@@ -3144,6 +3386,8 @@ _MODULES = {
     "StageOutputCheckInput": ".stage_output_check_input",
     "StageOutputCheckKindEnum": ".stage_output_check_kind_enum",
     "StageOverrunActionEnum": ".stage_overrun_action_enum",
+    "StageReleaseArtifact": ".stage_release_artifact",
+    "StageReleaseSubmission": ".stage_release_submission",
     "StageReportSection": ".stage_report_section",
     "StageReportSource": ".stage_report_source",
     "StageReportSubmission": ".stage_report_submission",
@@ -3214,6 +3458,8 @@ _MODULES = {
     "TenantStateEnum": ".tenant_state_enum",
     "TenantStateRequest": ".tenant_state_request",
     "TenantUsageSummary": ".tenant_usage_summary",
+    "TierRateSettings": ".tier_rate_settings",
+    "TierRateSettingsInput": ".tier_rate_settings_input",
     "TimeoutPolicy": ".timeout_policy",
     "TimeoutSourceEnum": ".timeout_source_enum",
     "TokenUsageBucket": ".token_usage_bucket",
@@ -3233,6 +3479,7 @@ _MODULES = {
     "ToolServerSecretReference": ".tool_server_secret_reference",
     "ToolServerSecretReferenceInput": ".tool_server_secret_reference_input",
     "ToolServerTransportEnum": ".tool_server_transport_enum",
+    "TrackRecordRate": ".track_record_rate",
     "TrackedEntityTypeEnum": ".tracked_entity_type_enum",
     "TrackedWork": ".tracked_work",
     "TrackedWorkMissionSnapshot": ".tracked_work_mission_snapshot",
@@ -3306,6 +3553,11 @@ _MODULES = {
     "UsageWindowResetKindEnum": ".usage_window_reset_kind_enum",
     "UserMaster": ".user_master",
     "UserUpsertRequest": ".user_upsert_request",
+    "VerificationSettings": ".verification_settings",
+    "VerificationSettingsInput": ".verification_settings_input",
+    "VersionBumpEnum": ".version_bump_enum",
+    "VersionLocation": ".version_location",
+    "VersionLocationInput": ".version_location_input",
     "Vessel": ".vessel",
     "VesselBrowseEntry": ".vessel_browse_entry",
     "VesselBrowseResult": ".vessel_browse_result",
@@ -3360,6 +3612,8 @@ _MODULES = {
     "VesselInput": ".vessel_input",
     "VesselReadinessIssue": ".vessel_readiness_issue",
     "VesselReadinessResult": ".vessel_readiness_result",
+    "VesselReleaseSettings": ".vessel_release_settings",
+    "VesselReleaseSettingsInput": ".vessel_release_settings_input",
     "VesselReservation": ".vessel_reservation",
     "VesselReservationPage": ".vessel_reservation_page",
     "VesselScaffold": ".vessel_scaffold",
@@ -3915,6 +4169,8 @@ __all__ = (
     "EmployeeToolGrants",
     "EmployeeToolRequest",
     "EmployeeToolWithdrawal",
+    "EmployeeTrackRecord",
+    "EmployeeTrackRecordReport",
     "EmployeeUpdateRequest",
     "EndpointHealthStatusEnum",
     "EnrollRequest",
@@ -3969,6 +4225,7 @@ __all__ = (
     "EnumerationResultOfFleetAction",
     "EnumerationResultOfFleetActionRun",
     "EnumerationResultOfFleetActionRunTargetSummary",
+    "EnumerationResultOfFleetDependency",
     "EnumerationResultOfFreeze",
     "EnumerationResultOfGateReport",
     "EnumerationResultOfGitHubPullRequestCheck",
@@ -3981,6 +4238,7 @@ __all__ = (
     "EnumerationResultOfHarborJobRecord",
     "EnumerationResultOfHireRequestRecord",
     "EnumerationResultOfHistoricalTimelineEntry",
+    "EnumerationResultOfHostToolchain",
     "EnumerationResultOfInboxItem",
     "EnumerationResultOfIncident",
     "EnumerationResultOfJob",
@@ -4002,13 +4260,18 @@ __all__ = (
     "EnumerationResultOfOfficeMember",
     "EnumerationResultOfOrganizationAdvice",
     "EnumerationResultOfOrganizationTreeNode",
+    "EnumerationResultOfOutwardPost",
+    "EnumerationResultOfPackageRegistry",
     "EnumerationResultOfPipeline",
     "EnumerationResultOfPlaybook",
     "EnumerationResultOfProjectProfile",
     "EnumerationResultOfPromptTemplate",
+    "EnumerationResultOfPropagation",
     "EnumerationResultOfProposal",
+    "EnumerationResultOfPublishIntent",
     "EnumerationResultOfPushDevice",
     "EnumerationResultOfRelease",
+    "EnumerationResultOfReleaseApproval",
     "EnumerationResultOfReport",
     "EnumerationResultOfRequestHistoryEntry",
     "EnumerationResultOfRetuneTrial",
@@ -4018,6 +4281,8 @@ __all__ = (
     "EnumerationResultOfRuntimeLogin",
     "EnumerationResultOfScratchWorkspace",
     "EnumerationResultOfSecret",
+    "EnumerationResultOfSecretGrant",
+    "EnumerationResultOfSecretUse",
     "EnumerationResultOfSkill",
     "EnumerationResultOfStageOutcome",
     "EnumerationResultOfStandingOrder",
@@ -4090,6 +4355,7 @@ __all__ = (
     "FindingEvent",
     "FindingStateEnum",
     "FindingSubjectKindEnum",
+    "FindingTally",
     "FindingVerificationEnum",
     "FindingVerifyRequest",
     "FirstPassRate",
@@ -4116,6 +4382,8 @@ __all__ = (
     "FleetActionTargetStatusEnum",
     "FleetActionUpsertRequest",
     "FleetCategorizationDefaultPrompt",
+    "FleetDependency",
+    "FleetDependencyScanResult",
     "FleetDetailResponse",
     "FleetInput",
     "FleetRecommendationApplyFleet",
@@ -4163,13 +4431,20 @@ __all__ = (
     "GetMissionsSummariesOrder",
     "GetMissionsSummariesWaitingGate",
     "GetMissionsWaitingGate",
+    "GetOutwardPostsOrder",
     "GetPipelinesOrder",
     "GetPlaybooksOrder",
     "GetPromptTemplatesOrder",
+    "GetPropagationsOrder",
+    "GetPublishIntentsOrder",
+    "GetRegistriesOrder",
+    "GetReleaseApprovalsOrder",
     "GetRevealsOrder",
     "GetRuntimeLoginsOrder",
     "GetScratchWorkspacesOrder",
+    "GetSecretGrantsOrder",
     "GetSecretsOrder",
+    "GetSecretUsesOrder",
     "GetTenantsOrder",
     "GetToolServersOrder",
     "GetTriggersKind",
@@ -4245,6 +4520,7 @@ __all__ = (
     "HostCommandResult",
     "HostPlatformEnum",
     "HostShellEnum",
+    "HostToolchain",
     "IdempotentReplayNotice",
     "InboxAnswer",
     "InboxAnswerRequest",
@@ -4309,6 +4585,7 @@ __all__ = (
     "ManifestStepKindEnum",
     "ManifestStepOutcomeEnum",
     "ManifestValidationError",
+    "MasterKeyChange",
     "Memory",
     "MemoryEnumerateRequest",
     "MemoryInput",
@@ -4465,6 +4742,8 @@ __all__ = (
     "ObjectiveReorderResult",
     "ObjectiveStatusEnum",
     "ObjectiveUpsertRequest",
+    "ObjectiveVersionApproval",
+    "ObjectiveVersionRequest",
     "OfficeMember",
     "OfficeMemberRequest",
     "OnboardingRequest",
@@ -4483,6 +4762,13 @@ __all__ = (
     "OutboundAllowedNetworkEntry",
     "OutboundAllowedNetworks",
     "OutboundAllowedNetworksRequest",
+    "OutwardPost",
+    "OutwardPostKindEnum",
+    "OutwardPostRequest",
+    "OutwardPostStateEnum",
+    "PackageEcosystemEnum",
+    "PackageRegistry",
+    "PackageRegistryInput",
     "PagedQuery",
     "PasswordChangeRequest",
     "PasswordVerifyRequest",
@@ -4604,10 +4890,15 @@ __all__ = (
     "PostObjectivesEnumerateStatus",
     "PostOrganizationAdviceEnumerateKind",
     "PostOrganizationManifestAppliesEnumerateOrder",
+    "PostOutwardPostsEnumerateOrder",
     "PostPipelinesEnumerateOrder",
     "PostPlaybooksEnumerateOrder",
     "PostProjectProfilesEnumerateScope",
     "PostPromptTemplatesEnumerateOrder",
+    "PostPropagationsEnumerateOrder",
+    "PostPublishIntentsEnumerateOrder",
+    "PostRegistriesEnumerateOrder",
+    "PostReleaseApprovalsEnumerateOrder",
     "PostReleasesEnumerateStatus",
     "PostReportsEnumerateHealth",
     "PostReportsEnumerateKind",
@@ -4619,7 +4910,9 @@ __all__ = (
     "PostRuntimeLoginsEnumerateRuntime",
     "PostRuntimeLoginsEnumerateSortBy",
     "PostScratchWorkspacesEnumerateOrder",
+    "PostSecretGrantsEnumerateOrder",
     "PostSecretsEnumerateOrder",
+    "PostSecretUsesEnumerateOrder",
     "PostStandingOrdersEnumerateAction",
     "PostStandingOrdersEnumerateOrder",
     "PostTeamConnectionsEnumerateOrder",
@@ -4650,12 +4943,23 @@ __all__ = (
     "PromptTemplate",
     "PromptTemplateInput",
     "PromptVariantEnum",
+    "Propagation",
+    "PropagationHoldReasonEnum",
+    "PropagationOpenRequest",
+    "PropagationStateEnum",
+    "PropagationTarget",
+    "PropagationTargetStateEnum",
     "Proposal",
     "ProposalAnswerRequest",
     "ProposalBasisEnum",
     "ProposalSourceEnum",
     "ProposalStatusEnum",
     "ProposalWaitEnum",
+    "PublishIntent",
+    "PublishIntentAbandonRequest",
+    "PublishIntentPart",
+    "PublishIntentPartStateEnum",
+    "PublishIntentStateEnum",
     "PurgeMergeEntriesRequest",
     "PushCategoryEnum",
     "PushDevice",
@@ -4673,11 +4977,50 @@ __all__ = (
     "ReadinessSeverityEnum",
     "ReasoningEffortEnum",
     "RecoveryPolicy",
+    "RegistryFile",
+    "RegistryKeyStateEnum",
+    "RegistryKeyStatus",
+    "RegistryKeyStatusInput",
+    "RegistryKeyWindowEnum",
+    "RegistryKindEnum",
+    "RegistryPackage",
+    "RegistryPackageInput",
+    "RegistryProbeRequest",
+    "RegistryProbeResult",
+    "RegistryVersionStateEnum",
     "Release",
+    "ReleaseAnswerRequest",
+    "ReleaseApproval",
+    "ReleaseApprovalKindEnum",
+    "ReleaseApprovalLine",
+    "ReleaseApprovalLineKindEnum",
+    "ReleaseApprovalStateEnum",
     "ReleaseArtifact",
+    "ReleaseAudit",
+    "ReleaseAuditAct",
+    "ReleaseAuditActKindEnum",
+    "ReleaseChange",
+    "ReleaseCommandPreview",
+    "ReleaseConditionEnum",
+    "ReleaseConditionResult",
+    "ReleaseDependent",
+    "ReleasePackage",
+    "ReleasePreview",
+    "ReleaseProposal",
+    "ReleasePublisherEnum",
     "ReleaseQuery",
+    "ReleaseResumeRequest",
+    "ReleaseRun",
+    "ReleaseRunStateEnum",
+    "ReleaseSecretPreview",
+    "ReleaseStageEnum",
+    "ReleaseStartRequest",
     "ReleaseStatusEnum",
     "ReleaseUpsertRequest",
+    "ReleaseVersionProposalRequest",
+    "ReleaseWithdrawRequest",
+    "ReleaseWorkflow",
+    "ReleaseWorkflowStateEnum",
     "ReliabilitySummary",
     "ReliabilitySummaryRow",
     "ReliabilitySummaryRowFailureKinds",
@@ -4691,6 +5034,8 @@ __all__ = (
     "RemoteEmployee",
     "RemoteEmployeeRequest",
     "RemoteHireRequest",
+    "RemoteProtection",
+    "RemoteProtectionStateEnum",
     "RemoteProtocolEnum",
     "RemoteTunnelCapabilityManifest",
     "RemoteTunnelStateEnum",
@@ -4737,6 +5082,10 @@ __all__ = (
     "RevealScope",
     "RevealScopeRequest",
     "ReviewDenyActionEnum",
+    "ReviewerBatteryRequest",
+    "ReviewerBatteryResult",
+    "ReviewerBatteryRun",
+    "ReviewerDetection",
     "RoutingChooserEnum",
     "RoutingDataSettings",
     "RoutingDataSettingsInput",
@@ -4810,8 +5159,28 @@ __all__ = (
     "ScratchWorkspaceRequestInput",
     "ScratchWorkspaceStatusEnum",
     "Secret",
+    "SecretDeliveryModeEnum",
+    "SecretExpiryStageEnum",
+    "SecretGrant",
+    "SecretGranteeKindEnum",
+    "SecretGrantPreview",
+    "SecretGrantQuery",
+    "SecretGrantRequest",
+    "SecretGrantRun",
+    "SecretGrantScope",
+    "SecretGrantScopeInput",
+    "SecretGrantScopeKindEnum",
+    "SecretGrantStateEnum",
     "SecretKindEnum",
+    "SecretLeaseOptions",
+    "SecretLeaseOptionsInput",
+    "SecretProviderEnum",
     "SecretRevealScope",
+    "SecretRunKindEnum",
+    "SecretUse",
+    "SecretUseQuery",
+    "SecretValueChange",
+    "SecretWithheldEnum",
     "SecretWriteRequest",
     "SelectedPlaybook",
     "SelectedPlaybookInput",
@@ -4853,6 +5222,8 @@ __all__ = (
     "StageOutputCheckInput",
     "StageOutputCheckKindEnum",
     "StageOverrunActionEnum",
+    "StageReleaseArtifact",
+    "StageReleaseSubmission",
     "StageReportSection",
     "StageReportSource",
     "StageReportSubmission",
@@ -4923,6 +5294,8 @@ __all__ = (
     "TenantStateEnum",
     "TenantStateRequest",
     "TenantUsageSummary",
+    "TierRateSettings",
+    "TierRateSettingsInput",
     "TimeoutPolicy",
     "TimeoutSourceEnum",
     "TokenUsageBucket",
@@ -4949,6 +5322,7 @@ __all__ = (
     "TrackedWorkSnapshotCounts",
     "TrackedWorkStateEnum",
     "TrackedWorkTargetSnapshot",
+    "TrackRecordRate",
     "TreeOperationKindEnum",
     "TreeOperationResult",
     "TrialEnumerateRequest",
@@ -5015,6 +5389,11 @@ __all__ = (
     "UsageWindowResetKindEnum",
     "UserMaster",
     "UserUpsertRequest",
+    "VerificationSettings",
+    "VerificationSettingsInput",
+    "VersionBumpEnum",
+    "VersionLocation",
+    "VersionLocationInput",
     "Vessel",
     "VesselBrowseEntry",
     "VesselBrowseResult",
@@ -5069,6 +5448,8 @@ __all__ = (
     "VesselInput",
     "VesselReadinessIssue",
     "VesselReadinessResult",
+    "VesselReleaseSettings",
+    "VesselReleaseSettingsInput",
     "VesselReservation",
     "VesselReservationPage",
     "VesselScaffold",

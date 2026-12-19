@@ -28,13 +28,13 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 
 | Surface | Total | Experimental |
 |---|---|---|
-| REST routes | 785 | 15 |
-| MCP tools | 366 | 8 |
+| REST routes | 843 | 15 |
+| MCP tools | 385 | 8 |
 | WebSocket endpoints | 2 | 1 |
-| WebSocket commands | 642 | 0 |
-| WebSocket event types | 100 | 0 |
-| CLI commands | 282 | 0 |
-| Settings keys | 539 | 12 |
+| WebSocket commands | 691 | 0 |
+| WebSocket event types | 104 | 0 |
+| CLI commands | 302 | 0 |
+| Settings keys | 555 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
 ## REST API
@@ -84,6 +84,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | PUT | `/api/v1/battery/packs/{packId}/files` | AdminOnly | `BatteryPackTextFile` | 200 `BatteryPackDetail`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
 | PUT | `/api/v1/battery/packs/{packId}/manifest` | AdminOnly | `BatteryPackEditRequest` | 200 `BatteryPackDetail`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/battery/packs/{packId}/validate` | Authenticated |  | 200 `BatteryPackInfo`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/battery/reviewer-runs` | TenantAdmin | `ReviewerBatteryRequest` (optional) | 200 `ReviewerBatteryResult`, 201 `ReviewerBatteryResult`, 400, 403 `ApiErrorResponse`, 404 |  |
 | GET | `/api/v1/battery/runs` | Authenticated |  | 200 `EnumerationResult<BatteryRun>`, 400 |  |
 | POST | `/api/v1/battery/runs` | TenantAdmin | `BatteryRunRequest` | 201 `BatteryRun`, 400, 403 `ApiErrorResponse`, 404 |  |
 | POST | `/api/v1/battery/runs/enumerate` | Authenticated | `BatteryRunQuery` (optional) | 200 `EnumerationResult<BatteryRun>`, 400 |  |
@@ -298,6 +299,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/employees/{id}/tool-grants` | Authenticated |  | 200 `EmployeeToolGrants`, 404 |  |
 | POST | `/api/v1/employees/{id}/tool-grants` | TenantAdmin | `ToolGrantRequest` | 201 `EmployeeToolGrant`, 400, 404 |  |
 | DELETE | `/api/v1/employees/{id}/tool-grants/{serverId}` | TenantAdmin |  | 200 `SuccessResult`, 404 |  |
+| GET | `/api/v1/employees/{id}/track-record` | Authenticated |  | 200 `EmployeeTrackRecordReport`, 400, 401 `ApiErrorResponse`, 403, 404 |  |
 | POST | `/api/v1/employees/{id}/trials` | Authenticated | `TrialStartRequest` | 201 `RetuneTrial`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse` |  |
 | GET | `/api/v1/environments` | Authenticated |  | 200 `EnumerationResult<DeploymentEnvironment>` |  |
 | POST | `/api/v1/environments` | TenantAdmin | `DeploymentEnvironmentUpsertRequest` | 201 `DeploymentEnvironment` |  |
@@ -357,6 +359,9 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | DELETE | `/api/v1/fleets/{id}` | TenantAdmin |  | 204, 404 |  |
 | GET | `/api/v1/fleets/{id}` | Authenticated |  | 200 `FleetDetailResponse`, 404 |  |
 | PUT | `/api/v1/fleets/{id}` | TenantAdmin | `Fleet` | 200 `Fleet`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/fleets/{id}/dependencies` | Authenticated |  | 200 `EnumerationResult<FleetDependency>`, 404 |  |
+| POST | `/api/v1/fleets/{id}/dependencies/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<FleetDependency>`, 404 |  |
+| POST | `/api/v1/fleets/{id}/dependencies/scan` | Authenticated |  | 200 `FleetDependencyScanResult`, 404 |  |
 | POST | `/api/v1/freezes` | Authenticated | `FreezeRequest` | 201 `FreezeDetail`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/freezes/enumerate` | Authenticated | `FreezeEnumerateRequest` (optional) | 200 `EnumerationResult<Freeze>`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
 | POST | `/api/v1/freezes/preview` | Authenticated | `FreezeRequest` | 200 `FreezePreview`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
@@ -513,6 +518,9 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | DELETE | `/api/v1/objectives/{id}` | TenantAdmin |  | 204, 404 |  |
 | GET | `/api/v1/objectives/{id}` | Authenticated |  | 200 `Objective`, 404 |  |
 | PUT | `/api/v1/objectives/{id}` | TenantAdmin | `ObjectiveUpsertRequest` | 200 `Objective`, 404 |  |
+| GET | `/api/v1/objectives/{id}/versions` | Authenticated |  | 200 `List<ObjectiveVersionApproval>`, 404 |  |
+| POST | `/api/v1/objectives/{id}/versions` | Authenticated | `ObjectiveVersionRequest` | 201 `ObjectiveVersionApproval`, 400, 403 `ApiErrorResponse`, 404 |  |
+| DELETE | `/api/v1/objectives/{id}/versions/{version}` | Authenticated |  | 204, 404 |  |
 | POST | `/api/v1/onboarding` | NoAuthRequired | `OnboardingRequest` | 200 `OnboardingResult`, 400 `OnboardingResult`, 403 `OnboardingResult`, 409 `OnboardingResult` |  |
 | GET | `/api/v1/organization/advice` | Authenticated |  | 200 `EnumerationResult<OrganizationAdvice>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
 | POST | `/api/v1/organization/advice/enumerate` | Authenticated | `OrganizationAdviceQuery` (optional) | 200 `EnumerationResult<OrganizationAdvice>`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
@@ -526,6 +534,10 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/organization/tree/{id}` | Authenticated |  | 200 `OrganizationTreeNode`, 400, 401 `ApiErrorResponse`, 403, 404 |  |
 | GET | `/api/v1/outbound/allowed-networks` | TenantAdmin |  | 200 `OutboundAllowedNetworks` |  |
 | PUT | `/api/v1/outbound/allowed-networks` | TenantAdmin | `OutboundAllowedNetworksRequest` | 200 `OutboundAllowedNetworks`, 400 |  |
+| GET | `/api/v1/outward-posts` | Authenticated |  | 200 `EnumerationResult<OutwardPost>` |  |
+| POST | `/api/v1/outward-posts` | TenantAdmin | `OutwardPostRequest` | 201 `OutwardPost`, 400, 404, 429 `ApiErrorResponse` |  |
+| POST | `/api/v1/outward-posts/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<OutwardPost>` |  |
+| GET | `/api/v1/outward-posts/{id}` | Authenticated |  | 200 `OutwardPost`, 404 |  |
 | GET | `/api/v1/pipelines` | Authenticated |  | 200 `EnumerationResult<Pipeline>` |  |
 | POST | `/api/v1/pipelines` | Authenticated | `Pipeline` | 201 `Pipeline`, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/pipelines/compose` | Authenticated | `PipelineComposeRequest` | 200 `PipelineComposition`, 201 `PipelineComposition`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
@@ -559,19 +571,50 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/prompt-templates/{name}` | Authenticated |  | 200 `PromptTemplate`, 404 |  |
 | PUT | `/api/v1/prompt-templates/{name}` | Authenticated | `PromptTemplate` | 200 `PromptTemplate`, 404 |  |
 | POST | `/api/v1/prompt-templates/{name}/reset` | Authenticated |  | 200 `PromptTemplate`, 404 |  |
+| GET | `/api/v1/propagations` | Authenticated |  | 200 `EnumerationResult<Propagation>` |  |
+| POST | `/api/v1/propagations` | TenantAdmin | `PropagationOpenRequest` | 201 `Propagation`, 400, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/propagations/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Propagation>` |  |
+| GET | `/api/v1/propagations/{id}` | Authenticated |  | 200 `Propagation`, 404 |  |
+| POST | `/api/v1/propagations/{id}/settle` | Authenticated |  | 200 `Propagation`, 404 |  |
+| GET | `/api/v1/publish-intents` | Authenticated |  | 200 `EnumerationResult<PublishIntent>` |  |
+| POST | `/api/v1/publish-intents/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<PublishIntent>` |  |
+| GET | `/api/v1/publish-intents/{id}` | Authenticated |  | 200 `PublishIntent`, 404 |  |
+| POST | `/api/v1/publish-intents/{id}/abandon` | Authenticated | `PublishIntentAbandonRequest` | 200 `PublishIntent`, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/push/devices` | Authenticated | `PushDeviceRegisterRequest` | 200 `PushDevice`, 201 `PushDevice`, 400, 403 `ApiErrorResponse` |  |
 | POST | `/api/v1/push/devices/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<PushDevice>`, 403 `ApiErrorResponse` |  |
 | DELETE | `/api/v1/push/devices/{id}` | Authenticated |  | 204, 404 |  |
 | PUT | `/api/v1/push/devices/{id}` | Authenticated | `PushDeviceUpdateRequest` | 200 `PushDevice`, 400, 404 |  |
 | POST | `/api/v1/push/devices/{id}/test` | Authenticated |  | 200 `PushTestResult`, 404 |  |
+| GET | `/api/v1/registries` | Authenticated |  | 200 `EnumerationResult<PackageRegistry>` |  |
+| POST | `/api/v1/registries` | TenantAdmin | `PackageRegistry` | 201 `PackageRegistry`, 400 |  |
+| POST | `/api/v1/registries/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<PackageRegistry>` |  |
+| DELETE | `/api/v1/registries/{id}` | TenantAdmin |  | 204, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/registries/{id}` | Authenticated |  | 200 `PackageRegistry`, 404 |  |
+| PUT | `/api/v1/registries/{id}` | TenantAdmin | `PackageRegistry` | 200 `PackageRegistry`, 400, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/registries/{id}/probe` | Authenticated | `RegistryProbeRequest` (optional) | 200 `RegistryProbeResult`, 404 |  |
+| GET | `/api/v1/release-approvals` | Authenticated |  | 200 `EnumerationResult<ReleaseApproval>` |  |
+| POST | `/api/v1/release-approvals/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<ReleaseApproval>` |  |
+| GET | `/api/v1/release-approvals/{id}` | Authenticated |  | 200 `ReleaseApproval`, 404 |  |
+| POST | `/api/v1/release-approvals/{id}/approve` | Authenticated | `ReleaseAnswerRequest` (optional) | 200 `ReleaseApproval`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/release-approvals/{id}/reject` | Authenticated | `ReleaseAnswerRequest` (optional) | 200 `ReleaseApproval`, 404, 409 `ApiErrorResponse` |  |
 | GET | `/api/v1/releases` | Authenticated |  | 200 `EnumerationResult<Release>` |  |
 | POST | `/api/v1/releases` | TenantAdmin | `ReleaseUpsertRequest` | 201 `Release` |  |
 | POST | `/api/v1/releases/enumerate` | Authenticated | `ReleaseQuery` (optional) | 200 `EnumerationResult<Release>` |  |
+| POST | `/api/v1/releases/preview` | Authenticated | `ReleaseStartRequest` | 200 `ReleasePreview`, 404 |  |
+| POST | `/api/v1/releases/start` | Authenticated | `ReleaseStartRequest` | 201 `ReleaseRun`, 400, 404, 409 `ApiErrorResponse` |  |
 | DELETE | `/api/v1/releases/{id}` | TenantAdmin |  | 204, 404 |  |
 | GET | `/api/v1/releases/{id}` | Authenticated |  | 200 `Release`, 404 |  |
 | PUT | `/api/v1/releases/{id}` | TenantAdmin | `ReleaseUpsertRequest` | 200 `Release`, 404 |  |
+| GET | `/api/v1/releases/{id}/audit` | Authenticated |  | 200 `ReleaseAudit`, 404 |  |
+| POST | `/api/v1/releases/{id}/cancel` | Authenticated |  | 200 `ReleaseRun`, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/releases/{id}/github/pull-requests/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<GitHubPullRequestDetail>`, 404 |  |
 | POST | `/api/v1/releases/{id}/refresh` | TenantAdmin |  | 200 `Release`, 404 |  |
+| POST | `/api/v1/releases/{id}/retry` | Authenticated | `ReleaseResumeRequest` (optional) | 200 `ReleaseRun`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/releases/{id}/run` | Authenticated |  | 200 `ReleaseRun`, 404 |  |
+| POST | `/api/v1/releases/{id}/version` | Authenticated | `ReleaseVersionProposalRequest` | 200 `ReleaseRun`, 400, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/releases/{id}/withdraw` | Authenticated | `ReleaseWithdrawRequest` | 201 `ReleaseApproval`, 400, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/releases/{id}/workflow` | Authenticated |  | 200 `ReleaseWorkflow`, 404 |  |
+| POST | `/api/v1/releases/{id}/workflow` | TenantAdmin |  | 201 `ReleaseWorkflow`, 400, 404, 409 `ApiErrorResponse` |  |
 | GET | `/api/v1/reliability/gate-reports` | TenantAdmin |  | 200 `EnumerationResult<GateReport>`, 400, 403 `ApiErrorResponse` |  |
 | POST | `/api/v1/reliability/gate-reports` | AdminOnly | `GateReport` | 201 `GateReport`, 400, 403 `ApiErrorResponse` |  |
 | POST | `/api/v1/reliability/gate-reports/enumerate` | TenantAdmin | `GateReportQuery` (optional) | 200 `EnumerationResult<GateReport>`, 400, 403 `ApiErrorResponse` |  |
@@ -633,6 +676,14 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/scratch-workspaces/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<ScratchWorkspace>` |  |
 | GET | `/api/v1/scratch-workspaces/{id}` | Authenticated |  | 200 `ScratchWorkspace`, 404 |  |
 | POST | `/api/v1/scratch-workspaces/{id}/clean` | Authenticated |  | 200 `ScratchWorkspace`, 404, 409 `ApiErrorResponse` |  |
+| GET | `/api/v1/secret-grants` | Authenticated |  | 200 `EnumerationResult<SecretGrant>` |  |
+| POST | `/api/v1/secret-grants` | TenantAdmin | `SecretGrantRequest` | 201 `SecretGrant`, 400, 403 `ApiErrorResponse`, 404 |  |
+| POST | `/api/v1/secret-grants/enumerate` | Authenticated | `SecretGrantQuery` (optional) | 200 `EnumerationResult<SecretGrant>` |  |
+| POST | `/api/v1/secret-grants/preview` | TenantAdmin | `SecretGrantRequest` | 200 `SecretGrantPreview`, 400 |  |
+| DELETE | `/api/v1/secret-grants/{id}` | TenantAdmin |  | 200 `SecretGrant`, 404 |  |
+| GET | `/api/v1/secret-grants/{id}` | Authenticated |  | 200 `SecretGrant`, 404 |  |
+| GET | `/api/v1/secret-uses` | Authenticated |  | 200 `EnumerationResult<SecretUse>` |  |
+| POST | `/api/v1/secret-uses/enumerate` | Authenticated | `SecretUseQuery` (optional) | 200 `EnumerationResult<SecretUse>` |  |
 | GET | `/api/v1/secrets` | Authenticated |  | 200 `EnumerationResult<Secret>` |  |
 | POST | `/api/v1/secrets` | TenantAdmin | `SecretWriteRequest` | 201 `Secret`, 400, 403 `ApiErrorResponse`, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/secrets/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Secret>` |  |
@@ -707,6 +758,9 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/tool-servers/{id}` | Authenticated |  | 200 `ToolServer`, 404 |  |
 | PUT | `/api/v1/tool-servers/{id}` | TenantAdmin | `ToolServerRequest` | 200 `ToolServer`, 400, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/tool-servers/{id}/probe` | TenantAdmin |  | 200 `ToolServerProbeResult`, 404 |  |
+| GET | `/api/v1/toolchains` | Authenticated |  | 200 `EnumerationResult<HostToolchain>` |  |
+| POST | `/api/v1/toolchains/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<HostToolchain>` |  |
+| POST | `/api/v1/toolchains/probe` | TenantAdmin |  | 200 `EnumerationResult<HostToolchain>` |  |
 | POST | `/api/v1/trials/enumerate` | Authenticated | `TrialEnumerateRequest` (optional) | 200 `EnumerationResult<RetuneTrial>`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse` |  |
 | GET | `/api/v1/trials/{id}` | Authenticated |  | 200 `RetuneTrial`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/trials/{id}/stop` | Authenticated | `TrialStopRequest` (optional) | 200 `RetuneTrial`, 400, 401 `ApiErrorResponse`, 403, 404, 409 `ApiErrorResponse` |  |
@@ -738,6 +792,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | DELETE | `/api/v1/users/{id}` | Authenticated |  | 200 `SuccessResult`, 404 |  |
 | GET | `/api/v1/users/{id}` | Authenticated |  | 200 `UserMaster`, 404 |  |
 | PUT | `/api/v1/users/{id}` | Authenticated | `UserUpsertRequest` | 200 `UserMaster`, 400, 404, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/vault/rotate-key` | AdminOnly |  | 200 `MasterKeyChange`, 403 `ApiErrorResponse`, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/vessel-health/enumerate` | Authenticated | `VesselHealthEnumerateRequest` (optional) | 200 `EnumerationResult<VesselHealth>`, 400 |  |
 | POST | `/api/v1/vessel-health/evaluate` | TenantAdmin | `VesselHealthEvaluateRequest` (optional) | 202 `VesselHealthEvaluationStart`, 400, 404, 409 `VesselHealthEvaluationStart` |  |
 | GET | `/api/v1/vessel-health/summary` | Authenticated |  | 200 `VesselHealthSummary` |  |
@@ -781,6 +836,9 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/vessels/{id}/landing-preview` | Authenticated |  | 200 `LandingPreviewResult`, 404 |  |
 | POST | `/api/v1/vessels/{id}/overlap-preview` | Authenticated | `MissionOverlapPreviewRequest` | 200 `MissionOverlapPreview`, 400, 404 |  |
 | GET | `/api/v1/vessels/{id}/readiness` | Authenticated |  | 200 `VesselReadinessResult`, 400, 404 |  |
+| GET | `/api/v1/vessels/{id}/release-settings` | Authenticated |  | 200 `VesselReleaseSettings`, 404 |  |
+| PUT | `/api/v1/vessels/{id}/release-settings` | TenantAdmin | `VesselReleaseSettings` | 200 `VesselReleaseSettings`, 400, 404 |  |
+| GET | `/api/v1/vessels/{id}/remote-protection` | Authenticated |  | 200 `RemoteProtection`, 404 |  |
 | GET | `/api/v1/vessels/{id}/reservations` | Authenticated |  | 200 `VesselReservationPage`, 404 |  |
 | POST | `/api/v1/vessels/{id}/reservations/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `VesselReservationPage`, 400, 404 |  |
 | GET | `/api/v1/voyages` | Authenticated |  | 200 `EnumerationResult<Voyage>` |  |
@@ -838,6 +896,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 |---|---|---|---|
 | `ack_incoming_item` | Authenticated | `itemId*: string` |  |
 | `act_for_team` | Authenticated | `continuationToken: string`, `idempotencyKey: string`, `maxResults: integer`, `proposalId: string`, `reason: string`, `skip: integer` |  |
+| `add_registry` | TenantAdmin | `brokered: boolean`, `enabled: boolean`, `idempotencyKey: string`, `keyExpiresUtc: string`, `keyIssuedUtc: string`, `keyPageUrl: string`, `keyReach: string`, `kind*: string`, `name*: string`, `packages: array<object>`, `publishUrl: string`, `registryId: string`, `secretId: string`, `url*: string` |  |
 | `add_remote_employee` | Authenticated | `credentialSecretId: string`, `description: string`, `duties: array<string>`, `employeeId: string`, `endpoint: string`, `idempotencyKey: string`, `mcpTool: string`, `name: string`, `parentEmployeeId: string`, `protocol: string`, `reason: string` |  |
 | `add_vessel` | TenantAdmin | `auditCommand: string`, `defaultBranch: string`, `defaultPipelineId: string`, `enableModelContext: boolean`, `fleetId*: string`, `gitHubTokenOverride: string`, `idempotencyKey: string`, `lintCommand: string`, `maxParallelMissionsPerVoyage: integer`, `maxParallelVoyages: integer`, `name*: string`, `projectContext: string`, `repoUrl*: string`, `serializeOverlappingMissions: boolean`, `styleGuide: string`, `testCommand: string`, `workerEnvelope: object`, `workingDirectory: string` |  |
 | `annotate_blackbox` | Authenticated | `body*: string`, `entryId: string`, `idempotencyKey: string`, `missionId: string`, `voyageId: string` |  |
@@ -852,6 +911,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `approve_proposal` | Authenticated | `conversationId: string`, `idempotencyKey: string`, `proposalId*: string`, `reason: string` |  |
 | `armada_amend_plan` | Authenticated | `changes*: array<object>`, `findingId*: string`, `idempotencyKey: string`, `reason*: string` |  |
 | `armada_submit_plan` | Authenticated | `contractVersion*: integer\|null`, `decisions: array<string>`, `missions*: array<object>`, `requirements: array<string>` |  |
+| `armada_submit_release` | Authenticated | `artifacts: array<object>`, `evidence: array<string>`, `notes: string`, `summary*: string`, `tag: string`, `version*: string`, `versionReason: string` |  |
 | `armada_submit_report` | Authenticated | `body: string`, `bodyArtifactId: string`, `confidence*: string`, `confidenceReason: string`, `sources*: array<object>`, `summary*: string` |  |
 | `armada_submit_result` | Authenticated | `dispositions: array<object>`, `evidence: object`, `findings: array<object>`, `sections: array<object>`, `status*: string`, `summary*: string`, `verifications: array<object>` |  |
 | `armada_submit_triage` | Authenticated | `classification*: string`, `duplicates: array<object>`, `priority*: string`, `routing*: object`, `summary*: string` |  |
@@ -870,6 +930,8 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `cancel_voyage` | TenantAdmin | `idempotencyKey: string`, `voyageId*: string` |  |
 | `capture_captain_usage` | TenantAdmin | `captainId*: string`, `harborId: string`, `idempotencyKey: string` |  |
 | `categorize_vessel_import` | TenantAdmin | `applyFleetsAutomatically: boolean`, `batchId*: string`, `captainId: string`, `idempotencyKey: string`, `prompt: string` |  |
+| `check_published` | Authenticated | `package*: string`, `registryId*: string`, `version*: string` |  |
+| `claim_publish_intent` | Authenticated | `releaseId*: string` |  |
 | `classify_stage_outcome` | Authenticated | `cause: string`, `note: string`, `outcomeId*: string` |  |
 | `clean_scratch_workspace` | Authenticated | `scratchWorkspaceId*: string` |  |
 | `cli_permission_prompt` | Authenticated | `input*: object`, `tool_name*: string`, `tool_use_id: string` |  |
@@ -945,7 +1007,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `draft_failure_cause_rule` | Authenticated | `outcomeId*: string` |  |
 | `duplicate_model_endpoint` | Authenticated | `configuration*: object`, `endpointId*: string`, `idempotencyKey: string` |  |
 | `enqueue_merge` | TenantAdmin | `branchName*: string`, `idempotencyKey: string`, `missionId: string`, `priority: integer`, `targetBranch: string`, `testCommand: string`, `vesselId*: string` |  |
-| `enumerate` | Authenticated | `action: string`, `active: boolean`, `beforeSequence: integer`, `captainId: string`, `continuationToken: string`, `conversationId: string`, `createdAfter: string`, `createdBefore: string`, `decisionId: string`, `duty: string`, `employee: string`, `employeeId: string`, `entityType*: string`, `eventType: string`, `fleetId: string`, `guard: string`, `harborId: string`, `includeArchived: boolean`, `includeContext: boolean`, `includeDescription: boolean`, `includeInactive: boolean`, `includeNotes: boolean`, `includeOutput: boolean`, `includePayload: boolean`, `includeTestOutput: boolean`, `includeUsage: boolean`, `lineageId: string`, `loginId: string`, `maxConcurrency: integer`, `maxResults: integer`, `messageId: string`, `messageThreadId: string`, `missionId: string`, `name: string`, `objectiveId: string`, `order: string`, `outcome: string`, `parentEmployeeId: string`, `parentMissionId: string`, `placedBy: string`, `rootEmployeeId: string`, `rootKind: string`, `rootLineageId: string`, `rootsOnly: boolean`, `runId: string`, `runtime: string`, `scope: string`, `scopeId: string`, `search: string`, `severity: string`, `sharedWithMe: boolean`, `skip: integer`, `sortBy: string`, `source: string`, `standingOrderId: string`, `status: string`, `subjectKind: string`, `tenantId: string`, `triggerId: string`, `turnId: string`, `vesselId: string`, `voyageId: string`, `waitingGate: string` |  |
+| `enumerate` | Authenticated | `action: string`, `active: boolean`, `beforeSequence: integer`, `captainId: string`, `continuationToken: string`, `conversationId: string`, `createdAfter: string`, `createdBefore: string`, `decisionId: string`, `duty: string`, `employee: string`, `employeeId: string`, `entityType*: string`, `eventType: string`, `fleetId: string`, `guard: string`, `harborId: string`, `includeArchived: boolean`, `includeContext: boolean`, `includeDescription: boolean`, `includeInactive: boolean`, `includeNotes: boolean`, `includeOutput: boolean`, `includePayload: boolean`, `includeTestOutput: boolean`, `includeUsage: boolean`, `lineageId: string`, `loginId: string`, `maxConcurrency: integer`, `maxResults: integer`, `messageId: string`, `messageThreadId: string`, `missionId: string`, `name: string`, `objectiveId: string`, `order: string`, `outcome: string`, `parentEmployeeId: string`, `parentMissionId: string`, `placedBy: string`, `releaseId: string`, `rootEmployeeId: string`, `rootKind: string`, `rootLineageId: string`, `rootsOnly: boolean`, `runId: string`, `runtime: string`, `scope: string`, `scopeId: string`, `search: string`, `severity: string`, `sharedWithMe: boolean`, `skip: integer`, `sortBy: string`, `source: string`, `standingOrderId: string`, `status: string`, `subjectKind: string`, `tenantId: string`, `triggerId: string`, `turnId: string`, `vesselId: string`, `voyageId: string`, `waitingGate: string` |  |
 | `escalate` | Authenticated | `blocking: boolean`, `context: string`, `idempotencyKey: string`, `language: string`, `options: array<object>`, `question*: string`, `recommendation: integer`, `severity: string` |  |
 | `evaluate_autoland` | Authenticated | `missionId*: string` |  |
 | `evaluate_captain` | Authenticated | `captainId: string`, `depth: string`, `employees: array<string>`, `evaluatorCaptainId: string`, `idempotencyKey: string`, `modelEndpointId: string`, `packs: array<string>`, `runCount: integer` |  |
@@ -989,6 +1051,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `get_dispute` | Authenticated | `findingId*: string` |  |
 | `get_dock` | Authenticated | `dockId*: string` |  |
 | `get_employee` | Authenticated | `employeeId: string`, `name: string` |  |
+| `get_employee_track_record` | Authenticated | `employeeId*: string` |  |
 | `get_escalation` | Authenticated | `escalationId*: string` |  |
 | `get_failure_cause_rule` | Authenticated | `ruleId*: string` |  |
 | `get_fleet` | Authenticated | `fleetId*: string` |  |
@@ -1035,6 +1098,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `get_voyage_blockers` | Authenticated | `voyageId*: string` |  |
 | `get_workflow_profile` | Authenticated | `id*: string` |  |
 | `grant_authority` | Authenticated | `delegable: boolean`, `depthLimit: integer`, `employeeId*: string`, `expiresUtc: string`, `headcountLimit: integer`, `idempotencyKey: string`, `kind*: string`, `parallelLimit: integer`, `reason: string`, `scopes: array<object>` |  |
+| `grant_secret` | Authenticated | `delegable: boolean`, `deliveryMode: string`, `employeeId*: string`, `expiresUtc: string`, `fileName: string`, `harborId: string`, `idempotencyKey: string`, `scopes*: array<object>`, `secret*: string`, `sourceGrantId: string`, `toolServerId: string`, `variableName: string` |  |
 | `grant_tool_server` | TenantAdmin | `employeeId*: string`, `toolServerId*: string` |  |
 | `health_check_model_endpoints` | Authenticated | `idempotencyKey: string` |  |
 | `hire_employee` | Authenticated | `authority: array<object>`, `captainPriorities: array<object>`, `defaultCaptainId: string`, `description: string`, `duties: array<string>`, `idempotencyKey: string`, `instructions: string`, `name*: string`, `parentEmployeeId: string`, `promptTemplateName: string`, `reason: string`, `templateId: string`, `title: string` |  |
@@ -1067,10 +1131,12 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `mark_conversation_read` | Authenticated | `conversationId*: string` |  |
 | `mission_status` | Authenticated | `includeWaits: boolean`, `missionId*: string` |  |
 | `move_employee` | Authenticated | `employeeId*: string`, `managerId: string`, `ownerUserId: string`, `reason: string` |  |
+| `open_dependent_updates` | TenantAdmin | `packages: array<string>`, `releaseId*: string` |  |
 | `open_runtime_login_terminal` | TenantAdmin | `idempotencyKey: string`, `loginId*: string` |  |
 | `papercut_summary` | Authenticated | `category: string`, `limit: integer`, `minSeverity: string`, `scanLimit: integer`, `sinceHours: integer`, `ungrouped: boolean`, `vesselId: string` |  |
 | `pause_standing_order` | Authenticated | `reason: string`, `standingOrderId*: string` |  |
 | `pin_blackbox` | Authenticated | `entryId: string`, `missionId: string`, `pinned: boolean`, `voyageId: string` |  |
+| `post_outward` | TenantAdmin | `idempotencyKey: string`, `kind*: string`, `releaseId: string`, `target*: string`, `text*: string`, `vesselId*: string` |  |
 | `preview_authority` | Authenticated | `arguments: object`, `drafts: array<object>`, `employeeId: string`, `reach: array<object>`, `startingPoint: string`, `tool: string` |  |
 | `preview_captain_selection` | Authenticated | `continuationToken: string`, `employee: string`, `maxResults: integer`, `missionId: string`, `skip: integer`, `target: object`, `tier: string`, `vesselId: string` |  |
 | `preview_employee_priorities` | Authenticated | `captainPriorities: array<object>`, `duty: string`, `employee: string`, `priorityAvailability: string`, `priorityExhaustion: string`, `tenantId: string`, `tier: string`, `vesselId: string` |  |
@@ -1080,14 +1146,20 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `preview_manifest` | Authenticated | `grantAuthority: boolean`, `manifest*: string`, `only: array<string>` |  |
 | `preview_mission_overlap` | Authenticated | `dependsOnMissionId: string`, `description: string`, `excludeMissionId: string`, `title: string`, `vesselId*: string` |  |
 | `preview_move` | Authenticated | `employeeId*: string`, `managerId: string`, `ownerUserId: string`, `reason: string` |  |
+| `preview_release` | Authenticated | `employeeId: string`, `vesselId*: string` |  |
 | `preview_retire` | Authenticated | `employeeId*: string`, `reason: string`, `successorId: string` |  |
 | `preview_retune` | Authenticated | `additionalInstructions: string`, `confirmationMessageId: string`, `duties: array<string>`, `employeeId*: string`, `evidence: array<string>`, `fleetId: string`, `instructions: string`, `promptTemplateName: string`, `reason: string`, `routing: object`, `skillIds: array<string>`, `trial: object`, `turnSettings: object`, `vesselId: string` |  |
+| `preview_secret_grant` | Authenticated | `delegable: boolean`, `deliveryMode: string`, `employeeId*: string`, `expiresUtc: string`, `fileName: string`, `harborId: string`, `scopes*: array<object>`, `secret*: string`, `sourceGrantId: string`, `toolServerId: string`, `variableName: string` |  |
 | `preview_stage_resolution` | Authenticated | `dispatchingEmployee: string`, `duty: string`, `employeeId: string`, `pipeline*: string` |  |
 | `preview_vessel_scaffold` | Authenticated | `account*: string`, `defaultBranch: string`, `description: string`, `fleetId*: string`, `instructions: string`, `name*: string`, `template: string`, `visibility: string` |  |
 | `preview_workflow_profile` | Authenticated | `vesselId*: string`, `workflowProfileId: string` |  |
+| `probe_registry` | Authenticated | `registryId*: string` |  |
 | `probe_tool_server` | TenantAdmin | `toolServerId*: string` |  |
 | `process_merge_entry` | TenantAdmin | `entryId*: string`, `idempotencyKey: string` |  |
 | `process_merge_queue` | TenantAdmin | `idempotencyKey: string` |  |
+| `propose_version` | Authenticated | `reason*: string`, `releaseId*: string`, `version*: string` |  |
+| `propose_withdrawal` | Authenticated | `reason*: string`, `releaseId*: string` |  |
+| `publish_package` | Authenticated | `intentId*: string` |  |
 | `purge_blackbox` | AdminOnly | `captainId: string`, `createdAfter: string`, `createdBefore: string`, `dryRun: boolean`, `fingerprint: string`, `fleetId: string`, `includePinned: boolean`, `isCurrent: boolean`, `kind: string`, `maxEntries: integer`, `missionId: string`, `path: string`, `phase: string`, `pinned: boolean`, `resilienceScope: boolean`, `resolution: string`, `state: string`, `step: string`, `subjectType: string`, `triage: string`, `vesselId: string`, `voyageId: string` |  |
 | `purge_dock` | TenantAdmin | `dockId*: string` |  |
 | `purge_merge_entries` | TenantAdmin | `entryIds*: array<string>` |  |
@@ -1107,6 +1179,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `reject_proposal` | Authenticated | `conversationId: string`, `idempotencyKey: string`, `proposalId*: string`, `reason: string` |  |
 | `release_captain` | TenantAdmin | `captainId*: string`, `idempotencyKey: string` |  |
 | `remove_peer` | TenantAdmin | `peerId*: string` |  |
+| `remove_registry` | TenantAdmin | `registryId*: string` |  |
 | `remove_tool_server` | TenantAdmin | `toolServerId*: string` |  |
 | `reorder_objectives` | TenantAdmin | `items*: array<object>` |  |
 | `repair_dock` | TenantAdmin | `dockId*: string`, `idempotencyKey: string` |  |
@@ -1122,6 +1195,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `retune_employee` | Authenticated | `additionalInstructions: string`, `confirmationMessageId: string`, `duties: array<string>`, `employeeId*: string`, `evidence: array<string>`, `fleetId: string`, `instructions: string`, `promptTemplateName: string`, `reason: string`, `routing: object`, `skillIds: array<string>`, `trial: object`, `turnSettings: object`, `vesselId: string` |  |
 | `revert_manifest` | Authenticated | `applyId*: string`, `reason: string` |  |
 | `revoke_authority` | Authenticated | `employeeId*: string`, `itemId*: string` |  |
+| `revoke_secret_grant` | Authenticated | `grantId*: string` |  |
 | `revoke_tool_server_grant` | TenantAdmin | `employeeId*: string`, `toolServerId*: string` |  |
 | `rollback_deployment` | TenantAdmin | `deploymentId*: string`, `idempotencyKey: string` |  |
 | `rollback_employee` | Authenticated | `employeeId*: string`, `evidence: array<string>`, `number*: integer`, `reason: string` |  |
@@ -1131,6 +1205,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `run_check` | TenantAdmin | `branchName: string`, `commandOverride: string`, `commitHash: string`, `environmentName: string`, `idempotencyKey: string`, `label: string`, `missionId: string`, `type*: string`, `vesselId*: string`, `voyageId: string`, `workflowProfileId: string` |  |
 | `run_conversation_action` | Authenticated | `arguments: object`, `conversationId*: string`, `idempotencyKey: string`, `toolName*: string` |  |
 | `run_fleet_action` | TenantAdmin | `actionId: string`, `applicabilityCommand: string`, `applicabilityCommandWindows: string`, `approvalOptions: object`, `commandText: string`, `commandWindows: string`, `concurrency: integer`, `fromRunId: string`, `fromTargetStatuses: array<string>`, `idempotencyKey: string`, `inputValues: object`, `inputs: array<object>`, `kind: string`, `missionMode: string`, `name: string`, `outputParser: string`, `pipelineId: string`, `promptTemplate: string`, `requiredTools: array<string>`, `requiresCleanWorkingTree: boolean`, `requiresNetwork: boolean`, `scanSourceActionKey: string`, `timeoutSeconds: integer`, `vesselIds: array<string>` |  |
+| `run_reviewer_battery` | Authenticated | `captainIds: array<string>`, `createFixtureVessel: boolean`, `employees: array<string>`, `idempotencyKey: string`, `packs: array<string>`, `preview: boolean`, `runCount: integer` |  |
 | `scaffold_vessel` | TenantAdmin | `account*: string`, `defaultBranch: string`, `description: string`, `fleetId*: string`, `idempotencyKey: string`, `instructions: string`, `name*: string`, `template: string`, `visibility: string` |  |
 | `search_blackbox` | Authenticated | `captainId: string`, `continuationToken: string`, `createdAfter: string`, `createdBefore: string`, `fingerprint: string`, `fleetId: string`, `isCurrent: boolean`, `kind: string`, `maxResults: integer`, `missionId: string`, `order: string`, `path: string`, `phase: string`, `pinned: boolean`, `query*: string`, `resilienceScope: boolean`, `resolution: string`, `skip: integer`, `state: string`, `step: string`, `subjectType: string`, `triage: string`, `vesselId: string`, `voyageId: string` |  |
 | `search_memory` | Authenticated | `continuationToken: string`, `employee: string`, `maxResults: integer`, `memoryScope: string`, `pinned: boolean`, `search: string`, `skip: integer`, `topic: string`, `type: string`, `vesselId: string` |  |
@@ -1144,6 +1219,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `set_slice_target` | TenantAdmin | `captainTarget: object`, `employee: string`, `planId*: string`, `reason: string`, `sliceNumber*: integer`, `tier: string` |  |
 | `set_vessel_health_override` | TenantAdmin | `criterion*: string`, `note: string`, `remove: boolean`, `status: string`, `vesselId*: string` |  |
 | `snooze_inbox_item` | Authenticated | `itemId*: string`, `minutes: integer` |  |
+| `start_release_workflow` | TenantAdmin | `releaseId*: string`, `vesselId*: string` |  |
 | `start_runbook_execution` | TenantAdmin | `checkType: string`, `deploymentId: string`, `environmentId: string`, `environmentName: string`, `idempotencyKey: string`, `incidentId: string`, `notes: string`, `parameterValues: object`, `runbookId*: string`, `title: string`, `workflowProfileId: string` |  |
 | `start_trial` | Authenticated | `employeeId*: string`, `idempotencyKey: string`, `options: object`, `reason: string`, `revisionNumber*: integer` |  |
 | `status` | Authenticated |  |  |
@@ -1179,6 +1255,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `update_pipeline` | Authenticated | `description: string`, `maxArchitectSlices: integer\|null`, `maxParallelSlices: integer\|null`, `name*: string`, `stages: array<object>` |  |
 | `update_playbook` | TenantAdmin | `active: boolean`, `content: string`, `description: string`, `fileName: string`, `id*: string` |  |
 | `update_prompt_template` | Authenticated | `content*: string`, `description: string`, `name*: string` |  |
+| `update_registry` | TenantAdmin | `brokered: boolean`, `enabled: boolean`, `keyExpiresUtc: string`, `keyIssuedUtc: string`, `keyPageUrl: string`, `keyReach: string`, `kind: string`, `name: string`, `packages: array<object>`, `publishUrl: string`, `registryId*: string`, `secretId: string`, `url: string` |  |
 | `update_runtime_login` | TenantAdmin | `active: boolean`, `apiKey: string`, `configDirectory: string`, `harborId: string`, `loginId*: string`, `maxConcurrentMissions: integer`, `mode: string`, `name: string`, `notes: string`, `runtime: string` |  |
 | `update_skill` | Authenticated | `active: boolean`, `category: string`, `content: string`, `description: string`, `employeeId: string`, `name: string`, `reach: string`, `skillId*: string` |  |
 | `update_standing_order` | Authenticated | `action: string`, `catchUp: string`, `cronExpression: string`, `employeeId: string`, `escalateTo: string`, `healthy: string`, `instructions: string`, `maxIntervalMinutes: integer`, `mayDo: string`, `minIntervalMinutes: integer`, `objective: string`, `pipeline: string`, `reason: string`, `schedule: string`, `standingOrderId*: string`, `state: string`, `timeZone: string`, `title: string`, `vesselId: string` |  |
@@ -1224,7 +1301,7 @@ Server-to-client messages are camelCase JSON; client field names are matched cas
 
 ### Commands
 
-`accept_agent_card`, `add_remote_employee`, `adopt_runtime_login`, `annotate_blackbox`, `answer_escalation`, `answer_inbox_item`, `apply_blackbox_recommendation`, `apply_fleet_recommendations`, `apply_manifest`, `apply_model_alert_action`, `approve_deployment`, `approve_evaluation_set`, `approve_hire_request`, `approve_mission_review`, `approve_proposal`, `attach_artifact`, `authorize_captain_selection_recovery`, `backfill_blackbox`, `backup`, `blackbox.brief`, `blackbox.get`, `blackbox.list`, `browse_vessel_import_directories`, `build_vessel_context`, `cancel_agent_task`, `cancel_battery_run`, `cancel_fleet_action_run`, `cancel_job`, `cancel_merge`, `cancel_mission`, `cancel_model_probe_run`, `cancel_turn`, `cancel_voyage`, `capture_captain_usage`, `categorize_vessel_import`, `chat_with_captain`, `classify_stage_outcome`, `clean_scratch_workspace`, `clean_up_vessel`, `clear_budget`, `clear_guard`, `close_lineage`, `compose_pipeline`, `connect_teams`, `create_agent_task`, `create_battery_pack`, `create_captain`, `create_cli_permission_rule`, `create_conversation`, `create_credential`, `create_deployment`, `create_employee`, `create_employee_note`, `create_employee_template`, `create_enrollment_code`, `create_environment`, `create_executive`, `create_failure_cause_rule`, `create_fleet`, `create_fleet_action`, `create_gate_report`, `create_harbor`, `create_harbor_credential`, `create_harness_credential`, `create_incident`, `create_memory`, `create_mission`, `create_model_endpoint`, `create_notification_endpoint`, `create_objective`, `create_pipeline`, `create_playbook`, `create_project_profile`, `create_prompt_template`, `create_provisioning_credential`, `create_release`, `create_runbook`, `create_runtime_login`, `create_secret`, `create_skill`, `create_standing_order`, `create_tenant`, `create_tenant_export`, `create_trigger`, `create_user`, `create_vessel`, `create_voyage`, `create_workflow_profile`, `create_workspace_directory`, `decide_cli_permission_request`, `decide_dispute`, `delete_artifact`, `delete_battery_pack`, `delete_battery_pack_file`, `delete_blackbox_entries`, `delete_blackbox_entry`, `delete_captain`, `delete_captains`, `delete_check_run`, `delete_cli_permission_rule`, `delete_conversation`, `delete_conversations`, `delete_credential`, `delete_deployment`, `delete_dock`, `delete_docks`, `delete_employee_note`, `delete_employee_template`, `delete_environment`, `delete_event`, `delete_events`, `delete_failure_cause_rule`, `delete_fleet`, `delete_fleet_action`, `delete_fleets`, `delete_harbor`, `delete_incident`, `delete_memory`, `delete_missions`, `delete_model_endpoint`, `delete_notification_endpoint`, `delete_objective`, `delete_pipeline`, `delete_playbook`, `delete_project_profile`, `delete_push_device`, `delete_release`, `delete_request_histories`, `delete_request_history`, `delete_request_history_by_filter`, `delete_runbook`, `delete_runbook_execution`, `delete_runtime_login`, `delete_secret`, `delete_skill`, `delete_tenant`, `delete_token_usage_by_filter`, `delete_trigger`, `delete_user`, `delete_vessel`, `delete_vessel_health_override`, `delete_vessels`, `delete_voyages`, `delete_workflow_profile`, `delete_workflow_profiles`, `delete_workspace_entry`, `deny_deployment`, `deny_hire_request`, `deny_mission_review`, `diff_blackbox_entries`, `disable_harbor`, `disconnect_teams`, `discover_runtime_logins`, `discover_vessels`, `dismiss_inbox_notices`, `dispose_finding`, `draft_failure_cause_rule`, `drain_runtime_login`, `duplicate_model_endpoint`, `enable_harbor`, `enqueue_merge`, `enumerate`, `enumerate_standing_order_revisions`, `evaluate_autoland`, `evaluate_captain`, `evaluate_model_alerts`, `evaluate_model_endpoint`, `evaluate_vessel_health`, `explain_assignment`, `explain_guard`, `export_blackbox_fixture`, `export_manifest`, `find_employees`, `fleet_action_run_status`, `freeze`, `generate_synthetic_activity`, `generate_synthetic_token_usage`, `get_agent_act`, `get_agent_card`, `get_agent_task`, `get_artifact`, `get_battery_pack`, `get_battery_run`, `get_blackbox_bundle`, `get_blackbox_fingerprint_trend`, `get_blackbox_recovery_stats`, `get_blackbox_retention`, `get_blackbox_storage`, `get_blackbox_storage_migration`, `get_blackbox_timeline`, `get_budget`, `get_captain`, `get_captain_first_response`, `get_captain_log`, `get_captain_selection`, `get_captain_selection_decision`, `get_captain_selection_history`, `get_captain_stage_speed`, `get_captain_tools`, `get_check_run`, `get_cli_permission_request`, `get_cli_permission_rule`, `get_concurrency_metrics`, `get_consult`, `get_conversation`, `get_conversation_work`, `get_credential`, `get_credential_approvals`, `get_credential_reveal_scope`, `get_delivery_preferences`, `get_deployment`, `get_dispute`, `get_dock`, `get_doctor`, `get_employee`, `get_employee_by_name`, `get_employee_desk`, `get_employee_duties`, `get_employee_envelopes`, `get_employee_locks`, `get_employee_mcp_tool`, `get_employee_note`, `get_employee_revision`, `get_employee_skills`, `get_employee_template`, `get_employee_template_library_entry`, `get_environment`, `get_escalation`, `get_event`, `get_executive`, `get_failure_cause_rule`, `get_finding`, `get_fleet`, `get_fleet_action`, `get_fleet_action_run_target`, `get_freeze`, `get_gate_report`, `get_guards`, `get_handoff_artifact`, `get_harbor`, `get_harbor_metrics`, `get_hire_request`, `get_inbox_item`, `get_incident`, `get_job`, `get_lineage`, `get_lineage_retrospective`, `get_manifest_apply`, `get_memory`, `get_merge_entry`, `get_message_thread`, `get_mission`, `get_mission_attempts`, `get_mission_diff`, `get_mission_history`, `get_mission_instructions`, `get_mission_landing_preview`, `get_mission_log`, `get_mission_pull_request`, `get_mission_submissions`, `get_model_alert`, `get_model_alert_thresholds`, `get_model_endpoint`, `get_model_endpoint_first_response`, `get_model_probe_run`, `get_model_profile`, `get_model_scorecard`, `get_mux_endpoint`, `get_notification_endpoint`, `get_objective`, `get_organization_advice`, `get_organization_tree`, `get_outbound_allowed_networks`, `get_peer`, `get_pipeline`, `get_plan_fit`, `get_playbook`, `get_project_profile`, `get_prompt_template`, `get_release`, `get_reliability_summary`, `get_remote_employee`, `get_report`, `get_request_history`, `get_request_history_summary`, `get_runbook`, `get_runbook_execution`, `get_runtime_login`, `get_runtime_login_sign_in`, `get_runtime_login_usage`, `get_runtime_logins_summary`, `get_scratch_file`, `get_scratch_tree`, `get_scratch_workspace`, `get_secret`, `get_server_rebuild_status`, `get_settings`, `get_skill`, `get_stage_outcome`, `get_stage_speed`, `get_standing_order`, `get_storage`, `get_team_connection`, `get_tenant`, `get_tenant_entitlements`, `get_tenant_export`, `get_tenant_usage`, `get_tool_server`, `get_trial`, `get_trigger`, `get_trigger_fire`, `get_upgrade_report`, `get_usage_pricing_status`, `get_usage_series`, `get_user`, `get_vessel`, `get_vessel_activity_history`, `get_vessel_blackbox_doctor`, `get_vessel_cleanup`, `get_vessel_commit_history`, `get_vessel_git_status`, `get_vessel_health_summary`, `get_vessel_import_batch`, `get_vessel_import_default_prompt`, `get_vessel_landing_preview`, `get_vessel_readiness`, `get_voyage`, `get_voyage_blackbox_cascade`, `get_voyage_blockers`, `get_wake`, `get_workflow_profile`, `get_workspace_changes`, `get_workspace_diff`, `get_workspace_file`, `get_workspace_status`, `get_workspace_tree`, `grant_authority`, `grant_tool_server`, `health_check_model_endpoints`, `hire_employee`, `hire_remote_employee`, `ignore_model_alert`, `import_check_run`, `import_employee_template`, `import_github_objectives`, `import_runtime_login`, `import_vessels`, `lint_agent_card`, `lint_mission_brief`, `list_a2a_signing_keys`, `list_account_notices`, `list_agent_acts`, `list_artifacts`, `list_authority`, `list_battery_packs`, `list_battery_results`, `list_battery_runs`, `list_blackbox_fingerprints`, `list_blackbox_hotspots`, `list_blackbox_nearby_successes`, `list_blackbox_notes`, `list_blackbox_objects`, `list_blackbox_resilience_gaps`, `list_captain_selection_candidates`, `list_captains`, `list_cli_permission_requests`, `list_conversation_actions`, `list_conversation_messages`, `list_conversation_tool_calls`, `list_conversation_work`, `list_conversation_work_missions`, `list_conversation_work_targets`, `list_conversations`, `list_credentials`, `list_docks`, `list_employee_inbox`, `list_employee_memory`, `list_employee_template_library`, `list_employee_tool_grants`, `list_environments`, `list_evaluation_sets`, `list_events`, `list_executive_templates`, `list_executives`, `list_failure_cause_rules`, `list_fleets`, `list_gate_reports`, `list_handoff_artifacts`, `list_harbor_jobs`, `list_history`, `list_installed_runtimes`, `list_manifest_applies`, `list_merge_queue`, `list_mission_blackbox_entries`, `list_mission_pull_request_checks`, `list_mission_pull_request_comments`, `list_mission_pull_request_reviews`, `list_mission_waits`, `list_missions`, `list_missions_summary`, `list_model_alerts`, `list_model_probe_runs`, `list_model_profiles`, `list_mux_endpoints`, `list_notification_deliveries`, `list_notification_events`, `list_objectives`, `list_office_members`, `list_organization_advice`, `list_prompt_templates`, `list_proposals`, `list_push_devices`, `list_release_pull_requests`, `list_request_history`, `list_reveals`, `list_runtime_login_captains`, `list_runtime_logins`, `list_scratch_workspaces`, `list_secrets`, `list_stage_outcomes`, `list_storage_hosts`, `list_tenant_exports`, `list_tenants`, `list_token_usage`, `list_tool_servers`, `list_trigger_fires`, `list_triggers`, `list_usage_missions`, `list_usage_snapshots`, `list_users`, `list_vessel_branches`, `list_vessel_cleanup_resources`, `list_vessel_dependencies`, `list_vessel_reservations`, `list_vessels`, `list_voyage_progress`, `list_voyages`, `list_workspace_active_missions`, `lock_employee`, `mark_account_notice_sent`, `mark_conversation_read`, `mark_conversation_unread`, `mark_upgrade_report_seen`, `merge_vessel_branches`, `migrate_blackbox_storage`, `move_employee`, `offer_employee_mcp_tool`, `open_runtime_login_terminal`, `open_workspace_terminal`, `pass_up_escalation`, `pause_standing_order`, `pin_blackbox`, `preview_authority`, `preview_captain_selection`, `preview_employee_priorities`, `preview_employee_prompt`, `preview_executive`, `preview_fit`, `preview_freeze`, `preview_hire`, `preview_manifest`, `preview_mission_captain_selection`, `preview_mission_overlap`, `preview_move`, `preview_retire`, `preview_retune`, `preview_stage_resolution`, `preview_vessel_scaffold`, `preview_workflow_profile`, `probe_harbor`, `probe_tool_server`, `process_merge_entry`, `process_merge_queue`, `purge_blackbox`, `purge_dock`, `purge_merge_entries`, `purge_merge_entry`, `purge_mission`, `purge_voyage`, `push_vessel_branches`, `read_battery_pack_file`, `read_blackbox_section`, `reanalyze_blackbox`, `rebuild_server`, `reclassify_stage_outcomes`, `refresh_release`, `refresh_remote_agent_card`, `refresh_storage`, `refresh_usage_pricing`, `register_peer`, `register_push_device`, `register_tool_server`, `reject_proposal`, `release_captain`, `remove_office_member`, `remove_peer`, `remove_tool_server`, `rename_workspace_entry`, `reopen_finding`, `reorder_objectives`, `repair_dock`, `reset_prompt_template`, `reset_server`, `resolve_blackbox`, `resolve_project_profile`, `resolve_workflow_profile`, `restart_mission`, `restart_server`, `restore`, `restore_employee`, `resume_standing_order`, `retire_employee`, `retire_executive`, `retry_check_run`, `retry_landing`, `retune_employee`, `reveal_credential`, `reveal_secret`, `revert_manifest`, `revoke_authority`, `revoke_tool_server_grant`, `rollback_deployment`, `rollback_employee`, `rollback_server`, `rotate_a2a_signing_key`, `rotate_credential`, `rotate_credentials_issued_before_upgrade`, `run_battery`, `run_blackbox_gc`, `run_blackbox_recovery`, `run_check`, `run_conversation_action`, `run_fleet_action`, `run_saved_fleet_action`, `run_workspace_command`, `save_scratch_file`, `save_workspace_file`, `scaffold_vessel`, `search_blackbox`, `search_scratch_workspace`, `search_workspace`, `send_conversation_message`, `send_message`, `set_budget`, `set_captain_cli_permission_policy`, `set_delivery_preferences`, `set_employee_cli_permission_policy`, `set_employee_envelope`, `set_employee_exposure`, `set_employee_skills`, `set_guard`, `set_model_profile_revision_compatibility`, `set_office_member`, `set_runtime_login_api_key`, `set_slice_target`, `set_tenant_state`, `set_vessel_health_override`, `snooze_inbox_item`, `start_runbook_execution`, `start_trial`, `status`, `stop_captain`, `stop_harbor_job`, `stop_server`, `stop_trial`, `suggest_pipeline`, `summarize_conversation`, `sync_github_actions`, `test_notification_endpoint`, `test_push_device`, `test_trigger`, `token_usage_summary`, `transition_mission_status`, `unfreeze`, `unlock_employee`, `unpin_blackbox`, `unstick_dock`, `update_agent_card`, `update_battery_pack_manifest`, `update_captain`, `update_cli_permission_rule`, `update_conversation`, `update_credential`, `update_credential_approvals`, `update_credential_reveal_scope`, `update_deployment`, `update_employee`, `update_employee_note`, `update_employee_template`, `update_environment`, `update_executive`, `update_failure_cause_rule`, `update_fleet`, `update_fleet_action`, `update_harbor`, `update_incident`, `update_memory`, `update_mission`, `update_model_alert_thresholds`, `update_model_endpoint`, `update_model_profile`, `update_notification_endpoint`, `update_objective`, `update_outbound_allowed_networks`, `update_peer`, `update_pipeline`, `update_playbook`, `update_project_profile`, `update_prompt_template`, `update_push_device`, `update_release`, `update_runbook`, `update_runbook_execution`, `update_runtime_login`, `update_secret`, `update_settings`, `update_skill`, `update_standing_order`, `update_tenant`, `update_tenant_entitlements`, `update_tool_server`, `update_trigger`, `update_user`, `update_vessel`, `update_vessel_context`, `update_workflow_profile`, `usage_status`, `validate_battery_pack`, `validate_model_endpoint`, `validate_project_profile`, `validate_workflow_profile`, `verify_deployment`, `verify_finding`, `verify_runtime_login`, `vessel_concurrency`, `vessel_health`, `voyage_tree`, `wake_standing_order`, `whoami`, `withdraw_employee_mcp_tool`, `withdraw_evaluation_set`, `write_battery_pack_file`
+`abandon_publish_intent`, `accept_agent_card`, `add_registry`, `add_remote_employee`, `adopt_runtime_login`, `annotate_blackbox`, `answer_escalation`, `answer_inbox_item`, `apply_blackbox_recommendation`, `apply_fleet_recommendations`, `apply_manifest`, `apply_model_alert_action`, `approve_deployment`, `approve_evaluation_set`, `approve_hire_request`, `approve_mission_review`, `approve_objective_version`, `approve_proposal`, `approve_release`, `attach_artifact`, `authorize_captain_selection_recovery`, `backfill_blackbox`, `backup`, `blackbox.brief`, `blackbox.get`, `blackbox.list`, `browse_vessel_import_directories`, `build_vessel_context`, `cancel_agent_task`, `cancel_battery_run`, `cancel_fleet_action_run`, `cancel_job`, `cancel_merge`, `cancel_mission`, `cancel_model_probe_run`, `cancel_release`, `cancel_turn`, `cancel_voyage`, `capture_captain_usage`, `categorize_vessel_import`, `chat_with_captain`, `classify_stage_outcome`, `clean_scratch_workspace`, `clean_up_vessel`, `clear_budget`, `clear_guard`, `close_lineage`, `compose_pipeline`, `connect_teams`, `create_agent_task`, `create_battery_pack`, `create_captain`, `create_cli_permission_rule`, `create_conversation`, `create_credential`, `create_deployment`, `create_employee`, `create_employee_note`, `create_employee_template`, `create_enrollment_code`, `create_environment`, `create_executive`, `create_failure_cause_rule`, `create_fleet`, `create_fleet_action`, `create_gate_report`, `create_harbor`, `create_harbor_credential`, `create_harness_credential`, `create_incident`, `create_memory`, `create_mission`, `create_model_endpoint`, `create_notification_endpoint`, `create_objective`, `create_pipeline`, `create_playbook`, `create_project_profile`, `create_prompt_template`, `create_provisioning_credential`, `create_release`, `create_runbook`, `create_runtime_login`, `create_secret`, `create_skill`, `create_standing_order`, `create_tenant`, `create_tenant_export`, `create_trigger`, `create_user`, `create_vessel`, `create_voyage`, `create_workflow_profile`, `create_workspace_directory`, `decide_cli_permission_request`, `decide_dispute`, `delete_artifact`, `delete_battery_pack`, `delete_battery_pack_file`, `delete_blackbox_entries`, `delete_blackbox_entry`, `delete_captain`, `delete_captains`, `delete_check_run`, `delete_cli_permission_rule`, `delete_conversation`, `delete_conversations`, `delete_credential`, `delete_deployment`, `delete_dock`, `delete_docks`, `delete_employee_note`, `delete_employee_template`, `delete_environment`, `delete_event`, `delete_events`, `delete_failure_cause_rule`, `delete_fleet`, `delete_fleet_action`, `delete_fleets`, `delete_harbor`, `delete_incident`, `delete_memory`, `delete_missions`, `delete_model_endpoint`, `delete_notification_endpoint`, `delete_objective`, `delete_pipeline`, `delete_playbook`, `delete_project_profile`, `delete_push_device`, `delete_release`, `delete_request_histories`, `delete_request_history`, `delete_request_history_by_filter`, `delete_runbook`, `delete_runbook_execution`, `delete_runtime_login`, `delete_secret`, `delete_skill`, `delete_tenant`, `delete_token_usage_by_filter`, `delete_trigger`, `delete_user`, `delete_vessel`, `delete_vessel_health_override`, `delete_vessels`, `delete_voyages`, `delete_workflow_profile`, `delete_workflow_profiles`, `delete_workspace_entry`, `deny_deployment`, `deny_hire_request`, `deny_mission_review`, `diff_blackbox_entries`, `disable_harbor`, `disconnect_teams`, `discover_runtime_logins`, `discover_vessels`, `dismiss_inbox_notices`, `dispose_finding`, `draft_failure_cause_rule`, `drain_runtime_login`, `duplicate_model_endpoint`, `enable_harbor`, `enqueue_merge`, `enumerate`, `enumerate_standing_order_revisions`, `evaluate_autoland`, `evaluate_captain`, `evaluate_model_alerts`, `evaluate_model_endpoint`, `evaluate_vessel_health`, `explain_assignment`, `explain_guard`, `export_blackbox_fixture`, `export_manifest`, `find_employees`, `fleet_action_run_status`, `freeze`, `generate_synthetic_activity`, `generate_synthetic_token_usage`, `get_agent_act`, `get_agent_card`, `get_agent_task`, `get_artifact`, `get_battery_pack`, `get_battery_run`, `get_blackbox_bundle`, `get_blackbox_fingerprint_trend`, `get_blackbox_recovery_stats`, `get_blackbox_retention`, `get_blackbox_storage`, `get_blackbox_storage_migration`, `get_blackbox_timeline`, `get_budget`, `get_captain`, `get_captain_first_response`, `get_captain_log`, `get_captain_selection`, `get_captain_selection_decision`, `get_captain_selection_history`, `get_captain_stage_speed`, `get_captain_tools`, `get_check_run`, `get_cli_permission_request`, `get_cli_permission_rule`, `get_concurrency_metrics`, `get_consult`, `get_conversation`, `get_conversation_work`, `get_credential`, `get_credential_approvals`, `get_credential_reveal_scope`, `get_delivery_preferences`, `get_deployment`, `get_dispute`, `get_dock`, `get_doctor`, `get_employee`, `get_employee_by_name`, `get_employee_desk`, `get_employee_duties`, `get_employee_envelopes`, `get_employee_locks`, `get_employee_mcp_tool`, `get_employee_note`, `get_employee_revision`, `get_employee_skills`, `get_employee_template`, `get_employee_template_library_entry`, `get_employee_track_record`, `get_environment`, `get_escalation`, `get_event`, `get_executive`, `get_failure_cause_rule`, `get_finding`, `get_fleet`, `get_fleet_action`, `get_fleet_action_run_target`, `get_freeze`, `get_gate_report`, `get_guards`, `get_handoff_artifact`, `get_harbor`, `get_harbor_metrics`, `get_hire_request`, `get_inbox_item`, `get_incident`, `get_job`, `get_lineage`, `get_lineage_retrospective`, `get_manifest_apply`, `get_memory`, `get_merge_entry`, `get_message_thread`, `get_mission`, `get_mission_attempts`, `get_mission_diff`, `get_mission_history`, `get_mission_instructions`, `get_mission_landing_preview`, `get_mission_log`, `get_mission_pull_request`, `get_mission_submissions`, `get_model_alert`, `get_model_alert_thresholds`, `get_model_endpoint`, `get_model_endpoint_first_response`, `get_model_probe_run`, `get_model_profile`, `get_model_scorecard`, `get_mux_endpoint`, `get_notification_endpoint`, `get_objective`, `get_organization_advice`, `get_organization_tree`, `get_outbound_allowed_networks`, `get_outward_post`, `get_peer`, `get_pipeline`, `get_plan_fit`, `get_playbook`, `get_project_profile`, `get_prompt_template`, `get_propagation`, `get_publish_intent`, `get_registry`, `get_release`, `get_release_approval`, `get_release_audit`, `get_release_run`, `get_release_workflow`, `get_reliability_summary`, `get_remote_employee`, `get_report`, `get_request_history`, `get_request_history_summary`, `get_runbook`, `get_runbook_execution`, `get_runtime_login`, `get_runtime_login_sign_in`, `get_runtime_login_usage`, `get_runtime_logins_summary`, `get_scratch_file`, `get_scratch_tree`, `get_scratch_workspace`, `get_secret`, `get_secret_grant`, `get_server_rebuild_status`, `get_settings`, `get_skill`, `get_stage_outcome`, `get_stage_speed`, `get_standing_order`, `get_storage`, `get_team_connection`, `get_tenant`, `get_tenant_entitlements`, `get_tenant_export`, `get_tenant_usage`, `get_tool_server`, `get_trial`, `get_trigger`, `get_trigger_fire`, `get_upgrade_report`, `get_usage_pricing_status`, `get_usage_series`, `get_user`, `get_vessel`, `get_vessel_activity_history`, `get_vessel_blackbox_doctor`, `get_vessel_cleanup`, `get_vessel_commit_history`, `get_vessel_git_status`, `get_vessel_health_summary`, `get_vessel_import_batch`, `get_vessel_import_default_prompt`, `get_vessel_landing_preview`, `get_vessel_readiness`, `get_vessel_release_settings`, `get_vessel_remote_protection`, `get_voyage`, `get_voyage_blackbox_cascade`, `get_voyage_blockers`, `get_wake`, `get_workflow_profile`, `get_workspace_changes`, `get_workspace_diff`, `get_workspace_file`, `get_workspace_status`, `get_workspace_tree`, `grant_authority`, `grant_secret`, `grant_tool_server`, `health_check_model_endpoints`, `hire_employee`, `hire_remote_employee`, `ignore_model_alert`, `import_check_run`, `import_employee_template`, `import_github_objectives`, `import_runtime_login`, `import_vessels`, `lint_agent_card`, `lint_mission_brief`, `list_a2a_signing_keys`, `list_account_notices`, `list_agent_acts`, `list_artifacts`, `list_authority`, `list_battery_packs`, `list_battery_results`, `list_battery_runs`, `list_blackbox_fingerprints`, `list_blackbox_hotspots`, `list_blackbox_nearby_successes`, `list_blackbox_notes`, `list_blackbox_objects`, `list_blackbox_resilience_gaps`, `list_captain_selection_candidates`, `list_captains`, `list_cli_permission_requests`, `list_conversation_actions`, `list_conversation_messages`, `list_conversation_tool_calls`, `list_conversation_work`, `list_conversation_work_missions`, `list_conversation_work_targets`, `list_conversations`, `list_credentials`, `list_docks`, `list_employee_inbox`, `list_employee_memory`, `list_employee_template_library`, `list_employee_tool_grants`, `list_environments`, `list_evaluation_sets`, `list_events`, `list_executive_templates`, `list_executives`, `list_failure_cause_rules`, `list_fleet_dependencies`, `list_fleets`, `list_gate_reports`, `list_handoff_artifacts`, `list_harbor_jobs`, `list_history`, `list_installed_runtimes`, `list_manifest_applies`, `list_merge_queue`, `list_mission_blackbox_entries`, `list_mission_pull_request_checks`, `list_mission_pull_request_comments`, `list_mission_pull_request_reviews`, `list_mission_waits`, `list_missions`, `list_missions_summary`, `list_model_alerts`, `list_model_probe_runs`, `list_model_profiles`, `list_mux_endpoints`, `list_notification_deliveries`, `list_notification_events`, `list_objective_versions`, `list_objectives`, `list_office_members`, `list_organization_advice`, `list_outward_posts`, `list_prompt_templates`, `list_propagations`, `list_proposals`, `list_publish_intents`, `list_push_devices`, `list_registries`, `list_release_approvals`, `list_release_pull_requests`, `list_request_history`, `list_reveals`, `list_runtime_login_captains`, `list_runtime_logins`, `list_scratch_workspaces`, `list_secret_grants`, `list_secret_uses`, `list_secrets`, `list_stage_outcomes`, `list_storage_hosts`, `list_tenant_exports`, `list_tenants`, `list_token_usage`, `list_tool_servers`, `list_toolchains`, `list_trigger_fires`, `list_triggers`, `list_usage_missions`, `list_usage_snapshots`, `list_users`, `list_vessel_branches`, `list_vessel_cleanup_resources`, `list_vessel_dependencies`, `list_vessel_reservations`, `list_vessels`, `list_voyage_progress`, `list_voyages`, `list_workspace_active_missions`, `lock_employee`, `mark_account_notice_sent`, `mark_conversation_read`, `mark_conversation_unread`, `mark_upgrade_report_seen`, `merge_vessel_branches`, `migrate_blackbox_storage`, `move_employee`, `offer_employee_mcp_tool`, `open_dependent_updates`, `open_runtime_login_terminal`, `open_workspace_terminal`, `pass_up_escalation`, `pause_standing_order`, `pin_blackbox`, `post_outward`, `preview_authority`, `preview_captain_selection`, `preview_employee_priorities`, `preview_employee_prompt`, `preview_executive`, `preview_fit`, `preview_freeze`, `preview_hire`, `preview_manifest`, `preview_mission_captain_selection`, `preview_mission_overlap`, `preview_move`, `preview_release`, `preview_retire`, `preview_retune`, `preview_secret_grant`, `preview_stage_resolution`, `preview_vessel_scaffold`, `preview_workflow_profile`, `probe_harbor`, `probe_registry`, `probe_tool_server`, `probe_toolchains`, `process_merge_entry`, `process_merge_queue`, `propose_version`, `propose_withdrawal`, `purge_blackbox`, `purge_dock`, `purge_merge_entries`, `purge_merge_entry`, `purge_mission`, `purge_voyage`, `push_vessel_branches`, `read_battery_pack_file`, `read_blackbox_section`, `reanalyze_blackbox`, `rebuild_server`, `reclassify_stage_outcomes`, `refresh_release`, `refresh_remote_agent_card`, `refresh_storage`, `refresh_usage_pricing`, `register_peer`, `register_push_device`, `register_tool_server`, `reject_proposal`, `reject_release`, `release_captain`, `remove_office_member`, `remove_peer`, `remove_registry`, `remove_tool_server`, `rename_workspace_entry`, `reopen_finding`, `reorder_objectives`, `repair_dock`, `reset_prompt_template`, `reset_server`, `resolve_blackbox`, `resolve_project_profile`, `resolve_workflow_profile`, `restart_mission`, `restart_server`, `restore`, `restore_employee`, `resume_standing_order`, `retire_employee`, `retire_executive`, `retry_check_run`, `retry_landing`, `retry_release`, `retune_employee`, `reveal_credential`, `reveal_secret`, `revert_manifest`, `revoke_authority`, `revoke_objective_version`, `revoke_secret_grant`, `revoke_tool_server_grant`, `rollback_deployment`, `rollback_employee`, `rollback_server`, `rotate_a2a_signing_key`, `rotate_credential`, `rotate_credentials_issued_before_upgrade`, `rotate_master_key`, `run_battery`, `run_blackbox_gc`, `run_blackbox_recovery`, `run_check`, `run_conversation_action`, `run_fleet_action`, `run_reviewer_battery`, `run_saved_fleet_action`, `run_workspace_command`, `save_scratch_file`, `save_workspace_file`, `scaffold_vessel`, `scan_fleet_dependencies`, `search_blackbox`, `search_scratch_workspace`, `search_workspace`, `send_conversation_message`, `send_message`, `set_budget`, `set_captain_cli_permission_policy`, `set_delivery_preferences`, `set_employee_cli_permission_policy`, `set_employee_envelope`, `set_employee_exposure`, `set_employee_skills`, `set_guard`, `set_model_profile_revision_compatibility`, `set_office_member`, `set_runtime_login_api_key`, `set_slice_target`, `set_tenant_state`, `set_vessel_health_override`, `settle_propagation`, `snooze_inbox_item`, `start_release`, `start_release_workflow`, `start_runbook_execution`, `start_trial`, `status`, `stop_captain`, `stop_harbor_job`, `stop_server`, `stop_trial`, `suggest_pipeline`, `summarize_conversation`, `sync_github_actions`, `test_notification_endpoint`, `test_push_device`, `test_trigger`, `token_usage_summary`, `transition_mission_status`, `unfreeze`, `unlock_employee`, `unpin_blackbox`, `unstick_dock`, `update_agent_card`, `update_battery_pack_manifest`, `update_captain`, `update_cli_permission_rule`, `update_conversation`, `update_credential`, `update_credential_approvals`, `update_credential_reveal_scope`, `update_deployment`, `update_employee`, `update_employee_note`, `update_employee_template`, `update_environment`, `update_executive`, `update_failure_cause_rule`, `update_fleet`, `update_fleet_action`, `update_harbor`, `update_incident`, `update_memory`, `update_mission`, `update_model_alert_thresholds`, `update_model_endpoint`, `update_model_profile`, `update_notification_endpoint`, `update_objective`, `update_outbound_allowed_networks`, `update_peer`, `update_pipeline`, `update_playbook`, `update_project_profile`, `update_prompt_template`, `update_push_device`, `update_registry`, `update_release`, `update_runbook`, `update_runbook_execution`, `update_runtime_login`, `update_secret`, `update_settings`, `update_skill`, `update_standing_order`, `update_tenant`, `update_tenant_entitlements`, `update_tool_server`, `update_trigger`, `update_user`, `update_vessel`, `update_vessel_context`, `update_vessel_release_settings`, `update_workflow_profile`, `usage_status`, `validate_battery_pack`, `validate_model_endpoint`, `validate_project_profile`, `validate_workflow_profile`, `verify_deployment`, `verify_finding`, `verify_runtime_login`, `vessel_concurrency`, `vessel_health`, `voyage_tree`, `wake_standing_order`, `whoami`, `withdraw_employee_mcp_tool`, `withdraw_evaluation_set`, `write_battery_pack_file`
 
 ### Events
 
@@ -1318,8 +1395,12 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `peer.changed` | tenant | `id`, `change`, `peerState`, `agentState` |
 | `plan.fit` | tenant | `ArmadaEvent` |
 | `proposal.changed` | user | `conversationId`, `proposal` |
+| `release.approval` | tenant | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
+| `release.intent` | tenant | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
+| `release.progress` | tenant | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
 | `report.filed` | tenant | `id`, `employeeId`, `kind`, `health`, `audience` |
 | `runbook-execution.changed` | tenant | `RunbookExecution` |
+| `secret.expiring` | tenant | `secretId`, `stage`, `message`, `createdUtc` |
 | `secret.revealed` | tenant | `revealId`, `secretId`, `revealedByUserId`, `tokenId`, `scopedByUserId`, `reason`, `createdUtc` |
 | `status.snapshot` | connection | `ArmadaStatus` + `allTenants` |
 | `task.changed` | tenant | `id`, `kind`, `state`, `employeeId`, `callerEmployeeId`, `lineageId` |
@@ -1355,7 +1436,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada artifact list` |  | `--json`, `--mission`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada artifact put` | `<FILE>*` | `--json`, `--media-type`, `--mission`, `--name`, `--profile`, `--retention-days`, `--server`, `--token`, `--verbose` |
 | `armada audit agents` |  | `--continuation-token`, `--decision`, `--employee`, `--hours`, `--json`, `--lineage`, `--max-results`, `--mission`, `--profile`, `--reads`, `--server`, `--skip`, `--token`, `--tool`, `--verbose` |
-| `armada authority grant` | `<kind>*` `<name>*` | `--continuation-token`, `--days`, `--delegable`, `--depth`, `--dry-run`, `--headcount`, `--json`, `--max-results`, `--parallel`, `--profile`, `--reason`, `--retune-hours`, `--retunes`, `--scope`, `--server`, `--skip`, `--token`, `--trial-required`, `--verbose` |
+| `armada authority grant` | `<kind>*` `<name>*` | `--after-untrusted`, `--continuation-token`, `--days`, `--delegable`, `--depth`, `--dry-run`, `--headcount`, `--json`, `--max-results`, `--parallel`, `--profile`, `--rate`, `--reason`, `--retune-hours`, `--retunes`, `--scope`, `--server`, `--skip`, `--token`, `--trial-required`, `--verbose` |
 | `armada authority revoke` | `<id>*` `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada authority show` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada backlog create` |  | `--acceptance`, `--backlog-state`, `--blocked-by`, `--category`, `--constraint`, `--continuation-token`, `--description\|-d`, `--due-utc`, `--effort`, `--evidence`, `--fleet`, `--json`, `--kind`, `--max-results`, `--non-goal`, `--owner`, `--parent`, `--pipeline`, `--priority`, `--profile`, `--rank`, `--server`, `--skip`, `--status`, `--summary`, `--tag`, `--target-version`, `--title\|-t`, `--token`, `--verbose`, `--vessel` |
@@ -1407,6 +1488,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada config show` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada consult list` |  | `--continuation-token`, `--employee`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
 | `armada consult show` | `<consult>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada deps show` | `<fleet>*` | `--json`, `--profile`, `--scan`, `--server`, `--token`, `--verbose` |
 | `armada diff` | `<mission>` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada directory search` | `<text>` | `--continuation-token`, `--duty`, `--from`, `--json`, `--max-results`, `--profile`, `--server`, `--skill`, `--skip`, `--tag`, `--token`, `--verbose` |
 | `armada dispute decide` | `<decision>*` `<id>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
@@ -1538,6 +1620,18 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada profile list` |  | `--json` |
 | `armada profile remove` | `<name>*` |  |
 | `armada profile use` | `<name>*` |  |
+| `armada registry add` | `<NAME>*` | `--artifact`, `--brokered`, `--expires`, `--json`, `--key-page`, `--key-reach`, `--kind`, `--package`, `--profile`, `--publish-url`, `--secret`, `--server`, `--token`, `--url`, `--verbose`, `--vessel` |
+| `armada registry list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada registry probe` | `<REGISTRY>*` | `--json`, `--package`, `--profile`, `--server`, `--token`, `--verbose`, `--version` |
+| `armada registry remove` | `<REGISTRY>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada registry update` | `<REGISTRY>*` | `--artifact`, `--brokered`, `--enabled`, `--expires`, `--json`, `--key-page`, `--key-reach`, `--name`, `--package`, `--profile`, `--publish-url`, `--secret`, `--server`, `--token`, `--url`, `--verbose`, `--vessel` |
+| `armada release approve` | `<RELEASE>*` | `--comment`, `--json`, `--profile`, `--reject`, `--server`, `--token`, `--verbose`, `--version`, `--yes\|-y` |
+| `armada release audit` | `<release>*` | `--json`, `--output`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada release list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada release settle` | `<PROPAGATION>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada release start` | `<VESSEL>*` | `--dry-run`, `--employee`, `--json`, `--profile`, `--server`, `--title`, `--token`, `--verbose` |
+| `armada release status` | `<RELEASE>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada release withdraw` | `<RELEASE>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
 | `armada remote accept` | `<employee>*` | `--continuation-token`, `--duty`, `--json`, `--manager`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada remote add` | `<endpoint>*` | `--continuation-token`, `--credential-secret`, `--duty`, `--json`, `--manager`, `--max-results`, `--mcp-tool`, `--name`, `--profile`, `--protocol`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada remote refresh` | `<employee>*` | `--continuation-token`, `--duty`, `--json`, `--manager`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
@@ -1560,11 +1654,17 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada scratch clean` | `<ID>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada scratch list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada scratch show` | `<ID>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada secret add` | `<NAME>*` | `--description`, `--from-file`, `--json`, `--kind`, `--profile`, `--replace`, `--server`, `--token`, `--verbose` |
+| `armada secret add` | `<NAME>*` | `--description`, `--expires`, `--field`, `--from-file`, `--harbor`, `--json`, `--key`, `--kind`, `--profile`, `--provider`, `--replace`, `--server`, `--token`, `--verbose` |
+| `armada secret grant` | `<SECRET>*` | `--brokered`, `--delegable`, `--duty`, `--employee`, `--expires-days`, `--file`, `--file-name`, `--harbor`, `--json`, `--key-reach`, `--preview`, `--profile`, `--registry`, `--server`, `--token`, `--tool-server`, `--variable`, `--verbose`, `--vessel`, `--workflow-profile` |
+| `armada secret grants` |  | `--all`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada secret list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada secret remove` | `<NAME>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada secret replace` | `<NAME>*` | `--description`, `--expires`, `--from-file`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada secret reveal` | `<NAME>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
 | `armada secret reveals` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada secret revoke` | `<GRANT>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada secret rotate-key` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada secret uses` |  | `--grant`, `--json`, `--profile`, `--run`, `--secret`, `--server`, `--token`, `--verbose` |
 | `armada server restart` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada server start` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada server status` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
@@ -1578,6 +1678,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada token revoke` | `<ID>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada token rotate` | `<ID>` | `--issued-before-upgrade`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada token update` | `<ID>*` | `--json`, `--profile`, `--reveal`, `--server`, `--token`, `--verbose` |
+| `armada toolchain list` |  | `--host`, `--json`, `--probe`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada toolserver add` | `<NAME>*` | `--arg`, `--command`, `--description`, `--effect`, `--env`, `--header`, `--host`, `--json`, `--profile`, `--server`, `--token`, `--tool`, `--url`, `--verbose` |
 | `armada toolserver grant` | `<EMPLOYEE>*` `<SERVER>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada toolserver list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1674,15 +1775,15 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `blackBox.retention.retentionDays` | int | `180` |  |
 | `blackBox.storage` | object |  |  |
 | `blackBox.storage.azureBlob` | object |  |  |
-| `blackBox.storage.azureBlob.accessKey` | string | `null` |  |
+| `blackBox.storage.azureBlob.accessKeySecret` | string | `null` |  |
 | `blackBox.storage.azureBlob.accountName` | string | `null` |  |
-| `blackBox.storage.azureBlob.connectionString` | string | `null` |  |
+| `blackBox.storage.azureBlob.connectionStringSecret` | string | `null` |  |
 | `blackBox.storage.azureBlob.container` | string | `null` |  |
 | `blackBox.storage.azureBlob.endpoint` | string | `null` |  |
 | `blackBox.storage.cifs` | object |  |  |
 | `blackBox.storage.cifs.domain` | string | `null` |  |
 | `blackBox.storage.cifs.hostname` | string | `null` |  |
-| `blackBox.storage.cifs.password` | string | `null` |  |
+| `blackBox.storage.cifs.passwordSecret` | string | `null` |  |
 | `blackBox.storage.cifs.port` | int | `445` |  |
 | `blackBox.storage.cifs.preferEncryption` | bool | `true` |  |
 | `blackBox.storage.cifs.share` | string | `null` |  |
@@ -1708,11 +1809,11 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `blackBox.storage.nfs.userId` | int | `0` |  |
 | `blackBox.storage.nfs.version` | int | `3` |  |
 | `blackBox.storage.s3` | object |  |  |
-| `blackBox.storage.s3.accessKey` | string | `null` |  |
+| `blackBox.storage.s3.accessKeySecret` | string | `null` |  |
 | `blackBox.storage.s3.bucket` | string | `null` |  |
 | `blackBox.storage.s3.endpoint` | string | `null` |  |
 | `blackBox.storage.s3.region` | string | `"us-east-1"` |  |
-| `blackBox.storage.s3.secretKey` | string | `null` |  |
+| `blackBox.storage.s3.secretKeySecret` | string | `null` |  |
 | `blackBox.storage.s3.usePathStyle` | bool | `true` |  |
 | `blackBox.storage.s3.useSsl` | bool | `true` |  |
 | `blackBox.storage.target` | enum BlackBoxStorageTargetEnum (Database\|Disk\|S3\|AzureBlob\|GoogleCloud\|Cifs\|Nfs\|Unknown) | `"Database"` |  |
@@ -1795,7 +1896,7 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `fleetActions.offline` | bool | `false` |  |
 | `fleetActions.offlineHarborIds` | array<string> | `[]` |  |
 | `fleetActions.runRetentionDays` | int | `30` |  |
-| `gitHubToken` | string | `null` |  |
+| `gitHubTokenSecret` | string | `null` |  |
 | `guards` | object |  |  |
 | `guards.consultStack` | object |  |  |
 | `guards.consultStack.enabled` | bool | `true` |  |
@@ -1981,6 +2082,9 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `notificationEndpoints.requestTimeoutSeconds` | int | `10` |  |
 | `notifications` | bool | `true` |  |
 | `outputRepairNormalizerCaptainId` | string | `null` |  |
+| `outward` | object |  |  |
+| `outward.footer` | bool | `true` |  |
+| `outward.maxPostsPerHour` | int | `20` |  |
 | `permissions` | object |  |  |
 | `permissions.allowOwnerApproval` | bool | `false` |  |
 | `permissions.missionDefaultPolicy` | enum CliPermissionPolicyEnum (Refuse\|ApproveInArmada\|Bypass) | `"Bypass"` |  |
@@ -1989,11 +2093,19 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `portalUrl` | string | `null` |  |
 | `promptVariantCompactMaxContextTokens` | int | `32768` |  |
 | `promptVariantLeanMaxContextTokens` | int | `65536` |  |
+| `publishing` | object |  |  |
+| `publishing.commandMinutes` | int | `60` |  |
+| `publishing.confirmMinutes` | int | `60` |  |
+| `publishing.loopbackOnly` | bool | `false` |  |
+| `publishing.maxPublishAttempts` | int | `3` |  |
+| `publishing.probeBackoffSeconds` | int | `10` |  |
+| `publishing.requestSeconds` | int | `60` |  |
+| `publishing.settleMinutes` | int | `15` |  |
 | `push` | object |  |  |
-| `push.categories` | array<enum PushCategoryEnum (Proposal\|CliPermission\|MissionReview\|DeploymentApproval\|MissionFailed\|LandingFailed\|CaptainStalled\|VoyageFinished\|ModelAlert\|MissionTieredUp\|RecoveryExhausted\|RuntimeLogin\|Brief\|WakeAttention)> | `["Proposal","CliPermission","MissionReview","DeploymentApproval","MissionFail...` |  |
+| `push.categories` | array<enum PushCategoryEnum (Proposal\|CliPermission\|MissionReview\|DeploymentApproval\|MissionFailed\|LandingFailed\|CaptainStalled\|VoyageFinished\|ModelAlert\|MissionTieredUp\|RecoveryExhausted\|RuntimeLogin\|ReleaseApproval\|KeyExpiry\|Brief\|WakeAttention)> | `["Proposal","CliPermission","MissionReview","DeploymentApproval","MissionFail...` |  |
 | `push.dedupeWindowSeconds` | int | `300` |  |
 | `push.enabled` | bool | `true` |  |
-| `push.expoAccessToken` | string | `null` |  |
+| `push.expoAccessTokenSecret` | string | `null` |  |
 | `push.maxDevicesPerUser` | int | `10` |  |
 | `push.maxPerUserPerMinute` | int | `20` |  |
 | `rebuildSlotRetentionCount` | int | `3` | experimental |
@@ -2002,10 +2114,10 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `remoteControl.allowInvalidCertificates` | bool | `false` |  |
 | `remoteControl.connectTimeoutSeconds` | int | `15` |  |
 | `remoteControl.enabled` | bool | `false` |  |
-| `remoteControl.enrollmentToken` | string | `null` |  |
+| `remoteControl.enrollmentTokenSecret` | string | `null` |  |
 | `remoteControl.heartbeatIntervalSeconds` | int | `30` |  |
 | `remoteControl.instanceId` | string | `null` |  |
-| `remoteControl.password` | string | `"armadaadmin"` |  |
+| `remoteControl.passwordSecret` | string | `null` |  |
 | `remoteControl.reconnectBaseDelaySeconds` | int | `5` |  |
 | `remoteControl.reconnectMaxDelaySeconds` | int | `60` |  |
 | `remoteControl.tunnelUrl` | string | `"http://proxy.armadago.ai:7893/tunnel"` |  |
@@ -2154,6 +2266,11 @@ install with the home directory written as `~`; defaults are not frozen (see COM
 | `vault` | object |  |  |
 | `vault.masterKeyFile` | string | `null` |  |
 | `vault.masterKeySource` | enum MasterKeySourceEnum (CredentialStore\|File)? | `null` |  |
+| `verification` | object |  |  |
+| `verification.minDetectionRate` | object |  |  |
+| `verification.minDetectionRate.economy` | double? | `null` |  |
+| `verification.minDetectionRate.premium` | double? | `null` |  |
+| `verification.minDetectionRate.standard` | double? | `null` |  |
 | `verifyAllStageRuntimes` | bool | `true` |  |
 | `waiting` | object |  |  |
 | `waiting.dockKeepMinutes` | int | `30` |  |

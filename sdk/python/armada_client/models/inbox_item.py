@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from ..models.escalation import Escalation
     from ..models.inbox_item_message_params_type_0 import InboxItemMessageParamsType0
     from ..models.model_alert import ModelAlert
+    from ..models.registry_key_status import RegistryKeyStatus
 
 
 T = TypeVar("T", bound="InboxItem")
@@ -36,6 +37,7 @@ _WIRE_NAMES = camel_names(
     "Waits",
     "WaitsKey",
     "GroupAnswer",
+    "RegistryKey",
     "TitleKey",
     "MessageKey",
     "MessageParams",
@@ -75,6 +77,7 @@ class InboxItem:
         waits (str):
         waits_key (str):
         group_answer (bool):
+        registry_key (None | RegistryKeyStatus | Unset):
         title_key (None | str | Unset):
         message_key (None | str | Unset):
         message_params (InboxItemMessageParamsType0 | None | Unset):
@@ -109,6 +112,7 @@ class InboxItem:
     waits: str
     waits_key: str
     group_answer: bool
+    registry_key: None | RegistryKeyStatus | Unset = UNSET
     title_key: None | str | Unset = UNSET
     message_key: None | str | Unset = UNSET
     message_params: InboxItemMessageParamsType0 | None | Unset = UNSET
@@ -138,6 +142,7 @@ class InboxItem:
         from ..models.escalation import Escalation  # noqa: PLC0415
         from ..models.inbox_item_message_params_type_0 import InboxItemMessageParamsType0  # noqa: PLC0415
         from ..models.model_alert import ModelAlert  # noqa: PLC0415
+        from ..models.registry_key_status import RegistryKeyStatus  # noqa: PLC0415
 
         kind = self.kind
 
@@ -160,6 +165,14 @@ class InboxItem:
         waits_key = self.waits_key
 
         group_answer = self.group_answer
+
+        registry_key: dict[str, Any] | None | Unset
+        if isinstance(self.registry_key, Unset):
+            registry_key = UNSET
+        elif isinstance(self.registry_key, RegistryKeyStatus):
+            registry_key = self.registry_key.to_dict()
+        else:
+            registry_key = self.registry_key
 
         title_key: None | str | Unset
         if isinstance(self.title_key, Unset):
@@ -320,6 +333,8 @@ class InboxItem:
                 "GroupAnswer": group_answer,
             }
         )
+        if registry_key is not UNSET:
+            field_dict["RegistryKey"] = registry_key
         if title_key is not UNSET:
             field_dict["TitleKey"] = title_key
         if message_key is not UNSET:
@@ -372,6 +387,7 @@ class InboxItem:
         from ..models.escalation import Escalation  # noqa: PLC0415
         from ..models.inbox_item_message_params_type_0 import InboxItemMessageParamsType0  # noqa: PLC0415
         from ..models.model_alert import ModelAlert  # noqa: PLC0415
+        from ..models.registry_key_status import RegistryKeyStatus  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         kind = d.pop("Kind")
@@ -395,6 +411,23 @@ class InboxItem:
         waits_key = d.pop("WaitsKey")
 
         group_answer = d.pop("GroupAnswer")
+
+        def _parse_registry_key(data: object) -> None | RegistryKeyStatus | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                registry_key_type_0 = RegistryKeyStatus.from_dict(data)
+
+                return registry_key_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | RegistryKeyStatus | Unset, data)
+
+        registry_key = _parse_registry_key(d.pop("RegistryKey", UNSET))
 
         def _parse_title_key(data: object) -> None | str | Unset:
             if data is None:
@@ -661,6 +694,7 @@ class InboxItem:
             waits=waits,
             waits_key=waits_key,
             group_answer=group_answer,
+            registry_key=registry_key,
             title_key=title_key,
             message_key=message_key,
             message_params=message_params,

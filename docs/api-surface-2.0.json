@@ -755,6 +755,26 @@
       "experimental": false
     },
     {
+      "method": "POST",
+      "route": "/api/v1/battery/reviewer-runs",
+      "auth": "TenantAdmin",
+      "resource": "BatteryRun:Execute",
+      "requestType": "ReviewerBatteryRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "ReviewerBatteryResult",
+        "201": "ReviewerBatteryResult",
+        "400": "",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Battery"
+      ],
+      "summary": "Measure whether the reviewers catch defects",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/battery/runs",
       "auth": "Authenticated",
@@ -4689,6 +4709,26 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/employees/{id}/track-record",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EmployeeTrackRecordReport",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "",
+        "404": ""
+      },
+      "tags": [
+        "Employees"
+      ],
+      "summary": "Get an employee's track record",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/employees/{id}/trials",
       "auth": "Authenticated",
@@ -5764,6 +5804,57 @@
         "Fleets"
       ],
       "summary": "Update a fleet",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/fleets/{id}/dependencies",
+      "auth": "Authenticated",
+      "resource": "Fleet:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<FleetDependency>",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "List a fleet's dependencies",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/fleets/{id}/dependencies/enumerate",
+      "auth": "Authenticated",
+      "resource": "Fleet:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<FleetDependency>",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Enumerate a fleet's dependencies",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/fleets/{id}/dependencies/scan",
+      "auth": "Authenticated",
+      "resource": "Fleet:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "FleetDependencyScanResult",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Scan a fleet's manifests",
       "experimental": false
     },
     {
@@ -8585,6 +8676,59 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/objectives/{id}/versions",
+      "auth": "Authenticated",
+      "resource": "Objective:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "List<ObjectiveVersionApproval>",
+        "404": ""
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "List the versions an objective may write",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/objectives/{id}/versions",
+      "auth": "Authenticated",
+      "resource": "Objective:Update",
+      "requestType": "ObjectiveVersionRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "ObjectiveVersionApproval",
+        "400": "",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Let an objective write a version",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/objectives/{id}/versions/{version}",
+      "auth": "Authenticated",
+      "resource": "Objective:Update",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "204": "",
+        "404": ""
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Take back a version of an objective",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/onboarding",
       "auth": "NoAuthRequired",
@@ -8835,6 +8979,74 @@
         "Outbound"
       ],
       "summary": "Set the allowed private networks",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/outward-posts",
+      "auth": "Authenticated",
+      "resource": "OutwardPost:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<OutwardPost>"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "List outward posts",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/outward-posts",
+      "auth": "TenantAdmin",
+      "resource": "OutwardPost:Create",
+      "requestType": "OutwardPostRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "OutwardPost",
+        "400": "",
+        "404": "",
+        "429": "ApiErrorResponse"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Post where outsiders read",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/outward-posts/enumerate",
+      "auth": "Authenticated",
+      "resource": "OutwardPost:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<OutwardPost>"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Enumerate outward posts",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/outward-posts/{id}",
+      "auth": "Authenticated",
+      "resource": "OutwardPost:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "OutwardPost",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Get an outward post",
       "experimental": false
     },
     {
@@ -9415,6 +9627,158 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/propagations",
+      "auth": "Authenticated",
+      "resource": "Propagation:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Propagation>"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "List propagations",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/propagations",
+      "auth": "TenantAdmin",
+      "resource": "Propagation:Create",
+      "requestType": "PropagationOpenRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "Propagation",
+        "400": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Open dependent updates",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/propagations/enumerate",
+      "auth": "Authenticated",
+      "resource": "Propagation:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<Propagation>"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Enumerate propagations",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/propagations/{id}",
+      "auth": "Authenticated",
+      "resource": "Propagation:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "Propagation",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Get a propagation",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/propagations/{id}/settle",
+      "auth": "Authenticated",
+      "resource": "Propagation:Update",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "Propagation",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Settle what was left",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/publish-intents",
+      "auth": "Authenticated",
+      "resource": "Release:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<PublishIntent>"
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "List publish intents",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/publish-intents/enumerate",
+      "auth": "Authenticated",
+      "resource": "Release:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<PublishIntent>"
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Enumerate publish intents",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/publish-intents/{id}",
+      "auth": "Authenticated",
+      "resource": "Release:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "PublishIntent",
+        "404": ""
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Get a publish intent",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/publish-intents/{id}/abandon",
+      "auth": "Authenticated",
+      "resource": "Release:Update",
+      "requestType": "PublishIntentAbandonRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "PublishIntent",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Give up a publish intent",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/push/devices",
       "auth": "Authenticated",
@@ -9504,6 +9868,213 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/registries",
+      "auth": "Authenticated",
+      "resource": "Registry:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<PackageRegistry>"
+      },
+      "tags": [
+        "Registries"
+      ],
+      "summary": "List registries",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/registries",
+      "auth": "TenantAdmin",
+      "resource": "Registry:Create",
+      "requestType": "PackageRegistry",
+      "requestRequired": true,
+      "responses": {
+        "201": "PackageRegistry",
+        "400": ""
+      },
+      "tags": [
+        "Registries"
+      ],
+      "summary": "Add a registry",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/registries/enumerate",
+      "auth": "Authenticated",
+      "resource": "Registry:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<PackageRegistry>"
+      },
+      "tags": [
+        "Registries"
+      ],
+      "summary": "Enumerate registries",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/registries/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Registry:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "204": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Registries"
+      ],
+      "summary": "Remove a registry",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/registries/{id}",
+      "auth": "Authenticated",
+      "resource": "Registry:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "PackageRegistry",
+        "404": ""
+      },
+      "tags": [
+        "Registries"
+      ],
+      "summary": "Get a registry",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/registries/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Registry:Update",
+      "requestType": "PackageRegistry",
+      "requestRequired": true,
+      "responses": {
+        "200": "PackageRegistry",
+        "400": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Registries"
+      ],
+      "summary": "Update a registry",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/registries/{id}/probe",
+      "auth": "Authenticated",
+      "resource": "Registry:Read",
+      "requestType": "RegistryProbeRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "RegistryProbeResult",
+        "404": ""
+      },
+      "tags": [
+        "Registries"
+      ],
+      "summary": "Ask a registry about a version",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/release-approvals",
+      "auth": "Authenticated",
+      "resource": "Release:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<ReleaseApproval>"
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "List release approvals",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/release-approvals/enumerate",
+      "auth": "Authenticated",
+      "resource": "Release:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<ReleaseApproval>"
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Enumerate release approvals",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/release-approvals/{id}",
+      "auth": "Authenticated",
+      "resource": "Release:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ReleaseApproval",
+        "404": ""
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Get a release approval",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/release-approvals/{id}/approve",
+      "auth": "Authenticated",
+      "resource": "Release:Execute",
+      "requestType": "ReleaseAnswerRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "ReleaseApproval",
+        "400": "",
+        "403": "ApiErrorResponse",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Approve a release",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/release-approvals/{id}/reject",
+      "auth": "Authenticated",
+      "resource": "Release:Execute",
+      "requestType": "ReleaseAnswerRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "ReleaseApproval",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Reject a release",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/releases",
       "auth": "Authenticated",
       "resource": "Release:Read",
@@ -9548,6 +10119,42 @@
         "Releases"
       ],
       "summary": "Enumerate releases",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/releases/preview",
+      "auth": "Authenticated",
+      "resource": "Release:Read",
+      "requestType": "ReleaseStartRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "ReleasePreview",
+        "404": ""
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Preview a release",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/releases/start",
+      "auth": "Authenticated",
+      "resource": "Release:Execute",
+      "requestType": "ReleaseStartRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "ReleaseRun",
+        "400": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Start a release",
       "experimental": false
     },
     {
@@ -9602,6 +10209,41 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/releases/{id}/audit",
+      "auth": "Authenticated",
+      "resource": "Release:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ReleaseAudit",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Get a release's audit record",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/releases/{id}/cancel",
+      "auth": "Authenticated",
+      "resource": "Release:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ReleaseRun",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Cancel a release",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/releases/{id}/github/pull-requests/enumerate",
       "auth": "Authenticated",
@@ -9633,6 +10275,115 @@
         "Releases"
       ],
       "summary": "Refresh a release",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/releases/{id}/retry",
+      "auth": "Authenticated",
+      "resource": "Release:Execute",
+      "requestType": "ReleaseResumeRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "ReleaseRun",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Retry a release",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/releases/{id}/run",
+      "auth": "Authenticated",
+      "resource": "Release:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ReleaseRun",
+        "404": ""
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Get how a release stands",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/releases/{id}/version",
+      "auth": "Authenticated",
+      "resource": "Release:Update",
+      "requestType": "ReleaseVersionProposalRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "ReleaseRun",
+        "400": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Propose the version of a release",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/releases/{id}/withdraw",
+      "auth": "Authenticated",
+      "resource": "Release:Execute",
+      "requestType": "ReleaseWithdrawRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "ReleaseApproval",
+        "400": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Propose to withdraw a release",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/releases/{id}/workflow",
+      "auth": "Authenticated",
+      "resource": "Release:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ReleaseWorkflow",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Get a release's workflow",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/releases/{id}/workflow",
+      "auth": "TenantAdmin",
+      "resource": "Release:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "201": "ReleaseWorkflow",
+        "400": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Start a release's workflow",
       "experimental": false
     },
     {
@@ -10767,6 +11518,140 @@
         "Scratch workspaces"
       ],
       "summary": "Clean a scratch workspace",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/secret-grants",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<SecretGrant>"
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "List secret grants",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/secret-grants",
+      "auth": "TenantAdmin",
+      "resource": "Secret:Create",
+      "requestType": "SecretGrantRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "SecretGrant",
+        "400": "",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "Grant a secret",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/secret-grants/enumerate",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "requestType": "SecretGrantQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<SecretGrant>"
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "Enumerate secret grants",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/secret-grants/preview",
+      "auth": "TenantAdmin",
+      "resource": "Secret:Read",
+      "requestType": "SecretGrantRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "SecretGrantPreview",
+        "400": ""
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "Preview a secret grant",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/secret-grants/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Secret:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "SecretGrant",
+        "404": ""
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "Revoke a secret grant",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/secret-grants/{id}",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "SecretGrant",
+        "404": ""
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "Get a secret grant",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/secret-uses",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<SecretUse>"
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "List secret uses",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/secret-uses/enumerate",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "requestType": "SecretUseQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<SecretUse>"
+      },
+      "tags": [
+        "Vault"
+      ],
+      "summary": "Enumerate secret uses",
       "experimental": false
     },
     {
@@ -12083,6 +12968,54 @@
       "experimental": false
     },
     {
+      "method": "GET",
+      "route": "/api/v1/toolchains",
+      "auth": "Authenticated",
+      "resource": "Toolchain:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<HostToolchain>"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "List toolchains",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/toolchains/enumerate",
+      "auth": "Authenticated",
+      "resource": "Toolchain:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<HostToolchain>"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Enumerate toolchains",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/toolchains/probe",
+      "auth": "TenantAdmin",
+      "resource": "Toolchain:Execute",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<HostToolchain>"
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Probe toolchains",
+      "experimental": false
+    },
+    {
       "method": "POST",
       "route": "/api/v1/trials/enumerate",
       "auth": "Authenticated",
@@ -12696,6 +13629,24 @@
         "Users"
       ],
       "summary": "Update user (admin only)",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/vault/rotate-key",
+      "auth": "AdminOnly",
+      "resource": "Secret:Update",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "MasterKeyChange",
+        "403": "ApiErrorResponse",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Secrets"
+      ],
+      "summary": "Change the master key",
       "experimental": false
     },
     {
@@ -13471,6 +14422,58 @@
         "Vessels"
       ],
       "summary": "Get vessel readiness",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/vessels/{id}/release-settings",
+      "auth": "Authenticated",
+      "resource": "Vessel:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "VesselReleaseSettings",
+        "404": ""
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Get how a vessel is released",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/vessels/{id}/release-settings",
+      "auth": "TenantAdmin",
+      "resource": "Vessel:Update",
+      "requestType": "VesselReleaseSettings",
+      "requestRequired": true,
+      "responses": {
+        "200": "VesselReleaseSettings",
+        "400": "",
+        "404": ""
+      },
+      "tags": [
+        "Releases"
+      ],
+      "summary": "Update how a vessel is released",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/vessels/{id}/remote-protection",
+      "auth": "Authenticated",
+      "resource": "Vessel:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "RemoteProtection",
+        "404": ""
+      },
+      "tags": [
+        "Publishing"
+      ],
+      "summary": "Read a vessel's remote protection",
       "experimental": false
     },
     {
@@ -14359,6 +15362,85 @@
       "experimental": false
     },
     {
+      "name": "add_registry",
+      "auth": "TenantAdmin",
+      "resource": "Registry:Create",
+      "arguments": [
+        {
+          "name": "brokered",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "keyExpiresUtc",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "keyIssuedUtc",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "keyPageUrl",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "keyReach",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "packages",
+          "type": "array<object>",
+          "required": false
+        },
+        {
+          "name": "publishUrl",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "registryId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "secretId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Add a package registry that vessels publish to: its address, the secret that holds its key, and the packages. A person stores the key in the vault and grants it to the employee that publishes. Publishes nothing. Never returns a secret value.",
+      "experimental": false
+    },
+    {
       "name": "add_remote_employee",
       "auth": "Authenticated",
       "resource": "Employee:Create",
@@ -14910,6 +15992,50 @@
       "experimental": false
     },
     {
+      "name": "armada_submit_release",
+      "auth": "Authenticated",
+      "resource": "Mission:Update",
+      "arguments": [
+        {
+          "name": "artifacts",
+          "type": "array<object>",
+          "required": false
+        },
+        {
+          "name": "evidence",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "notes",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "summary",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tag",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "versionReason",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Submit your release: the version with the reason for it, every artifact with its SHA-256 and where it went, the tag, the notes and your evidence. Only a Release stage can submit one. Armada asks each registry itself, so report exactly what happened. Never include a key.",
+      "experimental": false
+    },
+    {
       "name": "armada_submit_report",
       "auth": "Authenticated",
       "resource": "Mission:Update",
@@ -15429,6 +16555,44 @@
         }
       ],
       "description": "Run or retry fleet categorization for an import batch whose import finished: a captain reads a manifest of the batch's selected repositories and recommends fleets (FleetCategorization background job). Omitted arguments reuse the batch's previous captain, prompt, and auto-apply choice. Poll the batch (enumerate entityType vessel_import_batch, or the job) until categorizationStatus is Completed, Failed, or Applied. Requires tenant admin.",
+      "experimental": false
+    },
+    {
+      "name": "check_published",
+      "auth": "Authenticated",
+      "resource": "Registry:Read",
+      "arguments": [
+        {
+          "name": "package",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "registryId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Ask a registry whether it holds a version of a package and with which digest. Unreachable and NeedsCredential mean that the registry gave no answer, never that the version is absent. RemovedForever means that the version can never be published again. Never returns a secret value.",
+      "experimental": false
+    },
+    {
+      "name": "claim_publish_intent",
+      "auth": "Authenticated",
+      "resource": "Release:Read",
+      "arguments": [
+        {
+          "name": "releaseId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "For the Publish stage of a release: the publish intents it holds at its registry, with the state of each. A version belongs to one release, and Armada claimed it before this stage began. Never returns a secret value.",
       "experimental": false
     },
     {
@@ -18507,6 +19671,11 @@
           "required": false
         },
         {
+          "name": "releaseId",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "rootEmployeeId",
           "type": "string",
           "required": false
@@ -18622,7 +19791,7 @@
           "required": false
         }
       ],
-      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, budgets, guard_events, team_connections, trials, peers, agent_audit, agent_tasks, consults, messages, message_threads, escalations, disputes, findings, standing_orders, wakes, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals, secrets (the vault by name and kind, never a value), reports (each status report and brief you may read; employeeId, status as the health), notification_endpoints (tenant admins), triggers, trigger_fires (requires triggerId; payloads excluded), artifacts (files that are not commits), scratch_workspaces and tool_servers. Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
+      "description": "Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, budgets, guard_events, team_connections, trials, peers, agent_audit, agent_tasks, consults, messages, message_threads, escalations, disputes, findings, standing_orders, wakes, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals, secrets (the vault by name and kind, never a value), secret_grants (who may use which of them), secret_uses (which run received which), reports (each status report and brief you may read; employeeId, status as the health), notification_endpoints (tenant admins), triggers, trigger_fires (requires triggerId; payloads excluded), artifacts (files that are not commits), scratch_workspaces, propagations, outward_posts, registries, publish_intents and tool_servers. Returns paginated results with total counts. Filter by vesselId, fleetId, captainId, voyageId, status, date range, and more.",
       "experimental": false
     },
     {
@@ -19745,6 +20914,20 @@
       "experimental": false
     },
     {
+      "name": "get_employee_track_record",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "arguments": [
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Get the track record of one employee: its work per duty, captain, model and revision; the findings it raised and how many were upheld; and for an employee that verifies, its detection rate and false positive rate on seeded changes, each with its counts and its 95 percent interval. Detection is empty until run_reviewer_battery has measured the employee.",
+      "experimental": false
+    },
+    {
       "name": "get_escalation",
       "auth": "Authenticated",
       "resource": "Escalation:Read",
@@ -20603,6 +21786,75 @@
         }
       ],
       "description": "Pass an authority you hold down to an employee below you. Needs an item of that kind that a person marked as delegable; what you give reaches no further than yours and ends with it. Ask for more with request_authority.",
+      "experimental": false
+    },
+    {
+      "name": "grant_secret",
+      "auth": "Authenticated",
+      "resource": "Secret:Create",
+      "arguments": [
+        {
+          "name": "delegable",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "deliveryMode",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expiresUtc",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "fileName",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "harborId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "scopes",
+          "type": "array<object>",
+          "required": true
+        },
+        {
+          "name": "secret",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sourceGrantId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "toolServerId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "variableName",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Pass a secret you were granted down to an employee below you. Needs a grant of that secret that a person marked as delegable; what you give reaches no further than yours, is used the same way, and ends with it. A first grant is a person's act in the Vault and has no tool. Neither you nor this tool ever sees the value.",
       "experimental": false
     },
     {
@@ -21924,6 +23176,25 @@
       "experimental": false
     },
     {
+      "name": "open_dependent_updates",
+      "auth": "TenantAdmin",
+      "resource": "Propagation:Create",
+      "arguments": [
+        {
+          "name": "packages",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "releaseId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Open the updates of the repositories that use what a shipped release published: in dependency order, in batches, all counted on one lineage root. Repositories that need each other, and those whose pipeline publishes, are left for a person. No update releases its repository. A release has one propagation, so calling again returns it. Never returns a secret value.",
+      "experimental": false
+    },
+    {
       "name": "open_runtime_login_terminal",
       "auth": "TenantAdmin",
       "resource": "RuntimeLogin:Execute",
@@ -22032,6 +23303,45 @@
         }
       ],
       "description": "Pin (pinned true, the default) or unpin (pinned false) a black box entry. Garbage collection never deletes a pinned entry. Name the entry with entryId (bbx_ prefix), or with missionId or voyageId for that mission's or voyage's current entry.",
+      "experimental": false
+    },
+    {
+      "name": "post_outward",
+      "auth": "TenantAdmin",
+      "resource": "OutwardPost:Create",
+      "arguments": [
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "releaseId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "target",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Post where outsiders read, on the vessel's GitHub repository: a comment on an issue or pull request, the notes of a release whose tag exists, or a reply in a discussion. Needs PostOutward authority for the channel, such as github:owner/repo/issues. A run that has read text from outside asks a person first unless that authority allows it. The text is redacted, recorded and counted against a rate per channel, and ends with a line that says an agent wrote it. State says Posted, Failed or Unconfirmed; look before sending an Unconfirmed one again. Never returns a secret value.",
       "experimental": false
     },
     {
@@ -22376,6 +23686,25 @@
       "experimental": false
     },
     {
+      "name": "preview_release",
+      "auth": "Authenticated",
+      "resource": "Release:Read",
+      "arguments": [
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Say what a release of a vessel would do, and start nothing: the proposed version and why, the changes, the files, packages, registries and commands, the secrets by name, and every condition that does not hold yet. A person starts the release. Never returns a secret value.",
+      "experimental": false
+    },
+    {
       "name": "preview_retire",
       "auth": "Authenticated",
       "resource": "Employee:Read",
@@ -22479,6 +23808,70 @@
       "experimental": false
     },
     {
+      "name": "preview_secret_grant",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "arguments": [
+        {
+          "name": "delegable",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "deliveryMode",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expiresUtc",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "fileName",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "harborId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "scopes",
+          "type": "array<object>",
+          "required": true
+        },
+        {
+          "name": "secret",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sourceGrantId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "toolServerId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "variableName",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Say what grant_secret would do, and change nothing: which open missions would receive the secret, why the others would not, and what protects the value. Never returns a value.",
+      "experimental": false
+    },
+    {
       "name": "preview_stage_resolution",
       "auth": "Authenticated",
       "resource": "Pipeline:Read",
@@ -22576,6 +23969,20 @@
       "experimental": false
     },
     {
+      "name": "probe_registry",
+      "auth": "Authenticated",
+      "resource": "Registry:Read",
+      "arguments": [
+        {
+          "name": "registryId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Ask whether a package registry answers and takes its key. Changes nothing at the registry. Never returns a secret value.",
+      "experimental": false
+    },
+    {
       "name": "probe_tool_server",
       "auth": "TenantAdmin",
       "resource": "ToolServer:Execute",
@@ -22620,6 +24027,63 @@
         }
       ],
       "description": "Process the merge queue: creates integration branches, runs tests, and lands passing batches",
+      "experimental": false
+    },
+    {
+      "name": "propose_version",
+      "auth": "Authenticated",
+      "resource": "Release:Update",
+      "arguments": [
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "releaseId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Propose the version of a release with a reason a person can judge by, while the version is open. It approves nothing: a person does. Never returns a secret value.",
+      "experimental": false
+    },
+    {
+      "name": "propose_withdrawal",
+      "auth": "Authenticated",
+      "resource": "Release:Execute",
+      "arguments": [
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "releaseId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Ask a person to withdraw a published release, with the reason. Nothing is withdrawn until they approve it, and the number is never used again. Publish authority does not cover it. Never returns a secret value.",
+      "experimental": false
+    },
+    {
+      "name": "publish_package",
+      "auth": "Authenticated",
+      "resource": "Release:Execute",
+      "arguments": [
+        {
+          "name": "intentId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "For the Publish stage of a release at a brokered registry: Armada pushes the verified files of one publish intent itself, with a key you never see. Every release condition is checked first. Call it once for each intent; when it fails, report what it said and do not call it again. Never returns a secret value.",
       "experimental": false
     },
     {
@@ -23223,7 +24687,7 @@
           "required": false
         }
       ],
-      "description": "Register an MCP tool server for employees of this tenant. Nothing uses it until it is granted with grant_tool_server. A server that needs a vault secret (environment or headers) is registered and granted but not launched before AG-8.4. An employee's call becomes a proposal.",
+      "description": "Register an MCP tool server for employees of this tenant. Nothing uses it until it is granted with grant_tool_server. A server that needs a vault secret (environment or headers) receives it only when a person grants the secret to it with a secret grant. An employee's call becomes a proposal.",
       "experimental": false
     },
     {
@@ -23286,6 +24750,20 @@
         }
       ],
       "description": "Remove a peer: its credential stops working at once, and the tasks it sent stay in the audit trail. List peers with enumerate entityType peers. A person or a tenant admin's session does it.",
+      "experimental": false
+    },
+    {
+      "name": "remove_registry",
+      "auth": "TenantAdmin",
+      "resource": "Registry:Delete",
+      "arguments": [
+        {
+          "name": "registryId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Remove a package registry from Armada. What was published stays at the registry. Refused while a release publishes there. Never returns a secret value.",
       "experimental": false
     },
     {
@@ -23676,6 +25154,20 @@
         }
       ],
       "description": "Take an authority item away from an employee. What was passed down from it stops too.",
+      "experimental": false
+    },
+    {
+      "name": "revoke_secret_grant",
+      "auth": "Authenticated",
+      "resource": "Secret:Delete",
+      "arguments": [
+        {
+          "name": "grantId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Take a secret grant back. You take back the grants you passed down yourself; what was passed down from them stops too. A run that has the value keeps it until it ends. Never returns a value.",
       "experimental": false
     },
     {
@@ -24087,6 +25579,50 @@
         }
       ],
       "description": "Start a fleet action run over vessels. Pass actionId to run a saved action, or the inline definition fields (name, kind, commandText or promptTemplate) for an ad hoc run. Pass vesselIds, or fromRunId to follow up on an earlier run (for example run a fix action only on the vessels where a scan found something). Every vessel must be in the caller's tenant or the whole request is rejected. Returns the run id; poll fleet_action_run_status.",
+      "experimental": false
+    },
+    {
+      "name": "run_reviewer_battery",
+      "auth": "Authenticated",
+      "resource": "BatteryRun:Execute",
+      "arguments": [
+        {
+          "name": "captainIds",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "createFixtureVessel",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "employees",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "packs",
+          "type": "array<string>",
+          "required": false
+        },
+        {
+          "name": "preview",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "runCount",
+          "type": "integer",
+          "required": false
+        }
+      ],
+      "description": "Measure whether the reviewers catch defects: queue one battery run for each verifying employee on each captain it uses. Each run reviews changes with seeded defects mixed with clean ones. What each review found enters the employee's track record (get_employee_track_record) as its detection rate and false positive rate. With no employees named it takes every verifying employee, and with no captains named the ones each employee uses. preview true starts nothing and says which runs it would start. The runs use real captains and their model allowance. Needs a global admin or a tenant admin. Poll each run with get_battery_run.",
       "experimental": false
     },
     {
@@ -24629,6 +26165,25 @@
         }
       ],
       "description": "Hide an item of your inbox for a while. Nobody else's inbox changes.",
+      "experimental": false
+    },
+    {
+      "name": "start_release_workflow",
+      "auth": "TenantAdmin",
+      "resource": "Release:Execute",
+      "arguments": [
+        {
+          "name": "releaseId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "vesselId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Publish a release through a workflow of its repository, where the vessel says a workflow publishes: starts the workflow, or pushes the tag that starts it, for exactly the version and commit a person approved. Needs Publish authority for the vessel. Armada follows the run; calling again for the same approval starts nothing twice and returns how it stands. Never returns a secret value.",
       "experimental": false
     },
     {
@@ -26280,6 +27835,80 @@
       "experimental": false
     },
     {
+      "name": "update_registry",
+      "auth": "TenantAdmin",
+      "resource": "Registry:Update",
+      "arguments": [
+        {
+          "name": "brokered",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "keyExpiresUtc",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "keyIssuedUtc",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "keyPageUrl",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "keyReach",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "packages",
+          "type": "array<object>",
+          "required": false
+        },
+        {
+          "name": "publishUrl",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "registryId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "secretId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Change a package registry. What is left out stays as it is; packages replaces the whole list. The address does not change while a release publishes there. Never returns a secret value.",
+      "experimental": false
+    },
+    {
       "name": "update_runtime_login",
       "auth": "TenantAdmin",
       "resource": "RuntimeLogin:Update",
@@ -27476,7 +29105,9 @@
       "code"
     ],
     "commands": [
+      "abandon_publish_intent",
       "accept_agent_card",
+      "add_registry",
       "add_remote_employee",
       "adopt_runtime_login",
       "annotate_blackbox",
@@ -27490,7 +29121,9 @@
       "approve_evaluation_set",
       "approve_hire_request",
       "approve_mission_review",
+      "approve_objective_version",
       "approve_proposal",
+      "approve_release",
       "attach_artifact",
       "authorize_captain_selection_recovery",
       "backfill_blackbox",
@@ -27507,6 +29140,7 @@
       "cancel_merge",
       "cancel_mission",
       "cancel_model_probe_run",
+      "cancel_release",
       "cancel_turn",
       "cancel_voyage",
       "capture_captain_usage",
@@ -27702,6 +29336,7 @@
       "get_employee_skills",
       "get_employee_template",
       "get_employee_template_library_entry",
+      "get_employee_track_record",
       "get_environment",
       "get_escalation",
       "get_event",
@@ -27749,13 +29384,21 @@
       "get_organization_advice",
       "get_organization_tree",
       "get_outbound_allowed_networks",
+      "get_outward_post",
       "get_peer",
       "get_pipeline",
       "get_plan_fit",
       "get_playbook",
       "get_project_profile",
       "get_prompt_template",
+      "get_propagation",
+      "get_publish_intent",
+      "get_registry",
       "get_release",
+      "get_release_approval",
+      "get_release_audit",
+      "get_release_run",
+      "get_release_workflow",
       "get_reliability_summary",
       "get_remote_employee",
       "get_report",
@@ -27771,6 +29414,7 @@
       "get_scratch_tree",
       "get_scratch_workspace",
       "get_secret",
+      "get_secret_grant",
       "get_server_rebuild_status",
       "get_settings",
       "get_skill",
@@ -27802,6 +29446,8 @@
       "get_vessel_import_default_prompt",
       "get_vessel_landing_preview",
       "get_vessel_readiness",
+      "get_vessel_release_settings",
+      "get_vessel_remote_protection",
       "get_voyage",
       "get_voyage_blackbox_cascade",
       "get_voyage_blockers",
@@ -27813,6 +29459,7 @@
       "get_workspace_status",
       "get_workspace_tree",
       "grant_authority",
+      "grant_secret",
       "grant_tool_server",
       "health_check_model_endpoints",
       "hire_employee",
@@ -27861,6 +29508,7 @@
       "list_executive_templates",
       "list_executives",
       "list_failure_cause_rules",
+      "list_fleet_dependencies",
       "list_fleets",
       "list_gate_reports",
       "list_handoff_artifacts",
@@ -27882,18 +29530,26 @@
       "list_mux_endpoints",
       "list_notification_deliveries",
       "list_notification_events",
+      "list_objective_versions",
       "list_objectives",
       "list_office_members",
       "list_organization_advice",
+      "list_outward_posts",
       "list_prompt_templates",
+      "list_propagations",
       "list_proposals",
+      "list_publish_intents",
       "list_push_devices",
+      "list_registries",
+      "list_release_approvals",
       "list_release_pull_requests",
       "list_request_history",
       "list_reveals",
       "list_runtime_login_captains",
       "list_runtime_logins",
       "list_scratch_workspaces",
+      "list_secret_grants",
+      "list_secret_uses",
       "list_secrets",
       "list_stage_outcomes",
       "list_storage_hosts",
@@ -27901,6 +29557,7 @@
       "list_tenants",
       "list_token_usage",
       "list_tool_servers",
+      "list_toolchains",
       "list_trigger_fires",
       "list_triggers",
       "list_usage_missions",
@@ -27923,11 +29580,13 @@
       "migrate_blackbox_storage",
       "move_employee",
       "offer_employee_mcp_tool",
+      "open_dependent_updates",
       "open_runtime_login_terminal",
       "open_workspace_terminal",
       "pass_up_escalation",
       "pause_standing_order",
       "pin_blackbox",
+      "post_outward",
       "preview_authority",
       "preview_captain_selection",
       "preview_employee_priorities",
@@ -27940,15 +29599,21 @@
       "preview_mission_captain_selection",
       "preview_mission_overlap",
       "preview_move",
+      "preview_release",
       "preview_retire",
       "preview_retune",
+      "preview_secret_grant",
       "preview_stage_resolution",
       "preview_vessel_scaffold",
       "preview_workflow_profile",
       "probe_harbor",
+      "probe_registry",
       "probe_tool_server",
+      "probe_toolchains",
       "process_merge_entry",
       "process_merge_queue",
+      "propose_version",
+      "propose_withdrawal",
       "purge_blackbox",
       "purge_dock",
       "purge_merge_entries",
@@ -27969,9 +29634,11 @@
       "register_push_device",
       "register_tool_server",
       "reject_proposal",
+      "reject_release",
       "release_captain",
       "remove_office_member",
       "remove_peer",
+      "remove_registry",
       "remove_tool_server",
       "rename_workspace_entry",
       "reopen_finding",
@@ -27991,11 +29658,14 @@
       "retire_executive",
       "retry_check_run",
       "retry_landing",
+      "retry_release",
       "retune_employee",
       "reveal_credential",
       "reveal_secret",
       "revert_manifest",
       "revoke_authority",
+      "revoke_objective_version",
+      "revoke_secret_grant",
       "revoke_tool_server_grant",
       "rollback_deployment",
       "rollback_employee",
@@ -28003,17 +29673,20 @@
       "rotate_a2a_signing_key",
       "rotate_credential",
       "rotate_credentials_issued_before_upgrade",
+      "rotate_master_key",
       "run_battery",
       "run_blackbox_gc",
       "run_blackbox_recovery",
       "run_check",
       "run_conversation_action",
       "run_fleet_action",
+      "run_reviewer_battery",
       "run_saved_fleet_action",
       "run_workspace_command",
       "save_scratch_file",
       "save_workspace_file",
       "scaffold_vessel",
+      "scan_fleet_dependencies",
       "search_blackbox",
       "search_scratch_workspace",
       "search_workspace",
@@ -28033,7 +29706,10 @@
       "set_slice_target",
       "set_tenant_state",
       "set_vessel_health_override",
+      "settle_propagation",
       "snooze_inbox_item",
+      "start_release",
+      "start_release_workflow",
       "start_runbook_execution",
       "start_trial",
       "status",
@@ -28086,6 +29762,7 @@
       "update_project_profile",
       "update_prompt_template",
       "update_push_device",
+      "update_registry",
       "update_release",
       "update_runbook",
       "update_runbook_execution",
@@ -28101,6 +29778,7 @@
       "update_user",
       "update_vessel",
       "update_vessel_context",
+      "update_vessel_release_settings",
       "update_workflow_profile",
       "usage_status",
       "validate_battery_pack",
@@ -28120,7 +29798,9 @@
       "write_battery_pack_file"
     ],
     "commandRoutes": {
+      "abandon_publish_intent": "POST /api/v1/publish-intents/{id}/abandon",
       "accept_agent_card": "POST /api/v1/remote-employees/{id}/accept-card",
+      "add_registry": "POST /api/v1/registries",
       "add_remote_employee": "POST /api/v1/remote-employees",
       "adopt_runtime_login": "POST /api/v1/runtime-logins/adopt",
       "annotate_blackbox": "POST /api/v1/blackbox/{id}/notes",
@@ -28134,7 +29814,9 @@
       "approve_evaluation_set": "PUT /api/v1/evaluation-sets/{packId}",
       "approve_hire_request": "POST /api/v1/hire-requests/{id}/approve",
       "approve_mission_review": "POST /api/v1/missions/{id}/review/approve",
+      "approve_objective_version": "POST /api/v1/objectives/{id}/versions",
       "approve_proposal": "POST /api/v1/conversations/{id}/proposals/{pid}/approve",
+      "approve_release": "POST /api/v1/release-approvals/{id}/approve",
       "attach_artifact": "POST /api/v1/artifacts/{id}/attachments",
       "authorize_captain_selection_recovery": "POST /api/v1/missions/{id}/captain-selection/recovery",
       "backfill_blackbox": "POST /api/v1/blackbox/backfill",
@@ -28150,6 +29832,7 @@
       "cancel_merge": "DELETE /api/v1/merge-queue/{id}",
       "cancel_mission": "DELETE /api/v1/missions/{id}",
       "cancel_model_probe_run": "POST /api/v1/model-probe-runs/{id}/cancel",
+      "cancel_release": "POST /api/v1/releases/{id}/cancel",
       "cancel_turn": "POST /api/v1/conversations/{id}/cancel",
       "cancel_voyage": "DELETE /api/v1/voyages/{id}",
       "capture_captain_usage": "POST /api/v1/captains/{id}/usage/capture",
@@ -28344,6 +30027,7 @@
       "get_employee_skills": "GET /api/v1/employees/{id}/skills",
       "get_employee_template": "GET /api/v1/employee-templates/{id}",
       "get_employee_template_library_entry": "GET /api/v1/employee-templates/library/{name}",
+      "get_employee_track_record": "GET /api/v1/employees/{id}/track-record",
       "get_environment": "GET /api/v1/environments/{id}",
       "get_escalation": "GET /api/v1/escalations/{id}",
       "get_event": "GET /api/v1/events/{id}",
@@ -28391,13 +30075,21 @@
       "get_organization_advice": "GET /api/v1/organization/advice",
       "get_organization_tree": "GET /api/v1/organization/tree",
       "get_outbound_allowed_networks": "GET /api/v1/outbound/allowed-networks",
+      "get_outward_post": "GET /api/v1/outward-posts/{id}",
       "get_peer": "GET /api/v1/a2a/peers/{id}",
       "get_pipeline": "GET /api/v1/pipelines/{name}",
       "get_plan_fit": "GET /api/v1/plans/{id}/fit",
       "get_playbook": "GET /api/v1/playbooks/{id}",
       "get_project_profile": "GET /api/v1/project-profiles/{id}",
       "get_prompt_template": "GET /api/v1/prompt-templates/{name}",
+      "get_propagation": "GET /api/v1/propagations/{id}",
+      "get_publish_intent": "GET /api/v1/publish-intents/{id}",
+      "get_registry": "GET /api/v1/registries/{id}",
       "get_release": "GET /api/v1/releases/{id}",
+      "get_release_approval": "GET /api/v1/release-approvals/{id}",
+      "get_release_audit": "GET /api/v1/releases/{id}/audit",
+      "get_release_run": "GET /api/v1/releases/{id}/run",
+      "get_release_workflow": "GET /api/v1/releases/{id}/workflow",
       "get_reliability_summary": "GET /api/v1/reliability/summary",
       "get_remote_employee": "GET /api/v1/remote-employees/{id}",
       "get_report": "GET /api/v1/reports/{id}",
@@ -28413,6 +30105,7 @@
       "get_scratch_tree": "GET /api/v1/workspace/scratch/{id}/tree",
       "get_scratch_workspace": "GET /api/v1/scratch-workspaces/{id}",
       "get_secret": "GET /api/v1/secrets/{id}",
+      "get_secret_grant": "GET /api/v1/secret-grants/{id}",
       "get_server_rebuild_status": "GET /api/v1/server/rebuild/status",
       "get_settings": "GET /api/v1/settings",
       "get_skill": "GET /api/v1/skills/{id}",
@@ -28444,6 +30137,8 @@
       "get_vessel_import_default_prompt": "GET /api/v1/vessels/import/categorization/default-prompt",
       "get_vessel_landing_preview": "GET /api/v1/vessels/{id}/landing-preview",
       "get_vessel_readiness": "GET /api/v1/vessels/{id}/readiness",
+      "get_vessel_release_settings": "GET /api/v1/vessels/{id}/release-settings",
+      "get_vessel_remote_protection": "GET /api/v1/vessels/{id}/remote-protection",
       "get_voyage": "GET /api/v1/voyages/{id}",
       "get_voyage_blackbox_cascade": "GET /api/v1/voyages/{id}/blackbox/cascade",
       "get_voyage_blockers": "GET /api/v1/voyages/{id}/blockers",
@@ -28455,6 +30150,7 @@
       "get_workspace_status": "GET /api/v1/workspace/vessels/{vesselId}/status",
       "get_workspace_tree": "GET /api/v1/workspace/vessels/{vesselId}/tree",
       "grant_authority": "POST /api/v1/employees/{id}/authority",
+      "grant_secret": "POST /api/v1/secret-grants",
       "grant_tool_server": "POST /api/v1/employees/{id}/tool-grants",
       "health_check_model_endpoints": "POST /api/v1/model-endpoints/health-check",
       "hire_employee": "POST /api/v1/employees/hire",
@@ -28503,6 +30199,7 @@
       "list_executive_templates": "GET /api/v1/executives/templates",
       "list_executives": "POST /api/v1/executives/enumerate",
       "list_failure_cause_rules": "POST /api/v1/failure-cause-rules/enumerate",
+      "list_fleet_dependencies": "POST /api/v1/fleets/{id}/dependencies/enumerate",
       "list_fleets": "POST /api/v1/fleets/enumerate",
       "list_gate_reports": "POST /api/v1/reliability/gate-reports/enumerate",
       "list_handoff_artifacts": "POST /api/v1/missions/{id}/handoff-artifacts/enumerate",
@@ -28524,18 +30221,26 @@
       "list_mux_endpoints": "POST /api/v1/runtimes/mux/endpoints/enumerate",
       "list_notification_deliveries": "POST /api/v1/notification-endpoints/{id}/deliveries/enumerate",
       "list_notification_events": "GET /api/v1/notification-endpoints/events",
+      "list_objective_versions": "GET /api/v1/objectives/{id}/versions",
       "list_objectives": "POST /api/v1/objectives/enumerate",
       "list_office_members": "POST /api/v1/executives/{id}/members/enumerate",
       "list_organization_advice": "POST /api/v1/organization/advice/enumerate",
+      "list_outward_posts": "POST /api/v1/outward-posts/enumerate",
       "list_prompt_templates": "POST /api/v1/prompt-templates/enumerate",
+      "list_propagations": "POST /api/v1/propagations/enumerate",
       "list_proposals": "POST /api/v1/conversations/{id}/proposals/enumerate",
+      "list_publish_intents": "POST /api/v1/publish-intents/enumerate",
       "list_push_devices": "POST /api/v1/push/devices/enumerate",
+      "list_registries": "POST /api/v1/registries/enumerate",
+      "list_release_approvals": "POST /api/v1/release-approvals/enumerate",
       "list_release_pull_requests": "POST /api/v1/releases/{id}/github/pull-requests/enumerate",
       "list_request_history": "POST /api/v1/request-history/enumerate",
       "list_reveals": "POST /api/v1/reveals/enumerate",
       "list_runtime_login_captains": "POST /api/v1/runtime-logins/{id}/captains/enumerate",
       "list_runtime_logins": "POST /api/v1/runtime-logins/enumerate",
       "list_scratch_workspaces": "POST /api/v1/scratch-workspaces/enumerate",
+      "list_secret_grants": "POST /api/v1/secret-grants/enumerate",
+      "list_secret_uses": "POST /api/v1/secret-uses/enumerate",
       "list_secrets": "POST /api/v1/secrets/enumerate",
       "list_stage_outcomes": "POST /api/v1/stage-outcomes/enumerate",
       "list_storage_hosts": "POST /api/v1/storage/hosts/enumerate",
@@ -28543,6 +30248,7 @@
       "list_tenants": "POST /api/v1/tenants/enumerate",
       "list_token_usage": "POST /api/v1/token-usage/enumerate",
       "list_tool_servers": "POST /api/v1/tool-servers/enumerate",
+      "list_toolchains": "POST /api/v1/toolchains/enumerate",
       "list_trigger_fires": "POST /api/v1/triggers/{id}/fires/enumerate",
       "list_triggers": "POST /api/v1/triggers/enumerate",
       "list_usage_missions": "POST /api/v1/usage/missions/enumerate",
@@ -28565,11 +30271,13 @@
       "migrate_blackbox_storage": "POST /api/v1/blackbox/storage/migrate",
       "move_employee": "POST /api/v1/employees/{id}/move",
       "offer_employee_mcp_tool": "PUT /api/v1/employees/{id}/mcp-tool",
+      "open_dependent_updates": "POST /api/v1/propagations",
       "open_runtime_login_terminal": "POST /api/v1/runtime-logins/{id}/open-terminal",
       "open_workspace_terminal": "POST /api/v1/workspace/vessels/{vesselId}/open-terminal",
       "pass_up_escalation": "POST /api/v1/escalations/{id}/pass-up",
       "pause_standing_order": "POST /api/v1/standing-orders/{id}/pause",
       "pin_blackbox": "POST /api/v1/blackbox/{id}/pin",
+      "post_outward": "POST /api/v1/outward-posts",
       "preview_authority": "POST /api/v1/employees/{id}/authority/preview",
       "preview_captain_selection": "POST /api/v1/captain-selection/preview",
       "preview_employee_priorities": "POST /api/v1/captain-selection/employee-priorities/preview",
@@ -28582,15 +30290,21 @@
       "preview_mission_captain_selection": "POST /api/v1/missions/{id}/captain-selection/preview",
       "preview_mission_overlap": "POST /api/v1/vessels/{id}/overlap-preview",
       "preview_move": "POST /api/v1/employees/{id}/move/preview",
+      "preview_release": "POST /api/v1/releases/preview",
       "preview_retire": "POST /api/v1/employees/{id}/retire/preview",
       "preview_retune": "POST /api/v1/employees/{id}/retune/preview",
+      "preview_secret_grant": "POST /api/v1/secret-grants/preview",
       "preview_stage_resolution": "POST /api/v1/pipelines/{name}/resolution/preview",
       "preview_vessel_scaffold": "POST /api/v1/vessels/scaffold/preview",
       "preview_workflow_profile": "GET /api/v1/workflow-profiles/preview/vessels/{vesselId}",
       "probe_harbor": "POST /api/v1/harbors/{id}/probe",
+      "probe_registry": "POST /api/v1/registries/{id}/probe",
       "probe_tool_server": "POST /api/v1/tool-servers/{id}/probe",
+      "probe_toolchains": "POST /api/v1/toolchains/probe",
       "process_merge_entry": "POST /api/v1/merge-queue/{id}/process",
       "process_merge_queue": "POST /api/v1/merge-queue/process",
+      "propose_version": "POST /api/v1/releases/{id}/version",
+      "propose_withdrawal": "POST /api/v1/releases/{id}/withdraw",
       "purge_blackbox": "POST /api/v1/blackbox/purge",
       "purge_dock": "DELETE /api/v1/docks/{id}/purge",
       "purge_merge_entries": "POST /api/v1/merge-queue/purge",
@@ -28611,9 +30325,11 @@
       "register_push_device": "POST /api/v1/push/devices",
       "register_tool_server": "POST /api/v1/tool-servers",
       "reject_proposal": "POST /api/v1/conversations/{id}/proposals/{pid}/reject",
+      "reject_release": "POST /api/v1/release-approvals/{id}/reject",
       "release_captain": "POST /api/v1/captains/{id}/unquarantine",
       "remove_office_member": "DELETE /api/v1/executives/{id}/members/{userId}",
       "remove_peer": "DELETE /api/v1/a2a/peers/{id}",
+      "remove_registry": "DELETE /api/v1/registries/{id}",
       "remove_tool_server": "DELETE /api/v1/tool-servers/{id}",
       "rename_workspace_entry": "POST /api/v1/workspace/vessels/{vesselId}/rename",
       "reopen_finding": "POST /api/v1/findings/{id}/reopen",
@@ -28632,11 +30348,14 @@
       "retire_executive": "DELETE /api/v1/executives/{id}",
       "retry_check_run": "POST /api/v1/check-runs/{id}/retry",
       "retry_landing": "POST /api/v1/missions/{id}/retry-landing",
+      "retry_release": "POST /api/v1/releases/{id}/retry",
       "retune_employee": "POST /api/v1/employees/{id}/retune",
       "reveal_credential": "POST /api/v1/credentials/{id}/reveal",
       "reveal_secret": "POST /api/v1/secrets/{id}/reveal",
       "revert_manifest": "POST /api/v1/organization/manifest/applies/{id}/revert",
       "revoke_authority": "DELETE /api/v1/employees/{id}/authority/{itemId}",
+      "revoke_objective_version": "DELETE /api/v1/objectives/{id}/versions/{version}",
+      "revoke_secret_grant": "DELETE /api/v1/secret-grants/{id}",
       "revoke_tool_server_grant": "DELETE /api/v1/employees/{id}/tool-grants/{serverId}",
       "rollback_deployment": "POST /api/v1/deployments/{id}/rollback",
       "rollback_employee": "POST /api/v1/employees/{id}/revisions/{number}/rollback",
@@ -28644,17 +30363,20 @@
       "rotate_a2a_signing_key": "POST /api/v1/a2a/signing-keys/rotate",
       "rotate_credential": "POST /api/v1/credentials/{id}/rotate",
       "rotate_credentials_issued_before_upgrade": "POST /api/v1/credentials/rotate-issued-before-upgrade",
+      "rotate_master_key": "POST /api/v1/vault/rotate-key",
       "run_battery": "POST /api/v1/battery/runs",
       "run_blackbox_gc": "POST /api/v1/blackbox/gc",
       "run_blackbox_recovery": "POST /api/v1/blackbox/{id}/recovery/{pathId}",
       "run_check": "POST /api/v1/check-runs",
       "run_conversation_action": "POST /api/v1/conversations/{id}/actions",
       "run_fleet_action": "POST /api/v1/fleet-actions/run",
+      "run_reviewer_battery": "POST /api/v1/battery/reviewer-runs",
       "run_saved_fleet_action": "POST /api/v1/fleet-actions/{id}/run",
       "run_workspace_command": "POST /api/v1/workspace/vessels/{vesselId}/exec",
       "save_scratch_file": "PUT /api/v1/workspace/scratch/{id}/file",
       "save_workspace_file": "PUT /api/v1/workspace/vessels/{vesselId}/file",
       "scaffold_vessel": "POST /api/v1/vessels/scaffold",
+      "scan_fleet_dependencies": "POST /api/v1/fleets/{id}/dependencies/scan",
       "search_blackbox": "POST /api/v1/blackbox/search",
       "search_scratch_workspace": "GET /api/v1/workspace/scratch/{id}/search",
       "search_workspace": "GET /api/v1/workspace/vessels/{vesselId}/search",
@@ -28674,7 +30396,10 @@
       "set_slice_target": "PUT /api/v1/plans/{id}/slices/{n}/target",
       "set_tenant_state": "PUT /api/v1/tenants/{id}/state",
       "set_vessel_health_override": "PUT /api/v1/vessels/{id}/health/overrides/{criterion}",
+      "settle_propagation": "POST /api/v1/propagations/{id}/settle",
       "snooze_inbox_item": "POST /api/v1/inbox/{id}/snooze",
+      "start_release": "POST /api/v1/releases/start",
+      "start_release_workflow": "POST /api/v1/releases/{id}/workflow",
       "start_runbook_execution": "POST /api/v1/runbooks/{id}/executions",
       "start_trial": "POST /api/v1/employees/{id}/trials",
       "status": "GET /api/v1/status",
@@ -28727,6 +30452,7 @@
       "update_project_profile": "PUT /api/v1/project-profiles/{id}",
       "update_prompt_template": "PUT /api/v1/prompt-templates/{name}",
       "update_push_device": "PUT /api/v1/push/devices/{id}",
+      "update_registry": "PUT /api/v1/registries/{id}",
       "update_release": "PUT /api/v1/releases/{id}",
       "update_runbook": "PUT /api/v1/runbooks/{id}",
       "update_runbook_execution": "PUT /api/v1/runbook-executions/{id}",
@@ -28742,6 +30468,7 @@
       "update_user": "PUT /api/v1/users/{id}",
       "update_vessel": "PUT /api/v1/vessels/{id}",
       "update_vessel_context": "PATCH /api/v1/vessels/{id}/context",
+      "update_vessel_release_settings": "PUT /api/v1/vessels/{id}/release-settings",
       "update_workflow_profile": "PUT /api/v1/workflow-profiles/{id}",
       "usage_status": "POST /api/v1/usage/latest/enumerate",
       "validate_battery_pack": "POST /api/v1/battery/packs/{packId}/validate",
@@ -29994,6 +31721,54 @@
         "generic": false
       },
       {
+        "type": "release.approval",
+        "scope": "tenant",
+        "hasMessage": true,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "entityType",
+          "message",
+          "vesselId",
+          "employeeId",
+          "missionId",
+          "lineageId"
+        ],
+        "generic": false
+      },
+      {
+        "type": "release.intent",
+        "scope": "tenant",
+        "hasMessage": true,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "entityType",
+          "message",
+          "vesselId",
+          "employeeId",
+          "missionId",
+          "lineageId"
+        ],
+        "generic": false
+      },
+      {
+        "type": "release.progress",
+        "scope": "tenant",
+        "hasMessage": true,
+        "payloadType": null,
+        "fields": [
+          "id",
+          "entityType",
+          "message",
+          "vesselId",
+          "employeeId",
+          "missionId",
+          "lineageId"
+        ],
+        "generic": false
+      },
+      {
         "type": "report.filed",
         "scope": "tenant",
         "hasMessage": false,
@@ -30013,6 +31788,19 @@
         "hasMessage": false,
         "payloadType": "RunbookExecution",
         "fields": [],
+        "generic": false
+      },
+      {
+        "type": "secret.expiring",
+        "scope": "tenant",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "secretId",
+          "stage",
+          "message",
+          "createdUtc"
+        ],
         "generic": false
       },
       {
@@ -31650,6 +33438,14 @@
         },
         {
           "kind": "option",
+          "name": "after-untrusted",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "continuation-token",
           "short": null,
           "valueKind": "scalar",
@@ -31726,6 +33522,14 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "rate",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
           "required": false
         },
         {
@@ -37064,6 +38868,68 @@
           "short": null,
           "valueKind": "scalar",
           "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "deps show",
+      "description": "Show which vessels of a fleet use what another vessel publishes",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "fleet",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "scan",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {
@@ -49919,6 +51785,910 @@
       ]
     },
     {
+      "command": "registry add",
+      "description": "Add a registry; its key stays in the vault",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "NAME",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "artifact",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "brokered",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "expires",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "key-page",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "key-reach",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "kind",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "package",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "publish-url",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "secret",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "url",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "registry list",
+      "description": "List registries and how their keys stand",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "registry probe",
+      "description": "Ask a registry about a version, without pushing anything",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "REGISTRY",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "package",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "version",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "registry remove",
+      "description": "Remove a registry from Armada; what was published stays",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "REGISTRY",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "registry update",
+      "description": "Change a registry or add a package to it",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "REGISTRY",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "artifact",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "brokered",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "enabled",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "expires",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "key-page",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "key-reach",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "package",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "publish-url",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "secret",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "url",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "release approve",
+      "description": "Approve the version or the withdrawal of a release (--reject says no)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "RELEASE",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "comment",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reject",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "version",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "release audit",
+      "description": "Show or export who approved, built, verified and published a release",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "release",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "output",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "release list",
+      "description": "List releases",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "release settle",
+      "description": "Say that the repositories a release left for you are updated",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "PROPAGATION",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "release start",
+      "description": "Run the release pipeline for a vessel (--dry-run says what it would do and starts nothing)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "VESSEL",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "dry-run",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "title",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "release status",
+      "description": "Show the stage of a release and what it waits for",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "RELEASE",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "release withdraw",
+      "description": "Propose to withdraw a published release; a person decides",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "RELEASE",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "remote accept",
       "description": "Accept a changed Agent Card, or an agent a peer announced into a tree",
       "parameters": [
@@ -51556,7 +54326,7 @@
     },
     {
       "command": "secret add",
-      "description": "Store a secret, or replace its value with --replace (value from stdin, --from-file or a prompt)",
+      "description": "Store a secret (value from stdin, --from-file or a prompt), or name one that is on a Harbor or with a provider",
       "parameters": [
         {
           "kind": "argument",
@@ -51576,7 +54346,31 @@
         },
         {
           "kind": "option",
+          "name": "expires",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "field",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "from-file",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "harbor",
           "short": null,
           "valueKind": "scalar",
           "type": "String",
@@ -51588,6 +54382,14 @@
           "short": null,
           "valueKind": "flag",
           "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "key",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {
@@ -51608,10 +54410,246 @@
         },
         {
           "kind": "option",
+          "name": "provider",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "replace",
           "short": null,
           "valueKind": "flag",
           "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "secret grant",
+      "description": "Let an employee, a tool server or a workflow profile use a secret (--preview says what it would do)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "SECRET",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "brokered",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "delegable",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "duty",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "expires-days",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "Int32?",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "file",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "file-name",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "harbor",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "key-reach",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "preview",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "registry",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "tool-server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "variable",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "vessel",
+          "short": null,
+          "valueKind": "vector",
+          "type": "String[]",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "workflow-profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "secret grants",
+      "description": "List who may use which secret, where and how",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "all",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
           "required": false
         },
         {
@@ -51741,6 +54779,84 @@
       ]
     },
     {
+      "command": "secret replace",
+      "description": "Replace the value of a secret (from stdin, --from-file or a prompt)",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "NAME",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "description",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "expires",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "from-file",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
       "command": "secret reveal",
       "description": "Print the value of a secret and nothing else",
       "parameters": [
@@ -51817,6 +54933,184 @@
         {
           "kind": "option",
           "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "secret revoke",
+      "description": "Take a secret grant back",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "GRANT",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "secret rotate-key",
+      "description": "Change the master key, and encrypt every stored value again under it",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "secret uses",
+      "description": "List which run received which secret, when and where",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "grant",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "run",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "secret",
           "short": null,
           "valueKind": "scalar",
           "type": "String",
@@ -52703,6 +55997,68 @@
         {
           "kind": "option",
           "name": "reveal",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "toolchain list",
+      "description": "List the tools publishing relies on and their versions on each host",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "host",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "probe",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
           "short": null,
           "valueKind": "scalar",
           "type": "String",
@@ -56982,7 +60338,7 @@
       "experimental": false
     },
     {
-      "key": "blackBox.storage.azureBlob.accessKey",
+      "key": "blackBox.storage.azureBlob.accessKeySecret",
       "type": "string",
       "default": "null",
       "experimental": false
@@ -56994,7 +60350,7 @@
       "experimental": false
     },
     {
-      "key": "blackBox.storage.azureBlob.connectionString",
+      "key": "blackBox.storage.azureBlob.connectionStringSecret",
       "type": "string",
       "default": "null",
       "experimental": false
@@ -57030,7 +60386,7 @@
       "experimental": false
     },
     {
-      "key": "blackBox.storage.cifs.password",
+      "key": "blackBox.storage.cifs.passwordSecret",
       "type": "string",
       "default": "null",
       "experimental": false
@@ -57186,7 +60542,7 @@
       "experimental": false
     },
     {
-      "key": "blackBox.storage.s3.accessKey",
+      "key": "blackBox.storage.s3.accessKeySecret",
       "type": "string",
       "default": "null",
       "experimental": false
@@ -57210,7 +60566,7 @@
       "experimental": false
     },
     {
-      "key": "blackBox.storage.s3.secretKey",
+      "key": "blackBox.storage.s3.secretKeySecret",
       "type": "string",
       "default": "null",
       "experimental": false
@@ -57735,7 +61091,7 @@
       "experimental": false
     },
     {
-      "key": "gitHubToken",
+      "key": "gitHubTokenSecret",
       "type": "string",
       "default": "null",
       "experimental": false
@@ -58859,6 +62215,24 @@
       "experimental": false
     },
     {
+      "key": "outward",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "outward.footer",
+      "type": "bool",
+      "default": "true",
+      "experimental": false
+    },
+    {
+      "key": "outward.maxPostsPerHour",
+      "type": "int",
+      "default": "20",
+      "experimental": false
+    },
+    {
       "key": "permissions",
       "type": "object",
       "default": null,
@@ -58919,6 +62293,54 @@
       "experimental": false
     },
     {
+      "key": "publishing",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "publishing.commandMinutes",
+      "type": "int",
+      "default": "60",
+      "experimental": false
+    },
+    {
+      "key": "publishing.confirmMinutes",
+      "type": "int",
+      "default": "60",
+      "experimental": false
+    },
+    {
+      "key": "publishing.loopbackOnly",
+      "type": "bool",
+      "default": "false",
+      "experimental": false
+    },
+    {
+      "key": "publishing.maxPublishAttempts",
+      "type": "int",
+      "default": "3",
+      "experimental": false
+    },
+    {
+      "key": "publishing.probeBackoffSeconds",
+      "type": "int",
+      "default": "10",
+      "experimental": false
+    },
+    {
+      "key": "publishing.requestSeconds",
+      "type": "int",
+      "default": "60",
+      "experimental": false
+    },
+    {
+      "key": "publishing.settleMinutes",
+      "type": "int",
+      "default": "15",
+      "experimental": false
+    },
+    {
       "key": "push",
       "type": "object",
       "default": null,
@@ -58926,8 +62348,8 @@
     },
     {
       "key": "push.categories",
-      "type": "array<enum PushCategoryEnum (Proposal|CliPermission|MissionReview|DeploymentApproval|MissionFailed|LandingFailed|CaptainStalled|VoyageFinished|ModelAlert|MissionTieredUp|RecoveryExhausted|RuntimeLogin|Brief|WakeAttention)>",
-      "default": "[\"Proposal\",\"CliPermission\",\"MissionReview\",\"DeploymentApproval\",\"MissionFailed\",\"LandingFailed\",\"CaptainStalled\",\"VoyageFinished\",\"ModelAlert\",\"MissionTieredUp\",\"RecoveryExhausted\",\"RuntimeLogin\",\"Brief\",\"WakeAttention\"]",
+      "type": "array<enum PushCategoryEnum (Proposal|CliPermission|MissionReview|DeploymentApproval|MissionFailed|LandingFailed|CaptainStalled|VoyageFinished|ModelAlert|MissionTieredUp|RecoveryExhausted|RuntimeLogin|ReleaseApproval|KeyExpiry|Brief|WakeAttention)>",
+      "default": "[\"Proposal\",\"CliPermission\",\"MissionReview\",\"DeploymentApproval\",\"MissionFailed\",\"LandingFailed\",\"CaptainStalled\",\"VoyageFinished\",\"ModelAlert\",\"MissionTieredUp\",\"RecoveryExhausted\",\"RuntimeLogin\",\"ReleaseApproval\",\"KeyExpiry\",\"Brief\",\"WakeAttention\"]",
       "experimental": false
     },
     {
@@ -58943,7 +62365,7 @@
       "experimental": false
     },
     {
-      "key": "push.expoAccessToken",
+      "key": "push.expoAccessTokenSecret",
       "type": "string",
       "default": "null",
       "experimental": false
@@ -58997,7 +62419,7 @@
       "experimental": false
     },
     {
-      "key": "remoteControl.enrollmentToken",
+      "key": "remoteControl.enrollmentTokenSecret",
       "type": "string",
       "default": "null",
       "experimental": false
@@ -59015,9 +62437,9 @@
       "experimental": false
     },
     {
-      "key": "remoteControl.password",
+      "key": "remoteControl.passwordSecret",
       "type": "string",
-      "default": "\"armadaadmin\"",
+      "default": "null",
       "experimental": false
     },
     {
@@ -59941,6 +63363,36 @@
         "CredentialStore",
         "File"
       ]
+    },
+    {
+      "key": "verification",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "verification.minDetectionRate",
+      "type": "object",
+      "default": null,
+      "experimental": false
+    },
+    {
+      "key": "verification.minDetectionRate.economy",
+      "type": "double?",
+      "default": "null",
+      "experimental": false
+    },
+    {
+      "key": "verification.minDetectionRate.premium",
+      "type": "double?",
+      "default": "null",
+      "experimental": false
+    },
+    {
+      "key": "verification.minDetectionRate.standard",
+      "type": "double?",
+      "default": "null",
+      "experimental": false
     },
     {
       "key": "verifyAllStageRuntimes",
