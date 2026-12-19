@@ -134,6 +134,8 @@ namespace Test.Shared.Infrastructure.ApiSurface
                 if (File.Exists(path)) File.WriteAllText(path, ReferenceIndexMarkdown.Apply(name, File.ReadAllText(path), document), new UTF8Encoding(false));
             }
 
+            File.WriteAllText(Path.Combine(outputDirectory, ErrorCodeMarkdown.FileName), ErrorCodeMarkdown.Render(), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(outputDirectory, CliReferenceMarkdown.FileName), CliReferenceMarkdown.Render(Armada.Helm.Program.DescribeCommandModelXml()), new UTF8Encoding(false));
             return document;
         }
 

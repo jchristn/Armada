@@ -47,9 +47,11 @@ A client that can keep a secret behind the device's own check (the mobile app do
 | `armada-ai-client/paging` | `listAll`, `fetchAllPages` and `readPages` follow `continuationToken` to the end of a list; `pageAt` and `pageCount` give a numbered pager its `maxResults` and `skip` and its page count. A list call returns one page, and the Admiral caps its size |
 | `armada-ai-client/socket` | `ArmadaSocket` and the functions that build its URL |
 | `armada-ai-client/contract` | The contract version of this client and `compareContract` |
-| `armada-ai-client/types/models`, `blackbox`, `reliability`, `storage` | Types only |
+| `armada-ai-client/types/models`, `blackbox`, `operator`, `reliability`, `storage` | Types only |
 
 `downloadBackup` and `downloadBlackBox` need a `platform` adapter in `configureClient` whose `saveFile` stores the file.
+
+`callAdmiral('GET', '/api/v1/...')` reaches a route by its address, with the same sign-in, checks and errors as a named function.
 
 ## Errors
 
@@ -109,5 +111,6 @@ by asking for the `armada-source` export condition. A change here is therefore i
 between, and they need no `npm ci` in this folder. Everyone else gets `dist/`.
 
 Code here must run on every host: no `window`, `document` or `import.meta`. `npm run lint:shared` in `src/Armada.Mobile` and
-in `src/Armada.VSCode` checks it. Relative imports carry their `.ts` extension, which the build turns into `.js`. After a new
-call is added to `src/api/client.ts`, run the parity generators in `scripts/tui`, `scripts/mobile` and `scripts/vscode`.
+in `src/Armada.VSCode` checks it. Relative imports carry their `.ts` extension, which the build turns into `.js`. A call that
+an app uses goes into `src/api/client.ts`; then run the parity generators in `scripts/tui`, `scripts/mobile` and `scripts/vscode`. A call that
+only other programs use goes into `src/api/operator.ts`. `Docs.RouteCoverage` fails when a route has neither.

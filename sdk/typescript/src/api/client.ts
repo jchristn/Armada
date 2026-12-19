@@ -2558,7 +2558,7 @@ export const chatWithCaptain = (captainId: string, body: CaptainChatRequest, opt
   // agents (e.g. Codex). Allow more than the default 30s so the reply is not aborted client-side;
   // keep it above the server-side chat timeout so the backend's clean message wins on timeout.
   // An optional signal lets the Stop button abort the request (the server then cancels the runtime).
-  post<CaptainChatResponse>('/api/v1/captains/' + captainId + '/chat', body, { timeout: 330000, signal: opts?.signal });
+  post<CaptainChatResponse>(`/api/v1/captains/${captainId}/chat`, body, { timeout: 330000, signal: opts?.signal });
 
 // ==================== Conversations (docs/ASK_ARMADA_HOME_BASE.md) ====================
 // Request bodies are PascalCase for the C# server; responses are camelized by `request`.
@@ -3285,19 +3285,29 @@ async function rawResponseError(res: Response, fallback: string): Promise<ApiErr
  * sheet on mobile). The server endpoint is GET and returns binary.
  */
 export async function downloadBackup(): Promise<void> {
+  await downloadFile('/api/v1/backup', `armada-backup-${new Date().toISOString().slice(0, 10)}.zip`, 'Backup failed');
+}
+
+async function downloadFile(path: string, fallbackName: string, failed = 'Download failed'): Promise<void> {
   const own: Record<string, string> = {};
   if (authToken) own['X-Token'] = authToken;
+  const url = `${BASE_URL}${path}`;
   await pendingContractCheck();
-  const res = await sendElevated(() => fetchOrNetworkError(`${BASE_URL}/api/v1/backup`, { method: 'GET', headers: withExtraHeaders(own) }));
+  const res = await sendElevated(() => fetchOrNetworkError(url, { method: 'GET', headers: withExtraHeaders(own) }));
   if (res.status === 401) { onUnauthorized?.(); throw unauthorizedError(); }
-  if (!res.ok) throw await rawResponseError(res, `Backup failed: ${res.status}`);
+  if (!res.ok) throw await rawResponseError(res, `${failed}: ${res.status}`);
   const blob = await res.blob();
   const disposition = res.headers.get('Content-Disposition') || '';
   const match = disposition.match(/filename="?([^"]+)"?/);
-  const filename = match ? match[1] : `armada-backup-${new Date().toISOString().slice(0, 10)}.zip`;
   if (!platformAdapter) throw new Error('No platform adapter is configured to save downloaded files.');
-  await platformAdapter.saveFile({ filename, contentType: res.headers.get('Content-Type') || 'application/zip', body: blob });
+  await platformAdapter.saveFile({ filename: match ? match[1] : fallbackName, contentType: res.headers.get('Content-Type') || 'application/zip', body: blob });
 }
+
+/**
+ * Two ways to reach a route that has no function here: `callAdmiral('GET', '/api/v1/...')` answers JSON with its names in camelCase,
+ * and `saveFromAdmiral` hands a file to the platform adapter. Both sign in, check the contract and fail as every other call does.
+ */
+export { request as callAdmiral, downloadFile as saveFromAdmiral };
 
 /** Upload a backup ZIP file to restore. Sends raw bytes with filename header. */
 export async function restoreBackup(file: UploadFile): Promise<Record<string, unknown>> {
