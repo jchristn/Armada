@@ -28,7 +28,7 @@ namespace Test.Shared.Infrastructure
         {
             Runs++;
             if (Gone) throw new InvalidOperationException("The Harbor went away.");
-            List<string> words = request.Executable == "/bin/sh" ? request.Arguments.Skip(3).ToList() : new[] { request.Executable }.Concat(request.Arguments).ToList();
+            List<string> words = request.Executable == "/bin/sh" ? request.Arguments.Skip(2).ToList() : new[] { request.Executable }.Concat(request.Arguments).ToList();
             string line = String.Join(" ", words);
             string? match = Answers.Keys.FirstOrDefault(k => line.EndsWith(k, StringComparison.Ordinal));
             if (match != null) return Task.FromResult(new HostCommandResult { ExitCode = 0, StandardOutput = Answers[match] });

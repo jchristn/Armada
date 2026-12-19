@@ -48,7 +48,7 @@ namespace Test.Shared.Suites.Services
             fx.Issue(4);
             fx.Posts.Redactor = new StubOutwardRedactor("plain-canary-value");
             PublishingOutcome<OutwardPost> post = await fx.Posts.PostAsync(fx.Authority.Admin, new OutwardPostRequest { Kind = OutwardPostKindEnum.IssueComment, VesselId = fx.Vessel.Id, ReleaseId = release.Id, Target = "4", Text = "Out: plain-canary-value" });
-            AssertTrue(post.Succeeded, post.Message);
+            AssertTrue(post.Value != null, post.Message);
 
             ReleaseAudit audit = await fx.Audit.ReadAsync(release);
             AssertEqual("Approval,Build,OutwardPost", String.Join(",", audit.Acts.Select(a => a.Kind)));

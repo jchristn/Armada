@@ -39,6 +39,11 @@ namespace Test.Shared.Infrastructure
         public HttpClient UnauthClient { get; private set; } = null!;
 
         /// <summary>
+        /// GitHub as the server's publishing code sees it. Nothing it does leaves the machine.
+        /// </summary>
+        public StubHttpHandler GitHub { get; } = new StubHttpHandler();
+
+        /// <summary>
         /// HTTP client targeting the MCP port.
         /// </summary>
         public HttpClient McpClient { get; private set; } = null!;
@@ -375,6 +380,7 @@ namespace Test.Shared.Infrastructure
 
             Stopwatch elapsed = Stopwatch.StartNew();
             _Server = new ArmadaServer(logging, settings, quiet: true);
+            _Server.GitHubHttpHandler = GitHub;
             _Server.RuntimeToolDiscoverySource = RuntimeToolDiscovery;
             _Server.PushTransport = PushTransport;
             try

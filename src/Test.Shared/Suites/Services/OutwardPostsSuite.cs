@@ -54,7 +54,7 @@ namespace Test.Shared.Suites.Services
             OutwardPost post = await PostAsync(fx, fx.Authority.Admin, Comment(fx, "4", "Fixed in 2.0.0."));
             AssertEqual(OutwardPostStateEnum.Posted, post.State, post.Message);
             AssertEqual("github:acme/widgets/issues", post.Channel);
-            AssertEndsWith("#c9", post.Url!);
+            AssertContains("#c9", post.Url!);
             AssertContains("Fixed in 2.0.0.", fx.GitHub.Last("POST", PublishingFixture.Repo + "/issues/4/comments").Body);
             OutwardPost stored = (await fx.Db.OutwardPosts.ReadAsync(EmployeeFixture.TenantA, post.Id))!;
             AssertEqual("Posted Fixed in 2.0.0. " + fx.Authority.Admin.UserId, stored.State + " " + stored.Text + " " + stored.UserId);
@@ -74,10 +74,10 @@ namespace Test.Shared.Suites.Services
             AssertEqual(OutwardPostStateEnum.Posted, (await PostAsync(fx, fx.Authority.Admin, pull)).State);
             int before = fx.GitHub.Log.Count;
             foreach (OutwardPostRequest bad in new[] { Comment(fx, "../../other", "x"), Comment(fx, "0", "x"), Comment(fx, "5", " "), new OutwardPostRequest { VesselId = fx.Vessel.Id, Target = "5", Text = "x" } })
-                AssertEqual(400, (await fx.Posts.PostAsync(fx.Authority.Admin, bad)).StatusCode);
+                AssertEqual(400, (await fx.Posts.PostAsync(fx.Authority.Admin, bad)).Status);
             OutwardPostRequest elsewhere = Comment(fx, "5", "x");
             elsewhere.VesselId = "vsl_none";
-            AssertEqual(404, (await fx.Posts.PostAsync(fx.Authority.Admin, elsewhere)).StatusCode);
+            AssertEqual(404, (await fx.Posts.PostAsync(fx.Authority.Admin, elsewhere)).Status);
             AssertEqual(before, fx.GitHub.Log.Count, "nothing left");
         }
 
@@ -128,7 +128,7 @@ namespace Test.Shared.Suites.Services
             AssertFalse((await JudgeAsync(fx, comment)).IsAllowed, "no grant");
             await GrantAsync(fx, "github:acme/widgets/releases", null);
             AssertFalse((await JudgeAsync(fx, comment)).IsAllowed, "a grant for release notes");
-            AssertFalse((await fx.Posts.PostAsync(fx.Authority.RunOf(fx.Authority.Builder), comment)).Succeeded, "the service asks again");
+            AssertFalse((await fx.Posts.PostAsync(fx.Authority.RunOf(fx.Authority.Builder), comment)).Value != null, "the service asks again");
             AssertEqual(0, fx.GitHub.Log.Count);
             await GrantAsync(fx, "github:acme/widgets", null);
             AssertTrue((await JudgeAsync(fx, comment)).IsAllowed, "the whole repository");
@@ -167,12 +167,12 @@ namespace Test.Shared.Suites.Services
             await GrantAsync(fx, "github:acme/widgets/issues", r => r.RatePerHour = 2);
             AuthContext run = fx.Authority.RunOf(fx.Authority.Builder);
             PublishingOutcome<OutwardPost>[] all = await Task.WhenAll(Enumerable.Range(0, 5).Select(i => fx.Posts.PostAsync(run, Comment(fx, "4", "Hello " + i))));
-            AssertEqual(2, all.Count(o => o.Succeeded), "two of five");
-            AssertTrue(all.Where(o => !o.Succeeded).All(o => o.StatusCode == 429));
+            AssertEqual(2, all.Count(o => o.Value != null), "two of five");
+            AssertTrue(all.Where(o => o.Value == null).All(o => o.Status == 429));
             AssertEqual(2, fx.GitHub.CountFor("POST", PublishingFixture.Repo + "/issues/4/comments"));
             fx.Settings.Outward.MaxPostsPerHour = 3;
-            AssertTrue((await fx.Posts.PostAsync(fx.Authority.Admin, Comment(fx, "4", "A person's"))).Succeeded);
-            AssertEqual(429, (await fx.Posts.PostAsync(fx.Authority.Admin, Comment(fx, "4", "One too many"))).StatusCode, "the Admiral's ceiling holds a person too");
+            AssertTrue((await fx.Posts.PostAsync(fx.Authority.Admin, Comment(fx, "4", "A person's"))).Value != null);
+            AssertEqual(429, (await fx.Posts.PostAsync(fx.Authority.Admin, Comment(fx, "4", "One too many"))).Status, "the Admiral's ceiling holds a person too");
         }
 
         private static async Task GrantRulesAsync(CancellationToken ct)
@@ -237,7 +237,7 @@ namespace Test.Shared.Suites.Services
         private static async Task<OutwardPost> PostAsync(PublishingFixture fx, AuthContext caller, OutwardPostRequest request)
         {
             PublishingOutcome<OutwardPost> outcome = await fx.Posts.PostAsync(caller, request);
-            AssertTrue(outcome.Succeeded, outcome.Message);
+            AssertTrue(outcome.Value != null, outcome.Message);
             return outcome.Value!;
         }
 

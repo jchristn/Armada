@@ -3521,6 +3521,14 @@
     },
     {
       "kind": "api",
+      "key": "getOutwardPost",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getPeer",
       "status": "not-applicable",
       "surface": "",
@@ -3561,6 +3569,14 @@
     },
     {
       "kind": "api",
+      "key": "getPropagation",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getProxySessionContext",
       "status": "not-applicable",
       "surface": "",
@@ -3585,11 +3601,27 @@
     },
     {
       "kind": "api",
+      "key": "getReleaseAudit",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getReleaseGitHubPullRequests",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Releases"
+    },
+    {
+      "kind": "api",
+      "key": "getReleaseWorkflow",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -3966,6 +3998,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Vessels"
+    },
+    {
+      "kind": "api",
+      "key": "getVesselRemoteProtection",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -4385,6 +4425,14 @@
     },
     {
       "kind": "api",
+      "key": "listFleetDependencies",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listFleets",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4529,6 +4577,14 @@
     },
     {
       "kind": "api",
+      "key": "listOutwardPosts",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "listPipelines",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -4558,6 +4614,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Prompt Templates"
+    },
+    {
+      "kind": "api",
+      "key": "listPropagations",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -4678,6 +4742,14 @@
       "surface": "",
       "milestone": "",
       "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "listToolchains",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -4849,6 +4921,14 @@
     },
     {
       "kind": "api",
+      "key": "openDependentUpdates",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "openRuntimeLoginTerminal",
       "status": "implemented",
       "surface": "command:armada.resource.action",
@@ -4870,6 +4950,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Missions"
+    },
+    {
+      "kind": "api",
+      "key": "postOutward",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -5014,6 +5102,14 @@
       "surface": "",
       "milestone": "",
       "notes": "Tool servers (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "probeToolchains",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",
@@ -5521,6 +5617,14 @@
     },
     {
       "kind": "api",
+      "key": "scanFleetDependencies",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "searchBlackBox",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -5670,6 +5774,14 @@
       "surface": "command:armada.inbox.snooze",
       "milestone": "AG-2.41",
       "notes": "Needs-you inbox"
+    },
+    {
+      "kind": "api",
+      "key": "startReleaseWorkflow",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",

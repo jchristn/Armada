@@ -21,12 +21,14 @@ _WIRE_NAMES = camel_names(
     "Scopes",
     "Delegable",
     "TrialRequired",
+    "AfterUntrusted",
     "Kind",
     "ParallelLimit",
     "HeadcountLimit",
     "DepthLimit",
     "RetuneLimit",
     "RetunePeriodHours",
+    "RatePerHour",
     "ExpiresUtc",
     "Reason",
 )
@@ -39,12 +41,14 @@ class AuthorityGrantRequest:
         scopes (list[AuthorityScope]):
         delegable (bool):
         trial_required (bool):
+        after_untrusted (bool):
         kind (AuthorityKindEnum | None | Unset):
         parallel_limit (int | None | Unset):
         headcount_limit (int | None | Unset):
         depth_limit (int | None | Unset):
         retune_limit (int | None | Unset):
         retune_period_hours (int | None | Unset):
+        rate_per_hour (int | None | Unset):
         expires_utc (datetime.datetime | None | Unset):
         reason (None | str | Unset):
     """
@@ -52,12 +56,14 @@ class AuthorityGrantRequest:
     scopes: list[AuthorityScope]
     delegable: bool
     trial_required: bool
+    after_untrusted: bool
     kind: AuthorityKindEnum | None | Unset = UNSET
     parallel_limit: int | None | Unset = UNSET
     headcount_limit: int | None | Unset = UNSET
     depth_limit: int | None | Unset = UNSET
     retune_limit: int | None | Unset = UNSET
     retune_period_hours: int | None | Unset = UNSET
+    rate_per_hour: int | None | Unset = UNSET
     expires_utc: datetime.datetime | None | Unset = UNSET
     reason: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -71,6 +77,8 @@ class AuthorityGrantRequest:
         delegable = self.delegable
 
         trial_required = self.trial_required
+
+        after_untrusted = self.after_untrusted
 
         kind: None | str | Unset
         if isinstance(self.kind, Unset):
@@ -110,6 +118,12 @@ class AuthorityGrantRequest:
         else:
             retune_period_hours = self.retune_period_hours
 
+        rate_per_hour: int | None | Unset
+        if isinstance(self.rate_per_hour, Unset):
+            rate_per_hour = UNSET
+        else:
+            rate_per_hour = self.rate_per_hour
+
         expires_utc: None | str | Unset
         if isinstance(self.expires_utc, Unset):
             expires_utc = UNSET
@@ -131,6 +145,7 @@ class AuthorityGrantRequest:
                 "Scopes": scopes,
                 "Delegable": delegable,
                 "TrialRequired": trial_required,
+                "AfterUntrusted": after_untrusted,
             }
         )
         if kind is not UNSET:
@@ -145,6 +160,8 @@ class AuthorityGrantRequest:
             field_dict["RetuneLimit"] = retune_limit
         if retune_period_hours is not UNSET:
             field_dict["RetunePeriodHours"] = retune_period_hours
+        if rate_per_hour is not UNSET:
+            field_dict["RatePerHour"] = rate_per_hour
         if expires_utc is not UNSET:
             field_dict["ExpiresUtc"] = expires_utc
         if reason is not UNSET:
@@ -167,6 +184,8 @@ class AuthorityGrantRequest:
         delegable = d.pop("Delegable")
 
         trial_required = d.pop("TrialRequired")
+
+        after_untrusted = d.pop("AfterUntrusted")
 
         def _parse_kind(data: object) -> AuthorityKindEnum | None | Unset:
             if data is None:
@@ -230,6 +249,15 @@ class AuthorityGrantRequest:
 
         retune_period_hours = _parse_retune_period_hours(d.pop("RetunePeriodHours", UNSET))
 
+        def _parse_rate_per_hour(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        rate_per_hour = _parse_rate_per_hour(d.pop("RatePerHour", UNSET))
+
         def _parse_expires_utc(data: object) -> datetime.datetime | None | Unset:
             if data is None:
                 return data
@@ -260,12 +288,14 @@ class AuthorityGrantRequest:
             scopes=scopes,
             delegable=delegable,
             trial_required=trial_required,
+            after_untrusted=after_untrusted,
             kind=kind,
             parallel_limit=parallel_limit,
             headcount_limit=headcount_limit,
             depth_limit=depth_limit,
             retune_limit=retune_limit,
             retune_period_hours=retune_period_hours,
+            rate_per_hour=rate_per_hour,
             expires_utc=expires_utc,
             reason=reason,
         )

@@ -1489,7 +1489,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-589 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+602 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1605,6 +1605,25 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `update_fleet` | `PUT /api/v1/fleets/{id}` | `id` | `Fleet` | TenantAdmin |
 | `delete_fleet` | `DELETE /api/v1/fleets/{id}` | `id` |  | TenantAdmin |
 | `delete_fleets` | `POST /api/v1/fleets/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |
+
+### Publishing
+
+| Command | Route | Fields | Body | Who |
+|---|---|---|---|---|
+| `list_fleet_dependencies` | `POST /api/v1/fleets/{id}/dependencies/enumerate` | `id` | `EnumerationQuery` | Authenticated |
+| `scan_fleet_dependencies` | `POST /api/v1/fleets/{id}/dependencies/scan` | `id` |  | Authenticated |
+| `list_propagations` | `POST /api/v1/propagations/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_propagation` | `GET /api/v1/propagations/{id}` | `id` |  | Authenticated |
+| `open_dependent_updates` | `POST /api/v1/propagations` |  | `PropagationOpenRequest` | TenantAdmin |
+| `list_outward_posts` | `POST /api/v1/outward-posts/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `get_outward_post` | `GET /api/v1/outward-posts/{id}` | `id` |  | Authenticated |
+| `post_outward` | `POST /api/v1/outward-posts` |  | `OutwardPostRequest` | TenantAdmin |
+| `list_toolchains` | `POST /api/v1/toolchains/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `probe_toolchains` | `POST /api/v1/toolchains/probe` |  |  | TenantAdmin |
+| `get_vessel_remote_protection` | `GET /api/v1/vessels/{id}/remote-protection` | `id` |  | Authenticated |
+| `get_release_workflow` | `GET /api/v1/releases/{id}/workflow` | `id` |  | Authenticated |
+| `start_release_workflow` | `POST /api/v1/releases/{id}/workflow` | `id` |  | TenantAdmin |
+| `get_release_audit` | `GET /api/v1/releases/{id}/audit` | `id` |  | Authenticated |
 
 ### Vessels
 
@@ -2367,6 +2386,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `secrets` | `secret` | `POST /api/v1/secrets/enumerate` |  |
 | `artifacts` | `artifact` | `POST /api/v1/artifacts/enumerate` |  |
 | `scratch_workspaces` | `scratch_workspace` | `POST /api/v1/scratch-workspaces/enumerate` |  |
+| `propagations` | `propagation` | `POST /api/v1/propagations/enumerate` |  |
+| `outward_posts` | `outward_post` | `POST /api/v1/outward-posts/enumerate` |  |
 | `tool_servers` | `tool_server` | `POST /api/v1/tool-servers/enumerate` |  |
 | `blackbox` | `black_box`, `blackbox_entries` | `POST /api/v1/blackbox/enumerate` |  |
 

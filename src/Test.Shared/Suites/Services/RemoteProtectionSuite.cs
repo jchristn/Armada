@@ -126,13 +126,14 @@ namespace Test.Shared.Suites.Services
         private static async Task MergeQueueAsync(CancellationToken ct)
         {
             using PublishingFixture fx = await PublishingFixture.CreateAsync();
-            await fx.Db.Vessels.UpdateAsync(fx.Vessel);
-            fx.Vessel.LandingMode = LandingModeEnum.LocalMerge;
-            string? direct = await ReleaseTagPolicy.RefusalAsync(fx.Db, fx.Vessel, "main");
-            fx.Vessel.LandingMode = LandingModeEnum.MergeQueue;
-            string? queued = await ReleaseTagPolicy.RefusalAsync(fx.Db, fx.Vessel, "main");
-            AssertNotNull(direct, "a direct landing");
-            AssertNull(queued, "the merge queue");
+            fx.Vessel.RequireMergeQueueForReleaseBranches = true;
+            string branch = fx.Vessel.ReleaseBranchPrefix + "2.0";
+            AssertContains("merge queue", (await ReleaseTagPolicy.RefusalAsync(fx.Db, fx.Vessel, branch))!);
+            AssertNull(await ReleaseTagPolicy.RefusalAsync(fx.Db, fx.Vessel, "main"), "not a release branch");
+            await fx.Db.MergeEntries.CreateAsync(new MergeEntry(branch, "main") { TenantId = EmployeeFixture.TenantA, VesselId = fx.Vessel.Id, Status = MergeStatusEnum.Landed });
+            AssertNull(await ReleaseTagPolicy.RefusalAsync(fx.Db, fx.Vessel, branch), "it landed there");
+            fx.Vessel.RequireMergeQueueForReleaseBranches = false;
+            AssertNull(await ReleaseTagPolicy.RefusalAsync(fx.Db, fx.Vessel, fx.Vessel.ReleaseBranchPrefix + "3.0"), "the vessel does not ask for it");
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Func<CancellationToken, Task> body)
