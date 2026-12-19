@@ -42,7 +42,7 @@ namespace Armada.Helm.Commands
             Table table = OrganizationWords.TableWithId(null, "What is frozen, and why", "Placed by", "ID");
             foreach (Freeze freeze in page.Objects)
             {
-                string what = FreezeText.Scope(null, freeze.Scope, names.Of(freeze.ScopeId)) + "\n" + freeze.Reason;
+                string what = FreezeText.Scope(null, freeze.Scope, names.Of(freeze.ScopeId)) + (freeze.SubjectTitle == null ? "" : " (" + freeze.SubjectTitle + ")") + "\n" + freeze.Reason;
                 if (freeze.ReleasedUtc.HasValue) what += "\nReleased " + OrganizationWords.Time(freeze.ReleasedUtc.Value) + " UTC";
                 else if (freeze.HeldCount.HasValue) what += "\n" + freeze.HeldCount + " waiting, " + freeze.RunningCount + (freeze.Cancel ? " stopping" : " finishing");
                 string placer = freeze.PlacedBy == FreezePlacerEnum.Guard ? "Armada, at a limit" : names.Of(freeze.PlacedByEmployeeId ?? freeze.PlacedByUserId) ?? (freeze.PlacedBy == FreezePlacerEnum.Person ? "A person" : "A manager");
@@ -51,6 +51,10 @@ namespace Armada.Helm.Commands
 
             AnsiConsole.Write(table);
             TableRenderer.RenderPaginationHeader(page);
+            Freeze? held = page.Objects.FirstOrDefault(f => !f.ReleasedUtc.HasValue);
+            if (held == null) return 0;
+            UserMaster? member = await ReadMemberAsync().ConfigureAwait(false);
+            AnsiConsole.MarkupLine(member == null ? "Release one with: [green]armada unfreeze <id> --reason \"why\"[/]" : MemberHints.Release(member, held.Id, held.Scope));
             return 0;
         }
     }

@@ -548,6 +548,9 @@ namespace Armada.Server.Ask
                 return McpToolError.Forbidden("Tool " + name + " cannot be used from a conversation; approvals, conversations, and CLI permission decisions, rules, and policies are for people.", AuthorityDecisionTable.PersonOnlyCode);
             // This runs in front of the handler that cleans its own arguments, and it stores and shows what it is given.
             args = McpDeliveredSecrets.Clean(args);
+            VesselNameArgument vessel = await VesselNameArgument.ResolveAsync(_Database, caller, name, args, McpToolHelpers.CallToken).ConfigureAwait(false);
+            if (vessel.Error != null) return vessel.Error;
+            args = vessel.Args;
             string argumentsText = args.HasValue ? args.Value.GetRawText() : "{}";
             if (AskToolPolicy.IsReadOnly(name)) return await ReadAsync(conversation, name, args, argumentsText, handler).ConfigureAwait(false);
 

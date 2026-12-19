@@ -15,7 +15,7 @@ import { alternativeText, approvalParts, canWithdraw, RELEASE_RUN_BADGE, RELEASE
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { say } from '../executive/executivePages';
-import { escapeMarkdown, relative, RecordTree, toneIcon, type MessageRow, type RecordTreeText } from '../executive/recordTree';
+import { escapeMarkdown, relative, RecordTree, speak, toneIcon, type MessageRow, type RecordTreeText } from '../executive/recordTree';
 import type { DetailPage } from '../ops/detailHtml';
 import { packageItems, releaseApprovalPage, releasePage, type ReleaseProgress } from './releasePages';
 
@@ -121,7 +121,7 @@ export class ReleasesTreeProvider extends RecordTree<Release, ReleaseNode> {
       item.description = [element.state && t(element.state), element.registry].filter(Boolean).join(' \u00b7 ');
       item.iconPath = toneIcon('package', element.tone);
       item.tooltip = element.reason;
-      return item;
+      return speak(item);
     }
     const { stage, standing, run } = element;
     const word = stageBadge(run, standing);
@@ -133,7 +133,7 @@ export class ReleasesTreeProvider extends RecordTree<Release, ReleaseNode> {
     item.tooltip = [t(RELEASE_STAGE_TEXT[stage].detail), current ? run.message : ''].filter(Boolean).join('\n\n');
     const approval = openApprovalId(run);
     if (current && approval) item.command = { command: 'armada.release.review', title: t('Review the version'), arguments: [approval] };
-    return item;
+    return speak(item);
   }
 
   protected text(): RecordTreeText {

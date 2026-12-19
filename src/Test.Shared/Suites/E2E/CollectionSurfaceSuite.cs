@@ -65,6 +65,8 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/employees/{id}/envelopes"] = "One employee's envelopes (EmployeeEnvelopeView): at most EmployeeEnvelope.MaxPerEmployee configured, and one measured per duty and tier",
             ["GET /api/v1/employees/{id}/tool-grants"] = "One employee's tool servers (EmployeeToolGrants): at most EmployeeToolGrant.MaxPerEmployee",
             ["GET /api/v1/employees/{id}/mcp-tool"] = "The one tool an employee is offered as, or 404",
+            ["GET /api/v1/employees/{id}/next-wake"] = "What wakes one employee next",
+            ["GET /api/v1/executives/{id}/readiness"] = "Whether one executive can answer the caller now",
             ["GET /api/v1/credentials/{id}/approvals"] = "The approvals lent to one token, replaced as a whole (at most CollectionLimits.MaxConfigItems)",
             ["GET /api/v1/tenants/{id}/entitlements"] = "One tenant's plan limits (2.0.0)",
             ["GET /api/v1/tenants/{id}/usage"] = "One tenant's usage summary (2.0.0)",

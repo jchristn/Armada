@@ -8,7 +8,7 @@ This document explains how Armada decides which mission to assign to which capta
 
 A voyage retains admission through verification, review and landing and between its stages, until terminal or all its missions settle. Failed landings and blocked work alone do not retain admission. Post-agent states do not consume a running mission slot. Lowering limits prevents new admissions and leaves existing work running. Global, runtime, endpoint, eligibility, broad-scope and branch-safety gates still apply.
 
-Vessel admission checks serialize per vessel, followed by a shared capacity lock protecting cross-vessel global/runtime/endpoint/captain checks and claims. Locks are always acquired in that order, both waits use `Concurrency.AdmissionLockTimeoutSeconds`, and timed-out requests retry on the next cycle. Idle vessel-lock entries are removed. The check/claim boundary releases both locks before worktree provisioning or agent launch. Admission reads only scheduling metadata, not historical outputs or diffs. Each captain admits up to `MaxConcurrency` missions, bounded by the configured server ceiling. Defaults are 1 for CLI runtimes and 4 for ApiEndpoint/Mux. Each mission holds its own dock and process; cancellation, completion or recovery affects that mission. Planning/refinement/analysis remain exclusive. A mission in verification, review or landing no longer holds a captain slot; its recovery record is kept so a restart can still finish the check. See [end-to-end testing](CONCURRENCY_TESTING.md).
+Vessel admission checks serialize per vessel, followed by a shared capacity lock protecting cross-vessel global/runtime/endpoint/captain checks and claims. Locks are always acquired in that order, both waits use `Concurrency.AdmissionLockTimeoutSeconds`, and timed-out requests retry on the next cycle. Idle vessel-lock entries are removed. The check/claim boundary releases both locks before worktree provisioning or agent launch. Admission reads only scheduling metadata, not historical outputs or diffs. Each captain admits up to `MaxConcurrency` missions, bounded by the configured server ceiling. Defaults are 1 for CLI runtimes and 4 for ApiEndpoint/Mux. Each mission holds its own dock and process; cancellation, completion or recovery affects that mission. An analysis remains exclusive: the captain takes no missions while it runs. A mission in verification, review or landing no longer holds a captain slot; its recovery record is kept so a restart can still finish the check. See [end-to-end testing](CONCURRENCY_TESTING.md).
 
 ## Capacity
 
@@ -54,10 +54,9 @@ Employees can define `captainPriorities`, an ordered list of runtime/model/endpo
 
 A nonempty hierarchy replaces the employee default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and Architect-generated mission, without binding an employee role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
 
-
 ## Priority
 
-Every mission has a **priority** field -- an integer that defaults to **100**. Lower numbers mean higher priority. When multiple missions are in the `Pending` state, the Admiral picks the one with the lowest priority number first.
+Every mission has a **priority** field, an integer that defaults to **100**. Lower numbers mean higher priority. When multiple missions are in the `Pending` state, the Admiral picks the one with the lowest priority number first.
 
 | Priority | Typical Use |
 |----------|-------------|
@@ -86,9 +85,9 @@ Consider the following pending missions, created in this order:
 
 Assignment order:
 
-1. **msn_C** -- lowest priority number (50), picked first.
-2. **msn_A** -- priority 100, its voyage was created before msn_B.
-3. **msn_B** -- priority 100, another root. A second mission of vyg_sprint1 would come after it.
+1. **msn_C**: lowest priority number (50), picked first.
+2. **msn_A**: priority 100, its voyage was created before msn_B.
+3. **msn_B**: priority 100, another root. A second mission of vyg_sprint1 would come after it.
 
 Ordering only decides which mission is *tried* first. A mission that cannot be assigned yet (see [Why a Mission Is Waiting](#why-a-mission-is-waiting)) does not block the missions behind it; the Admiral moves on and tries the next pending mission.
 
@@ -120,7 +119,7 @@ Every `Pending` mission carries a server-computed **assignment blocker** (`Assig
 | `VoyageMissionLimit` | The voyage has reached its running mission limit. Assigned and InProgress consume slots; post-agent states do not. |
 | `GlobalMissionLimit` | The deployment-wide running mission cap has been reached. |
 | `NoCaptains` | No captains exist. |
-| `NoIdleCaptain` | Every captain is in a state that takes no new work (planning, refining, analyzing, quarantined, stalled, or stopping). |
+| `NoIdleCaptain` | Every captain is in a state that takes no new work (analyzing, quarantined, stalled, or stopping). |
 | `NoEligibleCaptain` | Idle captains exist, but none may take this mission's employee or required tier. |
 | `NoCaptainInAllowedSet` | An employee asked for the mission, and none of the captains it may use can take it (2.0.0). Captains outside the set are never used. Restart the mission with a captain you choose to lift the limit. |
 | `CaptainConcurrencyLimit` | Eligible captains exist, but every one of them is running `MaxConcurrency` missions. In the captain selection comparison (1.7.0) each such captain shows `AtCapacity` with its slot counts (for example 4 of 4 in use) and an expected free slot estimated from the median duration of its recent stages. |
@@ -151,10 +150,10 @@ Every `Pending` mission carries a server-computed **assignment blocker** (`Assig
 
 The Admiral runs a health-check loop on a configurable interval controlled by the `heartbeatIntervalSeconds` setting (default: **10 seconds**). It also runs one cycle immediately at startup. On each cycle the Admiral:
 
-1. **Checks captain and mission health** -- including stalled captains that have not reported progress within the `stallThresholdMinutes` window (default: 10 minutes).
-2. **Assigns pending missions** -- walks the pending queue and matches missions with idle captains.
-3. **Reconciles landings** -- open pull requests that have merged, and Landing Mode `None` missions whose branch was merged by hand.
-4. **Runs recovery and background work** -- deployment rollout windows, the merge queue, background job maintenance, the vessel health schedule, mission failure recovery, and fleet action runs.
+1. **Checks captain and mission health**: including stalled captains that have not reported progress within the `stallThresholdMinutes` window (default: 10 minutes).
+2. **Assigns pending missions**: walks the pending queue and matches missions with idle captains.
+3. **Reconciles landings**: open pull requests that have merged, and Landing Mode `None` missions whose branch was merged by hand.
+4. **Runs recovery and background work**: deployment rollout windows, the merge queue, background job maintenance, the vessel health schedule, mission failure recovery, and fleet action runs.
 
 Every 10 cycles (about every 100 seconds at the default interval) it also rotates logs, reclaims idle reading docks of conversations (`conversations.readingDockIdleMinutes`), and sweeps model endpoint health. Every 100 cycles (about every 17 minutes at the default interval) it runs data expiry (every database provider) and retention pruning (request history, conversations, finished jobs, import batches, and fleet action runs).
 
@@ -232,10 +231,10 @@ Suppose you have two captains, both busy, and dispatch the following work in thi
 
 When the captains free up, assignment proceeds as follows:
 
-1. **Captain 1** gets "Fix login crash" (priority 1 -- lowest number wins).
+1. **Captain 1** gets "Fix login crash" (priority 1, lowest number wins).
 2. **Captain 2** gets "Add unit tests" (priority 100, created before the other priority-100 missions).
 3. When a captain finishes, the next pickup is "Add rate limiting" (priority 100, created before "Add integration tests").
 4. Then "Add integration tests" (priority 100, created last of the three).
-5. Finally "Fix typos in docs" (priority 200 -- lowest priority, assigned last).
+5. Finally "Fix typos in docs" (priority 200, lowest priority, assigned last).
 
 Equivalent captains are selected by occupied slots, then earliest idle/update time and stable ID, after employee/tier preferences. Explicit captain selection and employee priority ordering take precedence. Priority-class ties retain stable ID order after occupied slots.

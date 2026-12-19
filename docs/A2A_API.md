@@ -78,7 +78,8 @@ answers are kept there too. A repeated `messageId` from the same caller returns 
 
 When a turn leaves a proposal (an act outside the employee's authority):
 
-- if the caller is a person who may approve it, the task is `InputRequired` and the caller answers `approve` or `deny`;
+- if the caller is a person who may approve it, the task is `InputRequired` and the caller answers `approve` or `deny`, in a message that names the
+  task (`"taskId":"..."` beside `messageId`). With only its `contextId` the words start a new task;
 - otherwise it is `AuthRequired`, the proposal is in Needs You for the people who may decide it, and the caller cannot
   approve it (a message answers `WaitingForApprover`). The task resumes when a person decides.
 

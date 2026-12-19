@@ -1,5 +1,7 @@
 namespace Armada.Core.Models
 {
+    using System;
+
     /// <summary>
     /// Request body for approving or denying a mission review.
     /// </summary>
@@ -10,6 +12,12 @@ namespace Armada.Core.Models
         /// decision, since that feedback is injected into the downstream or re-run mission prompt.
         /// </summary>
         public string? Comment { get; set; } = null;
+
+        /// <summary>
+        /// When the review that was read was asked for, the ReviewRequestedUtc of the mission, or null. When the stage ran
+        /// again since, the decision is refused with the code Stale and nothing is applied.
+        /// </summary>
+        public DateTime? SeenReviewUtc { get; set; } = null;
 
         /// <summary>
         /// Approve only: when true, the reviewer comment is attached to the next pipeline stage as guidance

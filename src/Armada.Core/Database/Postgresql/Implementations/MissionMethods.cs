@@ -436,6 +436,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 List<string> conditions = new List<string>();
                 List<NpgsqlParameter> parameters = new List<NpgsqlParameter>();
 
+                if (!String.IsNullOrWhiteSpace(query.Search))
+                {
+                    conditions.Add(EnumerationSearch.Condition(EnumerationSearch.Missions));
+                    parameters.Add(new NpgsqlParameter(EnumerationSearch.Parameter, EnumerationSearch.Pattern(query.Search)));
+                }
                 if (query.CreatedAfter.HasValue)
                 {
                     conditions.Add("created_utc > @created_after");
@@ -791,6 +796,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 List<string> conditions = new List<string> { "tenant_id = @tenantId" };
                 List<NpgsqlParameter> parameters = new List<NpgsqlParameter> { new NpgsqlParameter("@tenantId", tenantId) };
+                if (!String.IsNullOrWhiteSpace(query.Search))
+                {
+                    conditions.Add(EnumerationSearch.Condition(EnumerationSearch.Missions));
+                    parameters.Add(new NpgsqlParameter(EnumerationSearch.Parameter, EnumerationSearch.Pattern(query.Search)));
+                }
                 if (query.CreatedAfter.HasValue)
                 {
                     conditions.Add("created_utc > @created_after");
@@ -1031,6 +1041,11 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 List<string> conditions = new List<string> { "tenant_id = @tenantId", "user_id = @userId" };
                 List<NpgsqlParameter> parameters = new List<NpgsqlParameter> { new NpgsqlParameter("@tenantId", tenantId), new NpgsqlParameter("@userId", userId) };
+                if (!String.IsNullOrWhiteSpace(query.Search))
+                {
+                    conditions.Add(EnumerationSearch.Condition(EnumerationSearch.Missions));
+                    parameters.Add(new NpgsqlParameter(EnumerationSearch.Parameter, EnumerationSearch.Pattern(query.Search)));
+                }
                 if (query.CreatedAfter.HasValue)
                 {
                     conditions.Add("created_utc > @created_after");

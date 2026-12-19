@@ -77,7 +77,9 @@ namespace Armada.Core.Services
                 readiness.Blocker.SetBlockingMissions(new[] { terminal.Id });
                 return readiness;
             }
-            if (terminal.Status == MissionStatusEnum.Complete || terminal.Status == MissionStatusEnum.WorkProduced) return readiness;
+            // The parent's checks can still commit what its captain left, or fail it, and they need its worktree.
+            bool checking = terminal.Status == MissionStatusEnum.WorkProduced && await _Context.InterruptedCompletions.IsOpenAsync(terminal.Id, token).ConfigureAwait(false);
+            if (!checking && (terminal.Status == MissionStatusEnum.Complete || terminal.Status == MissionStatusEnum.WorkProduced)) return readiness;
             readiness.Blocker = new MissionAssignmentBlocker { Reason = MissionAssignmentBlockerReasonEnum.ParentNotFinished,
                 Summary = "Waiting for parent mission '" + parent.Title + "' (" + terminal.Status + ") to finish." };
             readiness.Blocker.SetBlockingMissions(new[] { terminal.Id });
@@ -89,6 +91,15 @@ namespace Armada.Core.Services
         internal async Task ApplyHierarchyBranchAsync(Mission mission, Mission parentTerminal, CancellationToken token)
         {
             if (String.IsNullOrEmpty(parentTerminal.BranchName)) return;
+            // Work whose landing waits for an answer lands from its own branch and worktree, exactly as it was shown, so a child
+            // never commits on that branch.
+            if (parentTerminal.LandingHeld && parentTerminal.Status != MissionStatusEnum.Complete)
+            {
+                mission.BranchStrategy = MissionBranchStrategyEnum.ForkFromParent;
+                mission.BaseBranchName = parentTerminal.BranchName;
+                return;
+            }
+
             List<Mission> scope = !String.IsNullOrEmpty(mission.VoyageId)
                 ? await _Database.Missions.EnumerateByVoyageAsync(mission.VoyageId!, token).ConfigureAwait(false)
                 : await _Database.Missions.EnumerateByVesselAsync(mission.VesselId!, token).ConfigureAwait(false);
@@ -117,14 +128,14 @@ namespace Armada.Core.Services
             List<Mission> scope = !String.IsNullOrEmpty(mission.VoyageId)
                 ? await _Database.Missions.EnumerateByVoyageAsync(mission.VoyageId!, token).ConfigureAwait(false)
                 : await _Database.Missions.EnumerateByVesselAsync(mission.VesselId!, token).ConfigureAwait(false);
-            // WorkProduced work may still be landing from its worktree; only with landing mode None, or a held
-            // landing, is nothing waiting on it.
+            // WorkProduced work may still be landing from its worktree, now or when somebody allows it; only with landing mode
+            // None is nothing waiting on it.
             Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId!, token).ConfigureAwait(false);
             Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId!, token).ConfigureAwait(false);
             int released = 0;
             foreach (Mission holder in scope.Where(m => m.Id != mission.Id && !String.IsNullOrEmpty(m.DockId)
                 && String.Equals(m.BranchName, mission.BranchName, StringComparison.Ordinal)
-                && (m.Status == MissionStatusEnum.Complete || (m.Status == MissionStatusEnum.WorkProduced && EffectiveLanding.For(m, voyage, vessel, _Context.Settings) == LandingModeEnum.None))))
+                && (m.Status == MissionStatusEnum.Complete || (m.Status == MissionStatusEnum.WorkProduced && EffectiveLanding.Configured(voyage, vessel, _Context.Settings) == LandingModeEnum.None))))
             {
                 Dock? dock = await _Database.Docks.ReadAsync(holder.DockId!, token).ConfigureAwait(false);
                 if (dock == null || !dock.Active) continue;
@@ -187,7 +198,9 @@ namespace Armada.Core.Services
                 foreach (Mission member in chain.Where(m => m.Status == MissionStatusEnum.Cancelled))
                 {
                     MissionStatusEnum observed = member.Status;
-                    member.FailureKind = null; member.FailureReason = null; member.CompletedUtc = null;
+                    // One that had started, and was stopped with a denied parent, begins anew on the parent's next branch.
+                    MissionReviewService.ResetForRestart(member, null);
+                    member.BaseBranchName = null;
                     if (await _Service.Transitions.TryTransitionAsync(member, new[] { observed }, MissionStatusEnum.Pending, null, token).ConfigureAwait(false)) restored.Add(member.Id);
                 }
                 foreach (Mission descendant in await ChildRootsAsync(child, token).ConfigureAwait(false)) queue.Enqueue(descendant);

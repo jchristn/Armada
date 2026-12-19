@@ -28,6 +28,8 @@ export interface MessageViewProps {
   onCliDecided?: (request: CliPermissionRequest) => void;
   /** Explanation under tool calls the CLI refused for lack of permission (already localized). */
   permissionDeniedNote?: string;
+  /** Who wrote a message of a person, when several people write here. */
+  writer?: string | null;
   /** A message of a person that waits for the next answer. */
   queued?: boolean;
 }
@@ -55,7 +57,7 @@ export function ThinkingBlock({ text, live }: { text: string; live?: boolean }) 
  * (a captain reply with a Report tag), summaries, and errors. A captain reply also has its turn statistics behind an (i) in its header (total time, tool calls, tool
  * time: what the Admiral records for an Ask turn, which the dashboard shows as the turn duration and on the chips).
  */
-export const MessageView = memo(function MessageView({ message, proposal, captainName, onProposalDecided, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote, queued }: MessageViewProps) {
+export const MessageView = memo(function MessageView({ message, proposal, captainName, onProposalDecided, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote, queued, writer }: MessageViewProps) {
   const { t, formatRelativeTime } = useLocale();
   const { colors } = useTheme();
   const [statsOpen, setStatsOpen] = useState(false);
@@ -152,7 +154,7 @@ export const MessageView = memo(function MessageView({ message, proposal, captai
         <View style={[styles.bubble, styles.userBubble, { backgroundColor: colors.primary }]}>
           <AppText color="primaryText" selectable>{text}</AppText>
         </View>
-        <AppText variant="caption" muted>{queued ? `${when} ${t('Queued')}` : when}</AppText>
+        <AppText variant="caption" muted>{[writer, queued ? `${when} ${t('Queued')}` : when].filter(Boolean).join(' · ')}</AppText>
         {workCard}
       </View>
     );

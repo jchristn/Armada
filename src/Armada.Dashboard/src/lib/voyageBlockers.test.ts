@@ -13,7 +13,7 @@ const report: VoyageBlockerReport = {
 
 describe('voyageBlockers', () => {
   it('labels every reason', () => {
-    expect(Object.keys(BLOCKER_REASON_LABEL)).toHaveLength(15);
+    expect(Object.keys(BLOCKER_REASON_LABEL)).toHaveLength(16);
     expect(BLOCKER_REASON_LABEL.PausedForPerson).toBe('Needs a person');
   });
 

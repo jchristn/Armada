@@ -100,8 +100,8 @@ namespace Test.Shared.Suites.E2E
                 HashSet<string> open = new HashSet<string>(McpRunScope.FinishTools.Concat(McpRunScope.ReadTools).Concat(McpRunScope.RecordTools), StringComparer.Ordinal);
                 // A run may say why it proposed something; a mission run proposes when its employee directs others.
                 open.Add("explain_proposal");
-                // Every employee may ask another, tell it something and ask its manager (AG-7.4, AG-7.5, AG-7.7).
-                open.UnionWith(new[] { "consult_employee", "send_message", "escalate" });
+                // Every employee may ask another, tell it something and ask its manager (AG-7.4, AG-7.5, AG-7.7), and ask to be woken itself (AG-16.11).
+                open.UnionWith(new[] { "consult_employee", "send_message", "escalate", "schedule_wake", "cancel_wake" });
                 // A run stores the files of its own work (AG-6.9); the service holds it to its own mission.
                 open.Add("put_artifact");
                 List<string> shown = (await client.ListToolsAsync().ConfigureAwait(false)).Select(t => t.Name).ToList();

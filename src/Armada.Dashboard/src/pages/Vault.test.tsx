@@ -100,7 +100,7 @@ describe('Vault', () => {
     expect(document.body.innerHTML + window.location.href + JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain('hunter2-long');
   });
 
-  it('replaces a value, and says how the credential of a peer must begin', async () => {
+  it('replaces a value with the day the new one expires, and says how the credential of a peer must begin', async () => {
     vi.mocked(updateSecret).mockResolvedValue(secret());
     show();
     const row = (await screen.findByText('peer-key')).closest('tr')!;
@@ -109,8 +109,9 @@ describe('Vault', () => {
     const form = await screen.findByRole('dialog', { name: 'Replace the value of peer-key' });
     expect(form).toHaveTextContent('begins with armada_peer_.');
     fireEvent.change(within(form).getByRole('textbox', { name: /New value/ }), { target: { value: 'armada_peer_x' } });
+    fireEvent.change(within(form).getByLabelText(/Expires on/), { target: { value: '2027-05-01' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Replace value' }));
-    await waitFor(() => expect(updateSecret).toHaveBeenCalledWith('sec_2', { value: 'armada_peer_x' }));
+    await waitFor(() => expect(updateSecret).toHaveBeenCalledWith('sec_2', { value: 'armada_peer_x', expiresUtc: new Date('2027-05-01T23:59:59').toISOString() }));
   });
 
   it('shows names only to somebody who is no administrator', async () => {

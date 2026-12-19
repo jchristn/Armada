@@ -128,6 +128,7 @@ namespace Armada.Tui.Screens.Configuration
         private PromptTemplate? _LoadedTemplate = null;
         private string? _TemplateError = null;
         private Employee? _Manager = null;
+        private NextWake? _NextWake = null;
         private RemoteEmployee? _Remote = null;
         private string? _RemoteError = null;
         private string? _Address = null;
@@ -203,6 +204,7 @@ namespace Armada.Tui.Screens.Configuration
             _Templates = templates.Result;
             _Captains = captains.Result;
             _Manager = await ManagerAsync(entity, token).ConfigureAwait(false);
+            _NextWake = await NextWakeAsync(entity, token).ConfigureAwait(false);
             await OutsideAsync(entity, token).ConfigureAwait(false);
             _LoadedTemplate = null;
             _TemplateError = null;
@@ -268,6 +270,7 @@ namespace Armada.Tui.Screens.Configuration
             AddAction("pin-note", "Pin or unpin", Notes.Pin, () => ActivePanel == "memory" && Notes.IsOwn(), "p");
             AddAction("remove-note", "Remove the note", Notes.Remove, () => ActivePanel == "memory" && Notes.IsOwn(), "x");
             AddAction("new-order", "New standing order", () => new StandingOrderDialogs(Context).Open(null, o => Context.Navigate(TabLinks.StandingOrder(o.Id)), Entity!.Id), () => ActivePanel == "desk" && Entity != null && Entity.Status != EmployeeStatusEnum.Retired && Entity.RuntimeKind != EmployeeRuntimeKindEnum.Remote, "n");
+            AddAction("wake-once", "Wake it once", () => new OneTimeWakeDialogs(Context).Schedule(Entity!, Reload), () => CanReach() && (OnOverview() || ActivePanel == "desk"), "W");
             AddAction("orders", "Standing orders", () => Context.Navigate(TabLinks.StandingOrdersPath + "&employee=" + Uri.EscapeDataString(Entity!.Id)), () => Entity != null && (ActivePanel == "desk" || ActivePanel == "incoming"), "O");
             AddAction("reports", "Reports", () => Context.Navigate(TabLinks.ReportsPath + "&employee=" + Uri.EscapeDataString(Entity!.Id)), () => Entity != null && ActivePanel == "desk", "r");
             AddAction("freeze", "Freeze", () => { if (Entity != null) new FreezeDialogs(Context).Ask(FreezeDialogs.ForEmployee(Entity.Id, Entity.Name)); }, () => Entity != null && Entity.Status != EmployeeStatusEnum.Retired);
@@ -341,6 +344,14 @@ namespace Armada.Tui.Screens.Configuration
                 Overview.Section("As an employee");
             }
 
+            if (_NextWake != null)
+            {
+                NextWake next = _NextWake;
+                Overview.Link("When it wakes", OneTimeWakeText.Next(Context, next), next.StandingOrderId != null ? () => Context.Navigate(TabLinks.StandingOrder(next.StandingOrderId)) : next.WakeId != null ? () => Context.Navigate(TabLinks.Wake(next.WakeId)) : (Action?)null);
+                string idle = OneTimeWakeText.Idle(Context.Loc, next);
+                if (idle.Length > 0) Overview.Row("", idle, t => t.Muted);
+            }
+
             Overview.Row("ID", p.Id, t => t.Code);
             Overview.Row("Name", p.Name);
             Overview.Row("Title", EntityUi.Dash(p.Title));
@@ -399,6 +410,20 @@ namespace Armada.Tui.Screens.Configuration
         private bool OnOverview()
         {
             return ActivePanel == "overview";
+        }
+
+        // A help: the page shows without it.
+        private async Task<NextWake?> NextWakeAsync(Employee employee, CancellationToken token)
+        {
+            if (employee.Status == EmployeeStatusEnum.Retired || employee.RuntimeKind == EmployeeRuntimeKindEnum.Remote) return null;
+            try
+            {
+                return await Context.Client.Wakes.GetNextAsync(employee.Id, token).ConfigureAwait(false);
+            }
+            catch (ArmadaApiException)
+            {
+                return null;
+            }
         }
 
         // Read only for an employee that is open to the outside or runs there; what cannot be read is said on the page.

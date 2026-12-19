@@ -150,4 +150,6 @@ with ArmadaClient(os.environ["ARMADA_URL"], token=os.environ["ARMADA_TOKEN"]) as
 - **A session or a token.** A token is for a program. To do what only a person may do, sign in with an email address and a password,
   and give the password again where the Admiral asks ([AUTHORITY.md](AUTHORITY.md#acts-that-stay-with-a-person)).
 
+To talk to an executive and follow the work it starts, see [EXECUTIVES.md](EXECUTIVES.md#talking-to-one-from-a-program).
+
 The tests run the three programs of this page as they are written here (`Docs.Examples`, and `sdk/python/tests/test_readme.py`).

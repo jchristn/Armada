@@ -548,6 +548,11 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Says which records changed, for the clients that show them.
+        /// </summary>
+        public RecordChangeFeed Changes { get; } = new RecordChangeFeed();
+
+        /// <summary>
         /// Budgets that people set (AG-7.16).
         /// </summary>
         public IBudgetMethods Budgets

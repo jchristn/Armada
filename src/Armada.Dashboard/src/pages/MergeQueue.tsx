@@ -6,10 +6,12 @@ import {
   processAllMergeQueue, cancelMergeEntry, listVessels,
   getMissionDiff, getMissionLog,
 } from 'armada-ai-client';
+import { listFilters, MERGE_STATUSES } from '../lib/listFilters';
 import { listAll, pageAt, pageCount } from 'armada-ai-client/paging';
 import { reconcileServerPage, useListRequestGuard } from '../lib/serverPage';
 import type { MergeEntry, Vessel } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
+import AdminOnly from '../components/shared/AdminOnly';
 import ActionMenu from '../components/shared/ActionMenu';
 import StatusBadge from '../components/shared/StatusBadge';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
@@ -20,6 +22,7 @@ import PageHeader from '../components/shared/PageHeader';
 import LogViewer from '../components/shared/LogViewer';
 import ErrorModal from '../components/shared/ErrorModal';
 import CopyButton from '../components/shared/CopyButton';
+import ListSearch from '../components/shared/ListSearch';
 import UserScopeFilter from '../components/shared/UserScopeFilter';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { useLocale } from '../context/LocaleContext';
@@ -74,8 +77,10 @@ export default function MergeQueue() {
   const [sortField, setSortField] = useState<SortField>('createdUtc');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
 
-  // Column filters
-  const [colFilters, setColFilters] = useState({ branchName: '', targetBranch: '', status: '', vesselId: '' });
+  // Filters, applied by the server to every page
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [vesselFilter, setVesselFilter] = useState('');
 
   const vesselName = useCallback((id: string | null) => {
     if (!id) return '-';
@@ -89,7 +94,7 @@ export default function MergeQueue() {
     const request = beginListRequest();
     try {
       setLoading(true);
-      const result = await listMergeQueue({ ...pageAt(pageNumber, pageSize), filters: userScope ? { userId: userScope } : undefined });
+      const result = await listMergeQueue({ ...pageAt(pageNumber, pageSize), filters: listFilters({ search, status: statusFilter, vesselId: vesselFilter, userId: userScope }) });
       if (!request.isCurrent()) return;
       const decision = reconcileServerPage(pageNumber, pageCount(result.totalRecords, pageSize));
       if (!decision.accept) {
@@ -106,7 +111,7 @@ export default function MergeQueue() {
     } finally {
       if (request.isCurrent()) setLoading(false);
     }
-  }, [beginListRequest, pageNumber, pageSize, userScope, t]);
+  }, [beginListRequest, pageNumber, pageSize, search, statusFilter, vesselFilter, userScope, t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -116,18 +121,9 @@ export default function MergeQueue() {
 
   const { seconds: refreshSeconds, setSeconds: setRefreshSeconds } = useAutoRefresh('mergequeue', load);
 
-  // Client-side column filter + sort
-  const filtered = useMemo(() => {
-    return entries.filter(e =>
-      (!colFilters.branchName || e.branchName.toLowerCase().includes(colFilters.branchName.toLowerCase())) &&
-      (!colFilters.targetBranch || e.targetBranch.toLowerCase().includes(colFilters.targetBranch.toLowerCase())) &&
-      (!colFilters.status || (e.status ?? '').toLowerCase().includes(colFilters.status.toLowerCase())) &&
-      (!colFilters.vesselId || e.vesselId === colFilters.vesselId)
-    );
-  }, [entries, colFilters]);
-
+  // Sorts the page shown
   const sorted = useMemo(() => {
-    const arr = [...filtered];
+    const arr = [...entries];
     arr.sort((a, b) => {
       let va: string | number = '';
       let vb: string | number = '';
@@ -143,7 +139,7 @@ export default function MergeQueue() {
       return 0;
     });
     return arr;
-  }, [filtered, sortField, sortDir]);
+  }, [entries, sortField, sortDir]);
 
   function handleSort(field: SortField) {
     if (sortField === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -335,20 +331,15 @@ export default function MergeQueue() {
     {
       key: 'branchName', label: t('Branch'), required: true, sortKey: 'branchName', headerTitle: t('Branch being merged, usually a mission branch. Click to sort.'),
       cellClassName: 'mono text-dim table-url-cell',
-      filter: <input type="text" className="col-filter" aria-label={t('Filter by branch')} title={t('Show only entries on this page whose branch contains this text.')} value={colFilters.branchName} onChange={e => setColFilters(f => ({ ...f, branchName: e.target.value }))} placeholder={t('Filter...')} />,
       render: (entry) => branchCell(entry.branchName),
     },
     {
       key: 'targetBranch', label: t('Target'), sortKey: 'targetBranch', headerTitle: t('Branch the entry merges into, such as main. Click to sort.'),
       cellClassName: 'mono text-dim table-url-cell',
-      clearFilter: () => setColFilters(f => ({ ...f, targetBranch: '' })),
-      filter: <input type="text" className="col-filter" aria-label={t('Filter by target branch')} title={t('Show only entries on this page whose target branch contains this text.')} value={colFilters.targetBranch} onChange={e => setColFilters(f => ({ ...f, targetBranch: e.target.value }))} placeholder={t('Filter...')} />,
       render: (entry) => branchCell(entry.targetBranch),
     },
     {
       key: 'status', label: t('Status'), sortKey: 'status', headerTitle: t('Queued waits its turn, Testing is merging and running tests, Landed is merged, Failed hit a conflict or failing test, Cancelled was removed. Click to sort.'), cellClassName: 'cell-nowrap',
-      clearFilter: () => setColFilters(f => ({ ...f, status: '' })),
-      filter: <input type="text" className="col-filter" aria-label={t('Filter by status')} title={t('Show only entries on this page whose status contains this text, for example Failed.')} value={colFilters.status} onChange={e => setColFilters(f => ({ ...f, status: e.target.value }))} placeholder={t('Filter...')} />,
       render: (entry) => <StatusBadge status={entry.status} />,
     },
     { key: 'priority', label: t('Priority'), sortKey: 'priority', headerTitle: t('Order within a vessel and target branch. Lower numbers are processed first. Click to sort.'), render: (entry) => entry.priority },
@@ -365,13 +356,6 @@ export default function MergeQueue() {
     },
     {
       key: 'vessel', label: t('Vessel'), headerTitle: t('Repository the branch is merged in. Click a name to open that vessel.'), interactive: true,
-      clearFilter: () => setColFilters(f => ({ ...f, vesselId: '' })),
-      filter: (
-        <select aria-label={t('Filter by vessel')} className="col-filter" title={t('Show only entries for this vessel.')} value={colFilters.vesselId} onChange={e => { setColFilters(f => ({ ...f, vesselId: e.target.value })); }}>
-          <option value="">{t('All Vessels')}</option>
-          {vessels.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
-        </select>
-      ),
       render: (entry) => entry.vesselId ? (
         <a href="#" onClick={e => { e.preventDefault(); navigate(`/vessels/${entry.vesselId}`); }}>
           {vesselName(entry.vesselId)}
@@ -383,14 +367,14 @@ export default function MergeQueue() {
       render: (entry) => (
         <ActionMenu id={`merge-${entry.id}`} items={[
           { label: 'View Detail', title: 'Open the merge entry page with its status, test output and linked mission.', onClick: () => navigate(`/merge-queue/${entry.id}`) },
-          { label: 'Process|verb', title: 'Merge, test and land this entry now instead of waiting for the next automatic pass.', onClick: () => handleProcess(entry.id) },
-          { label: 'Cancel', title: 'Take this entry out of the queue without merging it. The record is kept.', onClick: () => handleCancel(entry.id) },
+          { label: 'Process|verb', adminOnly: true, title: 'Merge, test and land this entry now instead of waiting for the next automatic pass.', onClick: () => handleProcess(entry.id) },
+          { label: 'Cancel', adminOnly: true, title: 'Take this entry out of the queue without merging it. The record is kept.', onClick: () => handleCancel(entry.id) },
           ...(entry.missionId ? [
             { label: 'Mission Diff', title: 'Show the code changes made by the mission this entry merges.', onClick: () => handleMissionDiff(entry.missionId!) },
             { label: 'Mission Log', title: 'Show the captain\'s session log for the mission this entry merges.', onClick: () => handleMissionLog(entry.missionId!) },
           ] : []),
           { label: 'View JSON', title: 'Show the raw merge entry record as the API returns it.', onClick: () => setJsonData({ open: true, title: `${t('Merge Entry')}: ${entry.id}`, data: entry }) },
-          { label: 'Delete', danger: true as const, title: 'Permanently delete a finished entry (Landed, Failed or Cancelled), or cancel one that is still active. You confirm first.', onClick: () => handleDelete(entry.id) },
+          { label: 'Delete', adminOnly: true, danger: true as const, title: 'Permanently delete a finished entry (Landed, Failed or Cancelled), or cancel one that is still active. You confirm first.', onClick: () => handleDelete(entry.id) },
         ]} />
       ),
     },
@@ -403,17 +387,28 @@ export default function MergeQueue() {
         subtitle={t('Completed missions awaiting merge. Review, test, approve, and manage the merge pipeline.')}
         actions={(
           <>
+            <ListSearch placeholder={t('Branch or ID')} onSearch={(text) => { setSearch(text); setPageNumber(1); }} />
+            <select aria-label={t('Filter by status')} className="filter-select" value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPageNumber(1); }} title={t('Show only entries in this status. Filters on the server across every page.')}>
+              <option value="">{t('All Statuses')}</option>
+              {MERGE_STATUSES.map(s => <option key={s} value={s}>{t(s)}</option>)}
+            </select>
+            <select aria-label={t('Filter by vessel')} className="filter-select" title={t('Show only entries for this vessel.')} value={vesselFilter} onChange={e => { setVesselFilter(e.target.value); setPageNumber(1); }}>
+              <option value="">{t('All Vessels')}</option>
+              {vessels.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </select>
             <UserScopeFilter value={userScope} onChange={(id) => { setUserScope(id); setPageNumber(1); }} />
             {selected.length > 0 && (
               <button className="btn btn-sm btn-danger" onClick={handleBulkDelete} title={t('Delete every selected entry: finished ones are removed for good, active ones are cancelled. You confirm first.')}>
                 {t('Delete Selected')} ({selected.length})
               </button>
             )}
-            <button className="btn btn-sm" onClick={handleProcessAll} title={t('Run a queue pass now: merge, test and land every Queued entry, one at a time per vessel and target branch. The Admiral also does this automatically on each health check.')}>{t('Process All')}</button>
-            <button className="btn btn-primary btn-sm" onClick={() => {
-              setEnqueueForm(emptyEnqueueMergeForm());
-              setShowEnqueue(true);
-            }} title={t('Add a branch to the merge queue by hand. Missions whose vessel lands by MergeQueue are added automatically.')}>+ {t('Enqueue')}</button>
+            <AdminOnly>
+              <button className="btn btn-sm" onClick={handleProcessAll} title={t('Run a queue pass now: merge, test and land every Queued entry, one at a time per vessel and target branch. The Admiral also does this automatically on each health check.')}>{t('Process All')}</button>
+              <button className="btn btn-primary btn-sm" onClick={() => {
+                setEnqueueForm(emptyEnqueueMergeForm());
+                setShowEnqueue(true);
+              }} title={t('Add a branch to the merge queue by hand. Missions whose vessel lands by MergeQueue are added automatically.')}>+ {t('Enqueue')}</button>
+            </AdminOnly>
           </>
         )}
       />
@@ -489,6 +484,7 @@ export default function MergeQueue() {
         onRefresh={load}
         refreshTitle={t('Reload the merge queue from the server now.')}
         selection={{
+          adminOnly: true,
           isSelected: (entry) => selected.includes(entry.id),
           onToggle: (entry) => toggleSelect(entry.id),
           allSelected,
@@ -498,7 +494,7 @@ export default function MergeQueue() {
         }}
         emptyMessage={t('No entries match the current filters.')}
         loading={loading}
-        placeholder={entries.length > 0 ? undefined : loading
+        placeholder={entries.length > 0 || search || statusFilter || vesselFilter ? undefined : loading
           ? <p className="text-dim">{t('Loading...')}</p>
           : <p className="text-dim">{t('Merge queue is empty.')}</p>}
       />

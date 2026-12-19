@@ -273,8 +273,10 @@ namespace Armada.Server.Mcp.Tools
             if (!IsMissionRun(caller)) return null;
             string type = (entityType ?? String.Empty).Trim();
             if (_SharedEntityTypes.Contains(type)) return null;
+            // enumerate keeps a mission's employee to its own wakes.
+            if (!String.IsNullOrEmpty(caller.EmployeeId) && (String.Equals(type, "wakes", StringComparison.OrdinalIgnoreCase) || String.Equals(type, "wake", StringComparison.OrdinalIgnoreCase))) return null;
             if (!String.Equals(type, "missions", StringComparison.OrdinalIgnoreCase) && !String.Equals(type, "mission", StringComparison.OrdinalIgnoreCase))
-                return McpToolError.Forbidden("A mission cannot list " + (type.Length > 0 ? type : "records") + ". It may list missions (those of its voyage), employees, employee_revisions, memories, pipelines, playbooks, prompt_templates and skills.");
+                return McpToolError.Forbidden("A mission cannot list " + (type.Length > 0 ? type : "records") + ". It may list missions (those of its voyage), employees, employee_revisions, memories, pipelines, playbooks, prompt_templates, skills and wakes (its own).");
 
             Mission? own = await ReadOwnMissionAsync(database, caller).ConfigureAwait(false);
             if (own == null || String.IsNullOrEmpty(own.VoyageId))

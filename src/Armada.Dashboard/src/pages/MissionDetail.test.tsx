@@ -110,6 +110,19 @@ describe('MissionDetail waiting and landing', () => {
     vi.mocked(listDeployments).mockResolvedValue(emptyPage as never);
   });
 
+  it('sends which review was read, and tells the person when the stage ran again meanwhile', async () => {
+    const { ApiError, approveMissionReview } = await import('armada-ai-client');
+    vi.mocked(getMission).mockResolvedValue(mission({ status: 'Review', requiresReview: true, reviewRequestedUtc: '2026-12-19T10:00:00Z' }));
+    vi.mocked(getMissionLandingPreview).mockResolvedValue(preview({}));
+    vi.mocked(approveMissionReview).mockRejectedValue(Object.assign(new ApiError('The stage ran again.', 409, null), { status: 409, data: { code: 'Stale' } }));
+    renderPage();
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Resolve Review' }))[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect(await screen.findByText(/This stage ran again while you read it, so your answer was not applied/)).toBeInTheDocument();
+    expect(approveMissionReview).toHaveBeenCalledWith('msn_1', expect.objectContaining({ seenReviewUtc: '2026-12-19T10:00:00Z' }));
+    expect(screen.queryByRole('heading', { name: 'Resolve Review' })).toBeNull();
+  });
+
   it('shows the concrete runtime limit and remediation on the failed mission', async () => {
     const reason = 'The inference response hit the output-token limit (4096).\nRemediation: Increase Max Output Tokens in the inference endpoint.';
     vi.mocked(getMission).mockResolvedValue(mission({ status: 'Failed', failureReason: reason }));

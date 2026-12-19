@@ -22,6 +22,9 @@ namespace Armada.Core.Services
         private readonly DatabaseDriver _Database;
         private readonly LoggingModule _Logging;
         private readonly HarborServerSettings? _ServerSettings;
+        // A heartbeat, a handshake and an operator's edit each read a row and write all of it, so they take turns. Without
+        // that a heartbeat could turn a Harbor back on that was disabled a moment before.
+        private readonly SemaphoreSlim _Writes = new SemaphoreSlim(1, 1);
 
         #endregion
 
@@ -154,23 +157,31 @@ namespace Armada.Core.Services
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (harbor == null) throw new ArgumentNullException(nameof(harbor));
 
-            Harbor? existing = await _Database.Harbors.ReadAsync(harbor.Id, token).ConfigureAwait(false);
-            if (existing == null || !IsVisible(auth, existing)) throw new KeyNotFoundException("Harbor not found: " + harbor.Id);
-            if (String.IsNullOrWhiteSpace(harbor.Name)) throw new ArgumentException("Harbor name is required.");
-
-            existing.Name = harbor.Name;
-            existing.MaxConcurrentJobs = harbor.MaxConcurrentJobs;
-            existing.Enabled = harbor.Enabled;
-            if (publishingHost.HasValue && publishingHost.Value != existing.PublishingHost)
+            await _Writes.WaitAsync(token).ConfigureAwait(false);
+            try
             {
-                if (!Armada.Core.Authorization.CallerKinds.IsPerson(auth)) throw new UnauthorizedAccessException("A person decides whether a Harbor is a publishing host.");
-                existing.PublishingHost = publishingHost.Value;
+                Harbor? existing = await _Database.Harbors.ReadAsync(harbor.Id, token).ConfigureAwait(false);
+                if (existing == null || !IsVisible(auth, existing)) throw new KeyNotFoundException("Harbor not found: " + harbor.Id);
+                if (String.IsNullOrWhiteSpace(harbor.Name)) throw new ArgumentException("Harbor name is required.");
+
+                existing.Name = harbor.Name;
+                existing.MaxConcurrentJobs = harbor.MaxConcurrentJobs;
+                existing.Enabled = harbor.Enabled;
+                if (publishingHost.HasValue && publishingHost.Value != existing.PublishingHost)
+                {
+                    if (!Armada.Core.Authorization.CallerKinds.IsPerson(auth)) throw new UnauthorizedAccessException("A person decides whether a Harbor is a publishing host.");
+                    existing.PublishingHost = publishingHost.Value;
+                }
+
+                existing.LastUpdateUtc = DateTime.UtcNow;
+
+                _Logging.Info(_Header + "updating harbor " + existing.Id);
+                return await _Database.Harbors.UpdateAsync(existing, token).ConfigureAwait(false);
             }
-
-            existing.LastUpdateUtc = DateTime.UtcNow;
-
-            _Logging.Info(_Header + "updating harbor " + existing.Id);
-            return await _Database.Harbors.UpdateAsync(existing, token).ConfigureAwait(false);
+            finally
+            {
+                _Writes.Release();
+            }
         }
 
         /// <summary>
@@ -186,12 +197,20 @@ namespace Armada.Core.Services
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (String.IsNullOrWhiteSpace(id)) throw new ArgumentNullException(nameof(id));
 
-            Harbor? existing = await _Database.Harbors.ReadAsync(id, token).ConfigureAwait(false);
-            if (existing == null || !IsVisible(auth, existing)) throw new KeyNotFoundException("Harbor not found: " + id);
+            await _Writes.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                Harbor? existing = await _Database.Harbors.ReadAsync(id, token).ConfigureAwait(false);
+                if (existing == null || !IsVisible(auth, existing)) throw new KeyNotFoundException("Harbor not found: " + id);
 
-            existing.Enabled = enabled;
-            existing.LastUpdateUtc = DateTime.UtcNow;
-            return await _Database.Harbors.UpdateAsync(existing, token).ConfigureAwait(false);
+                existing.Enabled = enabled;
+                existing.LastUpdateUtc = DateTime.UtcNow;
+                return await _Database.Harbors.UpdateAsync(existing, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                _Writes.Release();
+            }
         }
 
         /// <summary>
@@ -215,6 +234,7 @@ namespace Armada.Core.Services
             await _Database.HarborJobs.DeleteByHarborAsync(id, token).ConfigureAwait(false);
             await _Database.HarborLinkSamples.DeleteByHarborAsync(id, token).ConfigureAwait(false);
             await _Database.HarborLinkEvents.DeleteByHarborAsync(id, token).ConfigureAwait(false);
+            await _Database.HostToolchains.ReplaceForHostAsync(id, Array.Empty<HostToolchain>(), token).ConfigureAwait(false);
 
             // Its runtime logins are kept, marked Unreachable, so their captains can be moved (ML-1.6).
             if (_Database.RuntimeLogins != null)
@@ -258,55 +278,63 @@ namespace Armada.Core.Services
             if (String.IsNullOrWhiteSpace(name)) throw new ArgumentException("Harbor name is required.");
             CollectionLimits.RequireConfigItems(capabilities, "Capabilities");
 
-            DateTime now = DateTime.UtcNow;
-            Harbor? existing = await _Database.Harbors.ReadAsync(harborId, token).ConfigureAwait(false);
-            if (existing == null)
+            await _Writes.WaitAsync(token).ConfigureAwait(false);
+            try
             {
-                Harbor created = new Harbor
+                DateTime now = DateTime.UtcNow;
+                Harbor? existing = await _Database.Harbors.ReadAsync(harborId, token).ConfigureAwait(false);
+                if (existing == null)
                 {
-                    Id = harborId,
-                    TenantId = tenantId,
-                    UserId = userId,
-                    Name = name,
-                    ProtocolVersion = protocolVersion,
-                    OsPlatform = osPlatform,
-                    Architecture = architecture,
-                    MaxConcurrentJobs = maxConcurrentJobs > 0 ? maxConcurrentJobs : (_ServerSettings?.DefaultMaxJobsPerHarbor ?? 4),
-                    Capabilities = capabilities ?? new List<HarborCapability>(),
-                    ConnectionStatus = HarborConnectionStatusEnum.Connected,
-                    LastSeenUtc = now,
-                    LastConnectedUtc = now,
-                    CreatedUtc = now,
-                    LastUpdateUtc = now
-                };
-                _Logging.Info(_Header + "harbor " + harborId + " connected (new registration)");
-                await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, created.TenantId, TenantLimitKindEnum.Harbors, token).ConfigureAwait(false);
-                return await _Database.Harbors.CreateAsync(created, token).ConfigureAwait(false);
-            }
+                    Harbor created = new Harbor
+                    {
+                        Id = harborId,
+                        TenantId = tenantId,
+                        UserId = userId,
+                        Name = name,
+                        ProtocolVersion = protocolVersion,
+                        OsPlatform = osPlatform,
+                        Architecture = architecture,
+                        MaxConcurrentJobs = maxConcurrentJobs > 0 ? maxConcurrentJobs : (_ServerSettings?.DefaultMaxJobsPerHarbor ?? 4),
+                        Capabilities = capabilities ?? new List<HarborCapability>(),
+                        ConnectionStatus = HarborConnectionStatusEnum.Connected,
+                        LastSeenUtc = now,
+                        LastConnectedUtc = now,
+                        CreatedUtc = now,
+                        LastUpdateUtc = now
+                    };
+                    _Logging.Info(_Header + "harbor " + harborId + " connected (new registration)");
+                    await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, created.TenantId, TenantLimitKindEnum.Harbors, token).ConfigureAwait(false);
+                    return await _Database.Harbors.CreateAsync(created, token).ConfigureAwait(false);
+                }
 
-            // A Harbor id stays bound to the identity that registered it: a link authenticated as another tenant or
-            // user cannot take over the registration (and with it the jobs routed to that Harbor). O-04. The registration
-            // keeps its tenant when a 1.x Harbor without an owner links with a global administrator's credential for it.
-            bool same = String.Equals(existing.TenantId ?? String.Empty, tenantId ?? String.Empty, StringComparison.Ordinal)
-                && String.Equals(existing.UserId ?? String.Empty, userId ?? String.Empty, StringComparison.Ordinal);
-            UserMaster? linking = same || String.IsNullOrEmpty(userId) ? null : await _Database.Users.ReadByIdAsync(userId, token).ConfigureAwait(false);
-            if (!same && (linking == null || !AcceptsCredentialOf(existing, linking)))
+                // A Harbor id stays bound to the identity that registered it: a link authenticated as another tenant or
+                // user cannot take over the registration (and with it the jobs routed to that Harbor). O-04. The registration
+                // keeps its tenant when a 1.x Harbor without an owner links with a global administrator's credential for it.
+                bool same = String.Equals(existing.TenantId ?? String.Empty, tenantId ?? String.Empty, StringComparison.Ordinal)
+                    && String.Equals(existing.UserId ?? String.Empty, userId ?? String.Empty, StringComparison.Ordinal);
+                UserMaster? linking = same || String.IsNullOrEmpty(userId) ? null : await _Database.Users.ReadByIdAsync(userId, token).ConfigureAwait(false);
+                if (!same && (linking == null || !AcceptsCredentialOf(existing, linking)))
+                {
+                    throw new UnauthorizedAccessException("Harbor " + harborId + " is registered to a different identity; delete the Harbor or link with its owner's credential.");
+                }
+
+                existing.Name = name;
+                existing.ProtocolVersion = protocolVersion;
+                existing.OsPlatform = osPlatform;
+                existing.Architecture = architecture;
+                if (maxConcurrentJobs > 0) existing.MaxConcurrentJobs = maxConcurrentJobs;
+                existing.Capabilities = capabilities ?? new List<HarborCapability>();
+                existing.ConnectionStatus = HarborConnectionStatusEnum.Connected;
+                existing.LastSeenUtc = now;
+                existing.LastConnectedUtc = now;
+                existing.LastUpdateUtc = now;
+                _Logging.Info(_Header + "harbor " + harborId + " reconnected");
+                return await _Database.Harbors.UpdateAsync(existing, token).ConfigureAwait(false);
+            }
+            finally
             {
-                throw new UnauthorizedAccessException("Harbor " + harborId + " is registered to a different identity; delete the Harbor or link with its owner's credential.");
+                _Writes.Release();
             }
-
-            existing.Name = name;
-            existing.ProtocolVersion = protocolVersion;
-            existing.OsPlatform = osPlatform;
-            existing.Architecture = architecture;
-            if (maxConcurrentJobs > 0) existing.MaxConcurrentJobs = maxConcurrentJobs;
-            existing.Capabilities = capabilities ?? new List<HarborCapability>();
-            existing.ConnectionStatus = HarborConnectionStatusEnum.Connected;
-            existing.LastSeenUtc = now;
-            existing.LastConnectedUtc = now;
-            existing.LastUpdateUtc = now;
-            _Logging.Info(_Header + "harbor " + harborId + " reconnected");
-            return await _Database.Harbors.UpdateAsync(existing, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -320,13 +348,21 @@ namespace Armada.Core.Services
         public async Task MarkConnectionAsync(string harborId, HarborConnectionStatusEnum status, bool seen, CancellationToken token = default)
         {
             if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
-            Harbor? existing = await _Database.Harbors.ReadAsync(harborId, token).ConfigureAwait(false);
-            if (existing == null) return;
+            await _Writes.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                Harbor? existing = await _Database.Harbors.ReadAsync(harborId, token).ConfigureAwait(false);
+                if (existing == null) return;
 
-            existing.ConnectionStatus = status;
-            if (seen) existing.LastSeenUtc = DateTime.UtcNow;
-            existing.LastUpdateUtc = DateTime.UtcNow;
-            await _Database.Harbors.UpdateAsync(existing, token).ConfigureAwait(false);
+                existing.ConnectionStatus = status;
+                if (seen) existing.LastSeenUtc = DateTime.UtcNow;
+                existing.LastUpdateUtc = DateTime.UtcNow;
+                await _Database.Harbors.UpdateAsync(existing, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                _Writes.Release();
+            }
         }
 
         /// <summary>

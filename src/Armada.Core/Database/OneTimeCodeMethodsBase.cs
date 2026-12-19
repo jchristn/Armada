@@ -78,6 +78,18 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<List<OneTimeCode>> EnumerateRunningAsync(string userId, OneTimeCodeKindEnum kind, DateTime nowUtc, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(userId)) throw new ArgumentNullException(nameof(userId));
+            return await _Sql.QueryAsync("SELECT * FROM one_time_codes WHERE user_id = @user_id AND kind = @kind AND used_utc IS NULL AND expires_utc > @now;", cmd =>
+            {
+                _Sql.Add(cmd, "@user_id", userId);
+                _Sql.Add(cmd, "@kind", kind.ToString());
+                _Sql.AddDate(cmd, "@now", nowUtc);
+            }, FromReader, token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
         public async Task<int> DeleteUnusedAsync(string userId, OneTimeCodeKindEnum kind, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(userId)) throw new ArgumentNullException(nameof(userId));

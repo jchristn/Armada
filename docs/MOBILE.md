@@ -10,17 +10,19 @@ Developer setup, the code layout, and the test tooling are in
 - [Connecting to an Admiral](#connecting-to-an-admiral)
 - [Face ID, Touch ID, and fingerprint](#face-id-touch-id-and-fingerprint)
 - [Push notifications](#push-notifications)
-- [Runtime logins](#runtime-logins)
 - [Security](#security)
 - [Building and store submission](#building-and-store-submission)
 - [Troubleshooting](#troubleshooting)
+- [Runtime logins](#runtime-logins)
+- [Insights on the phone](#insights-on-the-phone)
+- [Employee routing configuration](#employee-routing-configuration)
 
 ## What the app does
 
 | Tab (phone) | What is there |
 |---|---|
 | **Executives** | Conversations with an executive (the bar at the top names it and opens the list of executives, with **New executive**): streaming replies with thinking and tool steps, `/` commands (quick actions and forms, `/new`, `/rename`, and more), the captain picker, request cards, CLI permission cards, live work cards, and the captain's report when work finishes (tagged "Report"). **Shared with me** lists the conversations people of the office share with you, read-only |
-| **Needs You** | Everything that needs you, decided in place: **Waiting for your answer** (requests of employees, hire and retune requests, CLI permission requests, mission reviews, deployment approvals), **Problems to fix** (failed landings to retry, failed missions to restart, stalled captains to stop) and **Good to know**; filters for requests, problems and notices and for one executive, 20 at a time; **Your answers** below; recent alerts last |
+| **Needs You** | Everything that needs you, decided in place: **Waiting for your approval** (requests of employees, hire and retune requests, CLI permission requests, mission reviews, deployment approvals), **Needs intervention** (failed landings to retry, failed missions to restart, stalled captains to stop) and **Good to know**; filters for requests, problems and notices and for one executive, 20 at a time; **Your answers** below; recent alerts last |
 | **Work** | Home (status, KPIs, health, mission history, voyage progress, recent missions and events), Missions, Voyages and Create Voyage, Dispatch, Merge Queue, the Black Box (a Missions tab), and the Build, Delivery, Configuration, Activity, and Server sections |
 | **More** | Server profiles, preferences (theme, language, Face ID unlock and saved password, notifications), the notification center, and sign-out |
 
@@ -102,6 +104,9 @@ An executive's page has, besides its desk and members, **Reports** and **Orders*
   first. An order is written and changed on the dashboard.
 - **Wakes** say why each one started (its schedule, a person, a webhook, GitHub, something in Armada) and how it ended. Three
   or more quiet wakes in a row are one line, which opens. A wake opens to what it found, what came of it and its lineage.
+- **When it wakes** on an employee says when it wakes next and why, or that nothing wakes it. **Wake it once** has it look at
+  something once, later, with a note that says what for. The ones that wait are listed there; open one to cancel it. A row
+  of the Org Chart says the next wake too.
 - **Pinned notes** on an employee are the notes it always reads, each with who wrote it and when; a note that came from
   outside content says so. Notes are written on the dashboard.
 - **Activity > Agent Acts** lists what employees did and whether a permission allowed it, a person approved it or it was refused.
@@ -408,7 +413,7 @@ Builds are made with Expo Application Services (EAS) from `src/Armada.Mobile`. `
 `development` (simulator builds and an Android APK), `development-device` (a physical iPhone), `preview` (a store
 build for TestFlight and Play internal testing), and `production` (a store build for App Store review and Google
 Play). Store profiles take their build numbers from EAS remote versioning (`autoIncrement`); the version comes from
-`app.config.ts` (`1.5.0`, with `extra.releaseVersion` for display).
+`app.config.ts` (with `extra.releaseVersion` for display).
 
 The bundle id and Android package are `ai.latticetech.armada`. One-time setup by the maintainer who publishes the
 app:
@@ -458,7 +463,7 @@ notifications are not available.
 | Asked for the proxy password again | The 24-hour proxy session ended; the Admiral sign-in is kept |
 | **Sign in with Face ID** is gone and the app asks for the password | A face or fingerprint was added on the device, or the server rejected the saved password; sign in once with the switch on to save it again |
 | No **Save password and use Face ID** switch | Set up Face ID, Touch ID, or a strong (class 3) fingerprint on the device; Android face unlock that is not class 3 cannot protect a keystore key |
-| A reply in a conversation says the CLI "is not installed on the Admiral host" | The Admiral (for example a Docker image) has no agent CLI. Connect a Harbor on a machine where the CLI and its login live: Conversation turns then run there (see [CAPTAINS.md](CAPTAINS.md#where-interactive-turns-run)) |
+| A reply in a conversation says the CLI "is not installed on the Admiral host" | The Admiral (for example a Docker image) has no agent CLI. Connect a Harbor on a machine where the CLI and its login live: conversation turns then run there (see [CAPTAINS.md](CAPTAINS.md#where-interactive-turns-run)) |
 | A reply in a conversation says "No Harbor is connected to run this captain" | `requireHarborForLaunch` is on and none of your Harbors that advertises the captain's runtime is connected. Start your Harbor, or check that you created its `AccessKey` |
 
 ## Runtime logins
@@ -515,7 +520,8 @@ center and a toast while the app is connected (the `login.changed` and `login.re
 the login. While the app is closed the same two events arrive as push notifications in the `RuntimeLogin` category
 (kinds `login_signed_out` and `login_renewal_failed`, carrying the login id), which open the login; see
 [Push notifications](#push-notifications).
-### Insights on the phone
+
+## Insights on the phone
 
 The phone has the numbers a person acts on, not the whole [Insights](INSIGHTS.md) hub. They are the API's own numbers in its own
 words, so they read the same as on the dashboard. A number that is unknown says why, and is never shown as zero.
@@ -528,7 +534,6 @@ words, so they read the same as on the dashboard. A number that is unknown says 
 - **Activity > Token Usage**: tokens and API-equivalent cost by employee for 7 or 30 whole days, which **Share as CSV** sends on.
 
 A link to Insights, as in a report or the weekly digest, opens the screen above that shows those numbers.
-
 
 ## Employee routing configuration
 

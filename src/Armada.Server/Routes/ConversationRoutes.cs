@@ -136,7 +136,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Conversations")
                 .WithSummary("Create a conversation")
-                .WithDescription("Creates a conversation with an executive: EmployeeId, or the built-in executive without one. Only the caller reads it unless Shared is true, which lets the owner and the members of the office read it too. VesselId and ObjectiveId say what it is about. The title defaults to \"New conversation\" and is replaced by the first message. "
+                .WithDescription("Creates a conversation with an executive: EmployeeId, or the built-in executive without one. Only the caller reads it unless Shared is true, which lets the owner and the members of the office read it and write in it too. VesselId and ObjectiveId say what it is about. The title defaults to \"New conversation\" and is replaced by the first message. "
                     + "HarborId (a Harbor in the caller's tenant) runs every turn on that Harbor's machine; WorkingDirectory (at most 1024 characters, a leading ~ is that machine's home directory) is the folder the captain runs in. Returns 400 for an unknown executive, vessel, objective, captain or Harbor, or a directory that is too long.")
                 .WithRequestBody(OpenApiJson.BodyFor<ConversationCreateRequest>("Optional executive, focus, title, sharing, captain, Harbor and working directory", false))
                 .WithResponse(201, OpenApiJson.For<Conversation>("The created conversation"))

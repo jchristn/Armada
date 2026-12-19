@@ -128,6 +128,7 @@ namespace Armada.Helm.Commands
                 using HttpClient client = CreateAdminHttpClient(TimeSpan.FromSeconds(5));
                 using HttpResponseMessage response = await client.PostAsync(GetBaseUrl() + "/api/v1/server/stop", null, cancellationToken).ConfigureAwait(false);
                 if (response.IsSuccessStatusCode) return;
+                if (response.StatusCode == HttpStatusCode.Unauthorized && await OldAdmiral.StopAsync(GetBaseUrl(), cancellationToken).ConfigureAwait(false)) return;
                 refused = response.StatusCode;
                 throw new HttpRequestException("stop refused", null, response.StatusCode);
             }, cancellationToken).ConfigureAwait(false);

@@ -1,6 +1,8 @@
 import type { UpgradeFinding, UpgradeFindingKind, UpgradeReport } from 'armada-ai-client/types/models';
+import type { Translate } from './deploymentApprovalLabel';
+import { serverWords } from './serverWords';
 
-/** Content of the What Changed page (AG-2.31), shared with the mobile app. The text of a finding comes from the server, in English. */
+/** Content of the What Changed page (AG-2.31), shared with the mobile app. A finding comes from the server as a catalog key with its values. */
 
 export const WHAT_CHANGED_PATH = '/server?tab=what-changed';
 export const SIGN_IN_COMMAND = 'armada login';
@@ -26,6 +28,16 @@ export interface FindingGroup {
   title: string;
   text: string;
   findings: UpgradeFinding[];
+}
+
+/** What a finding is about, in the person's language. */
+export function findingSubject(t: Translate, finding: UpgradeFinding): string {
+  return serverWords(t, { key: finding.subjectKey, params: finding.messageParams }, finding.subject);
+}
+
+/** What was found and what to do, in the person's language. */
+export function findingMessage(t: Translate, finding: UpgradeFinding): string {
+  return serverWords(t, { key: finding.messageKey, params: finding.messageParams }, finding.message);
 }
 
 const SETTINGS: readonly UpgradeFindingKind[] = ['Setting', 'SettingsTemplate', 'MuxDirectory', 'ProjectProfile'];

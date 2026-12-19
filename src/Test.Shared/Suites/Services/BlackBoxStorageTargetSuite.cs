@@ -198,6 +198,36 @@ namespace Test.Shared.Suites.Services
                 await AssertThrowsAsync<BlackBoxObjectMissingException>(() => bb.Service.ReadObjectAsync(BlackBoxTestKit.Admin(), id, BlackBoxObjectNames.AgentOutput), "evidence reads 410").ConfigureAwait(false);
             }));
 
+            cases.Add(Case("store_away_and_back", "A Disk store whose root is empty is reported and marks nothing; an object that is back loses its mark", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                ArmadaSettings settings = BlackBoxTestKit.Settings();
+                string root = TestTemp.NewDirectory("bbaway");
+                settings.BlackBox.Storage.Target = BlackBoxStorageTargetEnum.Disk;
+                settings.BlackBox.Storage.Disk.Directory = root;
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver, settings);
+                string id = await CaptureAsync(bb, t).ConfigureAwait(false);
+                BlackBoxStateEnum before = (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!.State;
+                BlackBoxObject obj = (await t.Driver.BlackBoxObjects.ReadAsync(id, BlackBoxObjectNames.AgentOutput).ConfigureAwait(false))!;
+
+                string stored = Directory.GetDirectories(root).Single();
+                string away = TestTemp.NewDirectory("bbelsewhere") + "-kept";
+                Directory.Move(stored, away);
+                BlackBoxGcReport report = await bb.GarbageCollector.RunAsync().ConfigureAwait(false);
+                AssertEqual(0, report.ObjectsMissing, "nothing marked");
+                AssertTrue(report.Errors.Any(e => e.Contains("holds nothing", StringComparison.Ordinal)), "reported: " + String.Join(" | ", report.Errors));
+                AssertEqual(before, (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!.State, "the entry is as it was");
+                Directory.Move(away, stored);
+
+                string file = Path.Combine(root, obj.StorageKey!.Replace('/', Path.DirectorySeparatorChar));
+                File.Move(file, file + ".aside");
+                AssertEqual(1, (await bb.GarbageCollector.RunAsync().ConfigureAwait(false)).ObjectsMissing, "one file gone is marked");
+                File.Move(file + ".aside", file);
+                await bb.GarbageCollector.RunAsync().ConfigureAwait(false);
+                AssertFalse((await t.Driver.BlackBoxObjects.ReadByIdAsync(obj.Id).ConfigureAwait(false))!.IsMissing, "back");
+                AssertEqual(before, (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!.State, "the entry is whole again");
+            }));
+
             cases.Add(Case("oversized_evidence", "An evidence object over maxEvidenceObjectBytes keeps its head and tail on the target and records the original size", TestTags.Negative, async () =>
             {
                 using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -367,6 +397,35 @@ namespace Test.Shared.Suites.Services
                 BlackBoxRecord reread = await bb.Pipeline.LoadRecordAsync(after).ConfigureAwait(false);
                 AssertEqual(id, reread.EntryId, "record.json reads back from the new target");
                 AssertEqual(0, locks.Count, "no lock is left behind");
+            }));
+
+            cases.Add(Case("store_outage_loses_nothing", "An entry analyzed again while its store refuses reads or writes keeps its record and its evidence, and an entry deleted meanwhile stays deleted", TestTags.Reliability, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                ArmadaSettings settings = BlackBoxTestKit.Settings();
+                settings.BlackBox.Storage.Target = BlackBoxStorageTargetEnum.S3;
+                settings.BlackBox.Storage.FallbackToDatabase = true;
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver, settings);
+                ScriptedBlackBoxStore store = new ScriptedBlackBoxStore(BlackBoxStorageTargetEnum.S3);
+                bb.Stores.Register(BlackBoxStorageTargetEnum.S3, _ => store);
+                string id = await CaptureAsync(bb, t).ConfigureAwait(false);
+                AssertFalse(bb.Queue.Enqueue(id), "a waiting entry is queued once");
+
+                store.FailReads = true;
+                await bb.Queue.DrainAsync().ConfigureAwait(false);
+                AssertEqual(BlackBoxStateEnum.EnrichmentFailed, (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!.State, "tried again later");
+                store.FailReads = false;
+                AssertNotNull((await bb.Service.GetRecordAsync(BlackBoxTestKit.Admin(), id).ConfigureAwait(false)).Subject, "the captured record is still there");
+
+                store.FailWrites = true;
+                await bb.Pipeline.ReanalyzeAsync(id).ConfigureAwait(false);
+                BlackBoxObjectReadResult output = await bb.Service.ReadObjectAsync(BlackBoxTestKit.Admin(), id, BlackBoxObjectNames.AgentOutput).ConfigureAwait(false);
+                AssertTrue(output.Data.Length > 0, "the evidence is still readable");
+                AssertNotNull((await bb.Service.GetRecordAsync(BlackBoxTestKit.Admin(), id).ConfigureAwait(false)).Subject, "the record went to the database");
+
+                BlackBoxEntry stale = (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!;
+                await bb.Service.DeleteAsync(BlackBoxTestKit.Admin(), id).ConfigureAwait(false);
+                AssertFalse(await bb.Writer.WriteAsync(stale, new BlackBoxRecord { EntryId = id }, null, CancellationToken.None, CancellationToken.None).ConfigureAwait(false), "deleted stays deleted");
             }));
 
             cases.Add(Case("backup_inventory", "The backup inventory counts database entries and lists external ones with their target and prefix", TestTags.Positive, async () =>

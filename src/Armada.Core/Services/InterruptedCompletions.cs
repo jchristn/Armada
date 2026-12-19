@@ -35,9 +35,12 @@ namespace Armada.Core.Services
         }
 
         // Not cancelled: a mark that stays would run the checks of finished work again.
-        internal Task EndAsync(string missionId)
+        internal async Task EndAsync(string missionId)
         {
-            return _Store.DeleteAsync(RecoveryStateKinds.Completion, missionId, CancellationToken.None);
+            await _Store.DeleteAsync(RecoveryStateKinds.Completion, missionId, CancellationToken.None).ConfigureAwait(false);
+
+            // Missions below this one wait for the end of its checks.
+            _Service.DispatchRequested?.Invoke();
         }
 
         internal async Task<bool> IsOpenAsync(string missionId, CancellationToken token)

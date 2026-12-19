@@ -66,6 +66,51 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "several_and_put_aside", "Space selects several for z and t, the one that refuses is named, and Z brings back what was put aside", () =>
+            {
+                string Failed(string id) => "{\"Id\":\"" + id + "\",\"Kind\":\"failed\",\"Severity\":\"Warning\",\"Title\":\"Failed: " + id + "\",\"EntityName\":\"" + id + "\",\"Detail\":\"\",\"EntityType\":\"mission\",\"EntityId\":\"" + id + "\",\"Href\":\"/missions/" + id + "\",\"Options\":[\"restart\"]}";
+                using (TuiTestHost host = Host(out StubHttpHandler stub, "[" + Failed("msn_1") + "," + Failed("msn_2") + "]"))
+                {
+                    stub.Json("POST", "/api/v1/inbox/msn_1/answer", "{\"Message\":\"Answered.\"}");
+                    stub.Json("POST", "/api/v1/inbox/msn_2/answer", "{\"Error\":\"Conflict\",\"Message\":\"The vessel was deleted.\"}", HttpStatusCode.Conflict);
+                    stub.Json("POST", "/api/v1/inbox/msn_2/snooze", "{\"ItemId\":\"msn_2\"}");
+                    host.Tui.Context.Status.PollAllAsync().GetAwaiter().GetResult();
+                    AssertTrue(host.PumpUntil(() => host.Screen().Contains("(2 waiting)", StringComparison.Ordinal)), "two failed missions");
+                    host.Press("space");
+                    host.Press("down");
+                    host.Press("space");
+                    TuiCase.Contains(host.Screen(), "2 selected", "both are selected");
+                    host.Press("t");
+                    AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "asks first");
+                    host.Press("y");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/inbox/msn_2/answer") == 1), "both are answered");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Text.Contains("Failed: msn_2: The vessel was deleted.", StringComparison.Ordinal))), "the one that refused is named");
+                    host.Press("Z");
+                    AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "what was put aside");
+                    AssertEqual("Snoozed", stub.LastBody<Dictionary<string, object?>>("POST", "/api/v1/inbox/enumerate")["Status"]?.ToString());
+                    host.Press("down");
+                    host.Press("enter");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/inbox/msn_2/snooze") == 1), "comes back");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "every_option_has_a_key", "A failed landing offers every option it declares: x cancels the mission after a question, and an unknown option is numbered", () =>
+            {
+                using (TuiTestHost host = Host(out StubHttpHandler stub, "[{\"Id\":\"msn_l\",\"Kind\":\"landing_failed\",\"Severity\":\"Critical\",\"Title\":\"Landing failed: Ship it\",\"EntityName\":\"Ship it\",\"Detail\":\"The pull request was closed\",\"EntityType\":\"mission\",\"EntityId\":\"msn_l\",\"Href\":\"/missions/msn_l\",\"Options\":[\"retry_landing\",\"cancel\",\"hand_over\"]}]"))
+                {
+                    stub.Json("POST", "/api/v1/inbox/msn_l/answer", "{\"ItemId\":\"msn_l\",\"Kind\":\"landing_failed\",\"Option\":\"cancel\"}");
+                    host.Tui.Context.Status.PollAllAsync().GetAwaiter().GetResult();
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Count == 1), "the item");
+                    Select(host, ApprovalKindEnum.FailedLanding);
+                    TuiCase.Contains(host.Screen(), "[Retry Landing] l  [Cancel Mission] x  [Hand over] 2", "a button for each");
+                    host.Press("x");
+                    TuiCase.Contains(host.Screen(), "Cancel mission \"Ship it\"?", "asked first");
+                    AssertEqual(0, stub.CountFor("POST", "/api/v1/inbox/msn_l/answer"), "nothing sent yet");
+                    host.Press("y");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/inbox/msn_l/answer") == 1), "answered");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "wake_attention_answers", "A wake that holds a standing order says what its keys do, and u and p answer it resume and pause", () =>
             {
                 const string held = "[{\"Id\":\"wak_1\",\"Kind\":\"wake_attention\",\"Tier\":\"Decision\",\"Severity\":\"Warning\",\"Title\":\"Director needs you\",\"EntityName\":\"Keep main green\",\"Detail\":\"main is red\",\"EntityType\":\"wake\",\"EntityId\":\"wak_1\",\"Href\":\"/employees/emp_1\"}]";

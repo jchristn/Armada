@@ -38,7 +38,8 @@ namespace Armada.Core.Services
 
         /// <summary>
         /// Tools every employee is shown: the stage's handoff artifact, the memory search, the mission's own status, the
-        /// vessel model-context update the instructions ask for, and the directory with its Agent Cards (AG-3.9).
+        /// vessel model-context update the instructions ask for, the directory with its Agent Cards (AG-3.9),
+        /// and the one-time wake with which it looks at something again later (AG-16.11).
         /// </summary>
         public static readonly IReadOnlyList<string> CommonTools = new List<string>
         {
@@ -54,7 +55,9 @@ namespace Armada.Core.Services
             "escalate",
             "file_finding",
             "dispose_finding",
-            "verify_finding"
+            "verify_finding",
+            OneTimeWakeService.ScheduleTool,
+            OneTimeWakeService.CancelTool
         };
 
         /// <summary>

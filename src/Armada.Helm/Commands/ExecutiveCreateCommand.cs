@@ -30,8 +30,22 @@ namespace Armada.Helm.Commands
                 OwnerUserId = settings.Owner,
                 Template = settings.Template,
                 HeadcountLimit = settings.Headcount,
+                StartStandingOrder = settings.StartOrder,
                 Reason = settings.Reason
             };
+            StandingOrderDefinition? order = await TemplateOrderAsync(settings.Template).ConfigureAwait(false);
+            if (settings.StartOrder && order == null)
+            {
+                HelmConsole.Error.MarkupLine("[red]--start-order starts the standing order of a template. Name one with --template.[/]");
+                return 1;
+            }
+
+            if (order?.Schedule == StandingOrderScheduleEnum.Cron && String.IsNullOrEmpty(order.TimeZone) && TimeZoneInfo.Local.HasIanaId)
+            {
+                order.TimeZone = TimeZoneInfo.Local.Id;
+                request.StandingOrder = new StandingOrderRequest { TimeZone = order.TimeZone };
+            }
+
             string? wrong = ReadChoices(settings, request) ?? await ReadReachAsync(settings, request).ConfigureAwait(false);
             if (wrong != null)
             {
@@ -45,14 +59,19 @@ namespace Armada.Helm.Commands
                 ExecutivePreview? preview = await PostAsync<ExecutivePreview>("/api/v1/executives/preview", request).ConfigureAwait(false);
                 if (preview == null) return 1;
                 if (json) WriteResponseJson(preview);
-                else Show(preview);
+                else Show(preview, order, settings.StartOrder);
                 if (settings.DryRun) return 0;
             }
 
             Employee? created = await PostAsync<Employee>("/api/v1/executives", request).ConfigureAwait(false);
             if (created == null) return 1;
             if (json) WriteResponseJson(created);
-            else AnsiConsole.MarkupLine("[green]Created[/] [bold]" + Markup.Escape(created.Name) + "[/] [dim](" + Markup.Escape(created.Id) + ")[/]");
+            else
+            {
+                AnsiConsole.MarkupLine("[green]Created[/] [bold]" + Markup.Escape(created.Name) + "[/] [dim](" + Markup.Escape(created.Id) + ")[/]");
+                if (order != null && !settings.StartOrder) AnsiConsole.MarkupLine("Nothing wakes it until you start its standing order. Find it with: armada order list --employee " + Markup.Escape(created.Id));
+            }
+
             return 0;
         }
 
@@ -122,11 +141,24 @@ namespace Armada.Helm.Commands
             return null;
         }
 
-        private static void Show(ExecutivePreview preview)
+        private async Task<StandingOrderDefinition?> TemplateOrderAsync(string? template)
+        {
+            if (String.IsNullOrWhiteSpace(template)) return null;
+            ExecutiveTemplateList? list = await GetAsync<ExecutiveTemplateList>("/api/v1/executives/templates").ConfigureAwait(false);
+            StandingOrderDefinition? order = list?.Templates.Find(t => String.Equals(t.Id, template.Trim(), StringComparison.OrdinalIgnoreCase))?.StandingOrder;
+            return String.IsNullOrEmpty(order?.Objective) ? null : order;
+        }
+
+        private static void Show(ExecutivePreview preview, StandingOrderDefinition? order, bool start)
         {
             AuthorityRendering.Write(preview.Lines, preview.NotCovered, preview.Containment);
             if (preview.Captains.SupportApproval == 0)
                 AnsiConsole.MarkupLine("[yellow]No captain it may use can hold an act for approval, so it cannot answer yet.[/] Add a captain on one of these runtimes: " + String.Join(", ", preview.Captains.SupportedRuntimes) + ".");
+            if (order == null) return;
+            string when = order.Schedule == StandingOrderScheduleEnum.Cron ? order.CronExpression + " (" + (order.TimeZone ?? "UTC") + ")" : "every " + order.MinIntervalMinutes + " to " + order.MaxIntervalMinutes + " minutes";
+            AnsiConsole.MarkupLine("[bold]Standing order of the template:[/] " + Markup.Escape(order.Title) + ", " + Markup.Escape(when));
+            AnsiConsole.MarkupLine(Markup.Escape(order.Objective));
+            AnsiConsole.MarkupLine("[dim]" + (start ? "It starts as soon as the executive is created. Each wake runs an agent and uses your allowance." : "It is kept as a draft and wakes nobody. Add --start-order to start it at once.") + "[/]");
         }
     }
 }

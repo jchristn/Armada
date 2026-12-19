@@ -22,7 +22,7 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
 
-            cases.Add(TuiCase.Sync(Suite, "events_list_filter", "Events lists rows, names captains and vessels, and filters by event type", () =>
+            cases.Add(TuiCase.Sync(Suite, "events_list_filter", "Events lists rows, names captains and vessels, and searches on the server", () =>
             {
                 StubHttpHandler stub = Stub();
                 using (TuiTestHost host = TuiCase.SignedIn(160, 40, "/activity?source=events", stub))
@@ -34,11 +34,8 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     TuiCase.Contains(frame, "Alpha", "captain name");
                     TuiCase.Contains(frame, "Showing 1-3 of 3", "paging");
                     EventsScreen screen = Current<EventsScreen>(host);
-                    screen.EventTypeFilter.Value = "mission.failed";
-                    host.Pump();
-                    screen.Grid.Reload();
-                    AssertTrue(host.PumpUntil(() => screen.Grid.Rows.Count == 1), "one row after filter");
-                    AssertEqual("evt_2", screen.Grid.Rows[0].Id, "filtered row");
+                    screen.Search.Value = "mission.failed";
+                    AssertTrue(host.PumpUntil(() => stub.Saw("GET", "/api/v1/events", r => r.QueryValue("search") == "mission.failed")), "the server searches every page: " + String.Join(" | ", stub.Requests));
                 }
             }));
 

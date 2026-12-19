@@ -45,6 +45,18 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// POST /api/v1/inbox/enumerate with the status Snoozed: what the caller put aside and did not come back yet.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The items.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getSnoozedInbox")]
+        public Task<List<InboxItem>?> GetSnoozedAsync(CancellationToken token = default)
+        {
+            return _Transport.EnumerateAllAsync<InboxItem>("/api/v1/inbox/enumerate", new Dictionary<string, object?> { ["Status"] = nameof(InboxStatusEnum.Snoozed) }, token);
+        }
+
+        /// <summary>
         /// Dashboard <c>getInboxItem</c>: GET `/api/v1/inbox/${id}`. The answers an item takes, and for a proposal what approving
         /// it would allow.
         /// </summary>

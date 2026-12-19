@@ -543,14 +543,14 @@ namespace Armada.Core.Services
         /// <inheritdoc />
         public async Task<ArmadaStatus> GetStatusAsync(CancellationToken token = default)
         {
-            return await BuildStatusAsync(null, token).ConfigureAwait(false);
+            return await BuildStatusAsync(null, null, token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
         public async Task<ArmadaStatus> GetStatusAsync(AuthContext caller, CancellationToken token = default)
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
-            if (caller.IsAdmin) return await BuildStatusAsync(null, token).ConfigureAwait(false);
+            if (caller.IsAdmin) return await BuildStatusAsync(null, null, token).ConfigureAwait(false);
             if (String.IsNullOrEmpty(caller.TenantId))
             {
                 // No tenant means no tenant data; only the server-wide fields are reported.
@@ -560,7 +560,8 @@ namespace Armada.Core.Services
                 return empty;
             }
 
-            return await BuildStatusAsync(caller.TenantId, token).ConfigureAwait(false);
+            // A member's lists hold their own work only, so the counts and the events beside them do too. Captains are everybody's.
+            return await BuildStatusAsync(caller.TenantId, caller.IsTenantAdmin ? null : caller.UserId ?? "", token).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
@@ -943,7 +944,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// Build the status summary across every tenant (null) or for one tenant.
         /// </summary>
-        private async Task<ArmadaStatus> BuildStatusAsync(string? tenantId, CancellationToken token)
+        private async Task<ArmadaStatus> BuildStatusAsync(string? tenantId, string? userId, CancellationToken token)
         {
             ArmadaStatus status = new ArmadaStatus();
             bool scoped = !String.IsNullOrEmpty(tenantId);
@@ -958,7 +959,9 @@ namespace Armada.Core.Services
             status.StalledCaptains = allCaptains.Count(c => c.State == CaptainStateEnum.Stalled);
 
             // Mission counts by status
-            Dictionary<MissionStatusEnum, int> missionCounts = scoped
+            Dictionary<MissionStatusEnum, int> missionCounts = userId != null
+                ? await _Database.Missions.CountByStatusAsync(tenantId!, userId, token).ConfigureAwait(false)
+                : scoped
                 ? await _Database.Missions.CountByStatusAsync(tenantId!, token).ConfigureAwait(false)
                 : await _Database.Missions.CountByStatusAsync(token).ConfigureAwait(false);
             foreach (KeyValuePair<MissionStatusEnum, int> kvp in missionCounts)
@@ -968,12 +971,14 @@ namespace Armada.Core.Services
 
             // Active voyage counts, counted in the database (a one-row page carries the exact total). The voyages
             // themselves are read one page at a time through IVoyageService.EnumerateProgressAsync.
-            status.InProgressVoyages = await CountVoyagesAsync(tenantId, VoyageStatusEnum.InProgress, token).ConfigureAwait(false);
-            status.OpenVoyages = await CountVoyagesAsync(tenantId, VoyageStatusEnum.Open, token).ConfigureAwait(false);
+            status.InProgressVoyages = await CountVoyagesAsync(tenantId, userId, VoyageStatusEnum.InProgress, token).ConfigureAwait(false);
+            status.OpenVoyages = await CountVoyagesAsync(tenantId, userId, VoyageStatusEnum.Open, token).ConfigureAwait(false);
             status.ActiveVoyages = status.InProgressVoyages + status.OpenVoyages;
             status.MemoryPressureDeferrals = System.Threading.Interlocked.Read(ref _MemoryPressureDeferrals);
 
-            status.RecentEvents = scoped
+            status.RecentEvents = userId != null
+                ? (await _Database.Events.EnumerateAsync(tenantId!, userId, new EnumerationQuery { MaxResults = ArmadaStatus.RecentEventCount }, token).ConfigureAwait(false)).Objects
+                : scoped
                 ? await _Database.Events.EnumerateRecentAsync(tenantId!, ArmadaStatus.RecentEventCount, token).ConfigureAwait(false)
                 : await _Database.Events.EnumerateRecentAsync(ArmadaStatus.RecentEventCount, token).ConfigureAwait(false);
 
@@ -985,10 +990,12 @@ namespace Armada.Core.Services
             return status;
         }
 
-        private async Task<int> CountVoyagesAsync(string? tenantId, VoyageStatusEnum voyageStatus, CancellationToken token)
+        private async Task<int> CountVoyagesAsync(string? tenantId, string? userId, VoyageStatusEnum voyageStatus, CancellationToken token)
         {
             EnumerationQuery query = new EnumerationQuery { MaxResults = CollectionLimits.MinPageSize, Status = voyageStatus.ToString() };
-            EnumerationResult<Voyage> page = !String.IsNullOrEmpty(tenantId)
+            EnumerationResult<Voyage> page = userId != null
+                ? await _Database.Voyages.EnumerateAsync(tenantId!, userId, query, token).ConfigureAwait(false)
+                : !String.IsNullOrEmpty(tenantId)
                 ? await _Database.Voyages.EnumerateAsync(tenantId!, query, token).ConfigureAwait(false)
                 : await _Database.Voyages.EnumerateAsync(query, token).ConfigureAwait(false);
             return (int)Math.Min(int.MaxValue, page.TotalRecords);

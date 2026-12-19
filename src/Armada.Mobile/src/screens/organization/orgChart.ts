@@ -1,9 +1,9 @@
-import type { Employee, OrganizationTreeNode } from 'armada-ai-client/types/models';
+import type { Employee, NextWake, OrganizationTreeNode } from 'armada-ai-client/types/models';
 
 /** One line of the Org Chart list: the heading of a manager's group, or one of the direct reports in it. */
 export type OrgChartRow =
   | { kind: 'group'; key: string; manager: Employee | null; count: number }
-  | { kind: 'employee'; key: string; employee: Employee; reports: number };
+  | { kind: 'employee'; key: string; employee: Employee; reports: number; nextWake: NextWake | null };
 
 /**
  * Pure: the trees as a list grouped by manager. First the employees nobody manages (the roots, and those whose manager
@@ -15,7 +15,7 @@ export function orgChartRows(trees: readonly OrganizationTreeNode[]): OrgChartRo
   const add = (manager: Employee | null, nodes: readonly OrganizationTreeNode[]) => {
     if (nodes.length === 0) return;
     rows.push({ kind: 'group', key: `group-${manager?.id ?? 'top'}`, manager, count: nodes.length });
-    for (const node of nodes) rows.push({ kind: 'employee', key: node.employee.id, employee: node.employee, reports: (node.reports ?? []).length });
+    for (const node of nodes) rows.push({ kind: 'employee', key: node.employee.id, employee: node.employee, reports: (node.reports ?? []).length, nextWake: node.nextWake ?? null });
   };
   add(null, trees);
   let level: readonly OrganizationTreeNode[] = trees;

@@ -18,13 +18,15 @@ interface SecretDetailCardProps {
   harborName: (id: string) => string;
   userName: (id: string | null) => string;
   onClose: () => void;
+  /** Opens the form for a new value. Left out for who may not replace it. */
+  onReplace?: (secret: Secret) => void;
 }
 
 const USES_SHOWN = 10;
 const RUN_HREF: Record<string, (id: string) => string> = { Mission: (id) => `/missions/${encodeURIComponent(id)}`, CheckRun: (id) => `/checks/${encodeURIComponent(id)}` };
 
 /** One secret: where its value lives, when it expires and what that stops, who receives it and which runs had it. Never its value. */
-export default function SecretDetailCard({ id, harborName, userName, onClose }: SecretDetailCardProps) {
+export default function SecretDetailCard({ id, harborName, userName, onClose, onReplace }: SecretDetailCardProps) {
   const { t, formatDateTime, formatRelativeTime } = useLocale();
   const [secret, setSecret] = useState<Secret | null>(null);
   const [registries, setRegistries] = useState<PackageRegistry[]>([]);
@@ -50,7 +52,10 @@ export default function SecretDetailCard({ id, harborName, userName, onClose }: 
     <section className="card artifact-card" aria-labelledby="secret-detail">
       <div className="authority-sections-head">
         <h3 id="secret-detail">{secret?.name ?? t('Secret')}</h3>
-        <button type="button" className="btn btn-sm" onClick={onClose}>{t('Close')}</button>
+        <span className="row-actions">
+          {secret?.location === 'Admiral' && onReplace && <button type="button" className={`btn btn-sm${secret.expiryStage !== 'None' ? ' btn-primary' : ''}`} onClick={() => onReplace(secret)} title={t('Give the secret a new value. The old one cannot be read again.')}>{t('Replace value')}</button>}
+          <button type="button" className="btn btn-sm" onClick={onClose}>{t('Close')}</button>
+        </span>
       </div>
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : !secret ? <LoadingState /> : (
         <>

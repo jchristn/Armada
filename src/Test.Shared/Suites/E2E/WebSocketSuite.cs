@@ -146,6 +146,21 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual("Passed", evt.GetProperty("data").GetProperty("status").GetString());
             }));
 
+            cases.Add(CaseAsync("subscribe_registry_change_broadcasts_the_record", "A registry that changes is named over the WebSocket, with nothing of it", TestTags.Positive, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
+                HttpClient authClient = fx.AuthClient;
+                using ClientWebSocket ws = await ConnectAsync(fx.RestPort).ConfigureAwait(false);
+                await SubscribeAsync(ws).ConfigureAwait(false);
+
+                HttpResponseMessage added = await authClient.PostAsync("/api/v1/registries", JsonHelper.ToJsonContent(new { Name = "ws-folder-feed", Kind = "NuGet", Url = "https://feed.example.com/v3/index.json" })).ConfigureAwait(false);
+                AssertTrue(added.IsSuccessStatusCode, await added.Content.ReadAsStringAsync().ConfigureAwait(false));
+                PackageRegistry registry = await JsonHelper.DeserializeAsync<PackageRegistry>(added).ConfigureAwait(false);
+                JsonElement told = await WaitForEventAsync(ws, root => root.GetProperty("type").GetString() == RecordChange.RegistryChanged).ConfigureAwait(false);
+                AssertEqual(registry.Id, told.GetProperty("data").GetProperty("id").GetString());
+                AssertFalse(told.ToString().Contains("ws-folder-feed", StringComparison.Ordinal), "the event holds nothing of the registry");
+            }));
+
             cases.Add(CaseAsync("subscribe_mission_review_transition_broadcasts_approval_needed", "Subscribe_MissionReviewTransition_BroadcastsApprovalNeeded", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);

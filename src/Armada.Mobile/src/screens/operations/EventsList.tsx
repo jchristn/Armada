@@ -1,15 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { deleteEventsBatch, listEvents } from 'armada-ai-client';
+import { listFilters } from '@dashboard/lib/listFilters';
 import type { ArmadaEvent } from 'armada-ai-client/types/models';
 import { FilterButton, activeFilterCount } from '../../components/app/FilterSheet';
 import { JsonSheet } from '../../components/app/JsonSheet';
 import { PagedList } from '../../components/app/PagedList';
 import { useConfirm } from '../../components/app/useConfirm';
-import { SearchField, TextField } from '../../components/ui';
+import { SearchField } from '../../components/ui';
 import { errorMessage } from '../../data/errors';
 import { useInterval } from '../../data/useInterval';
 import { useLiveRefresh } from '../../data/useLiveRefresh';
+import { useDebounced } from '../../data/useDebounced';
 import { usePagedList } from '../../data/usePagedList';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
@@ -24,43 +26,30 @@ export const EVENTS_REFRESH_MS = 15000;
 /** The dashboard lists events 50 to a page. */
 export const EVENTS_PAGE_SIZE = 50;
 
-export interface EventColumnFilters {
-  eventType: string;
-  entityType: string;
-  message: string;
-}
-
-/** Pure: the dashboard's column filters (event type, entity type, message text). */
-export function filterEvents(events: ArmadaEvent[], filters: EventColumnFilters): ArmadaEvent[] {
-  const has = (value: string | null | undefined, term: string) => !term || (value ?? '').toLowerCase().includes(term.toLowerCase());
-  return events.filter((e) => has(e.eventType, filters.eventType) && has(e.entityType, filters.entityType) && has(e.message, filters.message));
-}
-
 /**
- * Events (the dashboard's Events page, an Activity source): the system event log with the user scope and column
- * filters, swipe actions (JSON, delete), and long-press bulk delete. Live: any socket event reloads it.
+ * Events (the dashboard's Events page, an Activity source): the system event log with the search and the user scope
+ * filter, swipe actions (JSON, delete), and long-press bulk delete. Live: any socket event reloads it.
  */
 export function EventsList({ onSelect, selectedId }: OperationsListProps) {
   const { t, formatRelativeTime } = useLocale();
   const { pushToast } = useNotifications();
   const [confirmElement, ask] = useConfirm('event-confirm');
   const [userScope, setUserScope] = useState('');
-  const [filters, setFilters] = useState<EventColumnFilters>({ eventType: '', entityType: '', message: '' });
+  const [search, setSearch] = useState('');
+  const wanted = useDebounced(search.trim());
   const [json, setJson] = useState<ArmadaEvent | null>(null);
   const selection = useSelectionMode();
 
   const list = usePagedList(
-    (page) => listEvents({ ...page, filters: userScope ? { userId: userScope } : undefined }),
+    (page) => listEvents({ ...page, filters: listFilters({ search: wanted, userId: userScope }) }),
     (e: ArmadaEvent) => e.id,
-    [userScope],
+    [wanted, userScope],
     EVENTS_PAGE_SIZE,
     t('Failed to load events.'),
   );
   const paused = selection.active;
   useLiveRefresh([], () => { void list.reload(); }, !paused);
   useInterval(() => { void list.reload(); }, paused ? null : EVENTS_REFRESH_MS);
-  const shown = useMemo(() => filterEvents(list.items, filters), [list.items, filters]);
-  const state = useMemo(() => ({ ...list, items: shown }), [list, shown]);
 
   const deleteIds = (ids: string[], title: string, message: string, success: string) => ask({
     title,
@@ -86,20 +75,18 @@ export function EventsList({ onSelect, selectedId }: OperationsListProps) {
           count={selection.selected.length}
           onDelete={() => deleteIds([...selection.selected], t('Delete Selected Events'),
             t('Delete {{count}} selected event(s)?', { count: selection.selected.length }), t('Deleted {{count}} event(s).', { count: selection.selected.length }))}
-          onSelectAll={() => selection.selectAll(shown.map((e) => e.id))}
+          onSelectAll={() => selection.selectAll(list.items.map((e) => e.id))}
           onCancel={selection.clear}
           testID="event-selection"
         />
       ) : null}
-      <SearchField value={filters.message} onChangeText={(message) => setFilters((f) => ({ ...f, message }))} placeholder={t('Search messages')} clearLabel={t('Clear')} testID="event-search" />
+      <SearchField value={search} onChangeText={setSearch} placeholder={t('Message, type or entity')} clearLabel={t('Clear')} testID="event-search" />
       <View style={styles.row}>
         <FilterButton
-          count={activeFilterCount({ eventType: filters.eventType, entityType: filters.entityType, userScope })}
-          onClear={() => { setFilters((f) => ({ ...f, eventType: '', entityType: '' })); setUserScope(''); }}
+          count={activeFilterCount({ userScope })}
+          onClear={() => setUserScope('')}
           testID="event-filters"
         >
-          <TextField label={t('Event Type')} value={filters.eventType} onChangeText={(eventType) => setFilters((f) => ({ ...f, eventType }))} autoCapitalize="none" testID="event-filter-type" />
-          <TextField label={t('Entity Type')} value={filters.entityType} onChangeText={(entityType) => setFilters((f) => ({ ...f, entityType }))} autoCapitalize="none" testID="event-filter-entity" />
           <UserScopeSelect value={userScope} onChange={setUserScope} testID="event-filter-user" />
         </FilterButton>
       </View>
@@ -109,10 +96,10 @@ export function EventsList({ onSelect, selectedId }: OperationsListProps) {
   return (
     <View style={styles.fill} testID="events-list">
       <PagedList
-        state={state}
+        state={list}
         header={header}
         keyExtractor={(e) => e.id}
-        emptyTitle={list.items.length > 0 ? t('No events match the current filters.') : t('No events found.')}
+        emptyTitle={wanted ? t('No events match the current filters.') : t('No events found.')}
         loadingLabel={t('Loading...')}
         testID="events"
         renderItem={({ item }) => (

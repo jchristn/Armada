@@ -168,6 +168,16 @@ namespace Armada.Runtimes.Logins
         }
 
         /// <summary>
+        /// The product name of a runtime that arrives as text, or the text itself for one this version does not know.
+        /// </summary>
+        /// <param name="runtime">The runtime, or null.</param>
+        /// <returns>The name.</returns>
+        public static string RuntimeNameOf(string? runtime)
+        {
+            return Enum.TryParse(runtime, out AgentRuntimeEnum known) && Enum.IsDefined(known) ? RuntimeName(known) : runtime ?? String.Empty;
+        }
+
+        /// <summary>
         /// The product name of a harness, as operators know it.
         /// </summary>
         /// <param name="runtime">The harness.</param>
@@ -178,13 +188,13 @@ namespace Armada.Runtimes.Logins
             {
                 case AgentRuntimeEnum.ClaudeCode: return "Claude Code";
                 case AgentRuntimeEnum.OpenCode: return "OpenCode";
-                case AgentRuntimeEnum.ApiEndpoint: return "API endpoint";
+                case AgentRuntimeEnum.ApiEndpoint: return "API Endpoint";
+                case AgentRuntimeEnum.Pi: return "pi";
                 case AgentRuntimeEnum.Codex:
                 case AgentRuntimeEnum.Gemini:
                 case AgentRuntimeEnum.Cursor:
                 case AgentRuntimeEnum.Mux:
                 case AgentRuntimeEnum.Custom:
-                case AgentRuntimeEnum.Pi:
                 case AgentRuntimeEnum.Antigravity:
                 default:
                     return runtime.ToString();

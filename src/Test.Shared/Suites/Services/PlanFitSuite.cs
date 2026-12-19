@@ -292,6 +292,8 @@ namespace Test.Shared.Suites.Services
             AssertEqual(CaptainTargetSourceEnum.Mission, second.CaptainTargetSource);
             AssertEqual(h.Checker.Id, missions.Single(m => m.DependsOnMissionId == second.Id && m.Duty == DutyEnum.Judge).EmployeeId, "the verifier");
             AssertEqual("Worker", missions.Single(m => m.ArchitectPlanIndex == 0).EmployeeName, "the first slice keeps the stage's employee");
+            AssertContains("[Builder]", second.Title, "the title names who does it");
+            AssertContains("[Checker]", missions.Single(m => m.DependsOnMissionId == second.Id && m.Duty == DutyEnum.Judge).Title, "and who checks it");
             List<PlanSlice> slices = await h.Org.Db.PlanSlices.EnumerateByPlanAsync(architect.Id);
             AssertEqual(3, slices.Count);
             AssertEqual(second.Id, slices[1].MissionId, "each slice knows its mission");

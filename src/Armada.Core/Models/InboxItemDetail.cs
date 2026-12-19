@@ -40,6 +40,11 @@ namespace Armada.Core.Models
         public Dispute? Dispute { get; set; } = null;
 
         /// <summary>
+        /// Who answered it, for an item that no longer waits but can still be read, such as a proposal.
+        /// </summary>
+        public AlreadyAnsweredDetail? Answered { get; set; } = null;
+
+        /// <summary>
         /// Name of the peer whose task waits for this answer, or null when no peer does.
         /// </summary>
         public string? WaitingPeerName { get; set; } = null;

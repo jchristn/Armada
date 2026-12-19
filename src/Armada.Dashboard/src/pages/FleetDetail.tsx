@@ -136,10 +136,10 @@ export default function FleetDetail() {
         actions={
           <>
             <ActionMenu id={`fleet-${fleet.id}`} items={[
-              { label: 'Edit', title: 'Change the fleet name, description or default pipeline.', onClick: openEdit },
-              { label: 'Duplicate|verb', title: 'Create a new fleet with the same description and default pipeline. Vessels are not copied.', onClick: () => void handleDuplicate() },
+              { label: 'Edit', adminOnly: true, title: 'Change the fleet name, description or default pipeline.', onClick: openEdit },
+              { label: 'Duplicate|verb', adminOnly: true, title: 'Create a new fleet with the same description and default pipeline. Vessels are not copied.', onClick: () => void handleDuplicate() },
               { label: 'View JSON', title: 'Show the raw fleet record as JSON.', onClick: () => setJsonData({ open: true, title: t('Fleet: {{name}}', { name: fleet.name }), data: fleet }) },
-              { label: 'Delete', title: 'Delete the fleet after you confirm. Its vessels are kept and left without a fleet.', danger: true, onClick: handleDelete },
+              { label: 'Delete', adminOnly: true, title: 'Delete the fleet after you confirm. Its vessels are kept and left without a fleet.', danger: true, onClick: handleDelete },
             ]} />
           </>
         }
@@ -205,7 +205,7 @@ export default function FleetDetail() {
             columns={[
               { key: 'actions', label: t('Actions'), fixed: true, interactive: true, render: v => <ActionMenu id={`fleet-vessel-${v.id}`} items={[
                 { label: 'Open|verb', onClick: () => navigate(`/vessels/${v.id}`) },
-                { label: 'Duplicate|verb', onClick: () => navigate(`/vessels?duplicate=${encodeURIComponent(v.id)}`) },
+                { label: 'Duplicate|verb', adminOnly: true, onClick: () => navigate(`/vessels?duplicate=${encodeURIComponent(v.id)}`) },
               ]} /> },
               {
                 key: 'id', label: t('ID'), headerTitle: t('Vessel ID (vsl_...), used by the CLI, API and MCP tools.'), required: true, cellClassName: 'mono text-dim table-id-cell',

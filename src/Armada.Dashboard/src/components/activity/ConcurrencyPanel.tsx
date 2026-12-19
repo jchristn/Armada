@@ -96,6 +96,7 @@ export default function ConcurrencyPanel() {
 
   return (
     <div className="concurrency-panel" data-testid="concurrency-panel">
+      <h2 className="sr-only">{t('Concurrency')}</h2>
       <div className="concurrency-filters">
         <label>
           <span className="text-dim">{t('Window')}</span>

@@ -27,7 +27,7 @@ export function ResourceRow({ title, subtitle, badge, meta, onPress, actions = [
   const accessory: ReactNode = badge || meta ? (
     <View style={styles.accessory}>
       {badge ? <StatusBadge label={badge.label} tone={badge.tone} /> : null}
-      {meta ? <AppText variant="caption" muted numberOfLines={1}>{meta}</AppText> : null}
+      {meta ? <AppText variant="caption" muted numberOfLines={3} style={styles.meta}>{meta}</AppText> : null}
     </View>
   ) : null;
   const row = <ListRow title={title} subtitle={subtitle} accessory={accessory} onPress={onPress} selected={selected} testID={testID} accessibilityValue={[badge?.label, meta]} />;
@@ -76,4 +76,5 @@ export function useConfirm(testID = 'confirm'): { confirm: (request: ConfirmRequ
 
 const styles = StyleSheet.create({
   accessory: { alignItems: 'flex-end', gap: spacing.xs, maxWidth: 160, flexShrink: 1 },
+  meta: { textAlign: 'right' },
 });

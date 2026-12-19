@@ -21,6 +21,12 @@ namespace Armada.Core.Models
         public string? TenantId { get; set; } = null;
 
         /// <summary>
+        /// What was asked, in the words of its first mission without the stage in front, or null when no mission came of it.
+        /// Read with a lineage and never stored.
+        /// </summary>
+        public string? Title { get; set; } = null;
+
+        /// <summary>
         /// What started it.
         /// </summary>
         public LineageRootKindEnum RootKind { get; set; } = LineageRootKindEnum.Person;

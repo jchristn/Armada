@@ -662,7 +662,7 @@ namespace Armada.Server.Mcp.Tools
                         case "wakes":
                         case "wake":
                             if (standingOrders == null) return (object)McpToolError.Unavailable("Wakes are not available on this server.");
-                            WakeEnumerateRequest wakeQuery = new WakeEnumerateRequest { Status = request.Status, Outcome = request.Outcome, Source = ParseSource<WakeSourceEnum>(request.Source), EmployeeId = request.EmployeeId, StandingOrderId = request.StandingOrderId, LineageId = request.LineageId };
+                            WakeEnumerateRequest wakeQuery = new WakeEnumerateRequest { Status = request.Status, Outcome = request.Outcome, Source = ParseSource<WakeSourceEnum>(request.Source), EmployeeId = McpRunScope.IsMissionRun(callerCtx) ? callerCtx.EmployeeId : request.EmployeeId, StandingOrderId = request.StandingOrderId, LineageId = request.LineageId };
                             return (object)await standingOrders.EnumerateWakesAsync(callerCtx, query, wakeQuery.ToCriteria()).ConfigureAwait(false);
                         case "escalations":
                         case "escalation":

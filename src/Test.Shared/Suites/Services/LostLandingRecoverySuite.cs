@@ -86,10 +86,23 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(30, asked.Count, "ten in each cycle");
             }));
 
-            cases.Add(CaseAsync("cancelled_merge_entry_is_enqueued_again", "A MergeQueue mission whose only entry was cancelled is enqueued again instead of resting in WorkProduced", async ct =>
+            cases.Add(CaseAsync("cancelled_merge_stays_cancelled", "A MergeQueue mission whose entry was cancelled is not enqueued again; its work waits for a person", async ct =>
             {
                 using LostLandingScenario s = await LostLandingScenario.CreateAsync(LandingModeEnum.MergeQueue).ConfigureAwait(false);
                 await s.Db.MergeEntries.CreateAsync(new MergeEntry("armada/lost", "main") { MissionId = s.Mission.Id, VesselId = s.Mission.VesselId, Status = MergeStatusEnum.Cancelled }, ct).ConfigureAwait(false);
+                await s.Admiral.Recovery.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), ct).ConfigureAwait(false);
+                EnumerationResult<MergeEntry> entries = await s.Db.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = s.Mission.Id }, ct).ConfigureAwait(false);
+                AssertEqual(0, entries.Objects.Count(e => e.Status == MergeStatusEnum.Queued), "a cancel is an answer");
+                Mission held = (await s.Db.Missions.ReadAsync(s.Mission.Id, ct).ConfigureAwait(false))!;
+                AssertEqual(MissionStatusEnum.LandingFailed, held.Status);
+                AssertEqual(MissionFailureKindEnum.OperatorAction, held.FailureKind);
+                AssertContains("retry the landing", held.FailureReason ?? "");
+            }));
+
+            cases.Add(CaseAsync("failed_merge_entry_is_enqueued_again", "A MergeQueue mission whose only entry failed without a word to the mission is enqueued again", async ct =>
+            {
+                using LostLandingScenario s = await LostLandingScenario.CreateAsync(LandingModeEnum.MergeQueue).ConfigureAwait(false);
+                await s.Db.MergeEntries.CreateAsync(new MergeEntry("armada/lost", "main") { MissionId = s.Mission.Id, VesselId = s.Mission.VesselId, Status = MergeStatusEnum.Failed }, ct).ConfigureAwait(false);
                 await s.Admiral.Recovery.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), ct).ConfigureAwait(false);
                 EnumerationResult<MergeEntry> entries = await s.Db.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = s.Mission.Id }, ct).ConfigureAwait(false);
                 AssertEqual(1, entries.Objects.Count(e => e.Status == MergeStatusEnum.Queued), "a new queued entry");

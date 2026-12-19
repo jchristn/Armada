@@ -48,6 +48,11 @@ namespace Armada.Core.Services
         /// </summary>
         public RetuneService? Retunes { get; set; } = null;
 
+        /// <summary>
+        /// The one-time wakes, which belong to no order.
+        /// </summary>
+        public OneTimeWakeService Once { get; }
+
         #endregion
 
         #region Private-Members
@@ -81,6 +86,7 @@ namespace Armada.Core.Services
             _Scheduler = scheduler ?? throw new ArgumentNullException(nameof(scheduler));
             _Tree = new OrganizationTreeService(database);
             _Time = time ?? TimeProvider.System;
+            Once = new OneTimeWakeService(database, settings, this, _Time);
         }
 
         #endregion
@@ -367,7 +373,7 @@ namespace Armada.Core.Services
             Employee? employee = wake == null ? null : await _Database.Employees.ReadAsync(wake.EmployeeId, token).ConfigureAwait(false);
             if (wake == null || !CanSee(caller, wake.TenantId, employee)) throw new KeyNotFoundException("Wake not found: " + id + ". List the wakes to see their ids.");
             await SayWaitingAsync(new[] { wake }, token).ConfigureAwait(false);
-            return wake;
+            return OneTimeWakePrivacy.For(caller, wake, employee);
         }
 
         /// <summary>
@@ -385,7 +391,33 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(query);
             EnumerationResult<Wake> page = await _Database.Wakes.EnumeratePageAsync(query, ScopedEnumerationFilter.ForEmployees(caller), criteria, token).ConfigureAwait(false);
             await SayWaitingAsync(page.Objects, token).ConfigureAwait(false);
+            Dictionary<string, Employee?> asked = new Dictionary<string, Employee?>(StringComparer.Ordinal);
+            foreach (Wake wake in page.Objects.Where(w => !String.IsNullOrEmpty(w.ConversationId)))
+            {
+                if (!asked.TryGetValue(wake.EmployeeId, out Employee? employee)) asked[wake.EmployeeId] = employee = await _Database.Employees.ReadAsync(wake.EmployeeId, token).ConfigureAwait(false);
+                OneTimeWakePrivacy.For(caller, wake, employee);
+            }
+
             return page;
+        }
+
+        /// <summary>
+        /// When an employee wakes by itself next and why, or that nothing wakes it.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="employee">Employee, by id or name.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The next wake.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
+        /// <exception cref="KeyNotFoundException">No such employee, or the caller may not see it.</exception>
+        public async Task<NextWake> ReadNextWakeAsync(AuthContext caller, string? employee, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(caller);
+            Employee found = await FindEmployeeAsync(caller, employee ?? "", token).ConfigureAwait(false);
+            string tenant = found.TenantId ?? Constants.DefaultTenantId;
+            NextWake next = (await _Database.Wakes.EnumerateNextAsync(tenant, found.Id, token).ConfigureAwait(false)).FirstOrDefault() ?? new NextWake { EmployeeId = found.Id };
+            next.Frozen = found.Status == EmployeeStatusEnum.Frozen || await new FreezeGate(_Database).FindHoldAsync(tenant, found.Id, null, token).ConfigureAwait(false) != null;
+            return next;
         }
 
         /// <summary>
@@ -532,7 +564,7 @@ namespace Armada.Core.Services
                 ?? throw new KeyNotFoundException("The employee of standing order " + order.Id + " is gone.");
         }
 
-        private async Task<Employee> FindEmployeeAsync(AuthContext caller, string idOrName, CancellationToken token)
+        internal async Task<Employee> FindEmployeeAsync(AuthContext caller, string idOrName, CancellationToken token)
         {
             string tenant = String.IsNullOrEmpty(caller.TenantId) ? Constants.DefaultTenantId : caller.TenantId;
             Employee? employee = await _Database.Employees.ReadAsync(idOrName, token).ConfigureAwait(false)
@@ -554,7 +586,7 @@ namespace Armada.Core.Services
 
         // The person on whose request the order is made: the person, or the person a run acts for, or else the owner of the
         // employee's root executive.
-        private async Task<string?> RequesterAsync(AuthContext caller, Employee employee, CancellationToken token)
+        internal async Task<string?> RequesterAsync(AuthContext caller, Employee employee, CancellationToken token)
         {
             if (!String.IsNullOrEmpty(caller.UserId)) return caller.UserId;
             if (!String.IsNullOrEmpty(caller.LineageId))
@@ -568,7 +600,7 @@ namespace Armada.Core.Services
             return root?.OwnerUserId ?? root?.UserId ?? employee.OwnerUserId ?? employee.UserId;
         }
 
-        private static bool CanSee(AuthContext caller, string tenantId, Employee? employee)
+        internal static bool CanSee(AuthContext caller, string tenantId, Employee? employee)
         {
             if (caller.IsAdmin) return true;
             if (!String.Equals(caller.TenantId ?? Constants.DefaultTenantId, tenantId, StringComparison.Ordinal)) return false;

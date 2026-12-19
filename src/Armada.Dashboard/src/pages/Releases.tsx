@@ -283,12 +283,12 @@ export default function Releases() {
     <div>
       <PageHeader
         title={t('Releases')}
-        subtitle={t('First-class release records that bundle versions, notes, linked voyages and missions, structured checks, and derived artifacts.')}
+        subtitle={t('What was released, as which version, and what is on its way out.')}
         actions={(
           <>
             {canManage && (
-              <button className="btn" onClick={openCreate} title={t('Draft a release from voyages, missions, and check runs. Blank fields are generated from the linked work.')}>
-                + {t('Release')}
+              <button className="btn" onClick={openCreate} title={t('Write down a release that was made outside Armada, or draft one from finished work. It publishes nothing.')}>
+                {t('Record by hand')}
               </button>
             )}
             <button className="btn btn-primary" onClick={() => setPlanning(true)} title={t('See what a release of a vessel would do, then start it or rehearse it.')}>{t('Start a release')}</button>
@@ -423,8 +423,8 @@ export default function Releases() {
         loading={loading && !loaded}
         placeholder={loading && !loaded ? <LoadingIndicator compact label={t('Loading...')} /> : filtered.length === 0 ? (
           <div className="playbook-empty-state">
-            <strong>{t('No releases match the current filters.')}</strong>
-            <span>{canManage ? t('Create a draft release from voyages, missions, or checks to begin tracking what is shipping.') : t('Ask a tenant administrator to create and manage release records.')}</span>
+            <strong>{releases.length === 0 ? t('Nothing was released yet.') : t('No releases match the current filters.')}</strong>
+            <span>{canManage ? releases.length === 0 && t('Start a release to see what it would publish. Nothing goes out before you approve the version.') : t('Ask a tenant administrator to create and manage release records.')}</span>
           </div>
         ) : undefined}
       />

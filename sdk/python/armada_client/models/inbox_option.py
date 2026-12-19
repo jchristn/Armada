@@ -18,6 +18,7 @@ _WIRE_NAMES = camel_names(
     "NeedsElevation",
     "NeedsConfirmation",
     "LendableKind",
+    "SeenArgument",
 )
 
 
@@ -30,6 +31,7 @@ class InboxOption:
         needs_elevation (bool):
         needs_confirmation (bool):
         lendable_kind (LendableApprovalEnum | None | Unset):
+        seen_argument (None | str | Unset):
     """
 
     name: str
@@ -37,6 +39,7 @@ class InboxOption:
     needs_elevation: bool
     needs_confirmation: bool
     lendable_kind: LendableApprovalEnum | None | Unset = UNSET
+    seen_argument: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -56,6 +59,12 @@ class InboxOption:
         else:
             lendable_kind = self.lendable_kind
 
+        seen_argument: None | str | Unset
+        if isinstance(self.seen_argument, Unset):
+            seen_argument = UNSET
+        else:
+            seen_argument = self.seen_argument
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -68,6 +77,8 @@ class InboxOption:
         )
         if lendable_kind is not UNSET:
             field_dict["LendableKind"] = lendable_kind
+        if seen_argument is not UNSET:
+            field_dict["SeenArgument"] = seen_argument
 
         return field_dict
 
@@ -99,12 +110,22 @@ class InboxOption:
 
         lendable_kind = _parse_lendable_kind(d.pop("LendableKind", UNSET))
 
+        def _parse_seen_argument(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        seen_argument = _parse_seen_argument(d.pop("SeenArgument", UNSET))
+
         inbox_option = cls(
             name=name,
             person_only=person_only,
             needs_elevation=needs_elevation,
             needs_confirmation=needs_confirmation,
             lendable_kind=lendable_kind,
+            seen_argument=seen_argument,
         )
 
         inbox_option.additional_properties = d

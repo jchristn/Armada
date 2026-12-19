@@ -8,5 +8,10 @@ namespace Armada.Server.Mcp.Tools
         public string? StandingOrderId { get; set; } = null;
 
         public string? Reason { get; set; } = null;
+
+        /// <summary>
+        /// Wake id.
+        /// </summary>
+        public string? WakeId { get; set; } = null;
     }
 }

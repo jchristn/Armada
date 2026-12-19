@@ -9,6 +9,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console;
     using Spectre.Console.Cli;
     using Armada.Core.Models;
+    using Armada.Helm.Infrastructure;
     using Armada.Helm.Rendering;
 
     /// <summary>
@@ -29,7 +30,7 @@ namespace Armada.Helm.Commands
 
             if (workspaces.Count == 0)
             {
-                AnsiConsole.MarkupLine("[dim]No scratch workspaces.[/] A mission gets one with [green]armada go \"...\" --workspace scratch[/].");
+                AnsiConsole.MarkupLine("[dim]No scratch workspaces.[/] " + MemberHints.Start(await ReadMemberAsync().ConfigureAwait(false), "A mission gets one with [green]armada go \"...\" --workspace scratch[/]."));
                 return 0;
             }
 

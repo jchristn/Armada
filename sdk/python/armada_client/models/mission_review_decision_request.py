@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 from collections.abc import Mapping
 from typing import Any, TypeVar, cast
 
@@ -7,12 +8,13 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..types import UNSET, Unset
-from ..wire import camel_names
+from ..wire import camel_names, utc_text
 
 T = TypeVar("T", bound="MissionReviewDecisionRequest")
 
 _WIRE_NAMES = camel_names(
     "Comment",
+    "SeenReviewUtc",
     "Conditional",
     "Action",
 )
@@ -23,11 +25,13 @@ class MissionReviewDecisionRequest:
     """
     Attributes:
         comment (None | str | Unset):
+        seen_review_utc (datetime.datetime | None | Unset):
         conditional (bool | Unset):
         action (None | str | Unset):
     """
 
     comment: None | str | Unset = UNSET
+    seen_review_utc: datetime.datetime | None | Unset = UNSET
     conditional: bool | Unset = UNSET
     action: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -38,6 +42,14 @@ class MissionReviewDecisionRequest:
             comment = UNSET
         else:
             comment = self.comment
+
+        seen_review_utc: None | str | Unset
+        if isinstance(self.seen_review_utc, Unset):
+            seen_review_utc = UNSET
+        elif isinstance(self.seen_review_utc, datetime.datetime):
+            seen_review_utc = utc_text(self.seen_review_utc)
+        else:
+            seen_review_utc = self.seen_review_utc
 
         conditional = self.conditional
 
@@ -52,6 +64,8 @@ class MissionReviewDecisionRequest:
         field_dict.update({})
         if comment is not UNSET:
             field_dict["Comment"] = comment
+        if seen_review_utc is not UNSET:
+            field_dict["SeenReviewUtc"] = seen_review_utc
         if conditional is not UNSET:
             field_dict["Conditional"] = conditional
         if action is not UNSET:
@@ -72,6 +86,23 @@ class MissionReviewDecisionRequest:
 
         comment = _parse_comment(d.pop("Comment", UNSET))
 
+        def _parse_seen_review_utc(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                seen_review_utc_type_0 = datetime.datetime.fromisoformat(data)
+
+                return seen_review_utc_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        seen_review_utc = _parse_seen_review_utc(d.pop("SeenReviewUtc", UNSET))
+
         conditional = d.pop("Conditional", UNSET)
 
         def _parse_action(data: object) -> None | str | Unset:
@@ -85,6 +116,7 @@ class MissionReviewDecisionRequest:
 
         mission_review_decision_request = cls(
             comment=comment,
+            seen_review_utc=seen_review_utc,
             conditional=conditional,
             action=action,
         )

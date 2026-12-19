@@ -303,6 +303,11 @@ export const env = {
   },
 };
 
+interface TextProvider {
+  provideTextDocumentContent: (uri: Uri) => string;
+}
+const providers = new Map<string, TextProvider>();
+
 export const workspace = {
   asRelativePath: (uri: Uri) => uri.fsPath.replace(/^\/repo\//, ''),
   get workspaceFolders() {
@@ -319,7 +324,12 @@ export const workspace = {
       fake.configUpdates.push({ key: full, value });
     },
   }),
-  openTextDocument: async (options: { language?: string; content?: string }) => {
+  openTextDocument: async (options: { language?: string; content?: string } | Uri) => {
+    if (options instanceof Uri) {
+      const served = { language: 'plaintext', languageId: 'plaintext', content: providers.get(options.scheme)?.provideTextDocumentContent(options), uri: options };
+      fake.documents.push(served);
+      return served;
+    }
     const doc = { language: options.language, content: options.content, uri: Uri.parse(`untitled:Untitled-${fake.documents.length + 1}`) };
     fake.documents.push(doc);
     return doc;
@@ -332,7 +342,11 @@ export const workspace = {
   },
   onDidChangeWorkspaceFolders: () => new Disposable(() => undefined),
   onDidChangeConfiguration: () => new Disposable(() => undefined),
-  registerTextDocumentContentProvider: () => new Disposable(() => undefined),
+  registerTextDocumentContentProvider: (scheme: string, provider: TextProvider) => {
+    providers.set(scheme, provider);
+    return new Disposable(() => undefined);
+  },
+  onDidCloseTextDocument: () => new Disposable(() => undefined),
   registerFileSystemProvider: () => new Disposable(() => undefined),
   textDocuments: [] as unknown[],
 };
@@ -370,6 +384,7 @@ export class CodeAction {
 export const problems = new Map<string, Diagnostic[]>();
 
 export const languages = {
+  setTextDocumentLanguage: async (document: { language?: string; languageId?: string }, language: string) => Object.assign(document, { language, languageId: language }),
   createDiagnosticCollection: () => ({
     set: (uri: Uri, items: Diagnostic[]) => { problems.set(uri.fsPath, items); },
     clear: () => problems.clear(),

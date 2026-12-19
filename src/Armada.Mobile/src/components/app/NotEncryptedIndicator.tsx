@@ -46,6 +46,12 @@ export function NotEncryptedBadge({ url, compact = false }: NotEncryptedBadgePro
   );
 }
 
+/** Whether the mark is shown: a session over plain http://. */
+export function useNotEncrypted(): boolean {
+  const { status, activeProfile } = useAuth();
+  return status === 'signedIn' && !!activeProfile?.url && urlSecurityLevel(activeProfile.url) !== 'secure';
+}
+
 /** NotEncryptedBadge for the active profile while signed in. */
 export function NotEncryptedIndicator({ compact = false }: { compact?: boolean }) {
   const { status, activeProfile } = useAuth();

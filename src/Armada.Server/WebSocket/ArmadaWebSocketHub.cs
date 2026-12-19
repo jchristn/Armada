@@ -625,6 +625,16 @@ namespace Armada.Server.WebSocket
         }
 
         /// <summary>
+        /// Broadcast that a record of the settings and delivery pages changed, to its tenant. It names the record and nothing of it.
+        /// </summary>
+        /// <param name="change">The change.</param>
+        public void BroadcastRecordChange(RecordChange change)
+        {
+            if (change == null) return;
+            BroadcastToTenant(change.TenantId, change.EventType, new { id = change.Id, employeeId = change.EmployeeId });
+        }
+
+        /// <summary>
         /// Broadcast a guard that tripped (<c>guard.tripped</c>) to its tenant. The reason stays in the stored event.
         /// </summary>
         /// <param name="trip">The trip.</param>

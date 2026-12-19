@@ -44,3 +44,9 @@ it('adds no login section for other reasons', () => {
   render(<MemoryRouter><AssignmentBlockerCard blocker={base} /></MemoryRouter>);
   expect(screen.queryByRole('region', { name: 'Runtime login' })).toBeNull();
 });
+it('says who holds a mission that waits for a plan change', () => {
+  render(<MemoryRouter><AssignmentBlockerCard blocker={{ ...base, reason: 'AwaitingAmendment' as MissionAssignmentBlocker['reason'], summary: 'english', summaryKey: 'Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.', summaryParams: { finding: 'fnd_1', holder: 'Planner Ana', mission: 'msn_plan' }, blockingMissionIds: ['msn_plan'] }} /></MemoryRouter>);
+  expect(screen.getByText('Finding fnd_1 says the plan is wrong. Planner Ana is answering it in mission msn_plan.')).toBeInTheDocument();
+  expect(screen.getByText('Waiting for a plan change')).toBeInTheDocument();
+  expect(screen.queryByText('Pending')).toBeNull();
+});

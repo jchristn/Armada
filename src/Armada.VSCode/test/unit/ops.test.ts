@@ -6,6 +6,7 @@ import { isDetailMessage, renderDetailHtml } from '../../src/surfaces/ops/detail
 import { attemptRow, dispositionTone, missionPage, statusTone, voyagePage } from '../../src/surfaces/ops/detailPages';
 import { renderFormHtml } from '../../src/surfaces/ops/formPanel';
 import { parseArmadaDocumentPath } from '../../src/surfaces/ops/opsDocuments';
+import { bringBack } from '../../src/surfaces/ops/inboxAside';
 import { domainsForEvent, OpsStore } from '../../src/surfaces/ops/opsStore';
 import { MissionsTreeProvider, NeedsYouTreeProvider, OpsNode } from '../../src/surfaces/ops/opsTrees';
 import { elapsed, humanize, missionLook } from '../../src/surfaces/ops/presentation';
@@ -100,7 +101,7 @@ describe('ops trees', () => {
     assert.strictEqual(item.iconPath.id, 'sync~spin');
     const recent = tree.getTreeItem(roots[3]) as unknown as { collapsibleState: TreeItemCollapsibleState };
     assert.strictEqual(recent.collapsibleState, TreeItemCollapsibleState.Collapsed, 'finished work starts collapsed');
-    assert.deepStrictEqual(tree.badge(), { value: 1, tooltip: '1 active mission' });
+    assert.strictEqual(tree.badge(), undefined, 'the number on the Armada icon is only what waits for a person');
     store.missionTotal = 120;
     const last = tree.getChildren().at(-1);
     assert.ok(last?.kind === 'message' && last.label === `Showing ${store.missions.length} of 120`, 'a tree built from the newest missions says so');
@@ -116,7 +117,7 @@ describe('ops trees', () => {
     const needs = new NeedsYouTreeProvider(live, () => NOW);
     await live.refresh('inbox');
     const [group] = needs.getChildren();
-    assert.ok(group.kind === 'group' && group.label === 'Waiting for your answer (1)', 'a review waits for an answer');
+    assert.ok(group.kind === 'group' && group.label === 'Waiting for your approval (1)', 'a review waits for an answer');
     const [first] = needs.getChildren(group);
     const item = needs.getTreeItem(first) as unknown as { label: string; contextValue: string };
     assert.strictEqual(item.label, 'Review Mission msn_b');
@@ -142,6 +143,13 @@ describe('ops detail pages and documents', () => {
     assert.ok(live.sections.some((s) => s.kind === 'pre' && s.text === 'line 1\nline 2'), 'a running mission shows its live log');
     assert.strictEqual(statusTone('Failed'), 'error');
     assert.strictEqual(statusTone('Complete'), 'ok');
+  });
+
+  it('says who holds a mission that waits for a plan change', () => {
+    const store = new OpsStore({ isConnected: () => false });
+    const waiting = { ...mission('AwaitingAmendment'), assignmentBlocker: { reason: 'AwaitingAmendment', summary: 'english', summaryKey: 'Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.', summaryParams: { finding: 'fnd_1', holder: 'Planner Ana', mission: 'msn_plan' }, blockingMissionIds: ['msn_plan'], captains: [], untilUtc: null, dependsOnMissionId: null, computedUtc: '' } } as unknown as Parameters<typeof missionPage>[0];
+    const page = missionPage(waiting, store, undefined, NOW);
+    assert.ok(page.sections.some((s) => s.kind === 'text' && s.text === 'Finding fnd_1 says the plan is wrong. Planner Ana is answering it in mission msn_plan.'));
   });
 
   it('renders escaped, VS Code-themed HTML and accepts only armada.* commands from it', () => {
@@ -262,5 +270,16 @@ describe('views as editor tabs', () => {
     assert.ok(active.kind === 'list' && active.items[0].link?.command === 'armada.mission.open' && active.items[0].link.args?.[0] === 'msn_a');
     assert.ok(active.kind === 'list' && active.items[0].description === 'In Progress · Armada · 30m');
     assert.deepStrictEqual(page.actions.map((a) => a.command), ['armada.dispatch', 'armada.tab.refresh']);
+  });
+});
+
+describe('what was put aside', () => {
+  it('is listed and comes back when it is picked', async () => {
+    const admiralFetch = admiral()
+      .on('POST', '/api/v1/inbox/enumerate', { json: page([{ Id: 'msn_b', Kind: 'review', Severity: 'Warning', Title: 'Review Mission msn_b', Detail: 'waiting', EntityType: 'mission', EntityId: 'msn_b', Href: '/missions/msn_b' }]) })
+      .on('POST', '/api/v1/inbox/msn_b/snooze', { json: { ItemId: 'msn_b', UntilUtc: '2026-11-20T12:00:00Z' } });
+    fake.quickPick.push((items: unknown[]) => items);
+    assert.strictEqual(await bringBack(), true);
+    assert.strictEqual(admiralFetch.calls('POST', '/api/v1/inbox/msn_b/snooze').length, 1);
   });
 });

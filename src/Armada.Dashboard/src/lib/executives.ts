@@ -1,6 +1,7 @@
 import { ApiError, apiErrorMessage } from 'armada-ai-client';
 import type { AuthorityGrantRequest, AuthorityKind, AuthorityScope, ExecutiveCreateRequest, ExecutiveStartingPoint } from 'armada-ai-client/types/models';
 import type { Translate } from './deploymentApprovalLabel';
+import { standingOrderBody, standingOrderFormError, type StandingOrderForm } from './standingOrders';
 
 /** An act in plain words, with what it means. */
 export interface PermissionText {
@@ -71,13 +72,15 @@ export interface ExecutiveForm {
   vesselIds: string[];
   anyCaptain: boolean;
   captainIds: string[];
+  /** The standing order the template brings, or null when it brings none. */
+  order: StandingOrderForm | null;
 }
 
 /** An empty form. Nothing is permitted beforehand. */
 export function executiveForm(): ExecutiveForm {
   return {
     template: '', name: '', title: '', description: '', ownerUserId: '', permissions: [], headcount: String(DEFAULT_HEADCOUNT),
-    anyPlace: false, fleetIds: [], vesselIds: [], anyCaptain: true, captainIds: [],
+    anyPlace: false, fleetIds: [], vesselIds: [], anyCaptain: true, captainIds: [], order: null,
   };
 }
 
@@ -101,7 +104,7 @@ export function needsPlace(form: ExecutiveForm): boolean {
 
 /** Which part of the form still needs an answer, with the sentence to show (a catalog key). */
 export interface FormProblem {
-  field: 'name' | 'place' | 'captains' | 'headcount';
+  field: 'name' | 'place' | 'captains' | 'headcount' | 'order';
   message: string;
 }
 
@@ -114,7 +117,8 @@ export function choiceProblem(form: ExecutiveForm): FormProblem | null {
 
 export function formProblem(form: ExecutiveForm): FormProblem | null {
   if (!form.name.trim()) return { field: 'name', message: 'Give the executive a name.' };
-  return choiceProblem(form);
+  const order = form.order && standingOrderFormError(form.order);
+  return choiceProblem(form) ?? (order ? { field: 'order', message: order } : null);
 }
 
 function reachOf(form: ExecutiveForm): AuthorityScope[] {
@@ -146,6 +150,7 @@ export function executiveBody(form: ExecutiveForm): ExecutiveCreateRequest {
     shipBy: point === 'Ship' ? (form.permissions.includes('Land') ? 'Land' : 'OpenPullRequest') : null,
     headcountLimit: point === 'RunATeam' || point === 'Ship' ? headcount : null,
     authority: point ? [] : form.permissions.map((kind) => grantOf(kind, headcount)),
+    ...(form.order ? { standingOrder: { ...standingOrderBody(form.order, null), employeeId: null, state: null }, startStandingOrder: form.order.start } : {}),
   };
 }
 

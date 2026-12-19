@@ -27,7 +27,7 @@ survives a rename. A template opens at `/employee-templates/{id}` with the trail
 
 The Org Chart is the working view. Its outline (the default, a tree for the keyboard and a screen reader) and its chart
 of boxes show each employee's status, a health dot, the freeze that holds it and the advice about it. A bar at the foot of
-the outline tells where the chosen employee came from ("Hired by VP of Product on 12 March, directed by Joel") and what
+the outline tells where the chosen employee came from ("Hired by VP of Product on 12 March, directed by Ada Park") and what
 its advice means, with Hire under it, Move to... and Retire; a box says the same and has them in its menu. Move to...
 (also the `M` key and the employee's action menu) previews the move and lists the permissions the employee would lose
 before it confirms; dragging a box onto another opens the same dialog. Hire, here and on a template, shows what the hire
@@ -87,7 +87,8 @@ The same numbers stand where the work is:
 ## Standing orders, triggers, reports and notifications
 
 Standing Orders is a tab of Organization, for everybody's orders, and of each executive's office
-(`/executives/{id}?tab=orders`), for that executive's. Inside it are Orders and Triggers (`&view=triggers`). The list
+(`/executives/{id}?tab=orders`), for that executive's. Inside it are Orders, Triggers (`&view=triggers`) and One-time wakes
+(`&view=once`), where an employee is woken once, later, and a waiting wake is cancelled. The list
 shows each order's schedule, its next wake and a strip of its recent outcomes, in which a quiet wake is only a dot.
 
 | Page | Address | Trail |
@@ -114,7 +115,7 @@ Settings > Notifications (`/server?tab=notifications`) holds what is pushed to t
 hours and, for an administrator of the tenant, the notification endpoints with their delivery log.
 
 Publishing has these places. Settings > Vault (`/server?tab=vault`, `&secret={id}` opens one) holds the secrets and who
-receives each; an employee's Authority group shows its own. Delivery > Registries (`/delivery?tab=registries`,
+receives each; the Permissions group of an employee shows its own. Delivery > Registries (`/delivery?tab=registries`,
 `/registries/{id}`) holds where packages are published and the tools of each computer. A release (`/releases/{id}`) shows
 its pipeline, a vessel's page has Ready To Publish and Release Settings (`/vessels/{id}#release-settings`), and a fleet's
 page shows what its repositories use of each other. Outward posts are `/activity?source=agent-acts&acts=posts`.

@@ -54,6 +54,7 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [employee.changed](#employeechanged)
   - [lineage.changed and freeze.changed](#lineagechanged-and-freezechanged)
   - [employee.retuned and trial.changed](#employeeretuned-and-trialchanged)
+  - [Records that clients show](#records-that-clients-show)
   - [employee.hired](#employeehired)
   - [task.changed](#taskchanged)
   - [plan.fit](#planfit)
@@ -215,9 +216,10 @@ All messages are JSON text frames.
 entities inside them) uses **camelCase** property names with enum values as strings. Client message field names are
 matched **case-insensitively**: `Route`/`route`, `action`, `id`, `data`, and so on are all accepted (the examples use
 `Route` for the route and camelCase for everything else). This differs from the REST API, whose bodies are PascalCase
-(see [REST_API.md](REST_API.md)), and a time may have fewer digits after the second; each transport is consistent within itself, and neither will change casing within 1.0.
+(see [REST_API.md](REST_API.md)). Neither changes its casing within 2.x. A time may have fewer digits after the second than
+over REST.
 
-**Contract.** The endpoints, routes, command actions, and event types in this document are frozen for 1.0 and listed in
+**Contract.** The endpoints, routes, command actions, and event types in this document are frozen for 2.x when 2.0.0 is released and listed in
 [API_SURFACE_2.0.md](API_SURFACE_2.0.md) (compatibility rules: [COMPATIBILITY.md](COMPATIBILITY.md)). New event types,
 payload fields, and command actions may be added in minor releases, so clients must ignore event types and fields they do
 not recognize. The Harbor link endpoint (`Harbor.LinkPath`, default `/v1.0/harbor/connect`) is a separate,
@@ -329,7 +331,7 @@ warnings, a new captain belongs to the caller, and
 
 ## Server-Pushed Events
 
-These events are delivered to the connected clients **entitled to them** (see [Authentication](#authentication)) whenever state changes occur in the Armada system. Clients do not need to request these -- they are pushed automatically to every authenticated socket, whether or not it
+These events are delivered to the connected clients **entitled to them** (see [Authentication](#authentication)) whenever state changes occur in the Armada system. Clients do not need to request these: they are pushed automatically to every authenticated socket, whether or not it
 has sent `subscribe`.
 
 ### status.snapshot
@@ -754,6 +756,25 @@ trial or shadow run, or writes a project override; `trial.changed` when a trial 
 A retune is also stored as an `employee.retuned` record in the events list, with the employee that retuned (or none for a
 person), the revision, the executive above the employee and the lineage ([TELEMETRY.md](TELEMETRY.md)).
 
+### Records that clients show
+
+Broadcast (2.0.0) to the tenant when a record of these kinds is created, changed or removed. The event names the record and
+holds nothing of it, so a client that shows it reads it again with its own rights.
+
+| Event | Record | `data.id` |
+|-------|--------|-----------|
+| `propagation.changed` | The updates a release opened in other repositories | `pgn_` |
+| `outward.changed` | A post where strangers read | `owp_` |
+| `budget.changed` | A budget | `bdg_` |
+| `authority.changed` | What an employee may do without asking; `data.employeeId` is the employee | `aui_` |
+| `registry.changed` | A package registry, its key state included | `reg_` |
+
+```json
+{ "type": "authority.changed", "data": { "id": "aui_abc123", "employeeId": "emp_abc123" }, "timestamp": "2026-12-19T09:00:00Z" }
+```
+
+---
+
 ### employee.hired
 
 Broadcast (2.0.0) to the sockets of the tenant when an employee is hired, by a person or by an employee with `Hire` authority.
@@ -780,8 +801,8 @@ number of slices and findings. A preview broadcasts nothing. See [WORK_BREAKDOWN
 
 ### wake.changed, trigger.fired and report.filed
 
-Broadcast (2.0.0) to the sockets of the tenant: `wake.changed` when a wake of a standing order is claimed, starts or ends, and
-when its order changes state with it; `trigger.fired` when a trigger receives a delivery and when what it started is known;
+Broadcast (2.0.0) to the sockets of the tenant: `wake.changed` when a wake is claimed, starts or ends, when a one-time
+wake is set or cancelled, and when its order changes state with it; `trigger.fired` when a trigger receives a delivery and when what it started is known;
 `report.filed` when an employee files a report or a brief. The payloads carry ids and states only, never the text of a report or
 the payload of a delivery. See [STANDING_ORDERS.md](STANDING_ORDERS.md), [TRIGGERS.md](TRIGGERS.md) and
 [REPORTS_AND_BRIEFS.md](REPORTS_AND_BRIEFS.md).
@@ -1203,7 +1224,7 @@ may read a shared conversation. Every payload carries `conversationId`. Field na
 | `conversation.chunk` | `{ conversationId, turnId, delta }` | Streamed reply text of a running turn |
 | `conversation.thinking` | `{ conversationId, turnId, delta }` | Streamed reasoning (when `ShowThinking`) |
 | `conversation.tool` | `{ conversationId, turnId, phase, id, name, arguments, ok, elapsedMs, result, permissionDenied }` | A tool call started (`phase: "started"`) or completed (`"completed"`). `permissionDenied` is `true` when the CLI refused the call because the turn's CLI tool permission policy did not grant it (Claude Code reports this in its result event, so a second `completed` event for an already completed call can arrive at the end of the turn); null otherwise |
-| `conversation.message` | `{ conversationId, message }` | Any persisted message (user, reply, proposal card, action result, work update, summary, error, CLI permission card) with `toolCallCount` (read the calls with `POST /api/v1/conversations/{id}/tool-calls/enumerate`), and `proposal`, `trackedWork`, and `cliPermissionRequest` embedded, and a captain reply's turn telemetry in `metrics` (see `ConversationMessage` in REST_API.md); also re-sent for a confirm card when its proposal is decided and for a CLI permission card when its request is decided, expires, or is cancelled |
+| `conversation.message` | `{ conversationId, message }` | Any persisted message (user, reply, proposal card, action result, work update, summary, error, CLI permission card) with `toolCallCount` (read the calls with `POST /api/v1/conversations/{id}/tool-calls/enumerate`), and `proposal`, `trackedWork`, and `cliPermissionRequest` embedded, and a captain reply's turn telemetry in `metrics` (see `ConversationMessage` in REST_API.md); also re-sent for a confirm card when its proposal is decided and for a CLI permission card when its request is decided, expires, or is cancelled. The captain's reply is sent twice: empty when the turn starts, and whole when it ends, with the same `id` |
 | `proposal.changed` | `{ conversationId, proposal }` | A proposal was created or changed status (`expiresUtc` set while pending) |
 | `conversation.work` | `{ conversationId, trackedWorkId, snapshot, trackedWork }` | The snapshot of tracked work changed: counts with `missionCount` and `targetCount`, no rows (see `TrackedWorkSnapshot` in REST_API.md; rows are paged with `.../work/{workId}/missions/enumerate` and `.../targets/enumerate`) |
 | `conversation.changed` | `{ conversationId, conversation }` | Title, counters (`messageCount`, `unreadCount`), `activeWorkCount`, or `activeTurnId` changed |
@@ -1503,13 +1524,14 @@ event is about.
 
 <!-- BEGIN GENERATED: events (scripts/common/generate-api-surface.sh) -->
 
-108 events.
+113 events.
 
 | Event | Fields of `data` |
 |---|---|
 | `account.changed_from_outside` | `ArmadaEvent` |
 | `approval-needed` | `entityType`, `entityId`, `missionId`, `title`, `status`, `vesselId`, `voyageId`, `reviewRequestedUtc` |
 | `artifact.created` | `ArmadaEvent` |
+| `authority.changed` | `id`, `employeeId` |
 | `blackbox.analyzed` | `BlackBoxAnalyzedPayload` |
 | `blackbox.capture_failed` | `BlackBoxCaptureFailedPayload` |
 | `blackbox.captured` | `BlackBoxCapturedPayload` |
@@ -1518,6 +1540,7 @@ event is about.
 | `blackbox.recovery_run` | `BlackBoxRecoveryRunPayload` |
 | `blackbox.resolved` | `BlackBoxResolvedPayload` |
 | `blackbox.storage_fallback` | `BlackBoxStorageFallbackPayload` |
+| `budget.changed` | `id`, `employeeId` |
 | `captain-selection.changed` | `missionId`, `voyageId`, `decisionId`, `outcome` |
 | `captain.batch_deleted` | [Generic](#generic-events) |
 | `captain.changed` | `id`, `name`, `state`, `loginId` |
@@ -1590,9 +1613,12 @@ event is about.
 | `mission.waiting_long` | [Generic](#generic-events) |
 | `mission.work_produced` | [Generic](#generic-events) |
 | `objective.changed` | `Objective` |
+| `outward.changed` | `id`, `employeeId` |
 | `peer.changed` | `id`, `change`, `peerState`, `agentState` |
 | `plan.fit` | `ArmadaEvent` |
+| `propagation.changed` | `id`, `employeeId` |
 | `proposal.changed` | `conversationId`, `proposal` |
+| `registry.changed` | `id`, `employeeId` |
 | `release.approval` | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
 | `release.intent` | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
 | `release.progress` | `id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId`, `lineageId` |
@@ -1676,7 +1702,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-709 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+713 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2112,6 +2138,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 |---|---|---|---|---|
 | `list_executives` | `POST /api/v1/executives/enumerate` |  | `EmployeeEnumerateRequest` | Authenticated |
 | `get_executive` | `GET /api/v1/executives/{id}` | `id` |  | Authenticated |
+| `get_executive_readiness` | `GET /api/v1/executives/{id}/readiness` | `id` |  | Authenticated |
 | `list_executive_templates` | `GET /api/v1/executives/templates` |  |  | Authenticated |
 | `preview_executive` | `POST /api/v1/executives/preview` |  | `ExecutiveCreateRequest` | Authenticated |
 | `create_executive` | `POST /api/v1/executives` |  | `ExecutiveCreateRequest` | Authenticated |
@@ -2344,6 +2371,9 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `wake_standing_order` | `POST /api/v1/standing-orders/{id}/wake` | `id` | `StandingOrderActRequest` | Authenticated |
 | `enumerate_standing_order_revisions` | `POST /api/v1/standing-orders/{id}/revisions/enumerate` | `id` | `EnumerationQuery` | Authenticated |
 | `get_wake` | `GET /api/v1/wakes/{id}` | `id` |  | Authenticated |
+| `get_next_wake` | `GET /api/v1/employees/{id}/next-wake` | `id` |  | Authenticated |
+| `schedule_wake` | `POST /api/v1/wakes` |  | `ScheduleWakeRequest` | Authenticated |
+| `cancel_wake` | `POST /api/v1/wakes/{id}/cancel` | `id` |  | Authenticated |
 
 ### Budgets
 
@@ -2865,9 +2895,12 @@ transition out of `Complete`, `Failed`, or `Cancelled`, is rejected.
 
 | From | Allowed To |
 |---|---|
-| `Pending` | `Assigned`, `Cancelled` |
+| `Pending` | `Assigned`, `Blocked`, `Cancelled` |
+| `Blocked` | `Pending`, `Cancelled` |
 | `Assigned` | `InProgress`, `Cancelled` |
 | `InProgress` | `WorkProduced`, `Testing`, `Review`, `Complete`, `Failed`, `Cancelled` |
+| `Verifying` | `InProgress`, `WorkProduced`, `Complete`, `Failed`, `Cancelled` |
+| `WaitingForApproval`, `AwaitingAnswer`, `AwaitingAmendment` | `Cancelled` |
 | `WorkProduced` | `PullRequestOpen`, `Complete`, `LandingFailed`, `Cancelled` |
 | `PullRequestOpen` | `Complete`, `LandingFailed`, `Cancelled` |
 | `Testing` | `Review`, `InProgress`, `Complete`, `Failed` |
@@ -3036,7 +3069,7 @@ recognize.
 | `completedUtc` | string \| null | ISO 8601 completion timestamp |
 | `lastUpdateUtc` | string | ISO 8601 last update timestamp |
 | `autoMergePullRequests` | bool \| null | Override the global auto-merge setting for pull requests opened by the `PullRequest` landing mode |
-| `landingMode` | string \| null | [LandingModeEnum](#landingmodeenum) -- per-voyage landing policy override |
+| `landingMode` | string \| null | [LandingModeEnum](#landingmodeenum) - per-voyage landing policy override |
 | `sourceConversationId` | string \| null | Conversation that dispatched the voyage |
 | `sourceMessageId` | string \| null | Conversation message the voyage was dispatched from |
 
@@ -3053,8 +3086,8 @@ recognize.
 | `defaultBranch` | string | Default branch name (default `"main"`) |
 | `projectContext` | string \| null | Project context describing architecture, key files, and dependencies |
 | `styleGuide` | string \| null | Style guide describing naming conventions, patterns, and library preferences |
-| `landingMode` | string \| null | [LandingModeEnum](#landingmodeenum) -- per-vessel landing policy override |
-| `branchCleanupPolicy` | string \| null | [BranchCleanupPolicyEnum](#branchcleanuppolicyenum) -- per-vessel branch cleanup override |
+| `landingMode` | string \| null | [LandingModeEnum](#landingmodeenum) - per-vessel landing policy override |
+| `branchCleanupPolicy` | string \| null | [BranchCleanupPolicyEnum](#branchcleanuppolicyenum) - per-vessel branch cleanup override |
 | `active` | bool | Whether the vessel is active |
 | `createdUtc` | string | ISO 8601 creation timestamp |
 | `lastUpdateUtc` | string | ISO 8601 last update timestamp |
@@ -3418,8 +3451,18 @@ await ws.SendAsync(transitionBytes, WebSocketMessageType.Text, true, Cancellatio
 byte[] buffer = new byte[8192];
 while (ws.State == WebSocketState.Open)
 {
-    WebSocketReceiveResult result = await ws.ReceiveAsync(buffer, CancellationToken.None);
-    string json = Encoding.UTF8.GetString(buffer, 0, result.Count);
+    // A message is often longer than the buffer: read until its end.
+    using MemoryStream message = new MemoryStream();
+    WebSocketReceiveResult result;
+    do
+    {
+        result = await ws.ReceiveAsync(buffer, CancellationToken.None);
+        message.Write(buffer, 0, result.Count);
+    }
+    while (!result.EndOfMessage);
+    if (result.MessageType == WebSocketMessageType.Close) break;
+
+    string json = Encoding.UTF8.GetString(message.ToArray());
     JsonDocument doc = JsonDocument.Parse(json);
     string type = doc.RootElement.GetProperty("type").GetString() ?? "";
 

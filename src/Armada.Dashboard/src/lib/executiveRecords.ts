@@ -73,8 +73,9 @@ export function foldQuiet(wakes: readonly Wake[], least = QUIET_RUN): WakeRun[] 
   return out;
 }
 
-/** A figure with its unit ("12", "3.5 h"). `format` writes the number the way the reader's language does. */
+/** A figure with its unit ("12", "3.5 h", "86%"). `format` writes the number the way the reader's language does. */
 export function metricValue(metric: Pick<ReportMetric, 'value' | 'unit'>, format: (value: number) => string = String): string {
+  if (metric.unit === '%') return `${format(metric.value)}%`;
   return metric.unit ? `${format(metric.value)} ${metric.unit}` : format(metric.value);
 }
 

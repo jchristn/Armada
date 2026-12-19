@@ -71,9 +71,10 @@ namespace Armada.Onboarding.Payments
         /// <param name="customerId">Customer id.</param>
         /// <param name="priceId">Price id.</param>
         /// <param name="accountId">Account id, stored as metadata.</param>
+        /// <param name="idempotencyKey">Two calls with the same key make one subscription and return it.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Subscription.</returns>
-        Task<ProviderSubscription> CreateSubscriptionAsync(string customerId, string priceId, string accountId, CancellationToken token = default);
+        Task<ProviderSubscription> CreateSubscriptionAsync(string customerId, string priceId, string accountId, string idempotencyKey, CancellationToken token = default);
 
         /// <summary>
         /// Move a subscription to another price (prorated).

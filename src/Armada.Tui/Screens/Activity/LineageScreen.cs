@@ -119,7 +119,7 @@ namespace Armada.Tui.Screens.Activity
         /// <inheritdoc />
         protected override string HeaderTitle(LineageDetail entity)
         {
-            return entity.Lineage.Id;
+            return LineageText.Title(Context.Loc, entity.Lineage);
         }
 
         /// <inheritdoc />
@@ -142,6 +142,7 @@ namespace Armada.Tui.Screens.Activity
             Overview.Row("Missions", EntityUi.Number(Context, detail.RootTotals.Missions));
             Overview.Row("Turns", EntityUi.Number(Context, detail.RootTotals.Turns));
             if (GuardText.Counters(Context.Loc, _Guards).Count == 0) Overview.Row("Steps from the request", detail.RootTotals.HighestHop.ToString(CultureInfo.InvariantCulture));
+            Overview.Row("ID", lineage.Id, t => t.Code);
             Overview.Row("Created", EntityUi.Date(Context, lineage.CreatedUtc));
             Overview.Row("Last activity", EntityUi.Date(Context, lineage.LastActivityUtc));
             if (!String.IsNullOrEmpty(lineage.CausedByLineageId)) Link("Caused by", lineage.CausedByLineageId, "/lineages/");
@@ -156,7 +157,7 @@ namespace Armada.Tui.Screens.Activity
             }
 
             if (detail.Caused.Count > 0) Overview.Section("Caused");
-            foreach (Lineage caused in detail.Caused) Link(T(caused.State.ToString()), caused.Id, "/lineages/");
+            foreach (Lineage caused in detail.Caused) Overview.Link(T(caused.State.ToString()), LineageText.Title(Context.Loc, caused), () => Context.Navigate("/lineages/" + Uri.EscapeDataString(caused.Id)));
             if (detail.GuardEvents.Count > 0) Overview.Section("Limits reached");
             foreach (GuardEvent guard in detail.GuardEvents) Overview.Link(EntityUi.When(Context, guard.CreatedUtc), GuardText.Trip(Context.Loc, guard.Guard, guard.Used, guard.Limit), () => GuardTripsScreen.Show(Context, guard));
         }

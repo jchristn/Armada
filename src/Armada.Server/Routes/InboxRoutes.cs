@@ -49,7 +49,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Inbox")
                 .WithSummary("Enumerate the needs-you inbox")
-                .WithDescription("One page of the items awaiting operator attention, paged at each source (missions, merge entries, and deployments are paged and counted in the database). Kinds are listed in a fixed urgency order (" + String.Join(", ", InboxService.KindOrder) + "), newest first within a kind; TotalRecords is the exact count. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
+                .WithDescription("One page of the items awaiting operator attention, paged at each source (missions, merge entries, and deployments are paged and counted in the database). Kinds are listed in a fixed urgency order (" + String.Join(", ", InboxService.KindOrder) + "), newest first within a kind; TotalRecords is the exact count. What the caller snoozed is left out; Status Snoozed returns only that. Paging and filters come from the JSON body (EnumerationQuery) or the querystring (maxResults 1 to 1000, default 10, skip, continuationToken).")
                 .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging and filters", false))
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<InboxItem>>("One page")));
 
@@ -140,6 +140,11 @@ namespace Armada.Server.Routes
         private static ApiErrorResponse Refused<T>(ApiRequest req, InboxAnswerResult<T> result) where T : class
         {
             string message = result.Message ?? "Request failed";
+            if (result.Answered != null)
+            {
+                req.Http.Response.StatusCode = result.StatusCode;
+                return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = message, Data = result.Answered };
+            }
             if (result.Code != null) return ActRefusalResponse.For(req.Http, new ActRefusal(result.Code, message), result.StatusCode);
             req.Http.Response.StatusCode = result.StatusCode;
             ApiResultEnum error = result.StatusCode == 403 ? ApiResultEnum.Forbidden : result.StatusCode == 404 ? ApiResultEnum.NotFound : result.StatusCode == 409 ? ApiResultEnum.Conflict

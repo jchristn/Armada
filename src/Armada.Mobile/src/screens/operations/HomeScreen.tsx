@@ -124,7 +124,7 @@ export function HomeScreen() {
   const go = useCallback((path: string) => router.push(path as Href), [router]);
   const data = query.data;
   const status = data?.status ?? null;
-  const alerts = useMemo(() => dashboardAlerts(status), [status]);
+  const alerts = useMemo(() => dashboardAlerts(status, t), [status, t]);
   const recent = useMemo(() => filterRecentMissions(data?.missions ?? [], filters), [data, filters]);
 
   const refresh = async () => {

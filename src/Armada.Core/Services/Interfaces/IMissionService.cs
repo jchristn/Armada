@@ -290,8 +290,9 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="comment">Optional review comment.</param>
         /// <param name="conditional">When true, attach the comment to the next pipeline stage as guidance the
         /// next captain must consider ("Conditionally Approve"). Ignored when there is no downstream stage.</param>
+        /// <param name="seenReviewUtc">When the review that was read was asked for, or null to skip the check.</param>
         /// <param name="token">Cancellation token.</param>
-        Task<Mission> ApproveReviewAsync(string missionId, string? reviewedByUserId, string? comment = null, bool conditional = false, CancellationToken token = default);
+        Task<Mission> ApproveReviewAsync(string missionId, string? reviewedByUserId, string? comment = null, bool conditional = false, DateTime? seenReviewUtc = null, CancellationToken token = default);
 
         /// <summary>
         /// Restart a Failed, LandingFailed, or Cancelled mission: back to Pending with its run state cleared. A later
@@ -366,8 +367,9 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="actionOverride">Overrides the mission's configured deny action. RetryStage revisits the
         /// same stage with the feedback ("More Work Required"); FailPipeline rejects the stage ("Deny"). When
         /// null the mission's configured deny action is used.</param>
+        /// <param name="seenReviewUtc">When the review that was read was asked for, or null to skip the check.</param>
         /// <param name="token">Cancellation token.</param>
-        Task<Mission> DenyReviewAsync(string missionId, string? reviewedByUserId, string? comment = null, ReviewDenyActionEnum? actionOverride = null, CancellationToken token = default);
+        Task<Mission> DenyReviewAsync(string missionId, string? reviewedByUserId, string? comment = null, ReviewDenyActionEnum? actionOverride = null, DateTime? seenReviewUtc = null, CancellationToken token = default);
 
         /// <summary>
         /// Detect if a mission is broad-scope (likely to touch many files).

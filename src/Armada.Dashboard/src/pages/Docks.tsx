@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiErrorMessage, listDocks, deleteDock, listCaptains, listVessels } from 'armada-ai-client';
+import { listFilters } from '../lib/listFilters';
 import { listAll, pageAt, pageCount } from 'armada-ai-client/paging';
 import type { Dock, Captain, Vessel } from 'armada-ai-client/types/models';
 import DataTable, { type DataTableColumn } from '../components/shared/DataTable';
@@ -10,6 +11,7 @@ import ConfirmDialog from '../components/shared/ConfirmDialog';
 import JsonViewer from '../components/shared/JsonViewer';
 import RecordDetailModal from '../components/shared/RecordDetailModal';
 import CopyButton from '../components/shared/CopyButton';
+import ListSearch from '../components/shared/ListSearch';
 import UserScopeFilter from '../components/shared/UserScopeFilter';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
 import PageHeader from '../components/shared/PageHeader';
@@ -35,6 +37,7 @@ export default function Docks() {
   // Pagination (server-side)
   const [pageNumber, setPageNumber] = useState(1);
   const [userScope, setUserScope] = useState('');
+  const [search, setSearch] = useState('');
   const [pageSize, setPageSize] = usePersistedPageSize('docks', 25);
   const [totalPages, setTotalPages] = useState(1);
   const [totalRecords, setTotalRecords] = useState(0);
@@ -77,7 +80,7 @@ export default function Docks() {
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const result = await listDocks({ ...pageAt(pageNumber, pageSize), filters: userScope ? { userId: userScope } : undefined });
+      const result = await listDocks({ ...pageAt(pageNumber, pageSize), filters: listFilters({ search, userId: userScope }) });
       setDocks(result.objects || []);
       setTotalPages(pageCount(result.totalRecords, pageSize));
       setTotalRecords(result.totalRecords || 0);
@@ -89,7 +92,7 @@ export default function Docks() {
       setLoading(false);
       setLoaded(true);
     }
-  }, [pageNumber, pageSize, userScope, t]);
+  }, [pageNumber, pageSize, search, userScope, t]);
 
   useEffect(() => { load(); }, [load]);
   const { seconds: refreshSeconds, setSeconds: setRefreshSeconds } = useAutoRefresh('docks', load);
@@ -165,10 +168,8 @@ export default function Docks() {
       render: (d) => d.captainId ? <a href="#" onClick={e => { e.preventDefault(); navigate(`/captains/${d.captainId}`); }}>{captainName(d.captainId)}</a> : '-',
     },
     {
-      key: 'branchName', label: t('Branch'), sortKey: 'branchName', headerTitle: t('Branch checked out in the worktree, usually the mission branch. Click to sort; type in the box below to filter.'),
+      key: 'branchName', label: t('Branch'), sortKey: 'branchName', headerTitle: t('Branch checked out in the worktree, usually the mission branch. Click to sort.'),
       cellClassName: 'mono text-dim table-url-cell',
-      clearFilter: () => table.setColFilter('branchName', ''),
-      filter: <input type="text" className="col-filter" aria-label={t('Branch')} value={table.colFilters.branchName ?? ''} onChange={e => table.setColFilter('branchName', e.target.value)} placeholder={t('Filter...')} />,
       render: (d) => d.branchName ? (
         <span className="id-display">
           <span className="url-value" title={d.branchName}>{d.branchName}</span>
@@ -177,9 +178,7 @@ export default function Docks() {
       ) : '-',
     },
     {
-      key: 'worktreePath', label: t('Worktree Path'), headerTitle: t('Folder holding the git worktree, on the Admiral host or on the Harbor that owns the dock. Type in the box below to filter.'), cellClassName: 'mono text-dim', cellTitle: (d) => d.worktreePath || '',
-      clearFilter: () => table.setColFilter('worktreePath', ''),
-      filter: <input type="text" className="col-filter" aria-label={t('Worktree Path')} value={table.colFilters.worktreePath ?? ''} onChange={e => table.setColFilter('worktreePath', e.target.value)} placeholder={t('Filter...')} />,
+      key: 'worktreePath', label: t('Worktree Path'), headerTitle: t('Folder holding the git worktree, on the Admiral host or on the Harbor that owns the dock.'), cellClassName: 'mono text-dim', cellTitle: (d) => d.worktreePath || '',
       render: (d) => <span className="cell-clip"><span>{d.worktreePath || '-'}</span></span>,
     },
     { key: 'active', label: t('Active'), sortKey: 'active', headerTitle: t('Whether the dock is active and usable by a captain.'), render: (d) => (d.active ? t('Yes') : t('No')) },
@@ -207,6 +206,7 @@ export default function Docks() {
         subtitle={t('Git worktrees provisioned for captains. Docks are system-managed and track branch activity.')}
         actions={(
           <>
+            <ListSearch placeholder={t('Branch, path or ID')} onSearch={(text) => { setSearch(text); setPageNumber(1); }} />
             <UserScopeFilter value={userScope} onChange={(id) => { setUserScope(id); setPageNumber(1); }} />
             {table.selected.length > 0 && (
               <button className="btn btn-sm btn-danger" onClick={handleBulkDelete} title={t('Remove every checked dock and its worktree folder after you confirm. Branches are kept; uncommitted files are lost. Docks in use by a captain are skipped.')}>
@@ -256,7 +256,7 @@ export default function Docks() {
         }}
         loading={loading}
         emptyMessage={t('No docks match the current filters.')}
-        placeholder={docks.length > 0 ? undefined : !loaded ? <LoadingIndicator compact label={t('Loading...')} /> : <p className="text-dim">{t('No docks found.')}</p>}
+        placeholder={docks.length > 0 || search ? undefined : !loaded ? <LoadingIndicator compact label={t('Loading...')} /> : <p className="text-dim">{t('No docks found.')}</p>}
       />
     </div>
   );

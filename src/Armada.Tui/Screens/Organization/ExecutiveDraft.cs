@@ -74,6 +74,16 @@ namespace Armada.Tui.Screens.Organization
         /// </summary>
         public List<string> CaptainIds { get; set; } = new List<string>();
 
+        /// <summary>
+        /// Time zone of the standing order of the template, or empty when it has no set times.
+        /// </summary>
+        public string OrderTimeZone { get; set; } = "";
+
+        /// <summary>
+        /// True to start the standing order of the template at once; otherwise it is kept as a draft.
+        /// </summary>
+        public bool StartOrder { get; set; } = false;
+
         #endregion
 
         #region Private-Members
@@ -166,11 +176,13 @@ namespace Armada.Tui.Screens.Organization
                 Description = Blank(Description),
                 OwnerUserId = Blank(OwnerUserId),
                 Template = Blank(Template),
+                StartStandingOrder = StartOrder && Blank(Template) != null,
                 StartingPoint = point ?? ExecutiveStartingPointEnum.AskFirst,
                 ShipBy = point == ExecutiveStartingPointEnum.Ship ? ShipBy() : null,
                 HeadcountLimit = point == ExecutiveStartingPointEnum.RunATeam || point == ExecutiveStartingPointEnum.Ship ? HeadcountValue() : null,
                 Reach = NeedsPlace() ? Places(AnyPlace, FleetIds, VesselIds) : new List<AuthorityScope>()
             };
+            if (OrderTimeZone.Length > 0 && request.Template != null) request.StandingOrder = new StandingOrderRequest { TimeZone = OrderTimeZone };
             if (!AnyCaptain) request.CaptainPriorities = CaptainIds.Select(id => new EmployeeCaptainPriority { CaptainId = id }).ToList();
             if (point == null) request.Authority = Permissions.Select(k => Grant(k, HeadcountValue())).ToList();
             return request;

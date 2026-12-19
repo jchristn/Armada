@@ -167,13 +167,13 @@ export default function MergeQueueDetail() {
 
   const actionItems = [
     { label: 'View JSON', title: 'Show the raw merge entry record as the API returns it.', onClick: () => setJsonData({ open: true, title: t('Merge Entry: {{id}}', { id: entry.id }), data: entry }) },
-    { label: 'Process|verb', title: 'Merge, test and land this entry now instead of waiting for the next automatic pass.', onClick: handleProcess },
-    { label: 'Cancel', title: 'Take this entry out of the queue without merging it. The record is kept.', onClick: handleCancel },
+    { label: 'Process|verb', adminOnly: true, title: 'Merge, test and land this entry now instead of waiting for the next automatic pass.', onClick: handleProcess },
+    { label: 'Cancel', adminOnly: true, title: 'Take this entry out of the queue without merging it. The record is kept.', onClick: handleCancel },
     ...(entry.missionId ? [
       { label: 'Mission Diff', title: 'Show the code changes made by the mission this entry merges.', onClick: handleMissionDiff },
       { label: 'Mission Log', title: 'Show the captain\'s session log for the mission this entry merges.', onClick: handleMissionLog },
     ] : []),
-    { label: 'Delete', danger: true as const, title: 'Permanently delete a finished entry (Landed, Failed or Cancelled), or cancel one that is still active. You confirm first.', onClick: handleDelete },
+    { label: 'Delete', adminOnly: true, danger: true as const, title: 'Permanently delete a finished entry (Landed, Failed or Cancelled), or cancel one that is still active. You confirm first.', onClick: handleDelete },
   ];
 
   return (

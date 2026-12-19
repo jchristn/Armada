@@ -4,6 +4,8 @@ interface ConfirmDialogProps {
   title: string;
   children?: ReactNode;
   confirmLabel: string;
+  /** The button that changes nothing. Name it when the act itself is a cancellation. */
+  cancelLabel?: string;
   danger?: boolean;
   busy?: boolean;
   onConfirm: () => void;
@@ -11,7 +13,7 @@ interface ConfirmDialogProps {
 }
 
 /** A small modal confirmation. Escape cancels; focus starts on Cancel so Enter never confirms by accident. */
-export function ConfirmDialog({ title, children, confirmLabel, danger, busy, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = 'Cancel', danger, busy, onConfirm, onCancel }: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const previous = useRef<Element | null>(null);
 
@@ -40,7 +42,7 @@ export function ConfirmDialog({ title, children, confirmLabel, danger, busy, onC
         <h2 id="confirm-title">{title}</h2>
         {children && <div className="modal-body">{children}</div>}
         <div className="modal-actions">
-          <button type="button" className="btn" ref={cancelRef} onClick={onCancel}>Cancel</button>
+          <button type="button" className="btn" ref={cancelRef} onClick={onCancel}>{cancelLabel}</button>
           <button type="button" className={danger ? 'btn btn-danger' : 'btn btn-primary'} onClick={onConfirm} disabled={busy}>
             {confirmLabel}
           </button>

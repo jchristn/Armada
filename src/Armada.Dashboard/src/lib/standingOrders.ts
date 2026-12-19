@@ -1,5 +1,5 @@
 import type {
-  StandingOrder, StandingOrderDefinition, StandingOrderOrigin, StandingOrderRequest, StandingOrderState, Trigger, Wake, WakeOutcome, WakeSource, WakeState,
+  NextWake, ScheduleWakeRequest, StandingOrder, StandingOrderDefinition, StandingOrderOrigin, StandingOrderRequest, StandingOrderState, Trigger, Wake, WakeOutcome, WakeSource, WakeState,
 } from 'armada-ai-client/types/models';
 import type { Translate } from './deploymentApprovalLabel';
 import type { DefinitionChange } from './employees';
@@ -7,6 +7,7 @@ import type { DefinitionChange } from './employees';
 /** Standing orders and wakes: paths, words, the form and the reasons behind a schedule. No React and no DOM. */
 
 export const STANDING_ORDERS_PATH = '/organization?tab=orders';
+export const ONE_TIME_WAKES_PATH = '/organization?tab=orders&view=once';
 export const TRIGGERS_PATH = '/organization?tab=orders&view=triggers';
 
 export function standingOrderHref(id: string): string {
@@ -46,6 +47,7 @@ export const WAKE_OUTCOME_TEXT: Record<WakeOutcome, string> = {
 };
 
 export const WAKE_STATE_TEXT: Record<WakeState, string> = {
+  Waiting: 'It waits for its time.',
   Claimed: 'It is about to start.',
   Running: 'The employee is working on it now.',
   Ended: 'It is over.',
@@ -55,6 +57,7 @@ export const WAKE_STATE_TEXT: Record<WakeState, string> = {
 export const WAKE_SOURCE_TEXT: Record<WakeSource, string> = {
   Schedule: 'Its schedule',
   Manual: 'A person asked',
+  Once: 'A one-time wake',
   Webhook: 'A webhook',
   Event: 'An event in Armada',
   GitHub: 'GitHub',
@@ -143,10 +146,74 @@ export function nextWakeReason(t: Translate, order: StandingOrder, bounds: { min
 }
 
 /** Why a wake started, with what started it when the record says so. */
-export function wakeCauseText(t: Translate, wake: Pick<Wake, 'source'>, names: { person?: string | null; trigger?: string | null } = {}): string {
+export function wakeCauseText(t: Translate, wake: Pick<Wake, 'source' | 'employeeId' | 'sourceReference'>, names: { person?: string | null; trigger?: string | null } = {}): string {
+  if (wake.source === 'Once') return oneTimeWakeAsker(t, wake, names.person);
   if (wake.source === 'Manual' && names.person) return t('{{name}} asked', { name: names.person });
   if (names.trigger) return t('The trigger {{name}}', { name: names.trigger });
   return t(WAKE_SOURCE_TEXT[wake.source] ?? wake.source);
+}
+
+/** When an employee wakes by itself next and why, or that nothing wakes it. `when` writes a time. */
+export function nextWakeText(t: Translate, next: NextWake, when: (utc: string) => string): string {
+  if (next.frozen) return t('A freeze holds it, so nothing wakes it.');
+  if (next.dueUtc) {
+    const time = when(next.dueUtc);
+    if (next.source === 'Once') return t('Wakes {{when}}, for a one-time wake', { when: time });
+    return next.title ? t('Wakes {{when}}, for {{order}}', { when: time, order: next.title }) : t('Wakes {{when}}', { when: time });
+  }
+  return next.triggers > 0 ? t('It wakes only when a trigger fires.') : t('Nothing wakes it. It works only when somebody asks.');
+}
+
+/** What could wake an employee but does not yet: its drafts and paused orders. Null when there are none. */
+export function idleOrdersText(t: Translate, next: Pick<NextWake, 'drafts' | 'paused'>): string | null {
+  const parts: string[] = [];
+  if (next.drafts > 0) parts.push(t('{count, plural, one {# standing order is a draft and has not started.} other {# standing orders are drafts and have not started.}}', { count: next.drafts }));
+  if (next.paused > 0) parts.push(t('{count, plural, one {# standing order is paused.} other {# standing orders are paused.}}', { count: next.paused }));
+  return parts.length > 0 ? parts.join(' ') : null;
+}
+
+/** The delays offered for a one-time wake, in minutes. */
+export const ONE_TIME_DELAYS = [30, 60, 180, 1440, 10080] as const;
+/** The server takes a one-time wake from one minute to thirty days ahead. */
+export const ONE_TIME_MAX_MINUTES = 30 * 24 * 60;
+export const ONE_TIME_NOTE_LENGTH = 4000;
+
+export interface OneTimeWakeForm {
+  note: string;
+  /** Minutes from now as text, or 'at' for a time of its own. */
+  after: string;
+  /** The local time of the form, read only with 'at'. */
+  at: string;
+}
+
+export function oneTimeWakeForm(): OneTimeWakeForm {
+  return { note: '', after: '60', at: '' };
+}
+
+/** Why the form cannot be sent (English, translate with t()), or null when it can. */
+export function oneTimeWakeError(form: OneTimeWakeForm, now = Date.now()): string | null {
+  if (!form.note.trim()) return 'Write what it should look at or do then.';
+  if (form.after !== 'at') return null;
+  const at = Date.parse(form.at);
+  if (Number.isNaN(at)) return 'Choose a time.';
+  const minutes = (at - now) / 60000;
+  return minutes < 1 || minutes > ONE_TIME_MAX_MINUTES ? 'Choose a time from one minute to 30 days from now.' : null;
+}
+
+export function oneTimeWakeBody(form: OneTimeWakeForm, employeeId: string): ScheduleWakeRequest {
+  const note = form.note.trim();
+  return form.after === 'at' ? { employeeId, note, atUtc: new Date(form.at).toISOString() } : { employeeId, note, afterMinutes: Number(form.after) };
+}
+
+/** Who asked for a one-time wake: the employee itself, or a person. */
+export function oneTimeWakeAsker(t: Translate, wake: Pick<Wake, 'employeeId' | 'sourceReference'>, person?: string | null): string {
+  if (wake.sourceReference === wake.employeeId) return t('It asked for this itself');
+  return person ? t('{{name}} asked', { name: person }) : t('A person asked');
+}
+
+/** The note of a one-time wake, or why it is not shown. */
+export function oneTimeWakeNote(t: Translate, wake: Pick<Wake, 'note' | 'isPrivate'>): string {
+  return wake.isPrivate ? t('Asked for in a conversation with another person, so its text is not shown.') : wake.note ?? '';
 }
 
 /** The triggers that can wake an order before its schedule does. */
@@ -184,6 +251,13 @@ export function deviceTimeZone(): string {
   } catch {
     return 'UTC';
   }
+}
+
+/** The form of the standing order an executive template brings, in the language of the person who reads it. It starts only when they say so. */
+export function templateOrderForm(definition: StandingOrderDefinition, t: Translate, zone = deviceTimeZone()): StandingOrderForm {
+  const words = (text: string | null) => (text ? t(text) : null);
+  const own = { ...definition, title: t(definition.title), objective: t(definition.objective), healthy: words(definition.healthy), mayDo: words(definition.mayDo), escalateTo: words(definition.escalateTo), timeZone: definition.timeZone ?? zone };
+  return { ...standingOrderForm({ definition: own } as StandingOrder, '', undefined, zone), employeeId: 'new', start: false };
 }
 
 export function standingOrderForm(order: StandingOrder | null, employeeId = '', bounds: { min: number; max: number } = { min: 15, max: 1440 }, zone = deviceTimeZone()): StandingOrderForm {

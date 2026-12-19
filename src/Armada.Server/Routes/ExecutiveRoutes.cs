@@ -22,6 +22,7 @@ namespace Armada.Server.Routes
         private readonly EmployeeService _Employees;
         private readonly OfficeService _Offices;
         private readonly ExecutiveCreationService _Creation;
+        private readonly TurnReadinessReader _Readiness;
         private readonly JsonSerializerOptions _JsonOptions;
 
         /// <summary>
@@ -30,13 +31,15 @@ namespace Armada.Server.Routes
         /// <param name="employees">Employee service.</param>
         /// <param name="offices">Office service.</param>
         /// <param name="creation">Creates and previews executives.</param>
+        /// <param name="readiness">Says whether an employee can answer the caller now.</param>
         /// <param name="jsonOptions">Request body serializer options.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public ExecutiveRoutes(EmployeeService employees, OfficeService offices, ExecutiveCreationService creation, JsonSerializerOptions jsonOptions)
+        public ExecutiveRoutes(EmployeeService employees, OfficeService offices, ExecutiveCreationService creation, TurnReadinessReader readiness, JsonSerializerOptions jsonOptions)
         {
             _Employees = employees ?? throw new ArgumentNullException(nameof(employees));
             _Offices = offices ?? throw new ArgumentNullException(nameof(offices));
             _Creation = creation ?? throw new ArgumentNullException(nameof(creation));
+            _Readiness = readiness ?? throw new ArgumentNullException(nameof(readiness));
             _JsonOptions = jsonOptions ?? throw new ArgumentNullException(nameof(jsonOptions));
         }
 
@@ -68,7 +71,7 @@ namespace Armada.Server.Routes
             // Before the route under {id}.
             app.Get("/api/v1/executives/templates", req => EmployeeRoutes.HandleAsync(req, authenticate, authz, _ => Task.FromResult<object>(new ExecutiveTemplateList { Templates = ExecutiveTemplateCatalog.All() })),
                 api => EmployeeRoutes.Errors(api.WithTag(_Tag).WithSummary("List executive templates")
-                .WithDescription("What an executive can be started from: a title, a description and instructions. A template carries no authority. Send its Id as Template when you create an executive, or leave Template out to start blank."))
+                .WithDescription("What an executive can be started from: a title, a description, instructions and a draft standing order, so that it also works when nobody talks to it. A template carries no authority. Send its Id as Template when you create an executive, or leave Template out to start blank."))
                 .WithResponse(200, OpenApiJson.For<ExecutiveTemplateList>("Templates")));
 
             app.Post("/api/v1/executives/preview", req => EmployeeRoutes.HandleAsync(req, authenticate, authz, async ctx =>
@@ -83,7 +86,7 @@ namespace Armada.Server.Routes
                 ExecutiveCreateRequest body = ReadCreate(req) ?? throw new ArgumentException("A JSON body with Name is required.");
                 return EmployeeRoutes.Written(req, await _Creation.CreateAsync(ctx, body, req.Http.Token).ConfigureAwait(false), 201);
             }), api => EmployeeRoutes.Errors(api.WithTag(_Tag).WithSummary("Create an executive")
-                .WithDescription("Creates an executive with its authority, all or nothing. Only a signed-in person may, and one that gets authority takes a fresh elevation from every client. With no StartingPoint and no Authority it may do nothing without asking. StartingPoint is AskFirst (no authority), Dispatch (start work and choose pipelines and captains, inside Reach), RunATeam (adds Hire, Retune and Retire inside HeadcountLimit) or Ship (adds OpenPullRequest, or Land when ShipBy says so). OwnerUserId is the caller unless an admin names somebody else. 409 with Data.Code TenantLimitExceeded when the plan allows no more executives or employees.")
+                .WithDescription("Creates an executive with its authority, all or nothing. Only a signed-in person may, and one that gets authority takes a fresh elevation from every client. With no StartingPoint and no Authority it may do nothing without asking. StartingPoint is AskFirst (no authority), Dispatch (start work and choose pipelines and captains, inside Reach), RunATeam (adds Hire, Retune and Retire inside HeadcountLimit) or Ship (adds OpenPullRequest, or Land when ShipBy says so). A template brings a standing order: it is kept as a draft, or started with StartStandingOrder, and StandingOrder changes its fields. OwnerUserId is the caller unless an admin names somebody else. 409 with Data.Code TenantLimitExceeded when the plan allows no more executives or employees.")
                 .WithRequestBody(OpenApiJson.BodyFor<ExecutiveCreateRequest>("The executive", true)))
                 .WithResponse(201, OpenApiJson.For<Employee>("Created executive"))
                 .WithResponse(409, EmployeeRoutes.Conflict()));
@@ -93,6 +96,15 @@ namespace Armada.Server.Routes
                 api => EmployeeRoutes.Errors(Id(api.WithTag(_Tag).WithSummary("Get an executive")
                 .WithDescription("Returns one executive the caller may talk to, or any of the tenant for an admin. OwnerUserId is the person it answers to. The built-in executive has none until an admin names one: until then everyone in the tenant may talk to it, and its notices go to the tenant admins.")))
                 .WithResponse(200, OpenApiJson.For<Employee>("Executive")));
+
+            app.Get("/api/v1/executives/{id}/readiness", req => EmployeeRoutes.HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                Employee employee = await _Offices.ReadConversableAsync(ctx, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false) ?? throw new KeyNotFoundException("Employee not found.");
+                return await _Readiness.ReadAsync(ctx, employee, QueryValueReader.Read(req.Query, "captainId"), req.Http.Token).ConfigureAwait(false);
+            }), api => EmployeeRoutes.Errors(Id(api.WithTag(_Tag).WithSummary("Read whether an employee can answer now")
+                .WithDescription("Says before a message is sent whether a captain can answer the caller. State is Ready, Busy (every captain that may answer is at its limit; a message is answered when one is free), Paused (held until UntilUtc), SignedOut (the login of its captains is signed out or turned off) or NoCaptain (no captain may answer this person). For the last two a message waits until somebody acts: CanChange says that the caller can, People names the administrators who can. Works for every employee the caller may talk to.")
+                .WithParameter(OpenApiParameterMetadata.Query("captainId", "The captain a conversation names; any captain the employee may use otherwise", false))))
+                .WithResponse(200, OpenApiJson.For<TurnReadiness>("The readiness")));
 
             app.Put("/api/v1/executives/{id}", req => EmployeeRoutes.HandleAsync(req, authenticate, authz, async ctx =>
             {

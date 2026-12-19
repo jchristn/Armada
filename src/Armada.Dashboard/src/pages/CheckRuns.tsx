@@ -12,6 +12,7 @@ import { listAll } from 'armada-ai-client/paging';
 import type { CheckRun, CheckRunRequest, CheckRunType, Vessel, VesselReadinessResult, WorkflowProfile, WorkflowProfileResolutionPreviewResult } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
+import AdminOnly from '../components/shared/AdminOnly';
 import ActionMenu from '../components/shared/ActionMenu';
 import PageHeader from '../components/shared/PageHeader';
 import ErrorModal from '../components/shared/ErrorModal';
@@ -334,6 +335,7 @@ export default function CheckRuns() {
             { label: 'Open|verb', title: 'Open the check run with its full output, parsed results, and artifacts.', onClick: () => navigate(`/checks/${run.id}`) },
             {
               label: 'Draft Release',
+              adminOnly: true,
               title: 'Start a new release prefilled with this check run and its mission and voyage as evidence.',
               onClick: () => navigate('/releases/new', {
                 state: {
@@ -361,9 +363,11 @@ export default function CheckRuns() {
         subtitle={t('Structured build, test, deploy, and verification runs with durable output, artifacts, and retry support.')}
         actions={(
           <>
-            <button className="btn btn-primary" onClick={() => openRunModal()} title={t('Run one of a vessel\'s workflow profile commands, such as a build or test, and record its output as evidence.')}>
-              + {t('Run Check')}
-            </button>
+            <AdminOnly>
+              <button className="btn btn-primary" onClick={() => openRunModal()} title={t('Run one of a vessel\'s workflow profile commands, such as a build or test, and record its output as evidence.')}>
+                + {t('Run Check')}
+              </button>
+            </AdminOnly>
           </>
         )}
       />

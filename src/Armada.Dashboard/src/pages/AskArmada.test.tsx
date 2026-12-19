@@ -41,6 +41,7 @@ vi.mock('armada-ai-client', async (importOriginal) => {
     getConversationActions: vi.fn(),
     getCaptainTools: vi.fn(),
     listCaptains: vi.fn(),
+    getExecutiveReadiness: vi.fn(async () => null),
     listVessels: vi.fn(),
     listPipelines: vi.fn(),
     enumerateFleetActions: vi.fn(),
@@ -164,6 +165,7 @@ beforeEach(() => {
   localStorage.clear();
   handlers.clear();
   vi.clearAllMocks();
+  vi.mocked(api.getExecutiveReadiness).mockResolvedValue(null as never);
   vi.mocked(api.listCaptains).mockResolvedValue(page([{ id: 'cpt_1', name: 'Ada', runtime: 'ClaudeCode', model: 'opus' } as never]));
   vi.mocked(api.getCaptainTools).mockResolvedValue({ runtime: 'ClaudeCode', armadaToolCount: 10 } as never);
   vi.mocked(api.getConversationActions).mockResolvedValue([]);
@@ -528,7 +530,7 @@ describe('AskArmada conversation', () => {
     vi.mocked(sendConversationMessage).mockResolvedValue({ messageId: 'amg_20', turnId: 'turn_1' });
     renderAt('/conversations/ath_1');
     await screen.findByText('Fix the billing retry bug');
-    const input = screen.getByRole('combobox', { name: 'Message' });
+    const input = screen.getByRole('textbox', { name: 'Message' });
     fireEvent.change(input, { target: { value: 'How is it going?' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(await screen.findByText('How is it going?')).toBeInTheDocument();
@@ -544,7 +546,7 @@ describe('AskArmada conversation', () => {
     vi.mocked(sendConversationMessage).mockReturnValue(new Promise((resolve) => { resolveSend = resolve; }));
     renderAt('/conversations/ath_1');
     await screen.findByText('Fix the billing retry bug');
-    const input = screen.getByRole('combobox', { name: 'Message' });
+    const input = screen.getByRole('textbox', { name: 'Message' });
     fireEvent.change(input, { target: { value: 'ping' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     await waitFor(() => expect(sendConversationMessage).toHaveBeenCalledWith('ath_1', 'ping', false));
@@ -615,7 +617,7 @@ describe('AskArmada quick actions', () => {
     vi.mocked(runConversationAction).mockResolvedValue({ id: 'aap_q', conversationId: 'ath_1', toolName: 'dispatch', source: 'QuickAction', status: 'Executed' });
     renderAt('/conversations/ath_1');
     await screen.findByText('Fix the billing retry bug');
-    const input = screen.getByRole('combobox', { name: 'Message' });
+    const input = screen.getByRole('textbox', { name: 'Message' });
     fireEvent.change(input, { target: { value: '/' } });
     const menu = screen.getByRole('listbox', { name: 'Commands' });
     expect(within(menu).getAllByRole('option').map((o) => o.querySelector('code')?.textContent)).toEqual([
@@ -653,7 +655,7 @@ describe('AskArmada quick actions', () => {
     vi.mocked(runConversationAction).mockResolvedValue({ id: 'aap_s', conversationId: 'ath_1', toolName: 'status', source: 'QuickAction', status: 'Executed' });
     renderAt('/conversations/ath_1');
     await screen.findByText('Fix the billing retry bug');
-    const input = screen.getByRole('combobox', { name: 'Message' });
+    const input = screen.getByRole('textbox', { name: 'Message' });
     fireEvent.change(input, { target: { value: '/sta' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     await waitFor(() => expect(runConversationAction).toHaveBeenCalledWith('ath_1', 'status', {}));
@@ -667,7 +669,7 @@ describe('AskArmada commands', () => {
   async function openThread() {
     renderAt('/conversations/ath_1');
     await screen.findByText('Fix the billing retry bug');
-    return screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement;
+    return screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
   }
 
   function type(input: HTMLTextAreaElement, value: string) {
@@ -727,7 +729,7 @@ describe('AskArmada commands', () => {
     type(input, '/clear');
     fireEvent.keyDown(input, { key: 'Enter' });
     await waitFor(() => expect(screen.getByRole('heading', { name: 'New conversation' })).toBeInTheDocument());
-    const fresh = screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement;
+    const fresh = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
     expect(fresh.value).toBe('');
     expect(document.activeElement).toBe(fresh);
     expect((screen.getByLabelText('Captain', { selector: 'select' }) as HTMLSelectElement).value).toBe('cpt_1');
@@ -740,27 +742,76 @@ describe('AskArmada commands', () => {
     type(input, 'half-written question');
     fireEvent.click(screen.getByRole('button', { name: 'New conversation' }));
     await waitFor(() => expect(screen.getByRole('heading', { name: 'New conversation' })).toBeInTheDocument());
-    const fresh = screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement;
+    const fresh = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
     expect(fresh.value).toBe('');
     type(fresh, 'draft for a new one');
     fireEvent.click(screen.getByRole('button', { name: 'New conversation' }));
     expect(fresh.value).toBe('');
     fireEvent.click(threadRows()[0]);
     await screen.findByText('Fix the billing retry bug');
-    expect((screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe('half-written question');
+    expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe('half-written question');
     fireEvent.click(threadRows()[1]);
-    await waitFor(() => expect((screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe(''));
+    await waitFor(() => expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe(''));
   });
 
   it('thread commands on a new conversation explain why nothing happened', async () => {
     renderAt('/executives/emp_1');
     await screen.findByText('Checkout tests');
-    const input = screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement;
+    const input = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
     type(input, '/summarize');
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(await screen.findByText('Nothing to summarize yet.')).toBeInTheDocument();
     expect(api.summarizeConversation).not.toHaveBeenCalled();
     expect(input.value).toBe('/summarize');
+  });
+
+  it('a person without a captain can write: the server chooses one that the executive may use', async () => {
+    vi.mocked(api.listCaptains).mockResolvedValue(page([]));
+    vi.mocked(api.createConversation).mockResolvedValue({ ...threads[2], id: 'ath_9' } as Conversation);
+    renderAt('/executives/emp_1');
+    expect(await screen.findByRole('option', { name: 'Any free captain' })).toBeInTheDocument();
+    type(screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement, 'How is it going?');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(api.createConversation).toHaveBeenCalledWith({ employeeId: 'emp_1', captainId: null }));
+  });
+
+  it('says before sending that nobody can answer: an administrator is led to Captains, a member reads whom to ask', async () => {
+    vi.mocked(api.getExecutiveReadiness).mockResolvedValue({ state: 'NoCaptain', canChange: true } as never);
+    const first = renderAt('/executives/emp_1');
+    expect(await screen.findByRole('link', { name: 'Add a captain' })).toHaveAttribute('href', '/captains');
+    first.unmount();
+    vi.mocked(api.getExecutiveReadiness).mockResolvedValue({ state: 'SignedOut', captainName: 'Ada', canChange: false, people: ['Dana Reyes'] } as never);
+    renderAt('/executives/emp_1');
+    expect(await screen.findByText(/the login of Ada is signed out or turned off\. A message waits until this changes\. Ask: Dana Reyes\./)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open Logins' })).toBeNull();
+  });
+
+  it('a conversation another person shared: each message names its writer, and the guest writes but cannot change it', async () => {
+    vi.mocked(api.getConversation).mockResolvedValue({ conversation: { ...threads[0], userId: 'usr_2', userName: 'Dana Reyes', shared: true } } as never);
+    vi.mocked(api.enumerateConversationMessages).mockResolvedValue({ hasMore: false, messages: [
+      { id: 'amg_1', conversationId: 'ath_1', sequence: 1, role: 'User', kind: 'Text', contentText: 'Fix the billing retry bug', userId: 'usr_2', userName: 'Dana Reyes' },
+      { id: 'amg_2', conversationId: 'ath_1', sequence: 2, role: 'User', kind: 'Text', contentText: 'And tell me when', userId: 'usr_1', userName: 'App Reviewer' },
+    ] } as never);
+    vi.mocked(sendConversationMessage).mockResolvedValue({ messageId: 'amg_20', turnId: 'turn_1' });
+    const input = await openThread();
+    expect(screen.getByText('Dana Reyes')).toBeInTheDocument();
+    expect(screen.getByText('You')).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('Dana Reyes shared this conversation with you.');
+    expect(screen.queryByRole('button', { name: 'Summarize' })).toBeNull();
+    type(input, '/');
+    expect(screen.queryByRole('option', { name: /rename/i })).toBeNull();
+    type(input, 'Thanks');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(sendConversationMessage).toHaveBeenCalledWith('ath_1', 'Thanks', false));
+  });
+
+  it('a message into a conversation that is no longer shared says so and keeps the words', async () => {
+    vi.mocked(sendConversationMessage).mockRejectedValue(new ApiError('Conversation not found', 404, null));
+    const input = await openThread();
+    type(input, 'Still here?');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(await screen.findByText('This conversation was not found. It was deleted, or is no longer shared with you.')).toBeInTheDocument();
+    expect(input.value).toBe('Still here?');
   });
 
   it('/thinking and /captain change the composer settings', async () => {
@@ -850,7 +901,7 @@ describe('AskArmada last open conversation', () => {
     localStorage.setItem(LAST_THREAD_KEY, 'ath_1');
     renderAt({ pathname: '/executives/emp_1', state: { draft: 'Why did the build fail?' } });
     await screen.findByText('Checkout tests');
-    await waitFor(() => expect((screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe('Why did the build fail?'));
+    await waitFor(() => expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe('Why did the build fail?'));
     await settle();
     expect(currentPath()).toBe('/executives/emp_1');
     expect(getConversation).not.toHaveBeenCalled();
@@ -950,7 +1001,7 @@ describe('AskArmada unsent drafts across visits', () => {
   const DRAFTS_KEY = 'armada_ask_drafts:usr_1';
 
   function composer(): HTMLTextAreaElement {
-    return screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement;
+    return screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
   }
 
   it('keeps an unsent draft when the page is left and restores it on the next visit', async () => {
@@ -1135,7 +1186,7 @@ describe('AskArmada conversation cards survive navigating away and back', () => 
     vi.mocked(sendConversationMessage).mockResolvedValue({ messageId: 'amg_20', turnId: 'turn_live' });
     const first = renderAt('/conversations/ath_1');
     await screen.findByText('Fix the billing retry bug');
-    const input = screen.getByRole('combobox', { name: 'Message' });
+    const input = screen.getByRole('textbox', { name: 'Message' });
     fireEvent.change(input, { target: { value: 'How is it going?' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     await waitFor(() => expect(sendConversationMessage).toHaveBeenCalled());
@@ -1235,7 +1286,7 @@ describe('AskArmada black box', () => {
       </MemoryRouter>,
     );
     await screen.findByText('Checkout tests');
-    await waitFor(() => expect((screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe(prompt));
+    await waitFor(() => expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe(prompt));
     await settle();
     expect(currentPath()).toBe('/executives/emp_1');
     expect(screen.getByTestId('search').textContent).toBe('');
@@ -1249,7 +1300,7 @@ describe('AskArmada black box', () => {
     vi.mocked(sendConversationMessage).mockResolvedValue({ messageId: 'amg_30', turnId: 'turn_bb' });
     renderAt('/conversations/ath_1');
     await screen.findByText('Fix the billing retry bug');
-    const input = screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement;
+    const input = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
     fireEvent.change(input, { target: { value: '/' } });
     await waitFor(() => expect(within(screen.getByRole('listbox', { name: 'Commands' })).getByText('/blackbox')).toBeInTheDocument());
     fireEvent.change(input, { target: { value: '/blackbox msn_77 why did it fail?' } });
@@ -1264,7 +1315,7 @@ describe('AskArmada black box', () => {
     vi.mocked(runConversationAction).mockResolvedValue({ id: 'aap_bb', conversationId: 'ath_1', toolName: 'get_blackbox', source: 'QuickAction', status: 'Executed' });
     renderAt('/conversations/ath_1');
     await screen.findByText('Fix the billing retry bug');
-    const input = screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement;
+    const input = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
     fireEvent.change(input, { target: { value: '/' } });
     await waitFor(() => expect(within(screen.getByRole('listbox', { name: 'Commands' })).getByText('/blackbox')).toBeInTheDocument());
     fireEvent.change(input, { target: { value: '/blackbox' } });

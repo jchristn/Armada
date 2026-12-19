@@ -82,7 +82,7 @@ export function ReleasesTab() {
       onRetry={() => void reload()}
       refreshing={refreshing}
       onRefresh={() => void refresh()}
-      search={{ value: search, onChange: setSearch, placeholder: t('Search by title, version, tag, summary, or ID...') }}
+      search={{ value: search, onChange: setSearch, placeholder: t('Search...') }}
       filters={[
         { key: 'status', label: t('Status'), value: status, onChange: setStatus, options: [{ value: 'all', label: t('All statuses') }, ...valueOptions(RELEASE_STATUSES, t)] },
         { key: 'vessel', label: t('Vessel'), value: vessel, onChange: setVessel, options: [{ value: 'all', label: t('All vessels') }, ...vessels.map((v) => ({ value: v.id, label: v.name }))] },

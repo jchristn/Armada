@@ -10,6 +10,7 @@ import CopyButton from '../components/shared/CopyButton';
 import DataTable from '../components/shared/DataTable';
 import ErrorModal from '../components/shared/ErrorModal';
 import JsonViewer from '../components/shared/JsonViewer';
+import AdminOnly from '../components/shared/AdminOnly';
 import PageHeader from '../components/shared/PageHeader';
 import StatusBadge from '../components/shared/StatusBadge';
 import {
@@ -178,29 +179,31 @@ export default function CheckRunDetail() {
             <button className="btn btn-sm" onClick={() => setJsonData({ open: true, title: run.label || run.id, data: run })} title={t('Show the raw check run record as returned by the API.')}>
               {t('View JSON')}
             </button>
-            <button className="btn btn-sm" disabled={retrying} onClick={handleRetry} title={t('Run the same command again with the same links as a new check run, then open it. This run is kept.')}>
-              {retrying ? t('Retrying...') : t('Retry')}
-            </button>
-            <button
-              className="btn btn-sm"
-              onClick={() => navigate('/releases/new', {
-                state: {
-                  prefill: {
-                    vesselId: run.vesselId || null,
-                    voyageIds: run.voyageId ? [run.voyageId] : [],
-                    missionIds: run.missionId ? [run.missionId] : [],
-                    checkRunIds: [run.id],
-                    title: run.label ? `${run.label} Release` : `${run.type} Release`,
+            <AdminOnly>
+              <button className="btn btn-sm" disabled={retrying} onClick={handleRetry} title={t('Run the same command again with the same links as a new check run, then open it. This run is kept.')}>
+                {retrying ? t('Retrying...') : t('Retry')}
+              </button>
+              <button
+                className="btn btn-sm"
+                onClick={() => navigate('/releases/new', {
+                  state: {
+                    prefill: {
+                      vesselId: run.vesselId || null,
+                      voyageIds: run.voyageId ? [run.voyageId] : [],
+                      missionIds: run.missionId ? [run.missionId] : [],
+                      checkRunIds: [run.id],
+                      title: run.label ? `${run.label} Release` : `${run.type} Release`,
+                    },
                   },
-                },
-              })}
-              title={t('Start a new release prefilled with this check run and its mission and voyage as evidence.')}
-            >
-              {t('Draft Release')}
-            </button>
-            <button className="btn btn-sm btn-danger" onClick={handleDelete} title={t('Delete this check run record and its captured output. Releases and deployments linking it lose that evidence. Cannot be undone.')}>
-              {t('Delete')}
-            </button>
+                })}
+                title={t('Start a new release prefilled with this check run and its mission and voyage as evidence.')}
+              >
+                {t('Draft Release')}
+              </button>
+              <button className="btn btn-sm btn-danger" onClick={handleDelete} title={t('Delete this check run record and its captured output. Releases and deployments linking it lose that evidence. Cannot be undone.')}>
+                {t('Delete')}
+              </button>
+            </AdminOnly>
           </>
         }
       />

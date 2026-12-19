@@ -48,6 +48,11 @@ namespace Armada.Server.Ask
         public ILandingService? Landing { get; set; } = null;
 
         /// <summary>
+        /// Stops the missions that build on work whose landing was denied, or null when this process runs no missions.
+        /// </summary>
+        public IAdmiralService? Admiral { get; set; } = null;
+
+        /// <summary>
         /// The service that stores authority. Setting it also changes what managers pass down through.
         /// </summary>
         /// <exception cref="ArgumentNullException">Thrown when set to null.</exception>
@@ -210,6 +215,7 @@ namespace Armada.Server.Ask
                 return await LostAsync(proposal, token).ConfigureAwait(false);
 
             proposal = await AnnounceAsync(proposal, token).ConfigureAwait(false);
+            await StopChildrenAsync(proposal).ConfigureAwait(false);
             string because = String.IsNullOrEmpty(proposal.DecisionReason) ? " They gave no reason." : " Their reason: " + proposal.DecisionReason;
             await GoOnAsync(proposal, proposal.Id + " (" + proposal.SummaryText + ") was denied, so it did not run." + because
                 + " Do not propose the same thing again. Go on without it, or say what you need instead.", token).ConfigureAwait(false);
@@ -264,6 +270,9 @@ namespace Armada.Server.Ask
             if (proposal.Status != ProposalStatusEnum.Pending || await LapseAsync(proposal, token).ConfigureAwait(false)) return await LostAsync(proposal, token).ConfigureAwait(false);
             string? stale = _Actions.HasTool(proposal.ToolName) ? await _Rules.FindStaleAsync(proposal, token).ConfigureAwait(false) : "This version of Armada has no tool named " + proposal.ToolName + ".";
             if (stale != null) return await MarkStaleAsync(proposal, stale, token).ConfigureAwait(false);
+
+            string? waits = await FindLandingRefusalAsync(proposal, token).ConfigureAwait(false);
+            if (waits != null) return Fail(proposal, 409, waits);
 
             ProposalAnswer answer = new ProposalAnswer { EmployeeId = manager.Value.Id, Reason = String.IsNullOrWhiteSpace(reason) ? null : reason.Trim() };
             if (!await _Database.Proposals.TryAnswerAsync(proposal.TenantId!, proposal.Id, ProposalStatusEnum.Approved, answer, token).ConfigureAwait(false))
@@ -393,6 +402,8 @@ namespace Armada.Server.Ask
             if (relayRefusal != null) return Fail(proposal, 403, relayRefusal);
             ActRefusal? destination = await SecretDestinationRule.CheckApprovalAsync(_Database, auth, proposal, token).ConfigureAwait(false);
             if (destination != null) return new AskProposalDecision(proposal, 403, destination.Message) { Code = destination.Code };
+            string? waits = await FindLandingRefusalAsync(proposal, token).ConfigureAwait(false);
+            if (waits != null) return Fail(proposal, 409, waits);
             bool asksAuthority = proposal.ToolName == AuthorityDelegation.RequestTool;
             if (asksAuthority)
             {
@@ -452,6 +463,40 @@ namespace Armada.Server.Ask
             if (!await _Rules.MayDenyAsync(auth, proposal, token).ConfigureAwait(false)) return null;
             _Conversations.Decorate(proposal);
             return proposal;
+        }
+
+        // Work that builds on another piece lands after it. The card stays open until then.
+        private async Task<string?> FindLandingRefusalAsync(Proposal proposal, CancellationToken token)
+        {
+            if (proposal.OriginKey == null || proposal.MissionId == null) return null;
+            Mission? mission = await ProposalRules.ReadMissionAsync(_Database, proposal, proposal.MissionId, token).ConfigureAwait(false);
+            return mission == null ? null : await new HeldLandingTree(_Database).FindRefusalAsync(mission, token).ConfigureAwait(false);
+        }
+
+        // A denied piece never lands, so what builds on it stops, and nobody is asked about it any more.
+        private async Task StopChildrenAsync(Proposal denied)
+        {
+            if (Admiral == null || denied.OriginKey == null || denied.MissionId == null) return;
+            // The answer is stored: this runs to its end even when the caller goes away.
+            CancellationToken token = CancellationToken.None;
+            try
+            {
+                Mission? mission = await ProposalRules.ReadMissionAsync(_Database, denied, denied.MissionId, token).ConfigureAwait(false);
+                if (mission == null) return;
+                foreach (Mission child in await new HeldLandingTree(_Database).StopChildrenAsync(Admiral, mission, token).ConfigureAwait(false))
+                {
+                    ProposalQuery open = new ProposalQuery { TenantId = denied.TenantId, MissionId = child.Id, Status = ProposalStatusEnum.Pending };
+                    foreach (Proposal card in (await _Database.Proposals.EnumerateAsync(open, token).ConfigureAwait(false)).Objects)
+                    {
+                        ProposalAnswer closed = new ProposalAnswer { Reason = "\"" + mission.Title + "\", which it builds on, was denied." };
+                        if (await _Database.Proposals.TryAnswerAsync(card.TenantId!, card.Id, ProposalStatusEnum.Stale, closed, token).ConfigureAwait(false)) await AnnounceAsync(card, token).ConfigureAwait(false);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "could not stop everything that builds on denied mission " + denied.MissionId + ": " + ex.Message);
+            }
         }
 
         // Runs the landing the approver allowed. The release is recorded first, so a landing that fails can be retried without asking.
@@ -525,6 +570,8 @@ namespace Armada.Server.Ask
             Proposal now = await _Database.Proposals.ReadAsync(proposal.TenantId!, proposal.Id, token).ConfigureAwait(false) ?? proposal;
             _Conversations.Decorate(now);
             if (now.Status == ProposalStatusEnum.Expired) return Fail(now, 409, "The offer has lapsed. It was never answered.");
+            AlreadyAnsweredDetail? given = await new GivenAnswerReader(_Database).ReadAsync(now.TenantId, now.Id, token).ConfigureAwait(false);
+            if (given != null) return new AskProposalDecision(now, 409, given.ToMessage(null) + " Your answer was not saved.") { Code = given.Code };
             return Fail(now, 409, "Proposal is not pending (status " + now.Status + ")");
         }
 

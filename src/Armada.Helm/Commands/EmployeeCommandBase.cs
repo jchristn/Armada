@@ -4,6 +4,7 @@ namespace Armada.Helm.Commands
     using System.Threading.Tasks;
     using Spectre.Console;
     using Armada.Core;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Helm.Rendering;
     using Armada.Tui.Screens.Organization;
@@ -14,6 +15,22 @@ namespace Armada.Helm.Commands
     /// <typeparam name="T">Settings type.</typeparam>
     public abstract class EmployeeCommandBase<T> : BaseCommand<T> where T : OutputSettings
     {
+        /// <summary>
+        /// Write when the employee wakes by itself next, or that nothing wakes it.
+        /// </summary>
+        /// <param name="employee">Employee.</param>
+        /// <returns>Task.</returns>
+        protected async Task WriteNextWakeAsync(Employee employee)
+        {
+            ArgumentNullException.ThrowIfNull(employee);
+            if (employee.Status == EmployeeStatusEnum.Retired || employee.RuntimeKind == EmployeeRuntimeKindEnum.Remote) return;
+            NextWake? next = await GetAsync<NextWake>("/api/v1/employees/" + Uri.EscapeDataString(employee.Id) + "/next-wake").ConfigureAwait(false);
+            if (next == null) return;
+            AnsiConsole.MarkupLine(Markup.Escape(NextWakeWords.Of(next)));
+            string idle = NextWakeWords.Idle(next);
+            if (idle.Length > 0) AnsiConsole.MarkupLine("[dim]" + Markup.Escape(idle) + "[/]");
+        }
+
         /// <summary>
         /// Read an employee by id or by name.
         /// </summary>

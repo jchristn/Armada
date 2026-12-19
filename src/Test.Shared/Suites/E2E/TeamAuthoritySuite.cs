@@ -39,6 +39,7 @@ namespace Test.Shared.Suites.E2E
                 Case("pass_down_refused", "Nothing is passed to an employee that is not below, without a delegable item, or for a person who could not do it", TestTags.Negative, PassDownRefusedAsync),
                 Case("take_on", "A manager with ActForTeam takes a request on, and the proposal names both employees", TestTags.Positive, TakeOnAsync),
                 Case("take_on_refused", "A request is not taken on without ActForTeam, without a delegable item, from outside the team or twice", TestTags.Negative, TakeOnRefusedAsync),
+                Case("named", "Authority over a vessel reaches a dispatch that names it instead of giving its id", TestTags.Positive, NamedAsync),
                 Case("request", "A request for authority grants nothing until an elevated person allows it, and cannot be approved once", TestTags.Positive, RequestAsync),
                 Case("freeze_below", "An employee freezes one below it, and not itself or another team", TestTags.Positive, FreezeBelowAsync)
             });
@@ -148,6 +149,15 @@ namespace Test.Shared.Suites.E2E
             AssertContains("authority you may pass down", await team.RefusedAsync("act_for_team", new { proposalId = outside.Id }).ConfigureAwait(false), "its own authority does not reach there");
             foreach (string id in new[] { asked.Id, foreign.Id, wants.Id, outside.Id })
                 AssertEqual(ProposalStatusEnum.Pending, (await team.Db.Proposals.ReadAsync(team.Owner.TenantId, id).ConfigureAwait(false))!.Status, id + " still waits");
+        }
+
+        private static async Task NamedAsync(E2EServerFixture fx)
+        {
+            using Team team = await Team.StartAsync(fx, "named").ConfigureAwait(false);
+            await team.GrantAsync(team.Manager, AuthorityKindEnum.Dispatch, false, new AuthorityScope(AuthorityScopeKindEnum.Vessel, team.Vessel.Id)).ConfigureAwait(false);
+            McpToolCallResult result = await team.Run.CallToolResultAsync("dispatch", Team.DispatchOn(team.Vessel.Name)).ConfigureAwait(false);
+            AssertFalse(result.IsError, result.Text);
+            AssertFalse(result.Text.Contains("waiting for the user's approval", StringComparison.Ordinal), "the authority reaches the vessel by its name too: " + result.Text);
         }
 
         private static async Task RequestAsync(E2EServerFixture fx)

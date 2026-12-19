@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocale } from '../../context/LocaleContext';
+import { useIsMember } from '../../context/MemberContext';
 
 export interface ActionMenuItem {
   label: string;
@@ -9,6 +10,8 @@ export interface ActionMenuItem {
   disabled?: boolean;
   /** Hover text explaining what the item does (a catalog key, translated here). */
   title?: string;
+  /** The server refuses this to a person without administrator rights, so a member does not see it. */
+  adminOnly?: boolean;
 }
 
 interface ActionMenuProps {
@@ -18,7 +21,9 @@ interface ActionMenuProps {
   triggerLabel?: string;
 }
 
-export default function ActionMenu({ items, id, triggerLabel }: ActionMenuProps) {
+export default function ActionMenu({ items: all, id, triggerLabel }: ActionMenuProps) {
+  const member = useIsMember();
+  const items = member ? all.filter((item) => !item.adminOnly) : all;
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const [dropUp, setDropUp] = useState(false);

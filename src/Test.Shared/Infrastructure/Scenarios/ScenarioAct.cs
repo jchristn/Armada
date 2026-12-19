@@ -44,6 +44,16 @@ namespace Test.Shared.Infrastructure.Scenarios
         public string Content { get; set; } = "Done.\n";
 
         /// <summary>
+        /// Folder of the organization whose files are copied over the repository and committed in one go.
+        /// </summary>
+        public string? CommitFolder { get; set; } = null;
+
+        /// <summary>
+        /// Commit message of that folder.
+        /// </summary>
+        public string Message { get; set; } = "";
+
+        /// <summary>
         /// Line to say.
         /// </summary>
         public string? Say { get; set; } = null;

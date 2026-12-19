@@ -1,4 +1,4 @@
-import type { Conversation } from 'armada-ai-client/types/models';
+import type { Conversation, ConversationMessage } from 'armada-ai-client/types/models';
 import type { AskEvent } from './askEvents';
 import { isWorkActive } from './askWork';
 
@@ -98,4 +98,10 @@ export function isThreadReplying(thread: Conversation, activity: ThreadActivityM
   const live = activity[thread.id];
   if (live) return live.replying;
   return !!thread.activeTurnId;
+}
+
+/** Who wrote a message of a person, in a conversation that several people write in; null when there is nobody to tell apart. */
+export function messageWriter(message: ConversationMessage, me: string | null | undefined, t: (text: string) => string): string | null {
+  if (!message.userName) return null;
+  return me && message.userId === me ? t('You') : message.userName;
 }

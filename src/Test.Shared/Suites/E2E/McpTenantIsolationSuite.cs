@@ -87,6 +87,8 @@ namespace Test.Shared.Suites.E2E
             ["pause_standing_order"] = "standing order (StandingOrderService.VisibleAsync refuses another tenant before anything else)",
             ["resume_standing_order"] = "standing order (StandingOrderService.VisibleAsync refuses another tenant before anything else)",
             ["wake_standing_order"] = "standing order (StandingOrderService.VisibleAsync refuses another tenant before anything else)",
+            ["schedule_wake"] = "employee (OneTimeWakeService finds it as StandingOrderService does; covered by Services.OneTimeWakes)",
+            ["cancel_wake"] = "wake (OneTimeWakeService refuses another tenant before anything else; covered by Services.OneTimeWakes)",
             ["create_trigger"] = "employee (TriggerService reads the caller's tenant only, and the tool takes a signed-in person; covered by E2E.Triggers)",
             ["update_trigger"] = "trigger (TriggerService reads the caller's tenant only, and the tool takes a signed-in person; covered by E2E.Triggers)",
             ["delete_trigger"] = "trigger (TriggerService reads the caller's tenant only, and the tool takes a signed-in person; covered by E2E.Triggers)",

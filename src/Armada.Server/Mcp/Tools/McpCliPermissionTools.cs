@@ -96,7 +96,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "decide_cli_permission_request",
-                "Allow once, allow and remember (store an allow rule; admins only), allow for the conversation (set the conversation to Bypass; the admin thread owner only), or deny a pending CLI permission request. Deciding requires a global admin or a tenant admin of the request's tenant, or the mission or conversation owner when Permissions.AllowOwnerApproval is on. Requires a credential (not the unauthenticated loopback identity) and is refused for captain sessions, so a captain can never approve its own prompt.",
+                "Allow once, allow and remember (store an allow rule; admins only), allow for the conversation (set the conversation to Bypass; the admin thread owner only), or deny a pending CLI permission request. Deciding requires a global admin or a tenant admin of the request's tenant, or the mission or conversation owner when Permissions.AllowOwnerApproval is on. Is refused for captain sessions, so a captain can never approve its own prompt.",
                 new
                 {
                     type = "object",
@@ -115,7 +115,7 @@ namespace Armada.Server.Mcp.Tools
                     if (service == null) return (object)McpToolError.Unavailable("CLI permissions are not available on this server.");
                     AuthContext caller = McpToolHelpers.ResolveCallerContext();
                     if (!McpToolHelpers.HasPresentedCredential() || CliPermissionAccess.IsCaptainSession(caller))
-                        return (object)McpToolError.Forbidden("Deciding a CLI permission request over MCP requires a person's credential; captain sessions and the unauthenticated loopback identity cannot decide.");
+                        return (object)McpToolError.Forbidden("Deciding a CLI permission request over MCP requires a person's credential; a captain's session cannot decide.");
                     CliPermissionDecideArgs request = JsonSerializer.Deserialize<CliPermissionDecideArgs>(args!.Value, _JsonOptions)!;
                     if (!EnumNames.TryParse(request.Decision, true, out CliPermissionDecisionEnum decision))
                         return (object)McpToolError.InvalidArgument("decision must be one of " + McpToolHelpers.EnumNames<CliPermissionDecisionEnum>() + ".");

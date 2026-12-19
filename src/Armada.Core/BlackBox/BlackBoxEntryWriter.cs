@@ -88,9 +88,9 @@ namespace Armada.Core.BlackBox
         /// <param name="evidence">Evidence objects, or null.</param>
         /// <param name="budget">Time budget token: objects after record.json stop when it fires.</param>
         /// <param name="token">Cancellation token (record.json and the entry update use it).</param>
-        /// <returns>Task.</returns>
+        /// <returns>True when it was written; false when the entry is gone or being deleted.</returns>
         /// <exception cref="ArgumentNullException">Thrown when entry or record is null.</exception>
-        public async Task WriteAsync(BlackBoxEntry entry, BlackBoxRecord record, List<BlackBoxPendingObject>? evidence, CancellationToken budget, CancellationToken token)
+        public async Task<bool> WriteAsync(BlackBoxEntry entry, BlackBoxRecord record, List<BlackBoxPendingObject>? evidence, CancellationToken budget, CancellationToken token)
         {
             if (entry == null) throw new ArgumentNullException(nameof(entry));
             if (record == null) throw new ArgumentNullException(nameof(record));
@@ -99,12 +99,12 @@ namespace Armada.Core.BlackBox
                 // A storage migration may have moved the entry since the caller read it: write to where it is now, and
                 // never save the stale location back over the migrator's switch.
                 BlackBoxEntry? current = await _Database.BlackBoxEntries.ReadAsync(entry.Id, null, true, token).ConfigureAwait(false);
-                if (current != null)
-                {
-                    entry.StorageTarget = current.StorageTarget;
-                    entry.StoragePrefix = current.StoragePrefix;
-                }
+                // Deleted while it was being analyzed: writing it again would bring a deleted entry back.
+                if (current == null || current.State == BlackBoxStateEnum.Deleting) return false;
+                entry.StorageTarget = current.StorageTarget;
+                entry.StoragePrefix = current.StoragePrefix;
                 await WriteLockedAsync(entry, record, evidence, budget, token).ConfigureAwait(false);
+                return true;
             }
         }
 
@@ -132,6 +132,8 @@ namespace Armada.Core.BlackBox
                 recordObj = await _Objects.WriteAsync(entry, BlackBoxObjectNames.Record, BlackBoxObjectNames.JsonContentType, BlackBoxJson.SerializeRecord(record), compress, true, token).ConfigureAwait(false);
             }
 
+            // The store refused record.json and the database took it: the other objects go the same way.
+            bool toDatabase = recordObj.StorageKey == null && _Settings.Storage.FallbackToDatabase;
             if (!timedOut)
             {
                 List<BlackBoxPendingObject> rest = new List<BlackBoxPendingObject>();
@@ -148,7 +150,7 @@ namespace Armada.Core.BlackBox
                     if (budget.IsCancellationRequested) { timedOut = true; break; }
                     try
                     {
-                        await _Objects.WriteAsync(entry, obj.Name, obj.ContentType, obj.Data, compress, false, budget).ConfigureAwait(false);
+                        await _Objects.WriteAsync(entry, obj.Name, obj.ContentType, obj.Data, compress, toDatabase, budget).ConfigureAwait(false);
                                 }
                     catch (OperationCanceledException) when (!token.IsCancellationRequested)
                     {
@@ -191,8 +193,13 @@ namespace Armada.Core.BlackBox
                 BlackBoxStorageTargetEnum failed = entry.StorageTarget;
                 if (_Settings.Storage.FallbackToDatabase)
                 {
-                    entry.StorageTarget = BlackBoxStorageTargetEnum.Database;
-                    entry.StoragePrefix = null;
+                    // Objects an earlier write put in the store are read through the entry's target, so it stays for them.
+                    if (!await HasStoredObjectsAsync(entry, token).ConfigureAwait(false))
+                    {
+                        entry.StorageTarget = BlackBoxStorageTargetEnum.Database;
+                        entry.StoragePrefix = null;
+                    }
+
                     BlackBoxRecordBounder.AddNote(record.Truncation, "The " + failed + " store failed; the entry was written to the database instead.");
                     try
                     {
@@ -209,6 +216,17 @@ namespace Armada.Core.BlackBox
                     BlackBoxRecordBounder.AddNote(record.Truncation, "The " + failed + " store failed and fallback is off; record.json is in the database and the other objects are missing.");
                 }
                 return await _Objects.WriteAsync(entry, BlackBoxObjectNames.Record, BlackBoxObjectNames.JsonContentType, BlackBoxJson.SerializeRecord(record), compress, true, token).ConfigureAwait(false);
+            }
+        }
+
+        private async Task<bool> HasStoredObjectsAsync(BlackBoxEntry entry, CancellationToken token)
+        {
+            EnumerationQuery query = new EnumerationQuery { MaxResults = 100 };
+            while (true)
+            {
+                EnumerationResult<BlackBoxObject> objects = await _Database.BlackBoxObjects.EnumerateAsync(entry.Id, query, token).ConfigureAwait(false);
+                if (objects.Objects.Any(o => o.StorageKey != null && !o.IsMissing && o.Name != BlackBoxObjectNames.Record)) return true;
+                if (!query.MoveNext(objects)) return false;
             }
         }
 
