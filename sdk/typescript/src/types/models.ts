@@ -5262,6 +5262,8 @@ export interface Conversation {
   id: string;
   tenantId?: string | null;
   userId?: string | null;
+  /** Name of the person who started a shared conversation. */
+  userName?: string | null;
   title: string;
   /** Executive (emp_) the conversation is with. */
   employeeId?: string | null;
@@ -5269,7 +5271,7 @@ export interface Conversation {
   vesselId?: string | null;
   /** Objective the conversation is focused on. */
   objectiveId?: string | null;
-  /** The owner and members of the office may read it; only the person who started it writes in it. */
+  /** The owner and members of the office read it and write in it; only the person who started it changes it. */
   shared?: boolean;
   captainId: string | null;
   summaryText?: string | null;
@@ -5612,6 +5614,10 @@ export interface TrackedWork {
 export interface ConversationMessage {
   id: string;
   conversationId: string;
+  /** Person who wrote it, when the role is User. */
+  userId?: string | null;
+  /** Name of the person who wrote it, in a conversation that other people write in too. */
+  userName?: string | null;
   sequence: number;
   role: ConversationMessageRole | string;
   kind: ConversationMessageKind | string;

@@ -33,6 +33,7 @@ _WIRE_NAMES = camel_names(
     "ToolCallCount",
     "TenantId",
     "UserId",
+    "UserName",
     "ThinkingText",
     "ProposalId",
     "TrackedWorkId",
@@ -60,6 +61,7 @@ class ConversationMessage:
         tool_call_count (int):
         tenant_id (None | str | Unset):
         user_id (None | str | Unset):
+        user_name (None | str | Unset):
         thinking_text (None | str | Unset):
         proposal_id (None | str | Unset):
         tracked_work_id (None | str | Unset):
@@ -82,6 +84,7 @@ class ConversationMessage:
     tool_call_count: int
     tenant_id: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
+    user_name: None | str | Unset = UNSET
     thinking_text: None | str | Unset = UNSET
     proposal_id: None | str | Unset = UNSET
     tracked_work_id: None | str | Unset = UNSET
@@ -128,6 +131,12 @@ class ConversationMessage:
             user_id = UNSET
         else:
             user_id = self.user_id
+
+        user_name: None | str | Unset
+        if isinstance(self.user_name, Unset):
+            user_name = UNSET
+        else:
+            user_name = self.user_name
 
         thinking_text: None | str | Unset
         if isinstance(self.thinking_text, Unset):
@@ -210,6 +219,8 @@ class ConversationMessage:
             field_dict["TenantId"] = tenant_id
         if user_id is not UNSET:
             field_dict["UserId"] = user_id
+        if user_name is not UNSET:
+            field_dict["UserName"] = user_name
         if thinking_text is not UNSET:
             field_dict["ThinkingText"] = thinking_text
         if proposal_id is not UNSET:
@@ -274,6 +285,15 @@ class ConversationMessage:
             return cast(None | str | Unset, data)
 
         user_id = _parse_user_id(d.pop("UserId", UNSET))
+
+        def _parse_user_name(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        user_name = _parse_user_name(d.pop("UserName", UNSET))
 
         def _parse_thinking_text(data: object) -> None | str | Unset:
             if data is None:
@@ -400,6 +420,7 @@ class ConversationMessage:
             tool_call_count=tool_call_count,
             tenant_id=tenant_id,
             user_id=user_id,
+            user_name=user_name,
             thinking_text=thinking_text,
             proposal_id=proposal_id,
             tracked_work_id=tracked_work_id,

@@ -5,6 +5,7 @@ import { useTheme } from '../context/ThemeContext';
 import { lookupTenants, authenticate, ApiError } from 'armada-ai-client';
 import { lookupAllTenants } from '../lib/tenantLookup';
 import type { TenantListEntry } from 'armada-ai-client/types/models';
+import AccountClosedNotice, { closedAccount, type ClosedAccount } from './AccountClosedNotice';
 import LanguageSelector from './shared/LanguageSelector';
 
 type Step = 'email' | 'tenant' | 'password';
@@ -27,6 +28,7 @@ export default function LoginFlow() {
   const [tenants, setTenants] = useState<TenantListEntry[]>([]);
   const [selectedTenant, setSelectedTenant] = useState<TenantListEntry | null>(null);
   const [error, setError] = useState('');
+  const [closed, setClosed] = useState<ClosedAccount | null>(null);
   const [busy, setBusy] = useState(false);
   const [revealedField, setRevealedField] = useState<RevealField | null>(null);
 
@@ -78,9 +80,13 @@ export default function LoginFlow() {
     e.preventDefault();
     if (!selectedTenant) return;
     setError('');
+    setClosed(null);
     setBusy(true);
     try {
       const result = await authenticate({ email, password, tenantId: selectedTenant.id, locale, client: 'Dashboard' });
+      const refused = closedAccount(result);
+      setClosed(refused);
+      if (refused) return;
       if (!result.success || !result.token) throw new SignInRefusedError();
       await login(result.token, result.generatedPassword ? password : undefined);
     } catch (err) {
@@ -100,6 +106,9 @@ export default function LoginFlow() {
     setBusy(true);
     try {
       const result = await authenticate({ code: code.trim(), locale, client: 'Dashboard' });
+      const refused = closedAccount(result);
+      setClosed(refused);
+      if (refused) return;
       if (!result.success || !result.token) throw new SignInRefusedError();
       await login(result.token);
     } catch (err) {
@@ -159,6 +168,7 @@ export default function LoginFlow() {
         </div>
 
         {error && <div className="login-error">{error}</div>}
+        {closed && <AccountClosedNotice account={closed} />}
 
         {mode === 'code' && (
           <form onSubmit={handleCodeSubmit}>
@@ -304,7 +314,7 @@ export default function LoginFlow() {
               </button>
             </div>
             <button type="submit" disabled={busy} title={t('Sign in to the selected tenant and open the dashboard.')}>{busy ? t('Signing in...') : t('Sign In')}</button>
-            <button type="button" className="link-btn" onClick={() => { setStep('email'); setPassword(''); }} title={t('Go back and enter a different email address.')}>{t('Back')}</button>
+            <button type="button" className="link-btn" onClick={() => { setStep('email'); setPassword(''); setClosed(null); }} title={t('Go back and enter a different email address.')}>{t('Back')}</button>
           </form>
         )}
         <div className="login-footer">

@@ -123,7 +123,7 @@ export default function Executives() {
         <label>
           <span className="sr-only">{t('Executive')}</span>
           <select className="executive-switch" value={executiveId ?? ''} title={t('Choose whom you talk to.')} onChange={(e) => { if (e.target.value) navigate(executivePath(e.target.value, tab)); }}>
-            {!executive && <option value={executiveId ?? ''}>{error || otherError ? t('Unknown') : t('Loading...')}</option>}
+            {!executive && <option value={executiveId ?? ''}>{executives && !executiveId ? t('Choose whom you talk to.') : error || otherError ? t('Unknown') : t('Loading...')}</option>}
             {executive && !listed && <option value={executive.id}>{executive.name}</option>}
             {executives?.map((candidate) => <option key={candidate.id} value={candidate.id}>{employeeLabel(candidate)}</option>)}
           </select>

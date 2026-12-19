@@ -128,6 +128,27 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("snoozed_are_read_apart", "What a person put aside leaves the inbox and is read with the Status Snoozed, by that person only", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    DatabaseDriver db = testDb.Driver;
+                    Mission aside = await db.Missions.CreateAsync(new Mission("Later") { Status = MissionStatusEnum.Failed });
+                    Mission now = await db.Missions.CreateAsync(new Mission("Now") { Status = MissionStatusEnum.Failed });
+                    AuthContext person = AuthContext.Authenticated("ten_inbox", "usr_inbox", true, false, "Test");
+                    await db.InboxSnoozes.SetAsync(new InboxSnooze { UserId = "usr_inbox", TenantId = "ten_inbox", EntityId = aside.Id, Kind = InboxItemKinds.Failed, CreatedUtc = DateTime.UtcNow, UntilUtc = DateTime.UtcNow.AddHours(2) });
+
+                    InboxService inbox = new InboxService(db, CreateLogging());
+                    EnumerationResult<InboxItem> waiting = await inbox.EnumerateAsync(person, new EnumerationQuery());
+                    AssertEqual(now.Id, waiting.Objects.Single().EntityId);
+                    EnumerationResult<InboxItem> later = await inbox.EnumerateAsync(person, new EnumerationQuery { Status = nameof(InboxStatusEnum.Snoozed) });
+                    AssertEqual(1L, later.TotalRecords);
+                    AssertEqual(aside.Id, later.Objects.Single().EntityId);
+                    EnumerationResult<InboxItem> others = await inbox.EnumerateAsync(AuthContext.Authenticated("ten_inbox", "usr_other", true, false, "Test"), new EnumerationQuery { Status = nameof(InboxStatusEnum.Snoozed) });
+                    AssertEqual(0L, others.TotalRecords);
+                }
+            }));
+
             cases.Add(CaseAsync("overdue_review_is_critical", "Inbox OverdueReview IsCritical", TestTags.Positive, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())

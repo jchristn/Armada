@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { accountBanner } from './banner';
 import { AccountBanner } from '../components/AccountBanner';
 import { baseConfig, mockFetch, renderPage, userSession } from '../test/utils';
@@ -32,6 +32,17 @@ describe('accountBanner', () => {
   it('shows pending deletion with a cancel link for admins only', () => {
     expect(accountBanner({ ...userSession, AccountState: 'PendingDeletion' }, baseConfig)!.links).toEqual([{ to: '/data', label: 'Cancel deletion' }]);
     expect(accountBanner({ ...userSession, IsTenantAdmin: false, AccountState: 'PendingDeletion' }, baseConfig)!.links).toEqual([]);
+  });
+
+  it('offers a new sign-in when the account is active again but the session is still limited', async () => {
+    const calls = mockFetch({ 'POST /session/logout': { status: 204 } });
+    const clearSession = vi.fn();
+    renderPage(<AccountBanner />, { session: { session: { ...userSession, AccountState: 'Active', Restricted: true }, clearSession } });
+    expect(screen.getByText('Your account is active again.')).toBeInTheDocument();
+    expect(screen.queryByText(/Until then only/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in again' }));
+    await waitFor(() => expect(clearSession).toHaveBeenCalled());
+    expect(calls.map((c) => c.path)).toContain('/session/logout');
   });
 
   it('renders the purge date for a pending deletion', async () => {

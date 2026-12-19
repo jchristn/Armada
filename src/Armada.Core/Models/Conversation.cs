@@ -38,6 +38,11 @@ namespace Armada.Core.Models
         public string? UserId { get; set; } = null;
 
         /// <summary>
+        /// Name of the person who started a shared conversation, or null when it is not shared (computed on read; not persisted).
+        /// </summary>
+        public string? UserName { get; set; } = null;
+
+        /// <summary>
         /// Executive (emp_ prefix) whose office the conversation is in. Never null once the tenant has its
         /// built-in executive.
         /// </summary>
@@ -67,8 +72,8 @@ namespace Armada.Core.Models
         public string? ObjectiveId { get; set; } = null;
 
         /// <summary>
-        /// Whether the owner and the members of the office may read the conversation. Default false: only the person who
-        /// started it can. They read it and nothing more: only that person writes in it.
+        /// Whether the owner and the members of the office take part in the conversation. Default false: only the person who
+        /// started it does. They read it and write in it; only that person changes it, deletes it or stops sharing it.
         /// </summary>
         public bool Shared { get; set; } = false;
 

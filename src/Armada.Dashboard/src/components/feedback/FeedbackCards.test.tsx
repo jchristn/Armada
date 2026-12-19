@@ -170,7 +170,7 @@ describe('a group of Needs You', () => {
     const changed = vi.fn();
     api.answerInboxItem.mockResolvedValue({});
     const items = ['msn_1', 'msn_2'].map((id) => ({ ...FREEZE_ITEM, kind: 'failed', id, entityId: id, options: ['restart', 'cancel'], groupKey: 'g', groupAnswer: true })) as unknown as InboxItem[];
-    show(<InboxGroup items={items} open onChanged={changed}><span>rows</span></InboxGroup>);
+    show(<InboxGroup items={items} open onSent={vi.fn()} onChanged={changed}><span>rows</span></InboxGroup>);
     expect(screen.getByText('2 failed missions of one piece of work')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Restart all' }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Restart all' }));

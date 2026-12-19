@@ -86,7 +86,8 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task SayAsync(World world)
         {
-            world.Organization.Play(world.Captain.Name, run => new ScriptedCaptainScript().Say("Answer " + run.LaunchNumber));
+            // Longer than one poll, so the reply is seen while it is still empty.
+            world.Organization.Play(world.Captain.Name, run => new ScriptedCaptainScript().Then(_ => Task.Delay(1700)).Say("Answer " + run.LaunchNumber));
             Conversation thread = await world.ThreadAsync().ConfigureAwait(false);
             HelmCliRun said = await world.CliAsync("executive", "say", world.Executive.Name, "Hello", "--conversation", thread.Id, "--follow").ConfigureAwait(false);
             AssertEqual(0, said.ExitCode, said.StandardError + said.Output);

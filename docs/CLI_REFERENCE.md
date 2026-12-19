@@ -2749,6 +2749,7 @@ armada inbox [options]
 | Argument or option | What it does |
 |---|---|
 | `--critical` | Show only critical items |
+| `--snoozed` | Show what you put aside with 'armada inbox snooze' instead. Bring one back with: armada inbox snooze &lt;id> --minutes 0 |
 
 ### armada inbox answer
 

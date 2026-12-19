@@ -45269,6 +45269,14 @@
         },
         {
           "kind": "option",
+          "name": "snoozed",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "token",
           "short": null,
           "valueKind": "scalar",

@@ -725,7 +725,7 @@ namespace Test.Shared.Suites.Tui
                     host.Press("esc");
                     AssertTrue(ReferenceEquals(screen.Scope.Focused, screen.Transcript), "Esc moves focus to the conversation");
                     host.Press("c");
-                    AssertTrue(host.WaitForText("No captain (quick actions only)"), "captain picker opened");
+                    AssertTrue(host.WaitForText("Any free captain"), "captain picker opened");
                 }
             }));
 
@@ -916,7 +916,7 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(host.Screen(), "Captain: claude-1 (ClaudeCode) [c]", "in the conversation, c alone");
                     host.Press("c");
                     AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "captain picker");
-                    TuiCase.Contains(host.Screen(), "No captain (quick actions only)", "no-captain option");
+                    TuiCase.Contains(host.Screen(), "Any free captain", "no-captain option");
                     TuiCase.Contains(host.Screen(), "Type to filter  Enter Select  Esc Cancel", "the picker's key hints fit its border");
                     host.Press("esc");
                     ask.SetCaptain("cpt_2");

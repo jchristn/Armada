@@ -32,6 +32,7 @@ _WIRE_NAMES = camel_names(
     "LastUpdateUtc",
     "TenantId",
     "UserId",
+    "UserName",
     "EmployeeId",
     "VesselId",
     "DockId",
@@ -65,6 +66,7 @@ class Conversation:
         last_update_utc (datetime.datetime):
         tenant_id (None | str | Unset):
         user_id (None | str | Unset):
+        user_name (None | str | Unset):
         employee_id (None | str | Unset):
         vessel_id (None | str | Unset):
         dock_id (None | str | Unset):
@@ -93,6 +95,7 @@ class Conversation:
     last_update_utc: datetime.datetime
     tenant_id: None | str | Unset = UNSET
     user_id: None | str | Unset = UNSET
+    user_name: None | str | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     dock_id: None | str | Unset = UNSET
@@ -147,6 +150,12 @@ class Conversation:
             user_id = UNSET
         else:
             user_id = self.user_id
+
+        user_name: None | str | Unset
+        if isinstance(self.user_name, Unset):
+            user_name = UNSET
+        else:
+            user_name = self.user_name
 
         employee_id: None | str | Unset
         if isinstance(self.employee_id, Unset):
@@ -255,6 +264,8 @@ class Conversation:
             field_dict["TenantId"] = tenant_id
         if user_id is not UNSET:
             field_dict["UserId"] = user_id
+        if user_name is not UNSET:
+            field_dict["UserName"] = user_name
         if employee_id is not UNSET:
             field_dict["EmployeeId"] = employee_id
         if vessel_id is not UNSET:
@@ -334,6 +345,15 @@ class Conversation:
             return cast(None | str | Unset, data)
 
         user_id = _parse_user_id(d.pop("UserId", UNSET))
+
+        def _parse_user_name(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        user_name = _parse_user_name(d.pop("UserName", UNSET))
 
         def _parse_employee_id(data: object) -> None | str | Unset:
             if data is None:
@@ -498,6 +518,7 @@ class Conversation:
             last_update_utc=last_update_utc,
             tenant_id=tenant_id,
             user_id=user_id,
+            user_name=user_name,
             employee_id=employee_id,
             vessel_id=vessel_id,
             dock_id=dock_id,

@@ -19,7 +19,7 @@ namespace Armada.Tui.Screens.Ask
 
     /// <summary>
     /// Executives (routes <c>/executives</c>, <c>/executives/:executiveId</c> and <c>/conversations/:conversationId</c>): the conversation list, the conversation header (title edit,
-    /// captain picker including "No captain (quick actions only)", Summarize,
+    /// captain picker including "Any free captain", Summarize,
     /// More), the no-MCP note, the work strip, the transcript, inline quick-action forms, and the composer. All state
     /// lives in <see cref="AskController"/>, so leaving and returning keeps the conversation, its live turn, and the
     /// draft. Below 100 columns the list becomes an overlay toggled with <c>Ctrl+T</c>. <c>Esc</c> in the composer moves
@@ -510,7 +510,7 @@ namespace Armada.Tui.Screens.Ask
         }
 
         /// <summary>
-        /// Pick the captain (includes "No captain (quick actions only)").
+        /// Pick the captain (includes "Any free captain").
         /// </summary>
         /// <returns>The picker.</returns>
         public PickerModal<string> PickCaptain()
@@ -520,14 +520,14 @@ namespace Armada.Tui.Screens.Ask
 
         /// <summary>
         /// Pick the captain from a shortlist (the matches of an ambiguous <c>/captain</c>), or from every captain plus
-        /// "No captain (quick actions only)" for null.
+        /// "Any free captain" for null.
         /// </summary>
         /// <param name="shortlist">Captains to offer, or null for all.</param>
         /// <returns>The picker.</returns>
         public PickerModal<string> PickCaptain(List<Captain>? shortlist)
         {
             List<SelectOption<string>> options = new List<SelectOption<string>>();
-            if (shortlist == null) options.Add(new SelectOption<string>("", Context.Loc.T("No captain (quick actions only)")));
+            if (shortlist == null) options.Add(new SelectOption<string>("", Context.Loc.T("Any free captain")));
             foreach (Captain c in shortlist ?? Ask.Captains)
             {
                 string detail = !String.IsNullOrEmpty(c.Model) ? c.Model! : c.Runtime.ToString();
@@ -733,7 +733,7 @@ namespace Armada.Tui.Screens.Ask
             string captainLabel;
             Captain? captain = Ask.ActiveCaptain;
             if (captain != null) captainLabel = captain.Name + " (" + (!String.IsNullOrEmpty(captain.Model) ? captain.Model : captain.Runtime.ToString()) + ")";
-            else if (Ask.NoCaptain) captainLabel = T("No captain (quick actions only)");
+            else if (Ask.NoCaptain) captainLabel = T("Any free captain");
             else captainLabel = Ask.ActiveCaptainId;
             // c works in the conversation, not while typing (it would type the letter); in the composer the hint says
             // Esc first. (s and . behave the same but are often cut off, so only the captain hint grows.)

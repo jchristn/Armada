@@ -6,6 +6,7 @@ import ChatToolChips from '../shared/ChatToolChips';
 import AskMessageView from './AskMessageView';
 import AskWorkCard from './AskWorkCard';
 import { cliRequestForMessage, proposalForMessage, workCardHosts, type StreamingTurn } from '../../lib/askConversation';
+import { messageWriter } from '../../lib/askThreads';
 import { permissionDeniedExplanation } from '../../lib/cliPermissions';
 
 export interface AskMessageListHandle {
@@ -34,6 +35,8 @@ interface AskMessageListProps {
   /** The employee the conversation is with. */
   speakerName?: string | null;
   captainNames: Record<string, string>;
+  /** The signed-in person, to tell their messages from the others' in a shared conversation. */
+  me?: string | null;
   onProposalDecided: (proposal: Proposal | null) => void;
   highlightedWorkId: string | null;
   emptyState: ReactNode;
@@ -55,7 +58,7 @@ const LOAD_OLDER_THRESHOLD_PX = 80;
 const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(function AskMessageList(props, ref) {
   const {
     messages, proposals, trackedWork, snapshots, hasMore, loadingOlder, onLoadOlder, streaming, turnActive, waitingText,
-    captainName, speakerName, captainNames, onProposalDecided, highlightedWorkId, emptyState, turnError,
+    captainName, speakerName, captainNames, me, onProposalDecided, highlightedWorkId, emptyState, turnError,
     cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waitDetail,
   } = props;
   const { t } = useLocale();
@@ -181,6 +184,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
               message={message}
               queued={!!queuedMessageIds?.includes(message.id)}
               proposal={proposal}
+              writer={messageWriter(message, me, t)}
               speakerName={speakerName}
               captainName={(message.captainId && captainNames[message.captainId]) || captainName}
               onProposalDecided={onProposalDecided}

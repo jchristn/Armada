@@ -24,7 +24,7 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, InboxSettings settings, CancellationToken cancellationToken)
         {
-            List<InboxItem>? items = await EnumerateAllAsync<InboxItem>("/api/v1/inbox/enumerate").ConfigureAwait(false);
+            List<InboxItem>? items = await EnumerateAllAsync<InboxItem>("/api/v1/inbox/enumerate", settings.Snoozed ? new EnumerationQuery { Status = nameof(InboxStatusEnum.Snoozed) } : null).ConfigureAwait(false);
 
             if (IsJsonMode(settings))
             {
@@ -41,13 +41,20 @@ namespace Armada.Helm.Commands
             if (settings.CriticalOnly)
                 items = items.Where(i => i.Severity == InboxSeverityEnum.Critical).ToList();
 
+            if (settings.Snoozed && items.Count == 0)
+            {
+                AnsiConsole.MarkupLine("[dim]You put nothing aside.[/]");
+                return 0;
+            }
+
             if (items.Count == 0)
             {
                 AnsiConsole.MarkupLine("[green]You are all caught up.[/] Nothing needs your attention right now.");
                 return 0;
             }
 
-            Table table = TableRenderer.CreateTable($"Needs You ({items.Count})", null);
+            items = items.OrderByDescending(i => i.Severity == InboxSeverityEnum.Critical).ThenBy(i => i.WaitingSinceUtc ?? DateTime.MaxValue).ToList();
+            Table table = TableRenderer.CreateTable($"{(settings.Snoozed ? "Put aside" : "Needs You")} ({items.Count})", null);
             table.AddColumn("Severity");
             table.AddColumn("Item");
             table.AddColumn("Detail");

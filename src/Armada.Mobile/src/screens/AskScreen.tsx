@@ -139,9 +139,9 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   // An open conversation decides whom the bar shows.
   const threadExecutiveId = thread?.employeeId ?? null;
   useEffect(() => { if (threadExecutiveId) showExecutive(threadExecutiveId); }, [threadExecutiveId, showExecutive]);
-  // A conversation that another person shared in this office: it can be read, and only its owner writes in it.
+  // A conversation that another person shared in this office: both write in it, and only that person changes it.
   const me = user?.user?.id ?? null;
-  const readOnly = !!thread?.userId && !!me && thread.userId !== me;
+  const guest = !!thread?.userId && !!me && thread.userId !== me;
   const frozen = executive?.status === 'Frozen';
   const executiveText = executive ? [executive.name, jobTitle(executive)].filter(Boolean).join(', ') : executiveLoaded ? t('None') : t('Loading...');
   const activeCaptainId = thread ? (thread.captainId ?? '') : draftCaptainId;
@@ -265,9 +265,9 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
     <View style={styles.empty} testID="ask-empty">
       <AppText variant="title" accessibilityRole="header" style={styles.center}>{t(greeting)}</AppText>
       <AppText muted style={styles.center}>
-        {activeCaptain
-          ? t('{{name}} answers questions about your fleet. Type one, or start work with a quick action.', { name: executive?.name ?? activeCaptain.name })
-          : t('Choose a captain to chat, or start work with a quick action.')}
+        {activeCaptain || executive
+          ? t('{{name}} answers questions about your fleet. Type one, or start work with a quick action.', { name: executive?.name ?? activeCaptain?.name ?? '' })
+          : t('Ask anything about your fleet, or start work with a quick action.')}
       </AppText>
       <View style={styles.quickRow}>
         {quickActions.map((action) => (
@@ -308,7 +308,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
       <Pressable
         ref={captainBarRef}
         accessibilityRole="button"
-        accessibilityLabel={t('Captain: {{name}}. Change captain', { name: activeCaptain ? captainLabel(activeCaptain) : t('None (quick actions only)') })}
+        accessibilityLabel={t('Captain: {{name}}. Change captain', { name: activeCaptain ? captainLabel(activeCaptain) : t('Any free captain') })}
         accessibilityState={{ expanded: captainMenuShown, disabled: conv.turnActive }}
         disabled={conv.turnActive}
         onPress={() => (captainMenuShown ? closeCaptainMenu() : setCaptainMenuOpen(true))}
@@ -319,7 +319,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
         <Icon name="person-circle-outline" size={18} color="textMuted" />
         <AppText variant="caption" muted>{t('Captain')}</AppText>
         <AppText variant="body" numberOfLines={2} style={styles.fill} testID="ask-captain-bar-name">
-          {activeCaptain ? captainLabel(activeCaptain) : t('None (quick actions only)')}
+          {activeCaptain ? captainLabel(activeCaptain) : t('Any free captain')}
         </AppText>
         <Icon name={captainMenuShown ? 'chevron-up' : 'chevron-down'} size={16} color="textMuted" />
       </Pressable>
@@ -329,16 +329,10 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
       {thread?.cliPermission?.fallbackReason ? (
         <Banner tone="info" title={fallbackReasonText(t, thread.cliPermission.fallbackReason) ?? ''} testID="ask-cli-fallback-note" />
       ) : null}
-      {noCaptain && captainsLoaded ? (
-        captains.length === 0 ? (
-          <Pressable accessibilityRole="link" onPress={() => router.push('/captains' as Href)} testID="ask-no-captains">
-            <Banner tone="warning" title={t('This server has no captains, so no executive can answer yet. Quick actions still work.')} message={t('Add a captain')} />
-          </Pressable>
-        ) : (
-          <Pressable accessibilityRole="button" onPress={() => setCaptainMenuOpen(true)} testID="ask-choose-captain">
-            <Banner tone="info" title={t('Choose a captain to chat with in this conversation.')} message={t('Choose a captain')} />
-          </Pressable>
-        )
+      {noCaptain && captainsLoaded && captains.length === 0 ? (
+        <Pressable accessibilityRole="link" onPress={() => router.push('/captains' as Href)} testID="ask-no-captains">
+          <Banner tone="info" title={t('You have no captain of your own. If the executive has none to use either, nobody answers. Quick actions still work.')} message={t('Add a captain')} />
+        </Pressable>
       ) : null}
       {mcpMissing ? (
         <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(instructionsDocUrl(activeCaptain?.runtime)).catch(() => undefined)}>
@@ -359,6 +353,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
         <MessageList
           ref={messageListRef}
           messages={conv.messages}
+          me={me}
           proposals={conv.proposals}
           trackedWork={conv.trackedWork}
           snapshots={conv.snapshots}
@@ -399,7 +394,9 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
       ) : null}
       </View>
 
-      {readOnly ? <AppText muted style={[styles.readOnly, { borderTopColor: colors.border }]} testID="conversation-read-only">{t('Somebody shared this conversation with you. You can read it, and only its owner writes in it.')}</AppText> : <Composer
+      {guest ? <AppText muted style={[styles.guest, { borderTopColor: colors.border }]} testID="conversation-guest">{t('{{name}} shared this conversation with you. You can both write in it, and only {{name}} can change it.', { name: thread?.userName || thread?.userId })}</AppText> : null}
+      <Composer
+        guest={guest}
         ref={composerRef}
         quickActions={quickActions}
         turnActive={conv.turnActive}
@@ -414,10 +411,9 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
         onLocalCommand={localCommand}
         actionBusy={conversation.actionBusy}
         onOpenImport={() => router.push('/vessels/import' as Href)}
-        noCaptain={noCaptain}
         showThinking={showThinking}
         onShowThinkingChange={setShowThinking}
-      />}
+      />
     </KeyboardAvoidingPane>
   );
 
@@ -448,7 +444,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   // into the menu, whose button then carries the unread count.
   const marked = notEncrypted && !isTablet;
   const listInMenu = !split && !isTablet && titleIsCramped(contentWidth, marked ? 3 : 2);
-  const headerButtons = (split || listInMenu ? 0 : 1) + (isTablet && executive ? 1 : 0) + (isTablet && readOnly ? 0 : 1) + (marked ? 1 : 0);
+  const headerButtons = (split || listInMenu ? 0 : 1) + (isTablet && executive ? 1 : 0) + (isTablet && guest ? 0 : 1) + (marked ? 1 : 0);
   const unreadElsewhere = threads.reduce((sum, th) => sum + (th.id === conversationId ? 0 : (th.unreadCount ?? 0)), 0);
 
   return (
@@ -463,7 +459,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
                 <IconButton icon="chatbubbles-outline" label={t('Show conversations')} badge={unreadElsewhere} onPress={() => setListOpen(true)} testID="ask-open-list" />
               ) : null}
               {isTablet && executive ? <IconButton icon="information-circle-outline" label={t('Open the page of {{name}}', { name: executive.name })} onPress={() => router.push(`/executives/${encodeURIComponent(executive.id)}?tab=desk` as Href)} testID="executive-open" /> : null}
-              {!isTablet || !readOnly ? <IconButton icon="options-outline" label={t('More conversation actions')} badge={listInMenu ? unreadElsewhere : undefined} onPress={() => setOptionsOpen(true)} testID="ask-open-options" /> : null}
+              {!isTablet || !guest ? <IconButton icon="options-outline" label={t('More conversation actions')} badge={listInMenu ? unreadElsewhere : undefined} onPress={() => setOptionsOpen(true)} testID="ask-open-options" /> : null}
               {!isTablet ? <NotEncryptedIndicator compact /> : null}
             </View>
           ),
@@ -489,7 +485,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
       <ConversationOptionsSheet
         open={optionsOpen}
         onClose={() => setOptionsOpen(false)}
-        readOnly={readOnly}
+        readOnly={guest}
         onOpenList={listInMenu ? { unread: unreadElsewhere, open: () => setListOpen(true) } : null}
         onOpenExecutive={!isTablet && executive ? { name: executive.name, open: () => router.push(`/executives/${encodeURIComponent(executive.id)}?tab=desk` as Href) } : null}
         onOpenNotifications={isTablet ? null : () => router.push('/notification-center')}
@@ -542,7 +538,7 @@ const styles = StyleSheet.create({
   quickButton: { marginBottom: 0 },
   headerRow: { flexDirection: 'row', alignItems: 'center' },
   captainBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 44 },
-  readOnly: { padding: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
+  guest: { padding: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
   captainDropdown: { position: 'absolute', left: 0, right: 0 },
   modalHead: { flexDirection: 'row', alignItems: 'center', paddingLeft: spacing.lg, paddingRight: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth },
 });

@@ -2,7 +2,7 @@
  * Executives as a chat view in the Armada sidebar (modeled on Mux's ChatViewProvider): choose the executive to talk
  * to, see its reply stream in with tool calls, answer what it asks for approval (approve, deny with a reason, approve
  * and allow from now on, snooze) and the CLI tools it asks to run, stop a turn, start a new conversation or reopen an
- * earlier one. A conversation someone shared with you opens read-only. The conversation state is the dashboard's own
+ * earlier one. A conversation someone shared with you can be written in, and only that person changes it. The conversation state is the dashboard's own
  * (@dashboard/lib/askConversation reducer) fed by the same REST calls and live ask.* events, so the chat behaves
  * exactly like the dashboard's Ask page. The webview only renders; it has no network access.
  */
@@ -621,10 +621,10 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     const userId = this._Deps.connection.state.identity?.userId ?? null;
     const speaker = executive?.name ?? 'Armada';
     const context = { speaker, userId, employeeName: (id: string | null | undefined) => (id && id === executive?.id ? executive.name : null) };
-    const readOnly = !!(thread?.userId && userId && thread.userId !== userId);
+    const guest = !!(thread?.userId && userId && thread.userId !== userId);
     const chat = {
       executive: executive ? { name: executive.name, label: tf('Executive: {{name}}. Change executive', { name: executiveText(executive) }), frozen: executiveFrozen(executive) } : null,
-      readOnly,
+      guest: guest ? tf('{{name}} shared this conversation with you. You can both write in it, and only {{name}} can change it.', { name: thread?.userName || thread?.userId || '' }) : null,
       words: chatWords(speaker),
       locale: activeLocale(),
     };
@@ -801,6 +801,7 @@ header .title { flex: 1; margin: 0; font-size: 1em; font-weight: normal; white-s
 .icon { background: none; border: none; color: var(--vscode-icon-foreground); cursor: pointer; padding: 3px 6px; border-radius: 4px; font: inherit; }
 .icon:hover { background: var(--vscode-toolbar-hoverBackground); }
 .icon:focus-visible, button:focus-visible, textarea:focus { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+.controls[hidden] { display: none; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 5px 8px; border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-panel-border)); font-size: 0.9em; color: var(--vscode-descriptionForeground); }
 .controls label { display: inline-flex; align-items: center; gap: 5px; }
 .controls select { max-width: 220px; color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border)); border-radius: 2px; padding: 1px 4px; font: inherit; }
@@ -882,7 +883,7 @@ textarea { resize: none; border: none; background: transparent; color: var(--vsc
 <div id="messages" role="log" aria-live="polite" tabindex="0"></div>
 <div class="error" id="error" role="alert" hidden></div>
 <footer>
-  <div class="readonly" id="readonly" data-w="readOnly" hidden></div>
+  <div class="readonly" id="guest" hidden></div>
   <div class="composer" id="composer">
     <textarea id="input" rows="1" data-w-label="message" data-w-placeholder="placeholder"></textarea>
     <div class="row"><span class="hint" id="hint" data-w="hint"></span><span><button class="btn secondary" id="stop" data-w="stop" hidden></button> <button class="btn" id="send" data-w="send"></button></span></div>
@@ -926,9 +927,9 @@ function answerButton(c, answer, label, secondary) {
 }
 function card(c) {
   if (!c) return '';
-  const readOnly = !!(controls && controls.readOnly);
+  const guest = !!(controls && controls.guest);
   let actions = '';
-  if (c.pending && !readOnly) {
+  if (c.pending && !guest) {
     actions = c.kind === 'cli'
       ? answerButton(c, 'approve', w('allowOnce'), false) + answerButton(c, 'deny', w('deny'), true)
       : answerButton(c, 'approve', w('approve'), false) + answerButton(c, 'deny', w('deny'), true) + answerButton(c, 'allow', w('allow'), true) + answerButton(c, 'snooze', w('snooze'), true);
@@ -959,7 +960,7 @@ function render() {
   } else {
     if (view.hasMore) html += '<button class="btn secondary older" id="older">' + esc(w('older')) + '</button>';
     for (const m of view.messages) {
-      const who = m.role === 'user' ? w('mine') : m.role === 'system' ? 'Armada' : view.speaker;
+      const who = m.role === 'user' ? m.writer || w('mine') : m.role === 'system' ? 'Armada' : view.speaker;
       html += '<div class="msg ' + m.role + ' kind-' + esc(m.kind) + '"><div class="meta">' + esc(who) + (m.time ? ' · ' + esc(m.time) : '') + esc(m.local ? ' · ' + w('sending') : m.queued ? ' · ' + w('queued') : '') + '</div>' + chips(m.tools) + (m.html ? '<div class="body">' + m.html + '</div>' : '') + card(m.card) + (m.metrics ? '<div class="metrics" title="' + esc(m.metricsDetail) + '">' + esc(m.metrics) + '</div>' : '') + '</div>';
     }
     if (view.streaming) {
@@ -1035,8 +1036,9 @@ function renderControls(c) {
   exec.title = c.executive ? c.executive.label : '';
   $('frozen').hidden = !(c.executive && c.executive.frozen);
   $('desk').hidden = !c.executive;
-  $('readonly').hidden = !c.readOnly;
-  $('composer').hidden = !!c.readOnly;
+  $('guest').hidden = !c.guest;
+  $('guest').textContent = c.guest || '';
+  for (const group of document.querySelectorAll('.controls')) group.hidden = !!c.guest;
   const options = '<option value="">' + esc(w('noCaptain')) + '</option>' + c.captains.map((x) => '<option value="' + esc(x.id) + '">' + esc(x.label) + '</option>').join('');
   if (options !== captainOptions) { $('captain').innerHTML = options; captainOptions = options; }
   $('captain').value = c.captainId || '';

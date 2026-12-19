@@ -1593,7 +1593,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada guard set` | `<limit>` `<setting>*` | `--default`, `--employee`, `--json`, `--off`, `--on`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada guard show` |  | `--employee`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada health` |  | `--continuation-token`, `--evaluate\|-e`, `--fleet\|-f`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status\|-s`, `--token`, `--verbose` |
-| `armada inbox` |  | `--critical`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada inbox` |  | `--critical`, `--json`, `--profile`, `--server`, `--snoozed`, `--token`, `--verbose` |
 | `armada inbox answer` | `<id>*` `<option>*` | `--choice`, `--days`, `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada inbox snooze` | `<id>*` | `--json`, `--minutes`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada insights a2a` |  | `--bucket`, `--captain`, `--csv`, `--duty`, `--employee`, `--executive`, `--from`, `--json`, `--limit`, `--login`, `--profile`, `--range`, `--server`, `--subtree`, `--table`, `--to`, `--token`, `--verbose`, `--vessel` |

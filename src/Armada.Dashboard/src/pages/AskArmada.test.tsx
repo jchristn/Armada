@@ -763,6 +763,44 @@ describe('AskArmada commands', () => {
     expect(input.value).toBe('/summarize');
   });
 
+  it('a person without a captain can write: the server chooses one that the executive may use', async () => {
+    vi.mocked(api.listCaptains).mockResolvedValue(page([]));
+    vi.mocked(api.createConversation).mockResolvedValue({ ...threads[2], id: 'ath_9' } as Conversation);
+    renderAt('/executives/emp_1');
+    expect(await screen.findByRole('option', { name: 'Any free captain' })).toBeInTheDocument();
+    type(screen.getByRole('combobox', { name: 'Message' }) as HTMLTextAreaElement, 'How is it going?');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(api.createConversation).toHaveBeenCalledWith({ employeeId: 'emp_1', captainId: null }));
+  });
+
+  it('a conversation another person shared: each message names its writer, and the guest writes but cannot change it', async () => {
+    vi.mocked(api.getConversation).mockResolvedValue({ conversation: { ...threads[0], userId: 'usr_2', userName: 'Dana Reyes', shared: true } } as never);
+    vi.mocked(api.enumerateConversationMessages).mockResolvedValue({ hasMore: false, messages: [
+      { id: 'amg_1', conversationId: 'ath_1', sequence: 1, role: 'User', kind: 'Text', contentText: 'Fix the billing retry bug', userId: 'usr_2', userName: 'Dana Reyes' },
+      { id: 'amg_2', conversationId: 'ath_1', sequence: 2, role: 'User', kind: 'Text', contentText: 'And tell me when', userId: 'usr_1', userName: 'App Reviewer' },
+    ] } as never);
+    vi.mocked(sendConversationMessage).mockResolvedValue({ messageId: 'amg_20', turnId: 'turn_1' });
+    const input = await openThread();
+    expect(screen.getByText('Dana Reyes')).toBeInTheDocument();
+    expect(screen.getByText('You')).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('Dana Reyes shared this conversation with you.');
+    expect(screen.queryByRole('button', { name: 'Summarize' })).toBeNull();
+    type(input, '/');
+    expect(screen.queryByRole('option', { name: /rename/i })).toBeNull();
+    type(input, 'Thanks');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(sendConversationMessage).toHaveBeenCalledWith('ath_1', 'Thanks', false));
+  });
+
+  it('a message into a conversation that is no longer shared says so and keeps the words', async () => {
+    vi.mocked(sendConversationMessage).mockRejectedValue(new ApiError('Conversation not found', 404, null));
+    const input = await openThread();
+    type(input, 'Still here?');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(await screen.findByText('This conversation was not found. It was deleted, or is no longer shared with you.')).toBeInTheDocument();
+    expect(input.value).toBe('Still here?');
+  });
+
   it('/thinking and /captain change the composer settings', async () => {
     vi.mocked(api.listCaptains).mockResolvedValue(page([
       { id: 'cpt_1', name: 'Ada', runtime: 'ClaudeCode', model: 'opus' } as never,

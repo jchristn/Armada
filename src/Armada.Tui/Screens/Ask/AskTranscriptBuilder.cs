@@ -321,7 +321,7 @@ namespace Armada.Tui.Screens.Ask
             Captain? captain = ask.ActiveCaptain;
             string sub = captain != null
                 ? loc.T("{{name}} answers questions about your fleet. Type one, or start work with a quick action.", LocalizationArgs.Of("name", captain.Name))
-                : loc.T("Choose a captain to chat, or start work with a quick action.");
+                : loc.T("Ask anything about your fleet, or start work with a quick action.");
             block.Lines.AddRange(AskCardRenderer.Para(sub, theme.Muted, w));
             block.Lines.Add(StyledText.Empty);
             foreach (ConversationAction action in ask.QuickActions)
@@ -405,7 +405,7 @@ namespace Armada.Tui.Screens.Ask
             }
             else if (message.Role == ConversationMessageRoleEnum.User)
             {
-                lines.Add(Header(StyledText.From(loc.T("You"), theme.Accent.WithAttribute(CellAttributes.Bold, true)), local ? loc.T("Sending...") : conv.QueuedMessageIds.Contains(message.Id) ? loc.T("Queued") + "  " + when : when, theme, w));
+                lines.Add(Header(StyledText.From(conv.WriterOf(message) ?? loc.T("You"), theme.Accent.WithAttribute(CellAttributes.Bold, true)), local ? loc.T("Sending...") : conv.QueuedMessageIds.Contains(message.Id) ? loc.T("Queued") + "  " + when : when, theme, w));
                 lines.AddRange(AskCardRenderer.Para(text, theme.Text, w, "  "));
             }
             else if (message.Role == ConversationMessageRoleEnum.System)

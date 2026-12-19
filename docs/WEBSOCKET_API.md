@@ -1208,7 +1208,7 @@ may read a shared conversation. Every payload carries `conversationId`. Field na
 | `conversation.chunk` | `{ conversationId, turnId, delta }` | Streamed reply text of a running turn |
 | `conversation.thinking` | `{ conversationId, turnId, delta }` | Streamed reasoning (when `ShowThinking`) |
 | `conversation.tool` | `{ conversationId, turnId, phase, id, name, arguments, ok, elapsedMs, result, permissionDenied }` | A tool call started (`phase: "started"`) or completed (`"completed"`). `permissionDenied` is `true` when the CLI refused the call because the turn's CLI tool permission policy did not grant it (Claude Code reports this in its result event, so a second `completed` event for an already completed call can arrive at the end of the turn); null otherwise |
-| `conversation.message` | `{ conversationId, message }` | Any persisted message (user, reply, proposal card, action result, work update, summary, error, CLI permission card) with `toolCallCount` (read the calls with `POST /api/v1/conversations/{id}/tool-calls/enumerate`), and `proposal`, `trackedWork`, and `cliPermissionRequest` embedded, and a captain reply's turn telemetry in `metrics` (see `ConversationMessage` in REST_API.md); also re-sent for a confirm card when its proposal is decided and for a CLI permission card when its request is decided, expires, or is cancelled |
+| `conversation.message` | `{ conversationId, message }` | Any persisted message (user, reply, proposal card, action result, work update, summary, error, CLI permission card) with `toolCallCount` (read the calls with `POST /api/v1/conversations/{id}/tool-calls/enumerate`), and `proposal`, `trackedWork`, and `cliPermissionRequest` embedded, and a captain reply's turn telemetry in `metrics` (see `ConversationMessage` in REST_API.md); also re-sent for a confirm card when its proposal is decided and for a CLI permission card when its request is decided, expires, or is cancelled. The captain's reply is sent twice: empty when the turn starts, and whole when it ends, with the same `id` |
 | `proposal.changed` | `{ conversationId, proposal }` | A proposal was created or changed status (`expiresUtc` set while pending) |
 | `conversation.work` | `{ conversationId, trackedWorkId, snapshot, trackedWork }` | The snapshot of tracked work changed: counts with `missionCount` and `targetCount`, no rows (see `TrackedWorkSnapshot` in REST_API.md; rows are paged with `.../work/{workId}/missions/enumerate` and `.../targets/enumerate`) |
 | `conversation.changed` | `{ conversationId, conversation }` | Title, counters (`messageCount`, `unreadCount`), `activeWorkCount`, or `activeTurnId` changed |
@@ -3431,8 +3431,18 @@ await ws.SendAsync(transitionBytes, WebSocketMessageType.Text, true, Cancellatio
 byte[] buffer = new byte[8192];
 while (ws.State == WebSocketState.Open)
 {
-    WebSocketReceiveResult result = await ws.ReceiveAsync(buffer, CancellationToken.None);
-    string json = Encoding.UTF8.GetString(buffer, 0, result.Count);
+    // A message is often longer than the buffer: read until its end.
+    using MemoryStream message = new MemoryStream();
+    WebSocketReceiveResult result;
+    do
+    {
+        result = await ws.ReceiveAsync(buffer, CancellationToken.None);
+        message.Write(buffer, 0, result.Count);
+    }
+    while (!result.EndOfMessage);
+    if (result.MessageType == WebSocketMessageType.Close) break;
+
+    string json = Encoding.UTF8.GetString(message.ToArray());
     JsonDocument doc = JsonDocument.Parse(json);
     string type = doc.RootElement.GetProperty("type").GetString() ?? "";
 

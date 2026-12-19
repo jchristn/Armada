@@ -8433,6 +8433,7 @@ tr.row-muted td { opacity: 0.72; }
 .ask-msg-system { align-self: center; text-align: center; font-size: 0.8rem; color: var(--text-dim); }
 .ask-msg-proposal, .ask-msg-result { align-self: flex-start; width: min(780px, 100%); }
 .ask-msg-meta { font-size: 0.68rem; color: var(--text-dim); }
+.ask-msg-writer { margin-right: 0.5rem; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .ask-msg-time { font-size: 0.68rem; color: var(--text-dim); white-space: nowrap; }
 .ask-msg-label {
     font-size: 0.66rem;
@@ -10018,3 +10019,14 @@ a.wake-mark:hover { border-color: var(--accent); }
 .revision-against { font-size: 0.8rem; margin: 0; }
 .revision-effect-table { width: 100%; margin-top: 0.75rem; font-size: 0.82rem; }
 .revision-effect-table tbody th { font-weight: 500; text-align: start; text-transform: none; letter-spacing: 0; color: var(--text); }
+
+/* Needs You: picking several items, and what was put aside */
+.inbox-title-link { color: inherit; text-decoration: none; }
+.inbox-title-link:hover, .inbox-title-link:focus-visible { text-decoration: underline; }
+.inbox-since { font-size: 0.8rem; white-space: nowrap; }
+.inbox-bulk { position: sticky; top: -0.75rem; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.8rem; margin-bottom: 0.75rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); }
+.inbox-pick { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; align-items: start; }
+.inbox-pick > input { margin-top: 0.9rem; width: 1.1rem; height: 1.1rem; }
+.inbox-aside { margin-top: 1rem; }
+.inbox-aside-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.inbox-aside-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }

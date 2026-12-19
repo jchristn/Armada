@@ -32,7 +32,6 @@ import ErrorModal from '../components/shared/ErrorModal';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import { ErrorState, LoadingState } from '../components/shared/StateBlocks';
-import LoadingValue from '../components/shared/LoadingValue';
 import ImportWizard from '../components/vessels/import/ImportWizard';
 import AskThreadList from '../components/ask/AskThreadList';
 import AskConversationHeader, { CAPTAIN_SELECT_ID } from '../components/ask/AskConversationHeader';
@@ -141,7 +140,6 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
 
   // Captains and quick actions.
   const [captains, setCaptains] = useState<Captain[]>([]);
-  const [captainsLoaded, setCaptainsLoaded] = useState(false);
   const [harbors, setHarbors] = useState<Harbor[]>([]);
   const [draftCaptainId, setDraftCaptainId] = useState(() => readStored(CAPTAIN_STORAGE_KEY));
   const [quickActions, setQuickActions] = useState<ConversationAction[]>(DEFAULT_QUICK_ACTIONS);
@@ -215,7 +213,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
 
   const thread = conv.thread;
   // A conversation that another person shared in this office: it can be read, and only its owner writes in it.
-  const readOnly = !!thread?.userId && !!userId && thread.userId !== userId;
+  const guest = !!thread?.userId && !!userId && thread.userId !== userId;
   const activeCaptainId = thread ? (thread.captainId ?? '') : draftCaptainId;
   const activeCaptain = captains.find((c) => c.id === activeCaptainId) ?? null;
   const captainNames = useMemo(() => Object.fromEntries(captains.map((c) => [c.id, c.name])), [captains]);
@@ -229,8 +227,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
         setCaptains(list);
         setDraftCaptainId((current) => (current && list.some((c) => c.id === current) ? current : conversationCaptain(list)?.id ?? ''));
       })
-      .catch(() => setCaptains([]))
-      .finally(() => setCaptainsLoaded(true));
+      .catch(() => setCaptains([]));
     getConversationActions()
       .then((catalog) => setQuickActions(mergeQuickActions(catalog)))
       .catch(() => setQuickActions(DEFAULT_QUICK_ACTIONS));
@@ -337,7 +334,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
         if (restoring) { navigate(officeRef.current.homePath, { replace: true, state: NEW_CONVERSATION_STATE }); return; }
       }
       if (!officeRef.current.executiveId) officeRef.current.onUnknownExecutive?.();
-      if (err instanceof ApiError && err.status === 404) setConvError(t('This conversation was not found. It may have been deleted.'));
+      if (err instanceof ApiError && err.status === 404) setConvError(t('This conversation was not found. It was deleted, or is no longer shared with you.'));
       else setConvError(errorText(err, t('Failed to load the conversation.')));
     } finally {
       if (convRef.current.conversationId === id) setConvLoading(false);
@@ -544,7 +541,10 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
       dispatch({ type: 'confirmUser', localId, messageId: result?.messageId ?? null, turnId: result?.turnId ?? null, queued: !!result?.queuePosition });
     } catch (err: unknown) {
       dispatch({ type: 'dropOptimistic', localId });
-      setError(errorText(err, t('The message could not be sent.')));
+      // The words go back into the box, unless the person already writes something else.
+      if (!composerRef.current?.getText()) { composerRef.current?.reset({ text, focus: true }); saveDraft(id, text); }
+      if (err instanceof ApiError && err.status === 404) setConvError(t('This conversation was not found. It was deleted, or is no longer shared with you.'));
+      else setError(errorText(err, t('The message could not be sent.')));
     }
   }
 
@@ -820,11 +820,11 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
   // ---------------------------------------------------------------- render
 
   // Whether the captain proposes actions as approval cards, runs Armada tools ungated, or is not connected (lib/askCaptain).
-  const { mcpMissing, ungated, noCaptain } = askCaptainAccess(activeCaptainId, tools);
+  const { mcpMissing, ungated } = askCaptainAccess(activeCaptainId, tools);
   const blackBoxActions: AskBlackBoxActionsValue = {
     propose: proposeBlackBoxAction,
     ask: (prompt: string) => { if (!convRef.current.turnActive) void send(prompt); },
-    canAsk: !noCaptain && !conv.turnActive,
+    canAsk: !conv.turnActive,
     busy: actionBusy,
   };
 
@@ -834,9 +834,9 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
     <div className="ask-empty">
       <p className="ask-empty-greeting">{t(greeting)}</p>
       <p className="ask-empty-sub">
-        {activeCaptain
-          ? t('{{name}} answers questions about your fleet. Type one, or start work with a quick action.', { name: executiveName ?? activeCaptain.name })
-          : <LoadingValue loading={!captainsLoaded}>{t('Choose a captain to chat, or start work with a quick action.')}</LoadingValue>}
+        {activeCaptain || executiveName
+          ? t('{{name}} answers questions about your fleet. Type one, or start work with a quick action.', { name: executiveName ?? activeCaptain?.name ?? '' })
+          : t('Ask anything about your fleet, or start work with a quick action.')}
       </p>
       <div className="ask-empty-actions">
         {quickActions.map((action) => (
@@ -920,7 +920,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
           onTogglePin={() => { if (thread) void updateThread(thread, { pinned: !thread.pinned }); }}
           onToggleArchive={() => { if (thread) void updateThread(thread, { archived: !thread.archived }); }}
           onToggleShared={() => { if (thread) void updateThread(thread, { shared: !thread.shared }); }}
-          readOnly={readOnly}
+          guest={guest}
           onDelete={() => { if (thread) requestDelete(thread); }}
           onOpenList={() => setDrawerOpen(true)}
           busy={conv.turnActive}
@@ -977,6 +977,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
             waitingText={waitingText}
             captainName={activeCaptain?.name ?? null}
             speakerName={executiveName}
+            me={userId}
             captainNames={captainNames}
             onProposalDecided={proposalDecided}
             highlightedWorkId={highlightedWorkId}
@@ -989,7 +990,9 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
           </AskBlackBoxActionsContext.Provider>
         )}
 
-        {readOnly ? <p className="ask-mcp-note" role="note">{t('Somebody shared this conversation with you. You can read it, and only its owner writes in it.')}</p> : <AskComposer
+        {guest && !convError && <p className="ask-mcp-note" role="note">{t('{{name}} shared this conversation with you. You can both write in it, and only {{name}} can change it.', { name: thread?.userName || thread?.userId })}</p>}
+        <AskComposer
+          guest={guest}
           ref={composerRef}
           quickActions={quickActions}
           turnActive={conv.turnActive}
@@ -1000,12 +1003,11 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
           onLocalCommand={localCommand}
           actionBusy={actionBusy}
           onOpenImport={() => setImportOpen(true)}
-          noCaptain={noCaptain}
           recipientName={executiveName}
           showThinking={showThinking}
           onShowThinkingChange={changeShowThinking}
           onTextChange={(text) => { const id = convRef.current.conversationId; if (id) saveDraft(id, text); }}
-        />}
+        />
       </section>
 
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
