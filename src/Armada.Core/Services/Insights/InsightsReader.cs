@@ -193,6 +193,36 @@ namespace Armada.Core.Services.Insights
             table.TotalRows = table.Rows.Count;
         }
 
+        // The same, with one part per executive, employee or other owner of the work. The largest comes first in each point of time.
+        internal async Task StackByAsync(InsightTable table, InsightDimensionEnum dimension, string id)
+        {
+            InsightMeasure measure = InsightCatalog.Get(id);
+            table.Columns = new List<string> { id };
+            string? reason = WhyNot(measure, From, To);
+            if (reason != null)
+            {
+                table.Note = reason;
+                return;
+            }
+
+            List<InsightSum> sums = (await SumAsync(Filter, new[] { id }, true, dimension).ConfigureAwait(false)).Where(s => s.Key.Length > 0).ToList();
+            List<string> keys = sums.GroupBy(s => s.Key, StringComparer.Ordinal).OrderByDescending(g => Summed(measure, new InsightTally(g), dimension).Value ?? 0).ThenBy(g => g.Key, StringComparer.Ordinal).Select(g => g.Key).ToList();
+            Dictionary<string, string> names = await NamesAsync().ConfigureAwait(false);
+            foreach (InsightBucketRange bucket in InsightBucketRange.Cut(From, To, Bucket))
+            {
+                HashSet<DateOnly> days = InsightDays.Range(bucket.First, bucket.Last).ToHashSet();
+                foreach (string key in keys)
+                {
+                    InsightRow row = new InsightRow { Key = InsightDays.Text(bucket.First), Bucket = InsightDays.Text(bucket.First), Group = key, Name = names.GetValueOrDefault(key) };
+                    InsightTally tally = new InsightTally(sums.Where(s => s.Key == key && days.Contains(InsightDays.Read(s.Day))));
+                    row.Values[id] = days.Any(Rolled.Contains) ? Summed(measure, tally, dimension) : InsightNumbers.Unavailable(measure.Definition, NotRolled);
+                    table.Rows.Add(row);
+                }
+            }
+
+            table.TotalRows = table.Rows.Count;
+        }
+
         // One row per part of a count, with durations split the same way beside it.
         internal async Task PartsAsync(InsightTable table, string id, params string[] durations)
         {
