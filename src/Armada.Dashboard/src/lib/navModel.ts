@@ -65,7 +65,7 @@ export const navModelSections: NavModelSection[] = [
   {
     key: 'fleet',
     label: 'BUILD',
-    matchers: ['/organization', '/employees', '/employee-templates', '/peers', '/personas', '/fleets', '/vessels', '/workspace', '/captains', '/evaluations', '/docks', '/delivery', '/checks', '/environments', '/deployments', '/releases', '/incidents', '/runbooks'],
+    matchers: ['/organization', '/employees', '/employee-templates', '/peers', '/standing-orders', '/wakes', '/triggers', '/personas', '/fleets', '/vessels', '/workspace', '/captains', '/evaluations', '/docks', '/delivery', '/checks', '/environments', '/deployments', '/releases', '/incidents', '/runbooks'],
     items: [
       { to: '/organization', label: 'Organization', tooltip: 'Who reports to whom, and the employees that do the work, as tabs', icon: 'organization' },
       { to: '/vessels', label: 'Vessels', tooltip: 'Repositories grouped by fleet, plus the vessel workspace, on one surface', icon: 'vessels' },
@@ -113,6 +113,9 @@ export const navShortcuts: Array<NavModelItem & { section: string }> = [
   { to: '/server?tab=vault', label: 'Vault', section: 'SYSTEM', tooltip: 'Passwords, tokens and keys that Armada keeps encrypted', icon: 'server' },
   { to: '/server?tab=a2a', label: 'Outside Agents', section: 'SYSTEM', tooltip: 'How agents outside Armada reach your employees, and private networks', icon: 'server' },
   { to: '/organization?tab=peers', label: 'Peers', section: 'BUILD', tooltip: 'Agents outside Armada that send tasks here or take work from here', icon: 'organization' },
+  { to: '/organization?tab=orders', label: 'Standing Orders', section: 'BUILD', tooltip: 'Duties that employees keep without being asked.', icon: 'organization' },
+  { to: '/organization?tab=orders&view=triggers', label: 'Triggers', section: 'BUILD', tooltip: 'What starts work when something happens, so that nobody has to look for it.', icon: 'organization' },
+  { to: '/server?tab=notifications', label: 'Notifications', section: 'SYSTEM', tooltip: 'What is pushed to your phone and when, and the addresses that Armada tells what happens.', icon: 'server' },
   { to: '/activity?source=tasks', label: 'Tasks', section: 'OPERATIONS', tooltip: 'What people, employees and outside agents asked your employees for', icon: 'activity' },
   { to: '/server?tab=guards', label: 'Freezes', section: 'SYSTEM', tooltip: 'What is frozen, who froze it and why, and the way to release it', icon: 'server' },
   { to: '/server?tab=cli-permissions', label: 'CLI Tool Permissions', section: 'SYSTEM', tooltip: 'Approve CLI tool requests from captains and manage allow and deny rules', icon: 'cliPermissions' },

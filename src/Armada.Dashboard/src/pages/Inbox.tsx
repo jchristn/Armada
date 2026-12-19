@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { answerInboxItem, apiErrorMessage, getInbox, getMissionBlackBox, getMissionBlackBoxBrief, retryMissionLanding } from 'armada-ai-client';
 import { copyToClipboard } from '../components/shared/CopyButton';
 import { blackBoxAskHref, blackBoxAskPrompt, blackBoxAskState, blackBoxErrorStatus } from '../lib/blackbox';
@@ -21,6 +21,7 @@ import PendingApprovals, { isCardItem } from '../components/approvals/PendingApp
 import CliPermissionCountdown from '../components/cliPermissions/CliPermissionCountdown';
 import EmployeeRef from '../components/employees/EmployeeRef';
 import ModelAlertActions from '../components/ModelAlertActions';
+import { DELIVERY_KIND_TEXT, DELIVERY_TIERS } from '../lib/deliveryPreferences';
 import { APPROVAL_KINDS, INBOX_KINDS, inboxActionLabel, inboxItemKey, splitInbox } from '../lib/inboxKinds';
 
 
@@ -67,7 +68,19 @@ export default function Inbox() {
   // A request appears or is answered elsewhere: reload so its card appears or disappears promptly.
   useLiveRefresh([CLI_PERMISSION_EVENT_PREFIX, 'proposal.', 'wake.'], () => { void load(); });
 
-  const { approvals, interventions } = useMemo(() => splitInbox(items), [items]);
+  // A number in a brief and the link of a push open one tier or one kind of what waits.
+  const [params, setParams] = useSearchParams();
+  const tier = DELIVERY_TIERS.find((entry) => entry.tier === params.get('tier')) ?? null;
+  const kind = params.get('kind');
+  const kindText = kind && Object.prototype.hasOwnProperty.call(DELIVERY_KIND_TEXT, kind) ? DELIVERY_KIND_TEXT[kind] : null;
+  const listed = useMemo(() => items.filter((item) => (!tier || (item.tier ? item.tier === tier.tier : tier.kinds.includes(item.kind))) && (!kindText || item.kind === kind)), [items, tier, kind, kindText]);
+  const { approvals, interventions } = useMemo(() => splitInbox(listed), [listed]);
+  function showAll() {
+    const next = new URLSearchParams(params);
+    next.delete('tier');
+    next.delete('kind');
+    setParams(next, { replace: true });
+  }
   const cards = useMemo(() => approvals.filter(isCardItem), [approvals]);
 
   // A failed landing (often the host blocking it: a dirty checkout, a held lock) is fixed outside Armada and then
@@ -246,9 +259,9 @@ export default function Inbox() {
   }
 
   const counts = useMemo(() => ({
-    critical: items.filter((i) => i.severity === 'Critical').length,
-    warning: items.filter((i) => i.severity === 'Warning').length,
-  }), [items]);
+    critical: listed.filter((i) => i.severity === 'Critical').length,
+    warning: listed.filter((i) => i.severity === 'Warning').length,
+  }), [listed]);
 
   return (
     <div>
@@ -265,10 +278,12 @@ export default function Inbox() {
 
       <ErrorModal error={error} onClose={() => setError('')} />
 
+      {(tier || kindText) && <p className="alert alert-info" role="note">{t('Only: {{name}}', { name: [tier && t(tier.label), kindText && t(kindText)].filter(Boolean).join(', ') })} <button type="button" className="btn btn-sm" onClick={showAll}>{t('Show all')}</button></p>}
+
       <div className="playbook-overview-grid">
         <div className="card playbook-overview-card">
           <span title={t('Everything waiting on a decision or intervention from you.')}>{t('Total')}</span>
-          <strong><LoadingValue loading={!loaded}>{items.length}</LoadingValue></strong>
+          <strong><LoadingValue loading={!loaded}>{listed.length}</LoadingValue></strong>
         </div>
         <div className="card playbook-overview-card">
           <span title={t('Items blocking work now, such as a failed landing or merge, or an overdue review.')}>{t('Critical')}</span>
@@ -286,7 +301,9 @@ export default function Inbox() {
 
       {!loaded ? (
         <LoadingIndicator compact label={t('Loading...')} />
-      ) : items.length === 0 ? (
+      ) : listed.length === 0 && items.length > 0 ? (
+        <div className="playbook-empty-state"><span>{t('Nothing matches this filter.')}</span></div>
+      ) : listed.length === 0 ? (
         <div className="playbook-empty-state">
           <strong>{t('You are all caught up.')}</strong>
           <span>{t('Nothing needs your attention right now.')}</span>

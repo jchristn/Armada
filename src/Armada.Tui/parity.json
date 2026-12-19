@@ -503,6 +503,22 @@
     },
     {
       "kind": "route",
+      "key": "/standing-orders/:id",
+      "status": "planned",
+      "tui": "",
+      "workstream": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
+      "key": "/triggers/:id",
+      "status": "planned",
+      "tui": "",
+      "workstream": "",
+      "notes": ""
+    },
+    {
+      "kind": "route",
       "key": "/vessels",
       "status": "implemented",
       "tui": "HubScreen",
@@ -564,6 +580,14 @@
       "tui": "VoyageCreateScreen",
       "workstream": "W3.9",
       "notes": "create voyage form with missions list"
+    },
+    {
+      "kind": "route",
+      "key": "/wakes/:id",
+      "status": "planned",
+      "tui": "",
+      "workstream": "",
+      "notes": ""
     },
     {
       "kind": "route",
@@ -951,6 +975,14 @@
     },
     {
       "kind": "tab",
+      "key": "OrganizationHub:orders",
+      "status": "planned",
+      "tui": "/organization?tab=orders",
+      "workstream": "",
+      "notes": "Standing Orders"
+    },
+    {
+      "kind": "tab",
       "key": "OrganizationHub:peers",
       "status": "implemented",
       "tui": "PeersScreen",
@@ -1004,6 +1036,14 @@
       "tui": "FreezesScreen",
       "workstream": "AG-2.38",
       "notes": "Freezes"
+    },
+    {
+      "kind": "tab",
+      "key": "ServerHub:notifications",
+      "status": "planned",
+      "tui": "/server?tab=notifications",
+      "workstream": "",
+      "notes": "Notifications"
     },
     {
       "kind": "tab",
@@ -7199,8 +7239,56 @@
     },
     {
       "kind": "setting",
+      "key": "settings.retention.inboxItemRetentionDays",
+      "status": "planned",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
       "key": "settings.retention.jobRetentionDays",
       "status": "implemented",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.notificationDeliveryRetentionDays",
+      "status": "planned",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.reportArchiveAfterDays",
+      "status": "planned",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.reportDeleteAfterDays",
+      "status": "planned",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.triggerFireRetentionDays",
+      "status": "planned",
+      "tui": "ServerSettingsScreen",
+      "workstream": "W7.7",
+      "notes": ""
+    },
+    {
+      "kind": "setting",
+      "key": "settings.retention.wakeRetentionDays",
+      "status": "planned",
       "tui": "ServerSettingsScreen",
       "workstream": "W7.7",
       "notes": ""

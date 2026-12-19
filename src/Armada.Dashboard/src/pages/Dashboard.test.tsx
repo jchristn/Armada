@@ -65,6 +65,8 @@ vi.mock('armada-ai-client', () => ({
 
 // The Overview's activity charts have their own tests (OverviewActivityCharts.test.tsx).
 vi.mock('../components/activity/OverviewActivityCharts', () => ({ default: () => null }));
+// So do the briefs (LatestBriefs.test.tsx).
+vi.mock('../components/reports/LatestBriefs', () => ({ default: () => null }));
 vi.mock('../context/WebSocketContext', () => ({
   useWebSocket: () => socketValue,
 }));

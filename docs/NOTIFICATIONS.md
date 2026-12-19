@@ -8,6 +8,8 @@ Added in 2.0.0. Armada tells people about work in three ways:
 
 This page covers the last two. Reports and briefs, which a push can announce, are in [REPORTS_AND_BRIEFS.md](REPORTS_AND_BRIEFS.md).
 
+In the dashboard both are under Settings > Notifications.
+
 ## Notification endpoints
 
 A tenant admin creates an endpoint with a name, an address, the events it wants and, optionally, a credential:
