@@ -188,7 +188,8 @@ namespace Armada.Core.Services
             if (!String.IsNullOrEmpty(caller.EmployeeId))
             {
                 Employee? reader = await _Database.Employees.ReadAsync(caller.EmployeeId, token).ConfigureAwait(false);
-                return reader != null && await CanEmployeeReadAsync(reader, report, token).ConfigureAwait(false);
+                if (reader == null || !await CanEmployeeReadAsync(reader, report, token).ConfigureAwait(false)) return false;
+                return await CanReadByPositionAsync(reader, report, token).ConfigureAwait(false) || await CanAskerReadAsync(caller, report, token).ConfigureAwait(false);
             }
 
             if (caller.IsAdmin) return true;
@@ -215,11 +216,9 @@ namespace Armada.Core.Services
         {
             ArgumentNullException.ThrowIfNull(reader);
             ArgumentNullException.ThrowIfNull(report);
-            if (String.Equals(reader.Id, report.EmployeeId, StringComparison.Ordinal)) return true;
+            if (await CanReadByPositionAsync(reader, report, token).ConfigureAwait(false)) return true;
             if (!String.Equals(reader.TenantId ?? Constants.DefaultTenantId, report.TenantId, StringComparison.Ordinal)) return false;
             List<Employee> above = await _Tree.ReadAncestorsAsync(report.TenantId, report.EmployeeId, token).ConfigureAwait(false);
-            if (report.Audience == ReportAudienceEnum.Manager && above.Count > 0 && String.Equals(above[0].Id, reader.Id, StringComparison.Ordinal)) return true;
-            if (report.Audience == ReportAudienceEnum.Chain && above.Any(e => String.Equals(e.Id, reader.Id, StringComparison.Ordinal))) return true;
             ReadAcrossScope across = await ReadAcrossScope.ReadAsync(_Database, Authority, report.TenantId, reader.Id, token).ConfigureAwait(false);
             if (!across.Everything && !across.Tops.Contains(report.EmployeeId) && !above.Any(e => across.Tops.Contains(e.Id))) return false;
             return report.Audience != ReportAudienceEnum.Owner || await SharesOwnerAsync(reader, report.TenantId, report.EmployeeId, token).ConfigureAwait(false);
@@ -240,7 +239,13 @@ namespace Armada.Core.Services
             if (!String.IsNullOrEmpty(caller.EmployeeId))
             {
                 Employee? reader = await _Database.Employees.ReadAsync(caller.EmployeeId, token).ConfigureAwait(false);
-                return reader == null ? new EnumerationResult<Report>() : await EnumerateForEmployeeAsync(reader, request, token).ConfigureAwait(false);
+                if (reader == null) return new EnumerationResult<Report>();
+                EnumerationResult<Report> page = await EnumerateForEmployeeAsync(reader, request, token).ConfigureAwait(false);
+                List<Report> readable = new List<Report>();
+                foreach (Report report in page.Objects)
+                    if (await CanReadByPositionAsync(reader, report, token).ConfigureAwait(false) || await CanAskerReadAsync(caller, report, token).ConfigureAwait(false)) readable.Add(report);
+                page.Objects = readable;
+                return page;
             }
 
             string tenantId = caller.TenantId ?? Constants.DefaultTenantId;
@@ -330,6 +335,33 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // Its own report, and what the line below files for it. This needs no authority.
+        private async Task<bool> CanReadByPositionAsync(Employee reader, Report report, CancellationToken token)
+        {
+            if (String.Equals(reader.Id, report.EmployeeId, StringComparison.Ordinal)) return true;
+            if (!String.Equals(reader.TenantId ?? Constants.DefaultTenantId, report.TenantId, StringComparison.Ordinal)) return false;
+            List<Employee> above = await _Tree.ReadAncestorsAsync(report.TenantId, report.EmployeeId, token).ConfigureAwait(false);
+            if (report.Audience == ReportAudienceEnum.Manager) return above.Count > 0 && String.Equals(above[0].Id, reader.Id, StringComparison.Ordinal);
+            return report.Audience == ReportAudienceEnum.Chain && above.Any(e => String.Equals(e.Id, reader.Id, StringComparison.Ordinal));
+        }
+
+        // ReadAcross is lent to the employee, not to whoever talks to it: in a person's turn it adds only what that person may
+        // read, and no report for an owner where others read along.
+        private async Task<bool> CanAskerReadAsync(AuthContext caller, Report report, CancellationToken token)
+        {
+            Turn? turn = String.IsNullOrEmpty(caller.TurnId) ? null : await _Database.Turns.ReadAsync(report.TenantId, caller.TurnId, token).ConfigureAwait(false);
+            if (turn == null || turn.Kind != TurnKindEnum.Message) return true;
+            UserMaster? person = await _Database.Users.ReadByIdAsync(turn.UserId, token).ConfigureAwait(false);
+            if (person == null || !person.Active) return false;
+            if (report.Audience == ReportAudienceEnum.Owner && !String.IsNullOrEmpty(turn.ConversationId))
+            {
+                Conversation? conversation = await _Database.Conversations.ReadByIdAsync(turn.ConversationId, token).ConfigureAwait(false);
+                if (conversation == null || conversation.Shared) return false;
+            }
+
+            return await CanReadAsync(AuthContext.Authenticated(person.TenantId, person.Id, person.IsAdmin, person.IsTenantAdmin, "Turn"), report, token).ConfigureAwait(false);
+        }
 
         // Archived reports leave the lists; a caller that names dates asks for what it names.
         private DateTime? NotArchived(EnumerationQuery query)

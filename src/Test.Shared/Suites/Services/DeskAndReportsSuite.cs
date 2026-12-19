@@ -35,6 +35,7 @@ namespace Test.Shared.Suites.Services
                 Case("report_fields_checked", "A report needs a title, keeps to its limits, and its metrics are the employee's own", TestTags.Negative, ReportFieldsAsync),
                 Case("report_audience", "A Manager report is read by the manager, a Chain report by every manager above, and neither by a peer", TestTags.Positive, AudienceAsync),
                 Case("report_read_across", "ReadAcross reads the reports of the teams it names, and one for an owner only when both organizations have that owner", TestTags.Positive, AcrossAsync),
+                Case("report_read_across_asker", "In a person's turn ReadAcross adds only what that person may read, and nothing for an owner in a shared conversation", TestTags.Negative, AcrossAskerAsync),
                 Case("brief_by_root_only", "Only a root executive files a brief; it is for the owner, in the owner's language, opened with counted figures", TestTags.Positive, BriefAsync),
                 Case("unhealthy_is_announced", "An Unhealthy report raises report.unhealthy and a brief raises brief.filed", TestTags.Positive, AnnouncedAsync),
                 Case("person_lists", "A tenant admin lists every report; a person who may not talk to the executive lists none; a run lists what it may read", TestTags.Negative, ListsAsync)
@@ -198,6 +199,45 @@ namespace Test.Shared.Suites.Services
             await rig.Fx.Db.Employees.UpdateAsync(owned, null, null);
             AssertTrue(await rig.Reports.CanEmployeeReadAsync(owned, owner), "the same owner");
             AssertEqual(2, (await rig.Reports.EnumerateForEmployeeAsync(owned, new ReportEnumerateRequest())).Objects.Count);
+        }
+
+        private static async Task AcrossAskerAsync(Rig rig)
+        {
+            rig.Reports.Authority = rig.Fx.Authority;
+            Employee vp = await rig.OfficeAsync();
+            Employee reader = (await rig.Fx.Db.Employees.ReadAsync(rig.Fx.Other.Id))!;
+            reader.OwnerUserId = vp.OwnerUserId;
+            await rig.Fx.Db.Employees.UpdateAsync(reader, null, null);
+            await rig.Fx.GrantAsync(reader, AuthorityKindEnum.ReadAcross, null, new AuthorityScope(AuthorityScopeKindEnum.Subtree, AuthorityScope.Any));
+            Report owner = await rig.Reports.FileAsync(vp, new ReportFiling { Title = "for the owner" }, null, null);
+            Report inside = await rig.Reports.FileAsync(rig.Fx.Builder, new ReportFiling { Title = "inside" }, null, null);
+            Report own = await rig.Reports.FileAsync(reader, new ReportFiling { Title = "its own" }, null, null);
+
+            AuthContext wake = await TurnOfAsync(rig, reader, rig.Fx.Admin.UserId!, TurnKindEnum.Report, false);
+            AssertTrue(await rig.Reports.CanReadAsync(wake, owner), "in its own work");
+            AuthContext byOwner = await TurnOfAsync(rig, reader, rig.Fx.Admin.UserId!, TurnKindEnum.Message, false);
+            AssertTrue(await rig.Reports.CanReadAsync(byOwner, owner), "the owner asks");
+            AssertEqual(3, (await rig.Reports.EnumerateAsync(byOwner, new ReportEnumerateRequest())).Objects.Count);
+
+            AuthContext shared = await TurnOfAsync(rig, reader, rig.Fx.Admin.UserId!, TurnKindEnum.Message, true);
+            AssertFalse(await rig.Reports.CanReadAsync(shared, owner), "others read along");
+            AssertTrue(await rig.Reports.CanReadAsync(shared, inside), "a report that is not for the owner");
+
+            AuthContext member = await TurnOfAsync(rig, reader, rig.Fx.Employees.OtherA.UserId!, TurnKindEnum.Message, false);
+            AssertFalse(await rig.Reports.CanReadAsync(member, owner), "a member asks for the owner's report");
+            AssertFalse(await rig.Reports.CanReadAsync(member, inside), "and for one of an organization it may not talk to");
+            AssertTrue(await rig.Reports.CanReadAsync(member, own), "its own report needs no authority");
+            AssertEqual("its own", String.Join(",", (await rig.Reports.EnumerateAsync(member, new ReportEnumerateRequest())).Objects.Select(r => r.Title)));
+        }
+
+        private static async Task<AuthContext> TurnOfAsync(Rig rig, Employee employee, string userId, TurnKindEnum kind, bool shared)
+        {
+            Conversation conversation = await rig.Fx.Db.Conversations.CreateAsync(new Conversation { TenantId = EmployeeFixture.TenantA, UserId = userId, EmployeeId = employee.Id, Shared = shared });
+            Turn turn = await rig.Fx.Db.Turns.CreateAsync(new Turn { TenantId = EmployeeFixture.TenantA, UserId = userId, EmployeeId = employee.Id, ConversationId = conversation.Id, Kind = kind });
+            AuthContext run = rig.Fx.RunOf(employee);
+            run.TurnId = turn.Id;
+            run.ConversationId = conversation.Id;
+            return run;
         }
 
         private static async Task BriefAsync(Rig rig)

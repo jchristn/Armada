@@ -45,7 +45,7 @@ need a signed-in person (below).
 | `OpenPullRequest` | Open and update pull requests | `Fleet` or `Vessel` (required) |
 | `CreateVessel` | Register a repository as a vessel, or create a new one ([NEW_REPOSITORIES.md](NEW_REPOSITORIES.md)); a public one needs an item that names its `Visibility` | `Account` (required), `Visibility` |
 | `ActForTeam` | Take on a request from an employee below it and do it under its own authority | `Subtree` |
-| `ReadAcross` | Read about employees outside its own team | `Subtree` (required) |
+| `ReadAcross` | Read about employees outside its own team, and the reports they file. A report for an owner needs the same owner, and in a person's turn that person must be able to read the report | `Subtree` (required) |
 | `PostOutward` | Post where outsiders read ([PUBLISHING.md](PUBLISHING.md#outward-posts)). `RatePerHour` bounds the posts to a channel. Without `AfterUntrusted`, a run that read text from outside asks a person first | `Channel` (required) |
 
 `Publish` (scopes `Registry`, required, and `Vessel`) lets an employee publish approved releases ([PUBLISHING.md](PUBLISHING.md)),
