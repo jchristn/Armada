@@ -162,6 +162,16 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(HttpStatusCode.NotFound, response.StatusCode);
             }));
 
+            cases.Add(CaseAsync("another_tenants_fleet_reads_like_a_missing_one", "Another tenant's fleet and a missing one give the same answer apart from the id asked", TestTags.Negative, async () =>
+            {
+                await E2EServerFixture.AcquireAsync(this);
+
+                string hidden = await (await _ClientB!.GetAsync("/api/v1/fleets/" + _FleetAId).ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false);
+                string missing = await (await _ClientB!.GetAsync("/api/v1/fleets/flt_missing").ConfigureAwait(false)).Content.ReadAsStringAsync().ConfigureAwait(false);
+                AssertContains("Fleet not found: " + _FleetAId, hidden, "names what was asked");
+                AssertEqual(missing, hidden.Replace(_FleetAId, "flt_missing"), "the same answer");
+            }));
+
             cases.Add(CaseAsync("fleet_delete_from_tenant_b_returns_404", "Fleet_DeleteFromTenantB_Returns404", TestTags.Negative, async () =>
             {
                 await E2EServerFixture.AcquireAsync(this);

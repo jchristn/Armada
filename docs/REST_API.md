@@ -716,7 +716,7 @@ Every REST error is an `ApiErrorResponse` with a stable `Error` code that matche
   "Error": "NotFound",
   "StatusCode": 404,
   "Description": "The requested resource was not found.",
-  "Message": "Mission not found",
+  "Message": "Mission not found: msn_abc123",
   "Data": null
 }
 ```
@@ -738,7 +738,7 @@ Every REST error is an `ApiErrorResponse` with a stable `Error` code that matche
 | `BadRequest` | 400 | Invalid input, missing required fields, invalid state transition. A body that is not JSON has `Data.Code` `MalformedJson`, and a value of the wrong type `InvalidJsonValue` with its `Field` |
 | `NotAuthorized` | 401 | Missing, invalid, or expired credentials |
 | `Forbidden` | 403 | Authenticated, but the caller's role does not allow the operation on a resource it can see |
-| `NotFound` | 404 | No such route or entity, or the entity belongs to another tenant (or, for user-scoped records, another user) |
+| `NotFound` | 404 | No such route or entity, or the entity belongs to another tenant (or, for user-scoped records, another user). The message names the id that was asked for, and reads the same in both cases |
 | `Conflict` | 409 | The operation conflicts with the current state (deleting an active voyage, purging a non-terminal merge entry), or a value that must be unique (a name, email, or file name) is already taken (see [Duplicate entities](#duplicate-entities)) |
 | `RequestTimeout` | 408 | The request timed out |
 | `SlowDown` | 429 | Rate limited |

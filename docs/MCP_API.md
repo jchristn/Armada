@@ -654,7 +654,7 @@ When an MCP tool encounters an error, it returns a JSON object with a machine-re
 
 | `ErrorCode` | Meaning |
 |---|---|
-| `NotFound` | The referenced entity does not exist or is not visible to the caller (including another tenant's entities) |
+| `NotFound` | The referenced entity does not exist or is not visible to the caller (including another tenant's entities). `Error` names the id that was asked for |
 | `InvalidArgument` | An argument is missing, malformed, or out of range |
 | `Conflict` | The entity's state does not allow the operation (for example deleting a working captain), or it already exists (a value that must be unique is taken: `Code` `DuplicateEntity`, see below) |
 | `Forbidden` | The caller lacks the permission the operation needs |
