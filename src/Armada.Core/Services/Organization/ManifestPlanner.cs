@@ -562,7 +562,8 @@ namespace Armada.Core.Services.Organization
                 if (!request.GrantAuthority)
                 {
                     string command = "armada authority grant \"" + entry.Name + "\" " + wanted.Kind + String.Concat(wanted.Scopes.Select(s => " --scope " + s.Kind + "=" + s.Value))
-                        + (wanted.Delegable ? " --delegable" : "") + (String.IsNullOrWhiteSpace(wanted.Reason) ? "" : " --reason \"" + wanted.Reason + "\"");
+                        + (wanted.Delegable ? " --delegable" : "") + Limit("--parallel", wanted.ParallelLimit) + Limit("--headcount", wanted.HeadcountLimit) + Limit("--depth", wanted.DepthLimit)
+                        + Limit("--retunes", wanted.RetuneLimit) + Limit("--retune-hours", wanted.RetunePeriodHours) + (wanted.TrialRequired ? " --trial-required" : "") + (String.IsNullOrWhiteSpace(wanted.Reason) ? "" : " --reason \"" + wanted.Reason + "\"");
                     checklist.Add(ManifestChecklistKindEnum.Authority, text, new[] { entry.Name }, command);
                     continue;
                 }
@@ -579,6 +580,9 @@ namespace Armada.Core.Services.Organization
                         ParallelLimit = wanted.ParallelLimit,
                         HeadcountLimit = wanted.HeadcountLimit,
                         DepthLimit = wanted.DepthLimit,
+                        RetuneLimit = wanted.RetuneLimit,
+                        RetunePeriodHours = wanted.RetunePeriodHours,
+                        TrialRequired = wanted.TrialRequired,
                         Reason = String.IsNullOrWhiteSpace(wanted.Reason) ? "Asked for by an organization manifest." : wanted.Reason
                     }
                 });
@@ -595,10 +599,14 @@ namespace Armada.Core.Services.Organization
                 {
                     case ManifestStepKindEnum.Create:
                         refusal = step.Draft!.HasOffice ? "Only a signed-in person creates an executive."
-                            : await CheckAsync(caller, "create_employee", new { name = step.Draft.Name, parentEmployeeId = NearestExisting(step.ManagerName, steps, context), duties = step.Draft.Duties, defaultCaptainId = step.Draft.DefaultCaptainId }, token).ConfigureAwait(false);
+                            : steps.Any(s => (s.Step.Kind == ManifestStepKindEnum.CreateTemplate || s.Step.Kind == ManifestStepKindEnum.ChangeTemplate) && ReferenceEquals(s.Entry, step.Entry))
+                            ? "Its instructions wait for a person, because only a person changes prompt templates from a manifest."
+                            : TakesMoreThanAHire(step.Draft) ? "It is shared, or sets routing that a hire does not take (ladder, strategies or budgets), so a person applies it."
+                            : await CheckHireAsync(caller, step.Draft, NearestExisting(step.ManagerName, steps, context), token).ConfigureAwait(false);
                         break;
                     case ManifestStepKindEnum.Change:
-                        refusal = await CheckAsync(caller, "update_employee", new { employeeId = step.Step.EmployeeId, duties = step.Update?.Duties, defaultCaptainId = step.Update?.DefaultCaptainId, promptTemplateName = step.Update?.PromptTemplateName }, token).ConfigureAwait(false);
+                        refusal = ChangesDefinition(step.Step) ? "It changes a definition, and a manifest carries no evidence and no diff a person accepted. Use retune_employee, or let a person apply it."
+                            : await CheckAsync(caller, "update_employee", new { employeeId = step.Step.EmployeeId, shared = step.Update?.Shared }, token).ConfigureAwait(false);
                         break;
                     case ManifestStepKindEnum.Move:
                         refusal = await CheckAsync(caller, "update_employee", new { employeeId = step.Step.EmployeeId, parentEmployeeId = context.Employee(step.ManagerName)?.Id }, token).ConfigureAwait(false);
@@ -642,6 +650,29 @@ namespace Armada.Core.Services.Organization
             return await OrganizationLines.IsBelowAsync(_Database, context.TenantId, id, caller.EmployeeId, token).ConfigureAwait(false);
         }
 
+        // Whether a change step reaches past the title and the sharing of an employee, into what a retune governs.
+        private static bool ChangesDefinition(ManifestStep step)
+        {
+            return step.Changes.Any(c => c.Field != "title" && c.Field != "shared");
+        }
+
+        // Whether the draft says something that hire_employee has no field for.
+        private static bool TakesMoreThanAHire(Employee draft)
+        {
+            return draft.Shared || draft.Ladder.Count > 0 || draft.SelectionStrategy.HasValue || draft.PriorityAvailability != EmployeePriorityAvailabilityEnum.FallThrough || draft.PriorityExhaustion != EmployeePriorityExhaustionEnum.Wait
+                || draft.FirstResponseTimeoutMs.HasValue || draft.StageBudgetMinutes.HasValue || draft.OverrunAction.HasValue;
+        }
+
+        // A hire from a manifest is the act hire_employee is, so it takes the same authority. Null when it is covered.
+        internal Task<string?> CheckHireAsync(AuthContext caller, Employee draft, string? managerId, CancellationToken token)
+        {
+            return CheckAsync(caller, HiringService.Tool, new
+            {
+                name = draft.Name, parentEmployeeId = managerId, duties = draft.Duties, defaultCaptainId = draft.DefaultCaptainId,
+                captainPriorities = draft.CaptainPriorities.Count == 0 ? null : draft.CaptainPriorities
+            }, token);
+        }
+
         private async Task<string?> CheckAsync(AuthContext caller, string tool, object arguments, CancellationToken token)
         {
             AuthorityDecision decision = await _Authority.EvaluateAsync(caller, AuthorityAct.ForTool(tool, JsonSerializer.Serialize(arguments)), token).ConfigureAwait(false);
@@ -672,6 +703,11 @@ namespace Armada.Core.Services.Organization
                 AuthorityScopeKindEnum.Login => context.Login(scope.Value)?.Id ?? scope.Value,
                 _ => scope.Value
             };
+        }
+
+        private static string Limit(string option, int? value)
+        {
+            return value.HasValue ? " " + option + " " + value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
         }
 
         private static bool SameScopes(List<AuthorityScope> a, List<AuthorityScope> b)

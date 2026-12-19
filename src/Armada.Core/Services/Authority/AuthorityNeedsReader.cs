@@ -133,8 +133,8 @@ namespace Armada.Core.Services.Authority
                     && (String.Equals(manager, selfId, StringComparison.Ordinal) || (await _Database.Employees.EnumerateChainAsync(tenantId, manager, token).ConfigureAwait(false)).Any(e => e.Id == selfId));
                 needs.Target = below ? AuthorityTargetEnum.Below : AuthorityTargetEnum.Outside;
                 List<DutyEnum> named = args.Duties ?? new List<DutyEnum>();
-                if (named.Count == 0 && !String.IsNullOrEmpty(args.TemplateId))
-                    named = (await Hiring.EmployeeTemplateService.FindAsync(_Database, tenantId, args.TemplateId, token).ConfigureAwait(false))?.Duties ?? named;
+                EmployeeTemplate? template = String.IsNullOrEmpty(args.TemplateId) ? null : await Hiring.EmployeeTemplateService.FindAsync(_Database, tenantId, args.TemplateId, token).ConfigureAwait(false);
+                if (named.Count == 0 && template != null) named = template.Duties;
                 List<DutyEnum?> duties = named.Count == 0 ? new List<DutyEnum?> { null } : named.Distinct().Select(d => (DutyEnum?)d).ToList();
                 foreach (DutyEnum? duty in duties)
                 {
@@ -143,6 +143,8 @@ namespace Armada.Core.Services.Authority
                     needs.Demands.Add(hire);
                 }
 
+                // A template's own routing is its author's suggestion, unless it names a captain or a login.
+                await AddRoutingAsync(needs, args.DefaultCaptainId, args.CaptainPriorities ?? template?.SuggestedRouting.Where(m => m.CaptainId != null || m.LoginId != null), tenantId, token).ConfigureAwait(false);
                 return;
             }
 
@@ -190,6 +192,9 @@ namespace Armada.Core.Services.Authority
                     needs.Demands.Add(classDemand);
                 }
 
+                RetuneRouting? routing = args.Routing;
+                IEnumerable<EmployeeCaptainPriority> matchers = (routing?.CaptainPriorities ?? args.CaptainPriorities ?? new List<EmployeeCaptainPriority>()).Concat(routing?.Ladder ?? args.Ladder ?? new List<EmployeeCaptainPriority>());
+                await AddRoutingAsync(needs, routing?.DefaultCaptainId ?? args.DefaultCaptainId, matchers, tenantId, token).ConfigureAwait(false);
                 return;
             }
 
@@ -311,6 +316,17 @@ namespace Armada.Core.Services.Authority
                 CaptainTarget? target = assignment.ToTarget();
                 if (target != null) await AddCaptainAsync(needs, target, null, tenantId, token).ConfigureAwait(false);
                 if (assignment.FallbackTier.HasValue) await AddCaptainAsync(needs, null, assignment.FallbackTier, tenantId, token).ConfigureAwait(false);
+            }
+        }
+
+        // Routing written into a definition chooses captains as a dispatch does, so it stays inside the captains the caller may choose.
+        private async Task AddRoutingAsync(AuthorityNeeds needs, string? defaultCaptainId, IEnumerable<EmployeeCaptainPriority>? matchers, string tenantId, CancellationToken token)
+        {
+            if (!String.IsNullOrEmpty(defaultCaptainId)) await AddCaptainAsync(needs, new CaptainTarget { CaptainId = defaultCaptainId }, null, tenantId, token).ConfigureAwait(false);
+            foreach (EmployeeCaptainPriority matcher in (matchers ?? Array.Empty<EmployeeCaptainPriority>()).Where(m => m != null))
+            {
+                CaptainTarget target = new CaptainTarget { CaptainId = matcher.CaptainId, LoginId = matcher.LoginId, Runtime = matcher.Runtime, Model = matcher.Model };
+                await AddCaptainAsync(needs, target, matcher.MinimumTier, tenantId, token).ConfigureAwait(false);
             }
         }
 

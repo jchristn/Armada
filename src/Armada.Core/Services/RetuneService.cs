@@ -258,7 +258,7 @@ namespace Armada.Core.Services
             if (before.IsBuiltIn) Refuse(preview, "InvalidRequest", "A built-in employee is not retuned. Hire one of your own and retune that.");
             if (request.SkillIds != null && Skills == null) Refuse(preview, "InvalidRequest", "Skills cannot be attached yet. Retune the other classes.");
 
-            plan.Note = new EmployeeChangeNote { Reason = String.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim(), Evidence = request.Evidence?.ToList() };
+            plan.Note = new EmployeeChangeNote { Reason = String.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim(), Evidence = EvidenceOf(request) };
             preview.Origin = await OriginAsync(caller, request, preview, token).ConfigureAwait(false);
             await CheckReachAsync(caller, before, preview, token).ConfigureAwait(false);
             if (preview.Origin == EmployeeRevisionOriginEnum.SelfInitiated) await CheckEvidenceAsync(before, request, preview, token).ConfigureAwait(false);
@@ -298,13 +298,31 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(caller.EmployeeId)) return String.IsNullOrEmpty(caller.ConversationId) ? EmployeeRevisionOriginEnum.Person : EmployeeRevisionOriginEnum.PersonDirected;
             if (String.IsNullOrWhiteSpace(request.ConfirmationMessageId)) return EmployeeRevisionOriginEnum.SelfInitiated;
 
-            // A person's acceptance is a message a person wrote, in the conversation the agent works in.
-            ConversationMessage? message = await _Database.ConversationMessages.ReadAsync(caller.TenantId ?? Constants.DefaultTenantId, request.ConfirmationMessageId.Trim(), token).ConfigureAwait(false);
-            bool accepted = message != null && message.Role == ConversationMessageRoleEnum.User
-                && (String.IsNullOrEmpty(caller.ConversationId) || String.Equals(message.ConversationId, caller.ConversationId, StringComparison.Ordinal));
-            if (accepted) return EmployeeRevisionOriginEnum.PersonDirected;
-            Refuse(preview, "EvidenceRequired", "Message " + request.ConfirmationMessageId + " is not a person's message in this conversation. Cite the message in which the person accepted the diff.");
+            // A person's acceptance is a message a person wrote in the conversation the agent works in, after the agent showed the
+            // change there. The message that started the conversation accepts nothing, and a run outside one has nobody to ask.
+            string tenantId = caller.TenantId ?? Constants.DefaultTenantId;
+            ConversationMessage? message = String.IsNullOrEmpty(caller.ConversationId) ? null : await _Database.ConversationMessages.ReadAsync(tenantId, request.ConfirmationMessageId.Trim(), token).ConfigureAwait(false);
+            if (message == null || message.Role != ConversationMessageRoleEnum.User || !String.Equals(message.ConversationId, caller.ConversationId, StringComparison.Ordinal))
+            {
+                Refuse(preview, "EvidenceRequired", "Message " + request.ConfirmationMessageId + " is not a person's message in this conversation. Cite the message in which the person accepted the diff.");
+                return EmployeeRevisionOriginEnum.SelfInitiated;
+            }
+
+            ConversationMessagePage earlier = await _Database.ConversationMessages.EnumerateAsync(tenantId, message.ConversationId, message.Sequence, 50, token).ConfigureAwait(false);
+            if (earlier.Messages.Any(m => m.Role == ConversationMessageRoleEnum.Assistant && m.Sequence < message.Sequence)) return EmployeeRevisionOriginEnum.PersonDirected;
+            Refuse(preview, "EvidenceRequired", "Message " + message.Id + " came before you answered, so it accepts no diff. Show the person the diff of preview_retune and cite the message in which they accept it.");
             return EmployeeRevisionOriginEnum.SelfInitiated;
+        }
+
+        // The records the revision links: what was cited, and the message in which a person accepted the change.
+        private static List<string>? EvidenceOf(RetuneRequest request)
+        {
+            List<string>? evidence = request.Evidence?.ToList();
+            if (String.IsNullOrWhiteSpace(request.ConfirmationMessageId)) return evidence;
+            evidence ??= new List<string>();
+            string confirmation = request.ConfirmationMessageId.Trim();
+            if (!evidence.Contains(confirmation)) evidence.Add(confirmation);
+            return evidence;
         }
 
         // The hard limits of an agent: never itself, never above itself, never outside its subtree.
@@ -419,7 +437,8 @@ namespace Armada.Core.Services
             if (!interval.Enabled) return null;
             EnumerationResult<EmployeeRevision> revisions = await _Database.EmployeeRevisions.EnumerateAsync(target.TenantId!, target.Id, new EnumerationQuery { MaxResults = RevisionScan }, token).ConfigureAwait(false);
             DateTime from = now.AddHours(-interval.Limit);
-            long recent = revisions.Objects.Count(r => r.Origin == EmployeeRevisionOriginEnum.SelfInitiated && r.CreatedUtc >= from);
+            // Revision 1 is the hire, which no retune made.
+            long recent = revisions.Objects.Count(r => r.Number > 1 && r.Origin == EmployeeRevisionOriginEnum.SelfInitiated && r.CreatedUtc >= from);
             if (recent >= 1)
                 return Trip(target, GuardEnum.RetuneInterval, 1, recent, now, target.Name + " was retuned by an employee in the last " + interval.Limit + " hours. One self-initiated retune per interval; wait, or ask a person.");
 
@@ -498,7 +517,7 @@ namespace Armada.Core.Services
             foreach (Employee member in team.Where(e => e.Id != caller.EmployeeId))
             {
                 EnumerationResult<EmployeeRevision> page = await _Database.EmployeeRevisions.EnumerateAsync(target.TenantId!, member.Id, new EnumerationQuery { MaxResults = RevisionScan }, token).ConfigureAwait(false);
-                written.AddRange(page.Objects.Where(r => String.Equals(r.AuthorEmployeeId, caller.EmployeeId, StringComparison.Ordinal)));
+                written.AddRange(page.Objects.Where(r => r.Number > 1 && String.Equals(r.AuthorEmployeeId, caller.EmployeeId, StringComparison.Ordinal)));
             }
 
             DateTime now = _UtcNow();

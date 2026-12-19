@@ -17,6 +17,13 @@ namespace Armada.Core.Services.Organization
     /// </summary>
     internal sealed class ManifestApplier
     {
+        #region Internal-Members
+
+        // Hires for a run of an employee.
+        internal Armada.Core.Services.Hiring.HiringService? Hiring { get; set; } = null;
+
+        #endregion
+
         #region Private-Members
 
         private readonly DatabaseDriver _Database;
@@ -131,6 +138,7 @@ namespace Armada.Core.Services.Organization
                 draft.ParentEmployeeId = manager.Id;
             }
 
+            if (CallerKinds.IsRun(caller)) return await HireAsync(caller, planned, draft, note, context, token).ConfigureAwait(false);
             EmployeeWriteResult result;
             if (draft.HasOffice)
             {
@@ -146,6 +154,24 @@ namespace Armada.Core.Services.Organization
             context.Remember(result.Employee!);
             planned.Step.EmployeeId = result.Employee!.Id;
             planned.Step.Inverse = new ManifestInverse { Kind = ManifestInverseKindEnum.Retire, EmployeeId = result.Employee.Id, AppliedRevisionId = result.Revision?.Id };
+            return null;
+        }
+
+        // A run hires as hire_employee does: inside its authority, through the guards, and recorded as the hirer.
+        private async Task<string?> HireAsync(AuthContext caller, ManifestPlannedStep planned, Employee draft, EmployeeChangeNote note, ManifestContext context, CancellationToken token)
+        {
+            if (Hiring == null) return "This Admiral cannot hire from a manifest. Hire " + draft.Name + " with hire_employee.";
+            HireRequest request = new HireRequest
+            {
+                Name = draft.Name, Title = draft.Title, Description = draft.Description, Duties = draft.Duties.ToList(), PromptTemplateName = draft.PromptTemplateName,
+                ParentEmployeeId = draft.ParentEmployeeId, DefaultCaptainId = draft.DefaultCaptainId, CaptainPriorities = draft.CaptainPriorities.ToList(), Reason = note.Reason
+            };
+            AuthorityResult<HireResult> hired = await Hiring.HireAsync(caller, request, note, token).ConfigureAwait(false);
+            if (hired.Value == null) return hired.Message;
+            if (hired.Value.Employee == null) return hired.Value.Message ?? "It waits for a person.";
+            context.Remember(hired.Value.Employee);
+            planned.Step.EmployeeId = hired.Value.Employee.Id;
+            planned.Step.Inverse = new ManifestInverse { Kind = ManifestInverseKindEnum.Retire, EmployeeId = hired.Value.Employee.Id, AppliedRevisionId = hired.Value.Revision?.Id };
             return null;
         }
 

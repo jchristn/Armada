@@ -22,7 +22,7 @@ the text back too.
 | Caller | Origin of the revision | Rules |
 |---|---|---|
 | A person | `Person` | May retune any employee they may manage |
-| An employee in a conversation, citing the message in which a person accepted the diff (`ConfirmationMessageId`) | `PersonDirected` | The message must be a person's message in that conversation. No retune guard applies |
+| An employee in a conversation, citing the message in which a person accepted the diff (`ConfirmationMessageId`) | `PersonDirected` | The message must be a person's message in that conversation, written after the employee answered there at least once, so that there was a diff to accept. The revision lists it as evidence. No retune guard applies |
 | An employee on its own | `SelfInitiated` | Must hold `Retune` authority that reaches the employee and the class; must cite evidence; the retune guards apply |
 
 An employee never retunes itself, anyone above it, or anyone outside its own team. The server derives the origin; a

@@ -424,6 +424,7 @@ namespace Armada.Server
             _Components.EmployeeSkills = new EmployeeSkillService(_Components.Database);
             _Components.TreeOperations = new TreeOperationService(_Components.Database, _Components.Employees, _Components.Settings);
             _Components.OrganizationManifests = new Armada.Core.Services.Organization.OrganizationManifestService(_Components.Database, _Components.Employees, _Components.AuthorityGrants, _Components.Authority, _Components.TreeOperations, _Components.AgentCards);
+            _Components.OrganizationManifests.Hiring = _Components.Hiring;
             _Components.OrganizationAdvice = new Armada.Core.Services.Organization.OrganizationAdviceService(_Components.Database);
             _Components.OrganizationAdvice.Register(new Armada.Core.Services.Organization.AgentCardLintAdvice(_Components.AgentCards));
             _Components.OrganizationAdvice.Register(new Armada.Core.Services.Organization.SpanLimitAdvice(_Components.Settings));
