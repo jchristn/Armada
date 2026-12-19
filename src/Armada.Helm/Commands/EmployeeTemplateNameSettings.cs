@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings of the employee-template commands that name one template or library role.
     /// </summary>
-    public class EmployeeTemplateNameSettings : BaseSettings
+    public class EmployeeTemplateNameSettings : OutputSettings
     {
         /// <summary>
         /// Template id or name.

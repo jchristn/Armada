@@ -90,7 +90,7 @@ namespace Armada.Tui.Screens.Publishing
             add("retry", "Try Again", () => _Dialogs.Retry(Run!, Refresh), () => active() && Stopped(), "t");
             add("accept", "Accept and Go On", () => _Dialogs.Accept(Run!, Refresh), () => active() && Stopped() && (Run!.Stage == ReleaseStageEnum.Publish || Run.Stage == ReleaseStageEnum.Confirm), null);
             add("withdraw", "Withdraw", () => _Dialogs.Withdraw(Run!, Refresh), () => active() && Run != null && !Run.DryRun && Run.Stage >= ReleaseStageEnum.Confirm, null);
-            add("cancel-run", "Stop the Release", () => _Dialogs.Cancel(Run!, Refresh), () => active() && Run != null && (Run.State == ReleaseRunStateEnum.Running || Run.State == ReleaseRunStateEnum.WaitingForPerson || Run.State == ReleaseRunStateEnum.Failed), "c");
+            add("cancel-run", "Stop the Release", () => _Dialogs.Cancel(Run!, Refresh), () => active() && Run != null && (Run.State == ReleaseRunStateEnum.Running || Run.State == ReleaseRunStateEnum.WaitingForPerson || Run.State == ReleaseRunStateEnum.Failed), "X");
             add("audit", "Who Did What", () => _Dialogs.Audit(_ReleaseId), active, "w");
             add("posts", "Posted Outside", () => _Dialogs.Posts(_ReleaseId), active, "p");
         }

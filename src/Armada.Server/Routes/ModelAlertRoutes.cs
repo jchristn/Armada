@@ -293,7 +293,7 @@ namespace Armada.Server.Routes
             }
             catch (JsonException ex)
             {
-                throw new ArgumentException("Invalid request body: " + ex.Message, ex);
+                throw new ArgumentException(JsonValueErrorTranslator.Describe(ex).Message, ex);
             }
         }
 

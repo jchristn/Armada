@@ -72,7 +72,7 @@ namespace Armada.Server.ToolServers
         public Task<ToolServerOutcome> CreateAsync(AuthContext caller, ToolServerRequest? request, CancellationToken token = default)
         {
             if (request == null) return Task.FromResult(ToolServerOutcome.Fail(400, "A JSON body with Name, Transport, EffectClass and a Command or Url is required."));
-            return GuardAsync(async () => ToolServerOutcome.Ok(await _Service.CreateAsync(TenantOf(caller), request, caller.UserId, token).ConfigureAwait(false), 201));
+            return GuardAsync(async () => ToolServerOutcome.Ok(await _Service.CreateAsync(caller, TenantOf(caller), request, token).ConfigureAwait(false), 201));
         }
 
         /// <summary>
@@ -88,7 +88,7 @@ namespace Armada.Server.ToolServers
             if (request == null) return ToolServerOutcome.Fail(400, "A JSON body is required.");
             ToolServer? server = await FindAsync(caller, idOrName, token).ConfigureAwait(false);
             if (server == null) return NotFound("tool server", idOrName);
-            return await GuardAsync(async () => ToolServerOutcome.Ok(await _Service.UpdateAsync(server, request, token).ConfigureAwait(false))).ConfigureAwait(false);
+            return await GuardAsync(async () => ToolServerOutcome.Ok(await _Service.UpdateAsync(caller, server, request, token).ConfigureAwait(false))).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -215,6 +215,10 @@ namespace Armada.Server.ToolServers
             catch (ArgumentException ex)
             {
                 return ToolServerOutcome.Fail(400, ex.Message);
+            }
+            catch (PersonOnlyException ex)
+            {
+                return new ToolServerOutcome { Status = 403, Message = ex.Message, Code = ex.Code };
             }
         }
     }

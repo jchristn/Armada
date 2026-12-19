@@ -5,6 +5,7 @@ const path = require('path');
 const { sharedRoots } = require('./sharing.config');
 
 const projectRoot = __dirname;
+const decodeShim = path.join(projectRoot, 'shims', 'decode-uri-component.js');
 const sharedPrefixes = [sharedRoots.dashboardSrc, sharedRoots.clientSrc].map((root) => root + path.sep);
 
 function isBare(request) {
@@ -12,6 +13,8 @@ function isBare(request) {
 }
 
 function resolveRequest(request, options) {
+  // See shims/decode-uri-component.js.
+  if (request === 'decode-uri-component' && options.basedir !== path.dirname(decodeShim)) return decodeShim;
   if (request === 'armada-ai-client' || request.startsWith('armada-ai-client/')) {
     return options.defaultResolver(request, { ...options, basedir: projectRoot, conditions: ['armada-source', ...(options.conditions || [])] });
   }

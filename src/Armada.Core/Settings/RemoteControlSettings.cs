@@ -42,12 +42,13 @@ namespace Armada.Core.Settings
 
         /// <summary>
         /// Shared password used to authenticate the tunnel with Armada.Proxy.
-        /// Defaults to "armadaadmin" when blank.
+        /// Null until one is set: the tunnel does not start without it. Blank, and the password every 1.x release shipped
+        /// with, count as none.
         /// </summary>
         public string? Password
         {
             get => _Password;
-            set => _Password = RemoteTunnelAuth.NormalizePassword(value);
+            set => _Password = String.IsNullOrWhiteSpace(value) || String.Equals(value.Trim(), Constants.DefaultRemoteTunnelPassword, StringComparison.Ordinal) ? null : value.Trim();
         }
 
         /// <summary>
@@ -123,7 +124,7 @@ namespace Armada.Core.Settings
         private int _ReconnectBaseDelaySeconds = Constants.DefaultRemoteReconnectBaseDelaySeconds;
         private int _ReconnectMaxDelaySeconds = Constants.DefaultRemoteReconnectMaxDelaySeconds;
         private string? _TunnelUrl = Constants.DefaultRemoteTunnelUrl;
-        private string? _Password = Constants.DefaultRemoteTunnelPassword;
+        private string? _Password = null;
 
         #endregion
     }

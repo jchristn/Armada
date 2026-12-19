@@ -154,7 +154,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(pending.Id, asks[0].EntityId);
                     AssertEqual("proposal", asks[0].EntityType);
                     AssertEqual("emp_inbox_exec", asks[0].ExecutiveId, "the executive whose organization asks, so a desk can show its requests");
-                    AssertEqual("/ask/" + mine.Id, asks[0].Href);
+                    AssertEqual("/conversations/" + mine.Id, asks[0].Href);
                     AssertEqual(InboxSeverityEnum.Warning, asks[0].Severity);
                     AssertTrue(asks[0].Title.Contains("Dispatch voyage Fix login to vessel gateway", StringComparison.Ordinal), "title carries the proposal summary");
 

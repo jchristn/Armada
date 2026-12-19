@@ -5,6 +5,7 @@ import { dutyName, isDuty } from './duties';
 import { FINDING_DISPOSITION_TEXT } from './feedback';
 import { GUARD_TEXT } from './freezes';
 import { fixed, localizeNumbers } from './numbers';
+import { WAKE_OUTCOME_NAME } from './standingOrders';
 
 /*
  * Insights as every client shows it: tabs, ranges, chart ids, the names of parts, and the API's English words in the reader's
@@ -208,9 +209,6 @@ export const ATTENTION_KIND_TEXT: Record<string, string> = {
   Conversation: 'Conversations', MergeEntry: 'Merges', Employee: 'Employees', Freeze: 'Freezes', Lineage: 'Lineages', ReleaseApproval: 'Release approvals', Propagation: 'Dependent updates',
   StandingOrder: 'Standing Orders', Escalation: 'Escalations', Dispute: 'Disputes', Finding: 'Findings', OrgAlert: 'Organization alerts',
 };
-export const WAKE_OUTCOME_LABEL: Record<string, string> = {
-  Quiet: 'Nothing found', Acted: 'Acted', Attention: 'Needs a person', Escalated: 'Passed up', Failed: 'Failed', Skipped: 'Skipped', Unreported: 'Not reported',
-};
 export const TIER_END_LABEL: Record<string, string> = { FirstPass: 'Passed the first time', Reworked: 'Passed after rework', TieredUp: 'Moved up a tier', Failed: 'Failed' };
 export const WAIT_GATE_LABEL: Record<string, string> = {
   CaptainSlot: 'A free captain', EndpointSlot: 'A free endpoint', RuntimeSlot: 'A free seat of the runtime', GlobalSlot: 'A free seat on the server', VesselVoyageSlot: 'A free voyage on the vessel', VoyageMissionSlot: 'A free mission in the voyage',
@@ -224,7 +222,7 @@ const DIRECTION_LABEL: Record<string, string> = { Inbound: 'From other teams', O
 const REVIEWER_LABEL: Record<string, string> = { FirstPass: 'Passed the first time', Rework: 'Needed rework' };
 
 const PART_NAMES: Record<string, Record<string, string>> = {
-  attentionActs: ATTENTION_KIND_TEXT, findingsReceived: DISPOSITION_LABEL, escalations: LEVEL_LABEL, guardTrips: GUARD_TEXT, wakes: WAKE_OUTCOME_LABEL, remoteTasks: AGENT_TASK_STATE_TEXT,
+  attentionActs: ATTENTION_KIND_TEXT, findingsReceived: DISPOSITION_LABEL, escalations: LEVEL_LABEL, guardTrips: GUARD_TEXT, wakes: WAKE_OUTCOME_NAME, remoteTasks: AGENT_TASK_STATE_TEXT,
   lowerTierSlices: TIER_END_LABEL, capacityWait: WAIT_GATE_LABEL, firstPassRate: REVIEWER_LABEL, remoteLatency: DIRECTION_LABEL,
 };
 

@@ -1,0 +1,270 @@
+namespace Test.Shared.Infrastructure
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Net.Http;
+    using System.Text.Json.Nodes;
+    using System.Threading.Tasks;
+    using Armada.Core;
+    using Armada.Core.Authorization;
+    using Armada.Core.Database;
+    using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Authority;
+    using Armada.Runtimes.Mcp;
+    using SyslogLogging;
+    using static Test.Shared.Infrastructure.Asserts;
+
+    /// <summary>
+    /// An Admiral of its own with one tenant and a token of every kind of principal, for the authority fuzz at full breadth
+    /// (AG-11.2). Dispose it to stop the server.
+    /// </summary>
+    public sealed class AuthorityFuzzWorld : IDisposable
+    {
+        /// <summary>The server.</summary>
+        public SecurityTestServer Server { get; }
+
+        /// <summary>The tenant.</summary>
+        public string TenantId { get; private set; } = "";
+
+        /// <summary>The tenant admin whose runs, tokens and sessions the principals are.</summary>
+        public string OwnerId { get; private set; } = "";
+
+        /// <summary>The owner's elevated session.</summary>
+        public TestAdmin Owner { get; private set; } = new TestAdmin();
+
+        /// <summary>An executive with an office.</summary>
+        public Employee Executive { get; private set; } = null!;
+
+        /// <summary>The employee below the executive.</summary>
+        public Employee Report { get; private set; } = null!;
+
+        /// <summary>The vessel the executive's authority names.</summary>
+        public Vessel Vessel { get; private set; } = null!;
+
+        /// <summary>A vessel it does not name.</summary>
+        public Vessel OtherVessel { get; private set; } = null!;
+
+        /// <summary>
+        /// The conversation the executive's turn runs in.
+        /// </summary>
+        public string ConversationId { get; private set; } = String.Empty;
+
+        /// <summary>Id of the Harbor that <see cref="FuzzPrincipalEnum.HarborCredential"/> belongs to.</summary>
+        public string HarborId { get; private set; } = "";
+
+        /// <summary>Tokens by principal. Anonymous has none.</summary>
+        public Dictionary<FuzzPrincipalEnum, string> Tokens { get; } = new Dictionary<FuzzPrincipalEnum, string>();
+
+        private AuthorityFuzzWorld(SecurityTestServer server)
+        {
+            Server = server;
+        }
+
+        /// <summary>
+        /// Start the Admiral and make the principals.
+        /// </summary>
+        /// <returns>The world.</returns>
+        public static async Task<AuthorityFuzzWorld> StartAsync()
+        {
+            SecurityTestServer server = await SecurityTestServer.PrepareAsync("127.0.0.1", null).ConfigureAwait(false);
+            server.Settings.Mcp.ToolCallsPerSecond = 0;
+            AuthorityFuzzWorld world = new AuthorityFuzzWorld(server);
+            try
+            {
+                // Thousands of calls from one address with bad credentials would all answer 429, which hides what is measured.
+                server.Settings.LoginRateLimit.Enabled = false;
+                await server.StartAsync().ConfigureAwait(false);
+                await world.PrepareAsync().ConfigureAwait(false);
+                return world;
+            }
+            catch
+            {
+                world.Dispose();
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Open the server's database beside the server.
+        /// </summary>
+        /// <returns>The driver; the caller disposes it.</returns>
+        public async Task<DatabaseDriver> OpenDatabaseAsync()
+        {
+            LoggingModule quiet = new LoggingModule();
+            quiet.Settings.EnableConsole = false;
+            DatabaseDriver db = DatabaseDriverFactory.Create(Server.Settings.Database, quiet);
+            await db.InitializeAsync().ConfigureAwait(false);
+            return db;
+        }
+
+        /// <summary>
+        /// A REST client that sends a principal's token the way its kind is sent.
+        /// </summary>
+        /// <param name="principal">Principal.</param>
+        /// <returns>Client; the caller disposes it.</returns>
+        public HttpClient RestClient(FuzzPrincipalEnum principal)
+        {
+            HttpClient client = Server.CreateRestClient(false);
+            if (!Tokens.TryGetValue(principal, out string? token)) return client;
+            if (IsSession(principal)) client.DefaultRequestHeaders.Add("X-Token", token);
+            else client.DefaultRequestHeaders.Add("Authorization", "Bearer " + token);
+            return client;
+        }
+
+        /// <summary>
+        /// An MCP client with a principal's token, not initialized.
+        /// </summary>
+        /// <param name="principal">Principal.</param>
+        /// <returns>Client; the caller disposes it.</returns>
+        public McpToolClient McpClient(FuzzPrincipalEnum principal)
+        {
+            Dictionary<string, string> headers = new Dictionary<string, string>();
+            if (Tokens.TryGetValue(principal, out string? token)) headers["Authorization"] = "Bearer " + token;
+            return new McpToolClient(Server.McpUrl + "/mcp", null, headers, null, 60);
+        }
+
+        /// <summary>
+        /// Whether a principal is a person's session.
+        /// </summary>
+        /// <param name="principal">Principal.</param>
+        /// <returns>True for a session.</returns>
+        public static bool IsSession(FuzzPrincipalEnum principal)
+        {
+            return principal == FuzzPrincipalEnum.MemberSession || principal == FuzzPrincipalEnum.OwnerSession;
+        }
+
+        /// <summary>
+        /// Whether a principal is the run of an employee.
+        /// </summary>
+        /// <param name="principal">Principal.</param>
+        /// <returns>True for a run.</returns>
+        public static bool IsRun(FuzzPrincipalEnum principal)
+        {
+            return principal == FuzzPrincipalEnum.MissionRun || principal == FuzzPrincipalEnum.TurnRun;
+        }
+
+        /// <summary>
+        /// Give an employee an authority as the owner would on the grant form.
+        /// </summary>
+        /// <param name="employee">Employee.</param>
+        /// <param name="kind">Authority kind.</param>
+        /// <param name="scopes">Scopes.</param>
+        /// <returns>A task.</returns>
+        public async Task GrantAsync(Employee employee, AuthorityKindEnum kind, params AuthorityScope[] scopes)
+        {
+            using HttpClient owner = Server.CreateRestClient(false);
+            Owner.SignIn(owner);
+            AuthorityGrantRequest request = new AuthorityGrantRequest { Kind = kind, Scopes = new List<AuthorityScope>(scopes) };
+            using HttpResponseMessage granted = await owner.PostAsync("/api/v1/employees/" + employee.Id + "/authority", JsonHelper.ToJsonContent(request)).ConfigureAwait(false);
+            AssertTrue(granted.IsSuccessStatusCode, "grant " + kind + ": " + await granted.Content.ReadAsStringAsync().ConfigureAwait(false));
+        }
+
+        /// <summary>
+        /// A value of the right type for every required argument of a tool, so a call reaches the gate.
+        /// </summary>
+        /// <param name="tool">Tool.</param>
+        /// <returns>The arguments.</returns>
+        public static JsonObject RequiredArguments(McpRemoteTool tool)
+        {
+            return RequiredArguments(Schema(tool));
+        }
+
+        /// <summary>
+        /// The input schema of a tool.
+        /// </summary>
+        /// <param name="tool">Tool.</param>
+        /// <returns>The schema, or null.</returns>
+        public static JsonObject? Schema(McpRemoteTool tool)
+        {
+            return String.IsNullOrEmpty(tool.InputSchemaJson) ? null : JsonNode.Parse(tool.InputSchemaJson)!.AsObject();
+        }
+
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            Server.Dispose();
+        }
+
+        private static JsonObject RequiredArguments(JsonObject? schema)
+        {
+            JsonObject arguments = new JsonObject();
+            foreach (JsonNode? name in schema?["required"] as JsonArray ?? new JsonArray())
+            {
+                JsonNode? property = schema!["properties"]?[name!.GetValue<string>()];
+                JsonNode? declared = property?["type"] is JsonArray kinds ? kinds[0] : property?["type"];
+                string type = declared is JsonValue value ? value.GetValue<string>() : "string";
+                arguments[name!.GetValue<string>()] = type switch
+                {
+                    "array" => new JsonArray(),
+                    "object" => RequiredArguments(property as JsonObject),
+                    "boolean" => JsonValue.Create(false),
+                    "integer" or "number" => JsonValue.Create(1),
+                    _ => property?["enum"] is JsonArray choices && choices.Count > 0 ? choices[0]!.DeepClone() : JsonValue.Create("none")
+                };
+            }
+
+            return arguments;
+        }
+
+        private async Task PrepareAsync()
+        {
+            E2ETenantUser owner;
+            E2ETenantUser member;
+            using (HttpClient admin = Server.CreateRestClient(true))
+            {
+                owner = await E2ETenantUser.CreateAsync(admin, "fuzz-owner", true).ConfigureAwait(false);
+                member = await E2ETenantUser.CreateAsync(admin, "fuzz-member", false, owner.TenantId).ConfigureAwait(false);
+            }
+
+            TenantId = owner.TenantId;
+            OwnerId = owner.UserId;
+            Owner = await TestAdmin.SignInAsync(Server.Server, TenantId, OwnerId).ConfigureAwait(false);
+            TestAdmin memberSession = await TestAdmin.SignInAsync(Server.Server, TenantId, member.UserId).ConfigureAwait(false);
+            CredentialService credentials = Server.Server.Components.Credentials;
+
+            using DatabaseDriver db = await OpenDatabaseAsync().ConfigureAwait(false);
+            Vessel = await db.Vessels.CreateAsync(new Vessel("fuzz vessel 1", "https://example.invalid/fuzz/one.git") { TenantId = TenantId, UserId = OwnerId }).ConfigureAwait(false);
+            OtherVessel = await db.Vessels.CreateAsync(new Vessel("fuzz vessel 2", "https://example.invalid/fuzz/two.git") { TenantId = TenantId, UserId = OwnerId }).ConfigureAwait(false);
+            Executive = await db.Employees.CreateAsync(new Employee("fuzz executive", "employee.worker") { TenantId = TenantId, OwnerUserId = OwnerId, HasOffice = true }).ConfigureAwait(false);
+            Report = await db.Employees.CreateAsync(new Employee("fuzz report", "employee.worker") { TenantId = TenantId, ParentEmployeeId = Executive.Id }).ConfigureAwait(false);
+            Captain captain = await db.Captains.CreateAsync(new Captain("fuzz captain") { TenantId = TenantId, UserId = OwnerId, State = CaptainStateEnum.Working }).ConfigureAwait(false);
+            Mission mission = await db.Missions.CreateAsync(new Mission("fuzz mission", "x")
+            {
+                TenantId = TenantId, UserId = OwnerId, EmployeeId = Report.Id, EmployeeName = Report.Name, VesselId = Vessel.Id, CaptainId = captain.Id, Status = MissionStatusEnum.InProgress
+            }).ConfigureAwait(false);
+            Conversation conversation = await db.Conversations.CreateAsync(new Conversation { TenantId = TenantId, UserId = OwnerId, Title = "fuzz", EmployeeId = Executive.Id }).ConfigureAwait(false);
+            ConversationId = conversation.Id;
+            Harbor harbor = await db.Harbors.CreateAsync(new Harbor { Name = "fuzz harbor", TenantId = TenantId, UserId = OwnerId }).ConfigureAwait(false);
+            HarborId = harbor.Id;
+
+            Tokens[FuzzPrincipalEnum.Garbage] = "arm_" + new string('x', 40);
+            Tokens[FuzzPrincipalEnum.MemberToken] = member.BearerToken;
+            Tokens[FuzzPrincipalEnum.OwnerToken] = owner.BearerToken;
+            Tokens[FuzzPrincipalEnum.MemberSession] = memberSession.Session;
+            Tokens[FuzzPrincipalEnum.OwnerSession] = Owner.Session;
+            Tokens[FuzzPrincipalEnum.HarnessToken] = (await credentials.CreateAsync(TenantId, OwnerId, CredentialKindEnum.Harness, "fuzz harness").ConfigureAwait(false)).BearerToken!;
+            Tokens[FuzzPrincipalEnum.HarborCredential] = (await credentials.CreateAsync(TenantId, OwnerId, CredentialKindEnum.Harbor, "fuzz harbor", harbor.Id).ConfigureAwait(false)).BearerToken!;
+            Tokens[FuzzPrincipalEnum.ProvisioningCredential] = (await credentials.CreateAsync(Constants.DefaultTenantId, Constants.DefaultUserId, CredentialKindEnum.Provisioning, "fuzz provisioning").ConfigureAwait(false)).BearerToken!;
+            using (HttpClient person = Server.CreateRestClient(false))
+            {
+                Owner.SignIn(person);
+                using HttpResponseMessage peer = await person.PostAsync("/api/v1/a2a/peers", JsonHelper.ToJsonContent(new { Name = "fuzz-peer", Duties = new[] { "Judge" } })).ConfigureAwait(false);
+                AssertTrue(peer.IsSuccessStatusCode, "peer: " + await peer.Content.ReadAsStringAsync().ConfigureAwait(false));
+                Tokens[FuzzPrincipalEnum.PeerCredential] = (await JsonHelper.DeserializeAsync<A2APeerRegistration>(peer).ConfigureAwait(false)).Credential!;
+            }
+
+            Credential revoked = await credentials.CreateAsync(TenantId, OwnerId, CredentialKindEnum.Personal, "fuzz revoked").ConfigureAwait(false);
+            Tokens[FuzzPrincipalEnum.RevokedToken] = revoked.BearerToken!;
+            await db.Credentials.DeleteAsync(TenantId, revoked.Id).ConfigureAwait(false);
+            Tokens[FuzzPrincipalEnum.MissionRun] = await RunTokenFixture.ForMissionAsync(db, mission.Id).ConfigureAwait(false);
+            LoggingModule quiet = new LoggingModule();
+            quiet.Settings.EnableConsole = false;
+            Turn turn = await new TurnService(db, quiet).CreateAsync(new Turn { TenantId = TenantId, UserId = OwnerId, ConversationId = conversation.Id, CaptainId = captain.Id, EmployeeId = Executive.Id }).ConfigureAwait(false);
+            AssertTrue(await db.Turns.TryClaimAsync(turn.Id, captain.Id, 32).ConfigureAwait(false), "the turn runs");
+            turn = (await db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!;
+            Tokens[FuzzPrincipalEnum.TurnRun] = (await new RunTokenService(db, quiet).MintForTurnAsync(turn, TimeSpan.FromMinutes(30)).ConfigureAwait(false)).Value;
+        }
+    }
+}

@@ -7,6 +7,7 @@ namespace Armada.Core.Services
     using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -105,17 +106,19 @@ namespace Armada.Core.Services
         /// <summary>
         /// Register a server.
         /// </summary>
+        /// <param name="caller">Who registers it.</param>
         /// <param name="tenantId">Tenant.</param>
         /// <param name="request">What to register.</param>
-        /// <param name="userId">Who registers it, or null.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The server.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when request is null.</exception>
+        /// <exception cref="ArgumentNullException">Thrown when caller or request is null.</exception>
         /// <exception cref="ArgumentException">Thrown when the request is not valid.</exception>
         /// <exception cref="DuplicateEntityException">Thrown when the tenant has a server of that name.</exception>
         /// <exception cref="TenantLimitExceededException">Thrown when the tenant has as many tool servers as it may.</exception>
-        public async Task<ToolServer> CreateAsync(string tenantId, ToolServerRequest request, string? userId, CancellationToken token = default)
+        /// <exception cref="PersonOnlyException">Thrown when the change decides where a secret is sent and the caller may not.</exception>
+        public async Task<ToolServer> CreateAsync(AuthContext caller, string tenantId, ToolServerRequest request, CancellationToken token = default)
         {
+            ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(request);
             if (String.IsNullOrWhiteSpace(tenantId)) throw new ArgumentException("A tenant is required.", nameof(tenantId));
             if (!request.Transport.HasValue) throw new ArgumentException("Transport is required: Stdio or Http.", nameof(request));
@@ -124,13 +127,14 @@ namespace Armada.Core.Services
             ToolServer server = new ToolServer
             {
                 TenantId = tenantId,
-                CreatedByUserId = userId,
+                CreatedByUserId = caller.UserId,
                 CreatedUtc = now,
                 LastUpdateUtc = now,
                 Health = ToolServerHealthEnum.Unknown
             };
             Apply(server, request);
             await CheckAsync(server, token).ConfigureAwait(false);
+            await SecretDestinationRule.RequireAsync(_Database, caller, null, SecretDestination.Of(server), token).ConfigureAwait(false);
             if (await _Database.ToolServers.ReadByNameAsync(tenantId, server.Name, token).ConfigureAwait(false) != null)
                 throw new DuplicateEntityException("ToolServer", "Name", server.Name, "A tool server named " + server.Name + " exists in this tenant.");
             await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, tenantId, TenantLimitKindEnum.ToolServers, token).ConfigureAwait(false);
@@ -140,6 +144,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// Change a server. A field left out is kept. A change of how it is reached sets its health back to Unknown.
         /// </summary>
+        /// <param name="caller">Who changes it.</param>
         /// <param name="server">Server as stored.</param>
         /// <param name="request">What changes.</param>
         /// <param name="token">Cancellation token.</param>
@@ -147,14 +152,18 @@ namespace Armada.Core.Services
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         /// <exception cref="ArgumentException">Thrown when the result is not valid.</exception>
         /// <exception cref="DuplicateEntityException">Thrown when the new name is taken.</exception>
-        public async Task<ToolServer> UpdateAsync(ToolServer server, ToolServerRequest request, CancellationToken token = default)
+        /// <exception cref="PersonOnlyException">Thrown when the change decides where a secret is sent and the caller may not.</exception>
+        public async Task<ToolServer> UpdateAsync(AuthContext caller, ToolServer server, ToolServerRequest request, CancellationToken token = default)
         {
+            ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(server);
             ArgumentNullException.ThrowIfNull(request);
+            SecretDestination sent = SecretDestination.Of(server);
             string before = server.Endpoint + "|" + server.Transport;
             string oldName = server.Name;
             Apply(server, request);
             await CheckAsync(server, token).ConfigureAwait(false);
+            await SecretDestinationRule.RequireAsync(_Database, caller, sent, SecretDestination.Of(server), token).ConfigureAwait(false);
             if (!String.Equals(oldName, server.Name, StringComparison.Ordinal))
             {
                 ToolServer? other = await _Database.ToolServers.ReadByNameAsync(server.TenantId, server.Name, token).ConfigureAwait(false);

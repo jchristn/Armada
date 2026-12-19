@@ -186,9 +186,9 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
                 string id = req.Parameters["id"];
-                if (!ctx.IsAdmin && ctx.TenantId != id) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
+                if (!ctx.IsAdmin && ctx.TenantId != id) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Tenant not found. Check the id: a record you may not see gives the same answer." }; }
                 TenantMetadata? tenant = await _database.Tenants.ReadAsync(id).ConfigureAwait(false);
-                if (tenant == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
+                if (tenant == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Tenant not found. Check the id: a record you may not see gives the same answer." }; }
                 return (object)tenant;
             },
             api => api.WithResponse(200, OpenApiJson.For<TenantMetadata>("The tenant")).WithParameter(OpenApiParameterMetadata.Path("id", "Tenant ID (ten_ prefix)")).WithTag("Tenants").WithSummary("Get tenant by ID").WithResponse(404, OpenApiResponseMetadata.NotFound()));
@@ -205,7 +205,7 @@ namespace Armada.Server.Routes
                 TenantMetadata? tenant = JsonSerializer.Deserialize<TenantMetadata>(body, _jsonOptions);
                 if (tenant == null) { req.Http.Response.StatusCode = 400; return (object)new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid request body" }; }
                 TenantMetadata? existing = await _database.Tenants.ReadAsync(req.Parameters["id"]).ConfigureAwait(false);
-                if (existing == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
+                if (existing == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Tenant not found. Check the id: a record you may not see gives the same answer." }; }
                 tenant.Id = req.Parameters["id"];
                 tenant.CreatedUtc = existing.CreatedUtc;
                 tenant.IsProtected = existing.IsProtected;
@@ -229,14 +229,14 @@ namespace Armada.Server.Routes
                 }
                 string id = req.Parameters["id"];
                 TenantMetadata? tenant = await _database.Tenants.ReadAsync(id).ConfigureAwait(false);
-                if (tenant == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
+                if (tenant == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Tenant not found. Check the id: a record you may not see gives the same answer." }; }
                 if (tenant.IsProtected) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Protected resources cannot be deleted directly" }; }
                 bool purge = String.Equals(QueryValueReader.Read(req.Query, "purge"), "true", StringComparison.OrdinalIgnoreCase);
                 if (!purge && ctx.CredentialKind == CredentialKindEnum.Provisioning) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "A provisioning credential deletes a tenant only with purge=true" }; }
                 if (purge)
                 {
                     TenantPurgeReceipt? receipt = await PurgeService().PurgeAsync(id).ConfigureAwait(false);
-                    if (receipt == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
+                    if (receipt == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Tenant not found. Check the id: a record you may not see gives the same answer." }; }
                     return (object)receipt;
                 }
                 await PurgeService().DeleteCascadeAsync(id).ConfigureAwait(false);
@@ -371,11 +371,11 @@ namespace Armada.Server.Routes
                 }
                 string id = req.Parameters["id"];
                 bool canReadAnyInTenant = ctx.IsAdmin || ctx.IsTenantAdmin;
-                if (!canReadAnyInTenant && ctx.UserId != id) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
+                if (!canReadAnyInTenant && ctx.UserId != id) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "User not found. Check the id: a record you may not see gives the same answer." }; }
                 UserMaster? user = ctx.IsAdmin
                     ? await _database.Users.ReadByIdAsync(id).ConfigureAwait(false)
                     : await _database.Users.ReadAsync(ctx.TenantId!, id).ConfigureAwait(false);
-                if (user == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
+                if (user == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "User not found. Check the id: a record you may not see gives the same answer." }; }
                 return (object)UserMaster.Redact(user);
             },
             api => api.WithResponse(200, OpenApiJson.For<UserMaster>("The user (password hash redacted)")).WithParameter(OpenApiParameterMetadata.Path("id", "User ID (usr_ prefix)")).WithTag("Users").WithSummary("Get user by ID").WithResponse(404, OpenApiResponseMetadata.NotFound()));
@@ -402,9 +402,9 @@ namespace Armada.Server.Routes
                     return (object)new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Locale must be one of: " + String.Join(", ", PersonLocale.EnglishNames.Keys) };
                 }
                 UserMaster? existing = await _database.Users.ReadByIdAsync(req.Parameters["id"]).ConfigureAwait(false);
-                if (existing == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
-                if (!ctx.IsAdmin && existing.TenantId != ctx.TenantId) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
-                if (!ctx.IsAdmin && !ctx.IsTenantAdmin && existing.Id != ctx.UserId) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
+                if (existing == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "User not found. Check the id: a record you may not see gives the same answer." }; }
+                if (!ctx.IsAdmin && existing.TenantId != ctx.TenantId) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "User not found. Check the id: a record you may not see gives the same answer." }; }
+                if (!ctx.IsAdmin && !ctx.IsTenantAdmin && existing.Id != ctx.UserId) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "User not found. Check the id: a record you may not see gives the same answer." }; }
                 // A tenant admin may not change a global admin's account (password, email, activation): that would let
                 // a tenant admin take over a global admin that shares its tenant.
                 if (!ctx.IsAdmin && existing.IsAdmin && existing.Id != ctx.UserId) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Only a global admin may modify a global admin account" }; }
@@ -473,10 +473,10 @@ namespace Armada.Server.Routes
                 }
                 string id = req.Parameters["id"];
                 UserMaster? user = await _database.Users.ReadByIdAsync(id).ConfigureAwait(false);
-                if (user == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
+                if (user == null) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "User not found. Check the id: a record you may not see gives the same answer." }; }
                 // Another tenant's user is reported as not found (no cross-tenant existence leak); a same-tenant caller
                 // without tenant admin is forbidden.
-                if (!ctx.IsAdmin && user.TenantId != ctx.TenantId) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Not found" }; }
+                if (!ctx.IsAdmin && user.TenantId != ctx.TenantId) { req.Http.Response.StatusCode = 404; return (object)new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "User not found. Check the id: a record you may not see gives the same answer." }; }
                 if (!ctx.IsAdmin && !ctx.IsTenantAdmin) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Forbidden" }; }
                 if (!ctx.IsAdmin && user.IsAdmin) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Only a global admin may delete a global admin account" }; }
                 if (user.IsProtected) { req.Http.Response.StatusCode = 403; return (object)new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Protected resources cannot be deleted directly" }; }

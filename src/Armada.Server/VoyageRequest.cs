@@ -93,5 +93,11 @@ namespace Armada.Server
         /// flagged IsEvaluation, so their stage outcomes never count as production data. Default false.
         /// </summary>
         public bool IsEvaluation { get; set; } = false;
+
+        /// <summary>
+        /// Create the voyage empty, to add its missions later with their VoyageId. Without it a voyage needs a vessel and
+        /// at least one mission, and with it the voyage takes no missions. Default false.
+        /// </summary>
+        public bool Draft { get; set; } = false;
     }
 }

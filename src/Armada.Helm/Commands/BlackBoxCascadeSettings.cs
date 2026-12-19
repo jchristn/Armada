@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada blackbox cascade</c> and <c>armada voyage cascade</c>.
     /// </summary>
-    public class BlackBoxCascadeSettings : BaseSettings
+    public class BlackBoxCascadeSettings : OutputSettings
     {
         /// <summary>
         /// Voyage id.

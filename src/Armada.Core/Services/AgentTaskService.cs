@@ -618,9 +618,26 @@ namespace Armada.Core.Services
             return moved;
         }
 
+        /// <summary>
+        /// Whether an employee takes a question: one that runs turns (an executive or a manager), or a remote employee.
+        /// </summary>
+        /// <param name="employee">Employee.</param>
+        /// <returns>Whether a question to it is accepted.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when employee is null.</exception>
+        public static bool TakesQuestions(Employee employee)
+        {
+            ArgumentNullException.ThrowIfNull(employee);
+            return employee.RuntimeKind == EmployeeRuntimeKindEnum.Remote || RunsTurns(employee);
+        }
+
         #endregion
 
         #region Private-Methods
+
+        private static bool RunsTurns(Employee employee)
+        {
+            return employee.HasOffice || employee.Duties.Contains(DutyEnum.Manage);
+        }
 
         // Text that left cannot be called back, so a freeze is checked before a task is made: no turn of the employee checks it later.
         private async Task<AssignWorkResult?> RefuseRemoteAsync(AuthContext caller, Employee employee, CancellationToken token)
@@ -1548,11 +1565,6 @@ namespace Armada.Core.Services
         private static bool IsTurnKind(AgentTaskKindEnum kind)
         {
             return kind == AgentTaskKindEnum.Question || kind == AgentTaskKindEnum.Objective;
-        }
-
-        private static bool RunsTurns(Employee employee)
-        {
-            return employee.HasOffice || employee.Duties.Contains(DutyEnum.Manage);
         }
 
         private static DutyEnum? MissionDuty(Employee employee)

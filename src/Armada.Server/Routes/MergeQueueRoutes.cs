@@ -233,13 +233,13 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
                     return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
-                await _mergeQueue.ProcessQueueAsync().ConfigureAwait(false);
+                await _mergeQueue.ProcessQueueAsync(ctx.IsAdmin ? null : ctx.TenantId).ConfigureAwait(false);
                 return new OperationStatus { Status = "processed" };
             },
             api => api
                 .WithTag("MergeQueue")
                 .WithSummary("Process the merge queue")
-                .WithDescription("Triggers processing of all queued entries: creates integration branches, runs tests, and lands passing batches.")
+                .WithDescription("Triggers processing of every queued entry of the caller's tenant (of every tenant for a global admin): creates integration branches, runs tests, and lands passing batches.")
                 .WithResponse(200, OpenApiJson.For<OperationStatus>("The queue was processed")));
 
             app.Delete("/api/v1/merge-queue/{id}/purge", async (ApiRequest req) =>

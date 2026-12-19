@@ -25,8 +25,7 @@ namespace Armada.Core.Settings
             new SettingsSecretSlot("push.expoAccessToken", "settings.expo-access-token", "Expo access token for push notifications", typeof(PushSettings), nameof(PushSettings.ExpoAccessToken), s => s.Push,
                 o => ((PushSettings)o).ExpoAccessToken, (o, v) => ((PushSettings)o).ExpoAccessToken = v, o => ((PushSettings)o).ExpoAccessTokenSecret, (o, v) => ((PushSettings)o).ExpoAccessTokenSecret = v),
             new SettingsSecretSlot("remoteControl.password", "settings.remote-control-password", "Password of the remote-access tunnel", typeof(RemoteControlSettings), nameof(RemoteControlSettings.Password), s => s.RemoteControl,
-                o => ((RemoteControlSettings)o).Password, (o, v) => ((RemoteControlSettings)o).Password = v, o => ((RemoteControlSettings)o).PasswordSecret, (o, v) => ((RemoteControlSettings)o).PasswordSecret = v)
-            { Default = Constants.DefaultRemoteTunnelPassword },
+                o => ((RemoteControlSettings)o).Password, (o, v) => ((RemoteControlSettings)o).Password = v, o => ((RemoteControlSettings)o).PasswordSecret, (o, v) => ((RemoteControlSettings)o).PasswordSecret = v),
             new SettingsSecretSlot("remoteControl.enrollmentToken", "settings.remote-control-enrollment-token", "Enrollment token of the remote-access tunnel", typeof(RemoteControlSettings), nameof(RemoteControlSettings.EnrollmentToken), s => s.RemoteControl,
                 o => ((RemoteControlSettings)o).EnrollmentToken, (o, v) => ((RemoteControlSettings)o).EnrollmentToken = v, o => ((RemoteControlSettings)o).EnrollmentTokenSecret, (o, v) => ((RemoteControlSettings)o).EnrollmentTokenSecret = v),
             new SettingsSecretSlot("blackBox.storage.s3.accessKey", "settings.black-box-s3-access-key", "S3 access key of the black box", typeof(BlackBoxS3Settings), nameof(BlackBoxS3Settings.AccessKey), s => s.BlackBox.Storage.S3,
@@ -63,11 +62,6 @@ namespace Armada.Core.Settings
         /// What the secret is for.
         /// </summary>
         public string Description { get; }
-
-        /// <summary>
-        /// A value everyone knows, which is no secret and is never stored, or null.
-        /// </summary>
-        public string? Default { get; private init; } = null;
 
         #endregion
 
@@ -251,7 +245,7 @@ namespace Armada.Core.Settings
 
         private string? Own(string? value)
         {
-            return String.IsNullOrWhiteSpace(value) || String.Equals(value, Default, StringComparison.Ordinal) ? null : value;
+            return String.IsNullOrWhiteSpace(value) ? null : value;
         }
 
         #endregion

@@ -4,8 +4,8 @@
  *
  * The extension host never sees the developer's ~/.armada or ~/.armada-harbor: ARMADA_DATA_DIR, and the Harbor and
  * TUI paths under it, point at ARMADA_VSCODE_TEST_DATA_DIR when set (the data directory of a throwaway Admiral, for
- * the connected smoke run with ARMADA_VSCODE_EXPECT_ADMIRAL=1), otherwise at an empty temporary directory (the
- * disconnected run). ARMADA_VSCODE_SCREENSHOT_DIR, when set, asks the
+ * the connected smoke run with ARMADA_VSCODE_EXPECT_ADMIRAL=1), otherwise at a temporary path that does not
+ * exist (the disconnected run). ARMADA_VSCODE_SCREENSHOT_DIR, when set, asks the
  * suite for light and dark screenshots of the Armada container, and ARMADA_VSCODE_SHOTS_DIR runs the screenshot pass
  * (suite/shots.ts) instead of the checks. Both capture only the VS Code test window, through the program named by
  * ARMADA_VSCODE_WINDOW_SHOT (`<program> <pid> <file>`), never the whole screen; without it they are skipped.
@@ -60,7 +60,9 @@ async function main(): Promise<void> {
     }, null, 2));
   }
   const emptyDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avsc-data-'));
-  const dataDir = process.env.ARMADA_VSCODE_TEST_DATA_DIR || emptyDataDir;
+  // A data directory that exists means an Admiral with default settings runs here (defaultLocalAdmiral), so the
+  // disconnected run names one that does not: the extension must find no Admiral and never call port 7890.
+  const dataDir = process.env.ARMADA_VSCODE_TEST_DATA_DIR || path.join(emptyDataDir, 'none');
   console.log(`[integration] ARMADA_DATA_DIR for the extension host: ${dataDir}`);
   try {
     await runTests({

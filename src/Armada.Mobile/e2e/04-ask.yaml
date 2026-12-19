@@ -34,13 +34,13 @@ name: 04-ask
     timeout: 5000
 - tapOn:
     id: "ask-quick-status"
-# The composer keeps focus; with the keyboard up a phone transcript shows only the end of the result card (the
-# transcript follows the newest message), so wait for the card's end, close the keyboard, and scroll back to the
-# result's heading and text.
-- extendedWaitUntil:
-    visible: "Ran now\\."
-    timeout: 30000
+# The composer keeps focus; with the keyboard up a phone transcript can show only the end of the result card (the
+# transcript follows the newest message), so close the keyboard and scroll back to the result's heading and text.
 - hideKeyboard
+- extendedWaitUntil:
+    notVisible:
+      id: "ask-empty"
+    timeout: 30000
 - scrollUntilVisible:
     element: "Action result"
     direction: UP

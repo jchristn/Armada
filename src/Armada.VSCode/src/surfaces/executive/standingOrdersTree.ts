@@ -8,7 +8,7 @@ import * as vscode from 'vscode';
 import { enumerateStandingOrders, enumerateWakes, getStandingOrder, pauseStandingOrder, resumeStandingOrder, wakeStandingOrder } from 'armada-ai-client';
 import type { EnumerationResult, PageParams, StandingOrder, Wake } from 'armada-ai-client/types/models';
 import { foldQuiet, orderWord, wakeWord } from '@dashboard/lib/executiveRecords';
-import { scheduleText, WAKE_SOURCE_TEXT } from '@dashboard/lib/standingOrders';
+import { scheduleText, WAKE_OUTCOME_NAME, WAKE_SOURCE_TEXT } from '@dashboard/lib/standingOrders';
 import { t, tf } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { quietLine, say } from './executivePages';
@@ -45,7 +45,7 @@ export function orderItem(order: StandingOrder): vscode.TreeItem {
     held && order.heldCondition ? escapeMarkdown(order.heldCondition) : '',
     order.state === 'Paused' && order.pausedReason ? escapeMarkdown(order.pausedReason) : '',
     escapeMarkdown(`${name}. ${scheduleText(say, order.definition)}.`),
-    order.lastOutcome ? escapeMarkdown(`${tf('Last wake: {{outcome}}', { outcome: t(order.lastOutcome) })} (${relative(order.lastWakeUtc)})`) : t('No wake yet'),
+    order.lastOutcome ? escapeMarkdown(`${tf('Last wake: {{outcome}}', { outcome: t(WAKE_OUTCOME_NAME[order.lastOutcome]) })} (${relative(order.lastWakeUtc)})`) : t('No wake yet'),
   ].filter(Boolean).join('\n\n'));
   item.command = { command: 'armada.order.open', title: t('Open|verb'), arguments: [order.id] };
   item.contextValue = ['armadaOrder', order.state === 'Active' || order.state === 'Frozen' ? 'armadaOrder.pausable' : '', order.state === 'Paused' || order.state === 'Draft' || held ? 'armadaOrder.resumable' : '', waits ? 'armadaOrder.wakeable' : ''].filter(Boolean).join(' ');

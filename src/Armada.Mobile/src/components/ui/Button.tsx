@@ -69,5 +69,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
-  label: { textAlign: 'center' },
+  label: { textAlign: 'center', flexShrink: 1 },
 });

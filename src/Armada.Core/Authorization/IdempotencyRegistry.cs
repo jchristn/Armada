@@ -171,6 +171,7 @@ namespace Armada.Core.Authorization
             None("POST /api/v1/remote-employees/announcements", "A peer, not a person, calls it, and announcing the same card URL again renews the one draft employee.");
             None("POST /api/v1/remote-employees/{id}/refresh", "It fetches the card again and creates nothing; a repeat finds the card unchanged.");
             None("POST /api/v1/remote-employees/{id}/accept-card", "It accepts the card kept aside, which a repeat finds already accepted and answers 409.");
+            None("POST /api/v1/insights/rollup", "It counts the days again from the same records; a repeat writes the same rows.");
             None("POST /api/v1/server/stop", "It stops or replaces the Admiral, which could then not answer a repeat.");
             None("POST /api/v1/server/restart", "It stops or replaces the Admiral, which could then not answer a repeat.");
             None("POST /api/v1/server/rebuild", "It stops or replaces the Admiral, which could then not answer a repeat.");
@@ -352,6 +353,9 @@ namespace Armada.Core.Authorization
             Stores("assign_work");
             Stores("scaffold_vessel");
             Stores("create_standing_order");
+            Stores("wake_standing_order");
+            Stores("retune_employee");
+            Stores("rollback_employee");
             Stores("consult_employee");
             Stores("send_message");
             Stores("escalate");

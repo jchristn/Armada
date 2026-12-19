@@ -32,7 +32,7 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | MCP tools | 390 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 709 | 0 |
-| WebSocket event types | 107 | 0 |
+| WebSocket event types | 108 | 0 |
 | CLI commands | 321 | 0 |
 | Settings keys | 559 | 12 |
 | A2A protocol endpoints | 15 | 0 |
@@ -1217,13 +1217,13 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `retire_employee` | Authenticated | `employeeId*: string`, `reason: string`, `successorId: string` |  |
 | `retry_check_run` | TenantAdmin | `checkRunId*: string`, `idempotencyKey: string` |  |
 | `retry_landing` | TenantAdmin | `idempotencyKey: string`, `missionId*: string` |  |
-| `retune_employee` | Authenticated | `additionalInstructions: string`, `confirmationMessageId: string`, `duties: array<string>`, `employeeId*: string`, `evidence: array<string>`, `fleetId: string`, `instructions: string`, `promptTemplateName: string`, `reason: string`, `routing: object`, `skillIds: array<string>`, `trial: object`, `turnSettings: object`, `vesselId: string` |  |
+| `retune_employee` | Authenticated | `additionalInstructions: string`, `confirmationMessageId: string`, `duties: array<string>`, `employeeId*: string`, `evidence: array<string>`, `fleetId: string`, `idempotencyKey: string`, `instructions: string`, `promptTemplateName: string`, `reason: string`, `routing: object`, `skillIds: array<string>`, `trial: object`, `turnSettings: object`, `vesselId: string` |  |
 | `revert_manifest` | Authenticated | `applyId*: string`, `reason: string` |  |
 | `revoke_authority` | Authenticated | `employeeId*: string`, `itemId*: string` |  |
 | `revoke_secret_grant` | Authenticated | `grantId*: string` |  |
 | `revoke_tool_server_grant` | TenantAdmin | `employeeId*: string`, `toolServerId*: string` |  |
 | `rollback_deployment` | TenantAdmin | `deploymentId*: string`, `idempotencyKey: string` |  |
-| `rollback_employee` | Authenticated | `employeeId*: string`, `evidence: array<string>`, `number*: integer`, `reason: string` |  |
+| `rollback_employee` | Authenticated | `employeeId*: string`, `evidence: array<string>`, `idempotencyKey: string`, `number*: integer`, `reason: string` |  |
 | `run_battery` | Authenticated | `captainId*: string`, `captainOverrides: array<object>`, `createFixtureVessel: boolean`, `idempotencyKey: string`, `packs*: array<string>`, `pipeline: string`, `promptVariant: string`, `runCount: integer`, `seed: integer` |  |
 | `run_blackbox_gc` | AdminOnly | `dryRun: boolean`, `idempotencyKey: string` |  |
 | `run_blackbox_recovery` | Authenticated | `acknowledgeDataLoss: boolean`, `confirmToken: string`, `dryRun: boolean`, `entryId: string`, `idempotencyKey: string`, `missionId: string`, `pathId*: string`, `voyageId: string` |  |
@@ -1301,7 +1301,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `vessel_health` | Authenticated | `vesselId*: string` |  |
 | `voyage_status` | Authenticated | `includeBlockers: boolean`, `summary: boolean`, `voyageId*: string` |  |
 | `voyage_tree` | Authenticated | `voyageId*: string` |  |
-| `wake_standing_order` | Authenticated | `reason: string`, `standingOrderId*: string` |  |
+| `wake_standing_order` | Authenticated | `idempotencyKey: string`, `reason: string`, `standingOrderId*: string` |  |
 | `whoami` | Authenticated |  |  |
 | `write_battery_pack_file` | AdminOnly | `content*: string`, `packId*: string`, `path*: string` |  |
 
@@ -1438,6 +1438,7 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `usage.snapshot` | tenant | `tenantId`, `snapshotId`, `hostId`, `runtime`, `provider`, `captainIds`, `capturedUtc`, `status` |
 | `vessel.batch_deleted` | tenant | generic |
 | `voyage.batch_deleted` | tenant | generic |
+| `voyage.blockers_changed` | tenant | `VoyageBlockersChange` |
 | `voyage.changed` | tenant | `id`, `title`, `status` |
 | `voyage.deleted` | tenant | generic |
 | `wake.changed` | tenant | `id`, `standingOrderId`, `employeeId`, `state`, `outcome`, `orderState` |
@@ -1449,92 +1450,92 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 
 | Command | Arguments | Options |
 |---|---|---|
-| `armada a2a agent-card` | `<url>*` | `--agent-token`, `--continuation-token`, `--json`, `--jwks`, `--max-results`, `--profile`, `--server`, `--skip`, `--timeout`, `--token`, `--verbose` |
-| `armada a2a directory` | `<url>*` | `--agent-token`, `--continuation-token`, `--json`, `--jwks`, `--max-results`, `--profile`, `--server`, `--skip`, `--timeout`, `--token`, `--verbose` |
-| `armada a2a peer add` | `<name>*` | `--at-once`, `--continuation-token`, `--description`, `--duty`, `--employee`, `--json`, `--max-results`, `--per-day`, `--per-hour`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada a2a agent-card` | `<url>*` | `--agent-token`, `--json`, `--jwks`, `--profile`, `--server`, `--timeout`, `--token`, `--verbose` |
+| `armada a2a directory` | `<url>*` | `--agent-token`, `--continuation-token`, `--json`, `--jwks`, `--max-results`, `--profile`, `--server`, `--timeout`, `--token`, `--verbose` |
+| `armada a2a peer add` | `<name>*` | `--at-once`, `--description`, `--duty`, `--employee`, `--json`, `--per-day`, `--per-hour`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada a2a peer list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--state`, `--token`, `--verbose` |
-| `armada a2a peer remove` | `<peer>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada a2a send` | `<text>*` `<url-or-employee>*` | `--agent-token`, `--context`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--stream`, `--task`, `--timeout`, `--token`, `--verbose` |
+| `armada a2a peer remove` | `<peer>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada a2a send` | `<text>*` `<url-or-employee>*` | `--agent-token`, `--context`, `--json`, `--profile`, `--server`, `--stream`, `--task`, `--timeout`, `--token`, `--verbose` |
 | `armada a2a tasks` | `<task>` | `--continuation-token`, `--employee`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
-| `armada action cancel` | `<run>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada action cancel` | `<run>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada action list` |  | `--continuation-token`, `--include-inactive`, `--json`, `--max-results`, `--profile`, `--runs`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada action run` | `<action>*` | `--approval-default`, `--approval-timeout`, `--approve-all`, `--concurrency\|-c`, `--continuation-token`, `--fleet\|-f`, `--from-run`, `--from-status`, `--input\|-i`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--vessel\|-v` |
-| `armada action status` | `<run>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada action run` | `<action>*` | `--approval-default`, `--approval-timeout`, `--approve-all`, `--concurrency\|-c`, `--fleet\|-f`, `--from-run`, `--from-status`, `--input\|-i`, `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--vessel\|-v` |
+| `armada action status` | `<run>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada artifact get` | `<ID>*` | `--force`, `--json`, `--output\|-o`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada artifact list` |  | `--json`, `--mission`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada artifact put` | `<FILE>*` | `--json`, `--media-type`, `--mission`, `--name`, `--profile`, `--retention-days`, `--server`, `--token`, `--verbose` |
 | `armada audit agents` |  | `--continuation-token`, `--decision`, `--employee`, `--hours`, `--json`, `--lineage`, `--max-results`, `--mission`, `--profile`, `--reads`, `--server`, `--skip`, `--token`, `--tool`, `--verbose` |
-| `armada authority grant` | `<kind>*` `<name>*` | `--after-untrusted`, `--continuation-token`, `--days`, `--delegable`, `--depth`, `--dry-run`, `--headcount`, `--json`, `--max-results`, `--parallel`, `--profile`, `--rate`, `--reason`, `--retune-hours`, `--retunes`, `--scope`, `--server`, `--skip`, `--token`, `--trial-required`, `--verbose` |
-| `armada authority revoke` | `<id>*` `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada authority show` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada backlog create` |  | `--acceptance`, `--backlog-state`, `--blocked-by`, `--category`, `--constraint`, `--continuation-token`, `--description\|-d`, `--due-utc`, `--effort`, `--evidence`, `--fleet`, `--json`, `--kind`, `--max-results`, `--non-goal`, `--owner`, `--parent`, `--pipeline`, `--priority`, `--profile`, `--rank`, `--server`, `--skip`, `--status`, `--summary`, `--tag`, `--target-version`, `--title\|-t`, `--token`, `--verbose`, `--vessel` |
-| `armada backlog delete` | `<backlog>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada authority grant` | `<kind>*` `<name>*` | `--after-untrusted`, `--days`, `--delegable`, `--depth`, `--dry-run`, `--headcount`, `--json`, `--parallel`, `--profile`, `--rate`, `--reason`, `--retune-hours`, `--retunes`, `--scope`, `--server`, `--token`, `--trial-required`, `--verbose` |
+| `armada authority revoke` | `<id>*` `<name>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada authority show` | `<name>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada backlog create` |  | `--acceptance`, `--backlog-state`, `--blocked-by`, `--category`, `--constraint`, `--description\|-d`, `--due-utc`, `--effort`, `--evidence`, `--fleet`, `--json`, `--kind`, `--non-goal`, `--owner`, `--parent`, `--pipeline`, `--priority`, `--profile`, `--rank`, `--server`, `--status`, `--summary`, `--tag`, `--target-version`, `--title\|-t`, `--token`, `--verbose`, `--vessel` |
+| `armada backlog delete` | `<backlog>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada backlog list` |  | `--backlog-state`, `--continuation-token`, `--effort`, `--fleet`, `--json`, `--kind`, `--max-results`, `--owner`, `--priority`, `--profile`, `--search\|-s`, `--server`, `--skip`, `--status`, `--target-version`, `--token`, `--verbose`, `--vessel` |
-| `armada backlog reorder` | `<backlog>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--rank\|-r`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada backlog show` | `<backlog>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada backlog update` | `<backlog>*` | `--acceptance`, `--backlog-state`, `--blocked-by`, `--category`, `--constraint`, `--continuation-token`, `--description\|-d`, `--due-utc`, `--effort`, `--evidence`, `--fleet`, `--json`, `--kind`, `--max-results`, `--non-goal`, `--owner`, `--parent`, `--pipeline`, `--priority`, `--profile`, `--rank`, `--server`, `--skip`, `--status`, `--summary`, `--tag`, `--target-version`, `--title\|-t`, `--token`, `--verbose`, `--vessel` |
-| `armada battery cancel` | `<run>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada battery minimum` |  | `--continuation-token`, `--economy`, `--json`, `--max-results`, `--premium`, `--profile`, `--server`, `--skip`, `--standard`, `--token`, `--verbose` |
-| `armada battery report` | `<report>` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada battery reviewers` |  | `--captain`, `--continuation-token`, `--dry-run`, `--employee`, `--json`, `--max-results`, `--profile`, `--runs`, `--server`, `--skip`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada backlog reorder` | `<backlog>*` | `--json`, `--profile`, `--rank\|-r`, `--server`, `--token`, `--verbose` |
+| `armada backlog show` | `<backlog>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada backlog update` | `<backlog>*` | `--acceptance`, `--backlog-state`, `--blocked-by`, `--category`, `--constraint`, `--description\|-d`, `--due-utc`, `--effort`, `--evidence`, `--fleet`, `--json`, `--kind`, `--non-goal`, `--owner`, `--parent`, `--pipeline`, `--priority`, `--profile`, `--rank`, `--server`, `--status`, `--summary`, `--tag`, `--target-version`, `--title\|-t`, `--token`, `--verbose`, `--vessel` |
+| `armada battery cancel` | `<run>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
+| `armada battery minimum` |  | `--economy`, `--json`, `--premium`, `--profile`, `--server`, `--standard`, `--token`, `--verbose` |
+| `armada battery report` | `<report>` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada battery reviewers` |  | `--captain`, `--dry-run`, `--employee`, `--json`, `--profile`, `--runs`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada battery runs` |  | `--captain`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
-| `armada blackbox backfill` |  | `--continuation-token`, `--json`, `--max`, `--max-results`, `--profile`, `--server`, `--since`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox backfill` |  | `--json`, `--max`, `--profile`, `--server`, `--since`, `--token`, `--verbose` |
 | `armada blackbox bundle` |  | `--before`, `--captain`, `--continuation-token`, `--fingerprint`, `--format`, `--json`, `--kind`, `--max`, `--max-results`, `--mission`, `--output\|-o`, `--phase`, `--pinned`, `--profile`, `--redact-hosts`, `--resolution`, `--server`, `--since`, `--skip`, `--step`, `--token`, `--triage`, `--verbose`, `--vessel`, `--voyage` |
-| `armada blackbox cascade` | `<voyageId>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada blackbox cat` | `<id>*` `<name>*` | `--continuation-token`, `--json`, `--length`, `--max-results`, `--offset`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada blackbox delete` | `<ids>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada blackbox diff` | `<id>*` `<otherId>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada blackbox download` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--output\|-o`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada blackbox export-fixture` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--name`, `--output\|-o`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox cascade` | `<voyageId>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada blackbox cat` | `<id>*` `<name>*` | `--json`, `--length`, `--offset`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada blackbox delete` | `<ids>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada blackbox diff` | `<id>*` `<otherId>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada blackbox download` | `<id>*` | `--json`, `--output\|-o`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada blackbox export-fixture` | `<id>*` | `--json`, `--name`, `--output\|-o`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada blackbox gaps` |  | `--continuation-token`, `--json`, `--max-results`, `--phase`, `--profile`, `--resolution`, `--server`, `--since`, `--skip`, `--token`, `--verbose`, `--vessel` |
-| `armada blackbox gc` |  | `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox gc` |  | `--dry-run`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada blackbox list` |  | `--before`, `--captain`, `--continuation-token`, `--fingerprint`, `--json`, `--kind`, `--max-results`, `--mission`, `--phase`, `--pinned`, `--profile`, `--resolution`, `--server`, `--since`, `--skip`, `--step`, `--token`, `--triage`, `--verbose`, `--vessel`, `--voyage` |
 | `armada blackbox nearby` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada blackbox note` | `<id>*` `<text>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox note` | `<id>*` `<text>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada blackbox objects` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada blackbox pin` | `<ids>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox pin` | `<ids>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada blackbox purge` |  | `--before`, `--captain`, `--continuation-token`, `--execute`, `--fingerprint`, `--include-pinned`, `--json`, `--kind`, `--max`, `--max-results`, `--mission`, `--phase`, `--pinned`, `--profile`, `--resolution`, `--server`, `--since`, `--skip`, `--step`, `--token`, `--triage`, `--verbose`, `--vessel`, `--voyage`, `--yes\|-y` |
-| `armada blackbox recover` | `<id>*` `<pathId>*` | `--acknowledge-data-loss`, `--continuation-token`, `--execute`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada blackbox recover` | `<id>*` `<pathId>*` | `--acknowledge-data-loss`, `--execute`, `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada blackbox recovery-stats` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--rule`, `--server`, `--skip`, `--token`, `--verbose`, `--vessel` |
-| `armada blackbox resolve` | `<id>*` | `--continuation-token`, `--json`, `--link`, `--max-results`, `--note`, `--profile`, `--resolution`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox resolve` | `<id>*` | `--json`, `--link`, `--note`, `--profile`, `--resolution`, `--server`, `--token`, `--verbose` |
 | `armada blackbox retention` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada blackbox show` | `<id>*` | `--brief`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--redact-hosts`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada blackbox storage migrate` |  | `--batch-size`, `--continuation-token`, `--delete-source`, `--from`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--to`, `--token`, `--verbose` |
-| `armada blackbox storage migration` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox show` | `<id>*` | `--brief`, `--json`, `--profile`, `--redact-hosts`, `--server`, `--token`, `--verbose` |
+| `armada blackbox storage migrate` |  | `--batch-size`, `--delete-source`, `--from`, `--json`, `--profile`, `--server`, `--to`, `--token`, `--verbose` |
+| `armada blackbox storage migration` | `<id>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada blackbox storage status` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada blackbox timeline` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--newest-first`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada blackbox unpin` | `<ids>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada blackbox unpin` | `<ids>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada brief show` | `<id>` | `--executive`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada budget clear` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada budget clear` | `<id>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada budget list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada budget set` | `<id>` `<scope>*` | `--action`, `--allowance`, `--continuation-token`, `--cost`, `--json`, `--login`, `--max-results`, `--period`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--tokens`, `--verbose` |
-| `armada captain add` | `<name>*` | `--active`, `--continuation-token`, `--first-response-timeout`, `--json`, `--login`, `--max-results`, `--model\|-m`, `--model-endpoint`, `--mux-adapter-type`, `--mux-approval-policy`, `--mux-base-url`, `--mux-endpoint`, `--mux-max-tokens`, `--mux-system-prompt-path`, `--mux-temperature`, `--overrun-action`, `--profile`, `--runtime\|-r`, `--server`, `--skip`, `--stage-budget`, `--token`, `--verbose` |
+| `armada budget set` | `<id>` `<scope>*` | `--action`, `--allowance`, `--cost`, `--json`, `--login`, `--period`, `--profile`, `--reason`, `--server`, `--token`, `--tokens`, `--verbose` |
+| `armada captain add` | `<name>*` | `--active`, `--first-response-timeout`, `--json`, `--login`, `--model\|-m`, `--model-endpoint`, `--mux-adapter-type`, `--mux-approval-policy`, `--mux-base-url`, `--mux-endpoint`, `--mux-max-tokens`, `--mux-system-prompt-path`, `--mux-temperature`, `--overrun-action`, `--profile`, `--runtime\|-r`, `--server`, `--stage-budget`, `--token`, `--verbose` |
 | `armada captain list` |  | `--continuation-token`, `--json`, `--login`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada captain remove` | `<captain>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada captain stop` | `<captain>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada captain update` | `<captain>*` | `--active`, `--continuation-token`, `--first-response-timeout`, `--host-default`, `--json`, `--login`, `--max-results`, `--model\|-m`, `--model-endpoint`, `--mux-adapter-type`, `--mux-approval-policy`, `--mux-base-url`, `--mux-endpoint`, `--mux-max-tokens`, `--mux-system-prompt-path`, `--mux-temperature`, `--name\|-n`, `--overrun-action`, `--profile`, `--runtime\|-r`, `--server`, `--skip`, `--stage-budget`, `--token`, `--verbose` |
-| `armada config init` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada config set` | `<key>*` `<value>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada config show` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada captain remove` | `<captain>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada captain stop` | `<captain>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada captain update` | `<captain>*` | `--active`, `--first-response-timeout`, `--host-default`, `--json`, `--login`, `--model\|-m`, `--model-endpoint`, `--mux-adapter-type`, `--mux-approval-policy`, `--mux-base-url`, `--mux-endpoint`, `--mux-max-tokens`, `--mux-system-prompt-path`, `--mux-temperature`, `--name\|-n`, `--overrun-action`, `--profile`, `--runtime\|-r`, `--server`, `--stage-budget`, `--token`, `--verbose` |
+| `armada config init` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada config set` | `<key>*` `<value>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada config show` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada consult list` |  | `--continuation-token`, `--employee`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
-| `armada consult show` | `<consult>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada consult show` | `<consult>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada deps show` | `<fleet>*` | `--json`, `--profile`, `--scan`, `--server`, `--token`, `--verbose` |
-| `armada diff` | `<mission>` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada diff` | `<mission>` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada directory search` | `<text>` | `--continuation-token`, `--duty`, `--from`, `--json`, `--max-results`, `--profile`, `--server`, `--skill`, `--skip`, `--tag`, `--token`, `--verbose` |
 | `armada dispute decide` | `<decision>*` `<id>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
 | `armada dispute list` | `<id>` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
 | `armada doctor` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--upgrade-check`, `--verbose` |
-| `armada employee agent-card lint` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee agent-card set` | `<name>*` | `--continuation-token`, `--description`, `--documentation-url`, `--example`, `--hide`, `--icon-url`, `--json`, `--max-results`, `--profile`, `--reset`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee agent-card show` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee envelope set` | `<name>*` | `--accept-measured`, `--capability`, `--captain`, `--clear`, `--context`, `--continuation-token`, `--duty`, `--files`, `--json`, `--login`, `--max-results`, `--model`, `--no-strict`, `--profile`, `--reason`, `--runtime`, `--server`, `--skip`, `--steps`, `--strategy`, `--strict`, `--tier`, `--token`, `--verbose` |
-| `armada employee envelope show` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee expose` | `<exposure>*` `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee hire` | `<name>*` | `--captain`, `--continuation-token`, `--dry-run`, `--duty`, `--instructions-file`, `--json`, `--manager`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--template`, `--title`, `--token`, `--verbose` |
-| `armada employee inbox` | `<name>*` | `--json`, `--kind`, `--max`, `--profile`, `--server`, `--state`, `--token`, `--verbose` |
-| `armada employee ladder` | `<name>*` | `--clear`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--rung`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada employee agent-card lint` | `<name>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada employee agent-card set` | `<name>*` | `--description`, `--documentation-url`, `--example`, `--hide`, `--icon-url`, `--json`, `--profile`, `--reset`, `--server`, `--token`, `--verbose` |
+| `armada employee agent-card show` | `<name>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada employee envelope set` | `<name>*` | `--accept-measured`, `--capability`, `--captain`, `--clear`, `--context`, `--duty`, `--files`, `--json`, `--login`, `--model`, `--no-strict`, `--profile`, `--reason`, `--runtime`, `--server`, `--steps`, `--strategy`, `--strict`, `--tier`, `--token`, `--verbose` |
+| `armada employee envelope show` | `<name>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada employee expose` | `<exposure>*` `<name>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada employee hire` | `<name>*` | `--captain`, `--dry-run`, `--duty`, `--instructions-file`, `--json`, `--manager`, `--profile`, `--reason`, `--server`, `--template`, `--title`, `--token`, `--verbose` |
+| `armada employee inbox` | `<name>*` | `--continuation-token`, `--json`, `--kind`, `--max-results`, `--profile`, `--server`, `--skip`, `--state`, `--token`, `--verbose` |
+| `armada employee ladder` | `<name>*` | `--clear`, `--json`, `--profile`, `--rung`, `--server`, `--token`, `--verbose` |
 | `armada employee list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee lock` | `<name>*` | `--continuation-token`, `--field`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada employee lock` | `<name>*` | `--field`, `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
 | `armada employee memory add` | `<memoryId>` `<name>*` | `--content`, `--continuation-token`, `--expected-version`, `--json`, `--key`, `--max-results`, `--pin`, `--pinned`, `--profile`, `--reads`, `--scope`, `--server`, `--skip`, `--summary`, `--token`, `--topic`, `--type`, `--untrusted`, `--verbose` |
 | `armada employee memory list` | `<memoryId>` `<name>*` | `--content`, `--continuation-token`, `--expected-version`, `--json`, `--key`, `--max-results`, `--pin`, `--pinned`, `--profile`, `--reads`, `--scope`, `--server`, `--skip`, `--summary`, `--token`, `--topic`, `--type`, `--untrusted`, `--verbose` |
 | `armada employee memory pin` | `<memoryId>` `<name>*` | `--content`, `--continuation-token`, `--expected-version`, `--json`, `--key`, `--max-results`, `--pin`, `--pinned`, `--profile`, `--reads`, `--scope`, `--server`, `--skip`, `--summary`, `--token`, `--topic`, `--type`, `--untrusted`, `--verbose` |
@@ -1542,53 +1543,53 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada employee memory show` | `<memoryId>` `<name>*` | `--content`, `--continuation-token`, `--expected-version`, `--json`, `--key`, `--max-results`, `--pin`, `--pinned`, `--profile`, `--reads`, `--scope`, `--server`, `--skip`, `--summary`, `--token`, `--topic`, `--type`, `--untrusted`, `--verbose` |
 | `armada employee memory unpin` | `<memoryId>` `<name>*` | `--content`, `--continuation-token`, `--expected-version`, `--json`, `--key`, `--max-results`, `--pin`, `--pinned`, `--profile`, `--reads`, `--scope`, `--server`, `--skip`, `--summary`, `--token`, `--topic`, `--type`, `--untrusted`, `--verbose` |
 | `armada employee memory update` | `<memoryId>` `<name>*` | `--content`, `--continuation-token`, `--expected-version`, `--json`, `--key`, `--max-results`, `--pin`, `--pinned`, `--profile`, `--reads`, `--scope`, `--server`, `--skip`, `--summary`, `--token`, `--topic`, `--type`, `--untrusted`, `--verbose` |
-| `armada employee move` | `<name>*` | `--continuation-token`, `--dry-run`, `--json`, `--manager`, `--max-results`, `--profile`, `--reason`, `--root`, `--server`, `--skip`, `--token`, `--verbose`, `--yes\|-y` |
-| `armada employee priorities` | `<name>*` | `--clear`, `--continuation-token`, `--json`, `--max-results`, `--priority`, `--profile`, `--server`, `--skip`, `--strategy`, `--token`, `--verbose` |
-| `armada employee restore` | `<name>*` | `--continuation-token`, `--json`, `--manager`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee retire` | `<name>*` | `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--successor`, `--token`, `--verbose`, `--yes\|-y` |
-| `armada employee retune` | `<name>*` | `--continuation-token`, `--dry-run`, `--duty`, `--evidence`, `--fleet`, `--instructions`, `--instructions-file`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--shadow`, `--skip`, `--template`, `--token`, `--trial`, `--verbose`, `--vessel` |
+| `armada employee move` | `<name>*` | `--dry-run`, `--json`, `--manager`, `--profile`, `--reason`, `--root`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada employee priorities` | `<name>*` | `--clear`, `--json`, `--priority`, `--profile`, `--server`, `--strategy`, `--token`, `--verbose` |
+| `armada employee restore` | `<name>*` | `--json`, `--manager`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
+| `armada employee retire` | `<name>*` | `--dry-run`, `--json`, `--profile`, `--reason`, `--server`, `--successor`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada employee retune` | `<name>*` | `--dry-run`, `--duty`, `--evidence`, `--fleet`, `--instructions`, `--instructions-file`, `--json`, `--profile`, `--reason`, `--server`, `--shadow`, `--template`, `--token`, `--trial`, `--verbose`, `--vessel` |
 | `armada employee revisions` | `<name>*` | `--against`, `--continuation-token`, `--diff`, `--effect`, `--json`, `--max-results`, `--number`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee rollback` | `<name>*` `<number>*` | `--continuation-token`, `--evidence`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee say` | `<message>*` `<name>*` | `--continuation-token`, `--conversation`, `--follow`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--vessel` |
-| `armada employee show` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee stage-time` | `<name>*` | `--continuation-token`, `--first-response-timeout`, `--json`, `--max-results`, `--overrun-action`, `--profile`, `--server`, `--skip`, `--stage-budget`, `--token`, `--verbose` |
-| `armada employee unlock` | `<name>*` | `--continuation-token`, `--field`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee-template import` | `<file-or-library-name>*` | `--continuation-token`, `--json`, `--max-results`, `--name`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada employee rollback` | `<name>*` `<number>*` | `--evidence`, `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
+| `armada employee say` | `<message>*` `<name>*` | `--conversation`, `--follow`, `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--vessel` |
+| `armada employee show` | `<name>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada employee stage-time` | `<name>*` | `--first-response-timeout`, `--json`, `--overrun-action`, `--profile`, `--server`, `--stage-budget`, `--token`, `--verbose` |
+| `armada employee unlock` | `<name>*` | `--field`, `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
+| `armada employee-template import` | `<file-or-library-name>*` | `--json`, `--name`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada employee-template library` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada employee-template list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada employee-template show` | `<template>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada employee-template show` | `<template>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada escalation answer` | `<answer>` `<id>*` | `--json`, `--option`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada escalation list` | `<id>` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
 | `armada executive conversations` | `<name>*` | `--archived`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--search`, `--server`, `--shared`, `--skip`, `--token`, `--verbose` |
 | `armada executive create` | `<NAME>*` | `--anywhere`, `--captain`, `--description`, `--dry-run`, `--fleet`, `--headcount`, `--json`, `--owner`, `--profile`, `--reason`, `--server`, `--ship-by`, `--start`, `--template`, `--title`, `--token`, `--verbose`, `--vessel` |
 | `armada executive list` |  | `--all`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada executive members add` | `<name>*` `<user>*` | `--can-approve`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada executive members add` | `<name>*` `<user>*` | `--can-approve`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada executive members list` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada executive members remove` | `<name>*` `<user>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada executive retire` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--successor`, `--token`, `--verbose`, `--yes\|-y` |
-| `armada executive say` | `<message>*` `<name>*` | `--continuation-token`, `--conversation`, `--follow`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada executive show` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada finding dispose` | `<disposition>*` `<finding>*` | `--commit`, `--continuation-token`, `--duplicate-of`, `--json`, `--max-results`, `--objective`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada executive members remove` | `<name>*` `<user>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada executive retire` | `<name>*` | `--json`, `--profile`, `--server`, `--successor`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada executive say` | `<message>*` `<name>*` | `--conversation`, `--follow`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada executive show` | `<name>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada finding dispose` | `<disposition>*` `<finding>*` | `--commit`, `--duplicate-of`, `--json`, `--objective`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
 | `armada finding list` |  | `--all`, `--continuation-token`, `--employee`, `--json`, `--max-results`, `--mission`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose`, `--voyage` |
-| `armada finding show` | `<finding>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada finding verify` | `<finding>*` | `--continuation-token`, `--evidence`, `--json`, `--max-results`, `--profile`, `--reopen`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada fleet add` | `<name>*` | `--continuation-token`, `--description\|-d`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada finding show` | `<finding>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada finding verify` | `<finding>*` | `--evidence`, `--json`, `--profile`, `--reopen`, `--server`, `--token`, `--verbose` |
+| `armada fleet add` | `<name>*` | `--description\|-d`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada fleet list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada fleet remove` | `<fleet>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada freeze employee` | `<id>` | `--cancel`, `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada freeze lineage` | `<id>` | `--cancel`, `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada fleet remove` | `<fleet>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada freeze employee` | `<id>` | `--cancel`, `--dry-run`, `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
+| `armada freeze lineage` | `<id>` | `--cancel`, `--dry-run`, `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
 | `armada freeze list` |  | `--all`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada freeze server` | `<id>` | `--cancel`, `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada freeze subtree` | `<id>` | `--cancel`, `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada freeze tenant` | `<id>` | `--cancel`, `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada go` | `<prompt>*` | `--approval-default`, `--approval-timeout`, `--approve-all`, `--captain`, `--continuation-token`, `--json`, `--landing-mode`, `--log\|-l`, `--login`, `--max-results`, `--model`, `--no-strict`, `--profile`, `--repo\|-r`, `--runtime`, `--server`, `--skip`, `--strategy`, `--strict`, `--task\|-t`, `--token`, `--verbose`, `--vessel\|-v`, `--workspace` |
+| `armada freeze server` | `<id>` | `--cancel`, `--dry-run`, `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
+| `armada freeze subtree` | `<id>` | `--cancel`, `--dry-run`, `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
+| `armada freeze tenant` | `<id>` | `--cancel`, `--dry-run`, `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
+| `armada go` | `<prompt>*` | `--approval-default`, `--approval-timeout`, `--approve-all`, `--captain`, `--json`, `--landing-mode`, `--log\|-l`, `--login`, `--model`, `--no-strict`, `--profile`, `--repo\|-r`, `--runtime`, `--server`, `--strategy`, `--strict`, `--task\|-t`, `--token`, `--verbose`, `--vessel\|-v`, `--workspace` |
 | `armada guard events` |  | `--continuation-token`, `--employee`, `--guard`, `--json`, `--lineage`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada guard explain` | `<guard>` | `--continuation-token`, `--employee`, `--json`, `--lineage`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada guard set` | `<limit>` `<setting>*` | `--continuation-token`, `--default`, `--employee`, `--json`, `--max-results`, `--off`, `--on`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada guard show` |  | `--continuation-token`, `--employee`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada guard explain` | `<guard>` | `--employee`, `--json`, `--lineage`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada guard set` | `<limit>` `<setting>*` | `--default`, `--employee`, `--json`, `--off`, `--on`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada guard show` |  | `--employee`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada health` |  | `--continuation-token`, `--evaluate\|-e`, `--fleet\|-f`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status\|-s`, `--token`, `--verbose` |
-| `armada inbox` |  | `--continuation-token`, `--critical`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada inbox answer` | `<id>*` `<option>*` | `--choice`, `--days`, `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose`, `--yes` |
+| `armada inbox` |  | `--critical`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada inbox answer` | `<id>*` `<option>*` | `--choice`, `--days`, `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada inbox snooze` | `<id>*` | `--json`, `--minutes`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada insights a2a` |  | `--bucket`, `--captain`, `--csv`, `--duty`, `--employee`, `--executive`, `--from`, `--json`, `--limit`, `--login`, `--profile`, `--range`, `--server`, `--subtree`, `--table`, `--to`, `--token`, `--verbose`, `--vessel` |
 | `armada insights attention` |  | `--bucket`, `--captain`, `--csv`, `--duty`, `--employee`, `--executive`, `--from`, `--json`, `--limit`, `--login`, `--profile`, `--range`, `--server`, `--subtree`, `--table`, `--to`, `--token`, `--verbose`, `--vessel` |
@@ -1605,61 +1606,61 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada insights time-zone` | `<time-zone>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada insights wakes` |  | `--bucket`, `--captain`, `--csv`, `--duty`, `--employee`, `--executive`, `--from`, `--json`, `--limit`, `--login`, `--profile`, `--range`, `--server`, `--subtree`, `--table`, `--to`, `--token`, `--verbose`, `--vessel` |
 | `armada lineage list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
-| `armada lineage retro` | `<lineage>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada lineage show` | `<lineage>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada log` | `<identifier>*` | `--continuation-token`, `--follow\|-f`, `--json`, `--lines\|-n`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada lineage retro` | `<lineage>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada lineage show` | `<lineage>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada log` | `<identifier>*` | `--follow\|-f`, `--json`, `--lines\|-n`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada login` |  | `--code`, `--email`, `--json`, `--profile`, `--server`, `--tenant`, `--token`, `--verbose` |
 | `armada logout` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada mcp install` |  | `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--mcp-url`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--yes` |
-| `armada mcp remove` |  | `--continuation-token`, `--dry-run`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--yes` |
+| `armada mcp install` |  | `--dry-run`, `--json`, `--mcp-url`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada mcp remove` |  | `--dry-run`, `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada mcp stdio` |  | `--mcp-url`, `--profile`, `--server`, `--token` |
-| `armada message send` | `<text>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--subject`, `--thread`, `--to`, `--token`, `--urgent`, `--verbose` |
+| `armada message send` | `<text>*` | `--json`, `--profile`, `--server`, `--subject`, `--thread`, `--to`, `--token`, `--urgent`, `--verbose` |
 | `armada message thread` | `<thread>` | `--continuation-token`, `--employee`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
-| `armada mission assignment` | `<mission>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada mission attempts` | `<mission>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada mission cancel` | `<mission>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada mission create` | `<title>*` | `--branch-strategy`, `--captain`, `--continuation-token`, `--description\|-d`, `--duty`, `--employee`, `--json`, `--login`, `--max-files`, `--max-results`, `--max-steps`, `--min-context-tokens`, `--mode`, `--model`, `--no-strict`, `--parent`, `--priority\|-p`, `--profile`, `--require-tool`, `--runtime`, `--server`, `--skip`, `--strategy`, `--strict`, `--token`, `--verbose`, `--vessel\|-v`, `--voyage` |
-| `armada mission failure` | `<id>*` | `--brief`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--redact-hosts`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada mission lint-brief` |  | `--brief`, `--brief-file`, `--continuation-token`, `--depends-on`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--title`, `--token`, `--verbose`, `--vessel`, `--voyage` |
+| `armada mission assignment` | `<mission>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada mission attempts` | `<mission>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada mission cancel` | `<mission>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada mission create` | `<title>*` | `--branch-strategy`, `--captain`, `--description\|-d`, `--duty`, `--employee`, `--json`, `--login`, `--max-files`, `--max-steps`, `--min-context-tokens`, `--mode`, `--model`, `--no-strict`, `--parent`, `--priority\|-p`, `--profile`, `--require-tool`, `--runtime`, `--server`, `--strategy`, `--strict`, `--token`, `--verbose`, `--vessel\|-v`, `--voyage` |
+| `armada mission failure` | `<id>*` | `--brief`, `--json`, `--profile`, `--redact-hosts`, `--server`, `--token`, `--verbose` |
+| `armada mission lint-brief` |  | `--brief`, `--brief-file`, `--depends-on`, `--json`, `--profile`, `--server`, `--title`, `--token`, `--verbose`, `--vessel`, `--voyage` |
 | `armada mission list` |  | `--captain\|-c`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status\|-s`, `--token`, `--verbose`, `--vessel\|-v`, `--voyage` |
-| `armada mission restart` | `<mission>*` | `--captain`, `--continuation-token`, `--description\|-d`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--stage-budget`, `--title\|-t`, `--token`, `--verbose` |
+| `armada mission restart` | `<mission>*` | `--captain`, `--description\|-d`, `--json`, `--profile`, `--server`, `--stage-budget`, `--title\|-t`, `--token`, `--verbose` |
 | `armada mission retry` | `<mission>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada mission selection` | `<mission>*` | `--continuation-token`, `--decision`, `--history`, `--json`, `--max-results`, `--outcome`, `--preview`, `--profile`, `--server`, `--skip`, `--tenant`, `--token`, `--verbose` |
 | `armada mission selection-recovery` | `<mission>*` | `--allow-fallback`, `--expected-revision`, `--json`, `--profile`, `--reason`, `--reserve-exception`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
-| `armada mission show` | `<mission>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada mission show` | `<mission>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada model-profile list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada model-profile show` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada model-profile update` | `<id>*` | `--continuation-token`, `--first-output-minutes`, `--json`, `--judge-rework-rounds`, `--max-results`, `--max-resumes`, `--max-runtime-minutes`, `--output-repair-attempts`, `--profile`, `--server`, `--skip`, `--stall-minutes`, `--tier`, `--tier-up-after-resumes`, `--token`, `--tool-wait-minutes`, `--transient-grace`, `--unclassified-resumes`, `--verbose` |
+| `armada model-profile show` | `<id>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada model-profile update` | `<id>*` | `--first-output-minutes`, `--json`, `--judge-rework-rounds`, `--max-resumes`, `--max-runtime-minutes`, `--output-repair-attempts`, `--profile`, `--server`, `--stall-minutes`, `--tier`, `--tier-up-after-resumes`, `--token`, `--tool-wait-minutes`, `--transient-grace`, `--unclassified-resumes`, `--verbose` |
 | `armada notify add` | `<name>*` `<url>*` | `--cooldown`, `--credential`, `--event`, `--json`, `--min-severity`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada notify list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada notify remove` | `<id>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada notify test` | `<id>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada notify update` | `<id>*` | `--active`, `--cooldown`, `--credential`, `--event`, `--json`, `--min-severity`, `--name`, `--profile`, `--rotate-secret`, `--server`, `--token`, `--url`, `--verbose` |
-| `armada order create` | `<order>` | `--catch-up`, `--continuation-token`, `--cron`, `--draft`, `--employee`, `--escalate-to`, `--healthy`, `--instructions`, `--json`, `--max-minutes`, `--max-results`, `--may-do`, `--min-minutes`, `--objective`, `--pipeline`, `--profile`, `--reason`, `--server`, `--skip`, `--time-zone`, `--title`, `--token`, `--verbose`, `--vessel` |
+| `armada order create` | `<order>` | `--catch-up`, `--cron`, `--draft`, `--employee`, `--escalate-to`, `--healthy`, `--instructions`, `--json`, `--max-minutes`, `--may-do`, `--min-minutes`, `--objective`, `--pipeline`, `--profile`, `--reason`, `--server`, `--time-zone`, `--title`, `--token`, `--verbose`, `--vessel` |
 | `armada order list` |  | `--continuation-token`, `--employee`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
-| `armada order pause` | `<order>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada order resume` | `<order>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada order show` | `<order>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada order update` | `<order>` | `--catch-up`, `--continuation-token`, `--cron`, `--draft`, `--employee`, `--escalate-to`, `--healthy`, `--instructions`, `--json`, `--max-minutes`, `--max-results`, `--may-do`, `--min-minutes`, `--objective`, `--pipeline`, `--profile`, `--reason`, `--server`, `--skip`, `--time-zone`, `--title`, `--token`, `--verbose`, `--vessel` |
-| `armada order wake` | `<order>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada order pause` | `<order>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
+| `armada order resume` | `<order>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
+| `armada order show` | `<order>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
+| `armada order update` | `<order>` | `--catch-up`, `--cron`, `--draft`, `--employee`, `--escalate-to`, `--healthy`, `--instructions`, `--json`, `--max-minutes`, `--may-do`, `--min-minutes`, `--objective`, `--pipeline`, `--profile`, `--reason`, `--server`, `--time-zone`, `--title`, `--token`, `--verbose`, `--vessel` |
+| `armada order wake` | `<order>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
 | `armada org advice` | `<name>` | `--continuation-token`, `--json`, `--kind`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada org apply` | `<file>*` | `--continuation-token`, `--dry-run`, `--grant-authority`, `--json`, `--max-results`, `--only`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada org connect` | `<first>*` `<second>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada org disconnect` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada org export` | `<name>` | `--continuation-token`, `--json`, `--manifest-name`, `--max-results`, `--out`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada org revert` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada org apply` | `<file>*` | `--dry-run`, `--grant-authority`, `--json`, `--only`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
+| `armada org connect` | `<first>*` `<second>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
+| `armada org disconnect` | `<id>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada org export` | `<name>` | `--json`, `--manifest-name`, `--output\|-o`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada org revert` | `<id>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
 | `armada org tree` | `<name>` | `--continuation-token`, `--include-retired`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada pipeline compose` |  | `--continuation-token`, `--description`, `--json`, `--max-results`, `--preview`, `--profile`, `--server`, `--skip`, `--stage\|-s`, `--token`, `--verbose` |
-| `armada pipeline parallel-slices` | `<limit>` `<pipeline>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada pipeline slice-cap` | `<cap>` `<pipeline>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada pipeline stage-target` | `<pipeline>*` `<stage-order>` | `--captain`, `--clear`, `--continuation-token`, `--json`, `--login`, `--max-results`, `--model`, `--no-strict`, `--profile`, `--runtime`, `--server`, `--skip`, `--strategy`, `--strict`, `--token`, `--verbose` |
-| `armada pipeline stage-time` | `<pipeline>*` `<stage-order>` | `--continuation-token`, `--first-response-timeout`, `--json`, `--max-results`, `--overrun-action`, `--profile`, `--server`, `--skip`, `--stage-budget`, `--token`, `--verbose` |
-| `armada pipeline suggest` | `<title>*` | `--continuation-token`, `--description`, `--json`, `--max`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada plan fit` | `<file>*` | `--continuation-token`, `--executive`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--vessel` |
-| `armada playbook add` | `<file-name>*` | `--content\|-c`, `--continuation-token`, `--description\|-d`, `--from-file\|-f`, `--inactive`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada pipeline compose` |  | `--description`, `--json`, `--preview`, `--profile`, `--server`, `--stage\|-s`, `--token`, `--verbose` |
+| `armada pipeline parallel-slices` | `<limit>` `<pipeline>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada pipeline slice-cap` | `<cap>` `<pipeline>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada pipeline stage-target` | `<pipeline>*` `<stage-order>` | `--captain`, `--clear`, `--json`, `--login`, `--model`, `--no-strict`, `--profile`, `--runtime`, `--server`, `--strategy`, `--strict`, `--token`, `--verbose` |
+| `armada pipeline stage-time` | `<pipeline>*` `<stage-order>` | `--first-response-timeout`, `--json`, `--overrun-action`, `--profile`, `--server`, `--stage-budget`, `--token`, `--verbose` |
+| `armada pipeline suggest` | `<title>*` | `--description`, `--json`, `--max`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada plan fit` | `<file>*` | `--executive`, `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--vessel` |
+| `armada playbook add` | `<file-name>*` | `--content\|-c`, `--description\|-d`, `--from-file\|-f`, `--inactive`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada playbook list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada playbook remove` | `<playbook>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada playbook show` | `<playbook>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada playbook remove` | `<playbook>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada playbook show` | `<playbook>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada profile add` | `<name>*` | `--no-token`, `--server`, `--token`, `--use` |
 | `armada profile list` |  | `--json` |
 | `armada profile remove` | `<name>*` |  |
@@ -1670,7 +1671,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada registry remove` | `<REGISTRY>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada registry update` | `<REGISTRY>*` | `--artifact`, `--brokered`, `--enabled`, `--expires`, `--json`, `--key-page`, `--key-reach`, `--name`, `--package`, `--profile`, `--publish-url`, `--secret`, `--server`, `--token`, `--url`, `--verbose`, `--vessel` |
 | `armada release approve` | `<RELEASE>*` | `--comment`, `--json`, `--profile`, `--reject`, `--server`, `--token`, `--verbose`, `--version`, `--yes\|-y` |
-| `armada release audit` | `<release>*` | `--json`, `--output`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada release audit` | `<release>*` | `--json`, `--output\|-o`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada release cancel` | `<RELEASE>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada release list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada release retry` | `<RELEASE>*` | `--accept`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1678,12 +1679,12 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada release start` | `<VESSEL>*` | `--dry-run`, `--employee`, `--json`, `--profile`, `--server`, `--title`, `--token`, `--verbose` |
 | `armada release status` | `<RELEASE>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada release withdraw` | `<RELEASE>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
-| `armada remote accept` | `<employee>*` | `--continuation-token`, `--duty`, `--json`, `--manager`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada remote add` | `<endpoint>*` | `--continuation-token`, `--credential-secret`, `--duty`, `--json`, `--manager`, `--max-results`, `--mcp-tool`, `--name`, `--profile`, `--protocol`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada remote refresh` | `<employee>*` | `--continuation-token`, `--duty`, `--json`, `--manager`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada report list` |  | `--below`, `--employee`, `--health`, `--json`, `--kind`, `--max`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada remote accept` | `<employee>*` | `--duty`, `--json`, `--manager`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada remote add` | `<endpoint>*` | `--credential-secret`, `--duty`, `--json`, `--manager`, `--mcp-tool`, `--name`, `--profile`, `--protocol`, `--server`, `--token`, `--verbose` |
+| `armada remote refresh` | `<employee>*` | `--duty`, `--json`, `--manager`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada report list` |  | `--below`, `--continuation-token`, `--employee`, `--health`, `--json`, `--kind`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada report show` | `<id>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada reset` |  | `--continuation-token`, `--force\|-f`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada reset` |  | `--force\|-f`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada runtime-login add` | `<name>*` | `--api-key-stdin`, `--config-dir`, `--harbor`, `--json`, `--max-concurrent`, `--mode`, `--no-verify`, `--notes`, `--profile`, `--runtime\|-r`, `--server`, `--token`, `--verbose`, `--verify` |
 | `armada runtime-login adopt` | `<name>*` | `--config-dir`, `--harbor`, `--json`, `--mode`, `--profile`, `--runtime\|-r`, `--server`, `--token`, `--verbose` |
 | `armada runtime-login discover` |  | `--harbor`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1701,7 +1702,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada scratch list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada scratch show` | `<ID>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada secret add` | `<NAME>*` | `--description`, `--expires`, `--field`, `--from-file`, `--harbor`, `--json`, `--key`, `--kind`, `--profile`, `--provider`, `--replace`, `--server`, `--token`, `--verbose` |
-| `armada secret grant` | `<SECRET>*` | `--brokered`, `--delegable`, `--duty`, `--employee`, `--expires-days`, `--file`, `--file-name`, `--harbor`, `--json`, `--key-reach`, `--preview`, `--profile`, `--registry`, `--server`, `--token`, `--tool-server`, `--variable`, `--verbose`, `--vessel`, `--workflow-profile` |
+| `armada secret grant` | `<SECRET>*` | `--brokered`, `--days`, `--delegable`, `--duty`, `--employee`, `--file`, `--file-name`, `--harbor`, `--json`, `--key-reach`, `--preview`, `--profile`, `--registry`, `--server`, `--token`, `--tool-server`, `--variable`, `--verbose`, `--vessel`, `--workflow-profile` |
 | `armada secret grants` |  | `--all`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada secret list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada secret remove` | `<NAME>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1715,7 +1716,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada server start` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada server status` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada server stop` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada status` |  | `--all\|-a`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada status` |  | `--all\|-a`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada token create` |  | `--approve`, `--days`, `--harbor`, `--json`, `--kind`, `--name`, `--profile`, `--reveal`, `--server`, `--token`, `--user`, `--verbose` |
 | `armada token enroll` |  | `--harbor`, `--hours`, `--json`, `--name`, `--profile`, `--redeem`, `--server`, `--token`, `--user`, `--verbose` |
 | `armada token list` |  | `--json`, `--profile`, `--server`, `--sessions`, `--token`, `--verbose` |
@@ -1723,7 +1724,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada token reveals` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada token revoke` | `<ID>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada token rotate` | `<ID>` | `--issued-before-upgrade`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada token update` | `<ID>*` | `--json`, `--profile`, `--reveal`, `--server`, `--token`, `--verbose` |
+| `armada token update` | `<ID>*` | `--approve`, `--json`, `--profile`, `--reveal`, `--server`, `--token`, `--verbose` |
 | `armada toolchain list` |  | `--host`, `--json`, `--probe`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada toolserver add` | `<NAME>*` | `--arg`, `--command`, `--description`, `--effect`, `--env`, `--header`, `--host`, `--json`, `--profile`, `--server`, `--token`, `--tool`, `--url`, `--verbose` |
 | `armada toolserver grant` | `<EMPLOYEE>*` `<SERVER>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
@@ -1733,42 +1734,42 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada toolserver revoke` | `<EMPLOYEE>*` `<SERVER>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada toolserver update` | `<SERVER>*` | `--arg`, `--command`, `--description`, `--effect`, `--env`, `--header`, `--host`, `--json`, `--name`, `--profile`, `--server`, `--token`, `--tool`, `--url`, `--verbose` |
 | `armada trial list` |  | `--all`, `--continuation-token`, `--employee`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada trial show` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada trial start` | `<name>*` `<revision>*` | `--continuation-token`, `--json`, `--max-results`, `--missions`, `--profile`, `--reason`, `--server`, `--shadow`, `--share`, `--skip`, `--token`, `--verbose` |
-| `armada trial stop` | `<id>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada trial show` | `<id>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
+| `armada trial start` | `<name>*` `<revision>*` | `--json`, `--missions`, `--profile`, `--reason`, `--server`, `--shadow`, `--share`, `--token`, `--verbose` |
+| `armada trial stop` | `<id>*` | `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
 | `armada trigger create` |  | `--authority`, `--employee`, `--events`, `--filter`, `--intake`, `--json`, `--kind`, `--labels`, `--name`, `--pipeline`, `--profile`, `--rate`, `--server`, `--standing-order`, `--target`, `--token`, `--verbose`, `--vessel` |
 | `armada trigger delete` | `<NAME>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada trigger fires` | `<NAME>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada trigger fires` | `<NAME>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada trigger list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada trigger show` | `<NAME>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada trigger test` | `<NAME>*` | `--event`, `--fire`, `--json`, `--payload-file`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada trigger update` | `<NAME>*` | `--authority`, `--disable`, `--employee`, `--enable`, `--events`, `--filter`, `--intake`, `--json`, `--kind`, `--labels`, `--name`, `--pipeline`, `--profile`, `--rate`, `--rotate-secret`, `--server`, `--standing-order`, `--target`, `--token`, `--verbose`, `--vessel` |
 | `armada tui` |  | `--profile`, `--route`, `--server`, `--token` |
-| `armada unfreeze` | `<freeze>*` | `--close`, `--continuation-token`, `--json`, `--limit`, `--max-results`, `--profile`, `--reason`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada unfreeze` | `<freeze>*` | `--close`, `--json`, `--limit`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
 | `armada usage` |  | `--by`, `--csv`, `--from`, `--json`, `--limit`, `--profile`, `--range`, `--server`, `--to`, `--token`, `--verbose` |
-| `armada vessel add` | `<name>*` `<repoUrl>*` | `--branch\|-b`, `--continuation-token`, `--fleet\|-f`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada vessel concurrency` | `<vessel>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada vessel add` | `<name>*` `<repoUrl>*` | `--branch\|-b`, `--fleet\|-f`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada vessel concurrency` | `<vessel>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada vessel doctor` | `<vessel>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--window-days` |
-| `armada vessel history` | `<vessel>*` | `--all`, `--before`, `--branch\|-b`, `--continuation-token`, `--from`, `--heatmap`, `--json`, `--limit\|-n`, `--max-results`, `--profile`, `--server`, `--skip`, `--to`, `--token`, `--verbose` |
-| `armada vessel import` | `<paths>` | `--apply`, `--captain`, `--categorize`, `--continuation-token`, `--depth`, `--dry-run`, `--fleet\|-f`, `--json`, `--max-results`, `--profile`, `--prompt-file`, `--root\|-r`, `--server`, `--skip`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada vessel history` | `<vessel>*` | `--all`, `--before`, `--branch\|-b`, `--from`, `--heatmap`, `--json`, `--limit\|-n`, `--profile`, `--server`, `--to`, `--token`, `--verbose` |
+| `armada vessel import` | `<paths>` | `--apply`, `--captain`, `--categorize`, `--depth`, `--dry-run`, `--fleet\|-f`, `--json`, `--profile`, `--prompt-file`, `--root\|-r`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada vessel list` |  | `--continuation-token`, `--fleet\|-f`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada vessel overlap-preview` | `<vessel>*` | `--brief`, `--brief-file`, `--continuation-token`, `--depends-on`, `--exclude-mission`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--title`, `--token`, `--verbose` |
-| `armada vessel remove` | `<vessel>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada vessel overlap-preview` | `<vessel>*` | `--brief`, `--brief-file`, `--depends-on`, `--exclude-mission`, `--json`, `--profile`, `--server`, `--title`, `--token`, `--verbose` |
+| `armada vessel remove` | `<vessel>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada vessel reservations` | `<vessel>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada vessel scaffold` | `<account/name>*` | `--branch\|-b`, `--continuation-token`, `--description\|-d`, `--dry-run`, `--fleet\|-f`, `--instructions-file`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--template\|-t`, `--token`, `--verbose`, `--visibility` |
-| `armada vessel update` | `<vessel>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--serialize-overlapping-missions`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada voyage cancel` | `<voyage>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada voyage cascade` | `<voyageId>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada voyage create` | `<title>*` | `--captain`, `--continuation-token`, `--duty`, `--employee`, `--json`, `--login`, `--max-results`, `--mission\|-m`, `--mode`, `--model`, `--no-strict`, `--pipeline`, `--playbook\|-p`, `--profile`, `--runtime`, `--server`, `--skip`, `--strategy`, `--strict`, `--token`, `--verbose`, `--vessel\|-v` |
-| `armada voyage failure` | `<id>*` | `--brief`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--redact-hosts`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada vessel scaffold` | `<account/name>*` | `--branch\|-b`, `--description\|-d`, `--dry-run`, `--fleet\|-f`, `--instructions-file`, `--json`, `--profile`, `--server`, `--template\|-t`, `--token`, `--verbose`, `--visibility` |
+| `armada vessel update` | `<vessel>*` | `--json`, `--profile`, `--serialize-overlapping-missions`, `--server`, `--token`, `--verbose` |
+| `armada voyage cancel` | `<voyage>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada voyage cascade` | `<voyageId>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada voyage create` | `<title>*` | `--captain`, `--duty`, `--employee`, `--json`, `--login`, `--mission\|-m`, `--mode`, `--model`, `--no-strict`, `--pipeline`, `--playbook\|-p`, `--profile`, `--runtime`, `--server`, `--strategy`, `--strict`, `--token`, `--verbose`, `--vessel\|-v` |
+| `armada voyage failure` | `<id>*` | `--brief`, `--json`, `--profile`, `--redact-hosts`, `--server`, `--token`, `--verbose` |
 | `armada voyage list` |  | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status\|-s`, `--token`, `--verbose` |
 | `armada voyage retry` | `<voyage>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada voyage show` | `<voyage>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada voyage tree` | `<voyage>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
-| `armada voyage why` | `<voyage>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada voyage show` | `<voyage>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada voyage tree` | `<voyage>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada voyage why` | `<voyage>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada wake list` | `<wake>` | `--continuation-token`, `--employee`, `--json`, `--max-results`, `--order`, `--outcome`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
 | `armada wake show` | `<wake>` | `--continuation-token`, `--employee`, `--json`, `--max-results`, `--order`, `--outcome`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
-| `armada watch` |  | `--captain\|-c`, `--continuation-token`, `--interval\|-i`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada watch` |  | `--captain\|-c`, `--interval\|-i`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada whoami` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 
 ## Settings

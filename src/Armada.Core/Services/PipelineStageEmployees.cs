@@ -41,7 +41,7 @@ namespace Armada.Core.Services
                 if (employee == null) continue;
                 stage.EmployeeName = employee.Name;
                 // Without this a stage of a reviewer with a name of its own is stored as General, and its verdict counts for nothing.
-                stage.Duty ??= StageEmployeeResolver.DutyOf(employee.Name, employee);
+                stage.Duty = StageEmployeeResolver.DutyOfStage(stage, employee);
             }
         }
 

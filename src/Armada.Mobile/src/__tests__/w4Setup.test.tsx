@@ -87,6 +87,22 @@ describe('setup wizard', () => {
     expect(screen.getByTestId('setup-step-count')).toHaveTextContent('Step 5 of 5');
   });
 
+  it('creates a captain on the only inference endpoint', async () => {
+    api.listCaptains.mockResolvedValue(page([]) as never);
+    api.enumerateModelEndpoints.mockResolvedValue(page([{ id: 'mep_1', name: 'local', kind: 'Inference', provider: 'Ollama', model: 'qwen' }]) as never);
+    api.createCaptain.mockImplementation(async (body) => ({ ...body, id: 'cpt_1', state: 'Idle' }) as never);
+    await renderW4Routes(ROUTES, '/setup');
+    await waitFor(() => expect(screen.getByTestId('setup-next').props.accessibilityState.disabled).toBe(false));
+    await fireEvent.press(screen.getByTestId('setup-next'));
+    await act(async () => { await fireEvent.press(screen.getByTestId('setup-fleet-submit')); });
+    await act(async () => { await fireEvent.press(screen.getByTestId('setup-vessel-submit')); });
+    await fireEvent.press(screen.getByTestId('setup-captain-runtime'));
+    await act(async () => { await fireEvent.press(await screen.findByTestId('setup-captain-runtime-option-ApiEndpoint')); });
+    expect(screen.getByTestId('setup-captain-endpoint')).toHaveTextContent(/local/);
+    await act(async () => { await fireEvent.press(screen.getByTestId('setup-captain-submit')); });
+    expect(api.createCaptain).toHaveBeenCalledWith(expect.objectContaining({ runtime: 'ApiEndpoint', modelEndpointId: 'mep_1' }));
+  });
+
   it('creates a fleet and validates the vessel landing mode', async () => {
     api.listFleets.mockResolvedValue(page([]) as never);
     api.listVessels.mockResolvedValue(page([]) as never);

@@ -64,7 +64,7 @@ namespace Armada.Server.Records
                 schema["properties"] = properties;
             }
 
-            properties[ArmadaConstants.IdempotencyKeyArgument] = new JsonObject { ["type"] = "string", ["description"] = "Unique key of this call. A retry with the same key runs nothing twice" };
+            properties[ArmadaConstants.IdempotencyKeyArgument] = new JsonObject { ["type"] = "string", ["description"] = "Unique key: a retry with it runs nothing twice" };
             return schema;
         }
 

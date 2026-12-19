@@ -355,7 +355,7 @@ export default function Layout() {
         {mobileNavOpen && <div className="sidebar-overlay" aria-hidden="true" onClick={() => setMobileNavOpen(false)} />}
 
         <div className="main-content-area">
-          <div className="top-bar">
+          <header className="top-bar">
             <button
               className="top-bar-collapse-btn"
               onClick={() => {
@@ -426,7 +426,7 @@ export default function Layout() {
             <button className="top-bar-logout-btn" onClick={logout} title={t('Sign out of this browser session. Running missions and captains keep working.')} aria-label={t('Sign out')}>
               <span aria-hidden="true">&#x23FB;</span>
             </button>
-          </div>
+          </header>
 
           <FreezeBanner />
           <main className="main" id="main-content" tabIndex={-1}>

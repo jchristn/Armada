@@ -15,7 +15,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Settings for deleting a backlog item.
         /// </summary>
-        public sealed class Settings : BaseSettings
+        public sealed class Settings : OutputSettings
         {
             /// <summary>
             /// Gets or sets the backlog item identifier or title.
@@ -23,6 +23,13 @@ namespace Armada.Helm.Commands
             [Description("Backlog item ID (obj_) or title")]
             [CommandArgument(0, "<backlog>")]
             public string Backlog { get; set; } = String.Empty;
+
+            /// <summary>
+            /// Go ahead without asking.
+            /// </summary>
+            [Description("Do not ask (required without a terminal, and with --json)")]
+            [CommandOption("--yes|-y")]
+            public bool Yes { get; set; } = false;
         }
 
         /// <summary>
@@ -37,6 +44,9 @@ namespace Armada.Helm.Commands
                 HelmConsole.Error.MarkupLine("[red]Backlog item not found:[/] " + Markup.Escape(settings.Backlog));
                 return 1;
             }
+
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Delete backlog item " + objective.Title + "?",
+                "Its description and its links to voyages and missions go with it. The voyages and missions stay.")) return 1;
 
             await GetApiClient().DeleteObjectiveAsync(objective.Id, cancellationToken).ConfigureAwait(false);
             if (IsJsonMode(settings))

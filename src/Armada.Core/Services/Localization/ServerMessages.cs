@@ -110,7 +110,7 @@ namespace Armada.Core.Services.Localization
         public const string ApprovalNeeded = "Approval needed";
 
         /// <summary>Push body.</summary>
-        public const string AskProposalBody = "Ask Armada proposes: {{summary}}";
+        public const string AskProposalBody = "An executive proposes: {{summary}}";
 
         /// <summary>Push title.</summary>
         public const string BriefFiled = "A new brief";
@@ -311,10 +311,10 @@ namespace Armada.Core.Services.Localization
         public const string InboxVerificationFailedDetail = "Deployment verification failed and needs attention.";
 
         /// <summary>Inbox title.</summary>
-        public const string InboxAskProposal = "Ask approval: {{summary}}";
+        public const string InboxAskProposal = "Waiting for your approval: {{summary}}";
 
         /// <summary>Inbox detail.</summary>
-        public const string InboxAskProposalDetail = "Armada proposed an action in an Ask conversation and is waiting for you to approve or reject it.";
+        public const string InboxAskProposalDetail = "An executive proposed an action in a conversation and is waiting for you to approve or reject it.";
 
         /// <summary>Inbox title.</summary>
         public const string InboxPermission = "CLI permission: {{tool}} {{summary}}";
@@ -323,7 +323,7 @@ namespace Armada.Core.Services.Localization
         public const string InboxPermissionMissionDetail = "Captain {{captain}} is waiting for permission to run {{tool}} in mission \"{{mission}}\".";
 
         /// <summary>Inbox detail.</summary>
-        public const string InboxPermissionAskDetail = "Captain {{captain}} is waiting for permission to run {{tool}} in an Ask conversation.";
+        public const string InboxPermissionAskDetail = "Captain {{captain}} is waiting for permission to run {{tool}} in a conversation.";
 
         /// <summary>Inbox detail.</summary>
         public const string InboxPermissionDetail = "Captain {{captain}} is waiting for permission to run {{tool}}.";
@@ -332,7 +332,7 @@ namespace Armada.Core.Services.Localization
         public const string InboxPermissionMissionAdminDetail = "Captain {{captain}} is waiting for permission to run {{tool}} in mission \"{{mission}}\". An admin must decide it.";
 
         /// <summary>Inbox detail.</summary>
-        public const string InboxPermissionAskAdminDetail = "Captain {{captain}} is waiting for permission to run {{tool}} in an Ask conversation. An admin must decide it.";
+        public const string InboxPermissionAskAdminDetail = "Captain {{captain}} is waiting for permission to run {{tool}} in a conversation. An admin must decide it.";
 
         /// <summary>Inbox detail.</summary>
         public const string InboxPermissionAdminDetail = "Captain {{captain}} is waiting for permission to run {{tool}}. An admin must decide it.";

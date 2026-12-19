@@ -19,6 +19,8 @@ import { ActionRow, SwitchField } from '../../../build/fields';
 import { errorMessage } from '../../../build/useLiveResource';
 import { useAuth } from '../../../auth/AuthContext';
 import { AppText, Banner, Button, ConfirmDialog, EmptyState, LoadingState, Screen, SegmentedControl, TextField } from '../../../components/ui';
+import { usePickerData } from '../../../data/usePickerData';
+import { PickerLoadError } from '../../../components/app/PickerLoadError';
 import { useLocale } from '../../../i18n/LocaleContext';
 import { useNotifications } from '../../../notifications/NotificationContext';
 import { useTheme } from '../../../theme/ThemeContext';
@@ -68,7 +70,6 @@ export function VesselImportScreen() {
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
 
   const [captains, setCaptains] = useState<Captain[]>([]);
-  const [captainsLoading, setCaptainsLoading] = useState(false);
   const [defaultPrompt, setDefaultPrompt] = useState('');
   const [defaultPromptError, setDefaultPromptError] = useState('');
   const [timeoutMinutes, setTimeoutMinutes] = useState<number | undefined>(undefined);
@@ -210,24 +211,20 @@ export function VesselImportScreen() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- opens the batch named by the route once; it sets loading state first
     if (initialBatchId) void openBatch(initialBatchId);
-    let cancelled = false;
-    listAll(listFleets).then((r) => { if (!cancelled) setFleets(r?.objects ?? []); }).catch(() => undefined);
-    listAll(listPipelines).then((r) => { if (!cancelled) setPipelines(r?.objects ?? []); }).catch(() => undefined);
-    return () => { cancelled = true; };
     // The route's batch is read once when the screen opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const pickers = usePickerData(() => [
+    listAll(listFleets).then((r) => setFleets(r?.objects ?? [])),
+    listAll(listPipelines).then((r) => setPipelines(r?.objects ?? [])),
+    ...(categorization.enabled && captains.length === 0 ? [listAll(listCaptains).then((r) => setCaptains((r?.objects ?? []).filter((c) => !tenantId || c.tenantId === tenantId)))] : []),
+  ], t('Request failed.'), [categorization.enabled]);
+
   // Captains and the default prompt are loaded once the operator opts into fleet recommendations.
   useEffect(() => {
-    if (!categorization.enabled || captains.length > 0 || captainsLoading) return undefined;
+    if (!categorization.enabled) return undefined;
     let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- a fetch on opt-in; it sets loading state first
-    setCaptainsLoading(true);
-    listAll(listCaptains)
-      .then((r) => { if (!cancelled) setCaptains((r?.objects ?? []).filter((c) => !tenantId || c.tenantId === tenantId)); })
-      .catch(() => undefined)
-      .finally(() => { if (!cancelled) setCaptainsLoading(false); });
     if (!defaultPrompt) {
       getFleetCategorizationDefaultPrompt()
         .then((r) => {
@@ -346,6 +343,7 @@ export function VesselImportScreen() {
     <Screen testID="vessel-import" maxWidth={900}>
       <Stack.Screen options={{ title: t('Import repositories') }} />
       <AppText muted style={styles.pad}>{t('Onboard existing local git repositories as vessels in bulk. Nothing is created until you confirm.')}</AppText>
+      <PickerLoadError data={pickers} />
       <View style={[styles.stepsRow, styles.pad]}>
         {stepIndex >= 0 ? (
           <View style={styles.steps} accessibilityLabel={t('Import steps')}>
@@ -467,7 +465,7 @@ export function VesselImportScreen() {
               categorization={categorization}
               onCategorizationChange={setCategorization}
               captains={captains}
-              captainsLoading={captainsLoading}
+              captainsLoading={categorization.enabled && captains.length === 0 && pickers.loading}
               defaultPrompt={defaultPrompt}
               defaultPromptError={defaultPromptError}
               timeoutMinutes={timeoutMinutes}

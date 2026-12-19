@@ -51,7 +51,6 @@ export const KIND_ROUTES: Record<string, string> = {
   history: '/activity?source=history',
   requestHistory: '/activity?source=requests',
   event: '/activity?source=events',
-  signal: '/activity?source=signals',
   tokenUsage: '/activity?source=tokens',
   captainUsage: '/activity?source=usage-overview',
   job: '/activity?source=events',

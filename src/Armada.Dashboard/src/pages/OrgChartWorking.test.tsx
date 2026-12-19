@@ -104,7 +104,7 @@ describe('Org Chart as the working view', () => {
   it('keeps Move off while the move is refused', async () => {
     vi.mocked(previewMove).mockResolvedValue(preview({ refusals: [{ code: 'GuardTripped', message: 'Other already has 12 direct reports.' }] }));
     renderChart();
-    fireEvent.click(await screen.findByRole('button', { name: 'Move VP of Product to...' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Move to... VP of Product' }));
     const dialog = await screen.findByRole('dialog', { name: 'Move VP of Product' });
     fireEvent.change(within(dialog).getByRole('combobox', { name: 'New manager' }), { target: { value: 'emp_other' } });
     expect(await within(dialog).findByText('Other already has 12 direct reports.')).toBeInTheDocument();

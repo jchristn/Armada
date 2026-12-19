@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada message send</c>.
     /// </summary>
-    public class MessageSendSettings : BaseSettings
+    public class MessageSendSettings : OutputSettings
     {
         /// <summary>
         /// The message.

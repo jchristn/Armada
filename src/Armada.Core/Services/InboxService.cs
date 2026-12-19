@@ -882,7 +882,7 @@ namespace Armada.Core.Services
                 EntityId = request.Id,
                 EmployeeId = request.EmployeeId,
                 WaitsKey = WaitsOn(request.MissionId, request.ConversationId),
-                Href = ownThread ? "/ask/" + request.ConversationId : "/server?tab=cli-permissions&request=" + request.Id,
+                Href = ownThread ? "/conversations/" + request.ConversationId : "/server?tab=cli-permissions&request=" + request.Id,
                 CliPermission = request,
                 ExecutiveId = request.ExecutiveId,
                 ExpiresUtc = request.ExpiresUtc

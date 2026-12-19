@@ -15,10 +15,10 @@ namespace Armada.Helm.Commands
     /// Remove a profile and its stored token. Removing the active profile makes the local Admiral the target again.
     /// </summary>
     [Description("Remove an Admiral profile and its stored token")]
-    public class ProfileRemoveCommand : AsyncCommand<ProfileNameSettings>
+    public class ProfileRemoveCommand : AsyncCommand<ProfileRemoveSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, ProfileNameSettings settings, CancellationToken cancellationToken)
+        public override async Task<int> ExecuteAsync(CommandContext context, ProfileRemoveSettings settings, CancellationToken cancellationToken)
         {
             string name = (settings.Name ?? String.Empty).Trim();
             if (String.Equals(name, AdmiralTargetResolver.LocalProfileName, StringComparison.OrdinalIgnoreCase))
@@ -29,6 +29,9 @@ namespace Armada.Helm.Commands
             ServerProfile? profile = prefs.FindProfile(name);
             if (profile == null)
                 throw new AdmiralTargetException(AdmiralTargetErrorEnum.UnknownProfile, "No profile named '" + name + "'. List profiles with 'armada profile list'.", "profile remove");
+
+            if (!HelmConfirmation.Ask(settings.Yes, false, "Remove profile " + profile.Name + "?",
+                "Its stored token goes from this machine too. The Admiral it names does not change.")) return 1;
 
             ICredentialStore credentials = CredentialStoreFactory.Create();
             await credentials.DeleteAsync(SessionService.CredentialKey(profile), cancellationToken).ConfigureAwait(false);

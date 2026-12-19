@@ -250,7 +250,7 @@ export default function Memories() {
       <div className="filter-bar" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', margin: '0.5rem 0' }}>
         <input
           type="text"
-          placeholder={t('Search content, topic, tags...')}
+          aria-label={t('Search content, topic, tags...')} placeholder={t('Search content, topic, tags...')}
           title={t('Show only memories whose content, topic or tags contain this text.')}
           value={search}
           onChange={e => { setSearch(e.target.value); setPageNumber(1); }}

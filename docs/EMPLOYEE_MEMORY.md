@@ -37,9 +37,14 @@ a trigger or a peer started its lineage. The mark stays when a run changes or re
 untrusted content (`MemoryNotAllowed`); a manager above it, or a person, may. A pinned untrusted note is wrapped as untrusted
 content (`memory note`) in the prompt.
 
+## Reports for an owner
+
+A run that read a report written for an owner through `ReadAcross` writes and changes no note for the rest of its turn or
+mission (`MemoryNotAllowed`), since others read notes. What it files as a report then goes to the owner only.
+
 ## Private conversations
 
-A turn of a conversation that is not shared never writes a note (`MemoryPrivateConversation`, AG-2.12). The thread in which
+A turn of a conversation that is not shared never writes a note (`MemoryPrivateConversation`). The thread in which
 an employee gets its wakes and assignments is its own work, not a private conversation, until a person writes in it. A note written in a
 shared conversation because a member asked stores that member (`RequestedByUserId`).
 

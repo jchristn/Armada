@@ -29,6 +29,12 @@ export const ORDER_STATE_TEXT: Record<StandingOrderState, string> = {
   Frozen: 'A freeze holds the employee, so its wakes are skipped.',
 };
 
+/** The name of each outcome (English, translate with t()). The same words stand on every client. */
+export const WAKE_OUTCOME_NAME: Record<WakeOutcome, string> = {
+  Quiet: 'Nothing found', Acted: 'Acted', Attention: 'Needs a person', Escalated: 'Passed up', Failed: 'Failed', Skipped: 'Skipped', Unreported: 'Not reported',
+};
+
+/** What each outcome means (English, translate with t()). */
 export const WAKE_OUTCOME_TEXT: Record<WakeOutcome, string> = {
   Quiet: 'It looked and found nothing to do.',
   Acted: 'It did something about what it found.',

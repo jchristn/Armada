@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -161,6 +161,21 @@ describe('catalog list tables on the shared DataTable', () => {
     expect(scopeCell).toHaveTextContent('Default');
     expect(headers()).not.toContain('Description');
     await expectChooser(['Profile', 'ID'], 'Refresh project profiles');
+  });
+
+  it('Workflow profiles: duplicate defaults are named, and one action keeps the one in use', async () => {
+    const m = vi.mocked(client);
+    m.listWorkflowProfiles.mockResolvedValue(page([
+      { ...workflowProfile, id: 'wfp_old', name: 'Old', isDefault: true, active: true, lastUpdateUtc: '2026-01-01T00:00:00Z' },
+      { ...workflowProfile, id: 'wfp_new', name: 'New', isDefault: true, active: true, lastUpdateUtc: '2026-02-01T00:00:00Z' },
+    ]) as never);
+    m.updateWorkflowProfile.mockResolvedValue({ ...workflowProfile, id: 'wfp_new', name: 'New' } as never);
+    renderPage(<WorkflowProfiles />);
+    await screen.findByText(/same scope: New, Old\. Armada uses New\./);
+    m.listWorkflowProfiles.mockResolvedValue(page([workflowProfile]) as never);
+    fireEvent.click(screen.getByRole('button', { name: 'Keep only New as default' }));
+    await waitFor(() => expect(screen.queryByText(/same scope/)).toBeNull());
+    expect(m.updateWorkflowProfile).toHaveBeenCalledWith('wfp_new', expect.objectContaining({ isDefault: true }));
   });
 
   it('Workflow profiles: one-line scope and a separate ID column', async () => {

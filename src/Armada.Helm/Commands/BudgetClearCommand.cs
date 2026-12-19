@@ -8,6 +8,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Helm.Infrastructure;
 
     /// <summary>
     /// Clear a budget.
@@ -18,6 +19,9 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, BudgetClearSettings settings, CancellationToken cancellationToken)
         {
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Remove budget " + settings.Id + "?",
+                "Spending is no longer held to it. A freeze that it placed stays until somebody releases it.")) return 1;
+
             Budget? budget = await DeleteWithResultAsync<Budget>("/api/v1/budgets/" + Uri.EscapeDataString(settings.Id)).ConfigureAwait(false);
             if (IsJsonMode(settings))
             {

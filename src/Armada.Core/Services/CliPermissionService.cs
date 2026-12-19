@@ -176,6 +176,14 @@ namespace Armada.Core.Services
             string trimmedTool = toolName.Trim();
             if (trimmedTool.Length > 256) throw new ArgumentException("tool_name is too long.", nameof(toolName));
             string input = String.IsNullOrWhiteSpace(inputJson) ? "{}" : inputJson!;
+            // A tool called through call_read_tool or call_acting_tool is judged as itself, so a rule about it holds on both ways.
+            FoundToolCall? found = FoundToolCall.Read(trimmedTool, input);
+            if (found != null)
+            {
+                trimmedTool = found.PrefixedName;
+                if (trimmedTool.Length > 256) throw new ArgumentException("tool_name is too long.", nameof(toolName));
+                input = found.ArgumentsJson;
+            }
 
             CliPermissionRequest request = new CliPermissionRequest();
             request.TenantId = context.TenantId;

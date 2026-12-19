@@ -102,12 +102,14 @@ namespace Test.Shared.Suites.E2E
                 open.Add("explain_proposal");
                 // Every employee may ask another, tell it something and ask its manager (AG-7.4, AG-7.5, AG-7.7).
                 open.UnionWith(new[] { "consult_employee", "send_message", "escalate" });
+                // A run stores the files of its own work (AG-6.9); the service holds it to its own mission.
+                open.Add("put_artifact");
                 List<string> shown = (await client.ListToolsAsync().ConfigureAwait(false)).Select(t => t.Name).ToList();
                 AssertEqual("", String.Join(", ", shown.Where(name => !open.Contains(name))), "tools a mission is shown and cannot call");
                 AssertTrue(shown.Contains("mission_status"), "it is shown what it may call");
                 using McpToolClient person = new McpToolClient(_Server!.McpUrl + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + _Owner!.BearerToken }, null, 60);
                 await person.InitializeAsync().ConfigureAwait(false);
-                List<McpRemoteTool> tools = await person.ListToolsAsync().ConfigureAwait(false);
+                List<McpRemoteTool> tools = await person.ListEveryToolAsync().ConfigureAwait(false);
                 AssertEqual("", String.Join(", ", open.Where(name => McpToolAuthorizationRegistry.GetOrDefault(name).ActionClass == null)), "tools McpRunScope names that the server does not have");
                 AssertTrue(tools.Count > 100, "the full catalog, got " + tools.Count);
                 List<string> failures = new List<string>();
@@ -157,7 +159,7 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
-            cases.Add(CaseAsync("refused_on_every_rest_route", "No REST route that asks for a credential takes a run token, alone or beside the API key", async () =>
+            cases.Add(CaseAsync("refused_on_every_rest_route", "No REST route that asks for a credential takes a run token, alone or beside the API key, but the artifact routes of a run", async () =>
             {
                 using HttpClient plain = _Server!.CreateRestClient(false);
                 using HttpClient run = _Server.CreateRestClient(false);
@@ -166,6 +168,12 @@ namespace Test.Shared.Suites.E2E
                 runWithKey.DefaultRequestHeaders.Add("X-Token", _Token);
                 JsonObject paths = JsonNode.Parse(await plain.GetStringAsync("/openapi.json").ConfigureAwait(false))!["paths"]!.AsObject();
                 List<string> failures = new List<string>();
+                // A run uploads and reads the files of its work over HTTPS (AG-6.9). What it may touch there: artifacts_of_its_own_work.
+                SortedSet<string> opened = new SortedSet<string>(StringComparer.Ordinal);
+                HashSet<string> open = new HashSet<string>(StringComparer.Ordinal)
+                {
+                    "get /api/v1/artifacts", "post /api/v1/artifacts", "post /api/v1/artifacts/enumerate", "get /api/v1/artifacts/{id}", "get /api/v1/artifacts/{id}/content", "post /api/v1/artifacts/{id}/attachments"
+                };
                 int guarded = 0;
                 foreach (KeyValuePair<string, JsonNode?> path in paths)
                 {
@@ -174,6 +182,12 @@ namespace Test.Shared.Suites.E2E
                         string url = System.Text.RegularExpressions.Regex.Replace(path.Key, "\\{[^}]+\\}", "none");
                         if (await StatusAsync(plain, method, url).ConfigureAwait(false) != HttpStatusCode.Unauthorized) continue;
                         guarded++;
+                        if (open.Contains(method + " " + path.Key))
+                        {
+                            if (await StatusAsync(run, method, url).ConfigureAwait(false) != HttpStatusCode.Unauthorized) opened.Add(method + " " + path.Key);
+                            continue;
+                        }
+
                         HttpStatusCode alone = await StatusAsync(run, method, url).ConfigureAwait(false);
                         if (alone != HttpStatusCode.Unauthorized) failures.Add(method + " " + path.Key + ": " + alone);
                         if (method != "get") continue;
@@ -184,6 +198,34 @@ namespace Test.Shared.Suites.E2E
 
                 AssertTrue(guarded > 200, "the whole surface, got " + guarded);
                 AssertEqual("", String.Join("\n", failures), "routes that took the run token");
+                AssertEqual(String.Join("\n", open.OrderBy(o => o, StringComparer.Ordinal)), String.Join("\n", opened), "the artifact routes take it");
+            }));
+
+            cases.Add(CaseAsync("artifacts_of_its_own_work", "On the artifact routes a run stores, reads and lists the files of its own work only, and deletes nothing", async () =>
+            {
+                string otherToken;
+                using (DatabaseDriver db = await OpenDatabaseAsync().ConfigureAwait(false)) otherToken = await RunTokenFixture.ForMissionAsync(db, _ReportMissionId).ConfigureAwait(false);
+                using HttpClient run = _Server!.CreateRestClient(false);
+                using HttpClient other = _Server.CreateRestClient(false);
+                run.DefaultRequestHeaders.Add("X-Token", _Token);
+                other.DefaultRequestHeaders.Add("X-Token", otherToken);
+                string mine = await StoreAsync(run, _MissionId).ConfigureAwait(false);
+                string theirs = await StoreAsync(other, _ReportMissionId).ConfigureAwait(false);
+
+                foreach (string part in new[] { "", "/content" })
+                {
+                    AssertEqual(HttpStatusCode.OK, await StatusAsync(run, "get", "/api/v1/artifacts/" + mine + part).ConfigureAwait(false), "its own" + part);
+                    AssertEqual(HttpStatusCode.NotFound, await StatusAsync(run, "get", "/api/v1/artifacts/" + theirs + part).ConfigureAwait(false), "of another run" + part);
+                }
+
+                string listed = await run.GetStringAsync("/api/v1/artifacts").ConfigureAwait(false) + await run.GetStringAsync("/api/v1/artifacts?missionId=" + _ReportMissionId).ConfigureAwait(false);
+                AssertContains(mine, listed);
+                AssertFalse(listed.Contains(theirs, StringComparison.Ordinal), "a list never shows another run's");
+                using (HttpResponseMessage foreign = await run.PostAsync("/api/v1/artifacts", Upload(_ReportMissionId)).ConfigureAwait(false))
+                    AssertEqual(HttpStatusCode.BadRequest, foreign.StatusCode, "it stores nothing for another mission");
+                using (HttpResponseMessage attached = await run.PostAsync("/api/v1/artifacts/" + mine + "/attachments", JsonHelper.ToJsonContent(new { Kind = "Mission", TargetId = _ReportMissionId })).ConfigureAwait(false))
+                    AssertEqual(HttpStatusCode.NotFound, attached.StatusCode, "and attaches nothing to one");
+                AssertEqual(HttpStatusCode.Unauthorized, await StatusAsync(run, "delete", "/api/v1/artifacts/" + mine).ConfigureAwait(false), "it deletes nothing");
             }));
 
             cases.Add(CaseAsync("stops_with_the_mission", "The token stops the moment the mission is over, also beside a good credential", async () =>
@@ -214,7 +256,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     LoggingModule quiet = new LoggingModule();
                     quiet.Settings.EnableConsole = false;
-                    AssertEqual(1, await new RunTokenService(db, quiet).RevokeForMissionAsync(_ReportMissionId, null, "revoked by the test").ConfigureAwait(false), "one token revoked");
+                    AssertEqual(1, await db.RunTokens.RevokeForMissionAsync(_ReportMissionId, null, "revoked by the test").ConfigureAwait(false), "one token revoked");
                     AssertEqual(MissionStatusEnum.InProgress, (await db.Missions.ReadAsync(_ReportMissionId).ConfigureAwait(false))!.Status, "the mission still runs");
                 }
 
@@ -332,6 +374,19 @@ namespace Test.Shared.Suites.E2E
             }
 
             return arguments;
+        }
+
+        private static StringContent Upload(string missionId)
+        {
+            return JsonHelper.ToJsonContent(new { Name = "notes.txt", MediaType = "text/plain", Text = "Notes of " + missionId, MissionId = missionId });
+        }
+
+        private static async Task<string> StoreAsync(HttpClient run, string missionId)
+        {
+            using HttpResponseMessage stored = await run.PostAsync("/api/v1/artifacts", Upload(missionId)).ConfigureAwait(false);
+            string answer = await stored.Content.ReadAsStringAsync().ConfigureAwait(false);
+            AssertTrue(stored.IsSuccessStatusCode, "a run stores for its own mission: " + stored.StatusCode + " " + answer);
+            return JsonHelper.Deserialize<Artifact>(answer).Id;
         }
 
         private static async Task<HttpStatusCode> StatusAsync(HttpClient client, string method, string url)

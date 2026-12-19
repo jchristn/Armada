@@ -203,7 +203,7 @@ namespace Test.Shared.Suites.Services
                 using (Armada.Runtimes.Mcp.McpToolClient client = new Armada.Runtimes.Mcp.McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null, new Dictionary<string, string> { ["Authorization"] = "Bearer " + fx.AdminToken }, null, 60))
                 {
                     await client.InitializeAsync().ConfigureAwait(false);
-                    foreach (Armada.Runtimes.Mcp.McpRemoteTool tool in await client.ListToolsAsync().ConfigureAwait(false))
+                    foreach (Armada.Runtimes.Mcp.McpRemoteTool tool in await client.ListEveryToolAsync().ConfigureAwait(false))
                     {
                         texts.Add(tool.Name + ": " + tool.Description);
                         McpSchemaNode node = JsonHelper.Deserialize<McpSchemaNode>(tool.InputSchemaJson);

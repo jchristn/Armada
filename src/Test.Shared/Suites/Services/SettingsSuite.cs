@@ -303,7 +303,9 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(settings.RemoteControl.Enabled);
                 AssertEqual(Constants.DefaultRemoteConnectTimeoutSeconds, settings.RemoteControl.ConnectTimeoutSeconds);
                 AssertEqual(Constants.DefaultRemoteHeartbeatIntervalSeconds, settings.RemoteControl.HeartbeatIntervalSeconds);
-                AssertEqual(Constants.DefaultRemoteTunnelPassword, settings.RemoteControl.Password);
+                AssertNull(settings.RemoteControl.Password, "the tunnel has no shipped password");
+                AssertNull(ArmadaSettings.Parse("{\"remoteControl\":{\"password\":\"armadaadmin\"}}").RemoteControl.Password, "the one 1.x shipped counts as none");
+                AssertEqual("my-own", ArmadaSettings.Parse("{\"remoteControl\":{\"password\":\"my-own\"}}").RemoteControl.Password, "one a person chose stays");
             }));
 
             cases.Add(Case("reading_dock_idle_minutes_clamped", "conversations.readingDockIdleMinutes stays between 5 and 10080, and null restores the defaults", TestTags.Negative, () =>

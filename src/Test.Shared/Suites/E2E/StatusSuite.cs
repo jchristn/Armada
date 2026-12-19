@@ -182,7 +182,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
-                using HttpResponseMessage created = await authClient.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { Title = "Recent events" }));
+                using HttpResponseMessage created = await authClient.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { Title = "Recent events", Draft = true }));
                 AssertEqual(HttpStatusCode.Created, created.StatusCode);
 
                 ArmadaStatus status = await GetStatusAsync(authClient);

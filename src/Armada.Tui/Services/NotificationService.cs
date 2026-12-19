@@ -254,7 +254,8 @@ namespace Armada.Tui.Services
             entry.Message = assetType + " \"" + truncated + "\" - " + status;
             entry.TimestampUtc = _Clock.UtcNow;
             entry.Route = RouteFor(assetType, id);
-            Add(entry, true);
+            // A step on the way (assigned, working) is in the history. As a toast, a busy fleet would cover the list under it all day.
+            Add(entry, severity != NotificationSeverityEnum.Info);
             return true;
         }
 

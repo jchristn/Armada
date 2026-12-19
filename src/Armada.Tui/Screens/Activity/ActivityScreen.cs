@@ -94,6 +94,9 @@ namespace Armada.Tui.Screens.Activity
 
         #region Private-Members
 
+        // In a smaller window the counts would leave two rows for the history itself.
+        private const int _CountsFrom = 24;
+        private int _Height = 0;
         private readonly TextBlock _SourceCounts = new TextBlock("", t => t.Muted);
         private readonly TextBlock _SavedViewsLine = new TextBlock("", t => t.Muted);
         private readonly Button _ExportJson;
@@ -141,7 +144,7 @@ namespace Armada.Tui.Screens.Activity
             Filters.Applied += (s, e) => Load();
             AddFixed(Filters, w => Filters.HeightFor(w));
             AddFixed(_SavedViewsLine, w => SavedViews.Views.Count > 0 ? Math.Min(2, _SavedViewsLine.Lines(w).Count) : 0);
-            AddFixed(_SourceCounts, w => _Entries.Count > 0 ? Math.Min(2, _SourceCounts.Lines(w).Count) : 0);
+            AddFixed(_SourceCounts, w => _Entries.Count > 0 && _Height >= _CountsFrom ? Math.Min(2, _SourceCounts.Lines(w).Count) : 0);
             _SavedViewsLine.Translate = false;
             _SourceCounts.Translate = false;
 
@@ -367,6 +370,13 @@ namespace Armada.Tui.Screens.Activity
         #endregion
 
         #region Protected-Methods
+
+        /// <inheritdoc />
+        protected override void BeforeRender(int width, int height)
+        {
+            _Height = height;
+            base.BeforeRender(width, height);
+        }
 
         /// <inheritdoc />
         protected override void OnActivate(HistoricalTimelineEntry row)

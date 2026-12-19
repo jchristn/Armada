@@ -527,6 +527,8 @@ words, so they read the same as on the dashboard. A number that is unknown says 
 - **Activity > Account Limits**: where the allowance went, which window runs out first, and the time that work waited for a seat.
 - **Activity > Token Usage**: tokens and API-equivalent cost by employee for 7 or 30 whole days, which **Share as CSV** sends on.
 
+A link to Insights, as in a report or the weekly digest, opens the screen above that shows those numbers.
+
 
 ## Employee routing configuration
 

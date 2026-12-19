@@ -193,7 +193,7 @@ seconds serially. The gain comes from verifying once per batch, so it grows with
 
 ## Three executives at once (2.0.0)
 
-`benchmarks/run-organizations.py` measures how the concurrency defaults treat several organizations (AG-6.12). Ada dispatches
+`benchmarks/run-organizations.py` measures how the concurrency defaults treat several organizations. Ada dispatches
 three plans of four disjoint slices, Ben two and Cleo one, in that order and before any captain is free: 24 missions for
 ten captains of one slot. The captains are scripted and work for 4 seconds each; making a worktree and starting the
 process took about as long again. One run per row, on the machine above, 2026-12-18. The first row holds the defaults.
@@ -226,7 +226,7 @@ each executive to its first and its last mission.
 Scripted captains make no merge conflicts, so the run shows waiting and not the cost of landing more work side by side. No
 default was changed.
 
-Admission itself is as fast as in 1.8.0 (`benchmarks/run-start-latency.sh`, ten captains, 30 missions): 6.9 ms at the median
+Admission itself is as fast as before the organization was added (`benchmarks/run-start-latency.sh`, ten captains, 30 missions): 6.9 ms at the median
 against 7, and the agent process started after 1.03 s against 1.39 s.
 
 ## Not egregious yet, worth doing

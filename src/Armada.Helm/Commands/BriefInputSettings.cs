@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// The brief options shared by <c>armada vessel overlap-preview</c> and <c>armada mission lint-brief</c>.
     /// </summary>
-    public class BriefInputSettings : BaseSettings
+    public class BriefInputSettings : OutputSettings
     {
         /// <summary>
         /// Brief text.

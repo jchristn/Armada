@@ -171,7 +171,7 @@ namespace Test.Shared.Suites.E2E
                     if (i == 0) seed.VesselId = vessel;
                     string captain = (await CreateAsync<Captain>(fx, "/api/v1/captains", new { Name = name }).ConfigureAwait(false)).Id;
                     if (i == 0) seed.CaptainId = captain;
-                    string voyage = (await CreateAsync<Voyage>(fx, "/api/v1/voyages", new { Title = name }).ConfigureAwait(false)).Id;
+                    string voyage = (await CreateAsync<Voyage>(fx, "/api/v1/voyages", new { Title = name, Draft = true }).ConfigureAwait(false)).Id;
                     if (i == 0) seed.VoyageId = voyage;
                     await CreateAsync<Objective>(fx, "/api/v1/objectives", new { Title = name }).ConfigureAwait(false);
                     await CreateAsync<Playbook>(fx, "/api/v1/playbooks", new { FileName = name + ".md", Content = "# " + name }).ConfigureAwait(false);

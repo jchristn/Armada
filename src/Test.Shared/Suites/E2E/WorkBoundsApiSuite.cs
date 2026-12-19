@@ -87,7 +87,7 @@ namespace Test.Shared.Suites.E2E
                 }
 
                 object[] playbooks = Enumerable.Range(0, CollectionLimits.MaxConfigItems + 1).Select(i => (object)new { PlaybookId = "pbk_missing" + i, DeliveryMode = "InlineFullContent" }).ToArray();
-                using (HttpResponseMessage response = await fx.AuthClient.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { Title = "Too many playbooks", SelectedPlaybooks = playbooks })).ConfigureAwait(false))
+                using (HttpResponseMessage response = await fx.AuthClient.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { Title = "Too many playbooks", SelectedPlaybooks = playbooks, Draft = true })).ConfigureAwait(false))
                 {
                     string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.BadRequest, response.StatusCode, body);
@@ -198,7 +198,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task<Voyage> CreateBareVoyageAsync(HttpClient client, string title)
         {
-            using HttpResponseMessage response = await client.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { Title = title, Description = "bounded" })).ConfigureAwait(false);
+            using HttpResponseMessage response = await client.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { Title = title, Description = "bounded", Draft = true })).ConfigureAwait(false);
             string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             AssertEqual(HttpStatusCode.Created, response.StatusCode, body);
             return JsonHelper.Deserialize<Voyage>(body);

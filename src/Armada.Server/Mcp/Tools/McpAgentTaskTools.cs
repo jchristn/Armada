@@ -31,15 +31,7 @@ namespace Armada.Server.Mcp.Tools
             ArgumentNullException.ThrowIfNull(tasks);
 
             register("assign_work",
-                "Assign work to one of your direct reports. Kinds: Question (answered by its next turn; needs instructions), Objective (it plans and assigns the work itself; needs objectiveId), "
-                + "Mission (one mission it runs; needs vesselId and instructions) and Voyage (a voyage on a pipeline; needs vesselId). A Mission or a Voyage is dispatched now and needs your Dispatch "
-                + "authority; without it the call is refused with AuthorityRequired, and you ask your manager or use request_authority. Question and Objective go to an employee that runs turns "
-                + "(the Manage duty, or an office). Returns the task (tsk_); when it ends, its result comes back to you as a note. Assignments nested deeper than the delegation depth are refused with GuardTripped. "
-                + "To reach an employee who is not your direct report, look it up in the directory (find_employees, get_agent_card) and consult it; work itself goes down the tree. "
-                + "Fan-out: name several direct reports in employees (up to the fan-out width, 8 by default) to give each the same assignment, for example to ask three reviewers. "
-                + "join says when they are done together: All (default; every one completes), Any (the first that completes) or Quorum (quorum of them complete). "
-                + "When Any or the quorum is met, or the join can no longer be met, or timeLimitMinutes (default 1440) passes, the assignments still running are cancelled "
-                + "and every result comes back to you as one note. A fan-out returns the fan-out (tfo_) and its tasks. Every branch counts toward your lineage's guards.",
+                "Assign work to a direct report. Question (its next turn answers; needs instructions) and Objective (it plans the work itself; needs objectiveId) go to an employee that runs turns. Mission (needs vesselId and instructions) and Voyage (on a pipeline; needs vesselId) are dispatched now and need your Dispatch authority, else AuthorityRequired. Returns the task (tsk_); its result comes back to you as a note. GuardTripped means work is nested too deep. Anybody else you consult; work goes down the tree. Fan-out: name several direct reports in employees to give each the same; join says when they are done: All (default), Any, or Quorum (quorum of them). The rest is then cancelled, as it is after timeLimitMinutes (default 1440), and all results come as one note.",
                 new
                 {
                     type = "object",

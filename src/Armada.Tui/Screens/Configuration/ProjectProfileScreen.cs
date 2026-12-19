@@ -139,6 +139,7 @@ namespace Armada.Tui.Screens.Configuration
             {
                 if (Entity != null) FillForm(Entity);
             };
+            Editor.MarkClean();
 
             DiffForm = new EntityForm(context);
             _PreviewEmployee = DiffForm.Select("Employee", ProfileFormSupport.KnownEmployees.Select(n => new SelectOption<string>(n, n)), "Architect", null, true);
@@ -200,6 +201,7 @@ namespace Armada.Tui.Screens.Configuration
                     return;
                 }
 
+                Editor.MarkClean();
                 Entity = saved;
                 Populate(saved);
                 EntityUi.Toast(Context, NotificationSeverityEnum.Success, EntityUi.T(Context, "Project profile \"{{name}}\" saved.", "name", saved.Name));
@@ -305,7 +307,8 @@ namespace Armada.Tui.Screens.Configuration
         protected override void Populate(ProjectProfile entity)
         {
             ApplyReferenceOptions();
-            FillForm(entity);
+            // A refresh leaves what the person is typing alone.
+            if (!Editor.View.IsDirty) FillForm(entity);
             bool manage = CanManage;
             _Notice.Visible = !manage;
             _IsDefault.ReadOnly = !manage;

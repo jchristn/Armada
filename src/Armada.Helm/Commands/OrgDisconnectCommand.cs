@@ -23,6 +23,9 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Disconnect " + settings.Id.Trim() + "?",
+                "The two teams can no longer reach each other through it.")) return 1;
+
             await DeleteAsync("/api/v1/team-connections/" + Uri.EscapeDataString(settings.Id.Trim())).ConfigureAwait(false);
             if (!IsJsonMode(settings)) AnsiConsole.MarkupLine("[green]Disconnected[/] " + Markup.Escape(settings.Id.Trim()));
             return 0;

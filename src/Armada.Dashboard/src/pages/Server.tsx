@@ -1040,7 +1040,7 @@ export default function Server() {
                 </div>
               </div>
               <div className="form-group">
-                <label title={t('Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. Blank means armadaadmin, so change it.')}>{t('Proxy Shared Password')}</label>
+                <label title={t('Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. The tunnel does not start without it.')}>{t('Proxy Shared Password')}</label>
                 <div className="settings-secret-field">
                   <input aria-label={t('Shared secret used to authenticate this Armada instance to Armada.Proxy and to unlock Armada.Proxy browser access.')}
                     type={revealedRemoteField === 'password' ? 'text' : 'password'}
@@ -1054,8 +1054,8 @@ export default function Server() {
                         },
                       })
                     }
-                    placeholder={t('Defaults to armadaadmin')}
-                    title={t('Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. Blank means armadaadmin, so change it.')}
+                    placeholder={t('Required: the password of your proxy')}
+                    title={t('Shared secret this Admiral uses to sign in to Armada.Proxy; the same password unlocks browser access through the proxy. The tunnel does not start without it.')}
                   />
                   <button
                     type="button"

@@ -104,10 +104,25 @@ namespace Armada.Core.Services
         /// <exception cref="ArgumentNullException">The caller is missing.</exception>
         public async Task<ActRefusal?> CheckAsync(AuthContext caller, CancellationToken token = default)
         {
+            return await ReadHoldAsync(_Database, caller, _Clock(), token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// The refusal of an account that is held back, for a rule that has no service at hand.
+        /// </summary>
+        /// <param name="database">Database driver.</param>
+        /// <param name="caller">Caller.</param>
+        /// <param name="nowUtc">Now (UTC).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The refusal, or null when nothing holds the account.</returns>
+        /// <exception cref="ArgumentNullException">The database or the caller is missing.</exception>
+        public static async Task<ActRefusal?> ReadHoldAsync(DatabaseDriver database, AuthContext caller, DateTime nowUtc, CancellationToken token = default)
+        {
+            if (database == null) throw new ArgumentNullException(nameof(database));
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (String.IsNullOrEmpty(caller.UserId)) return null;
-            AccountNotice? hold = await _Database.AccountNotices.ReadHoldAsync(caller.UserId, _Clock(), token).ConfigureAwait(false);
-            return hold == null ? null : new ActRefusal(ActRefusal.AccountHeld, "Somebody outside this tenant changed your account, so it can reveal tokens and lend approvals only from "
+            AccountNotice? hold = await database.AccountNotices.ReadHoldAsync(caller.UserId, nowUtc, token).ConfigureAwait(false);
+            return hold == null ? null : new ActRefusal(ActRefusal.AccountHeld, "Somebody outside this tenant changed your account, so it can reveal tokens, lend approvals and choose where a secret is sent only from "
                 + hold.HeldUntilUtc!.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC. Another administrator of the tenant can do it now.");
         }
 

@@ -25,6 +25,7 @@ namespace Test.Shared.Infrastructure.Scenarios
     {
         private const int _TimeoutMs = 150000;
         private const int _QuietMs = 2500;
+        private static readonly TimeSpan _LandingWait = TimeSpan.FromSeconds(20);
 
         private static readonly AgentRuntimeEnum[] _ScriptedRuntimes = { AgentRuntimeEnum.ClaudeCode, AgentRuntimeEnum.Codex, AgentRuntimeEnum.Mux, AgentRuntimeEnum.Antigravity };
 
@@ -323,6 +324,8 @@ namespace Test.Shared.Infrastructure.Scenarios
             List<Mission> missions = await Db.Missions.EnumerateAsync().ConfigureAwait(false);
             HashSet<string?> held = missions.Where(m => m.VesselId != null && MissionEnds.IsAtRest(m.Status) && !MissionStateMachine.IsTerminal(m.Status)).Select(m => m.VesselId).ToHashSet();
             open.AddRange(missions.Where(m => !MissionEnds.IsAtRest(m.Status) && !(m.Status == MissionStatusEnum.Pending && held.Contains(m.VesselId))).Select(m => "mission " + m.Title + " of " + m.EmployeeName + " " + m.Status));
+            // Finished work lands a moment later on a busy machine. Work that waits for a person stays as it is past this time.
+            open.AddRange(missions.Where(m => m.Status == MissionStatusEnum.WorkProduced && DateTime.UtcNow - m.LastUpdateUtc < _LandingWait).Select(m => "mission " + m.Title + " lands"));
             return String.Join("; ", open);
         }
 
@@ -339,7 +342,7 @@ namespace Test.Shared.Infrastructure.Scenarios
 
             List<Mission> missions = await Db.Missions.EnumerateAsync().ConfigureAwait(false);
             AssertEqual(Counted(end.Missions), Counted(missions.Where(m => m.Status == MissionStatusEnum.Complete).GroupBy(m => m.EmployeeName ?? "Armada").ToDictionary(g => g.Key, g => g.Count())),
-                _Name + ": completed missions. The rest: " + String.Join(" | ", missions.Where(m => m.Status != MissionStatusEnum.Complete).Select(m => m.Title + " " + m.Status + " " + m.FailureReason)));
+                _Name + ": completed missions. The rest: " + String.Join(" | ", missions.Where(m => m.Status != MissionStatusEnum.Complete).Select(m => m.Title + " of " + (m.EmployeeName ?? "Armada") + " " + m.Status + " " + m.FailureReason)));
             List<Wake> wakes = (await Admiral.Person.Wakes.EnumerateAsync(new WakeEnumerateRequest { MaxResults = 100 }).ConfigureAwait(false))!.Objects;
             AssertEqual(Counted(end.Wakes), Counted(wakes.GroupBy(w => w.Outcome?.ToString() ?? w.State.ToString()).ToDictionary(g => g.Key, g => g.Count())), _Name + ": wakes by outcome. " + String.Join(" | ", wakes.Select(w => w.Outcome + " " + w.Summary)));
             List<Report> reports = (await Admiral.Person.Reports.EnumerateAsync(new ReportEnumerateRequest { MaxResults = 100 }).ConfigureAwait(false))!.Objects;

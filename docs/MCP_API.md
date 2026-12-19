@@ -509,6 +509,43 @@ covers it (2.0.0). `tools/list` shows a caller only the tools it may call:
   `MissingKind`, `MissingScopes` and `Approvers`. The role of the mission's owner no longer widens what a mission's captain
   may call.
 
+#### Tool Lists and `find_tools`
+
+A harness puts every listed tool in front of the model on every turn, so `tools/list` stays inside a budget (2.0.0), counted
+at 3.2 characters per token:
+
+| Caller | Budget of the list | What is listed |
+|---|---|---|
+| A person's token | 90,000 tokens, the employees offered as tools included | Everything that fits; destructive tools come first, and tools that diagnose and measure models are left out first |
+| A turn or a wake of an executive | 14,500 of the 20,000 tokens its tools and prompt may take together | The tools an executive needs, and those of the authority it holds |
+| A turn of another employee | 7,300 of 12,000 | The tools a manager needs, and those of the authority it holds |
+| A mission, or a turn that answers a consult | 6,000 | The tools of its duty; for a consult, reads |
+
+When something is left out, three more tools reach it. A list holds the ones it needs:
+
+| Tool | What it does | Marked as |
+|---|---|---|
+| `find_tools` | Searches the tools the caller may call, by `query` (a name, some words, or `*` for every name) and `offset`. It runs none of them | `readOnlyHint` |
+| `call_read_tool` | Runs the reading tool in `name` with `arguments`, and refuses one that changes something | `readOnlyHint` |
+| `call_acting_tool` | Runs the tool in `name` with `arguments` | `destructiveHint` |
+
+Each match of a search carries `howToCall`, the call to make with its required arguments, and its `inputSchema`. When the
+matches are long, the later ones leave the schema out, and a search by exact name gives it. Every check is that of the tool
+named in `name`: its arguments, the caller's authority, a freeze, CLI permission rules, proposals, idempotency and the audit
+record. A CLI permission rule about `mcp__armada__dispatch` therefore holds for every runtime, however it spells the name, and
+also when `dispatch` runs through `call_acting_tool`.
+
+A client that asks a person before each tool asks by the tool's name, and a person may allow `call_acting_tool` for good. So a
+person's list always holds every destructive tool (one that deletes, ends, takes back, approves or publishes), and
+`call_acting_tool` refuses to run one for a person's token: it is asked for by its own name.
+
+Leaving a tool out of a list takes no right away: a client that knows a tool may also call it directly. The list is ordered by
+name, and `nextCursor` continues after the last name of the page.
+
+A model that cannot hold its prompt and its tools is not started. A conversation says so with `ContextWindowTooSmall`, and a
+mission fails with the window, the tokens it needs, and what to change. This needs a known window: the context length of a
+model endpoint, or the `contextWindow` of a Mux endpoint on the Admiral's machine.
+
 A denied call returns an `McpToolError` with `ErrorCode` `Forbidden` whose message names the required level. The full per-tool list is in
 [SECURITY_REVIEW.md](SECURITY_REVIEW.md#mcp-tools); a test fails when a registered tool has no declaration.
 
@@ -654,7 +691,7 @@ When an MCP tool encounters an error, it returns a JSON object with a machine-re
 
 | `ErrorCode` | Meaning |
 |---|---|
-| `NotFound` | The referenced entity does not exist or is not visible to the caller (including another tenant's entities) |
+| `NotFound` | The referenced entity does not exist or is not visible to the caller (including another tenant's entities). `Error` names the id that was asked for |
 | `InvalidArgument` | An argument is missing, malformed, or out of range |
 | `Conflict` | The entity's state does not allow the operation (for example deleting a working captain), or it already exists (a value that must be unique is taken: `Code` `DuplicateEntity`, see below) |
 | `Forbidden` | The caller lacks the permission the operation needs |
@@ -3757,6 +3794,7 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
         "required": ["playbookId", "deliveryMode"]
       }
     },
+    "draft": { "type": "boolean", "description": "True to create the voyage empty and add its missions later with create_mission and voyageId. Without it vesselId and at least one mission are required. Default false." },
     "objectiveId": {
       "type": "string",
       "description": "Optional objective (obj_ prefix) to link this voyage to; must exist. Parity with REST dispatch."
@@ -3788,8 +3826,9 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
 |---|---|---|---|
 | `title` | string | Yes | Voyage title |
 | `description` | string | No | Voyage description |
-| `vesselId` | string | No | Target vessel ID (prefix `vsl_`). Omit (with no `missions`) to create a bare voyage; missions are added later. |
-| `missions` | array | No | Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding employee priorities), `tier` (minimum captain tier for every stage), `employee` (when every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it), and `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`). Omit for a bare voyage. |
+| `vesselId` | string | Yes, unless a draft | Target vessel ID (prefix `vsl_`) |
+| `draft` | boolean | No | `true` to create the voyage empty and add its missions later with `create_mission` and `voyageId`; it then takes no `missions`. Default `false` |
+| `missions` | array | Yes, unless a draft | At least one. Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding employee priorities), `tier` (minimum captain tier for every stage), `employee` (when every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it), and `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`). |
 | `pipelineId` | string | No | Pipeline ID to use for this voyage (overrides vessel/fleet default) |
 | `pipeline` | string | No | Pipeline name to use (convenience alias for `pipelineId` -- resolves by name; a bad name is rejected) |
 | `objectiveId` | string | No | Objective (prefix `obj_`) to link this voyage to; must exist |
@@ -3799,8 +3838,8 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
 | `isEvaluation` | boolean | No | `true` for evaluation work (fixture battery, model evaluation): the voyage and every mission it creates are flagged `IsEvaluation`, and their stage outcomes never count as production data. Default `false` |
 
 > **Parity with REST.** This tool and `POST /api/v1/voyages` funnel through the same validation: a linked
-> objective must exist, a pipeline name must resolve, and a request with no vessel or no missions is created
-> as a **bare voyage** rather than dispatched. Both surfaces accept and reject the same inputs; only the error
+> objective must exist, a pipeline name must resolve, and a request with no vessel or no missions is refused
+> unless `draft` is `true`. Both surfaces accept and reject the same inputs; only the error
 > shape differs (structured `{ "Error": ..., "ErrorCode": ... }` here, HTTP status codes over REST).
 
 **Example Input:**
@@ -7915,7 +7954,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `armada_submit_triage` | Submit your Triage decision for the item: its classification, its priority, the earlier items it repeats, and where it goes (route, close, escalate or defer) with the reason. | `classification`*, `priority`*, `routing`*, `summary`*, `duplicates` | Authenticated |
 | `armada_submit_verdict` | Submit your Judge verdict, the three review lenses, structured findings and the evidence you checked for this mission. | `blastRadius`*, `correctness`*, `sourceFidelity`*, `verdict`*, `evidence`, `findings`, `specConflict`, `summary`, `verifications` | Authenticated |
 | `armada_submit_wake_outcome` | End your wake: call it once, from the wake's turn, when you have checked what the standing order names. | `outcome`*, `summary`*, `condition`, `nextWakeMinutes`, `wakeId` | Authenticated |
-| `assign_work` | Assign work to one of your direct reports. | `kind`*, `employee`, `employees`, `idempotencyKey`, `instructions`, `join`, `objectiveId`, `pipeline`, `quorum`, `timeLimitMinutes`, `title`, `vesselId` | Authenticated |
+| `assign_work` | Assign work to a direct report. | `kind`*, `employee`, `employees`, `idempotencyKey`, `instructions`, `join`, `objectiveId`, `pipeline`, `quorum`, `timeLimitMinutes`, `title`, `vesselId` | Authenticated |
 | `authorize_captain_selection_recovery` | Authorize or revoke preferred-captain fallback and a soft-reserve exception for a Pending mission. | `missionId`*, `recovery`* | TenantAdmin |
 | `backup` | Create a ZIP backup of the Armada database and settings for disaster recovery. | `idempotencyKey`, `outputPath` | AdminOnly |
 | `cancel_agent_task` | Cancel a task that has not ended: the voyage it stands for is cancelled with it, and a question not yet read is withdrawn. | `taskId`* | Authenticated |
@@ -7932,7 +7971,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `claim_publish_intent` | For the Publish stage of a release: the publish intents it holds at its registry, with the state of each. | `releaseId`* | Authenticated |
 | `classify_stage_outcome` | Classify a stage outcome's suspected cause by hand (causeSource Manual, recorded with the caller as classifier); the rules never overwrite a manual cause. | `outcomeId`*, `cause`, `note` | Authenticated |
 | `clean_scratch_workspace` | Delete the directory of a scratch workspace now. | `scratchWorkspaceId`* | Authenticated |
-| `cli_permission_prompt` | Permission prompt tool for CLI captains (Claude Code --permission-prompt-tool). | `input`*, `tool_name`*, `tool_use_id` | Authenticated |
+| `cli_permission_prompt` | Called by the harness, never by you: asks Armada whether a tool may run, and waits for the answer of a person or a rule. | `input`*, `tool_name`*, `tool_use_id` | Authenticated |
 | `compare_revisions` | Compare an employee's work under a revision of its definition with its work under the revision before, or under another one. | `employeeId`*, `revision`*, `against` | Authenticated |
 | `compose_pipeline` | Compose a stage list for one voyage and store it as a composed pipeline, then dispatch with the returned pipeline id. | `stages`*, `description`, `idempotencyKey`, `judgeStrength`, `preview` | Authenticated |
 | `connect_teams` | Join two teams, the subtrees under two employees, so that their employees reach each other directly. | `firstEmployeeId`*, `secondEmployeeId`*, `idempotencyKey`, `reason` | Authenticated |
@@ -7947,7 +7986,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `create_fleet` | Create a new fleet (collection of repositories) | `name`*, `description`, `idempotencyKey` | TenantAdmin |
 | `create_fleet_action` | Create a reusable fleet action. | `name`*, `applicabilityCommand`, `applicabilityCommandWindows`, `commandText`, `commandWindows`, `defaultConcurrency`, `description`, `duty`, `employee`, `idempotencyKey`, `inputs`, `kind`, `missionMode`, `outputParser`, `pipelineId`, `promptTemplate`, `requiredTools`, `requiresCleanWorkingTree`, `requiresNetwork`, `scanSourceActionKey`, `timeoutSeconds` | TenantAdmin |
 | `create_harbor` | [Experimental] Pre-register a Harbor. (experimental) | `name`*, `enabled`, `idempotencyKey`, `maxConcurrentJobs` | Authenticated |
-| `create_memory` | Create a durable memory, or update it in place when a memory with the same key already exists (idempotent consolidation). | `content`*, `employee`, `expectedVersion`, `fromUntrusted`, `idempotencyKey`, `key`, `memoryScope`, `pinned`, `salience`, `scope`, `sourceDetail`, `sourceKind`, `sourceMissionId`, `sourceVesselId`, `sourceVoyageId`, `summary`, `tags`, `topic`, `type`, `vesselId` | Authenticated |
+| `create_memory` | Create a durable memory, or update the one with the same key. type is Episodic (what happened), Semantic (a fact) or Procedural (how to do something). memoryScope Employee is your own note; Team (a manager only) is read by everyone below you; Organization (the root executive only) by all. | `content`*, `employee`, `expectedVersion`, `fromUntrusted`, `idempotencyKey`, `key`, `memoryScope`, `pinned`, `salience`, `scope`, `sourceDetail`, `sourceKind`, `sourceMissionId`, `sourceVesselId`, `sourceVoyageId`, `summary`, `tags`, `topic`, `type`, `vesselId` | Authenticated |
 | `create_mission` | Create and dispatch a standalone mission to a vessel, or, with workspaceKind Scratch or None, one that needs no repository | `description`*, `title`*, `branchStrategy`, `captainTarget`, `duty`, `employee`, `idempotencyKey`, `isEvaluation`, `mode`, `parentMissionId`, `requestedCaptainId`, `selectedPlaybooks`, `tier`, `vesselId`, `voyageId`, `workerEnvelope`, `workspace`, `workspaceKind` | TenantAdmin |
 | `create_model_endpoint` | Create a managed model endpoint. | `baseUrl`*, `name`*, `apiKey`, `authHeaderName`, `authQueryParameter`, `authType`, `authUsername`, `dimensionality`, `enabled`, `headers`, `idempotencyKey`, `inferenceOptions`, `kind`, `model`, `provider`, `timeoutMs` | Authenticated |
 | `create_notification_endpoint` | Create a notification endpoint: an address Armada posts signed JSON events to. | `events`*, `name`*, `url`*, `active`, `cooldownSeconds`, `credentialSecret`, `idempotencyKey`, `minSeverity` | TenantAdmin |
@@ -8001,13 +8040,13 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `disconnect_teams` | Remove a team connection. | `teamConnectionId`* | Authenticated |
 | `discover_runtime_logins` | List login locations on the Admiral host (or a Harbor) that Armada does not track yet, ready to adopt. | `harborId`, `idempotencyKey` | TenantAdmin |
 | `discover_vessels` | Discover git repositories on the Admiral host to onboard as vessels. | `directories`, `idempotencyKey`, `maxDepth`, `roots`, `runInBackground` | TenantAdmin |
-| `dispatch` | Dispatch a new voyage with missions to a vessel | `title`*, `approvalOptions`, `captainAssignments`, `captainTarget`, `description`, `idempotencyKey`, `isEvaluation`, `landingMode`, `missions`, `objectiveId`, `pipeline`, `pipelineId`, `selectedPlaybooks`, `vesselId` | TenantAdmin |
+| `dispatch` | Dispatch a new voyage with missions to a vessel | `title`*, `approvalOptions`, `captainAssignments`, `captainTarget`, `description`, `draft`, `idempotencyKey`, `isEvaluation`, `landingMode`, `missions`, `objectiveId`, `pipeline`, `pipelineId`, `selectedPlaybooks`, `vesselId` | TenantAdmin |
 | `dispose_finding` | Answer a finding that is addressed to you: Fixed (with commitHash for a change), Rejected (with reason), Deferred (with reason; it goes to the backlog as an objective) or Duplicate (with reason and duplicateOfFindingId). | `disposition`*, `findingId`*, `commitHash`, `duplicateOfFindingId`, `idempotencyKey`, `objectiveId`, `reason` | Authenticated |
 | `draft_failure_cause_rule` | Draft (without storing) a failure-cause rule from a classified stage outcome: its cause and tenant, priority 5, and a match on its failure kind, runtime failure kind, stage-check status and reason, disposition and employee. | `outcomeId`* | Authenticated |
 | `duplicate_model_endpoint` | Create an edited copy of an editable endpoint. | `configuration`*, `endpointId`*, `idempotencyKey` | Authenticated |
 | `enqueue_merge` | Add a branch to the merge queue for testing and merging | `branchName`*, `vesselId`*, `idempotencyKey`, `missionId`, `priority`, `targetBranch`, `testCommand` | TenantAdmin |
-| `enumerate` | Find and browse entities with paginated, filtered, sorted access to: inbox (the needs-you items, most urgent first), employee_templates, employee_template_library, hire_requests, cli_permission_rules, cli_permission_requests, objectives, runtime_logins, fleets, vessels, captains, missions, voyages, docks, events, merge_queue, executives, conversations, conversation_messages, conversation_tool_calls, proposals, employees, employee_revisions, lineages, freezes, budgets, guard_events, team_connections, trials, peers, agent_audit, agent_tasks, consults, messages, message_threads, escalations, disputes, findings, standing_orders, wakes, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target, vessel_health, captain_selection_decision (requires missionId), captain_selection_candidate (requires decisionId), blackbox (black box entry summaries, newest first), reveals, secrets (the vault by name and kind, never a value), secret_grants (who may use which of them), secret_uses (which run received which), reports (each status report and brief you may read; employeeId, status as the health), notification_endpoints (tenant admins), triggers, trigger_fires (requires triggerId; payloads excluded), artifacts (files that are not commits), scratch_workspaces, propagations, outward_posts, registries, publish_intents and tool_servers. | `entityType`*, `action`, `active`, `beforeSequence`, `captainId`, `continuationToken`, `conversationId`, `createdAfter`, `createdBefore`, `decisionId`, `duty`, `employee`, `employeeId`, `eventType`, `fleetId`, `guard`, `harborId`, `includeArchived`, `includeContext`, `includeDescription`, `includeInactive`, `includeNotes`, `includeOutput`, `includePayload`, `includeTestOutput`, `includeUsage`, `lineageId`, `loginId`, `maxConcurrency`, `maxResults`, `messageId`, `messageThreadId`, `missionId`, `name`, `objectiveId`, `order`, `outcome`, `parentEmployeeId`, `parentMissionId`, `placedBy`, `releaseId`, `rootEmployeeId`, `rootKind`, `rootLineageId`, `rootsOnly`, `runId`, `runtime`, `scope`, `scopeId`, `search`, `severity`, `sharedWithMe`, `skip`, `sortBy`, `source`, `standingOrderId`, `status`, `subjectKind`, `tenantId`, `triggerId`, `turnId`, `vesselId`, `voyageId`, `waitingGate` | Authenticated |
-| `escalate` | Ask your manager a question you cannot settle yourself. | `question`*, `blocking`, `context`, `idempotencyKey`, `language`, `options`, `recommendation`, `severity` | Authenticated |
+| `enumerate` | List anything Armada keeps, a page at a time. entityType names the collection; every other argument is a filter, and one that a collection does not take is refused. | `entityType`*, `action`, `active`, `beforeSequence`, `captainId`, `continuationToken`, `conversationId`, `createdAfter`, `createdBefore`, `decisionId`, `duty`, `employee`, `employeeId`, `eventType`, `fleetId`, `guard`, `harborId`, `includeArchived`, `includeContext`, `includeDescription`, `includeInactive`, `includeNotes`, `includeOutput`, `includePayload`, `includeTestOutput`, `includeUsage`, `lineageId`, `loginId`, `maxConcurrency`, `maxResults`, `messageId`, `messageThreadId`, `missionId`, `name`, `objectiveId`, `order`, `outcome`, `parentEmployeeId`, `parentMissionId`, `placedBy`, `releaseId`, `rootEmployeeId`, `rootKind`, `rootLineageId`, `rootsOnly`, `runId`, `runtime`, `scope`, `scopeId`, `search`, `severity`, `sharedWithMe`, `skip`, `sortBy`, `source`, `standingOrderId`, `status`, `subjectKind`, `tenantId`, `triggerId`, `turnId`, `vesselId`, `voyageId`, `waitingGate` | Authenticated |
+| `escalate` | Ask your manager a question you cannot settle. | `question`*, `blocking`, `context`, `idempotencyKey`, `language`, `options`, `recommendation`, `severity` | Authenticated |
 | `evaluate_autoland` | Dry-run the vessel's auto-land predicate against a mission's captured diff without landing it. | `missionId`* | Authenticated |
 | `evaluate_captain` | Start an Evaluate. | `captainId`, `depth`, `employees`, `evaluatorCaptainId`, `idempotencyKey`, `modelEndpointId`, `packs`, `runCount` | Authenticated |
 | `evaluate_model_alerts` | Run one model alert evaluation pass now: the scorecard of every (model profile, employee) with production attempts in the last 30 days is checked against the thresholds; crossed conditions raise or keep one alert each and conditions that no longer hold are resolved. |  | Authenticated |
@@ -8018,8 +8057,8 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `export_blackbox_fixture` | Export a black box entry as a sanitized regression fixture (record without secrets, tenant and user ids, host paths or repository URL, plus the rule ids and triage the advisor produces now), to add under src/Test.Shared/Fixtures/BlackBox with a test. | `entryId`, `missionId`, `name`, `voyageId` | AdminOnly |
 | `export_manifest` | Write the employees you may see, or the subtree below one, as an organization manifest (YAML): executives, employees, managers, duties, instructions, routing by captain and login name, and authority as requests. | `employeeId`, `name` | Authenticated |
 | `file_finding` | Raise a finding: something is wrong with what you work from. | `scenario`*, `subjectKind`*, `artifactId`, `evidence`, `file`, `idempotencyKey`, `line`, `missionId`, `requiredFix`, `severity`, `slice` | Authenticated |
-| `file_report` | File a report. | `title`*, `audience`, `body`, `decisions`, `health`, `idempotencyKey`, `issues`, `kind`, `metrics`, `wakeId` | Authenticated |
-| `find_employees` | Search the directory: find employees by duty, skill, tag or words, across your whole organization, the shared employees and the teams connected to yours. | `continuationToken`, `duty`, `from`, `maxResults`, `skill`, `skip`, `tag`, `text` | Authenticated |
+| `file_report` | File a report: Status (how your area does), Incident (what went wrong), Decision (what and why), Handoff (what the next one must know) or Brief (a root executive to its owner, in the owner's language). | `title`*, `audience`, `body`, `decisions`, `health`, `idempotencyKey`, `issues`, `kind`, `metrics`, `wakeId` | Authenticated |
+| `find_employees` | Find employees by duty, skill, tag or words, in your organization, among shared employees and in connected teams. | `continuationToken`, `duty`, `from`, `maxResults`, `skill`, `skip`, `tag`, `text` | Authenticated |
 | `fleet_action_run_status` | Get a fleet action run with its target counts (succeeded, failed, skipped, cancelled). | `runId`* | Authenticated |
 | `freeze` | Hold an employee, subtree, lineage, tenant or the server until a person releases the freeze. | `reason`*, `scope`*, `cancel`, `idempotencyKey`, `scopeId`, `tenantId` | Authenticated |
 | `get_agent_card` | Read an employee's Agent Card: what it does, a skill per duty and per skill it has with examples, and the card's lint. | `employeeId`* | Authenticated |
@@ -8075,7 +8114,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `get_model_probe_run` | Get one Evaluate run visible to the caller, with its per-probe results (Pass, Fail, or CouldNotRun with the reason) and the observations each probe recorded. | `id`* | Authenticated |
 | `get_model_profile` | Get one model profile visible to the caller (the model as served: runtime, provider, model and served context) with its capabilities, rendering overrides, recovery policy overrides (recovery) and the policy in effect for its captains (effectiveRecovery: maxResumes, unclassifiedResumes, transientGraceMinutes, judgeReworkRounds, outputRepairAttempts, tierUpAfterResumes), notes and immutable revisions (runtime version, model digest, sampling, tool configuration, compatibleWith, firstSeenUtc), oldest first. | `id`* | Authenticated |
 | `get_model_scorecard` | Get the read-only scorecard of one (model profile, employee), optionally one vessel, over a rolling window: the last windowDays days or the last windowMissions missions, whichever is smaller (default 30 days, 50 missions). | `id`*, `duty`, `employee`, `vesselId`, `windowDays`, `windowMissions`, `workspaceKind` | Authenticated |
-| `get_objective` | Inspect one objective including linked repositories, conversations, voyages, releases, deployments, incidents, and acceptance criteria. | `objectiveId`* | Authenticated |
+| `get_objective` | Read one objective with its acceptance criteria and everything linked to it. | `objectiveId`* | Authenticated |
 | `get_organization_advice` | Read advice about the organization: employees with no work in 30 days, managers at their span limit, two employees with the same definition, employees no captain may serve, and Agent Cards that fail the lint. | `continuationToken`, `employeeId`, `kind`, `maxResults`, `skip` | Authenticated |
 | `get_organization_tree` | Read who reports to whom: the tree below one employee, or a page of whole trees by the name of the root. | `continuationToken`, `employeeId`, `includeRetired`, `maxResults`, `skip` | Authenticated |
 | `get_pipeline` | Get a pipeline by name, including its stages | `name`* | Authenticated |
@@ -8159,7 +8198,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `probe_registry` | Ask whether a package registry answers and takes its key. | `registryId`* | Authenticated |
 | `probe_tool_server` | Ask a tool server for its tools and record its health: Healthy, Unhealthy, or NotProbed for a stdio server that runs only on Harbors. | `toolServerId`* | TenantAdmin |
 | `process_merge_entry` | Process a single merge queue entry by ID: creates integration branch, runs tests, and lands if passing | `entryId`*, `idempotencyKey` | TenantAdmin |
-| `process_merge_queue` | Process the merge queue: creates integration branches, runs tests, and lands passing batches | `idempotencyKey` | TenantAdmin |
+| `process_merge_queue` | Process every queued entry of your tenant, on all its vessels: creates integration branches, runs tests, and lands passing batches. | `idempotencyKey` | TenantAdmin |
 | `propose_version` | Propose the version of a release with a reason a person can judge by, while the version is open. | `reason`*, `releaseId`*, `version`* | Authenticated |
 | `propose_withdrawal` | Ask a person to withdraw a published release, with the reason. | `reason`*, `releaseId`* | Authenticated |
 | `publish_package` | For the Publish stage of a release at a brokered registry: Armada pushes the verified files of one publish intent itself, with a key you never see. | `intentId`* | Authenticated |
@@ -8174,7 +8213,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `read_battery_pack_file` | Read battery pack text file. | `packId`*, `path`* | Authenticated |
 | `read_blackbox_object` | Read a chunk of one black box object without flooding context: at most 64 KB per call (length 1 to 65536, default 65536) from offset (default 0). | `name`*, `entryId`, `length`, `missionId`, `offset`, `voyageId` | Authenticated |
 | `read_blackbox_section` | Read one section of a black box record: Subject, Status, Site, Mechanism, Classification, Workspace (dirty paths, checkout), Conflict (conflicted files and the missions that landed them), Scope, Configuration (each setting and where it came from), Attempts, Evidence (the object index), Analysis (findings, triage, recovery paths, recommendations), Resilience (whether Armada could have healed it, the detection gap, code pointers, proposed Armada changes as mission briefs, the regression test), Handoff (the handoff and landing step timeline, the automatic recoveries Armada already tried, dock transitions, target movement), Related, Voyage, Redaction or Truncation. | `section`*, `entryId`, `missionId`, `voyageId` | Authenticated |
-| `read_incoming` | Read your inbox: what was filed for you that a run has not disposed of, urgent first and then oldest first. | `continuationToken`, `employee`, `kind`, `maxResults`, `skip`, `state`, `urgency` | Authenticated |
+| `read_incoming` | Read your inbox: what no run has dealt with yet, urgent first, then oldest. | `continuationToken`, `employee`, `kind`, `maxResults`, `skip`, `state`, `urgency` | Authenticated |
 | `reanalyze_blackbox` | Re-run enrichment and analysis of a black box entry with the current rules (rewrites record.json and the briefs). | `entryId`, `idempotencyKey`, `missionId`, `voyageId` | TenantAdmin |
 | `reclassify_stage_outcomes` | Re-apply the enabled failure-cause rules to every stage outcome matching the filter (paging is ignored), so a new or edited rule takes effect on past attempts; outcomes classified by hand are left alone. | `captainId`, `causeSource`, `continuationToken`, `disposition`, `duty`, `employee`, `fromUtc`, `idempotencyKey`, `isEvaluation`, `maxResults`, `missionId`, `model`, `skip`, `suspectedCause`, `tenantId`, `toUtc`, `vesselId`, `voyageId` | TenantAdmin |
 | `refresh_remote_agent_card` | Fetch a remote employee's Agent Card now. | `employeeId`* | Authenticated |
@@ -8195,13 +8234,13 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `retire_employee` | Retire an employee. | `employeeId`*, `reason`, `successorId` | Authenticated |
 | `retry_check_run` | Retry a previously completed structured check run using the same resolved scope and command context. | `checkRunId`*, `idempotencyKey` | TenantAdmin |
 | `retry_landing` | Land the finished work of a mission that did not land: a landing that failed, or one that is held (LandingHeld) because the employee that asked for the work may not land it. | `missionId`*, `idempotencyKey` | TenantAdmin |
-| `retune_employee` | Change the instructions, skills, duties, routing or turn settings of an employee below you. | `employeeId`*, `additionalInstructions`, `confirmationMessageId`, `duties`, `evidence`, `fleetId`, `instructions`, `promptTemplateName`, `reason`, `routing`, `skillIds`, `trial`, `turnSettings`, `vesselId` | Authenticated |
+| `retune_employee` | Change the instructions, skills, duties, routing or turn settings of an employee below you. | `employeeId`*, `additionalInstructions`, `confirmationMessageId`, `duties`, `evidence`, `fleetId`, `idempotencyKey`, `instructions`, `promptTemplateName`, `reason`, `routing`, `skillIds`, `trial`, `turnSettings`, `vesselId` | Authenticated |
 | `revert_manifest` | Undo a manifest apply, last step first: retire the employees it hired, roll back the definitions it changed, move employees back and revoke what it granted. | `applyId`*, `reason` | Authenticated |
 | `revoke_authority` | Take an authority item away from an employee. | `employeeId`*, `itemId`* | Authenticated |
 | `revoke_secret_grant` | Take a secret grant back. | `grantId`* | Authenticated |
 | `revoke_tool_server_grant` | Take a tool server away from an employee. | `employeeId`*, `toolServerId`* | TenantAdmin |
 | `rollback_deployment` | Run the configured rollback flow for an existing deployment. | `deploymentId`*, `idempotencyKey` | TenantAdmin |
-| `rollback_employee` | Make the definition of an earlier revision active again, as a new revision. | `employeeId`*, `number`*, `evidence`, `reason` | Authenticated |
+| `rollback_employee` | Make the definition of an earlier revision active again, as a new revision. | `employeeId`*, `number`*, `evidence`, `idempotencyKey`, `reason` | Authenticated |
 | `run_battery` | Run fixture battery packs against a captain. | `captainId`*, `packs`*, `captainOverrides`, `createFixtureVessel`, `idempotencyKey`, `pipeline`, `promptVariant`, `runCount`, `seed` | Authenticated |
 | `run_blackbox_gc` | Run one black box garbage collection pass now (expiry, quotas, cascades, retried deletes, orphan sweep) and return its report; dryRun true lists the candidates without deleting. | `dryRun`, `idempotencyKey` | AdminOnly |
 | `run_blackbox_recovery` | Run one recovery path recorded in a black box entry's analysis (pathId, for example bbx-land-001.stash-retry). | `pathId`*, `acknowledgeDataLoss`, `confirmToken`, `dryRun`, `entryId`, `idempotencyKey`, `missionId`, `voyageId` | Authenticated |
@@ -8211,7 +8250,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `run_reviewer_battery` | Measure whether the reviewers catch defects: queue one battery run for each verifying employee on each captain it uses. | `captainIds`, `createFixtureVessel`, `employees`, `idempotencyKey`, `packs`, `preview`, `runCount` | Authenticated |
 | `scaffold_vessel` | Start a new project: create a repository and register it as a vessel. | `account`*, `fleetId`*, `name`*, `defaultBranch`, `description`, `idempotencyKey`, `instructions`, `template`, `visibility` | TenantAdmin |
 | `search_blackbox` | Full-text search over the reason, summary and notes of the black box entries visible to the caller (query 1 to 200 characters), with the same filters and paging as list_blackbox_entries. | `query`*, `captainId`, `continuationToken`, `createdAfter`, `createdBefore`, `fingerprint`, `fleetId`, `isCurrent`, `kind`, `maxResults`, `missionId`, `order`, `path`, `phase`, `pinned`, `resilienceScope`, `resolution`, `skip`, `state`, `step`, `subjectType`, `triage`, `vesselId`, `voyageId` | Authenticated |
-| `search_memory` | Search durable memories (episodic/semantic/procedural). | `continuationToken`, `employee`, `maxResults`, `memoryScope`, `pinned`, `search`, `skip`, `topic`, `type`, `vesselId` | Authenticated |
+| `search_memory` | Search durable memories, most salient and newest first. | `continuationToken`, `employee`, `maxResults`, `memoryScope`, `pinned`, `search`, `skip`, `topic`, `type`, `vesselId` | Authenticated |
 | `send_conversation_message` | Send a message in a conversation; its captain answers in the background. | `content`*, `conversationId`*, `idempotencyKey`, `showThinking`, `waitSeconds` | Authenticated |
 | `send_message` | Send a message to other employees, or answer a thread. | `body`*, `idempotencyKey`, `messageThreadId`, `subject`, `to`, `urgency` | Authenticated |
 | `set_captain_cli_permission_policy` | Set or clear a captain's CLI tool permission policy (Refuse, ApproveInArmada, or Bypass; omit policy to inherit). | `captainId`*, `policy` | TenantAdmin |
@@ -8277,9 +8316,9 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `verify_runtime_login` | Probe a runtime login on its host now and record the observed status, account and expiry. | `loginId`*, `idempotencyKey` | TenantAdmin |
 | `vessel_concurrency` | Get a vessel's concurrency: voyage slots in use against MaxParallelVoyages, the voyages holding them (running and Pending counts), Pending missions waiting on a recorded gate (longest first, at most 100; WaitingCount is the total) and slot wait p50/p95/max over 24 hours and 7 days. | `vesselId`* | Authenticated |
 | `vessel_health` | Get one vessel's health: the row with effective (override-aware) statuses, raw findings (criterion, status, detailCode, valueA, valueB), manual overrides, and dependencyCount. | `vesselId`* | Authenticated |
-| `voyage_status` | Get status of a specific voyage: the voyage with its mission counts (TotalMissions, MissionCountsByStatus) and LastBlackBoxEntryId (its current black box entry, read it with get_blackbox). | `voyageId`*, `includeBlockers`, `summary` | Authenticated |
+| `voyage_status` | Get a voyage with its mission counts (TotalMissions, MissionCountsByStatus) and LastBlackBoxEntryId (its current black box entry, read it with get_blackbox). | `voyageId`*, `includeBlockers`, `summary` | Authenticated |
 | `voyage_tree` | Get a voyage's missions arranged as logical missions. | `voyageId`* | Authenticated |
-| `wake_standing_order` | Wake a standing order now. | `standingOrderId`*, `reason` | Authenticated |
+| `wake_standing_order` | Wake a standing order now. | `standingOrderId`*, `idempotencyKey`, `reason` | Authenticated |
 | `whoami` | Say who you are in Armada: your definition as an employee, your place in the organization (your managers and direct reports, each with how to reach it), your skills, what you may do without asking with its limits, and the work this run belongs to. |  | Authenticated |
 | `write_battery_pack_file` | Write battery pack text file. | `content`*, `packId`*, `path`* | AdminOnly |
 
@@ -8971,7 +9010,7 @@ Or add to your project's `.mcp.json`:
 
 ### Generic MCP Client
 
-Any MCP-compatible client can connect to the Armada MCP server using the HTTP transport at the configured URL. The server advertises all tools via the standard MCP `tools/list` method during initialization.
+Any MCP-compatible client can connect to the Armada MCP server using the HTTP transport at the configured URL. The server advertises its tools via the standard MCP `tools/list` method, and those a list leaves out through [`find_tools`](#tool-lists-and-find_tools).
 
 **Tool discovery example (JSON-RPC):**
 

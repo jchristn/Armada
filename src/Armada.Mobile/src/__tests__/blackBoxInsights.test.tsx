@@ -13,7 +13,6 @@ import {
   dispatchWarningsOf,
   firstWarningMessage,
   formatHoursFromFailure,
-  mergeWarnings,
   orderedCascadeNodes,
   overlapKindLabel,
   previewWarnings,
@@ -104,7 +103,6 @@ describe('black box insight model', () => {
     expect(firstWarningMessage({ overlap: [], lint: created.lint })).toBe('Mentions another mission without a dependency');
     expect(warningCount(previewWarnings(PREVIEW_WITH_WARNINGS))).toBe(2);
     expect(warningCount(previewWarnings(null))).toBe(0);
-    expect(warningCount(mergeWarnings([created, created]))).toBe(4);
     expect(warningCount(null)).toBe(0);
   });
 

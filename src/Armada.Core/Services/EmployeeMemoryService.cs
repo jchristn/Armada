@@ -179,6 +179,7 @@ namespace Armada.Core.Services
             };
             Apply(note, request);
             CheckRunSize(caller, note);
+            await CheckOwnerReportAsync(caller, token).ConfigureAwait(false);
             await StampAsync(caller, note, request.FromUntrusted == true, token).ConfigureAwait(false);
             Memory? existing = String.IsNullOrWhiteSpace(note.Key) ? null : await FindByKeyAsync(_Database, owner, scope, note.Key!, token).ConfigureAwait(false);
             if (IsRun(caller) && existing != null && existing.FromUntrusted) note.FromUntrusted = true;
@@ -265,6 +266,7 @@ namespace Armada.Core.Services
 
             Apply(current, request);
             CheckRunSize(caller, current);
+            if (!pinOnly) await CheckOwnerReportAsync(caller, token).ConfigureAwait(false);
             if (request.FromUntrusted == true || UntrustedContent.HasBlock(current.Content) || UntrustedContent.HasBlock(current.Summary)) current.FromUntrusted = true;
             if (IsRun(caller) && !pinOnly && !current.FromUntrusted) current.FromUntrusted = await HasReadUntrustedAsync(caller, token).ConfigureAwait(false);
             if (IsRun(caller) && current.Pinned && current.FromUntrusted && MemoryAccess.RunPinProblem(byId, caller.EmployeeId!, current) != null)
@@ -521,6 +523,13 @@ namespace Armada.Core.Services
                 LineageId = caller.LineageId ?? mission?.LineageId ?? turn?.LineageId
             };
             return await new OutwardLimits(_Database).HasReadUntrustedAsync(actor, token).ConfigureAwait(false);
+        }
+
+        // A note is read by managers, by the team and by the people who see the employee; a report for an owner is for one person.
+        private async Task CheckOwnerReportAsync(AuthContext caller, CancellationToken token)
+        {
+            if (IsRun(caller) && await OwnerReportReads.HasAsync(_Database, caller.TenantId, caller.TurnId, caller.MissionId, token).ConfigureAwait(false))
+                throw new MemoryRefusedException(MemoryRefusedException.NotAllowed, "This run read a report written for an owner, and others read notes. File what matters as a report: it goes to the owner only.");
         }
 
         private static void CheckRunSize(AuthContext caller, Memory note)

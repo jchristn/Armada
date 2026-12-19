@@ -54,6 +54,12 @@ namespace Armada.Tui.Screens.Admin
 
         #endregion
 
+        #region Private-Members
+
+        private const int _IntroRows = 18;
+
+        #endregion
+
         #region Constructors-and-Factories
 
         /// <summary>
@@ -114,7 +120,8 @@ namespace Armada.Tui.Screens.Admin
             if (width < 4 || height < 1) return;
             int y = 0;
             SurfaceText.Draw(surface, 0, y++, T(Heading), Theme.Accent.WithAttribute(CellAttributes.Bold, true), width);
-            foreach (SetupWizardLine line in Intro)
+            // A form in a short window needs the rows more than the paragraph that introduces it.
+            foreach (SetupWizardLine line in Body is FormView && height < _IntroRows ? new List<SetupWizardLine>() : Intro)
             {
                 foreach (string wrapped in TextCells.Wrap(line.Text, Math.Max(1, width - line.Indent)))
                 {

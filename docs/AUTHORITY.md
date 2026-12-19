@@ -45,7 +45,7 @@ need a signed-in person (below).
 | `OpenPullRequest` | Open and update pull requests | `Fleet` or `Vessel` (required) |
 | `CreateVessel` | Register a repository as a vessel, or create a new one ([NEW_REPOSITORIES.md](NEW_REPOSITORIES.md)); a public one needs an item that names its `Visibility` | `Account` (required), `Visibility` |
 | `ActForTeam` | Take on a request from an employee below it and do it under its own authority | `Subtree` |
-| `ReadAcross` | Read about employees outside its own team, and the reports they file. A report for an owner needs the same owner, and in a person's turn that person must be able to read the report | `Subtree` (required) |
+| `ReadAcross` | Read about employees outside its own team, and the reports they file. A report for an owner needs the same owner, and in a person's turn that person must be able to read the report. A run that read one for an owner files reports for the owner only, and writes no note, until its turn ends | `Subtree` (required) |
 | `Publish` | Publish a release with a key it was granted ([PUBLISHING.md](PUBLISHING.md)) | `Registry` (required), `Vessel` |
 | `ConsultOutside` | Send work and questions to a remote employee ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md)) | `RemoteEmployee` (required) |
 | `SetStandingOrders` | Create and change its own standing orders ([STANDING_ORDERS.md](STANDING_ORDERS.md)) | None |
@@ -166,8 +166,15 @@ so that the agent you are working with can answer for you:
 armada token create --kind harness --name "claude on laptop" --approve Proposal,MissionReview
 ```
 
-To change what an existing token holds, `PUT /api/v1/credentials/{id}/approvals` with the full list; an empty list takes
-everything back. Each kind may name one vessel and an expiry.
+To change what an existing token holds, name everything it is to hold. What stays keeps its vessel and expiry:
+
+```bash
+armada token update crd_abc123 --approve Proposal,Deployment   # replace the list
+armada token update crd_abc123 --approve ""                    # take everything back
+```
+
+Over REST, `PUT /api/v1/credentials/{id}/approvals` with the full list; an empty list takes everything back. Each kind may name
+one vessel and an expiry.
 
 ```bash
 curl -X PUT http://localhost:7890/api/v1/credentials/crd_abc123/approvals -H "X-Token: $SESSION" -H "X-Armada-Elevation: $ELEVATION" \

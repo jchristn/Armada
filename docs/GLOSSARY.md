@@ -40,7 +40,7 @@ See [EXECUTIVES.md](EXECUTIVES.md).
 by the two employees' lowest common manager. See [ESCALATIONS.md](ESCALATIONS.md).
 
 **Duty**. What a pipeline stage or an assignment calls for, and what an employee is qualified to do: Plan, Build, Judge, Test
-and so on. The duty decides the output contract, the tool scope and the recovery behavior. In 1.8.0 the persona's name decided
+and so on. The duty decides the output contract, the tool scope and the recovery behavior. In 1.x the persona's name decided
 them. See [DUTIES.md](DUTIES.md).
 
 **Elevation**. Proof that a session's person is present now: the password again, or a secret the device releases only to its
@@ -103,7 +103,7 @@ waits. Wherever a person can start either one, the client labels them Talk and L
 
 **Needs You**. The one queue of everything that waits for a person, in three tiers. See [ESCALATIONS.md](ESCALATIONS.md).
 
-**Office**. Where people talk with an executive. It holds conversations (the 1.8.0 Ask threads) and shows the executive's desk:
+**Office**. Where people talk with an executive. It holds conversations (the 1.x Ask threads) and shows the executive's desk:
 objectives, team, open escalations, pending approvals. See [EXECUTIVES.md](EXECUTIVES.md).
 
 **Organization**. A root executive and everything under it. The org chart is every tree in a tenant. See
@@ -152,7 +152,7 @@ can for the secrets it names, and every reveal is recorded. See [VAULT.md](VAULT
 
 **Template**. A job description an employee can be hired from. See [HIRING.md](HIRING.md).
 
-**Tier-up**. Moving a failed stage to a more capable captain on its employee's ladder. 1.8.0 called this escalation too, and
+**Tier-up**. Moving a failed stage to a more capable captain on its employee's ladder. 1.x called this escalation too, and
 2.0.0 gives each idea its own word. As a verb, work tiers up. See [RECOVERY.md](RECOVERY.md).
 
 **Tool server**. An MCP server registered with Armada that employees can be granted. See [TOOL_SERVERS.md](TOOL_SERVERS.md).
@@ -182,7 +182,7 @@ directories as well. See [WORKSPACES.md](WORKSPACES.md).
 
 ## What 1.x called it
 
-| 1.8.0 | 2.0.0 |
+| 1.x | 2.0.0 |
 |---|---|
 | Persona (`prs_`, referenced by name) | Employee (`emp_`, referenced by id; the name is kept for display) |
 | Persona name on a pipeline stage | A duty, resolved to an employee when the stage is dispatched |

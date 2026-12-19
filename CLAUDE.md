@@ -4,7 +4,7 @@
 Multi-agent orchestration system for scaling human developers with AI. C#/.NET.
 
 ## Using Armada's MCP Tools
-When using Armada MCP tools, use `enumerate` with a small maxResults (10-25) to conserve context. Use filters (vesselId, status, date ranges) to narrow results. Only set include flags (includeDescription, includeContext, includeTestOutput, includePayload, includeMessage, includeOutput) to true when you specifically need that data; by default, large fields are excluded and length hints are returned instead.
+When using Armada MCP tools, use `enumerate` with a small maxResults (10-25) to conserve context. Use filters (vesselId, status, date ranges) to narrow results. Only set include flags (includeDescription, includeContext, includeTestOutput, includePayload, includeNotes, includeOutput) to true when you specifically need that data; by default, large fields are excluded and length hints are returned instead. A tool that your list leaves out is found and called with `find_tools`.
 
 ## Build
 ```bash
@@ -41,15 +41,20 @@ release workflow, and deploy scripts build it from source.
 - `Armada.Harbor` - Avalonia tray app that runs captains, git, and worktrees on the developer's machine (split mode)
 - `Armada.Proxy` - Remote-access portal and tunnel relay
 - `Armada.Publisher` - Packaging orchestrator for installers (reads `publisher.json`)
+- `Armada.Onboarding` - Sign-up and account service of the hosted platform, with its React portal (`portal/`)
+- `Armada.Mobile` (Expo) and `Armada.VSCode` - Mobile app and editor extension; both import from the dashboard's `src/lib`
+  and from `sdk/typescript`. `sdk/python` is generated from the API document
+- `Armada.Benchmark`, `Armada.LoadGenerator` - Benchmark harness and load generator, over REST only
 - `Armada.PerfSeed` - Seeds a throwaway data directory for the performance baseline
 - `Armada.DemoSeed` - Seeds the store reviewer demo Admiral and screenshot data (docs/DEMO_ADMIRAL.md)
 - `Armada.Gate` - Runs the reliability gate's reference pipelines against an isolated Admiral
-- `Test.Shared` (suites), `Test.Automated` (console runner), `Test.Xunit` / `Test.Nunit` (adapters)
+- `Test.Shared` (suites), `Test.Automated` (console runner), `Test.Smoke` (the fast list of the landing gate),
+  `Test.Xunit` / `Test.Nunit` (adapters)
 
 ## Mission and dispatch architecture (1.5.0)
 - `MissionService` is a single facade implementing `IMissionService`. Each responsibility lives in its own service
   (`MissionLauncher`, `MissionAdmissionPipeline`, `MissionCaptainRouter`, `StageCompletionHandler`,
-  `MissionHandoffService`, `MissionReworkService`, `MissionEscalationService`, `OutputRepairService`,
+  `MissionHandoffService`, `MissionReworkService`, `MissionTierUpService`, `OutputRepairService`,
   `ArchitectFanOutService`, `MissionInstructionWriter`, `StageCheckRunner` and others) that share one
   `MissionServiceContext`. Add new mission behavior to the service that owns it, not to the facade.
 - One dispatcher: only `AdmiralService` runs a dispatch pass; other code raises a dispatch wake. Every mission status
@@ -57,9 +62,10 @@ release workflow, and deploy scripts build it from source.
   if a second dispatcher, a direct status write, control state read from a mission description, exception message
   matching in Core, or a partial class comes back.
 - Captains report results through the submit tools (`armada_submit_plan`, `armada_submit_verdict`,
-  `armada_submit_result`), checked against `StageOutputContract`; marker text is the fallback.
+  `armada_submit_result`, `armada_submit_report`, `armada_submit_triage`, `armada_submit_release`), checked against
+  `StageOutputContract`; marker text is the fallback.
 - The .NET SDK (`ArmadaClient`) is split into sub-clients (`client.Missions.GetAsync(id)`); see
-  `docs/SDK_MIGRATION_1.5.md`.
+  `docs/SDK_MIGRATION_1.5.md` and `docs/SDK_MIGRATION_2.0.md`.
 - Open models in mixed pipelines: see `docs/OPEN_MODELS.md`.
 
 ## Runtime logins and captain targets (1.6.0)
@@ -70,8 +76,8 @@ release workflow, and deploy scripts build it from source.
   keys stay on the login's host and never reach the Admiral database, logs, events or the black box. See
   `docs/RUNTIME_LOGINS.md`.
 - A `CaptainTarget` (kind `Captain`, `Login` or `Runtime`, optional model, strategy, strict) says who runs work on a
-  mission, voyage assignment, persona priority or pipeline stage. `CaptainTargetResolver` is the one place that turns a
-  target into candidates and applies precedence (mission, voyage, stage, persona priorities, persona default, general
+  mission, voyage assignment, employee priority or pipeline stage. `CaptainTargetResolver` is the one place that turns a
+  target into candidates and applies precedence (mission, voyage, stage, employee priorities, employee default, general
   buckets). Lowest usage (`MostRemainingAllowance`) is measured per login by its binding window. See
   `docs/CAPTAIN_ROUTING.md`.
 
@@ -84,9 +90,9 @@ release workflow, and deploy scripts build it from source.
   tag) and checks by introspection that upgrading keeps every shipped table, column and index.
 - Recovery: `UnlandedWorkRecovery` (`AdmiralService.WorkRecovery`) is the one owner of what happens to a stage that
   stopped without a result, ran over its time budget, or produced work that has not landed. It decides from
-  `RecoveryDecisionTable` (status, landing mode, cause, allowance left, persona kind) and `DecideOverrun`; the other
+  `RecoveryDecisionTable` (status, landing mode, cause, allowance left, stage kind of the duty) and `DecideOverrun`; the other
   services keep only the mechanics (relaunch, requeue, resume a landing, reroute). Each cause (`ModelTimeout`,
-  `ProcessExit`, `AdmiralRestart`, `HostLost`, `NoOp`) has its own counter and setting; an Admiral restart never spends
+  `ProcessExit`, `AdmiralRestart`, `HostLost`, `NoOp`, `RemoteUnavailable`) has its own counter and setting; an Admiral restart never spends
   another cause's allowance. Add a status, mode or cause only with a table row (`Services.RecoveryDecisionTable`). See
   `docs/RECOVERY.md`.
 - Git: `IGitService` is the union of `IDockGitOperations`, `ILandingGitOperations`, `IRemoteGitOperations` and
@@ -100,6 +106,36 @@ release workflow, and deploy scripts build it from source.
   `AdmiralHosts` through the constructor. Keep `AdmiralService`, `ArmadaServer`, `AgentLifecycleHandler`, `GitService`
   and `MergeQueueService` under 1,500 lines by adding collaborating classes, one per file.
 
+## Organization architecture (2.0.0)
+Personas are employees: people talk to executives, executives and managers hand work down, and a stage is done by an
+employee under a duty. Each rule below has one owner class. Extend the owner; do not write a second one.
+
+| Question | Owner | Suite that fails |
+|---|---|---|
+| May this caller do this? | `AuthorityService`, decided by `AuthorityDecisionTable` | `Services.AuthorityDecisionTable` |
+| Which acts stay with a signed-in person? | `PersonOnlyActs` | `Services.PersonOnly` |
+| Is this chain of work running away? | `LoopGuard`, with a row in `GuardDecisionTable` | `Services.GuardCoverage` |
+| Which request caused this work? | `LineageContext` | `Services.Lineage` |
+| Is it time to wake an employee? | `WakeScheduler` | `Services.WakeScheduler` |
+| Which employee does this stage? | `StageEmployeeResolver` | `Services.StageEmployeeResolver` |
+| What does a stage owe, see and recover as? | `DutyCatalog` | `Services.DutyCatalog` |
+| Which secrets does a process receive? | `SecretDeliveryPlanner` | `Services.SecretDeliveryPlanner` |
+| What waits for a person, and which answers does it take? | `InboxKindCatalog` | `Services.InboxKinds` |
+| Which public names are gone, and what replaced them? | `RetiredSurface` | `Services.RetiredSurface`, `E2E.ApiContract` |
+
+- No code decides by an employee's name: ask `DutyCatalog` for the duty. `Services.SourceGuards` enforces it
+  (`no_behavior_keyed_on_employee_name`), and also fails on a removed name in product code (`no_removed_names`), a code a
+  caller can receive that `ErrorCodeRegistry` lacks (`codes_are_registered`), and an id prefix used twice
+  (`id_prefixes_unique`).
+- A new MCP tool needs its line in `McpToolAuthorizationRegistry`, a new creating route or tool its line in
+  `IdempotencyRegistry`, and a new route its WebSocket command, OpenAPI type and client method. Regenerate the derived files
+  with `scripts/common/generate-api-surface.sh` and `scripts/common/generate-python-sdk.sh`; never edit them by hand.
+- Every run has its own token (`RunTokenService`) and acts as its employee, never as the person it works for. Text from
+  outside Armada reaches a prompt only through `UntrustedContent`.
+- A table or column is removed with a line in `SchemaRemovals`, never with a drop in a numbered migration.
+- Escalation means an employee asking its manager or a person. Moving a stage to a stronger captain is a tier-up.
+- Start with `docs/GLOSSARY.md`, then `docs/EMPLOYEES.md`, `docs/AUTHORITY.md`, `docs/DUTIES.md` and `docs/GUARDS.md`.
+
 ## Coding Standards
 
 ### Naming
@@ -108,7 +144,7 @@ release workflow, and deploy scripts build it from source.
 - Async methods: suffix with `Async`, include `CancellationToken token = default`
 - Use `.ConfigureAwait(false)` in library code (Core, Runtimes)
 - Enums: PascalCase with `Enum` suffix, decorated with `[JsonConverter(typeof(JsonStringEnumConverter))]`
-- ID prefixes: flt_, vsl_, cpt_, msn_, vyg_, dck_, sig_, mrg_, evt_, usr_, ten_, crd_, hbr_, ath_, rlg_, and more;
+- ID prefixes: flt_, vsl_, cpt_, emp_, msn_, vyg_, dck_, lin_, mrg_, evt_, usr_, ten_, crd_, hbr_, ath_, rlg_, and more;
   every prefix is defined in `src/Armada.Core/Constants.cs` (`*IdPrefix`) or on the model's `_Id` initializer
 
 ### Language Restrictions
@@ -132,7 +168,7 @@ release workflow, and deploy scripts build it from source.
 
 ### Libraries (use these, they are mine)
 - Watson (NuGet) - REST API + WebSocket framework
-- Voltaic (NuGet) - MCP/JSON-RPC library
+- Voltaic (NuGet) - MCP, JSON-RPC and A2A library
 - SyslogLogging (NuGet) - Logging
 - PrettyId (NuGet) - ID generation with prefixes
 
@@ -146,11 +182,18 @@ release workflow, and deploy scripts build it from source.
 - Mission = atomic work unit
 - Voyage = batch of related missions
 - Dock = git worktree for a captain
-- Signal = message between admiral and captains
+- Employee = a role with a prompt, duties and authority; a captain runs its work
+- Executive = an employee that people talk to, in conversations
+- Duty = what a stage owes (Plan, Build, Judge and so on)
+- Authority = what an employee may do without asking; anything else is a proposal that a person answers in Needs You
+- Lineage = the chain from a request to all the work it caused
+- Freeze = a hold on an employee, a team, a lineage, the tenant or the server
+- Standing order = work that wakes an employee on a schedule or a trigger
+- Finding = a reviewer's defect record, which the author must answer
 - Harbor = host-side runner that executes captains on a developer machine (split mode)
 
-## Persona Routing
+## Employee Routing
 
-Personas can carry ordered CaptainPriorities matchers and configurable availability/exhaustion policies. Preserve legacy default-captain behavior for empty lists and explicit dispatch overrides. Use relational child rows, not JSON blobs, for fixed routing contracts across both database providers (SQLite and PostgreSQL). Update the shared Touchstone, REST/MCP, and client-surface tests when changing routing. See archive/PERSONA_PRIORITIES.md and docs/CAPTAIN_ROUTING.md.
+Employees can carry ordered CaptainPriorities matchers and configurable availability/exhaustion policies. Preserve legacy default-captain behavior for empty lists and explicit dispatch overrides. Use relational child rows, not JSON blobs, for fixed routing contracts across both database providers (SQLite and PostgreSQL). Update the shared Touchstone, REST/MCP, and client-surface tests when changing routing. See archive/PERSONA_PRIORITIES.md and docs/CAPTAIN_ROUTING.md.
 
 For new code, follow ~/Code/Agents/requirements/CODE_STYLE.md. Small files need no region blocks. System usings precede alphabetized project/third-party usings; public methods document guard exceptions, private methods need no XML documentation, and generated text must not contain em-dashes.

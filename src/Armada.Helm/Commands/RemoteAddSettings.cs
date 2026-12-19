@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the remote add command.
     /// </summary>
-    public class RemoteAddSettings : BaseSettings
+    public class RemoteAddSettings : OutputSettings
     {
         /// <summary>
         /// Endpoint.

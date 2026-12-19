@@ -24,6 +24,7 @@ import { WorkStrip } from '../components/ask/WorkStrip';
 import { AppText, Banner, BottomSheet, Button, ErrorState, Icon, IconButton, KeyboardAvoidingPane, LoadingState, SplitView, StatusBadge, TextField } from '../components/ui';
 import { useLocale } from '../i18n/LocaleContext';
 import { useLayout } from '../navigation/useLayout';
+import { webTitleStyle } from '../navigation/webTitle';
 import { useTheme } from '../theme/ThemeContext';
 import { spacing } from '../theme/typography';
 import { useModalBack } from '../components/ui/useModalBack';
@@ -58,7 +59,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   const { t } = useLocale();
   const { colors } = useTheme();
   // Sidebar navigation (no header bell) vs. list and conversation side by side (pane width).
-  const { isTablet, split } = useLayout();
+  const { isTablet, split, contentWidth } = useLayout();
   const reduceMotion = useReducedMotion();
   const router = useRouter();
   const { isAdmin, isTenantAdmin, user } = useAuth();
@@ -260,7 +261,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
     <View style={styles.empty}><AppText muted>{t('Send the first message to begin.')}</AppText></View>
   ) : (
     <View style={styles.empty} testID="ask-empty">
-      <AppText variant="title" accessibilityRole="header" style={styles.center}>{greeting}</AppText>
+      <AppText variant="title" accessibilityRole="header" style={styles.center}>{t(greeting)}</AppText>
       <AppText muted style={styles.center}>
         {activeCaptain
           ? t('Ask {{name}} anything about your fleet, or start work with a quick action.', { name: executive?.name ?? activeCaptain.name })
@@ -402,7 +403,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
         turnActive={conv.turnActive}
         stopping={conversation.stopping}
         onStop={conversation.stop}
-        onSend={(text) => { messageListRef.current?.scrollToBottom(); void conversation.send(text); }}
+        onSend={(text) => { messageListRef.current?.scrollToBottom(); return conversation.send(text); }}
         onQuickAction={async (action, args) => {
           const ok = await conversation.runQuickAction(action, args);
           if (ok) messageListRef.current?.scrollToBottom();
@@ -448,6 +449,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
       <Stack.Screen
         options={{
           title: thread?.title || executive?.name || t('Executives'),
+          headerTitleStyle: [{ color: colors.text }, webTitleStyle(contentWidth, (split ? 0 : 1) + (executive ? 1 : 0) + (readOnly ? 0 : 1) + (isTablet ? 0 : 2))],
           headerRight: () => (
             <View style={styles.headerRow}>
               {!split ? (

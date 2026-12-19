@@ -73,7 +73,7 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = receipt is UsageCaptureReceipt ? 202 : 200;
                     return receipt;
                 }
-                catch (JsonException) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid JSON body." }; }
+                catch (JsonException ex) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = JsonValueErrorTranslator.Describe(ex).Message }; }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex)) { return Map(req, ex); }
             }, api => ErrorMetadata(api).WithTag("Usage").WithSummary("Capture captain account usage")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Captain identifier"))
@@ -122,7 +122,7 @@ namespace Armada.Server.Routes
                     "series" => await _Service.SeriesAsync(caller, query).ConfigureAwait(false),
                     _ => await _Service.MissionsAsync(caller, query).ConfigureAwait(false) };
             }
-            catch (JsonException) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid JSON body." }; }
+            catch (JsonException ex) { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = JsonValueErrorTranslator.Describe(ex).Message }; }
             catch (Exception ex) when (RouteErrorMapper.IsMapped(ex)) { return Map(req, ex); }
         }
 

@@ -9,6 +9,7 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Untrusted;
 
     /// <summary>
     /// What a stage owes to findings (AG-7.2): the rework of a piece of work answers every open finding about it, the planner's
@@ -396,7 +397,7 @@ namespace Armada.Core.Services
         private static string Short(string text, int length)
         {
             string line = text.Replace("\r", "").Replace('\n', ' ').Trim();
-            return line.Length > length ? line.Substring(0, length) + "..." : line;
+            return line.Length > length ? UntrustedContent.KeepBoundaries(line.Substring(0, length) + "...") : line;
         }
 
         #endregion

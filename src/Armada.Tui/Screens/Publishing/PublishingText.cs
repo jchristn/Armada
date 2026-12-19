@@ -173,12 +173,12 @@ namespace Armada.Tui.Screens.Publishing
         {
             switch (state)
             {
-                case PublishIntentStateEnum.Pushed: return "Pushed, not confirmed yet";
+                case PublishIntentStateEnum.Pushed: return "Pushed";
                 case PublishIntentStateEnum.Confirmed: return "Published";
                 case PublishIntentStateEnum.Abandoned: return "Given up";
-                case PublishIntentStateEnum.Burned: return "The number is used up";
+                case PublishIntentStateEnum.Burned: return "Used up";
                 case PublishIntentStateEnum.Partial: return "Partly pushed";
-                default: return "Reserved, nothing pushed yet";
+                default: return "Held";
             }
         }
 
@@ -214,25 +214,25 @@ namespace Armada.Tui.Screens.Publishing
             {
                 case PropagationTargetStateEnum.Running:
                     severity = StatusSeverityEnum.Running;
-                    return "Running";
+                    return "Under way";
                 case PropagationTargetStateEnum.Updated:
                     severity = StatusSeverityEnum.Success;
                     return "Updated";
                 case PropagationTargetStateEnum.Failed:
                     severity = StatusSeverityEnum.Error;
                     return "Failed";
-                case PropagationTargetStateEnum.Skipped: return "Skipped";
+                case PropagationTargetStateEnum.Skipped: return "Left out";
                 case PropagationTargetStateEnum.LeftForPerson: break;
-                default: return "Waiting";
+                default: return "Waits";
             }
 
             severity = StatusSeverityEnum.Warning;
             switch (target.HoldReason)
             {
-                case PropagationHoldReasonEnum.Cycle: return "Left for a person: the repositories use each other in a circle";
-                case PropagationHoldReasonEnum.PropagatesBack: return "Left for a person: its own release would come back here";
-                case PropagationHoldReasonEnum.PipelinePublishes: return "Left for a person: landing there publishes by itself";
-                default: return "Left for a person";
+                case PropagationHoldReasonEnum.Cycle: return "Left for you: the repositories use each other in a circle";
+                case PropagationHoldReasonEnum.PropagatesBack: return "Left for you: its own release would come back here";
+                case PropagationHoldReasonEnum.PipelinePublishes: return "Left for you: landing there publishes by itself";
+                default: return "Left for you";
             }
         }
 

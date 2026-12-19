@@ -71,7 +71,7 @@ namespace Test.Shared.Suites.Tui
                 using TuiTestHost host = TuiEntityFixtures.Open(stub, "/triggers/trg_1?tab=fires");
                 AssertTrue(host.WaitForText("Checkout fails on an empty cart"), "listed\n" + host.Screen());
                 TuiCase.Contains(host.Screen(), "Wrong signature", "refused one");
-                TuiCase.Contains(host.Screen(), "Sent twice", "replayed one");
+                TuiCase.Contains(host.Screen(), "Sent before", "replayed one");
                 TriggerScreen screen = TuiEntityFixtures.Screen<TriggerScreen>(host);
                 host.Press("down").Press("enter");
                 AssertTrue(host.WaitForText("Make a new signing secret and enter it at the sender."), "advice\n" + host.Screen());
@@ -104,7 +104,7 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual(false, stub.LastBody<TriggerWriteRequest>("PUT", One).Enabled, "off");
                 host.SettleRequests();
                 stub.Json("PUT", One, ArmadaJson.Serialize(new TriggerWriteResult { Trigger = TuiStandingFixtures.Trigger(), SigningSecret = "whsec_second" }));
-                host.Press("s");
+                host.Press("N");
                 AssertTrue(host.WaitForText("Make a new signing secret?"), "rotate");
                 host.Press("y");
                 AssertTrue(host.WaitForText("whsec_second"), "shown once\n" + host.Screen());

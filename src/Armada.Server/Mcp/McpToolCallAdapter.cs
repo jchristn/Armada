@@ -25,6 +25,10 @@ namespace Armada.Server.Mcp
     /// it through <c>ignoredArgument</c> the first time, for the transport to log as a warning.
     /// </para>
     /// <para>
+    /// A run that calls a tool that acts gets no such leniency. The authority of an employee is judged by the places its
+    /// arguments name, so a vessel the tool never reads could make an act on every vessel look like an act on that one.
+    /// </para>
+    /// <para>
     /// In-process callers (Ask Armada proposals and quick actions) call the handlers directly and still receive the
     /// <see cref="McpToolError"/> object.
     /// </para>
@@ -75,9 +79,10 @@ namespace Armada.Server.Mcp
         /// </summary>
         /// <param name="toolName">Tool name.</param>
         /// <param name="args">Call arguments, or null.</param>
+        /// <param name="onlyDeclared">Refuse every argument this tool does not declare, also one that another tool declares.</param>
         /// <param name="ignoredArgument">An argument this tool does not declare that was let through, reported once; otherwise null.</param>
         /// <returns>Error, or null.</returns>
-        public McpToolError? RejectUnknownArguments(string toolName, JsonElement? args, out string? ignoredArgument)
+        public McpToolError? RejectUnknownArguments(string toolName, JsonElement? args, bool onlyDeclared, out string? ignoredArgument)
         {
             ignoredArgument = null;
             if (toolName == null || !args.HasValue) return null;
@@ -111,7 +116,7 @@ namespace Armada.Server.Mcp
                 if (removed != null) return McpToolError.Removed(RemovedNotice.FromEntry(removed));
                 lock (_Lock)
                 {
-                    if (_DeclaredAnywhere.Contains(name))
+                    if (!onlyDeclared && _DeclaredAnywhere.Contains(name))
                     {
                         if (ignoredArgument == null && _Reported.Add(toolName + "|" + name.ToLowerInvariant())) ignoredArgument = name;
                         continue;
@@ -122,6 +127,17 @@ namespace Armada.Server.Mcp
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Whether a call names an argument that the tool's schema does not declare. False for a tool without a known schema.
+        /// </summary>
+        /// <param name="toolName">Tool name.</param>
+        /// <param name="args">Call arguments, or null.</param>
+        /// <returns>True when it does.</returns>
+        public bool NamesUndeclared(string toolName, JsonElement? args)
+        {
+            return RejectUnknownArguments(toolName, args, true, out _)?.Code == UnknownArgumentCode;
         }
 
         /// <summary>

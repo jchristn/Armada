@@ -21,5 +21,17 @@ namespace Armada.Core.Services.Remote
             if (String.IsNullOrWhiteSpace(text)) return null;
             return UntrustedContent.Wrap(UntrustedSourceEnum.RemoteEmployee, text, handle);
         }
+
+        /// <summary>
+        /// Wrap a short text a remote employee returned inside a line.
+        /// </summary>
+        /// <param name="text">The text, or null.</param>
+        /// <param name="handle">The employee's handle or name, or null.</param>
+        /// <returns>The wrapped text on one line, or null for no text.</returns>
+        public static string? WrapInline(string? text, string? handle)
+        {
+            if (String.IsNullOrWhiteSpace(text)) return null;
+            return UntrustedContent.WrapInline(UntrustedSourceEnum.RemoteEmployee, text, handle);
+        }
     }
 }

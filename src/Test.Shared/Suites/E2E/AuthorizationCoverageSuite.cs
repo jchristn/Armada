@@ -158,7 +158,7 @@ namespace Test.Shared.Suites.E2E
                     using (Armada.Runtimes.Mcp.McpToolClient mcp = caller.CreateMcpClient(fx))
                     {
                         await mcp.InitializeAsync().ConfigureAwait(false);
-                        return new HashSet<string>((await mcp.ListToolsAsync().ConfigureAwait(false)).Select(t => t.Name), StringComparer.Ordinal);
+                        return new HashSet<string>((await mcp.ListEveryToolAsync().ConfigureAwait(false)).Select(t => t.Name), StringComparer.Ordinal);
                     }
                 }
             }));

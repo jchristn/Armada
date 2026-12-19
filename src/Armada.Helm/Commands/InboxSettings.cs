@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the inbox command.
     /// </summary>
-    public class InboxSettings : BaseSettings
+    public class InboxSettings : OutputSettings
     {
         /// <summary>
         /// Show only critical items.

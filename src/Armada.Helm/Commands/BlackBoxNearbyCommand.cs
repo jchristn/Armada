@@ -15,10 +15,10 @@ namespace Armada.Helm.Commands
     /// failure that touched the same files.
     /// </summary>
     [Description("List the successful landings near a failure that touched the same files")]
-    public class BlackBoxNearbyCommand : BlackBoxCommandBase<BlackBoxIdSettings>
+    public class BlackBoxNearbyCommand : BlackBoxCommandBase<BlackBoxRecordsSettings>
     {
         /// <inheritdoc />
-        public override async Task<int> ExecuteAsync(CommandContext context, BlackBoxIdSettings settings, CancellationToken cancellationToken)
+        public override async Task<int> ExecuteAsync(CommandContext context, BlackBoxRecordsSettings settings, CancellationToken cancellationToken)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             return await RunBlackBoxAsync(settings.Json, async client =>

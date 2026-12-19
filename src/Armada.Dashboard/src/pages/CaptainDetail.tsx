@@ -358,7 +358,7 @@ export default function CaptainDetail() {
     ];
     const lifecycle = captainDetailActions(captain.state);
     if (lifecycle.recall) items.push({ label: 'Recall Captain', title: 'Pull the captain off its current mission and return it to Idle. The mission is marked Failed. You confirm first.', onClick: handleRecall });
-    if (lifecycle.stop) items.push({ label: 'Stop Captain', danger: true, title: 'Kill the captain\'s process (or end its planning session) and return it to Idle. A mission it is running is marked Failed. You confirm first.', onClick: handleStop });
+    if (lifecycle.stop) items.push({ label: 'Stop Captain', danger: true, title: 'Kill the captain\'s process and return it to Idle. A mission it is running is marked Failed. You confirm first.', onClick: handleStop });
     items.push({ label: 'Remove', danger: true, title: 'Permanently delete this captain. You confirm first; this cannot be undone.', onClick: handleRemove });
     return items;
   }
@@ -461,7 +461,7 @@ export default function CaptainDetail() {
               <input aria-label={t('Maximum concurrent missions')} type="number" min="1" max="256" step="1" value={form.maxConcurrency ?? ''}
                 placeholder={form.runtime === 'ApiEndpoint' || form.runtime === 'Mux' ? '4' : '1'}
                 onChange={event => setForm({ ...form, maxConcurrency: event.target.value })}
-                title={t('Most missions this captain can run at once. Blank uses the server default on create. Lowering the limit leaves running missions alone. Planning sessions remain exclusive.')} />
+                title={t('Most missions this captain can run at once. Blank uses the server default on create. Lowering the limit leaves running missions alone.')} />
             </label>
             {form.stageTime && (
               <div className="captain-stage-time-field">

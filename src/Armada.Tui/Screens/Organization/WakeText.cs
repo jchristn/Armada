@@ -25,13 +25,13 @@ namespace Armada.Tui.Screens.Organization
             switch (outcome)
             {
                 case null: return "Awake now";
-                case WakeOutcomeEnum.Quiet: return "Nothing new";
-                case WakeOutcomeEnum.Acted: return "Did something";
-                case WakeOutcomeEnum.Attention: return "Needs you";
-                case WakeOutcomeEnum.Escalated: return "Asked higher up";
+                case WakeOutcomeEnum.Quiet: return "Nothing found";
+                case WakeOutcomeEnum.Acted: return "Acted";
+                case WakeOutcomeEnum.Attention: return "Needs a person";
+                case WakeOutcomeEnum.Escalated: return "Passed up";
                 case WakeOutcomeEnum.Failed: return "Failed";
                 case WakeOutcomeEnum.Skipped: return "Skipped";
-                case WakeOutcomeEnum.Unreported: return "Did not say";
+                case WakeOutcomeEnum.Unreported: return "Not reported";
                 default: return outcome.Value.ToString();
             }
         }
@@ -85,11 +85,11 @@ namespace Armada.Tui.Screens.Organization
         {
             switch (source)
             {
-                case WakeSourceEnum.Schedule: return "It was due";
-                case WakeSourceEnum.Manual: return "Woken by hand";
-                case WakeSourceEnum.Webhook: return "A webhook arrived";
-                case WakeSourceEnum.Event: return "Something happened in Armada";
-                case WakeSourceEnum.GitHub: return "GitHub sent something";
+                case WakeSourceEnum.Schedule: return "Its schedule";
+                case WakeSourceEnum.Manual: return "A person asked";
+                case WakeSourceEnum.Webhook: return "A webhook";
+                case WakeSourceEnum.Event: return "An event in Armada";
+                case WakeSourceEnum.GitHub: return "GitHub";
                 default: return source.ToString();
             }
         }

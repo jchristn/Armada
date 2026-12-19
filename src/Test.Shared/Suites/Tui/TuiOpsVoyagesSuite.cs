@@ -65,7 +65,7 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(host.Screen(), "Cancel 2 selected voyage(s)? Missions that wait", "bulk text");
                     host.Press("y");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("DELETE", "/api/v1/voyages/vyg_b") == 1), "bulk cancel");
-                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Severity == NotificationSeverityEnum.Success && t.Text.Contains("Cancelled 2 voyages."))), "bulk toast");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Severity == NotificationSeverityEnum.Success && t.Text.Contains("Voyages cancelled: 2."))), "bulk toast");
                     host.Press("n");
                     AssertEqual("/voyages/create", host.Tui.Context.Router.Current!.Path, "new voyage");
                 }
@@ -116,12 +116,8 @@ namespace Test.Shared.Suites.Tui
                     host.Press("F");
                     TuiCase.Contains(host.Screen(), "Retry 1 failed mission(s)?", "retry text");
                     host.Press("y");
-                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/missions") == 1), "retry creates a mission");
-                    StubRequest retry = stub.Last("POST", "/api/v1/missions");
-                    Armada.Core.Models.Mission retried = retry.BodyAs<Armada.Core.Models.Mission>();
-                    AssertEqual("Broken task", retried.Title, "retry title: " + retry.Body);
-                    AssertEqual("vyg_b", retried.VoyageId, "retry voyage: " + retry.Body);
-                    AssertEqual("vsl_demo", retried.VesselId, "retry vessel: " + retry.Body);
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/missions/msn_2/restart") == 1), "retry restarts the mission itself");
+                    AssertEqual(0, stub.CountFor("POST", "/api/v1/missions"), "no copy, which would lose its employee and duty");
                     host.Press("]");
                     AssertTrue(host.WaitForText("Broken task"), "missions table");
                     TuiCase.Contains(host.Screen(), "claude-1", "captain name");
@@ -231,7 +227,7 @@ namespace Test.Shared.Suites.Tui
                 "{\"Id\":\"msn_3\",\"Title\":\"Running task\",\"Status\":\"InProgress\",\"VesselId\":\"vsl_demo\",\"VoyageId\":\"vyg_b\",\"Priority\":100,\"CreatedUtc\":\"2026-10-04T09:00:00Z\",\"LastUpdateUtc\":\"2026-10-04T09:00:00Z\"}]"));
             stub.Json("GET", "/api/v1/missions?maxResults=1000&voyageId=vyg_b&status=Failed", StubHttpHandler.PageJson("[{\"Id\":\"msn_2\",\"Title\":\"Broken task\",\"Description\":\"Fix it\",\"Status\":\"Failed\",\"VesselId\":\"vsl_demo\",\"VoyageId\":\"vyg_b\",\"Priority\":50,\"CreatedUtc\":\"2026-10-04T09:00:00Z\",\"LastUpdateUtc\":\"2026-10-04T09:00:00Z\"}]"));
             stub.Json("GET", "/api/v1/missions/msn_2/diff", "{\"Diff\":\"diff --git a/y b/y\\n+change\\n\"}");
-            stub.Json("POST", "/api/v1/missions", "{\"Id\":\"msn_9\",\"Title\":\"Broken task\",\"Status\":\"Pending\"}");
+            stub.Json("POST", "/api/v1/missions/msn_2/restart", "{\"Id\":\"msn_2\",\"Title\":\"Broken task\",\"Status\":\"Pending\"}");
             stub.Json("POST", "/api/v1/voyages", "{\"Id\":\"vyg_new\",\"Title\":\"Docs sweep\",\"Status\":\"Open\"}");
             stub.Json("GET", "/api/v1/voyages/vyg_new", "{\"Voyage\":{\"Id\":\"vyg_new\",\"Title\":\"Docs sweep\",\"Status\":\"Open\",\"CreatedUtc\":\"2026-10-04T09:00:00Z\",\"LastUpdateUtc\":\"2026-10-04T09:00:00Z\"},\"TotalMissions\":0}");
             stub.Json("GET", "/api/v1/vessels", "{\"Success\":true,\"Objects\":[{\"Id\":\"vsl_demo\",\"Name\":\"DemoRepo\",\"DefaultBranch\":\"main\"}],\"TotalRecords\":1}");

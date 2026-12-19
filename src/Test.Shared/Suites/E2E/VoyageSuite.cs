@@ -267,7 +267,7 @@ namespace Test.Shared.Suites.E2E
                 HttpClient authClient = fx.AuthClient;
                 List<string> createdVoyageIds = new List<string>();
 
-                StringContent content = JsonHelper.ToJsonContent(new { Title = "Bare Voyage", Description = "No vessel" });
+                StringContent content = JsonHelper.ToJsonContent(new { Title = "Bare Voyage", Description = "No vessel", Draft = true });
 
                 HttpResponseMessage resp = await authClient.PostAsync("/api/v1/voyages", content);
                 AssertEqual(HttpStatusCode.Created, resp.StatusCode);
@@ -278,7 +278,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual("Open", voyage.Status.ToString());
             }));
 
-            cases.Add(CaseAsync("create_voyage_bare_voyage_with_empty_missions_returns_201", "Create Voyage Bare Voyage With Empty Missions Returns 201", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("create_voyage_without_vessel_or_missions_is_refused", "A voyage without a vessel or missions is refused unless it is a draft, and a draft takes no missions", TestTags.Negative, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
@@ -289,14 +289,18 @@ namespace Test.Shared.Suites.E2E
                 PrerequisiteResult prereqs = await CreatePrerequisitesAsync(authClient, createdFleetIds, createdVesselIds);
                 string vesselId = prereqs.VesselId;
 
-                StringContent content = JsonHelper.ToJsonContent(new { Title = "Empty Missions Voyage", VesselId = vesselId, Missions = Array.Empty<object>() });
+                long before = await GetVoyageCountAsync(authClient);
+                object[] missions = new object[] { new { Title = "m", Description = "d" } };
+                await RefusedAsync(authClient, new { Title = "No missions", VesselId = vesselId }, "missions");
+                await RefusedAsync(authClient, new { Title = "Empty missions", VesselId = vesselId, Missions = Array.Empty<object>() }, "draft: true");
+                await RefusedAsync(authClient, new { Title = "No vessel", Missions = missions }, "vesselId");
+                await RefusedAsync(authClient, new { Title = "Draft with missions", VesselId = vesselId, Missions = missions, Draft = true }, "takes no missions");
+                AssertEqual(before, await GetVoyageCountAsync(authClient), "a refused voyage leaves no row");
 
-                HttpResponseMessage resp = await authClient.PostAsync("/api/v1/voyages", content);
+                HttpResponseMessage resp = await authClient.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new { Title = "Empty draft", VesselId = vesselId, Missions = Array.Empty<object>(), Draft = true }));
                 AssertEqual(HttpStatusCode.Created, resp.StatusCode);
-
                 Voyage voyage = await JsonHelper.DeserializeAsync<Voyage>(resp);
                 createdVoyageIds.Add(voyage.Id);
-                AssertStartsWith("vyg_", voyage.Id);
             }));
 
             cases.Add(CaseAsync("create_bare_voyage_resolves_playbooks_before_persisting", "Create Bare Voyage Resolves Playbooks Before Persisting", TestTags.Negative, async () =>
@@ -320,6 +324,7 @@ namespace Test.Shared.Suites.E2E
                     JsonHelper.ToJsonContent(new
                     {
                         Title = "Missing playbook " + suffix,
+                        Draft = true,
                         Missions = Array.Empty<object>(),
                         SelectedPlaybooks = new[] { new SelectedPlaybook { PlaybookId = "plb_missing_" + suffix } }
                     }));
@@ -333,6 +338,7 @@ namespace Test.Shared.Suites.E2E
                     JsonHelper.ToJsonContent(new
                     {
                         Title = "Inactive playbook " + suffix,
+                        Draft = true,
                         Missions = Array.Empty<object>(),
                         SelectedPlaybooks = new[] { new SelectedPlaybook { PlaybookId = inactivePlaybook.Id } }
                     }));
@@ -346,6 +352,7 @@ namespace Test.Shared.Suites.E2E
                     JsonHelper.ToJsonContent(new
                     {
                         Title = "Active playbook " + suffix,
+                        Draft = true,
                         Missions = Array.Empty<object>(),
                         SelectedPlaybooks = new[] { new SelectedPlaybook { PlaybookId = activePlaybook.Id } }
                     }));
@@ -753,7 +760,7 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 HttpClient authClient = fx.AuthClient;
 
-                StringContent content = JsonHelper.ToJsonContent(new { Title = "Bare Purge" });
+                StringContent content = JsonHelper.ToJsonContent(new { Title = "Bare Purge", Draft = true });
                 HttpResponseMessage createResp = await authClient.PostAsync("/api/v1/voyages", content);
                 AssertEqual(HttpStatusCode.Created, createResp.StatusCode);
                 Voyage createdVoyage = await JsonHelper.DeserializeAsync<Voyage>(createResp);
@@ -1771,6 +1778,14 @@ namespace Test.Shared.Suites.E2E
             return vessel.Id;
         }
 
+        private static async Task RefusedAsync(HttpClient client, object body, string text)
+        {
+            using HttpResponseMessage response = await client.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(body));
+            string answer = await response.Content.ReadAsStringAsync();
+            AssertEqual(HttpStatusCode.BadRequest, response.StatusCode, answer);
+            AssertContains(text, answer);
+        }
+
         /// <summary>
         /// Creates a voyage with the specified number of missions and returns the deserialized Voyage object.
         /// </summary>
@@ -1779,7 +1794,7 @@ namespace Test.Shared.Suites.E2E
             object[] missions = Enumerable.Range(1, missionCount)
                 .Select(i => (object)new { Title = "Mission " + i, Description = "Description for mission " + i })
                 .ToArray();
-            object body = new { Title = title, Description = description ?? ("Description for " + title), VesselId = vesselId, Missions = missions };
+            object body = new { Title = title, Description = description ?? ("Description for " + title), VesselId = vesselId, Missions = missions, Draft = missionCount == 0 };
             StringContent content = JsonHelper.ToJsonContent(body);
             HttpResponseMessage resp = await client.PostAsync("/api/v1/voyages", content);
             AssertEqual(HttpStatusCode.Created, resp.StatusCode);

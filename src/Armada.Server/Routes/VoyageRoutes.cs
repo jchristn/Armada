@@ -196,7 +196,7 @@ namespace Armada.Server.Routes
                         ApprovalOptions = voyageReq.ApprovalOptions,
                         IsEvaluation = voyageReq.IsEvaluation,
                         ObjectiveId = voyageReq.ObjectiveId,
-                        AllowBareVoyage = true
+                        AllowBareVoyage = voyageReq.Draft
                     }).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex)) { return RouteErrorMapper.ToResponse(req, ex); }
@@ -207,7 +207,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Voyages")
                 .WithSummary("Create a voyage")
-                .WithDescription("Creates a new voyage with optional missions. Missions are automatically dispatched to the target vessel. A mission can name a Key, and a later mission can name it as ParentKey to become its child (it starts once the parent's last stage finishes; BranchStrategy sets whether it continues or forks the parent's branch). An unknown or later ParentKey returns 400 and creates nothing. Each mission may carry a CaptainTarget (Captain, Login or Runtime with optional Model, Strategy and Strict); a voyage-level CaptainTarget applies to every mission that names neither a target nor RequestedCaptainId; CaptainAssignments rows may name CaptainId, LoginId or Runtime (with Model and Strategy) and StrictCaptain. An invalid target is 400.")
+                .WithDescription("Creates a voyage and dispatches its missions to the target vessel. It needs VesselId and at least one mission; with Draft true it is created empty, and its missions are added later with POST /api/v1/missions and VoyageId. A mission can name a Key, and a later mission can name it as ParentKey to become its child (it starts once the parent's last stage finishes; BranchStrategy sets whether it continues or forks the parent's branch). An unknown or later ParentKey returns 400 and creates nothing. Each mission may carry a CaptainTarget (Captain, Login or Runtime with optional Model, Strategy and Strict); a voyage-level CaptainTarget applies to every mission that names neither a target nor RequestedCaptainId; CaptainAssignments rows may name CaptainId, LoginId or Runtime (with Model and Strategy) and StrictCaptain. An invalid target is 400.")
                 .WithRequestBody(OpenApiJson.BodyFor<VoyageRequest>("Voyage with missions", true))
                 .WithResponse(201, OpenApiJson.For<Voyage>("Created voyage"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())

@@ -43,10 +43,10 @@ beforeEach(() => fake.reset());
 
 describe('ops store', () => {
   it('maps Admiral events to the domains they touch', () => {
-    assert.deepStrictEqual(domainsForEvent('mission.status_changed'), ['missions', 'voyages', 'inbox']);
+    assert.deepStrictEqual(domainsForEvent('mission.status_changed'), ['missions', 'voyages', 'merge', 'inbox']);
     assert.deepStrictEqual(domainsForEvent('captain.state_changed'), ['captains', 'inbox']);
     assert.deepStrictEqual(domainsForEvent('merge_queue.updated'), ['merge', 'missions']);
-    assert.deepStrictEqual(domainsForEvent('cli-permission.requested'), ['inbox']);
+    assert.deepStrictEqual(domainsForEvent('cli_permission.requested'), ['inbox'], 'as the server spells it (WebSocketSurface)');
     assert.deepStrictEqual(domainsForEvent('freeze.placed'), ['freezes', 'inbox']);
     assert.deepStrictEqual(domainsForEvent('proposal.changed'), ['inbox']);
     assert.deepStrictEqual(domainsForEvent('status.snapshot'), []);

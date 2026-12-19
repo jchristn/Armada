@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for a command on one standing order: show, pause, resume, wake.
     /// </summary>
-    public class OrderIdSettings : BaseSettings
+    public class OrderIdSettings : OutputSettings
     {
         /// <summary>
         /// Order id.

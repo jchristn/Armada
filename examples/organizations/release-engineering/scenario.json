@@ -30,7 +30,7 @@
       "release": {"vessel": "library", "employee": "Publisher", "registries": ["NuGet", "Npm"]},
       "parts": [
         {
-          "who": "Armada",
+          "who": "Worker",
           "do": [
             {
               "commit": "web/package.json",
@@ -44,7 +44,7 @@
     }
   ],
   "end": {
-    "missions": {"Publisher": 3, "Judge": 1, "Armada": 1},
+    "missions": {"Publisher": 3, "Judge": 1, "Worker": 1},
     "wakes": {"Acted": 1},
     "reports": ["library has a feature that was not released"],
     "published": ["release.rig 1.1.0", "release-rig 1.1.0"]

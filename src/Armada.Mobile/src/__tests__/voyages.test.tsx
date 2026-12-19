@@ -142,7 +142,7 @@ describe('VoyagesList', () => {
     expect(api.purgeVoyage).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('voyages-confirm-confirm'));
     await waitFor(() => expect(api.purgeVoyage).toHaveBeenCalledTimes(2));
-    expect(screen.getByTestId('voyages-error')).toHaveTextContent('Deleted 1 voyages. 1 failed.');
+    expect(screen.getByTestId('voyages-error')).toHaveTextContent('Voyages deleted: 1. Failed: 1.');
     expect(screen.getByTestId('voyages-bulk-delete')).toHaveTextContent('Delete Multiple (1)');
   });
 
@@ -309,7 +309,7 @@ describe('VoyageDetail', () => {
   it('cancels, retries failed missions, and deletes after confirming', async () => {
     serveVoyage(voyage('vyg_1', 'G'), [mission('msn_2', 'Failed', { title: 'Broken', priority: 5 })]);
     api.cancelVoyage.mockResolvedValue({ voyage: voyage('vyg_1', 'G', { status: 'Cancelled' }), cancelledMissions: 0, notCancelledMissions: 0, firstNotCancelledReason: null, continuingMissions: 0, continuing: [] });
-    api.createMission.mockResolvedValue({} as Mission);
+    api.restartMission.mockResolvedValue({ id: 'msn_2' } as Mission);
     const { socket } = await renderScreen(<VoyageDetail id="vyg_1" />);
     await screen.findByTestId('voyage-detail-title');
     await fireEvent.press(screen.getByTestId('voyage-cancel'));
@@ -317,7 +317,7 @@ describe('VoyageDetail', () => {
     expect(api.cancelVoyage).toHaveBeenCalledWith('vyg_1');
     await fireEvent.press(screen.getByTestId('voyage-retry-failed'));
     await fireEvent.press(screen.getByTestId('voyage-confirm-confirm'));
-    expect(api.createMission).toHaveBeenCalledWith({ title: 'Broken', description: undefined, vesselId: 'vsl_1', voyageId: 'vyg_1', priority: 5 });
+    await waitFor(() => expect(api.restartMission).toHaveBeenCalledWith('msn_2'));
 
     serveVoyage(voyage('vyg_1', 'G', { status: 'Cancelled' }), []);
     api.purgeVoyage.mockResolvedValue(undefined);

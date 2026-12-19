@@ -1,5 +1,6 @@
 import type { BacklogGroupDefinition, BacklogGroupKey } from './backlogUtils';
 import LoadingValue from '../shared/LoadingValue';
+import { useLocale } from '../../context/LocaleContext';
 
 interface BacklogGroupPillsProps {
   groups: BacklogGroupDefinition[];
@@ -14,7 +15,7 @@ interface BacklogGroupPillsProps {
 const GROUP_TOOLTIPS: Record<BacklogGroupKey, string> = {
   all: 'Show every backlog item, whatever its stage.',
   inbox: 'Show items still being shaped: the Inbox, Triaged and Refining stages, not blocked.',
-  planning: 'Show items in the ReadyForPlanning stage, scoped well enough to start a planning session.',
+  planning: 'Show items in the ReadyForPlanning stage, scoped well enough to plan.',
   dispatch: 'Show items in the ReadyForDispatch or Dispatched stages, ready for or already sent to captains.',
   blocked: 'Show items whose status is Blocked or that are waiting on other backlog items.',
 };
@@ -26,8 +27,9 @@ export default function BacklogGroupPills({
   onChange,
   loading = false,
 }: BacklogGroupPillsProps) {
+  const { t } = useLocale();
   return (
-    <div className="backlog-group-pills" role="group" aria-label="Backlog group views" title="Quick views of the backlog by stage. The number is how many items are in each view.">
+    <div className="backlog-group-pills" role="group" aria-label={t('Backlog group views')} title={t('Quick views of the backlog by stage. The number is how many items are in each view.')}>
       {groups.map((group) => (
         <button
           key={group.key}

@@ -234,7 +234,7 @@ namespace Test.Shared.Suites.E2E
             await _B!.UseHarnessTokenAsync(fixture).ConfigureAwait(false);
             using McpToolClient client = _B.CreateMcpClient(fixture);
             await client.InitializeAsync().ConfigureAwait(false);
-            foreach (McpRemoteTool tool in await client.ListToolsAsync().ConfigureAwait(false))
+            foreach (McpRemoteTool tool in await client.ListEveryToolAsync().ConfigureAwait(false))
             {
                 if (String.IsNullOrEmpty(tool.InputSchemaJson)) continue;
                 JsonObject schema = JsonNode.Parse(tool.InputSchemaJson)!.AsObject();

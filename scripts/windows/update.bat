@@ -43,7 +43,7 @@ if errorlevel 1 exit /b 1
 
 echo.
 echo [update] Stopping Armada server if it is running...
-call :run_helm server stop
+call :run_helm server stop --yes
 
 echo.
 echo [update] Stopping every remaining Armada.Server process...

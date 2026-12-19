@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for <c>armada pipeline parallel-slices</c>.
     /// </summary>
-    public class PipelineParallelSlicesSettings : BaseSettings
+    public class PipelineParallelSlicesSettings : OutputSettings
     {
         /// <summary>
         /// Pipeline name.

@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the trial commands that take a trial id.
     /// </summary>
-    public class TrialIdSettings : BaseSettings
+    public class TrialIdSettings : OutputSettings
     {
         /// <summary>
         /// Trial ID (trl_ prefix)

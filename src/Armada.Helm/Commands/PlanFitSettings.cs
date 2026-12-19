@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the plan fit command.
     /// </summary>
-    public class PlanFitSettings : BaseSettings
+    public class PlanFitSettings : OutputSettings
     {
         /// <summary>
         /// Plan file: JSON, or Markdown holding one armada-plan block.

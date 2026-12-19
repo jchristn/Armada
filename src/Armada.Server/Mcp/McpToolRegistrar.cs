@@ -8,6 +8,7 @@ namespace Armada.Server.Mcp
     using Armada.Server;
     using Armada.Core;
     using Armada.Core.Database;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Health;
@@ -491,7 +492,8 @@ namespace Armada.Server.Mcp
         /// escaped the database layer, is Conflict with Code DuplicateEntity and never carries provider text.
         /// A <see cref="JsonException"/> (an argument that did not bind) is InvalidArgument with a message that names the
         /// argument and what it accepts (see <see cref="InvalidJsonArgument"/>). Any other exception propagates unchanged,
-        /// so the transport still reports it as a tool execution error.
+        /// so the transport still reports it as a tool execution error. A "not found" error gets the id that the arguments name
+        /// (<see cref="NotFoundSubject"/>).
         /// </summary>
         /// <param name="register">Inner registration delegate.</param>
         /// <returns>Wrapping delegate.</returns>
@@ -510,7 +512,7 @@ namespace Armada.Server.Mcp
                 {
                     try
                     {
-                        return await handler(args).ConfigureAwait(false);
+                        return Named(await handler(args).ConfigureAwait(false), args);
                     }
                     catch (JsonException json)
                     {
@@ -518,11 +520,17 @@ namespace Armada.Server.Mcp
                     }
                     catch (Exception ex) when (IsMappedToolException(ex))
                     {
-                        return McpToolError.FromException(ex);
+                        return Named(McpToolError.FromException(ex), args);
                     }
                 };
                 register(name, description, inputSchema, mapped);
             };
+        }
+
+        private static object Named(object answer, JsonElement? args)
+        {
+            if (answer is McpToolError error && error.ErrorCode == McpToolErrorCodeEnum.NotFound) error.Error = NotFoundSubject.Complete(error.Error, args == null || args.Value.ValueKind != JsonValueKind.Object ? null : args.Value.GetRawText());
+            return answer;
         }
 
         /// <summary>

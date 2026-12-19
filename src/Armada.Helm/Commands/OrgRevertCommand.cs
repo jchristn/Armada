@@ -8,6 +8,7 @@ namespace Armada.Helm.Commands
     using Spectre.Console.Cli;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Helm.Infrastructure;
 
     /// <summary>
     /// Undo a manifest apply.
@@ -18,6 +19,9 @@ namespace Armada.Helm.Commands
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, OrgRevertSettings settings, CancellationToken cancellationToken)
         {
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Undo manifest apply " + settings.Id.Trim() + "?",
+                "It retires the employees the apply hired, takes back what it granted, and restores what it changed. What changed since stays as it is.")) return 1;
+
             ManifestApply? apply = await PostAsync<ManifestApply>("/api/v1/organization/manifest/applies/" + Uri.EscapeDataString(settings.Id.Trim()) + "/revert", new ManifestRevertRequest { Reason = settings.Reason }).ConfigureAwait(false);
             if (apply == null) return 1;
             if (IsJsonMode(settings))

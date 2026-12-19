@@ -107,6 +107,7 @@ describe('BlackBoxSettings', () => {
       fireEvent.change(screen.getByLabelText('Move entries to'), { target: { value: 'Disk' } });
       fireEvent.click(screen.getByRole('button', { name: 'Migrate' }));
       const dialog = await screen.findByRole('alertdialog');
+      expect(dialog).toHaveTextContent('The source copies are kept.');
       fireEvent.click(within(dialog).getByRole('button', { name: 'Migrate' }));
       await waitFor(() => expect(migrateBlackBoxStorage).toHaveBeenCalledWith({ to: 'Disk', from: 'S3', deleteSource: false }));
       await waitFor(() => expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50'));

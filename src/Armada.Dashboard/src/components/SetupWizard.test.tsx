@@ -3,7 +3,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { translateTemplate } from '../i18n/runtime';
 
 const api = vi.hoisted(() => ({
-  listFleets: vi.fn(), listVessels: vi.fn(), listCaptains: vi.fn(), enumerateEmployees: vi.fn(),
+  listFleets: vi.fn(), listVessels: vi.fn(), listCaptains: vi.fn(), createCaptain: vi.fn(), enumerateModelEndpoints: vi.fn(), enumerateEmployees: vi.fn(),
   createConversation: vi.fn(), sendConversationMessage: vi.fn(), enumerateConversationMessages: vi.fn(), getConversation: vi.fn(),
 }));
 vi.mock('armada-ai-client', async (original) => ({ ...(await original<object>()), ...api, listRuntimeLogins: async () => ({ objects: [] }), listHarbors: async () => [] }));
@@ -105,6 +105,37 @@ describe('SetupWizard', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Ask' })); });
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
     expect(screen.getByText('The login is signed out.')).toBeInTheDocument();
+  });
+
+  it('creates a captain on an inference endpoint', async () => {
+    api.enumerateModelEndpoints.mockImplementation(() => page([
+      { id: 'mep_e', name: 'vectors', kind: 'Embedding', provider: 'Ollama' },
+      { id: 'mep_1', name: 'local', kind: 'Inference', provider: 'Ollama', model: 'qwen' },
+      { id: 'mep_2', name: 'cloud', kind: 'Inference', provider: 'OpenAI', model: 'gpt' },
+    ]));
+    api.createCaptain.mockImplementation(async (body: object) => ({ ...body, id: 'cpt_9', state: 'Idle' }));
+    open([]);
+    await toCaptainStep();
+    fireEvent.change(screen.getByDisplayValue('Claude Code'), { target: { value: 'ApiEndpoint' } });
+    const field = screen.getByLabelText('Inference Endpoint');
+    await screen.findByRole('option', { name: 'local (Ollama / qwen)' });
+    expect(screen.queryByRole('option', { name: /vectors/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Create Captain' }));
+    expect(await screen.findByText(/API-endpoint captains require an inference endpoint/)).toBeInTheDocument();
+    fireEvent.change(field, { target: { value: 'mep_2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Captain' }));
+    await screen.findByRole('heading', { name: 'Ask your first question' });
+    expect(api.createCaptain).toHaveBeenCalledWith(expect.objectContaining({ runtime: 'ApiEndpoint', modelEndpointId: 'mep_2', maxConcurrency: 1 }));
+  });
+
+  it('leads to the endpoints when there is none yet', async () => {
+    api.enumerateModelEndpoints.mockImplementation(() => page([]));
+    open([]);
+    await toCaptainStep();
+    fireEvent.change(screen.getByDisplayValue('Claude Code'), { target: { value: 'ApiEndpoint' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Open inference endpoints' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/configuration');
+    expect(onClose).toHaveBeenCalled();
   });
 
   it('explains a captain that cannot host an executive where it is picked', async () => {

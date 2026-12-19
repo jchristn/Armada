@@ -65,5 +65,10 @@
     "e2e": "../../scripts/mobile/run-e2e.sh",
     "test:android": "jest --ci --preset jest-expo/android"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "decode-uri-component": "^0.5.1",
+    "node-forge": "^1.4.5"
+  }
 }

@@ -21,5 +21,12 @@ namespace Armada.Helm.Commands
         [Description("Replace every token a 1.x release issued")]
         [CommandOption("--issued-before-upgrade")]
         public bool IssuedBeforeUpgrade { get; set; } = false;
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

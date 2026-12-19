@@ -8,8 +8,8 @@ it is out of date.
 
 ## Options of every command
 
-A command that talks to an Admiral takes the first five. The last three page a command that prints a list; some commands accept
-them and print no list.
+A command that talks to an Admiral takes the first five. The last three page a command that prints a list; a command that
+takes them says so. A list without them prints every record.
 
 | Option | What it does |
 |---|---|
@@ -173,6 +173,8 @@ List the peers of the tenant
 armada a2a peer list [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `--state <STATE>` | Only peers in this state: Active, Suspended or Removed |
@@ -182,12 +184,13 @@ armada a2a peer list [options]
 Remove a peer; its credential stops working at once
 
 ```
-armada a2a peer remove <peer>
+armada a2a peer remove <peer> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `peer` | Peer ID (apr_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada a2a send
 
@@ -219,6 +222,8 @@ List agent tasks, or show one with its history
 armada a2a tasks [task] [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `task` | Task ID (tsk_...) to show with its history; leave out to list |
@@ -234,12 +239,13 @@ Run fleet actions (a command or AI prompt across many vessels)
 Cancel a fleet action run
 
 ```
-armada action cancel <run>
+armada action cancel <run> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `run` | Fleet action run ID (far_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada action list
 
@@ -248,6 +254,8 @@ List fleet actions (or runs with --runs)
 ```
 armada action list [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -345,6 +353,8 @@ List what employees did, with the authority or approval behind each act
 armada audit agents [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `--decision <DECISION>` | Only acts with this decision: Allowed, NeedsApproval or Refused |
@@ -394,13 +404,14 @@ armada authority grant Product dispatch --scope Vessel=my-app --dry-run
 Take authority back, with everything handed down from it
 
 ```
-armada authority revoke <name> <id>
+armada authority revoke <name> <id> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name (for example Worker or Judge) |
 | `id` | Authority item (aui_ prefix), as armada authority show lists it |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada authority show
 
@@ -462,12 +473,13 @@ armada backlog create --title "Import customer incidents" --priority P1 --backlo
 Delete a backlog item
 
 ```
-armada backlog delete <backlog>
+armada backlog delete <backlog> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `backlog` | Backlog item ID (obj_) or title |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ```bash
 armada backlog delete obj_abc123
@@ -480,6 +492,8 @@ List backlog items
 ```
 armada backlog list [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -587,6 +601,7 @@ armada battery cancel <run> [options]
 |---|---|
 | `run` | Battery run ID (bat_ prefix) |
 | `--reason <VALUE>` | Reason recorded on the run (at most 500 characters) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ```bash
 armada battery cancel bat_example --reason "Wrong pack"
@@ -657,6 +672,8 @@ List battery runs (--status, --captain)
 armada battery runs [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `--captain <VALUE>` | Captain filter (cpt_ prefix) |
@@ -690,6 +707,8 @@ Build the maintainer bundle (up to 50 entries by fingerprint)
 ```
 armada blackbox bundle [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -755,12 +774,13 @@ armada blackbox cat bbx_abc123 evidence/git-status.txt --offset 0 --length 65536
 Delete entries and their evidence
 
 ```
-armada blackbox delete <ids>
+armada blackbox delete <ids> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `ids` | Black box entry IDs (bbx_) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada blackbox diff
 
@@ -822,6 +842,8 @@ List Armada resilience gaps (handoff and landing failures triaged ArmadaDefect, 
 armada blackbox gaps [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `--phase <PHASE>` | Phase (Handoff, Landing, MergeQueue, Recovery, Provision, Completion, Review) |
@@ -844,6 +866,7 @@ armada blackbox gc [options]
 | Argument or option | What it does |
 |---|---|
 | `--dry-run` | Report what garbage collection would remove without deleting anything |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ```bash
 armada blackbox gc --dry-run
@@ -856,6 +879,8 @@ List black box entries, newest first
 ```
 armada blackbox list [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -884,6 +909,8 @@ List the successful landings near a failure that touched the same files
 ```
 armada blackbox nearby <id>
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -914,6 +941,8 @@ List an entry's evidence objects
 armada blackbox objects <id>
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `id` | Black box entry ID (bbx_), or a mission (msn_) or voyage (vyg_) ID where the command accepts one |
@@ -937,6 +966,8 @@ Purge entries by filter (dry run unless --execute)
 ```
 armada blackbox purge [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -992,6 +1023,8 @@ Show recovery path success rates
 armada blackbox recovery-stats [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `--rule <RULE>` | Only this rule (for example BBX-LAND-001) |
@@ -1028,6 +1061,8 @@ Show the retention policy, usage, and garbage collection runs
 armada blackbox retention
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 ### armada blackbox show
 
 Show the black box entry of a mission, voyage, or entry ID
@@ -1063,9 +1098,9 @@ armada blackbox storage migrate [options]
 | Argument or option | What it does |
 |---|---|
 | `--batch-size <COUNT>` | Entries per batch |
-| `--delete-source` | Delete the source objects after copying |
-| `--from <TARGET>` | Source storage (default the current target) |
-| `--to <TARGET>` | Target storage: Database, Disk, AzureBlob, GoogleCloud, Cifs, Nfs |
+| `--delete-source` | Delete each source copy once its copy is verified (default: keep the source) |
+| `--from <TARGET>` | Source storage (default every other target) |
+| `--to <TARGET>` | Target storage: Database, Disk, S3, AzureBlob, GoogleCloud, Cifs, Nfs |
 
 ```bash
 armada blackbox storage migrate --to Disk
@@ -1091,6 +1126,8 @@ Show the storage target, health, and usage
 armada blackbox storage status
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 ### armada blackbox timeline
 
 Show an entry's combined timeline (oldest first)
@@ -1098,6 +1135,8 @@ Show an entry's combined timeline (oldest first)
 ```
 armada blackbox timeline <id> [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -1146,12 +1185,13 @@ Limit what work uses; nothing is limited until you set one
 Remove a budget
 
 ```
-armada budget clear <id>
+armada budget clear <id> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `id` | Budget ID (bdg_...) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada budget list
 
@@ -1160,6 +1200,8 @@ List the budgets people set, with how much is used
 ```
 armada budget list
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 ### armada budget set
 
@@ -1225,6 +1267,8 @@ List all captains
 armada captain list [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `--login <LOGIN>` | Only captains bound to this runtime login (ID or name) |
@@ -1234,24 +1278,26 @@ armada captain list [options]
 Remove a captain (accepts name or ID)
 
 ```
-armada captain remove <captain>
+armada captain remove <captain> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `captain` | Captain name or ID |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada captain stop
 
 Recall a captain (accepts name or ID)
 
 ```
-armada captain stop <captain>
+armada captain stop <captain> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `captain` | Captain name or ID |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada captain update
 
@@ -1327,6 +1373,8 @@ List consults, newest first
 armada consult list [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `--employee <ID>` | Employee ID that asked or answered |
@@ -1390,6 +1438,8 @@ Find employees, with how to reach each
 armada directory search [text] [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `text` | Words that must all appear in the name, handle, title or description |
@@ -1429,6 +1479,8 @@ List disputes, or show both positions of one
 armada dispute list [id] [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `id` | ID of the disputed finding (fnd_ prefix): show both positions |
@@ -1441,6 +1493,8 @@ Check system health and report issues
 ```
 armada doctor [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -1610,11 +1664,12 @@ Show what was filed for an employee: notes, assignments, escalations and the res
 armada employee inbox <name> [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name |
 | `--kind <VALUE>` | Only items of this kind, for example Escalation or Assignment |
-| `--max <VALUE>` | Items to show, 1 to 1000 (default 50) |
 | `--state <VALUE>` | Only items in this state: Pending, Delivered or Done |
 
 ```bash
@@ -1648,6 +1703,8 @@ List employees
 armada employee list
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 ### armada employee lock
 
 Lock an employee, or fields of it, against retuning
@@ -1678,6 +1735,8 @@ Write a note into an employee's memory
 armada employee memory add <name> [memoryId] [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name (for example Worker or Judge) |
@@ -1693,6 +1752,7 @@ armada employee memory add <name> [memoryId] [options]
 | `--topic <TOPIC>` | Topic, for example code-style |
 | `--type <TYPE>` | Episodic, Semantic (default) or Procedural |
 | `--untrusted` | The note came from untrusted content (an issue, a pull request, a file, command output) |
+| `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
 armada employee memory add Worker --content "Run the linter before committing" --key lint --pin
@@ -1707,6 +1767,8 @@ List an employee's notes; with --reads, also what its runs read
 armada employee memory list <name> [memoryId] [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name (for example Worker or Judge) |
@@ -1722,6 +1784,7 @@ armada employee memory list <name> [memoryId] [options]
 | `--topic <TOPIC>` | Topic, for example code-style |
 | `--type <TYPE>` | Episodic, Semantic (default) or Procedural |
 | `--untrusted` | The note came from untrusted content (an issue, a pull request, a file, command output) |
+| `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
 armada employee memory list Worker --reads --pinned
@@ -1735,6 +1798,8 @@ Pin a note: every prompt of the employees that read it carries it
 armada employee memory pin <name> [memoryId] [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name (for example Worker or Judge) |
@@ -1750,6 +1815,7 @@ armada employee memory pin <name> [memoryId] [options]
 | `--topic <TOPIC>` | Topic, for example code-style |
 | `--type <TYPE>` | Episodic, Semantic (default) or Procedural |
 | `--untrusted` | The note came from untrusted content (an issue, a pull request, a file, command output) |
+| `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
 armada employee memory pin Worker mem_abc
@@ -1763,6 +1829,8 @@ Delete a note
 armada employee memory remove <name> [memoryId] [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name (for example Worker or Judge) |
@@ -1778,6 +1846,7 @@ armada employee memory remove <name> [memoryId] [options]
 | `--topic <TOPIC>` | Topic, for example code-style |
 | `--type <TYPE>` | Episodic, Semantic (default) or Procedural |
 | `--untrusted` | The note came from untrusted content (an issue, a pull request, a file, command output) |
+| `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
 armada employee memory remove Worker mem_abc
@@ -1791,6 +1860,8 @@ Show one note, with who wrote it and where it came from
 armada employee memory show <name> [memoryId] [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name (for example Worker or Judge) |
@@ -1806,6 +1877,7 @@ armada employee memory show <name> [memoryId] [options]
 | `--topic <TOPIC>` | Topic, for example code-style |
 | `--type <TYPE>` | Episodic, Semantic (default) or Procedural |
 | `--untrusted` | The note came from untrusted content (an issue, a pull request, a file, command output) |
+| `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
 armada employee memory show Worker mem_abc
@@ -1819,6 +1891,8 @@ Unpin a note
 armada employee memory unpin <name> [memoryId] [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name (for example Worker or Judge) |
@@ -1834,6 +1908,7 @@ armada employee memory unpin <name> [memoryId] [options]
 | `--topic <TOPIC>` | Topic, for example code-style |
 | `--type <TYPE>` | Episodic, Semantic (default) or Procedural |
 | `--untrusted` | The note came from untrusted content (an issue, a pull request, a file, command output) |
+| `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
 armada employee memory unpin Worker mem_abc
@@ -1847,6 +1922,8 @@ Change a note; refused if it moved on since --expected-version
 armada employee memory update <name> [memoryId] [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name (for example Worker or Judge) |
@@ -1862,6 +1939,7 @@ armada employee memory update <name> [memoryId] [options]
 | `--topic <TOPIC>` | Topic, for example code-style |
 | `--type <TYPE>` | Episodic, Semantic (default) or Procedural |
 | `--untrusted` | The note came from untrusted content (an issue, a pull request, a file, command output) |
+| `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
 armada employee memory update Worker mem_abc --content "Run lint and tests"
@@ -1977,6 +2055,8 @@ List an employee's revisions, or read one
 ```
 armada employee revisions <name> [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -2108,6 +2188,8 @@ List the role templates that ship with Armada, in the order a company is hired i
 armada employee-template library
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 ### armada employee-template list
 
 List employee templates: the built-in ones, then the tenant's own
@@ -2115,6 +2197,8 @@ List employee templates: the built-in ones, then the tenant's own
 ```
 armada employee-template list
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 ### armada employee-template show
 
@@ -2154,6 +2238,8 @@ List escalations, or show one with its history
 armada escalation list [id] [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `id` | Escalation ID (esc_ prefix): show its question, options and history |
@@ -2170,6 +2256,8 @@ List your conversations with an executive
 ```
 armada executive conversations <name> [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -2216,6 +2304,8 @@ List the executives you may talk to
 armada executive list [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `--all` | List retired executives too |
@@ -2246,6 +2336,8 @@ List the members of an office
 armada executive members list <name>
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name (for example Worker or Judge) |
@@ -2255,13 +2347,14 @@ armada executive members list <name>
 Take a person out of an office
 
 ```
-armada executive members remove <name> <user>
+armada executive members remove <name> <user> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name (for example Worker or Judge) |
 | `user` | User ID (usr_ prefix), or an email when you administer the tenant |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada executive retire
 
@@ -2337,6 +2430,8 @@ List findings that are not closed; --all lists closed ones too
 armada finding list [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `--all` | List closed findings too |
@@ -2396,17 +2491,20 @@ List all fleets
 armada fleet list
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 ### armada fleet remove
 
 Remove a fleet (accepts name or ID)
 
 ```
-armada fleet remove <fleet>
+armada fleet remove <fleet> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `fleet` | Fleet name or ID |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ## armada freeze
 
@@ -2426,6 +2524,7 @@ armada freeze employee [id] [options]
 | `--cancel` | Also stop the work that runs now; its missions end Cancelled, with what they did kept on their branches |
 | `--dry-run` | Show the work it would hold and stop, and change nothing |
 | `--reason <TEXT>` | Why; shown to everyone the freeze holds |
+| `-y, --yes` | With --cancel: do not ask (required without a terminal, and with --json) |
 
 ### armada freeze lineage
 
@@ -2441,6 +2540,7 @@ armada freeze lineage [id] [options]
 | `--cancel` | Also stop the work that runs now; its missions end Cancelled, with what they did kept on their branches |
 | `--dry-run` | Show the work it would hold and stop, and change nothing |
 | `--reason <TEXT>` | Why; shown to everyone the freeze holds |
+| `-y, --yes` | With --cancel: do not ask (required without a terminal, and with --json) |
 
 ### armada freeze list
 
@@ -2449,6 +2549,8 @@ List freezes with the work they hold
 ```
 armada freeze list [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -2468,6 +2570,7 @@ armada freeze server [id] [options]
 | `--cancel` | Also stop the work that runs now; its missions end Cancelled, with what they did kept on their branches |
 | `--dry-run` | Show the work it would hold and stop, and change nothing |
 | `--reason <TEXT>` | Why; shown to everyone the freeze holds |
+| `-y, --yes` | With --cancel: do not ask (required without a terminal, and with --json) |
 
 ### armada freeze subtree
 
@@ -2483,6 +2586,7 @@ armada freeze subtree [id] [options]
 | `--cancel` | Also stop the work that runs now; its missions end Cancelled, with what they did kept on their branches |
 | `--dry-run` | Show the work it would hold and stop, and change nothing |
 | `--reason <TEXT>` | Why; shown to everyone the freeze holds |
+| `-y, --yes` | With --cancel: do not ask (required without a terminal, and with --json) |
 
 ### armada freeze tenant
 
@@ -2498,6 +2602,7 @@ armada freeze tenant [id] [options]
 | `--cancel` | Also stop the work that runs now; its missions end Cancelled, with what they did kept on their branches |
 | `--dry-run` | Show the work it would hold and stop, and change nothing |
 | `--reason <TEXT>` | Why; shown to everyone the freeze holds |
+| `-y, --yes` | With --cancel: do not ask (required without a terminal, and with --json) |
 
 ```bash
 armada freeze tenant --cancel --reason "wrong branch"
@@ -2548,6 +2653,8 @@ List guard trips, newest first
 ```
 armada guard events [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -2615,6 +2722,8 @@ Show vessel health (outdated dependencies, tests, branches, divergence)
 armada health [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `-e, --evaluate` | Start a health evaluation (of --fleet, or all active vessels) instead of only listing |
@@ -2654,7 +2763,7 @@ armada inbox answer <id> <option> [options]
 | `--choice <VALUE>` | What to choose, for an option that needs one (the action of a model alert, or the new limit of a frozen lineage) |
 | `--days <DAYS>` | With approve_and_allow: days the standing permission holds (default: until it is taken back) |
 | `--reason <TEXT>` | Why. The employee that asked reads it |
-| `--yes` | With approve_and_allow: you have read what it grants. Without it armada shows that and asks |
+| `-y, --yes` | With approve_and_allow: you have read what it grants. Without it armada shows that and asks |
 
 ```bash
 armada inbox answer aap_abc123 approve
@@ -2699,7 +2808,7 @@ armada insights a2a [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2728,7 +2837,7 @@ armada insights attention [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2757,7 +2866,7 @@ armada insights capacity [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2786,7 +2895,7 @@ armada insights cost [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2815,7 +2924,7 @@ armada insights escalations [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2844,7 +2953,7 @@ armada insights feedback [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2873,7 +2982,7 @@ armada insights guards [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2902,7 +3011,7 @@ armada insights organization [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2931,7 +3040,7 @@ armada insights people [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -2960,7 +3069,7 @@ armada insights publishing [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -3030,7 +3139,7 @@ armada insights wakes [options]
 | `--employee <EMPLOYEE>` | Only this employee (ID or name) |
 | `--executive <EXECUTIVE>` | Only this executive (ID or name); direct is the work with none |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows per table, 1 to 500 (default 20) |
+| `--limit <N>` | Rows per table, 1 to 500 (default 20; every row with --json) |
 | `--login <ID>` | Only this runtime login (ID) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--subtree <EMPLOYEE>` | Only this employee and everyone below it (ID or name) |
@@ -3053,6 +3162,8 @@ List lineages
 ```
 armada lineage list [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -3139,7 +3250,7 @@ armada mcp install [options]
 |---|---|
 | `--dry-run` | Only display the configuration, don't write it |
 | `--mcp-url <URL>` | MCP endpoint of a remote Admiral (default for a remote target: its host on port 7891, path /mcp) |
-| `--yes` | Apply changes without confirmation prompts |
+| `-y, --yes` | Apply changes without confirmation prompts |
 
 ### armada mcp remove
 
@@ -3152,7 +3263,7 @@ armada mcp remove [options]
 | Argument or option | What it does |
 |---|---|
 | `--dry-run` | Only display what would be removed, don't write files |
-| `--yes` | Apply changes without confirmation prompts |
+| `-y, --yes` | Apply changes without confirmation prompts |
 
 ### armada mcp stdio
 
@@ -3197,6 +3308,8 @@ List threads, or show one with its messages
 ```
 armada message thread [thread] [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -3245,12 +3358,13 @@ armada mission attempts msn_example
 Cancel a mission
 
 ```
-armada mission cancel <mission>
+armada mission cancel <mission> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `mission` | Mission ID or title |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada mission create
 
@@ -3335,6 +3449,8 @@ List missions
 armada mission list [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `-c, --captain <CAPTAIN>` | Filter by captain name or ID |
@@ -3357,14 +3473,17 @@ armada mission restart <mission> [options]
 | `-d, --description <TEXT>` | New mission description/instructions |
 | `--stage-budget <MINUTES>` | New stage budget in minutes (1 to 1440) for a stage held over its budget |
 | `-t, --title <TITLE>` | New mission title |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada mission retry
 
-Retry a failed mission (creates a new copy)
+Retry a failed mission (starts it again as it was defined)
 
 ```
 armada mission retry <mission>
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -3377,6 +3496,8 @@ Inspect captain selection, history or a read-only preview
 ```
 armada mission selection <mission> [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -3435,6 +3556,8 @@ List model profiles
 ```
 armada model-profile list
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 ### armada model-profile show
 
@@ -3513,12 +3636,13 @@ armada notify list
 Remove an endpoint, its signing secret and its delivery log
 
 ```
-armada notify remove <id>
+armada notify remove <id> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `id` | Endpoint ID (nep_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada notify test
 
@@ -3595,6 +3719,8 @@ List standing orders
 ```
 armada order list [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -3693,6 +3819,8 @@ Show advice about the organization; changes nothing
 armada org advice [name] [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `name` | Only the subtree below this employee, by ID or name |
@@ -3747,12 +3875,13 @@ armada org connect "Payments lead" "Platform lead" --reason "Shared billing work
 Remove a team connection
 
 ```
-armada org disconnect <id>
+armada org disconnect <id> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `id` | Team connection ID (tcn_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ```bash
 armada org disconnect tcn_abc
@@ -3770,10 +3899,10 @@ armada org export [name] [options]
 |---|---|
 | `name` | Employee at the top, by ID or name; without one everyone you may see is written |
 | `--manifest-name <NAME>` | Name written in the manifest |
-| `--out <FILE>` | Write the manifest to this file instead of the terminal |
+| `-o, --output <FILE>` | Write the manifest to this file instead of the terminal |
 
 ```bash
-armada org export --out org.yaml
+armada org export --output org.yaml
 armada org export "Head of Platform"
 ```
 
@@ -3789,6 +3918,7 @@ armada org revert <id> [options]
 |---|---|
 | `id` | Manifest apply ID (mfa_ prefix), as printed by org apply |
 | `--reason <TEXT>` | Why; recorded on the apply and on every revision the revert writes |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ```bash
 armada org revert mfa_abc123
@@ -3801,6 +3931,8 @@ Show who reports to whom, for one employee or for everyone
 ```
 armada org tree [name] [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -3989,17 +4121,20 @@ List all playbooks
 armada playbook list
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 ### armada playbook remove
 
 Delete a playbook (accepts ID or file name)
 
 ```
-armada playbook remove <playbook>
+armada playbook remove <playbook> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `playbook` | Playbook ID or file name |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada playbook show
 
@@ -4044,12 +4179,13 @@ armada profile list
 Remove a profile and its stored token
 
 ```
-armada profile remove <name>
+armada profile remove <name> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `name` | Profile name ('local' means this machine's Admiral) |
+| `-y, --yes` | Do not ask (required without a terminal) |
 
 ### armada profile use
 
@@ -4117,12 +4253,13 @@ armada registry probe <REGISTRY> [options]
 Remove a registry from Armada; what was published stays
 
 ```
-armada registry remove <REGISTRY>
+armada registry remove <REGISTRY> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `REGISTRY` | Registry: its name or ID (reg_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada registry update
 
@@ -4179,19 +4316,20 @@ armada release audit <release> [options]
 | Argument or option | What it does |
 |---|---|
 | `release` | Release ID (rel_ prefix) |
-| `--output <FILE>` | Write the record to this file as JSON |
+| `-o, --output <FILE>` | Write the record to this file as JSON |
 
 ### armada release cancel
 
 End a release that is under way; what was published stays
 
 ```
-armada release cancel <RELEASE>
+armada release cancel <RELEASE> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `RELEASE` | Release ID (rel_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada release list
 
@@ -4332,13 +4470,14 @@ List the reports you may read, newest first
 armada report list [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `--below <VALUE>` | Only reports filed by this employee or anyone below it |
 | `--employee <VALUE>` | Only reports this employee (emp_ prefix) filed |
 | `--health <VALUE>` | Only this health: Healthy, AtRisk, Unhealthy or Unknown |
 | `--kind <VALUE>` | Only this kind: Status, Incident, Decision, Handoff or Brief |
-| `--max <VALUE>` | Reports to show, 1 to 1000 (default 25) |
 
 ```bash
 armada report list --health Unhealthy
@@ -4366,7 +4505,8 @@ armada reset [options]
 
 | Argument or option | What it does |
 |---|---|
-| `-f, --force` | Skip confirmation prompt |
+| `-f, --force` | The same as --yes |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ## armada runtime-login
 
@@ -4462,6 +4602,8 @@ List runtime logins with status and the 5-hour and weekly limits left
 ```
 armada runtime-login list [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -4599,12 +4741,13 @@ Manage scratch workspaces: directories of missions without a repository
 Delete a scratch workspace's directory now
 
 ```
-armada scratch clean <ID>
+armada scratch clean <ID> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `ID` | Scratch workspace id (swk_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada scratch list
 
@@ -4663,10 +4806,10 @@ armada secret grant <SECRET> [options]
 |---|---|
 | `SECRET` | Secret name or id (sec_ prefix) |
 | `--brokered` | Keep the value with Armada, whose tools use it for the run |
+| `--days <VALUE>` | Days until it ends (default: it does not) |
 | `--delegable` | Let the employee pass it down to employees below it |
 | `--duty <VALUE>` | Duty it may be used for, such as Build (repeatable; default every duty) |
 | `--employee <VALUE>` | Employee that receives it, by name or id (emp_ prefix) |
-| `--expires-days <VALUE>` | Days until it ends (default: it does not) |
 | `--file` | Hand the value over as an owner-only file that is removed when the run ends |
 | `--file-name <VALUE>` | Name of that file |
 | `--harbor <VALUE>` | Harbor (hbr_ prefix) that a value the Admiral keeps may be sent to |
@@ -4703,12 +4846,13 @@ armada secret list
 Delete a secret
 
 ```
-armada secret remove <NAME>
+armada secret remove <NAME> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `NAME` | Secret name or id (sec_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada secret replace
 
@@ -4751,12 +4895,13 @@ armada secret reveals
 Take a secret grant back
 
 ```
-armada secret revoke <GRANT>
+armada secret revoke <GRANT> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `GRANT` | Grant id (sgr_ prefix), as `armada secret grants` shows it |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada secret rotate-key
 
@@ -4793,8 +4938,14 @@ Manage the Admiral server
 Restart the Admiral server
 
 ```
-armada server restart
+armada server restart [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada server start
 
@@ -4804,6 +4955,8 @@ Start the Admiral server
 armada server start
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 ### armada server status
 
 Check Admiral server health
@@ -4812,13 +4965,21 @@ Check Admiral server health
 armada server status
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 ### armada server stop
 
 Stop the Admiral server
 
 ```
-armada server stop
+armada server stop [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
+| Argument or option | What it does |
+|---|---|
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ## armada status
 
@@ -4913,12 +5074,13 @@ armada token reveals
 Revoke a token
 
 ```
-armada token revoke <ID>
+armada token revoke <ID> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `ID` | Credential id (crd_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada token rotate
 
@@ -4932,10 +5094,11 @@ armada token rotate [ID] [options]
 |---|---|
 | `ID` | Credential id (crd_ prefix) |
 | `--issued-before-upgrade` | Replace every token a 1.x release issued |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada token update
 
-Change what a token may do (--reveal &lt;secrets>)
+Change what a token may do (--approve &lt;kinds>, --reveal &lt;secrets>)
 
 ```
 armada token update <ID> [options]
@@ -4944,6 +5107,7 @@ armada token update <ID> [options]
 | Argument or option | What it does |
 |---|---|
 | `ID` | Credential id (crd_ prefix) |
+| `--approve <KINDS>` | The approvals this harness token holds, comma separated: Proposal, Deployment, MissionReview, CommandRequest; "" takes them all back. One it keeps keeps its vessel and expiry. Only its owner; asks for your password |
 | `--reveal <SECRETS>` | The secrets this personal token may reveal, comma separated names or ids; "" takes the right away. Tenant admins; asks for your password |
 
 ## armada toolchain
@@ -5026,25 +5190,27 @@ armada toolserver probe <SERVER>
 Remove a tool server and every grant of it
 
 ```
-armada toolserver remove <SERVER>
+armada toolserver remove <SERVER> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `SERVER` | Tool server name or id (tls_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada toolserver revoke
 
 Take a tool server away from an employee
 
 ```
-armada toolserver revoke <SERVER> <EMPLOYEE>
+armada toolserver revoke <SERVER> <EMPLOYEE> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `SERVER` | Tool server name or id (tls_ prefix) |
 | `EMPLOYEE` | Employee name or id (emp_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada toolserver update
 
@@ -5079,6 +5245,8 @@ List running trials; --all lists ended ones too
 ```
 armada trial list [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -5131,6 +5299,7 @@ armada trial stop <id> [options]
 |---|---|
 | `id` | Trial ID (trl_ prefix) |
 | `--reason <TEXT>` | Why, kept on the record |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ## armada trigger
 
@@ -5165,12 +5334,13 @@ armada trigger create [options]
 Delete a trigger
 
 ```
-armada trigger delete <NAME>
+armada trigger delete <NAME> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `NAME` | Trigger name or id (trg_ prefix) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada trigger fires
 
@@ -5179,6 +5349,8 @@ List the deliveries a trigger received and what they started
 ```
 armada trigger fires <NAME>
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -5293,7 +5465,7 @@ armada usage [options]
 | `--by <WHAT>` | What to add up: employee, subtree, executive, lineage or login (default employee) |
 | `--csv <FILE>` | Write every row as CSV to this file |
 | `--from <DAY>` | First day, yyyy-MM-dd, in the tenant time zone |
-| `--limit <N>` | Rows, 1 to 500 (default 20) |
+| `--limit <N>` | Rows, 1 to 500 (default 20; every row with --json) |
 | `--range <RANGE>` | Days or weeks up to today, such as 7d or 12w (default 7d) |
 | `--to <DAY>` | Last day, included (default today) |
 
@@ -5343,6 +5515,8 @@ List a vessel's recurring black box configuration recommendations
 ```
 armada vessel doctor <vessel> [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -5410,6 +5584,8 @@ List all vessels
 armada vessel list [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `-f, --fleet <FLEET>` | Filter by fleet name or ID |
@@ -5440,12 +5616,13 @@ armada vessel overlap-preview my-repo --brief-file brief.md
 Decommission a vessel (accepts name or ID)
 
 ```
-armada vessel remove <vessel>
+armada vessel remove <vessel> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `vessel` | Vessel name or ID |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada vessel reservations
 
@@ -5454,6 +5631,8 @@ List a vessel's soft directory reservations
 ```
 armada vessel reservations <vessel>
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -5508,12 +5687,13 @@ Manage voyages (batches of missions)
 Cancel a voyage
 
 ```
-armada voyage cancel <voyage>
+armada voyage cancel <voyage> [options]
 ```
 
 | Argument or option | What it does |
 |---|---|
 | `voyage` | Voyage ID or title |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada voyage cascade
 
@@ -5583,6 +5763,8 @@ List all voyages
 armada voyage list [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `-s, --status <STATUS>` | Filter by voyage status |
@@ -5594,6 +5776,8 @@ Retry failed missions in a voyage
 ```
 armada voyage retry <voyage>
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
@@ -5655,6 +5839,8 @@ List wakes
 armada wake list [wake] [options]
 ```
 
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
+
 | Argument or option | What it does |
 |---|---|
 | `wake` | Wake ID (wak_...) to show; leave out to list |
@@ -5670,6 +5856,8 @@ Show a wake
 ```
 armada wake show [wake] [options]
 ```
+
+Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|

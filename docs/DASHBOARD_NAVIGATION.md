@@ -196,9 +196,7 @@ The Logins tab is `/captains?tab=logins`, and a login's page is
 ## What 2.0.0 moves
 
 2.0.0 adds two sidebar entries, Organization and Insights, and Executives takes the place of Ask Armada. Every other new
-page is a tab of a hub that exists. `AGENTS_PLAN.md`, under "Where things live", holds the full map while the release is
-built: the address of each place, the plan item that adds it, and the address each retired one redirects to. A change
-that needs a place the map lacks changes the map first. When an item lands, its routes are described here.
+page is a tab of a hub that exists.
 
 | Retired in 2.0.0 | Redirects to |
 |---|---|
@@ -207,11 +205,11 @@ that needs a place the map lacks changes the map first. When an item lands, its 
 | `/planning`, `/planning/{id}` | the conversations of the vessel named in the query (`/vessels/{id}#conversations`), else `/executives`; `/conversations/{id}` |
 | `/signals`, `/signals/{id}` | `/activity?source=events` |
 
-`/ask`, `/ask/{id}`, `/planning` and `/planning/{id}` redirect now: 2.0.0 carried every planning and refinement session
+`/ask`, `/ask/{id}`, `/planning` and `/planning/{id}` redirect: 2.0.0 carried every planning and refinement session
 over as an archived conversation with the same id, so `/planning/{id}` and `/dispatch?tab=planning&session={id}` open
 `/conversations/{id}`. `/planning?vesselId={id}` (or `vessel={id}`) and the same Dispatch address open the
 Conversations section of that vessel's page, where the Planning tab was; without a vessel they open `/executives`. The
-Dispatch hub has no Planning tab. `/signals`, `/signals/{id}` and `/activity?source=signals` open `/activity?source=events`. The persona addresses work now.
+Dispatch hub has no Planning tab. `/signals`, `/signals/{id}` and `/activity?source=signals` open `/activity?source=events`.
 
 The redirects that 1.x left behind are removed in 2.0.0: an older address, such as `/fleets`, `/checks` or
 `/merge-queue`, opens Not Found, which links to this page. The address that took over is the hub tab of the same name:

@@ -175,7 +175,7 @@ describe('Ask Armada', () => {
 
     await fireEvent.changeText(screen.getByTestId('ask-input'), 'What is running?');
     await act(async () => { fireEvent(screen.getByTestId('ask-input'), 'submitEditing'); });
-    await waitFor(() => expect(api.sendConversationMessage).toHaveBeenCalledWith('thr_new', 'What is running?', false));
+    await waitFor(() => expect(api.sendConversationMessage).toHaveBeenCalledWith('thr_new', 'What is running?', false, expect.any(String)));
     expect(screen.getByTestId('ask-input').props.value).toBe('');
   });
 
@@ -313,7 +313,7 @@ describe('Ask Armada', () => {
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-send')); });
 
     expect(api.createConversation).toHaveBeenCalledWith({ employeeId: 'emp_1', captainId: 'cpt_1' });
-    expect(api.sendConversationMessage).toHaveBeenCalledWith('thr_new', 'What is running?', false);
+    expect(api.sendConversationMessage).toHaveBeenCalledWith('thr_new', 'What is running?', false, expect.any(String));
     await waitFor(() => expect(screen.getByText('What is running?')).toBeTruthy());
     expect(screen.getByTestId('ask-stop')).toBeTruthy();
 
@@ -478,6 +478,37 @@ describe('Ask Armada', () => {
     await fireEvent.changeText(screen.getByTestId('ask-input'), 'hi');
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-send')); });
     await waitFor(() => expect(screen.queryByText('hi')).toBeNull());
+  });
+
+  it('a message that was not sent comes back, and after a lost connection it is sent again as the same message', async () => {
+    api.createConversation.mockResolvedValue(thread({ id: 'thr_new' }));
+    api.sendConversationMessage.mockRejectedValueOnce(new client.NetworkError('connection lost', null)).mockResolvedValue({ messageId: 'msg_10', turnId: 'turn_1' });
+    await renderAsk();
+    await waitFor(() => expect(screen.getByTestId('executive-bar-name')).toBeTruthy());
+    await fireEvent.changeText(screen.getByTestId('ask-input'), 'Ship the release');
+    await act(async () => { await fireEvent.press(screen.getByTestId('ask-send')); });
+    await waitFor(() => expect(screen.getByTestId('ask-input').props.value).toBe('Ship the release'));
+    await act(async () => { await fireEvent.press(screen.getByTestId('ask-send')); });
+    await waitFor(() => expect(api.sendConversationMessage).toHaveBeenCalledTimes(2));
+    expect(api.createConversation).toHaveBeenCalledTimes(1);
+    expect(api.sendConversationMessage.mock.calls[1][3]).toBe(api.sendConversationMessage.mock.calls[0][3]);
+    await waitFor(() => expect(screen.getByTestId('ask-input').props.value).toBe(''));
+  });
+
+  it('an older list of conversations does not replace the one that was asked for later', async () => {
+    await renderAsk();
+    await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-list')); });
+    let answerOld: (value: unknown) => void = () => undefined;
+    api.enumerateConversations.mockImplementation((({ search }: { search?: string }) => (search === 'old'
+      ? new Promise((resolve) => { answerOld = resolve; })
+      : Promise.resolve({ objects: [thread({ id: 'thr_new', title: 'Newer' })] }))) as never);
+    await fireEvent.changeText(screen.getByTestId('ask-thread-search'), 'old');
+    await waitFor(() => expect(api.enumerateConversations).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'old' })));
+    await fireEvent.changeText(screen.getByTestId('ask-thread-search'), 'new');
+    await waitFor(() => expect(screen.getByText('Newer')).toBeTruthy());
+    await act(async () => { answerOld({ objects: [thread({ id: 'thr_old', title: 'Older' })] }); });
+    expect(screen.queryByText('Older')).toBeNull();
+    expect(screen.getByText('Newer')).toBeTruthy();
   });
 
   it('a pending proposal shows a confirm card with the exact arguments; Approve runs it', async () => {
@@ -976,7 +1007,7 @@ describe('Ask Armada slash commands', () => {
     await type('//Users/joel/notes.md is broken');
     expect(screen.queryByTestId('ask-composer-hint')).toBeNull();
     await ret();
-    await waitFor(() => expect(api.sendConversationMessage).toHaveBeenCalledWith(expect.any(String), '/Users/joel/notes.md is broken', false));
+    await waitFor(() => expect(api.sendConversationMessage).toHaveBeenCalledWith(expect.any(String), '/Users/joel/notes.md is broken', false, expect.any(String)));
     expect(input().props.value).toBe('');
   });
 

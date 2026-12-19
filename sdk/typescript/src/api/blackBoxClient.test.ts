@@ -11,6 +11,7 @@ import {
   getMissionBlackBox,
   getMissionBlackBoxBrief,
   readBlackBoxObject,
+  migrateBlackBoxStorage,
   resolveBlackBox,
   runBlackBoxRecovery,
   searchBlackBox,
@@ -137,6 +138,14 @@ describe('black box client', () => {
     const result = await deleteBlackBoxEntries(['bbx_1', 'bbx_2']);
     expect(JSON.parse(onlyCallArgs(deleteMock)[1].body)).toEqual({ Ids: ['bbx_1', 'bbx_2'] });
     expect(result.skipped).toEqual(['bbx_2']);
+  });
+
+  it('says what happens to the source of a storage move, also when it is kept', async () => {
+    for (const deleteSource of [true, false]) {
+      const fetchMock = stub(jsonResponse(200, { Id: 'bbm_1', State: 'Pending' }));
+      await migrateBlackBoxStorage({ to: 'Disk', deleteSource });
+      expect(JSON.parse(onlyCallArgs(fetchMock)[1].body)).toEqual({ To: 'Disk', DeleteSource: deleteSource });
+    }
   });
 
   it('uses the configured base URL', async () => {

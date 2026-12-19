@@ -367,6 +367,12 @@ namespace Armada.Tui.Screens.Entities
                 }
             }
 
+            if (Entity != null && LoadError != null)
+            {
+                // The record shown is that of the last good read.
+                SurfaceText.Draw(surface, 0, stack.Content(1), "! " + T("Failed to load") + ": " + LoadError + "  (F5 " + T("Retry") + ")", Theme.Error, width);
+            }
+
             int actionLines = Math.Min(MaxActionLines(height), Actions.LinesFor(width));
             if (actionLines > 0) Scope.RenderChild(surface, Actions, stack.Place(Actions, actionLines));
 

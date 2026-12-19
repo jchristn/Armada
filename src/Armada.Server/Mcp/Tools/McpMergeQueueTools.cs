@@ -152,11 +152,11 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "process_merge_queue",
-                "Process the merge queue: creates integration branches, runs tests, and lands passing batches",
+                "Process every queued entry of your tenant, on all its vessels: creates integration branches, runs tests, and lands passing batches. For one entry use process_merge_entry.",
                 new { type = "object", properties = new { } },
                 async (args) =>
                 {
-                    await mergeQueue.ProcessQueueAsync().ConfigureAwait(false);
+                    await mergeQueue.ProcessQueueAsync(TenantFilter(McpToolHelpers.ResolveCallerContext())).ConfigureAwait(false);
                     return (object)new { Status = "processed" };
                 });
 

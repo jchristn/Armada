@@ -21,6 +21,8 @@ import { InfoRow, SwitchField } from '../../build/fields';
 import { errorMessage } from '../../build/useLiveResource';
 import { AppText, Banner, BottomSheet, Button, SegmentedControl, TextField } from '../../components/ui';
 import { SelectField, type SelectOption } from '../../components/ui/SelectSheet';
+import { usePickerData } from '../../data/usePickerData';
+import { PickerLoadError } from '../../components/app/PickerLoadError';
 import { useLocale } from '../../i18n/LocaleContext';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { spacing } from '../../theme/typography';
@@ -91,9 +93,10 @@ export function RunActionContent({ vesselIds, onClose, initialActionId, initialK
       })
       .catch((e: unknown) => { if (!cancelled) setActionsError(errorMessage(e) || t('Failed to load fleet actions.')); })
       .finally(() => { if (!cancelled) setActionsLoading(false); });
-    listAll(listPipelines).then((r) => { if (!cancelled) setPipelines(r?.objects ?? []); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [initialKind, t]);
+
+  const pickers = usePickerData(() => [listAll(listPipelines).then((r) => setPipelines(r?.objects ?? []))], t('Request failed.'));
 
   useEffect(() => {
     if (vesselIds.length === 0) return undefined;
@@ -197,6 +200,7 @@ export function RunActionContent({ vesselIds, onClose, initialActionId, initialK
     <View testID="run-action-configure">
       <RunApprovalFields value={approvalOptions} onChange={setApprovalOptions} disabled={submitting} />
       <AppText muted style={styles.gap}>{t('{count, plural, one {# vessel selected} other {# vessels selected}}', { count })}</AppText>
+      <PickerLoadError data={pickers} />
       {serverError ? <Banner tone="danger" title={serverError} testID="run-action-error" /> : null}
       {showError('vessels') ? <Banner tone="danger" title={showError('vessels') ?? ''} /> : null}
       <SegmentedControl

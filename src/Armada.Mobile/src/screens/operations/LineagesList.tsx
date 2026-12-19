@@ -6,6 +6,7 @@ import { useNames } from '../../approvals/names';
 import { statusTone } from '../../components/ask/statusTone';
 import { ResourceList } from '../../components/resource/ResourceList';
 import { ResourceRow } from '../../components/resource/ResourceRow';
+import { resourceStyles } from '../../components/resource/styles';
 import { AppText } from '../../components/ui/AppText';
 import { useLocale } from '../../i18n/LocaleContext';
 import { usePeople } from '../../resource/people';
@@ -23,7 +24,7 @@ export function LineagesList({ selectedId, onOpen }: { selectedId?: string | nul
       testID="lineages"
       items={lineages.items}
       keyOf={(lineage) => lineage.id}
-      header={<AppText muted>{t('A lineage is one piece of work with everything it caused, so you can follow it from the first request to the last mission.')}</AppText>}
+      header={<AppText muted style={resourceStyles.pad}>{t('A lineage is one piece of work with everything it caused, so you can follow it from the first request to the last mission.')}</AppText>}
       filters={[{ key: 'state', label: t('Show'), value: state, options: [{ value: 'all', label: t('All') }, { value: 'Open', label: t('Open') }, { value: 'Frozen', label: t('Frozen') }, { value: 'Closed', label: t('Closed') }], onChange: (value) => setState(value as LineageState | 'all') }]}
       renderItem={(lineage) => (
         <ResourceRow

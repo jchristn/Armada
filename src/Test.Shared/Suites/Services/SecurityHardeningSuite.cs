@@ -121,15 +121,19 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(token, plan.EnvironmentOverrides[CaptainThreadMcpPlanner.TokenEnvironmentVariable], "token only in the environment");
             }));
 
-            cases.Add(Case("mux_without_auto_approve", "Mux uses --approval-policy deny when auto-approve is off and no policy is set", TestTags.Positive, () =>
+            cases.Add(Case("mux_without_auto_approve", "Mux uses --approval-policy deny when auto-approve is off, whatever policy the captain sets", TestTags.Positive, () =>
             {
                 List<string> on = MuxCommandBuilder.BuildPrintArguments(Path.GetTempPath(), "p", null, null, new MuxCaptainOptions { Endpoint = "local" }, null, false);
                 AssertTrue(on.Contains("--yolo"));
                 List<string> off = MuxCommandBuilder.BuildPrintArguments(Path.GetTempPath(), "p", null, null, new MuxCaptainOptions { Endpoint = "local" }, null, false, refuse: true);
                 AssertFalse(off.Contains("--yolo"));
                 AssertTrue(off.Contains("--approval-policy") && off.Contains("deny"));
-                List<string> explicitPolicy = MuxCommandBuilder.BuildPrintArguments(Path.GetTempPath(), "p", null, null, new MuxCaptainOptions { Endpoint = "local", ApprovalPolicy = "auto" }, null, false, refuse: true);
-                AssertTrue(explicitPolicy.Contains("--yolo"), "an explicit Mux policy wins");
+                foreach (string looser in new[] { "auto", "autoapprove", "yolo", "ask" })
+                {
+                    List<string> refused = MuxCommandBuilder.BuildPrintArguments(Path.GetTempPath(), "p", null, null, new MuxCaptainOptions { Endpoint = "local", ApprovalPolicy = looser }, null, false, refuse: true);
+                    AssertFalse(refused.Contains("--yolo"), looser + " does not loosen Refuse");
+                    AssertEqual("deny", refused[refused.IndexOf("--approval-policy") + 1], looser + " under Refuse");
+                }
             }));
 
             cases.Add(Case("managed_paths_guard", "Only paths strictly inside the managed root are deletable", TestTags.Negative, () =>

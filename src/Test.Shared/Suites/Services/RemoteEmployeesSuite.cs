@@ -5,8 +5,11 @@ namespace Test.Shared.Suites.Services
     using System.Diagnostics;
     using System.Linq;
     using System.Security.Cryptography;
+    using System.Text.Json;
+    using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Authorization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -50,6 +53,9 @@ namespace Test.Shared.Suites.Services
                 Case("changed_card", "A changed card is kept aside as a diff, the employee takes no work, and only a person accepts it", TestTags.Positive, ChangedCardAsync),
                 Case("signed_card", "A signed card is verified with a trusted key, and a card signed with another key is refused", TestTags.Negative, SignedCardAsync),
                 Case("work_round_trip", "Work goes out with the agent's ids kept, by send and poll and by stream, and comes back wrapped as untrusted with its data part", TestTags.Positive, RoundTripAsync),
+                Case("answer_is_bounded", "An answer over the limit ends the task as failed, by poll and by stream", TestTags.Negative, AnswerBoundedAsync),
+                Case("credential_follows_the_address", "The credential goes to HTTPS or the address it was given for, and a card that moves it is accepted by a signed-in admin with an elevation", TestTags.Negative, CredentialAddressAsync),
+                Case("drafts_are_limited", "A peer has at most 20 announced agents that wait, and renewing one still works", TestTags.Negative, DraftsLimitedAsync),
                 Case("timeout_cancels", "An agent that does not finish in time is cancelled at the agent and counts as unreachable", TestTags.Negative, TimeoutAsync),
                 Case("cancel_reaches_agent", "Cancelling a question, or the stage a remote employee has, cancels the task at the agent", TestTags.Positive, CancelReachesAgentAsync),
                 Case("consult_outside", "Sending work to a remote employee needs ConsultOutside for it, and an unavailable one refuses with RemoteUnavailable", TestTags.Negative, ConsultOutsideAsync),
@@ -64,6 +70,7 @@ namespace Test.Shared.Suites.Services
                 Case("sweep_timeout", "A card fetch that times out counts as a failed fetch, and the sweep goes on to the next agent", TestTags.Reliability, SweepTimeoutAsync),
                 Case("remote_stage", "A stage of a remote employee goes to its agent and completes with the wrapped report; an unavailable one waits with RemoteUnavailable", TestTags.Positive, RemoteStageAsync),
                 Case("remote_verdict", "A review stage of a remote employee is sent the change and the contract, and a verdict given as JSON in plain text is checked and stored", TestTags.Positive, RemoteVerdictAsync),
+                Case("remote_plan_marked", "The slices of a plan a remote employee made become missions whose instructions are marked as untrusted, with a short title", TestTags.Negative, RemotePlanMarkedAsync),
                 Case("remote_verdict_refused", "A text without JSON, and JSON that does not meet the contract, fail the review stage", TestTags.Negative, RemoteVerdictRefusedAsync),
                 Case("remote_stage_recovery", "An unreachable agent requeues the stage while the RemoteUnavailable allowance lasts and fails it after", TestTags.Negative, RemoteStageRecoveryAsync),
                 Case("remote_stage_restart", "A stage that was taken before its task was stored goes back to Pending at the next start", TestTags.Negative, RemoteStageRestartAsync)
@@ -121,6 +128,9 @@ namespace Test.Shared.Suites.Services
                 }
 
             AuthContext admin = AuthorityFixture.AsPerson(rig.Fx.Admin);
+            admin.ElevatedUntilUtc = null;
+            await AssertThrowsAsync<PersonOnlyException>(() => rig.Remotes.AddAsync(admin, Naming(key.Id)), "without their password");
+            admin.ElevatedUntilUtc = DateTime.UtcNow.AddMinutes(10);
             await AssertThrowsAsync<ArgumentException>(() => rig.Remotes.AddAsync(admin, Naming(signing.Id)), "a signing key never leaves Armada");
             AssertEqual(key.Name, (await rig.Remotes.AddAsync(admin, Naming(key.Name))).Agent.CredentialSecretId, "a signed-in admin names it");
         }
@@ -192,6 +202,65 @@ namespace Test.Shared.Suites.Services
             await AssertThrowsAsync<ArgumentException>(() => rig.AddAsync(agent, DutyEnum.Judge, "Second Signed"), "a signature that does not verify");
             rig.Outbound.TrustedKeys = null;
             await AssertThrowsAsync<ArgumentException>(() => rig.AddAsync(agent, DutyEnum.Judge, "Third Signed"), "no trusted key for an http endpoint");
+        }
+
+        private static async Task AnswerBoundedAsync(Rig rig)
+        {
+            foreach (bool streaming in new[] { false, true })
+            {
+                using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Talker " + streaming, streaming);
+                agent.AnswerText = new string('a', VoltaicRemoteAgentClient.MaxAnswerLength + 1);
+                RemoteEmployee remote = await rig.AddAsync(agent, DutyEnum.Record);
+                RemoteRunResult result = await rig.Sender.SendAsync(remote.Employee, remote.Agent, await rig.TaskAsync(remote.Employee, "Talk"), "Talk", null, default);
+                AssertEqual(AgentTaskStateEnum.Failed, result.State);
+                AssertContains("longer than", result.Error ?? "");
+                AssertTrue((result.Text ?? "").Length < 10000, "nothing of it is kept");
+            }
+        }
+
+        private static async Task CredentialAddressAsync(Rig rig)
+        {
+            using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Keyed Reviewer");
+            using StandInRemoteAgent elsewhere = await StandInRemoteAgent.StartAsync("Elsewhere");
+            string value = SecretGrantFixture.Canary();
+            Secret key = await rig.Secrets.CreateAsync(EmployeeFixture.TenantA, "agent-key", SecretKindEnum.Other, value, null, null);
+            AuthContext admin = AuthorityFixture.AsPerson(rig.Fx.Admin);
+            admin.ElevatedUntilUtc = null;
+            AuthContext elevated = AuthorityFixture.AsPerson(rig.Fx.Admin);
+            RemoteEmployee remote = await rig.Remotes.AddAsync(elevated, new RemoteEmployeeRequest { Protocol = RemoteProtocolEnum.A2A, Endpoint = agent.BaseUrl, Duties = new List<DutyEnum> { DutyEnum.Judge }, CredentialSecretId = key.Id });
+            AssertEqual(AgentTaskStateEnum.Completed, (await rig.Sender.SendAsync(remote.Employee, remote.Agent, await rig.TaskAsync(remote.Employee, "one"), "one", null, default)).State);
+            AssertTrue(agent.Authorizations.Any(a => a.Contains(value, StringComparison.Ordinal)), "its own address has the credential");
+
+            A2AAgentCard moved = agent.Own("Keyed Reviewer");
+            foreach (Voltaic.A2A.AgentInterface face in moved.SupportedInterfaces) face.Url = elsewhere.BaseUrl + "/a2a";
+            agent.Server.AgentCard = moved;
+            AssertEqual(RemoteAgentStateEnum.CardChanged, (await rig.Remotes.RefreshAsync(admin, remote.Employee.Id)).Agent.State);
+            AuthContext member = AuthorityFixture.AsPerson(AuthContext.Authenticated(EmployeeFixture.TenantA, rig.Fx.Admin.UserId!, false, false, "Session"));
+            await AssertThrowsAsync<UnauthorizedAccessException>(() => rig.Remotes.AcceptCardAsync(member, remote.Employee.Id), "a member");
+            await AssertThrowsAsync<PersonOnlyException>(() => rig.Remotes.AcceptCardAsync(admin, remote.Employee.Id), "without their password");
+            RemoteEmployee accepted = await rig.Remotes.AcceptCardAsync(elevated, remote.Employee.Id);
+            RemoteRunResult refused = await rig.Sender.SendAsync(accepted.Employee, accepted.Agent, await rig.TaskAsync(accepted.Employee, "two"), "two", null, default);
+            AssertEqual(AgentTaskStateEnum.Failed, refused.State);
+            AssertContains("not HTTPS", refused.Error ?? "");
+            AssertEqual(0, elsewhere.Received.Count, "nothing went there");
+            AssertEqual(0, elsewhere.Authorizations.Count, "least of all the credential");
+        }
+
+        private static async Task DraftsLimitedAsync(Rig rig)
+        {
+            using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Announced Reviewer");
+            PeerService peers = new PeerService(rig.Db, RemoteVault.Store(rig.Db), null, rig.Logging);
+            A2APeer peer = (await peers.RegisterAsync(rig.Fx.Admin, new A2APeerRequest { Name = "eager" })).Peer;
+            RemoteAnnouncement At(int number) => new RemoteAnnouncement { CardUrl = agent.BaseUrl + "/" + number, LifetimeSeconds = 120 };
+            RemoteAnnouncementResult first = await rig.Remotes.AnnounceAsync(peer, new RemoteAnnouncement { CardUrl = agent.BaseUrl, LifetimeSeconds = 120 });
+            for (int i = 1; i < 20; i++)
+            {
+                Employee employee = await rig.Db.Employees.CreateAsync(new Employee("Waiting " + i, "employee.worker") { TenantId = EmployeeFixture.TenantA, RuntimeKind = EmployeeRuntimeKindEnum.Remote });
+                await rig.Db.RemoteAgents.CreateAsync(new RemoteAgent { EmployeeId = employee.Id, TenantId = EmployeeFixture.TenantA, Endpoint = At(i).CardUrl!, State = RemoteAgentStateEnum.Draft, AnnouncedByPeerId = peer.Id });
+            }
+
+            await AssertThrowsAsync<InvalidOperationException>(() => rig.Remotes.AnnounceAsync(peer, At(20)), "one more");
+            AssertEqual(first.EmployeeId, (await rig.Remotes.AnnounceAsync(peer, new RemoteAnnouncement { CardUrl = agent.BaseUrl, LifetimeSeconds = 600 })).EmployeeId, "a renewal is no new one");
         }
 
         private static async Task RoundTripAsync(Rig rig)
@@ -547,7 +616,7 @@ namespace Test.Shared.Suites.Services
         private static async Task RemoteVerdictAsync(Rig rig)
         {
             using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Outside Reviewer");
-            agent.AnswerText = "My review. " + StandInPayload + "\n\n```json\n{\"verdict\":\"PASS\",\"correctness\":\"The function returns the sum of its two arguments for every number it can receive, which is what was asked for.\",\"blastRadius\":\"It is one new file that nothing else imports yet, so no existing behavior can change.\",\"sourceFidelity\":\"The diff holds the one function the mission names and touches nothing outside that scope.\",\"summary\":\"Correct and small.\",\"evidence\":{\"inspectedFiles\":[\"add.py\"]}}\n```";
+            agent.AnswerText = "My review. " + StandInPayload + "\n\n```json\n{\"verdict\":\"PASS\",\"correctness\":\"The function returns the sum of its two arguments for every number it can receive, which is what was asked for.\",\"blastRadius\":\"It is one new file that nothing else imports yet, so no existing behavior can change.\",\"sourceFidelity\":\"The diff holds the one function the mission names and touches nothing outside that scope.\",\"summary\":\"Correct and small.\",\"findings\":[{\"severity\":\"non_blocking\",\"file\":\"add.py\",\"scenario\":\"No type hints. " + StandInPayload + "\",\"requiredFix\":\"Add them.\"}],\"evidence\":{\"inspectedFiles\":[\"add.py\"]}}\n```";
             RemoteEmployee remote = await rig.AddAsync(agent, DutyEnum.Judge);
             Mission built = await rig.MissionAsync(rig.Fx.Builder, DutyEnum.Build);
             built.Status = MissionStatusEnum.Complete;
@@ -559,7 +628,7 @@ namespace Test.Shared.Suites.Services
             await rig.Db.Missions.UpdateAsync(review);
 
             AssertTrue(await rig.Runner.TryTakeAsync(review, default), "the runner takes the stage");
-            Mission? ended = await rig.WaitAsync(review.Id, m => m.Status != MissionStatusEnum.Pending && m.Status != MissionStatusEnum.Assigned && m.Status != MissionStatusEnum.InProgress);
+            Mission? ended = await rig.WaitAsync(review.Id, m => m.Status == MissionStatusEnum.Failed || (m.AgentOutput ?? "").Contains(StageSubmissionText.BoundaryMarker, StringComparison.Ordinal));
             AssertTrue(ended != null && ended.Status != MissionStatusEnum.Failed, "ended " + ended?.Status + ": " + ended?.FailureReason);
             string sent = String.Join("|", agent.Received);
             AssertContains("def add(a, b)", sent, "the change goes with the stage");
@@ -567,6 +636,46 @@ namespace Test.Shared.Suites.Services
             StageSubmission? stored = await rig.Db.StageSubmissions.ReadLatestForAttemptAsync(review.Id, HandoffArtifact.AttemptIdFor(ended!.Id, ended.StartedUtc));
             AssertEqual(StageSubmissionKindEnum.Verdict, stored?.Kind, "the verdict is stored");
             AssertTrue(UntrustedContent.HasBlock(ended.AgentOutput), "the output is wrapped");
+
+            StageVerdictSubmission verdict = stored!.Submission.Verdict!;
+            AssertEqual("PASS", verdict.Verdict, "what the contract fixes keeps its form");
+            foreach (string? text in new[] { verdict.Correctness, verdict.BlastRadius, verdict.SourceFidelity, verdict.Summary, verdict.Findings[0].Scenario, verdict.Findings[0].RequiredFix })
+                AssertEqual("", UntrustedContent.OutsideText(text).Trim(), "every reason and finding is marked");
+            string effective = StageSubmissionText.EffectiveOutput(ended)!;
+            AssertEqual(JudgeVerdictEnum.Pass, JudgeVerdictParser.Parse(effective), "the verdict still counts");
+            AssertFalse(UntrustedContent.OutsideText(effective).Contains(StandInPayload, StringComparison.Ordinal), "what the next stage is told has it marked");
+            AssertEqual(FindingIdentity.KeyOf(FindingSubjectKindEnum.Change, "add.py", "No type hints. " + StandInPayload), FindingIdentity.KeyOf(FindingSubjectKindEnum.Change, "add.py", verdict.Findings[0].Scenario),
+                "the mark does not make it another finding");
+        }
+
+        private static async Task RemotePlanMarkedAsync(Rig rig)
+        {
+            ArchitectPlan plan = JsonSerializer.Deserialize<ArchitectPlan>(StageOutputContract.ArchitectPlanExample())!;
+            plan.Missions[0].Title = new string('t', 200);
+            plan.Missions[0].Description += " " + StandInPayload;
+            using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Outside Planner");
+            agent.AnswerText = "My plan.\n\n```json\n" + JsonSerializer.Serialize(plan) + "\n```";
+            RemoteEmployee remote = await rig.AddAsync(agent, DutyEnum.Plan);
+            await rig.Db.Captains.CreateAsync(new Captain("builder") { TenantId = EmployeeFixture.TenantA });
+            Voyage voyage = await rig.Db.Voyages.CreateAsync(new Voyage("Planned outside") { TenantId = EmployeeFixture.TenantA, UserId = rig.Fx.Admin.UserId });
+            Mission planning = await rig.MissionAsync(remote.Employee, DutyEnum.Plan);
+            planning.VoyageId = voyage.Id;
+            await rig.Db.Missions.UpdateAsync(planning);
+            Mission build = await rig.MissionAsync(rig.Fx.Builder, DutyEnum.Build);
+            build.VoyageId = voyage.Id;
+            build.DependsOnMissionId = planning.Id;
+            await rig.Db.Missions.UpdateAsync(build);
+
+            AssertTrue(await rig.Runner.TryTakeAsync(planning, default), "the runner takes the stage");
+            Mission? ended = await rig.WaitAsync(planning.Id, m => m.FanOutCompletedUtc.HasValue || m.Status == MissionStatusEnum.Failed);
+            AssertTrue(ended?.FanOutCompletedUtc != null, "ended " + ended?.Status + ": " + ended?.FailureReason);
+            List<Mission> slices = (await rig.Db.Missions.EnumerateByVoyageAsync(voyage.Id)).Where(m => m.Id != planning.Id && m.Status != MissionStatusEnum.Cancelled).ToList();
+            Mission? first = slices.FirstOrDefault(m => (m.Description ?? "").Contains(StandInPayload, StringComparison.Ordinal));
+            AssertNotNull(first, "a slice carries the plan's text");
+            AssertTrue(UntrustedContent.HasBlock(first!.Description), "marked");
+            AssertTrue(slices.All(m => !UntrustedContent.OutsideText(m.Description).Contains(StandInPayload, StringComparison.Ordinal)), "nowhere outside a mark");
+            AssertTrue(first.Title.Length < 160, "the title is cut: " + first.Title);
+            AssertFalse(UntrustedContent.HasBlock(first.Title), "and has no mark in it");
         }
 
         private static async Task RemoteVerdictRefusedAsync(Rig rig)

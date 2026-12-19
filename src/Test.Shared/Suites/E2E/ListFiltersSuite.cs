@@ -242,6 +242,66 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
+            cases.Add(Case("a_value_a_filter_cannot_have_is_refused", "A status the records do not have and a date that is none are refused on REST, the WebSocket and MCP, and the message names the values", async token =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                foreach (ListDeclaration list in ListFilterCatalog.Lists.Where(l => l.StatusType != null))
+                {
+                    if (list.GetRoute != null)
+                    {
+                        using HttpResponseMessage got = await fx.AuthClient.GetAsync(list.GetRoute + "?status=Runing", token).ConfigureAwait(false);
+                        await RequireInvalidAsync(got, list.GetRoute, Enum.GetNames(list.StatusType!)[0], token).ConfigureAwait(false);
+                    }
+
+                    if (list.PostRoute != null)
+                    {
+                        using HttpResponseMessage posted = await fx.AuthClient.PostAsync(list.PostRoute, JsonHelper.ToJsonContent(new { Status = "Runing" }), token).ConfigureAwait(false);
+                        await RequireInvalidAsync(posted, list.PostRoute, Enum.GetNames(list.StatusType!)[0], token).ConfigureAwait(false);
+                    }
+                }
+
+                foreach (string bad in new[] { "createdAfter=yesterday", "createdBefore=2026-13-45", "order=newest" })
+                {
+                    using HttpResponseMessage got = await fx.AuthClient.GetAsync("/api/v1/fleets?" + bad, token).ConfigureAwait(false);
+                    await RequireInvalidAsync(got, bad, "must be", token).ConfigureAwait(false);
+                }
+
+                using (HttpResponseMessage read = await fx.AuthClient.GetAsync("/api/v1/missions?status=pending&createdAfter=2026-01-01T00%3A00%3A00%2B01%3A00&order=CreatedAscending", token).ConfigureAwait(false))
+                    AssertEqual(HttpStatusCode.OK, read.StatusCode, "values in any case, with a time zone, are read");
+
+                using WebSocketTestClient client = await WebSocketTestClient.ConnectAsync(fx.RestPort, fx.Admin.Session, null).ConfigureAwait(false);
+                CommandReplyFrame listed = await CommandReplyFrame.CallAsync(client, "list_missions", new Dictionary<string, object> { ["query"] = new Dictionary<string, object> { ["status"] = "Runing" } }).ConfigureAwait(false);
+                AssertEqual("command.error", listed.Type, "list_missions refuses it");
+                AssertContains("Pending", listed.Error!, "the message names the values");
+
+                AssertNotNull(McpEnumerateFilters.CheckValues("mission", new EnumerateArgs { Status = "Runing" }), "MCP refuses the status");
+                AssertNotNull(McpEnumerateFilters.CheckValues("fleets", new EnumerateArgs { CreatedAfter = "yesterday" }), "MCP refuses the date");
+                AssertNull(McpEnumerateFilters.CheckValues("missions", new EnumerateArgs { Status = "pending", Order = "CreatedAscending" }), "MCP reads good ones");
+            }));
+
+            cases.Add(Case("mistakes_say_what_to_do", "A wrong address, method, credential or command is answered with what to send instead", async token =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                await RequireTextAsync(fx.AuthClient, HttpMethod.Get, "/api/v1/employees", HttpStatusCode.NotFound, "POST /api/v1/employees/enumerate", token).ConfigureAwait(false);
+                await RequireTextAsync(fx.AuthClient, HttpMethod.Get, "/api/v1/vessel", HttpStatusCode.NotFound, "/api/v1/vessels", token).ConfigureAwait(false);
+                await RequireTextAsync(fx.AuthClient, HttpMethod.Delete, "/api/v1/vessels", HttpStatusCode.NotFound, "This address takes GET, POST", token).ConfigureAwait(false);
+                using (HttpClient nobody = new HttpClient { BaseAddress = fx.AuthClient.BaseAddress })
+                {
+                    await RequireTextAsync(nobody, HttpMethod.Get, "/api/v1/fleets", HttpStatusCode.Unauthorized, "No credential was sent", token).ConfigureAwait(false);
+                    nobody.DefaultRequestHeaders.Add("X-Token", "wrong");
+                    await RequireTextAsync(nobody, HttpMethod.Get, "/api/v1/fleets", HttpStatusCode.Unauthorized, "mistyped, expired or revoked", token).ConfigureAwait(false);
+                }
+
+                using (HttpResponseMessage single = await fx.AuthClient.PostAsync("/api/v1/missions", JsonHelper.ToJsonContent(new { Title = "Alone", OwnedPaths = new[] { "src/" } }), token).ConfigureAwait(false))
+                {
+                    AssertEqual(HttpStatusCode.BadRequest, single.StatusCode, "a mission on its own has no owned paths");
+                    AssertContains("POST /api/v1/voyages", await single.Content.ReadAsStringAsync(token).ConfigureAwait(false), "where they go");
+                }
+
+                using WebSocketTestClient client = await WebSocketTestClient.ConnectAsync(fx.RestPort, fx.Admin.Session, null).ConfigureAwait(false);
+                AssertContains("Did you mean list_fleets?", (await CommandReplyFrame.CallAsync(client, "list_fleet", new Dictionary<string, object>()).ConfigureAwait(false)).Error!, "a near command");
+            }));
+
             cases.Add(Case("check_reads_body_defaults", "The check counts null and default members as not sent, and refuses a member the query type does not have", async token =>
             {
                 await Task.CompletedTask.ConfigureAwait(false);
@@ -268,6 +328,22 @@ namespace Test.Shared.Suites.E2E
         private TestCaseDescriptor Case(string name, string description, Func<CancellationToken, Task> body)
         {
             return new TestCaseDescriptor(SuiteId, name, description, body);
+        }
+
+        private static async Task RequireInvalidAsync(HttpResponseMessage response, string label, string names, CancellationToken token)
+        {
+            string body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+            AssertEqual(HttpStatusCode.BadRequest, response.StatusCode, label + ": " + Short(body));
+            AssertContains(InvalidFilterNotice.InvalidFilterCode, body, label);
+            AssertContains(names, body, label);
+        }
+
+        private static async Task RequireTextAsync(HttpClient client, HttpMethod method, string path, HttpStatusCode status, string text, CancellationToken token)
+        {
+            using HttpRequestMessage request = new HttpRequestMessage(method, path);
+            using HttpResponseMessage response = await client.SendAsync(request, token).ConfigureAwait(false);
+            AssertEqual(status, response.StatusCode, method + " " + path);
+            AssertContains(text, await response.Content.ReadAsStringAsync(token).ConfigureAwait(false), method + " " + path);
         }
 
         private static string Fill(string template)

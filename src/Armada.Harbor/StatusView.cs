@@ -249,7 +249,7 @@ namespace Armada.Harbor
                     catch (ArmadaApiException ex)
                     {
                         string reason = ex.StatusCode == 401 || ex.StatusCode == 403
-                            ? "Not authorized: set this Harbor's credential as the access key in Settings > General (armada token create --kind harbor --harbor <id>)."
+                            ? "Not shown: this Harbor has no valid sign-in. Choose Pair This Harbor in Settings > General."
                             : ex.Message;
                         _CaptainsValue.Text = reason;
                         _MissionsValue.Text = "-";

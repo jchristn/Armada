@@ -716,7 +716,7 @@ Every REST error is an `ApiErrorResponse` with a stable `Error` code that matche
   "Error": "NotFound",
   "StatusCode": 404,
   "Description": "The requested resource was not found.",
-  "Message": "Mission not found",
+  "Message": "Mission not found: msn_abc123",
   "Data": null
 }
 ```
@@ -738,7 +738,7 @@ Every REST error is an `ApiErrorResponse` with a stable `Error` code that matche
 | `BadRequest` | 400 | Invalid input, missing required fields, invalid state transition. A body that is not JSON has `Data.Code` `MalformedJson`, and a value of the wrong type `InvalidJsonValue` with its `Field` |
 | `NotAuthorized` | 401 | Missing, invalid, or expired credentials |
 | `Forbidden` | 403 | Authenticated, but the caller's role does not allow the operation on a resource it can see |
-| `NotFound` | 404 | No such route or entity, or the entity belongs to another tenant (or, for user-scoped records, another user) |
+| `NotFound` | 404 | No such route or entity, or the entity belongs to another tenant (or, for user-scoped records, another user). The message names the id that was asked for, and reads the same in both cases |
 | `Conflict` | 409 | The operation conflicts with the current state (deleting an active voyage, purging a non-terminal merge entry), or a value that must be unique (a name, email, or file name) is already taken (see [Duplicate entities](#duplicate-entities)) |
 | `RequestTimeout` | 408 | The request timed out |
 | `SlowDown` | 429 | Rate limited |
@@ -2056,7 +2056,7 @@ Executive settings (see [Conversations and executives](#conversations-and-execut
 | `ReportResultsOnCompletion` | `true` | After the final milestone of a voyage, mission, or fleet action run that succeeded or failed, the conversation's captain posts a short report of the outcome (a `WorkReport` message). When false only the final milestone, which always carries the outcome, is posted. |
 | `NarrationTimeoutSeconds` | 60 | Seconds a milestone narration may take before the deterministic sentence is used. Clamped to 10..600. |
 | `TurnTimeoutMinutes` | 15 | Minutes a captain turn may run before it is stopped and marked failed. Clamped to 1..120. |
-| `ResumeSessions` | `false` | A conversation whose captain runs Claude Code on the Admiral's host continues the harness session of its last completed turn and sends only what is new (AG-5.13). A session that cannot be continued runs the turn fresh. See [EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md#session-continuity). |
+| `ResumeSessions` | `false` | A conversation whose captain runs Claude Code on the Admiral's host continues the harness session of its last completed turn and sends only what is new. A session that cannot be continued runs the turn fresh. See [EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md#session-continuity). |
 
 Memory settings (see [Employee memory](#employee-memory)): `GET /api/v1/settings` returns a `Memory` object, and when `Memory`
 is supplied on PUT it replaces the whole object. Out-of-range values are clamped, and every value applies live.
@@ -3788,7 +3788,8 @@ With the querystring `includeBlockers=true` each voyage carries `Blockers` ([Voy
 
 #### POST /api/v1/voyages
 
-Create a new voyage with optional missions. Missions are automatically dispatched to the target vessel.
+Create a voyage and dispatch its missions to the target vessel. A voyage without a vessel or without missions answers `400`,
+unless `Draft` is `true`: then it is created empty, and its missions are added later with `POST /api/v1/missions` and its `VoyageId`.
 
 **Permission:** TenantAdmin
 
@@ -3798,8 +3799,9 @@ Create a new voyage with optional missions. Missions are automatically dispatche
 |---|---|---|---|
 | `Title` | string | yes | Voyage title |
 | `Description` | string | no | Voyage description |
-| `VesselId` | string | yes | Target vessel ID |
-| `Missions` | array | no | List of [MissionRequest](#missionrequest) objects |
+| `VesselId` | string | yes, unless a draft | Target vessel ID |
+| `Missions` | array | yes, unless a draft | List of [MissionRequest](#missionrequest) objects, at least one |
+| `Draft` | bool | no | `true` to create the voyage empty; it then takes no `Missions`. Default `false` |
 | `SelectedPlaybooks` | array | no | Ordered [SelectedPlaybook](#selectedplaybook) rows to apply to all created missions |
 | `PipelineId` | string | no | Pipeline ID to use for this voyage (overrides vessel/fleet default) |
 | `Pipeline` | string | no | Pipeline name to use for this voyage (alternative to `PipelineId`) |
@@ -5835,6 +5837,7 @@ A failed turn returns `200` with `Success: false`, the reason in `Error`, and, f
 |---|---|
 | `HarborRequired` | `requireHarborForLaunch` is on and no eligible Harbor owned by the caller is connected ("No Harbor is connected to run this captain"); nothing ran on the Admiral host |
 | `RuntimeNotInstalled` | The runtime's CLI is not installed on the Admiral host (and no Harbor ran the turn) |
+| `ContextWindowTooSmall` | The prompt and the tools do not fit in the context window of the captain's model. The message gives the window, what is needed, and what to change |
 | `HarborLaunchFailed` | The chosen Harbor could not start the captain; `Error` names the Harbor and carries its reason (for example the CLI is not installed there) |
 
 conversation turns fail the same way: the reason becomes the turn's error message in the conversation.
@@ -10299,7 +10302,7 @@ an employee with `PUT /api/v1/employees/{id}` and `ParentEmployeeId`.
 
 #### Organization manifests
 
-The organization as one YAML file (AG-3.12): export it, preview what applying a file would do, apply it, and revert an
+The organization as one YAML file: export it, preview what applying a file would do, apply it, and revert an
 apply. The format, what an apply changes and the checklist are in [ORG_MANIFESTS.md](ORG_MANIFESTS.md).
 
 | Method | Route | Response |
@@ -10318,7 +10321,7 @@ the rest becomes one request in Needs You, whose id is `ProposalId`.
 #### Organization advice
 
 `GET /api/v1/organization/advice` (and `POST /api/v1/organization/advice/enumerate`) returns
-`EnumerationResult<OrganizationAdvice>` (AG-3.15): employees with no work in 30 days (`Idle`), managers at their span
+`EnumerationResult<OrganizationAdvice>`: employees with no work in 30 days (`Idle`), managers at their span
 limit (`AtSpanLimit`), two employees with the same definition (`DuplicateDefinition`), employees no captain may serve
 (`NoCaptain`) and Agent Cards that fail the lint (`CardLint`), each with `Message` and `Suggestion`. Filters: `kind`,
 `employeeId` (the subtree below it). A run of an employee sees its own subtree. Advice changes nothing.
@@ -10846,7 +10849,7 @@ employee's notes are at [Employee memory](#employee-memory). A `Memory` also car
 
 #### Employee memory
 
-An employee's notes (AG-5.1, [EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md)): its own (`MemoryScope` `Employee`), the team notes it
+An employee's notes ([EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md)): its own (`MemoryScope` `Employee`), the team notes it
 writes as a manager (`Team`, read by everyone below it) and the organization notes it writes as the root (`Organization`, read
 by the whole organization). A person who can see the employee reads and writes them; a run of an employee writes only its own.
 
@@ -14081,8 +14084,9 @@ Request body for creating a voyage with missions.
 |---|---|---|---|
 | `Title` | string | yes | Voyage title |
 | `Description` | string | no | Voyage description |
-| `VesselId` | string | yes | Target vessel ID |
-| `Missions` | array | no | List of MissionRequest objects |
+| `VesselId` | string | yes, unless a draft | Target vessel ID |
+| `Missions` | array | yes, unless a draft | List of MissionRequest objects, at least one |
+| `Draft` | bool | no | `true` to create the voyage empty; it then takes no `Missions`. Default `false` |
 | `SelectedPlaybooks` | array | no | Ordered [SelectedPlaybook](#selectedplaybook) rows to apply to the voyage |
 | `PipelineId` | string | no | Pipeline ID override |
 | `Pipeline` | string | no | Pipeline name override |

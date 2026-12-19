@@ -125,8 +125,3 @@ export function cascadeNodeName(graph: BlackBoxCascadeGraph, missionId: string):
 export function firstWarningMessage(warnings: DispatchWarnings): string {
   return warnings.overlap[0]?.message ?? warnings.lint[0]?.message ?? '';
 }
-
-/** Every warning of several creates (a retry creates one mission per failed mission). */
-export function mergeWarnings(all: DispatchWarnings[]): DispatchWarnings {
-  return { overlap: all.flatMap((w) => w.overlap), lint: all.flatMap((w) => w.lint) };
-}

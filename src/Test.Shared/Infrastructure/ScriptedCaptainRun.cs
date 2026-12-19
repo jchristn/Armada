@@ -171,6 +171,17 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// Read every page of the tool list the Admiral offers this launch.
+        /// </summary>
+        /// <returns>The tools, in the order they were listed.</returns>
+        public async Task<List<McpRemoteTool>> ListToolsAsync()
+        {
+            using McpToolClient client = new McpToolClient(_McpUrl, _SessionToken, null, null, CallTimeoutSeconds);
+            await client.InitializeAsync(Token).ConfigureAwait(false);
+            return await client.ListToolsAsync(Token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Whether it asks for its commands over its own connection, as a captain on a Harbor does.
         /// </summary>
         public bool AskedOverMcp { get; set; } = false;

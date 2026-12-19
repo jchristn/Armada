@@ -5,6 +5,7 @@ namespace Armada.Core.Services.Secrets
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -109,7 +110,7 @@ namespace Armada.Core.Services.Secrets
         public static bool IsSecret(WorkflowInputReference input)
         {
             ArgumentNullException.ThrowIfNull(input);
-            return input.Provider != WorkflowInputReferenceProviderEnum.EnvironmentVariable && input.Provider != WorkflowInputReferenceProviderEnum.FilePath && input.Provider != WorkflowInputReferenceProviderEnum.DirectoryPath;
+            return SecretDestination.IsSecret(input);
         }
 
         #endregion

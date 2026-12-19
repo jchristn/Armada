@@ -50,8 +50,8 @@ namespace Test.Shared.Infrastructure.ApiSurface
             sb.Append("This page is generated from the command tree of the CLI by `scripts/common/generate-api-surface.sh`. `Docs.ApiReferences` fails when\n");
             sb.Append("it is out of date.\n\n");
             sb.Append("## Options of every command\n\n");
-            sb.Append("A command that talks to an Admiral takes the first five. The last three page a command that prints a list; some commands accept\n");
-            sb.Append("them and print no list.\n\n");
+            sb.Append("A command that talks to an Admiral takes the first five. The last three page a command that prints a list; a command that\n");
+            sb.Append("takes them says so. A list without them prints every record.\n\n");
             sb.Append("| Option | What it does |\n|---|---|\n");
             List<XElement> all = model.Descendants("Option").ToList();
             foreach (string shared in _Shared) sb.Append(Row(all.First(o => (string?)o.Attribute("Long") == shared)));
@@ -87,6 +87,7 @@ namespace Test.Shared.Infrastructure.ApiSurface
             foreach (XElement option in options.Where(Required)) sb.Append(" " + Spelling(option));
             if (options.Any(o => !Required(o))) sb.Append(" [options]");
             sb.Append("\n```\n");
+            if (parameters.Any(p => (string?)p.Attribute("Long") == "skip")) sb.Append("\nTakes the paging options `--max-results`, `--skip` and `--continuation-token`.\n");
             if (arguments.Count + options.Count > 0)
             {
                 sb.Append("\n| Argument or option | What it does |\n|---|---|\n");

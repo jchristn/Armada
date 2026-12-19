@@ -259,6 +259,7 @@ namespace Test.Shared.Suites.Services
                 AuthContext admin = BlackBoxTestKit.Admin();
                 await AssertThrowsAsync<UnauthorizedAccessException>(() => bb.Service.StartStorageMigrationAsync(BlackBoxTestKit.User("ten_a", "usr_a", true), new BlackBoxStorageMigrationRequest { To = BlackBoxStorageTargetEnum.Disk }), "tenant admin refused").ConfigureAwait(false);
                 await AssertThrowsAsync<ArgumentException>(() => bb.Service.StartStorageMigrationAsync(admin, new BlackBoxStorageMigrationRequest { To = BlackBoxStorageTargetEnum.Unknown }), "unknown target").ConfigureAwait(false);
+                await AssertThrowsAsync<ArgumentException>(() => bb.Service.StartStorageMigrationAsync(admin, new BlackBoxStorageMigrationRequest()), "no target named").ConfigureAwait(false);
                 await AssertThrowsAsync<ArgumentException>(() => bb.Service.StartStorageMigrationAsync(admin, new BlackBoxStorageMigrationRequest { From = BlackBoxStorageTargetEnum.Disk, To = BlackBoxStorageTargetEnum.Disk }), "same target").ConfigureAwait(false);
                 await AssertThrowsAsync<ArgumentException>(() => bb.Service.StartStorageMigrationAsync(admin, new BlackBoxStorageMigrationRequest { To = BlackBoxStorageTargetEnum.S3 }), "misconfigured target").ConfigureAwait(false);
                 ArmadaSettings dead = DeadS3();

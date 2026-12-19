@@ -38,9 +38,7 @@ namespace Armada.Server.Mcp.Tools
             DeskAccess access = new DeskAccess(database);
 
             register("read_incoming",
-                "Read your inbox: what was filed for you that a run has not disposed of, urgent first and then oldest first. Kinds: Note, Assignment, ConsultTicket, FindingNotice, Escalation, "
-                + "EscalationAnswer, CompletionNotice, and the place of a person's Message. Your prompt carries at most 50; read the rest here. State lists Pending, Delivered or Done items instead. "
-                + "When you have dealt with an item, call ack_incoming_item. A manager may name a direct report's employee to read its inbox.",
+                "Read your inbox: what no run has dealt with yet, urgent first, then oldest. Your prompt carries at most 50; read the rest here. Call ack_incoming_item for an item you have dealt with. A manager may read the inbox of a direct report.",
                 new
                 {
                     type = "object",
@@ -83,10 +81,7 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register("file_report",
-                "File a report. Kinds: Status (how your area is doing), Incident (something went wrong), Decision (what you decided and why), Handoff (what the next one needs to know) and "
-                + "Brief (a root executive's report to its owner, written in the owner's language; Armada opens it with counted figures). Health: Healthy, AtRisk, Unhealthy or Unknown. "
-                + "Audience: Manager (your manager's desk, the default), Chain (every desk above you) or Owner. A report never changes after it is filed. Metrics you give are shown as your own; "
-                + "only figures Armada counted are marked Counted.",
+                "File a report: Status (how your area does), Incident (what went wrong), Decision (what and why), Handoff (what the next one must know) or Brief (a root executive to its owner, in the owner's language). Audience: Manager (default), Chain (everybody above you) or Owner. A report never changes once filed. Your metrics are shown as your own; only figures Armada counted are marked Counted.",
                 new
                 {
                     type = "object",
@@ -116,7 +111,7 @@ namespace Armada.Server.Mcp.Tools
                     ReportFiling filing = args.HasValue ? JsonSerializer.Deserialize<ReportFiling>(args.Value, _JsonOptions) ?? new ReportFiling() : new ReportFiling();
                     Employee? employee = await database.Employees.ReadAsync(caller.EmployeeId, McpToolHelpers.CallToken).ConfigureAwait(false);
                     if (employee == null) return McpToolError.NotFound("Employee not found: " + caller.EmployeeId);
-                    return await reports.FileAsync(employee, filing, caller.TurnId, caller.LineageId, McpToolHelpers.CallToken).ConfigureAwait(false);
+                    return await reports.FileAsync(employee, filing, caller.TurnId, caller.LineageId, caller.MissionId, McpToolHelpers.CallToken).ConfigureAwait(false);
                 });
 
             register("get_report",

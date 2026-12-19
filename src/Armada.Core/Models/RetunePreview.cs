@@ -47,6 +47,7 @@ namespace Armada.Core.Models
         /// How the employee did in the last thirty days, as Insights counts it: first-pass rate, rework, findings upheld, wake
         /// yield and attention caused. A value says itself when it rests on too little. Empty when the caller may not read it.
         /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<InsightValue> Performance { get; set; } = new List<InsightValue>();
 
         /// <summary>

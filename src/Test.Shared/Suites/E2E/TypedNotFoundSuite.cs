@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.E2E
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Server;
     using Armada.Server.Mcp;
     using Armada.Server.Routes;
     using Test.Shared.Infrastructure;
@@ -121,6 +122,26 @@ namespace Test.Shared.Suites.E2E
                 await AssertStatusAsync(client, HttpMethod.Post, "/api/v1/deployments", "{}", 400, ApiResultEnum.BadRequest).ConfigureAwait(false);
             }));
 
+            cases.Add(Case("not_found_names_the_asked_id", "A not-found message gets the id of the request, and nothing else", TestTags.Positive, () =>
+            {
+                AssertEqual("Vessel not found: vsl_1", Rest("Vessel not found", "/api/v1/vessels/vsl_1/health"), "path");
+                AssertEqual("Mission not found: msn_1", Rest("Mission not found", "/api/v1/captains/cpt_1/missions/msn_1"), "the part of the path of that kind");
+                AssertEqual("Objective not found: obj_1.", Rest("Objective not found.", "/api/v1/backlog/obj_1"), "the full stop stays");
+                AssertEqual("Merge entry not found: mrg_1", Rest("Merge entry not found", "/api/v1/merge-queue/mrg_1"), "a collection with another name");
+                AssertEqual("User not found: usr_1. Check the id: a record you may not see gives the same answer.",
+                    Rest("User not found. Check the id: a record you may not see gives the same answer.", "/api/v1/users/usr_1"), "the hint stays");
+                AssertEqual("Vessel not found or not accessible: vsl_2.", Rest("Vessel not found or not accessible.", "/api/v1/deployments", "{\"Title\":{\"vesselId\":\"no\"},\"VesselId\":\"vsl_2\"}"), "body");
+                AssertEqual("Fleet not found", Rest("Fleet not found", "/api/v1/vessels/vsl_1", "{\"name\":\"x\"}"), "a request that names none of that kind");
+                AssertEqual("Vessel not found", Rest("Vessel not found", "/api/v1/vessels/enumerate", "not json"), "an act is no id");
+                AssertEqual("Thread not found: ath_1.", Rest("Thread not found.", "/api/v1/conversations/ath_1"), "a kind with another collection");
+                AssertEqual("Battery run not found: bat_1.", Rest("Battery run not found.", "/api/v1/battery/runs/bat_1"), "a short collection name");
+                AssertEqual("Import batch not found: vib_1", Rest("Import batch not found", "/api/v1/vessels/import/batches/vib_1"), "a plural in es");
+                AssertEqual("Parent mission not found", Rest("Parent mission not found", "/api/v1/missions/msn_1/retry"), "a related record is not the one of the path");
+                AssertEqual("Vessel not found: vsl_9", Rest("Vessel not found: vsl_9", "/api/v1/vessels/vsl_1"), "a message with its id");
+                AssertEqual("Check run not found: chk_1", NotFoundSubject.Complete("Check run not found", "{\"runId\":\"chk_1\"}"), "MCP arguments");
+                AssertEqual("Mission not found", NotFoundSubject.Complete("Mission not found", "{\"missionId\":\"a\\nb\"}"), "text that is no id is not repeated");
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Typed not-found (REST and MCP)",
@@ -130,6 +151,11 @@ namespace Test.Shared.Suites.E2E
         #endregion
 
         #region Private-Methods
+
+        private static string Rest(string message, string path, string? body = null)
+        {
+            return NotFoundSubject.Complete(message, path, segment => segment.Contains('_'), _ => null, () => body);
+        }
 
         private static McpToolError AssertToolError(object result)
         {

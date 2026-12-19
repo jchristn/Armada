@@ -11,7 +11,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for log command.
     /// </summary>
-    public class LogSettings : BaseSettings
+    public class LogSettings : OutputSettings
     {
         /// <summary>
         /// Captain or mission identifier.

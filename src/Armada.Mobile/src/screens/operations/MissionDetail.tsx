@@ -46,7 +46,7 @@ import { detailLoadError, errorMessage } from '../../data/errors';
 import { useLiveRefresh } from '../../data/useLiveRefresh';
 import { useNameLookups } from '../../data/useNameLookups';
 import { useQuery } from '../../data/useQuery';
-import { useLegacyServer } from '../../contract/legacy/server';
+import { opensHere, useLegacyServer } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
 import { dutyName } from '../../lib/duties';
 import { useNotifications } from '../../notifications/NotificationContext';
@@ -141,6 +141,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
   );
 
   const open = useCallback((path: string) => router.push(path as Href), [router]);
+  const link = (path: string) => (opensHere(path) ? () => open(path) : undefined);
 
   const run = useCallback(async (action: () => Promise<unknown>, success: { severity: 'success' | 'warning'; message: string } | null, failure: string) => {
     try {
@@ -364,29 +365,29 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
         <KeyValueRow label={t('Reviewed')} value={mission.reviewedUtc ? formatDateTime(mission.reviewedUtc) : '-'} />
         <KeyValueRow label={t('Reviewed By')} value={mission.reviewedByUserId} mono />
         <KeyValueRow label={t('Priority')} value={mission.priority} />
-        <KeyValueRow label={t('Voyage')} value={mission.voyageId} mono onPress={mission.voyageId ? () => open(`/voyages/${mission.voyageId}`) : undefined} />
+        <KeyValueRow label={t('Voyage')} value={mission.voyageId} mono onPress={mission.voyageId ? link(`/voyages/${mission.voyageId}`) : undefined} />
         {inRepository ? null : <KeyValueRow label={t('Works on')} value={t(WORKSPACE_KIND_TEXT[mission.workspaceKind!])} testID="mission-workspace" />}
-        {inRepository || mission.vesselId ? <KeyValueRow label={t('Vessel')} value={mission.vesselId ? names.vesselName(mission.vesselId) : null} onPress={mission.vesselId ? () => open(`/vessels/${mission.vesselId}`) : undefined} /> : null}
+        {inRepository || mission.vesselId ? <KeyValueRow label={t('Vessel')} value={mission.vesselId ? names.vesselName(mission.vesselId) : null} onPress={mission.vesselId ? link(`/vessels/${mission.vesselId}`) : undefined} /> : null}
         <KeyValueRow
           label={t('Preferred Captain')}
           value={mission.requestedCaptainId
             ? `${names.captainName(mission.requestedCaptainId)}${preferredFellBack ? ` ${t('(fell back to tier)')}` : ''}`
             : t('Auto (default routing)')}
-          onPress={mission.requestedCaptainId ? () => open(`/captains/${mission.requestedCaptainId}`) : undefined}
+          onPress={mission.requestedCaptainId ? link(`/captains/${mission.requestedCaptainId}`) : undefined}
         />
-        <KeyValueRow label={t('Actual Captain')} value={mission.captainId ? names.captainName(mission.captainId) : null} onPress={mission.captainId ? () => open(`/captains/${mission.captainId}`) : undefined} />
-        {mission.rescueOfMissionId ? <KeyValueRow label={t('Rescue of')} value={mission.rescueOfMissionId} mono onPress={() => open(`/missions/${mission.rescueOfMissionId}`)} /> : null}
-        <KeyValueRow label={t('Parent Mission')} value={mission.parentMissionId} mono onPress={mission.parentMissionId ? () => open(`/missions/${mission.parentMissionId}`) : undefined} />
+        <KeyValueRow label={t('Actual Captain')} value={mission.captainId ? names.captainName(mission.captainId) : null} onPress={mission.captainId ? link(`/captains/${mission.captainId}`) : undefined} />
+        {mission.rescueOfMissionId ? <KeyValueRow label={t('Rescue of')} value={mission.rescueOfMissionId} mono onPress={link(`/missions/${mission.rescueOfMissionId}`)} /> : null}
+        <KeyValueRow label={t('Parent Mission')} value={mission.parentMissionId} mono onPress={mission.parentMissionId ? link(`/missions/${mission.parentMissionId}`) : undefined} />
         <KeyValueRow label={t('Employee')} value={mission.employeeName || t('Worker')} />
         {mission.duty ? <KeyValueRow label={t('Duty')} value={dutyName(mission.duty, t)} testID="mission-duty" /> : null}
         {mission.dependsOnMissionId ? (
-          <KeyValueRow label={t('Depends On')} value={mission.dependsOnMissionId} mono onPress={() => open(`/missions/${mission.dependsOnMissionId}`)} />
+          <KeyValueRow label={t('Depends On')} value={mission.dependsOnMissionId} mono onPress={link(`/missions/${mission.dependsOnMissionId}`)} />
         ) : null}
         {mission.status === 'WorkProduced' && mission.dependsOnMissionId === null && mission.employeeName && mission.employeeName !== 'Worker' ? (
           <KeyValueRow label={t('Pipeline Status')} value={t('Work complete -- handed off to the next pipeline stage')} />
         ) : null}
         {inRepository ? <KeyValueRow label={t('Branch Name')} value={mission.branchName} mono /> : null}
-        {inRepository ? <KeyValueRow label={t('Dock')} value={mission.dockId} mono onPress={mission.dockId ? () => open(`/docks/${mission.dockId}`) : undefined} /> : null}
+        {inRepository ? <KeyValueRow label={t('Dock')} value={mission.dockId} mono onPress={mission.dockId ? link(`/docks/${mission.dockId}`) : undefined} /> : null}
         <KeyValueRow label={t('Process ID')} value={mission.processId} />
         {inRepository ? <KeyValueRow label={t('PR URL')} value={mission.prUrl} onPress={externalUrl(mission.prUrl) ? () => void openExternalUrl(mission.prUrl) : undefined} /> : null}
         {inRepository ? <KeyValueRow label={t('Commit Hash')} value={mission.commitHash} mono /> : null}
@@ -399,7 +400,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
         {inRepository ? <KeyValueRow label={t('Linked Deployments')} value={linked.deployments.length} /> : null}
       </Section>
 
-      {missionMayHaveBlackBox(mission.status, mission.failureReason) ? (
+      {opensHere('/blackbox') && missionMayHaveBlackBox(mission.status, mission.failureReason) ? (
         <BlackBoxPanel source={{ kind: 'mission', id: mission.id }} fallback={failureReason} />
       ) : failureReason}
       {mission.reviewComment ? (
@@ -412,7 +413,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
         <>
           <Section title={t('Linked Checks')}>
             {linked.checks.length === 0 ? <ListRow title={t('No checks are linked to this mission yet.')} /> : linked.checks.map((check) => (
-              <ListRow key={check.id} title={check.label || check.type} subtitle={check.id} onPress={() => open(`/checks/${check.id}`)} />
+              <ListRow key={check.id} title={check.label || check.type} subtitle={check.id} onPress={link(`/checks/${check.id}`)} />
             ))}
           </Section>
           <Section title={t('Linked Deployments')}>
@@ -421,7 +422,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
                 key={deployment.id}
                 title={deployment.title}
                 subtitle={`${deployment.environmentName || t('No environment')} - ${deployment.status} - ${deployment.verificationStatus}`}
-                onPress={() => open(`/deployments/${deployment.id}`)}
+                onPress={link(`/deployments/${deployment.id}`)}
               />
             ))}
           </Section>

@@ -153,7 +153,7 @@ namespace Armada.Tui.Screens.Organization
             AddAction("edit", "Edit", () => Dialogs().Open(Entity!, _ => Reload()), Changeable, "e");
             AddAction("switch", "Turn off", () => Dialogs().Switch(Entity!, Reload), () => Changeable() && Entity!.Enabled, "p");
             AddAction("switch-on", "Turn on", () => Dialogs().Switch(Entity!, Reload), () => Changeable() && !Entity!.Enabled, "p");
-            AddAction("rotate", "New signing secret", () => Dialogs().Rotate(Entity!, Reload), () => Changeable() && Entity!.Kind != TriggerKindEnum.Event, "s");
+            AddAction("rotate", "New signing secret", () => Dialogs().Rotate(Entity!, Reload), () => Changeable() && Entity!.Kind != TriggerKindEnum.Event, "N");
             AddAction("read", "Read the delivery", Read, () => ActivePanel == "fires" && Fires.Current != null);
             AddAction("started", "Open what it started", OpenStarted, () => ActivePanel == "fires" && Fires.Current != null && TriggerText.StartedAt(Fires.Current, Entity?.EmployeeId) != null, "o");
             AddAction("delete", "Delete", () => Dialogs().Delete(Entity!, () => Context.Navigate(TabLinks.TriggersPath)), Changeable, "delete");

@@ -6,7 +6,7 @@ namespace Armada.Helm.Commands
     /// <summary>
     /// Settings for the employee memory commands.
     /// </summary>
-    public class EmployeeMemorySettings : EmployeeNameSettings
+    public class EmployeeMemorySettings : EmployeeRecordsSettings
     {
         /// <summary>
         /// The note to show, change, pin, unpin or remove.
@@ -91,5 +91,12 @@ namespace Armada.Helm.Commands
         [Description("For update: the version you read; refused if the note moved on. Default: the version stored now")]
         [CommandOption("--expected-version <N>")]
         public int? ExpectedVersion { get; set; }
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("For remove: do not ask (required without a terminal)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

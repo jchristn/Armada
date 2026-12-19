@@ -86,7 +86,7 @@ namespace Armada.Server.Routes
                 catch (JsonException ex)
                 {
                     req.Http.Response.StatusCode = 400;
-                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid request body: " + ex.Message };
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = JsonValueErrorTranslator.Describe(ex).Message };
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
                 {

@@ -113,7 +113,7 @@ when the work is created, and the first line that fits decides:
 3. The employee the pipeline stage names, unless it is a built-in one or the work names a duty.
 4. When an employee dispatches the work (a run of an executive or of a manager), the nearest employee below it that holds
    the duty: fewest levels down first, then the better track record for that duty, then the fewest open missions, then
-   the name. Executives, built-in and retired employees are passed over (AG-3.14).
+   the name. Executives, built-in and retired employees are passed over.
 5. Else a shared employee that holds the duty, chosen the same way.
 6. If the work names only a duty, the built-in employee of that duty.
 7. The employee of the pipeline stage (a built-in one).
@@ -135,7 +135,7 @@ An employee with several duties does the one its name stands for when it holds t
 ## Organization advice
 
 `get_organization_advice` (`GET /api/v1/organization/advice`, `armada org advice`) reads the organization and suggests
-changes; it changes nothing (AG-3.15):
+changes; it changes nothing:
 
 | Kind | When |
 |---|---|

@@ -1,6 +1,6 @@
 # Peers
 
-Added in 2.0.0 (AG-4.12). A peer is another agent system, such as another team's Admiral or a vendor's agent, that may send
+Added in 2.0.0. A peer is another agent system, such as another team's Admiral or a vendor's agent, that may send
 tasks to this Admiral's exposed employees over A2A. The protocol itself is in [A2A_API.md](A2A_API.md). Agents that this
 Admiral sends work to are remote employees ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYEES.md)).
 

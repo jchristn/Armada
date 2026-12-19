@@ -38,7 +38,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "search_memory",
-                "Search durable memories (episodic/semantic/procedural). Use this BEFORE writing to find existing memories to consolidate against. Returns matches ordered by salience, newest first. A run searches the tenant memories it may read and every note its employee reads: its own, its team's and its organization's.",
+                "Search durable memories, most salient and newest first. Search before you write, to update what exists. A run finds the tenant memories it may read and the notes of itself, its team and its organization.",
                 new
                 {
                     type = "object",
@@ -114,7 +114,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "create_memory",
-                "Create a durable memory, or update it in place when a memory with the same key already exists (idempotent consolidation). Classify the content as Episodic (what happened/when), Semantic (a standalone fact), or Procedural (how to do something). Working memory is never stored. memoryScope Employee writes your own note; Team (a manager only) a note everyone below you reads; Organization (the root executive only) a note your whole organization reads. Pinned notes are in every prompt of the employees that read them, so pin only what each run needs.",
+                "Create a durable memory, or update the one with the same key. type is Episodic (what happened), Semantic (a fact) or Procedural (how to do something). memoryScope Employee is your own note; Team (a manager only) is read by everyone below you; Organization (the root executive only) by all. Pinned notes are in every prompt of those who read them, so pin only what each run needs.",
                 new
                 {
                     type = "object",
@@ -122,22 +122,22 @@ namespace Armada.Server.Mcp.Tools
                     {
                         type = new { type = "string", description = "Episodic, Semantic, or Procedural (default Semantic)" },
                         topic = new { type = "string", description = "Grouping within the type, e.g. 'code-style'" },
-                        key = new { type = "string", description = "Stable idempotency key/slug; re-using it updates the existing memory in place" },
+                        key = new { type = "string", description = "Stable name; using it again updates the memory" },
                         summary = new { type = "string", description = "One-line recall hook" },
                         content = new { type = "string", description = "The memory itself, written to stand on its own" },
                         salience = new { type = "number", description = "Importance 0.0-1.0 (default 0.5)" },
-                        tags = new { type = "array", items = new { type = "string" }, description = "Tags for retrieval/consolidation" },
+                        tags = new { type = "array", items = new { type = "string" }, description = "Tags" },
                         sourceKind = new { type = "string", description = "Voyage, Mission, Vessel, Conversation, Manual, or Other" },
-                        sourceVoyageId = new { type = "string", description = "Originating voyage id (vyg_ prefix)" },
-                        sourceMissionId = new { type = "string", description = "Originating mission id (msn_ prefix)" },
-                        sourceVesselId = new { type = "string", description = "Originating vessel id (vsl_ prefix)" },
-                        sourceDetail = new { type = "string", description = "Free-text note on where this came from" },
-                        vesselId = new { type = "string", description = "Vessel this memory is about (vsl_ prefix)" },
+                        sourceVoyageId = new { type = "string", description = "vyg_ ID" },
+                        sourceMissionId = new { type = "string", description = "msn_ ID" },
+                        sourceVesselId = new { type = "string", description = "vsl_ ID" },
+                        sourceDetail = new { type = "string", description = "Where it came from" },
+                        vesselId = new { type = "string", description = "Vessel it is about (vsl_ prefix)" },
                         scope = new { type = "string", description = "TenantWide or UserSpecific (admins only for TenantWide); tenant memories only" },
                         memoryScope = new { type = "string", description = "Tenant (default), Employee, Team, or Organization" },
                         employee = new { type = "string", description = "The employee (id or name) a note belongs to. A run writes only its own and may leave it out" },
-                        pinned = new { type = "boolean", description = "Put the note in its owner's pinned set (in every prompt; limited in count and size)" },
-                        fromUntrusted = new { type = "boolean", description = "The note came from untrusted content (an issue, a pull request, a file, command output)" },
+                        pinned = new { type = "boolean", description = "Put it in every prompt of its owner" },
+                        fromUntrusted = new { type = "boolean", description = "It came from untrusted content (an issue, a file, command output)" },
                         expectedVersion = new { type = "integer", description = "When the key names an existing note, the version you read" }
                     },
                     required = new[] { "content" }

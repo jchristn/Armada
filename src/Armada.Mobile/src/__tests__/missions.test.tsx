@@ -3,6 +3,7 @@ import * as client from 'armada-ai-client';
 import type { Mission, MissionSummary } from 'armada-ai-client/types/models';
 import { StyleSheet } from 'react-native';
 import MissionRoute from '../app/(app)/(work)/missions/[id]';
+import { applyContract, contractProblemOf } from '../contract/serverContract';
 import { MissionDetail, missionDetailTab } from '../screens/operations/MissionDetail';
 import { MissionsHubScreen } from '../screens/operations/MissionsHubScreen';
 import { missionServerFilters, userScopeLabel } from '../screens/operations/MissionsList';
@@ -108,6 +109,8 @@ describe('Missions list', () => {
 
     await fireEvent.press(menu());
     await fireEvent.press(screen.getByTestId('mission-row-actions-restart'));
+    expect(api.restartMission).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('missions-confirm-confirm'));
     await waitFor(() => expect(api.restartMission).toHaveBeenCalledWith('msn_1'));
 
     await fireEvent.press(menu());
@@ -250,6 +253,21 @@ describe('Mission detail', () => {
     await act(async () => { socket.message({ type: 'mission.changed', data: { id: 'msn_1', status: 'Complete' } }); });
     await waitFor(() => expect(screen.getByText('Landed')).toBeTruthy());
     expect(screen.queryByTestId('mission-action-land')).toBeNull();
+  });
+
+  it('on a 1.x Admiral offers no link and no black box that would only say it needs 2.0', async () => {
+    api.getMission.mockResolvedValue(mission({ status: 'Failed', vesselId: 'vsl_1', captainId: 'cpt_1', voyageId: 'vyg_1', failureReason: 'It broke.' }));
+    const { socket } = await renderScreen(<MissionDetail id="msn_1" />);
+    expect(await screen.findByText('It broke.')).toBeTruthy();
+    applyContract(contractProblemOf({ status: 'healthy', version: '1.8.0', contractVersion: '1.0' }) ?? null);
+    api.getMission.mockResolvedValue(mission({ status: 'Failed', vesselId: 'vsl_1', captainId: 'cpt_1', voyageId: 'vyg_1', failureReason: 'It broke again.' }));
+    await act(async () => { socket.message({ type: 'mission.changed', data: { id: 'msn_1', status: 'Failed' } }); });
+    expect(await screen.findByText('It broke again.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Voyage/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Vessel|Captain/ })).toBeNull();
+    expect(screen.queryByTestId('bbx-panel')).toBeNull();
+    expect(screen.queryByTestId('bbx-panel-error')).toBeNull();
+    applyContract(null);
   });
 
   it('shows a connection error, not "not found", when the mission cannot be loaded offline', async () => {

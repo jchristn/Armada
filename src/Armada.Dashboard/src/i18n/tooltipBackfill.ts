@@ -417,7 +417,7 @@ export function describeElement(element: Element, ctx: Context): string | null {
     if (label) {
       text = element.getAttribute('target') === '_blank'
         ? tr(ctx, 'Open {{label}} in a new tab', { label })
-        : tr(ctx, 'Go to {{label}}', { label });
+        : tr(ctx, '{{label}}: opens the page', { label });
     }
   } else if (tag === 'BUTTON' || role === 'button' || role === 'menuitem') {
     const label = actionLabel(element);

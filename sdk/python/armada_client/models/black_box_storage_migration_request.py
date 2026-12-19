@@ -24,22 +24,26 @@ _WIRE_NAMES = camel_names(
 class BlackBoxStorageMigrationRequest:
     """
     Attributes:
-        to (BlackBoxStorageTargetEnum | Unset):
+        to (BlackBoxStorageTargetEnum | None | Unset):
         from_ (BlackBoxStorageTargetEnum | None | Unset):
         delete_source (bool | Unset):
         batch_size (int | Unset):
     """
 
-    to: BlackBoxStorageTargetEnum | Unset = UNSET
+    to: BlackBoxStorageTargetEnum | None | Unset = UNSET
     from_: BlackBoxStorageTargetEnum | None | Unset = UNSET
     delete_source: bool | Unset = UNSET
     batch_size: int | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        to: str | Unset = UNSET
-        if not isinstance(self.to, Unset):
+        to: None | str | Unset
+        if isinstance(self.to, Unset):
+            to = UNSET
+        elif isinstance(self.to, BlackBoxStorageTargetEnum):
             to = self.to.value
+        else:
+            to = self.to
 
         from_: None | str | Unset
         if isinstance(self.from_, Unset):
@@ -70,12 +74,23 @@ class BlackBoxStorageMigrationRequest:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
-        _to = d.pop("To", UNSET)
-        to: BlackBoxStorageTargetEnum | Unset
-        if isinstance(_to, Unset):
-            to = UNSET
-        else:
-            to = BlackBoxStorageTargetEnum(_to)
+
+        def _parse_to(data: object) -> BlackBoxStorageTargetEnum | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                to_type_0 = BlackBoxStorageTargetEnum(data)
+
+                return to_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(BlackBoxStorageTargetEnum | None | Unset, data)
+
+        to = _parse_to(d.pop("To", UNSET))
 
         def _parse_from_(data: object) -> BlackBoxStorageTargetEnum | None | Unset:
             if data is None:

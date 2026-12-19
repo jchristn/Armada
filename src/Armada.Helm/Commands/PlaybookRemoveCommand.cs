@@ -22,6 +22,9 @@ namespace Armada.Helm.Commands
                 return 1;
             }
 
+            if (!HelmConfirmation.Ask(settings.Yes, IsJsonMode(settings), "Delete playbook " + playbook.FileName + "?",
+                "Work that names it no longer gets its text.")) return 1;
+
             await DeleteAsync("/api/v1/playbooks/" + playbook.Id).ConfigureAwait(false);
             AnsiConsole.MarkupLine($"[green]Deleted playbook[/] [bold]{Markup.Escape(playbook.FileName)}[/]");
             return 0;
