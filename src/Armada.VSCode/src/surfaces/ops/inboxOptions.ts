@@ -8,6 +8,7 @@ import { plainLine } from '../feedback/plainText';
 import { inboxDetail, inboxTitle, translate } from './inboxWords';
 
 const ICONS: Record<string, string> = { retry_landing: 'refresh', restart: 'refresh', cancel: 'close', resume: 'debug-continue', pause: 'debug-pause' };
+const OTHER_ICON = 'circle-outline';
 
 /**
  * Offer every option a Needs You item declares, next to its page, and send the one that is chosen. What starts or ends
@@ -18,7 +19,7 @@ export async function answerOption(item: InboxItem): Promise<'answered' | 'dismi
   if (answers.length === 0) return 'open';
   const order = item.kind === INBOX_KINDS.wakeAttention;
   const row = await vscode.window.showQuickPick([
-    ...answers.map((answer) => ({ label: `$(${ICONS[answer.option] ?? 'circle-outline'}) ${answer.label}`, detail: plainLine(answer.question, 300), answer })),
+    ...answers.map((answer) => ({ label: `$(${ICONS[answer.option] ?? OTHER_ICON}) ${answer.label}`, detail: plainLine(answer.question, 300), answer })),
     { label: `$(link-external) ${t(order ? 'See the standing order' : 'Open Mission')}`, detail: order ? t('What it is asked to do, and its latest wakes.') : undefined, answer: undefined },
   ], { title: plainLine(inboxTitle(item), 120), placeHolder: plainLine(inboxDetail(item), 300) });
   if (!row) return 'dismissed';
