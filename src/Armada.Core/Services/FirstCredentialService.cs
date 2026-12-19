@@ -173,9 +173,12 @@ namespace Armada.Core.Services
         /// Remove the file with the first password or code, after the administrator signed in.
         /// </summary>
         /// <param name="userId">User who signed in.</param>
-        public void SignedIn(string? userId)
+        /// <returns>True when this sign-in removed it, so the password or code is written nowhere any more.</returns>
+        public bool SignedIn(string? userId)
         {
-            if (String.Equals(userId, Constants.DefaultUserId, StringComparison.Ordinal)) RemoveNotice();
+            if (!String.Equals(userId, Constants.DefaultUserId, StringComparison.Ordinal) || !File.Exists(_NoticePath)) return false;
+            RemoveNotice();
+            return true;
         }
 
         #endregion

@@ -6,6 +6,8 @@ export interface VoyageProgressSummary {
   total: number;
   completed: number;
   failed: number;
+  /** Finished missions whose work is still on its own branch. */
+  unmerged: number;
   /** Rounded percentage of completed missions (0 when there are none). */
   percent: number;
 }
@@ -20,14 +22,14 @@ export function voyageProgressFromDetail(detail: Pick<VoyageProgress, 'totalMiss
   const completed = counts['Complete'] ?? 0;
   const failed = counts['Failed'] ?? 0;
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
-  return { total, completed, failed, percent };
+  return { total, completed, failed, unmerged: counts['WorkProduced'] ?? 0, percent };
 }
 
 export function voyageProgress(missions: readonly Pick<Mission, 'status'>[]): VoyageProgressSummary {
   const completed = missions.filter((m) => m.status === 'Complete').length;
   const failed = missions.filter((m) => m.status === 'Failed').length;
   const percent = missions.length > 0 ? Math.round((completed / missions.length) * 100) : 0;
-  return { total: missions.length, completed, failed, percent };
+  return { total: missions.length, completed, failed, unmerged: missions.filter((m) => m.status === 'WorkProduced').length, percent };
 }
 
 /** A voyage still running can be cancelled; one that is not can be deleted. */

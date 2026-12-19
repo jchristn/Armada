@@ -82,6 +82,34 @@ namespace Test.Shared.Suites.Services
                 await AssertThrowsAsync<ArgumentNullException>(() => service.RemoveWorktreeAsync(null!));
             }));
 
+            cases.Add(CaseAsync("merge_and_push_into_the_checkout_a_vessel_was_registered_from", "A merge with push moves a clean local checkout along and leaves a modified one alone", TestTags.Positive, async () =>
+            {
+                GitService service = CreateService();
+                string rootDir = TestTemp.NewDirectory("gitservice");
+                string sourceDir = TestGitRepoHelper.CreateWorkingRepoCopy();
+                string bareDir = Path.Combine(rootDir, "bare.git");
+                string worktreeDir = Path.Combine(rootDir, "worktree");
+                await service.CloneBareAsync(sourceDir, bareDir).ConfigureAwait(false);
+                await service.CreateWorktreeAsync(bareDir, worktreeDir, "armada/work", "main").ConfigureAwait(false);
+                File.WriteAllText(Path.Combine(worktreeDir, "landed.txt"), "one");
+                await RunGitAsync(worktreeDir, "add", "-A").ConfigureAwait(false);
+                await RunGitAsync(worktreeDir, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "work").ConfigureAwait(false);
+
+                string tracked = (await RunGitAsync(sourceDir, "ls-files").ConfigureAwait(false)).Split('\n')[0].Trim();
+                File.AppendAllText(Path.Combine(sourceDir, tracked), "mine");
+                await AssertThrowsAsync<GitCommandException>(() => service.MergeBranchesAsync(bareDir, "armada/work", "main", true)).ConfigureAwait(false);
+                AssertFalse(File.Exists(Path.Combine(sourceDir, "landed.txt")), "a modified checkout stays as it is");
+
+                await RunGitAsync(sourceDir, "checkout", "--", tracked).ConfigureAwait(false);
+                await service.MergeBranchesAsync(bareDir, "armada/work", "main", true).ConfigureAwait(false);
+                AssertTrue(File.Exists(Path.Combine(sourceDir, "landed.txt")), "the file is in the checkout");
+                AssertEqual(String.Empty, (await RunGitAsync(sourceDir, "status", "--porcelain").ConfigureAwait(false)).Trim(), "and the checkout is clean");
+                foreach (string url in new[] { "https://example.com/a.git", "git@example.com:a/b.git", "ssh://git@example.com/a", "host:repo" })
+                    AssertFalse(LocalRemotePush.IsLocalPath(url), url);
+                foreach (string path in new[] { "/srv/a", "C:\\code\\a", "file:///srv/a", "../a", "./a:b" })
+                    AssertTrue(LocalRemotePush.IsLocalPath(path), path);
+            }));
+
             cases.Add(CaseAsync("remove_worktree_async_removes_registered_worktree_from_outside_repo", "RemoveWorktreeAsync Removes Registered Worktree From Outside Repo", TestTags.Positive, async () =>
             {
                 GitService service = CreateService();

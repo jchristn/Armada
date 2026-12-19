@@ -399,6 +399,7 @@ export default function VoyageDetail() {
           </div>
           <span className="text-muted" style={{ fontSize: 12, marginTop: 4, display: 'inline-block' }} title={t('The bar fills as missions finish successfully. Failed missions count toward the total but not toward complete.')}>
             {t('{{completed}}/{{total}} complete, {{failed}} failed', { completed: completedCount, total: totalMissions, failed: failedCount })}
+            {progress.unmerged > 0 && !isVoyageActive(voyage.status) && <> &middot; {t('{{count}} finished and not merged yet', { count: progress.unmerged })}</>}
           </span>
         </div>
       )}

@@ -870,7 +870,9 @@ namespace Armada.Core.Services
         internal async Task<MergeQueuePushResult> PushVerifiedAsync(MergeQueueHost host, string verifiedCommit, string targetBranch, CancellationToken token)
         {
             MergeQueuePushResult result = new MergeQueuePushResult();
-            HostCommandResult push = await GitRunner.RunGitCaptureAsync(host, host.RepoPath, token, "push", "origin", verifiedCommit + ":refs/heads/" + targetBranch).ConfigureAwait(false);
+            HostCommandResult url = await GitRunner.RunGitCaptureAsync(host, host.RepoPath, token, "config", "--get", "remote.origin.url").ConfigureAwait(false);
+            HostCommandResult push = await GitRunner.RunGitCaptureAsync(host, host.RepoPath, token,
+                LocalRemotePush.Arguments(url.ExitCode == 0 ? url.StandardOutput : null, "origin", verifiedCommit + ":refs/heads/" + targetBranch)).ConfigureAwait(false);
             if (push.ExitCode == 0) return result;
 
             result.Outcome = MergeQueuePushOutcomeEnum.Rejected;

@@ -4,8 +4,8 @@ import { formatDeliveryMode, isVoyageActive, voyageCaptainAssignments, retryMiss
 
 describe('voyage detail helpers', () => {
   it('summarizes progress', () => {
-    expect(voyageProgress([])).toEqual({ total: 0, completed: 0, failed: 0, percent: 0 });
-    expect(voyageProgress([{ status: 'Complete' }, { status: 'Failed' }, { status: 'InProgress' }])).toEqual({ total: 3, completed: 1, failed: 1, percent: 33 });
+    expect(voyageProgress([])).toEqual({ total: 0, completed: 0, failed: 0, unmerged: 0, percent: 0 });
+    expect(voyageProgress([{ status: 'Complete' }, { status: 'Failed' }, { status: 'InProgress' }])).toEqual({ total: 3, completed: 1, failed: 1, unmerged: 0, percent: 33 });
   });
 
   it('knows which voyages are still running', () => {
@@ -34,8 +34,8 @@ describe('voyage detail helpers', () => {
   });
 
   it('computes progress from the server counts, not from one page of missions', () => {
-    expect(voyageProgressFromDetail(null)).toEqual({ total: 0, completed: 0, failed: 0, percent: 0 });
-    expect(voyageProgressFromDetail({ totalMissions: 2500, missionCountsByStatus: { Complete: 1250, Failed: 10 } })).toEqual({ total: 2500, completed: 1250, failed: 10, percent: 50 });
+    expect(voyageProgressFromDetail(null)).toEqual({ total: 0, completed: 0, failed: 0, unmerged: 0, percent: 0 });
+    expect(voyageProgressFromDetail({ totalMissions: 2500, missionCountsByStatus: { Complete: 1250, Failed: 10 } })).toEqual({ total: 2500, completed: 1250, failed: 10, unmerged: 0, percent: 50 });
   });
   it('reads the assignment rows', () => {
     expect(voyageCaptainAssignments({ captainAssignments: [{ employeeName: 'Worker', loginId: 'rlg_1' }] })).toEqual([{ employeeName: 'Worker', loginId: 'rlg_1' }]);

@@ -336,7 +336,7 @@ namespace Armada.Core.Services
                 }
 
                 if (push)
-                    await _Git.Processes.RunGitAsync(worktreePath, "push", "origin", "HEAD:refs/heads/" + targetBranch).ConfigureAwait(false);
+                    await _Git.Processes.PushAsync(worktreePath, token, "origin", "HEAD:refs/heads/" + targetBranch).ConfigureAwait(false);
             }
             finally
             {

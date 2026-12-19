@@ -18859,7 +18859,12 @@
         "Press F to open all {{count}}.": "Pulsa F para abrir los {{count}}.",
         "Press F to open it.": "Pulsa F para abrirlo.",
         "Press F to open them.": "Pulsa F para abrirlos.",
-        "Findings ({{count}})": "Hallazgos ({{count}})"
+        "Findings ({{count}})": "Hallazgos ({{count}})",
+        "The change is finished and not merged yet.": "El cambio está terminado y aún no se ha integrado.",
+        "Review and merge": "Revisar e integrar",
+        "{{count}} finished and not merged yet": "{{count}} terminadas y aún sin integrar",
+        "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Ha iniciado sesión con una contraseña creada por Armada. Ya no está guardada en ningún sitio, así que nadie puede consultarla por usted. Elija ahora la suya o conserve la que tiene anotada.",
+        "Keep the password I used": "Conservar la contraseña que usé"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -37191,7 +37196,12 @@
         "Press F to open all {{count}}.": "按 F 打开全部 {{count}} 个。",
         "Press F to open it.": "按 F 打开。",
         "Press F to open them.": "按 F 打开它们。",
-        "Findings ({{count}})": "发现 ({{count}})"
+        "Findings ({{count}})": "发现 ({{count}})",
+        "The change is finished and not merged yet.": "更改已完成，但尚未合并。",
+        "Review and merge": "审查并合并",
+        "{{count}} finished and not merged yet": "{{count}} 个已完成但尚未合并",
+        "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "您使用了 Armada 生成的密码登录。它已不再保存在任何地方，因此没有人能替您查到它。请现在设置自己的密码，或继续使用您已记下的密码。",
+        "Keep the password I used": "保留我使用的密码"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -55494,7 +55504,12 @@
         "Press F to open all {{count}}.": "按 F 開啟全部 {{count}} 個。",
         "Press F to open it.": "按 F 開啟。",
         "Press F to open them.": "按 F 開啟它們。",
-        "Findings ({{count}})": "發現 ({{count}})"
+        "Findings ({{count}})": "發現 ({{count}})",
+        "The change is finished and not merged yet.": "變更已完成，但尚未合併。",
+        "Review and merge": "審查並合併",
+        "{{count}} finished and not merged yet": "{{count}} 個已完成但尚未合併",
+        "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "您使用了 Armada 產生的密碼登入。它已不再儲存於任何地方，因此沒有人能替您查到它。請現在設定自己的密碼，或繼續使用您已記下的密碼。",
+        "Keep the password I used": "保留我使用的密碼"
       },
       "sections": {}
     },
@@ -73778,7 +73793,12 @@
         "Press F to open all {{count}}.": "撳 F 開晒 {{count}} 個。",
         "Press F to open it.": "撳 F 打開。",
         "Press F to open them.": "撳 F 打開佢哋。",
-        "Findings ({{count}})": "發現 ({{count}})"
+        "Findings ({{count}})": "發現 ({{count}})",
+        "The change is finished and not merged yet.": "更改已經完成，但仲未合併。",
+        "Review and merge": "審查同合併",
+        "{{count}} finished and not merged yet": "{{count}} 個已完成但仲未合併",
+        "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "你用咗 Armada 產生嘅密碼登入。呢個密碼已經冇再儲存喺任何地方，所以冇人可以幫你搵返。請而家設定自己嘅密碼，或者繼續用你記低咗嗰個。",
+        "Keep the password I used": "保留我用嘅密碼"
       },
       "sections": {}
     },
@@ -92069,7 +92089,12 @@
         "Press F to open all {{count}}.": "F で {{count}} 件すべてを開きます。",
         "Press F to open it.": "F で開きます。",
         "Press F to open them.": "F で一覧を開きます。",
-        "Findings ({{count}})": "検出結果 ({{count}})"
+        "Findings ({{count}})": "検出結果 ({{count}})",
+        "The change is finished and not merged yet.": "変更は完了していますが、まだマージされていません。",
+        "Review and merge": "レビューしてマージ",
+        "{{count}} finished and not merged yet": "{{count}} 件が完了、未マージ",
+        "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Armada が作成したパスワードでサインインしました。このパスワードはもうどこにも保存されていないため、誰も調べることができません。今すぐ自分のパスワードを選ぶか、書き留めたパスワードをそのまま使ってください。",
+        "Keep the password I used": "使用したパスワードをそのまま使う"
       },
       "sections": {}
     },
@@ -110357,7 +110382,12 @@
         "Press F to open all {{count}}.": "Drücken Sie F, um alle {{count}} zu öffnen.",
         "Press F to open it.": "Drücken Sie F, um es zu öffnen.",
         "Press F to open them.": "Drücken Sie F, um sie zu öffnen.",
-        "Findings ({{count}})": "Befunde ({{count}})"
+        "Findings ({{count}})": "Befunde ({{count}})",
+        "The change is finished and not merged yet.": "Die Änderung ist fertig und noch nicht gemergt.",
+        "Review and merge": "Prüfen und mergen",
+        "{{count}} finished and not merged yet": "{{count}} fertig und noch nicht gemergt",
+        "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Sie haben sich mit einem Passwort angemeldet, das Armada erstellt hat. Es ist nirgends mehr gespeichert, niemand kann es für Sie nachsehen. Wählen Sie jetzt ein eigenes oder behalten Sie das notierte.",
+        "Keep the password I used": "Das verwendete Passwort behalten"
       },
       "sections": {}
     },
@@ -128643,7 +128673,12 @@
         "Press F to open all {{count}}.": "Appuyez sur F pour ouvrir les {{count}}.",
         "Press F to open it.": "Appuyez sur F pour l'ouvrir.",
         "Press F to open them.": "Appuyez sur F pour les ouvrir.",
-        "Findings ({{count}})": "Constats ({{count}})"
+        "Findings ({{count}})": "Constats ({{count}})",
+        "The change is finished and not merged yet.": "La modification est terminée et pas encore fusionnée.",
+        "Review and merge": "Vérifier et fusionner",
+        "{{count}} finished and not merged yet": "{{count}} terminée(s) et pas encore fusionnée(s)",
+        "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Vous vous êtes connecté avec un mot de passe créé par Armada. Il n'est plus enregistré nulle part et personne ne peut le retrouver pour vous. Choisissez le vôtre maintenant ou gardez celui que vous avez noté.",
+        "Keep the password I used": "Garder le mot de passe utilisé"
       },
       "sections": {}
     },
@@ -146929,7 +146964,12 @@
         "Press F to open all {{count}}.": "Premi F per aprirli tutti ({{count}}).",
         "Press F to open it.": "Premi F per aprirlo.",
         "Press F to open them.": "Premi F per aprirli.",
-        "Findings ({{count}})": "Risultati ({{count}})"
+        "Findings ({{count}})": "Risultati ({{count}})",
+        "The change is finished and not merged yet.": "La modifica è finita e non ancora unita.",
+        "Review and merge": "Rivedi e unisci",
+        "{{count}} finished and not merged yet": "{{count}} finite e non ancora unite",
+        "You signed in with a password that Armada made. It is stored nowhere any more, so nobody can look it up for you. Choose your own now, or keep the one you have written down.": "Hai effettuato l'accesso con una password creata da Armada. Non è più salvata da nessuna parte, quindi nessuno può recuperarla per te. Scegline una tua adesso o tieni quella che hai annotato.",
+        "Keep the password I used": "Mantieni la password usata"
       },
       "sections": {}
     }

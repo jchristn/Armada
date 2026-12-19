@@ -434,9 +434,9 @@ namespace Armada.Server.Routes
         private async Task<AuthenticateResult> OpenSessionAsync(ApiRequest req, string tenantId, string userId, AuthenticateRequest request, bool passwordChangeRequired)
         {
             Credential session = await _credentials.OpenSessionAsync(tenantId, userId, request.Client, request.ElevationSecret).ConfigureAwait(false);
-            _first.SignedIn(userId);
+            bool first = _first.SignedIn(userId);
             await PersonLocale.RecordFirstClientAsync(_database, userId, request.Locale, req.Http.Request.Headers.Get("Accept-Language")).ConfigureAwait(false);
-            return new AuthenticateResult { Success = true, Token = session.BearerToken, ExpiresUtc = session.ExpiresUtc, PasswordChangeRequired = passwordChangeRequired };
+            return new AuthenticateResult { Success = true, Token = session.BearerToken, ExpiresUtc = session.ExpiresUtc, PasswordChangeRequired = passwordChangeRequired, GeneratedPassword = first && !passwordChangeRequired };
         }
 
         /// <summary>

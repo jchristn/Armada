@@ -689,6 +689,8 @@ export interface AuthenticateResult {
   token: string | null;
   expiresUtc: string | null;
   passwordChangeRequired?: boolean;
+  /** The first sign-in with the password the Admiral made for itself: it is written nowhere any more. Offer to choose another. */
+  generatedPassword?: boolean;
   /**
    * On a 403 sign-in (2.0.0): the password was right but the account's tenant is suspended or pending deletion.
    * Absent or null otherwise.

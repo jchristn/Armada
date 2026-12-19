@@ -109,7 +109,7 @@ namespace Armada.Core.Services.Ask
                 if (mission != null)
                 {
                     item.DurationMs = mission.TotalRuntimeMs;
-                    item.FinalMessage = Head(mission.AgentOutput, _MaxFinalMessageChars);
+                    item.FinalMessage = Head(StageSubmissionText.WithoutBlocks(mission.AgentOutput), _MaxFinalMessageChars);
                     ApplyDiffStats(item, mission.DiffSnapshot);
                     if (!String.IsNullOrEmpty(mission.VesselId))
                     {
