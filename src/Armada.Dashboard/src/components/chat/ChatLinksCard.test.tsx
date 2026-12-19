@@ -84,10 +84,10 @@ describe('ChatLinksCard', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Follow its team' }));
     const dialog = screen.getByRole('dialog', { name: 'Follow the team of Ava' });
     expect(within(dialog).queryByLabelText('Manager')).toBeNull();
-    fireEvent.change(within(dialog).getByLabelText('Link of the channel'), { target: { value: 'C0PARTNER1' } });
+    fireEvent.change(within(dialog).getByLabelText('Name or link of the channel'), { target: { value: 'C0PARTNER1' } });
     expect(await within(dialog).findByText(/Choose a channel that only your own people read/)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Link it' })).toBeDisabled();
-    fireEvent.change(within(dialog).getByLabelText('Link of the channel'), { target: { value: 'C0TEAM0001' } });
+    fireEvent.change(within(dialog).getByLabelText('Name or link of the channel'), { target: { value: 'C0TEAM0001' } });
     await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Link it' })).toBeEnabled());
     await userEvent.click(within(dialog).getByRole('button', { name: 'Link it' }));
     await waitFor(() => expect(api.createChatLink).toHaveBeenCalledWith(expect.objectContaining({ channelId: 'C0TEAM0001', kind: 'TeamFeed', employee: 'emp_1' })));
