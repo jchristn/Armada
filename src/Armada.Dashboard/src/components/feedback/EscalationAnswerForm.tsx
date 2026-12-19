@@ -59,7 +59,7 @@ export default function EscalationAnswerForm({ escalation, describedBy, canSnooz
       </div>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
       <div className="cli-perm-actions">
-        <button type="submit" className="btn btn-sm btn-primary" disabled={busy || !ready}>{busy ? t('Sending...') : t('Answer')}</button>
+        <button type="submit" className="btn btn-sm btn-primary" disabled={busy || !ready}>{busy ? t('Sending...') : t('Send the answer')}</button>
         {option !== null && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setOption(null)}>{t('Clear the choice')}</button>}
         {canSnooze && <SnoozeButton itemId={escalation.id} describedBy={describedBy} disabled={busy} onSnoozed={onSnoozed} />}
       </div>

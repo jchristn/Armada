@@ -16,6 +16,7 @@
 
 .card > h3.kind-heading { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; }
 .feedback-cell { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; min-width: 10rem; }
+.feedback-cell.is-whole { -webkit-line-clamp: none; white-space: normal; }
 
 .feedback-lead { margin: 0; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
 .feedback-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }

@@ -87,7 +87,7 @@ export function inboxActionLabel(t: Translate, item: Pick<InboxItem, 'kind'>): s
   if (item.kind === INBOX_KINDS.deploymentApproval) return t('Open deployment');
   if (item.kind === INBOX_KINDS.review) return t('Review mission');
   if (item.kind === CLI_PERMISSION_KIND) return t('Open request');
-  if (item.kind === INBOX_KINDS.escalation) return t('Answer');
+  if (item.kind === INBOX_KINDS.escalation) return t('Open the question');
   if (item.kind === INBOX_KINDS.dispute) return t('Decide');
   if (item.kind === INBOX_KINDS.guardFreeze || item.kind === INBOX_KINDS.lineageRenewal) return t('Decide');
   if (item.kind === INBOX_KINDS.selectionBlocked) return t('Open Mission');

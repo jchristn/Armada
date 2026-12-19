@@ -60,10 +60,10 @@ describe('a question that went up', () => {
     show(<EscalationCard escalation={ESCALATION} onChanged={changed} />);
     expect(screen.getByText('The work stands still until you answer.')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /2\. Yes.*Recommended/ })).not.toBeChecked();
-    expect(screen.getByRole('button', { name: 'Answer' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Send the answer' })).toBeDisabled();
     await userEvent.click(screen.getByRole('radio', { name: /2\. Yes/ }));
     await userEvent.type(screen.getByRole('textbox'), 'Once.');
-    await userEvent.click(screen.getByRole('button', { name: 'Answer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send the answer' }));
     expect(api.answerEscalation).toHaveBeenCalledWith('esc_1', { option: 2, answer: 'Once.' });
     expect(await screen.findByText('Answered: Yes: Once.')).toBeInTheDocument();
     expect(changed).toHaveBeenCalled();
@@ -73,7 +73,7 @@ describe('a question that went up', () => {
     api.answerEscalation.mockRejectedValue(new Error('This person may not answer it.'));
     show(<EscalationCard escalation={{ ...ESCALATION, options: [] }} onChanged={vi.fn()} />);
     await userEvent.type(screen.getByLabelText('Your answer'), 'No.');
-    await userEvent.click(screen.getByRole('button', { name: 'Answer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send the answer' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByLabelText('Your answer')).toHaveValue('No.');
   });

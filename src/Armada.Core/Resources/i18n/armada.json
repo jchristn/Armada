@@ -12683,7 +12683,6 @@
         "Change the plan": "Cambiar el plan",
         "Change the specification": "Cambiar la especificación",
         "Change this budget": "Cambiar este presupuesto",
-        "Change {{name}}": "Cambiar {{name}}",
         "Changes to one employee": "Cambios en un empleado",
         "Changing an employee back": "Devolver a un empleado a como era",
         "Choose a login": "Elige un inicio de sesión",
@@ -12790,7 +12789,7 @@
         "It is frozen, so it takes no message now.": "Está congelado, así que ahora no recibe mensajes.",
         "It is right and belongs to later work. The backlog keeps it.": "Es correcto y corresponde a un trabajo posterior. Queda en el trabajo pendiente.",
         "It is sent back.": "Se ha devuelto.",
-        "It is stopped": "Se ha detenido",
+        "It is stopped": "Se detiene",
         "It is wrong. Say why.": "Es incorrecto. Di por qué.",
         "It must be fixed. The work goes back for one more round.": "Hay que corregirlo. El trabajo vuelve para una ronda más.",
         "It takes no more messages.": "Ya no admite más mensajes.",
@@ -13109,7 +13108,10 @@
         "{{failed}} of {{count}} were not answered. {{reason}}": "{{failed}} de {{count}} quedaron sin respuesta. {{reason}}",
         "{{total}} raised, {{fixed}} fixed, {{rejected}} rejected, {{open}} open": "{{total}} planteados, {{fixed}} corregidos, {{rejected}} rechazados, {{open}} abiertos",
         "{{used}} of {{limit}} missions and answers": "{{used}} de {{limit}} misiones y respuestas",
-        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "{{used}} revisiones seguidas encontraron lo mismo en el mismo cambio. El límite es {{limit}}."
+        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "{{used}} revisiones seguidas encontraron lo mismo en el mismo cambio. El límite es {{limit}}.",
+        "Review mission": "Revisar la misión",
+        "Open deployment": "Abrir el despliegue",
+        "Send the answer": "Enviar la respuesta"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -24896,7 +24898,6 @@
         "Change the plan": "更改计划",
         "Change the specification": "更改规格",
         "Change this budget": "更改此预算",
-        "Change {{name}}": "更改{{name}}",
         "Changes to one employee": "对同一员工的更改",
         "Changing an employee back": "把员工改回去",
         "Choose a login": "选择登录",
@@ -25322,7 +25323,10 @@
         "{{failed}} of {{count}} were not answered. {{reason}}": "{{count}} 个中有 {{failed}} 个未得到回答。{{reason}}",
         "{{total}} raised, {{fixed}} fixed, {{rejected}} rejected, {{open}} open": "提出 {{total}}，修复 {{fixed}}，拒绝 {{rejected}}，未了结 {{open}}",
         "{{used}} of {{limit}} missions and answers": "{{used}} / {{limit}} 个任务和回答",
-        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "连续 {{used}} 次审查在同一更改中发现了同样的内容。限制是 {{limit}}。"
+        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "连续 {{used}} 次审查在同一更改中发现了同样的内容。限制是 {{limit}}。",
+        "Review mission": "审查任务",
+        "Open deployment": "打开部署",
+        "Send the answer": "发送回答"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -37076,7 +37080,6 @@
         "Change the plan": "變更計劃",
         "Change the specification": "變更規格",
         "Change this budget": "變更此預算",
-        "Change {{name}}": "變更{{name}}",
         "Changes to one employee": "對同一員工的變更",
         "Changing an employee back": "把員工改回去",
         "Choose a login": "選擇登入",
@@ -37502,7 +37505,10 @@
         "{{failed}} of {{count}} were not answered. {{reason}}": "{{count}} 個中有 {{failed}} 個未得到回答。{{reason}}",
         "{{total}} raised, {{fixed}} fixed, {{rejected}} rejected, {{open}} open": "提出 {{total}}，修復 {{fixed}}，拒絕 {{rejected}}，未了結 {{open}}",
         "{{used}} of {{limit}} missions and answers": "{{used}} / {{limit}} 個任務和回答",
-        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "連續 {{used}} 次審查在同一變更中發現了同樣的內容。限制是 {{limit}}。"
+        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "連續 {{used}} 次審查在同一變更中發現了同樣的內容。限制是 {{limit}}。",
+        "Review mission": "審查任務",
+        "Open deployment": "開啟部署",
+        "Send the answer": "傳送回答"
       },
       "sections": {}
     },
@@ -49221,7 +49227,6 @@
         "Change the plan": "更改計劃",
         "Change the specification": "更改規格",
         "Change this budget": "更改呢個預算",
-        "Change {{name}}": "更改{{name}}",
         "Changes to one employee": "對同一員工嘅更改",
         "Changing an employee back": "將員工改返轉頭",
         "Choose a login": "選擇登入",
@@ -49647,7 +49652,10 @@
         "{{failed}} of {{count}} were not answered. {{reason}}": "{{count}} 個中有 {{failed}} 個未得到回答。{{reason}}",
         "{{total}} raised, {{fixed}} fixed, {{rejected}} rejected, {{open}} open": "提出 {{total}}，修復 {{fixed}}，拒絕 {{rejected}}，未了結 {{open}}",
         "{{used}} of {{limit}} missions and answers": "{{used}} / {{limit}} 個任務同回答",
-        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "連續 {{used}} 次審查喺同一更改中發現咗同樣嘅內容。限制係 {{limit}}。"
+        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "連續 {{used}} 次審查喺同一更改中發現咗同樣嘅內容。限制係 {{limit}}。",
+        "Review mission": "審查任務",
+        "Open deployment": "打開部署",
+        "Send the answer": "傳送回答"
       },
       "sections": {}
     },
@@ -59866,7 +59874,7 @@
         "Or every employee with one of these duties": "または、次の職務のいずれかを持つすべての従業員",
         "Outside Agents": "外部エージェント",
         "Page not found": "ページが見つかりません",
-        "Part of": "親タスク",
+        "Part of": "属する作業",
         "Passwords, tokens and keys that Armada keeps encrypted, and who can read them.": "Armada が暗号化して保管するパスワード、トークン、鍵と、それを読める相手。",
         "Passwords, tokens and keys that Armada keeps encrypted. Everybody sees the names; only an administrator can show a value.": "Armada が暗号化して保管するパスワード、トークン、鍵です。名前は全員に見えますが、値を表示できるのは管理者だけです。",
         "Passwords, tokens and keys that Armada keeps encrypted": "Armada が暗号化して保管するパスワード、トークン、鍵",
@@ -61382,7 +61390,6 @@
         "Change the plan": "計画を変更する",
         "Change the specification": "仕様を変更する",
         "Change this budget": "この予算を変更",
-        "Change {{name}}": "{{name}} を変更",
         "Changes to one employee": "1 人の従業員への変更",
         "Changing an employee back": "従業員を元に戻す",
         "Choose a login": "ログインを選択",
@@ -61808,7 +61815,10 @@
         "{{failed}} of {{count}} were not answered. {{reason}}": "{{count}} 件中 {{failed}} 件に回答できませんでした。{{reason}}",
         "{{total}} raised, {{fixed}} fixed, {{rejected}} rejected, {{open}} open": "指摘 {{total}}、修正 {{fixed}}、却下 {{rejected}}、未決着 {{open}}",
         "{{used}} of {{limit}} missions and answers": "ミッションと回答 {{used}} / {{limit}}",
-        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "同じ変更で {{used}} 回続けてレビューが同じことを見つけました。上限は {{limit}} です。"
+        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "同じ変更で {{used}} 回続けてレビューが同じことを見つけました。上限は {{limit}} です。",
+        "Review mission": "ミッションをレビュー",
+        "Open deployment": "デプロイを開く",
+        "Send the answer": "回答を送る"
       },
       "sections": {}
     },
@@ -73534,7 +73544,6 @@
         "Change the plan": "Den Plan ändern",
         "Change the specification": "Die Spezifikation ändern",
         "Change this budget": "Dieses Budget ändern",
-        "Change {{name}}": "{{name}} ändern",
         "Changes to one employee": "Änderungen an einem Mitarbeiter",
         "Changing an employee back": "Einen Mitarbeiter zurücksetzen",
         "Choose a login": "Anmeldung wählen",
@@ -73960,7 +73969,10 @@
         "{{failed}} of {{count}} were not answered. {{reason}}": "{{failed}} von {{count}} wurden nicht beantwortet. {{reason}}",
         "{{total}} raised, {{fixed}} fixed, {{rejected}} rejected, {{open}} open": "{{total}} gemeldet, {{fixed}} behoben, {{rejected}} abgelehnt, {{open}} offen",
         "{{used}} of {{limit}} missions and answers": "{{used}} von {{limit}} Missionen und Antworten",
-        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "{{used}} Prüfungen nacheinander fanden dasselbe in derselben Änderung. Das Limit ist {{limit}}."
+        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "{{used}} Prüfungen nacheinander fanden dasselbe in derselben Änderung. Das Limit ist {{limit}}.",
+        "Review mission": "Mission prüfen",
+        "Open deployment": "Bereitstellung öffnen",
+        "Send the answer": "Antwort senden"
       },
       "sections": {}
     },
@@ -85686,7 +85698,6 @@
         "Change the plan": "Modifier le plan",
         "Change the specification": "Modifier la spécification",
         "Change this budget": "Modifier ce budget",
-        "Change {{name}}": "Modifier {{name}}",
         "Changes to one employee": "Modifications d'un employé",
         "Changing an employee back": "Ramener un employé à un état antérieur",
         "Choose a login": "Choisir une connexion",
@@ -86112,7 +86123,10 @@
         "{{failed}} of {{count}} were not answered. {{reason}}": "{{failed}} sur {{count}} sont restées sans réponse. {{reason}}",
         "{{total}} raised, {{fixed}} fixed, {{rejected}} rejected, {{open}} open": "{{total}} soulevés, {{fixed}} corrigés, {{rejected}} rejetés, {{open}} ouverts",
         "{{used}} of {{limit}} missions and answers": "{{used}} missions et réponses sur {{limit}}",
-        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "{{used}} revues d'affilée ont trouvé la même chose dans la même modification. La limite est de {{limit}}."
+        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "{{used}} revues d'affilée ont trouvé la même chose dans la même modification. La limite est de {{limit}}.",
+        "Review mission": "Examiner la mission",
+        "Open deployment": "Ouvrir le déploiement",
+        "Send the answer": "Envoyer la réponse"
       },
       "sections": {}
     },
@@ -97838,7 +97852,6 @@
         "Change the plan": "Cambia il piano",
         "Change the specification": "Cambia la specifica",
         "Change this budget": "Cambia questo budget",
-        "Change {{name}}": "Cambia {{name}}",
         "Changes to one employee": "Modifiche a un dipendente",
         "Changing an employee back": "Riportare un dipendente a com'era",
         "Choose a login": "Scegli un accesso",
@@ -98264,7 +98277,10 @@
         "{{failed}} of {{count}} were not answered. {{reason}}": "{{failed}} di {{count}} sono rimaste senza risposta. {{reason}}",
         "{{total}} raised, {{fixed}} fixed, {{rejected}} rejected, {{open}} open": "{{total}} sollevati, {{fixed}} corretti, {{rejected}} respinti, {{open}} aperti",
         "{{used}} of {{limit}} missions and answers": "{{used}} di {{limit}} missioni e risposte",
-        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "{{used}} revisioni di fila hanno trovato la stessa cosa nella stessa modifica. Il limite è {{limit}}."
+        "{{used}} reviews in a row found the same in the same change. The limit is {{limit}}.": "{{used}} revisioni di fila hanno trovato la stessa cosa nella stessa modifica. Il limite è {{limit}}.",
+        "Review mission": "Revisiona la missione",
+        "Open deployment": "Apri la distribuzione",
+        "Send the answer": "Invia la risposta"
       },
       "sections": {}
     }
