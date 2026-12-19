@@ -2934,7 +2934,8 @@ namespace Armada.Core.Database.Sqlite.Queries
                 Armada.Core.Database.VesselScaffoldsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
                 Armada.Core.Database.SecretPlacementSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
                 Armada.Core.Database.EntitySecretsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
-                Armada.Core.Database.VaultEntitlementsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite)
+                Armada.Core.Database.VaultEntitlementsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
+WorkflowInputsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite)
 
             };
         }

@@ -719,6 +719,7 @@ namespace Armada.Core.Authorization
             Add("PUT", "/api/v1/secrets/{id}", "Secret", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("DELETE", "/api/v1/secrets/{id}", "Secret", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/secrets/{id}/reveal", "Secret", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/vault/rotate-key", "Secret", ResourceOperationEnum.Update, PermissionLevel.AdminOnly);
 
             // ToolServerRoutes (AG-6.10)
             Add("GET", "/api/v1/tool-servers", "ToolServer", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

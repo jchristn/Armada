@@ -161,13 +161,17 @@ namespace Armada.Core.Services
         private void AddSettings(UpgradeCheckReport report)
         {
             List<RetiredSurfaceEntry> keys = RetiredSettingsScan.ScanFile(_Settings.EffectiveSettingsFilePath);
-            foreach (RetiredSurfaceEntry key in keys)
+            List<RetiredSurfaceEntry> secrets = keys.Where(LeftoverSettings.IsSecret).ToList();
+            foreach (RetiredSurfaceEntry key in secrets)
+                report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, "The first start moves " + key.Name + " into the vault and takes it out of settings.json. It becomes " + key.Replacement + "."));
+            foreach (RetiredSurfaceEntry key in keys.Except(secrets))
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Setting, UpgradeFindingSeverityEnum.Info, key.Name, "2.0 ignores the setting " + key.Name + ". Use instead: " + key.Replacement + "."));
 
             bool templated = !String.IsNullOrEmpty(_ReadEnvironment("KUBERNETES_SERVICE_HOST"));
             if (keys.Count > 0 && templated)
                 report.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.SettingsTemplate, UpgradeFindingSeverityEnum.Warning, "settings template",
-                    "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: " + String.Join(", ", keys.Select(k => k.Name)) + "."));
+                    "settings.json is written from a template at every start (the armada-admiral-settings ConfigMap in k8s/), so change it there. Remove: " + String.Join(", ", keys.Select(k => k.Name)) + "."
+                    + (secrets.Count == 0 ? "" : " The secrets among them are in the vault after the first start; until they are out of the template, each start reads them from it again.")));
         }
 
         private void AddBackup(UpgradeCheckReport report)

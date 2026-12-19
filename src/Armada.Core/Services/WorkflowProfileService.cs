@@ -116,7 +116,7 @@ namespace Armada.Core.Services
             List<WorkflowInputReference> inputs = profile.RequiredInputs ?? new List<WorkflowInputReference>();
             if (inputs.Any(input => String.IsNullOrWhiteSpace(input.Key)))
                 result.Errors.Add("Required input references must include a key or path.");
-            if (inputs.GroupBy(input => WorkflowInputReference.Serialize(input), StringComparer.OrdinalIgnoreCase).Any(group => group.Count() > 1))
+            if (inputs.GroupBy(input => String.Join("\n", input.Provider, input.Key, input.EnvironmentName, input.Description), StringComparer.OrdinalIgnoreCase).Any(group => group.Count() > 1))
                 result.Errors.Add("Required input references must be unique within a workflow profile.");
             List<string> knownEnvironmentNames = profile.Environments
                 .Where(environment => !String.IsNullOrWhiteSpace(environment.EnvironmentName))

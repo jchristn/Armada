@@ -1,5 +1,6 @@
 namespace Armada.Core.Database
 {
+    using System;
     using System.Collections.Generic;
 
     /// <summary>
@@ -54,6 +55,18 @@ namespace Armada.Core.Database
         internal string SecretName(string recordId)
         {
             return _Entity + "." + recordId + "." + _What;
+        }
+
+        /// <summary>
+        /// The record a secret name stands for, or null when the name is not one of this column's.
+        /// </summary>
+        internal string? RecordOf(string secretName)
+        {
+            string start = _Entity + ".";
+            string end = "." + _What;
+            return secretName.StartsWith(start, StringComparison.Ordinal) && secretName.EndsWith(end, StringComparison.Ordinal) && secretName.Length > start.Length + end.Length
+                ? secretName.Substring(start.Length, secretName.Length - start.Length - end.Length)
+                : null;
         }
 
         /// <summary>

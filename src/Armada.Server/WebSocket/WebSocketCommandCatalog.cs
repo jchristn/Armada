@@ -122,6 +122,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Vault", "update_secret", "PUT", "/secrets/{id}"));
             list.Add(Call("Vault", "delete_secret", "DELETE", "/secrets/{id}"));
             list.Add(Call("Vault", "reveal_secret", "POST", "/secrets/{id}/reveal"));
+            list.Add(Call("Vault", "rotate_master_key", "POST", "/vault/rotate-key"));
             list.Add(Call("Vault", "get_outbound_allowed_networks", "GET", "/outbound/allowed-networks"));
             list.Add(Call("Vault", "update_outbound_allowed_networks", "PUT", "/outbound/allowed-networks"));
             list.Add(List("Tenants, users and credentials", "list_account_notices", "/account-notices/enumerate"));

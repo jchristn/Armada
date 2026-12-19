@@ -108,7 +108,8 @@ namespace Test.Shared.Suites.Database
             VesselScaffoldsSchema.Definition,
             SecretPlacementSchema.Definition,
             EntitySecretsSchema.Definition,
-            VaultEntitlementsSchema.Definition
+            VaultEntitlementsSchema.Definition,
+            WorkflowInputsSchema.Definition
         };
 
         /// <summary>

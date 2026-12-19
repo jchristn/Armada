@@ -41,7 +41,8 @@ namespace Armada.Core.Database
             SchemaRemoval.OfColumn("objectives", "planning_session_ids_json", "AG-3.17", "An objective lists its conversations.", "Every id is in conversation_ids_json.", PlanningCarryVerification.Instance),
             SchemaRemoval.OfColumn("objectives", "refinement_session_ids_json", "AG-3.17", "An objective lists its conversations.", "Every id is in conversation_ids_json.", PlanningCarryVerification.Instance),
             SchemaRemoval.OfColumn("model_endpoints", "api_key", "AG-8.3", "The key is a secret of the vault.", "The secret each endpoint names opens to the value the column holds.", EntitySecretsVerification.Instance),
-            SchemaRemoval.OfColumn("vessels", "github_token_override", "AG-8.3", "The token is a secret of the vault.", "The secret each vessel names opens to the value the column holds.", EntitySecretsVerification.Instance)
+            SchemaRemoval.OfColumn("vessels", "github_token_override", "AG-8.3", "The token is a secret of the vault.", "The secret each vessel names opens to the value the column holds.", EntitySecretsVerification.Instance),
+            SchemaRemoval.OfColumn("workflow_profiles", "required_secrets_json", "AG-8.23", "The inputs of a profile are structured references.", "Every profile's converted inputs equal what its column says.", WorkflowInputsVerification.Instance)
         };
 
         /// <summary>

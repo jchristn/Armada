@@ -45,14 +45,14 @@ namespace Armada.Core.Database.Postgresql.Implementations
                          language_hints_json, lint_command, build_command, unit_test_command, abbreviated_unit_test_command, integration_test_command,
                          e2e_test_command, package_command, publish_artifact_command, release_versioning_command,
                          changelog_generation_command, migration_command, security_scan_command, performance_command,
-                         deployment_verification_command, rollback_verification_command, required_secrets_json,
+                         deployment_verification_command, rollback_verification_command, required_inputs_json,
                          expected_artifacts_json, environments_json, created_utc, last_update_utc)
                         VALUES
                         (@id, @tenant_id, @user_id, @name, @description, @scope, @ownership_scope, @fleet_id, @vessel_id, @is_default, @active, @source_template,
                          @language_hints_json, @lint_command, @build_command, @unit_test_command, @abbreviated_unit_test_command, @integration_test_command,
                          @e2e_test_command, @package_command, @publish_artifact_command, @release_versioning_command,
                          @changelog_generation_command, @migration_command, @security_scan_command, @performance_command,
-                         @deployment_verification_command, @rollback_verification_command, @required_secrets_json,
+                         @deployment_verification_command, @rollback_verification_command, @required_inputs_json,
                          @expected_artifacts_json, @environments_json, @created_utc, @last_update_utc);";
                     AddParameters(cmd, profile);
                     await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
@@ -127,7 +127,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                         performance_command = @performance_command,
                         deployment_verification_command = @deployment_verification_command,
                         rollback_verification_command = @rollback_verification_command,
-                        required_secrets_json = @required_secrets_json,
+                        required_inputs_json = @required_inputs_json,
                         expected_artifacts_json = @expected_artifacts_json,
                         environments_json = @environments_json,
                         last_update_utc = @last_update_utc
@@ -318,7 +318,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
             cmd.Parameters.AddWithValue("@performance_command", (object?)profile.PerformanceCommand ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@deployment_verification_command", (object?)profile.DeploymentVerificationCommand ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@rollback_verification_command", (object?)profile.RollbackVerificationCommand ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@required_secrets_json", Serialize(profile.RequiredSecrets));
+            cmd.Parameters.AddWithValue("@required_inputs_json", Serialize(profile.RequiredInputs));
             cmd.Parameters.AddWithValue("@expected_artifacts_json", Serialize(profile.ExpectedArtifacts));
             cmd.Parameters.AddWithValue("@environments_json", Serialize(profile.Environments));
             PostgresqlCommandHelper.AddDate(cmd, "@created_utc", profile.CreatedUtc);
@@ -363,7 +363,7 @@ namespace Armada.Core.Database.Postgresql.Implementations
                 profile.OwnershipScope = System.Enum.TryParse<Armada.Core.Enums.ScopeEnum>(reader["ownership_scope"]?.ToString(), true, out Armada.Core.Enums.ScopeEnum __os) ? __os : Armada.Core.Enums.ScopeEnum.TenantWide;
 
             profile.LanguageHints = Deserialize<List<string>>(NullableString(reader["language_hints_json"]), profile.Id, "language_hints_json") ?? new List<string>();
-            profile.RequiredSecrets = Deserialize<List<string>>(NullableString(reader["required_secrets_json"]), profile.Id, "required_secrets_json") ?? new List<string>();
+            profile.RequiredInputs = Deserialize<List<WorkflowInputReference>>(NullableString(reader["required_inputs_json"]), profile.Id, "required_inputs_json") ?? new List<WorkflowInputReference>();
             profile.ExpectedArtifacts = Deserialize<List<string>>(NullableString(reader["expected_artifacts_json"]), profile.Id, "expected_artifacts_json") ?? new List<string>();
             profile.Environments = Deserialize<List<WorkflowEnvironmentProfile>>(NullableString(reader["environments_json"]), profile.Id, "environments_json") ?? new List<WorkflowEnvironmentProfile>();
             return profile;
