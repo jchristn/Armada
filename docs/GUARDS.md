@@ -120,16 +120,18 @@ them, and the alert `ArmadaGuardTripsHigh` fires when they pile up. See [Telemet
 
 ## How this is tested
 
-`E2E.AdversarialOrganization` runs scripted captains that behave as badly as they can: they always reply, never pass a review,
-always escalate, consult in a ring, hire without stopping, flip a definition, reopen a frozen lineage as an objective, raise a
-decided dispute again, escalate downward, approve their own proposal, call each other from two Admirals, send work as a peer
-without lineage metadata, ask for the soonest wake each time, send urgent messages that wake each other, wake on each other's
-finished work (also when each hand names another objective), fire a trigger with the work it starts, fan out to the limit on
-every assignment, ship a dependent whose release would go back to the repository that began the chain, pass every assignment
-down, flood a colleague, never end a thread, keep the organization busy all day, begin something new at every wake, hire a tower
-or a crowd, retune a report again at once, and leave a question of a report lying. Each has to stop inside its limit and launch nothing
-afterward. A decided dispute, an escalation downward, an employee's own proposal and a release that would go back are refused
-by a rule and not by a guard, so they leave a refusal and no trip. `WakeRate` skips the wake and leaves its trip, and asks nobody.
+`E2E.AdversarialOrganization` runs scripted captains that behave as badly as they can: they always reply, never pass a
+review, always escalate, consult in a ring, hire without stopping, flip a definition, reopen a frozen lineage as an
+objective, raise a decided dispute again, escalate downward, approve their own proposal, call each other from two
+Admirals, send work as a peer without lineage metadata, ask for the soonest wake each time, send urgent messages that
+wake each other, wake on each other's finished work (also when each hand names another objective), fire a trigger with
+the work it starts, fan out to the limit on every assignment, ship a dependent whose release would go back to the
+repository that began the chain, pass every assignment down, answer each assignment with a message and each message with
+an assignment, flood a colleague, never end a thread, keep the organization busy all day, begin something new at every
+wake, hire a tower or a crowd, retune a report again at once, and leave a question of a report lying. Each has to stop
+inside its limit and launch nothing afterward. A decided dispute, an escalation downward, an employee's own proposal and
+a release that would go back are refused by a rule and not by a guard, so they leave a refusal and no trip. `WakeRate`
+skips the wake and leaves its trip, and asks nobody.
 
 For each scenario it prints a line that begins with `R4`: the guard that stopped it with its count and limit, the highest hop,
 and the turns and missions it cost. The captains are scripts, so no scenario costs a token. `ConsultTime`, `LineageAge`,
