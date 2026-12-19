@@ -84,8 +84,8 @@ namespace Test.Shared.Infrastructure
                 // "Direct": a person's work with an employee that stands in no organization.
                 case "executive_id": return read("root_employee") == null && (nobody || read("organization") != "some");
                 case "objective_id": return read("root_kind") != "Objective";
-                // A record about the organization or a conversation belongs to no piece of work.
-                case "lineage_id": return table == "events" && read("mission") == null;
+                // A record about the organization or a conversation belongs to no piece of work, nor does a file a person adds.
+                case "lineage_id": return read("mission") == null && (table == "events" || (table == "artifacts" && nobody));
                 // The captain runs as the login of its host, or no captain ran.
                 case "login_id": return _NoRun.Contains(table) || read("captain_login") == null;
                 default: return false;

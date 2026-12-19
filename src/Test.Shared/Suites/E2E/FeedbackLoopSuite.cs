@@ -99,6 +99,7 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(1L, retrospective.Findings.Rejected);
             AssertEqual(0L, retrospective.Findings.Open);
             AssertEqual(1L, retrospective.Disputes);
+            AssertTrue((await AttributionCheck.AssertAsync(fx.Server.Database!).ConfigureAwait(false)).Contains("disputes"), "every row says whose work it is (AG-9.1)");
         }
 
         private static ScriptedCaptainScript Script(ScriptedCaptainRun run, Func<int> nextReview)

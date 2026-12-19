@@ -2873,6 +2873,14 @@
     },
     {
       "kind": "api",
+      "key": "enumerateLineageTimeline",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Lineages and freezes (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "enumerateLineages",
       "status": "implemented",
       "mobile": "src/screens/operations/LineagesList.tsx",
@@ -3262,6 +3270,22 @@
       "mobile": "",
       "workstream": "W2.2",
       "notes": "black box browsing, evidence, maintenance and administration are dashboard, TUI, CLI and MCP surfaces (MISSION_BLACKBOX_PLAN.md 11); the app reads entries, briefs, resolve and recovery only"
+    },
+    {
+      "kind": "api",
+      "key": "exportInsights",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "exportInsightsJson",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",
@@ -3665,6 +3689,14 @@
     },
     {
       "kind": "api",
+      "key": "getEmployeeRevisionEffect",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getEmployeeSkills",
       "status": "not-applicable",
       "mobile": "",
@@ -3881,6 +3913,118 @@
     },
     {
       "kind": "api",
+      "key": "getInsights",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsA2a",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsAttention",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsCapacity",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsCost",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsDefinitions",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsEscalations",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsFeedback",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsGuards",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsOrganization",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsPeople",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsPublishing",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsStatus",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "getInsightsWakes",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "getInstalledRuntimes",
       "status": "not-applicable",
       "mobile": "",
@@ -3910,6 +4054,14 @@
       "mobile": "src/screens/operations/LineageFeedback.tsx",
       "workstream": "AG-7.26",
       "notes": "What a finished lineage took"
+    },
+    {
+      "kind": "api",
+      "key": "getLineageSummary",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-2.40",
+      "notes": "Lineages and freezes (2.0.0)"
     },
     {
       "kind": "api",
@@ -6369,6 +6521,14 @@
     },
     {
       "kind": "api",
+      "key": "rollUpInsights",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "rollbackDeployment",
       "status": "implemented",
       "mobile": "src/screens/delivery/DeploymentsTab.tsx, DeploymentDetail.tsx",
@@ -6622,6 +6782,14 @@
       "mobile": "",
       "workstream": "AG-7.26",
       "notes": "Budgets and limits are set at a desk; the phone shows how close a lineage is to its limits, and a freeze card raises one for its own work"
+    },
+    {
+      "kind": "api",
+      "key": "setInsightsTimeZone",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-9.16",
+      "notes": "Insights (2.0.0)"
     },
     {
       "kind": "api",

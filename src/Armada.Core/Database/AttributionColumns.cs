@@ -195,7 +195,8 @@ namespace Armada.Core.Database
                 case "revision_id": return ", (SELECT revision_id FROM missions WHERE id = @who_mission), (SELECT current_revision_id FROM employees WHERE id = @who_employee)";
                 case "executive_id": return ", " + Executive("@who_employee", null, lineage);
                 case "objective_id": return ", " + Objective(lineage);
-                case "duty": return ", (SELECT duty FROM missions WHERE id = @who_mission)";
+                // An employee that acts outside a mission has no duty of a stage.
+                case "duty": return ", (SELECT duty FROM missions WHERE id = @who_mission), (SELECT 'General' FROM employees WHERE id = @who_employee)";
                 case "login_id": return ", (SELECT c.login_id FROM missions m JOIN captains c ON c.id = m.captain_id WHERE m.id = @who_mission), (SELECT c.login_id FROM turns t JOIN captains c ON c.id = t.captain_id WHERE t.id = @who_turn)";
                 default: return String.Empty;
             }

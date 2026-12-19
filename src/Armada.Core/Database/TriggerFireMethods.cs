@@ -167,7 +167,7 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@executive_id", fire.ExecutiveId);
             _Sql.Add(cmd, "@lineage_id", fire.LineageId);
             _Sql.Add(cmd, "@objective_id", fire.ObjectiveId);
-            _Sql.Add(cmd, "@duty", fire.Duty?.ToString());
+            _Sql.Add(cmd, "@duty", (fire.Duty ?? (fire.EmployeeId == null ? null : DutyEnum.General))?.ToString());
             _Sql.Add(cmd, "@trigger_kind", fire.TriggerKind?.ToString());
             _Sql.Add(cmd, "@login_id", fire.LoginId);
             _Sql.AddDate(cmd, "@created_utc", fire.CreatedUtc);

@@ -28,7 +28,7 @@ namespace Test.Shared.Suites.Services
         // Tables whose rows need a story of their own. Each of those suites ends with the same check.
         private static readonly Dictionary<string, string> _Elsewhere = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["disputes"] = "E2E.FeedbackLoop", ["harbor_jobs"] = "Services.Attribution", ["plan_slices"] = "E2E.ParallelSlices", ["secret_uses"] = "E2E.PublishStage", ["trigger_fires"] = "E2E.WakeStory"
+            ["disputes"] = "E2E.FeedbackLoop", ["harbor_jobs"] = "Services.Attribution", ["plan_slices"] = "E2E.MixedTiers", ["secret_uses"] = "E2E.PublishStage", ["trigger_fires"] = "E2E.WakeStory"
         };
 
         /// <inheritdoc />

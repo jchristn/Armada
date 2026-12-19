@@ -84,7 +84,7 @@ ENTRIES = [
     ("Docs", "Routing, pipelines, recovery and captains", r"docs/(CAPTAIN_ROUTING|PIPELINES|RECOVERY|CAPTAINS|OPEN_MODELS|MODEL_HETEROGENEITY)\.md$", "AG-2.1 AG-6.30 AG-7.30", ""),
     ("Docs", "Releases and delivery", r"docs/(RELEASING|DELIVERY_OPERATIONS)\.md$", "AG-8.35", ""),
     ("Docs", "Harbor, its protocol and runtime logins", r"docs/(HARBOR|HARBOR_PROTOCOL|RUNTIME_LOGINS)\.md$", "AG-1.32 AG-8.35", ""),
-    ("Docs", "Operations, telemetry, usage and security review", r"docs/(OPERATIONS|TELEMETRY|USAGE_COST|SECURITY_REVIEW)\.md$", "AG-9.25 AG-11.1", ""),
+    ("Docs", "Operations, telemetry, usage and security review", r"docs/(OPERATIONS|TELEMETRY|USAGE_COST|INSIGHTS|SECURITY_REVIEW)\.md$", "AG-9.25 AG-11.1", ""),
     ("Docs", "Navigation and localization", r"docs/(DASHBOARD_NAVIGATION|LOCALIZATION)\.md$", "AG-1.29 AG-2.29", ""),
     ("Docs", "How text from outside is marked", r"docs/(CONTAINMENT|UNTRUSTED_CONTENT)\.md$", "AG-2.28", ""),
     ("Docs", "Demo Admiral", r"docs/DEMO_ADMIRAL\.md$", "AG-14.3", ""),

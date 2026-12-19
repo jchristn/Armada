@@ -327,8 +327,10 @@ namespace Armada.Core.Services.Insights
 
         internal void Cut(InsightTable table, string? sortBy)
         {
+            // Work whose model has no price cost something: it goes before what is known to be cheap, so that no cut drops it.
+            double unknown = sortBy == InsightCatalog.Cost ? Double.MaxValue : -1;
             if (sortBy != null)
-                table.Rows = table.Rows.OrderByDescending(r => r.Values.TryGetValue(sortBy, out InsightValue? v) ? v.Value ?? -1 : -1).ThenBy(r => r.Name ?? r.Key, StringComparer.Ordinal).ThenBy(r => r.Key, StringComparer.Ordinal).ToList();
+                table.Rows = table.Rows.OrderByDescending(r => r.Values.TryGetValue(sortBy, out InsightValue? v) ? v.Value ?? unknown : -1).ThenBy(r => r.Name ?? r.Key, StringComparer.Ordinal).ThenBy(r => r.Key, StringComparer.Ordinal).ToList();
             table.TotalRows = table.Rows.Count;
             if (table.Rows.Count <= Limit) return;
             table.Dropped = table.Rows.Count - Limit;
