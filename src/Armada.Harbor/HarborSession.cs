@@ -146,12 +146,37 @@ namespace Armada.Harbor
             }
 
             if (Avalonia.Application.Current is App app) app.ApplyAppearance(Settings.Appearance);
+            if (!String.Equals(previous.Language, Settings.Language, StringComparison.Ordinal)) ApplyLanguage();
             Window.RefreshSettingsDisplay();
             Window.ReportActivity("Settings saved");
             if (linkChanged && Window.IsLinkRunning) Window.Reconnect();
             if (!String.Equals(previous.ServerLinkUrl, Settings.ServerLinkUrl, StringComparison.Ordinal)) _ = ResolveAdmiralAsync();
             RaiseChanged();
             return true;
+        }
+
+        /// <summary>
+        /// Show the app in the language its settings choose, now: the text on screen is translated again, the Admiral is
+        /// told the language with each request (Accept-Language), and what waits in Needs You is worded in it.
+        /// </summary>
+        public void ApplyLanguage()
+        {
+            string locale = HarborText.Apply(Settings.Language);
+            Person.AcceptLanguage = locale;
+            NeedsYou.Localizer = HarborText.Localizer;
+            Window.ReportActivity(HarborText.T("Language: {{language}}", "language", LanguageName(locale)));
+        }
+
+        /// <summary>
+        /// The name of a language in that language, such as "Deutsch".
+        /// </summary>
+        /// <param name="locale">Locale code.</param>
+        /// <returns>Its name, or the code.</returns>
+        public static string LanguageName(string locale)
+        {
+            foreach (Armada.Client.Models.I18nLocaleMeta meta in HarborText.Languages)
+                if (String.Equals(meta.Code, locale, StringComparison.Ordinal)) return String.IsNullOrEmpty(meta.NativeLabel) ? meta.Code : meta.NativeLabel;
+            return locale;
         }
 
         /// <summary>
@@ -168,6 +193,7 @@ namespace Armada.Harbor
             ArmadaClientOptions options = new ArmadaClientOptions(baseUrl);
             options.TimeoutMs = timeoutMs;
             options.UserAgent = "Armada.Harbor/" + HarborDiagnostics.Version();
+            options.AcceptLanguage = HarborText.Locale;
             if (!String.IsNullOrWhiteSpace(Settings.AccessKey)) options.BearerToken = Settings.AccessKey.Trim();
             return new ArmadaClient(options);
         }

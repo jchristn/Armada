@@ -97,6 +97,7 @@ namespace Armada.Harbor
         public override void Initialize()
         {
             AvaloniaXamlLoader.Load(this);
+            HarborText.Install();
             HarborTooltips.Install();
             HarborTabKeyboard.Install();
             _Menus = new HarborMenuBuilder(this);
@@ -118,9 +119,12 @@ namespace Armada.Harbor
                 _Settings = HarborAppSettings.Load();
                 _Settings.Save();
                 ApplyAppearance(_Settings.Appearance);
+                HarborText.Apply(_Settings.Language);
 
                 _Window = new MainWindow(_Settings);
                 _Session = new HarborSession(_Settings, _Window);
+                _Session.ApplyLanguage();
+                HarborText.Changed += (sender, args) => RefreshMenus();
                 _Session.Changed += (sender, args) => RefreshMenus();
                 _Session.Logins.Changed += (sender, args) => RefreshMenus();
                 // Every Harbor window (main, Status, Settings, About, dialogs) carries the menu bar, so the macOS

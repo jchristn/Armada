@@ -28,6 +28,11 @@ namespace Armada.Client
         public string? Email { get; private set; } = null;
 
         /// <summary>
+        /// The app's language, sent as Accept-Language with every request and as the language of a first sign-in, or null.
+        /// </summary>
+        public string? AcceptLanguage { get; set; } = null;
+
+        /// <summary>
         /// Whether a person is signed in.
         /// </summary>
         public bool IsSignedIn
@@ -105,6 +110,7 @@ namespace Armada.Client
             string? baseUrl = _BaseUrl();
             if (baseUrl == null) return "The Admiral address in General is not a ws:// or wss:// address; fix it there first.";
             request.Client = CredentialClientEnum.Harbor;
+            if (String.IsNullOrEmpty(request.Locale)) request.Locale = AcceptLanguage;
             ArmadaClientOptions options = NewOptions(baseUrl);
             try
             {
@@ -149,6 +155,7 @@ namespace Armada.Client
                 return null;
             }
 
+            options.AcceptLanguage = AcceptLanguage;
             ArmadaClient client = new ArmadaClient(options, _Handler);
             client.Unauthorized += (sender, args) =>
             {
@@ -266,7 +273,7 @@ namespace Armada.Client
 
         private ArmadaClientOptions NewOptions(string baseUrl)
         {
-            return new ArmadaClientOptions(baseUrl) { TimeoutMs = _TimeoutMs, UserAgent = _UserAgent };
+            return new ArmadaClientOptions(baseUrl) { TimeoutMs = _TimeoutMs, UserAgent = _UserAgent, AcceptLanguage = AcceptLanguage };
         }
 
         private void Forget()

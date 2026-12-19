@@ -38,7 +38,8 @@ namespace Armada.Harbor
         private readonly TextBox _Capabilities = new TextBox { PlaceholderText = "git" };
         private readonly NumericUpDown _Heartbeat = new NumericUpDown { Minimum = 0, Maximum = 600000, Increment = 1000, FormatString = "0", MinWidth = 180, HorizontalAlignment = HorizontalAlignment.Left };
         private readonly NumericUpDown _MaxJobs = new NumericUpDown { Minimum = 1, Maximum = 64, Increment = 1, FormatString = "0", MinWidth = 180, HorizontalAlignment = HorizontalAlignment.Left };
-        private readonly ComboBox _Appearance = new ComboBox { ItemsSource = new string[] { "Follow the system", "Light", "Dark" }, MinWidth = 180 };
+        private readonly ComboBox _Appearance = new ComboBox { MinWidth = 180 };
+        private readonly ComboBox _Language = new ComboBox { MinWidth = 180 };
         private readonly TextBlock _Message = new TextBlock { TextWrapping = TextWrapping.Wrap };
         private bool _Loading = false;
         private HarborAppearanceEnum _SavedAppearance = HarborAppearanceEnum.System;
@@ -102,6 +103,8 @@ namespace Armada.Harbor
 
             Grid look = Form();
             AddField(look, "Color scheme", _Appearance, "Follow the system, or always light or dark. Applies right away.");
+            AddField(look, "Language", _Language, "Follow the system, or always one language. Applies when you save, without a restart.");
+            FillChoices();
             _Appearance.SelectionChanged += (sender, args) =>
             {
                 // Preview at once; Save keeps it (Revert puts the saved one back).
@@ -137,11 +140,16 @@ namespace Armada.Harbor
                 footer);
             Load(_Session.Settings);
 
-            AttachedToVisualTree += (sender, args) => _Session.Changed += OnSessionChanged;
+            AttachedToVisualTree += (sender, args) =>
+            {
+                _Session.Changed += OnSessionChanged;
+                HarborText.Changed += OnLanguageChanged;
+            };
 
             // An appearance previewed but not saved does not outlive the window.
             DetachedFromVisualTree += (sender, args) =>
             {
+                HarborText.Changed -= OnLanguageChanged;
                 _Session.Changed -= OnSessionChanged;
                 if (Application.Current is App app) app.ApplyAppearance(_Session.Settings.Appearance);
             };
@@ -150,6 +158,41 @@ namespace Armada.Harbor
         #endregion
 
         #region Private-Methods
+
+        // Combo box items are drawn by a template, so they are translated here; a language is named in itself.
+        private void FillChoices()
+        {
+            bool loading = _Loading;
+            _Loading = true;
+            int appearance = _Appearance.SelectedIndex;
+            int language = _Language.SelectedIndex;
+            _Appearance.ItemsSource = new string[] { HarborText.T("Follow the system"), HarborText.T("Light"), HarborText.T("Dark") };
+            List<string> languages = new List<string> { HarborText.T("Follow the system") };
+            foreach (Armada.Client.Models.I18nLocaleMeta meta in HarborText.Languages) languages.Add(String.IsNullOrEmpty(meta.NativeLabel) ? meta.Code : meta.NativeLabel);
+            _Language.ItemsSource = languages;
+            _Appearance.SelectedIndex = appearance;
+            _Language.SelectedIndex = language;
+            _Loading = loading;
+        }
+
+        private void OnLanguageChanged(object? sender, EventArgs args)
+        {
+            FillChoices();
+        }
+
+        private static int LanguageIndex(string? setting)
+        {
+            if (Armada.Client.Localization.LocaleChoice.IsAuto(setting)) return 0;
+            for (int i = 0; i < HarborText.Languages.Count; i++)
+                if (String.Equals(HarborText.Languages[i].Code, setting!.Trim(), StringComparison.Ordinal)) return i + 1;
+            return 0;
+        }
+
+        private static string LanguageAt(int index)
+        {
+            if (index <= 0 || index > HarborText.Languages.Count) return Armada.Client.Localization.LocaleChoice.Auto;
+            return HarborText.Languages[index - 1].Code;
+        }
 
         private void OnSessionChanged(object? sender, EventArgs e)
         {
@@ -209,6 +252,7 @@ namespace Armada.Harbor
             _Heartbeat.Value = settings.HeartbeatIntervalMs;
             _MaxJobs.Value = settings.MaxConcurrentJobs;
             _Appearance.SelectedIndex = (int)settings.Appearance;
+            _Language.SelectedIndex = LanguageIndex(settings.Language);
             _SavedAppearance = settings.Appearance;
             _Loading = false;
             ShowPairing();
@@ -234,6 +278,7 @@ namespace Armada.Harbor
             edited.HeartbeatIntervalMs = (int)(_Heartbeat.Value ?? 0);
             edited.MaxConcurrentJobs = (int)(_MaxJobs.Value ?? 1);
             edited.Appearance = _Appearance.SelectedIndex < 0 ? HarborAppearanceEnum.System : (HarborAppearanceEnum)_Appearance.SelectedIndex;
+            edited.Language = LanguageAt(_Language.SelectedIndex);
             return edited;
         }
 
