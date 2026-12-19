@@ -29,8 +29,9 @@ namespace Armada.Server
         /// </summary>
         /// <param name="components">The Admiral's components.</param>
         /// <param name="guard">Limits the posts.</param>
-        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        internal static void Apply(ArmadaServerComponents components, LoopGuard guard)
+        /// <param name="connectors">Makes the connectors, or null for the real services.</param>
+        /// <exception cref="ArgumentNullException">Thrown when the components or the guard are null.</exception>
+        internal static void Apply(ArmadaServerComponents components, LoopGuard guard, IChatConnectorFactory? connectors = null)
         {
             ArgumentNullException.ThrowIfNull(components);
             ArgumentNullException.ThrowIfNull(guard);
@@ -40,7 +41,7 @@ namespace Armada.Server
             ChatOutbox outbox = new ChatOutbox(components.Database, components.Time, components.Logging) { Freezes = components.FreezeGate, Guard = guard, Redactor = components.SecretText };
             ChatIntake intake = new ChatIntake(components.Database, people, outbox, components.Time, components.Logging) { Freezes = components.FreezeGate };
             ChatConnectorFactory services = new ChatConnectorFactory(components.OutboundPolicy, components.Logging);
-            ChatHost host = new ChatHost(components.Database, connections, services, intake, outbox, components.Time, components.Logging);
+            ChatHost host = new ChatHost(components.Database, connections, connectors ?? services, intake, outbox, components.Time, components.Logging);
             links.FindChannel = host.LookUpAsync;
             intake.OnStored = host.Wake;
             outbox.OnQueued = host.Wake;
