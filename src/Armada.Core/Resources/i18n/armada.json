@@ -20821,7 +20821,8 @@
         "Jobs on this machine": "Trabajos en este equipo",
         "Server log": "Registro del servidor",
         "Diffs": "Diffs",
-        "Final messages": "Mensajes finales"
+        "Final messages": "Mensajes finales",
+        "{{flag}}: {{state}}": "{{flag}}: {{state}}"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41185,7 +41186,8 @@
         "Jobs on this machine": "此电脑上的作业",
         "Server log": "服务器日志",
         "Diffs": "差异",
-        "Final messages": "最终消息"
+        "Final messages": "最终消息",
+        "{{flag}}: {{state}}": "{{flag}}：{{state}}"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -61527,7 +61529,8 @@
         "Jobs on this machine": "此電腦上的作業",
         "Server log": "伺服器記錄",
         "Diffs": "差異",
-        "Final messages": "最終訊息"
+        "Final messages": "最終訊息",
+        "{{flag}}: {{state}}": "{{flag}}：{{state}}"
       },
       "sections": {}
     },
@@ -81854,7 +81857,8 @@
         "Jobs on this machine": "呢部電腦嘅作業",
         "Server log": "伺服器記錄",
         "Diffs": "差異",
-        "Final messages": "最終訊息"
+        "Final messages": "最終訊息",
+        "{{flag}}: {{state}}": "{{flag}}：{{state}}"
       },
       "sections": {}
     },
@@ -102187,7 +102191,8 @@
         "Jobs on this machine": "このマシンのジョブ",
         "Server log": "サーバーログ",
         "Diffs": "差分",
-        "Final messages": "最終メッセージ"
+        "Final messages": "最終メッセージ",
+        "{{flag}}: {{state}}": "{{flag}}: {{state}}"
       },
       "sections": {}
     },
@@ -122516,7 +122521,8 @@
         "Jobs on this machine": "Jobs auf diesem Computer",
         "Server log": "Serverprotokoll",
         "Diffs": "Unterschiede",
-        "Final messages": "Abschlussnachrichten"
+        "Final messages": "Abschlussnachrichten",
+        "{{flag}}: {{state}}": "{{flag}}: {{state}}"
       },
       "sections": {}
     },
@@ -142843,7 +142849,8 @@
         "Jobs on this machine": "Tâches sur cette machine",
         "Server log": "Journal du serveur",
         "Diffs": "Différences",
-        "Final messages": "Messages finaux"
+        "Final messages": "Messages finaux",
+        "{{flag}}: {{state}}": "{{flag}} : {{state}}"
       },
       "sections": {}
     },
@@ -163170,7 +163177,8 @@
         "Jobs on this machine": "Job su questo computer",
         "Server log": "Log del server",
         "Diffs": "Differenze",
-        "Final messages": "Messaggi finali"
+        "Final messages": "Messaggi finali",
+        "{{flag}}: {{state}}": "{{flag}}: {{state}}"
       },
       "sections": {}
     }

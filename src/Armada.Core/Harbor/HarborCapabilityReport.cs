@@ -16,6 +16,11 @@ namespace Armada.Core.Harbor
         #region Public-Members
 
         /// <summary>
+        /// The name of the value of <see cref="DetailMessages"/> that holds the feature's description.
+        /// </summary>
+        public const string FeatureValue = "feature";
+
+        /// <summary>
         /// Flags this Harbor advertises, in declaration order.
         /// </summary>
         public List<string> Advertised { get; } = new List<string>();
@@ -82,7 +87,7 @@ namespace Armada.Core.Harbor
         }
 
         /// <summary>
-        /// <see cref="Details"/> as messages. The <c>feature</c> and <c>state</c> values are catalog phrases a client words.
+        /// <see cref="Details"/> as messages. The <c>feature</c> value (<see cref="FeatureValue"/>, absent for a flag this Harbor does not know) and the <c>state</c> value are catalog phrases a client words.
         /// </summary>
         public List<ServerMessage> DetailMessages
         {
@@ -94,11 +99,11 @@ namespace Armada.Core.Harbor
                 foreach (string flag in HarborCapabilityFlags.All)
                 {
                     string state = missing.Contains(flag) ? HarborMessages.CapabilityMissing : (advertised.Contains(flag) ? HarborMessages.CapabilityYes : HarborMessages.CapabilityNotUsed);
-                    lines.Add(new ServerMessage(HarborMessages.CapabilityLine, "feature", HarborCapabilityCatalog.Describe(flag), "flag", flag, "state", state));
+                    lines.Add(new ServerMessage(HarborMessages.CapabilityLine, FeatureValue, HarborCapabilityCatalog.Describe(flag), "flag", flag, "state", state));
                 }
 
                 foreach (string flag in Missing)
-                    if (!HarborCapabilityFlags.All.Contains(flag, StringComparer.OrdinalIgnoreCase)) lines.Add(new ServerMessage(HarborMessages.CapabilityLine, "feature", flag, "flag", flag, "state", HarborMessages.CapabilityMissing));
+                    if (!HarborCapabilityFlags.All.Contains(flag, StringComparer.OrdinalIgnoreCase)) lines.Add(new ServerMessage(HarborMessages.CapabilityUnknownLine, "flag", flag, "state", HarborMessages.CapabilityMissing));
                 return lines;
             }
         }

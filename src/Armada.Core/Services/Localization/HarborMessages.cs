@@ -28,6 +28,9 @@ namespace Armada.Core.Services.Localization
         /// <summary>One line of the capability details.</summary>
         public const string CapabilityLine = "{{feature}} [{{flag}}]: {{state}}";
 
+        /// <summary>One line of the capability details, for a flag this Harbor does not know.</summary>
+        public const string CapabilityUnknownLine = "{{flag}}: {{state}}";
+
         /// <summary>Capability state: advertised.</summary>
         public const string CapabilityYes = "yes";
 

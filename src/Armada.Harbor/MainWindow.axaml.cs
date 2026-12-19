@@ -523,7 +523,7 @@ namespace Armada.Harbor
                 // Worded on the UI thread, in the language that is active now.
                 string? prompt = report.UpdatePromptMessage == null ? null
                     : HarborText.Say(report.UpdatePromptMessage, "features", String.Join(", ", report.Missing.Select(flag => HarborText.T(HarborCapabilityCatalog.Describe(flag)))));
-                string tip = String.Join(Environment.NewLine, report.DetailMessages.Select(line => HarborText.Say(line, "feature", HarborText.T(line.Params["feature"]))));
+                string tip = String.Join(Environment.NewLine, report.DetailMessages.Select(line => line.Params.TryGetValue(HarborCapabilityReport.FeatureValue, out string? feature) ? HarborText.Say(line, HarborCapabilityReport.FeatureValue, HarborText.T(feature)) : HarborText.Say(line)));
                 CapabilitiesText.Text = HarborText.Say(report.SummaryMessage);
                 CapabilitiesText.IsVisible = true;
                 ToolTip.SetTip(CapabilitiesText, tip);

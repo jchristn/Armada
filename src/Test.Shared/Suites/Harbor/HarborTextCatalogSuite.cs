@@ -8,6 +8,10 @@ namespace Test.Shared.Suites.Harbor
     using System.Text.RegularExpressions;
     using Armada.Client.Localization;
     using Armada.Client.Models;
+    using Armada.Core.Enums;
+    using Armada.Core.Harbor;
+    using Armada.Core.Hosting;
+    using Armada.Core.Metrics.Charts;
     using Test.Shared.Infrastructure;
     using Test.Shared.Suites.Tui;
     using Touchstone.Core;
@@ -128,6 +132,25 @@ namespace Test.Shared.Suites.Harbor
                 string date = loc.FormatDateTime(new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc));
                 AssertTrue(date.StartsWith("2026/12/", StringComparison.Ordinal), "Japanese date: " + date);
                 AssertEqual("Einstellungen", Translate(loc, "de", "Settings"), "a label in German");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "core_text_is_in_the_catalog", "The phrases Core gives the Harbor app to show (feature names, log groups, link states, chart series) are in the catalog of every locale", () =>
+            {
+                TuiTextRules rules = new TuiTextRules(Catalog(), TextAllowlist.Harbor);
+                List<string> phrases = new List<string>();
+                foreach (string flag in HarborCapabilityFlags.All) phrases.Add(HarborCapabilityCatalog.Describe(flag));
+                foreach (LogSource source in LogSourceCatalog.Discover(new HarborLogPaths(Path.GetTempPath()), null)) phrases.Add(source.Label);
+                foreach (LogCategoryEnum category in Enum.GetValues<LogCategoryEnum>()) phrases.Add(LogSourceCatalog.CategoryLabel(category));
+                foreach (HarborLinkSegmentStateEnum state in StatusStripModel.LegendStates) phrases.Add(StatusStripModel.StateLabel(state));
+                List<string> problems = new List<string>();
+                foreach (string phrase in phrases)
+                {
+                    List<string> missing = rules.Missing(phrase);
+                    if (missing.Count > 0) problems.Add("\"" + phrase + "\" is missing from " + String.Join(", ", missing));
+                }
+
+                AssertTrue(phrases.Count > 30, "read " + phrases.Count + " phrases");
+                None(problems, "Add the phrase to every locale of armada.json; the Harbor app shows it through HarborText.T");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "app_ships_the_catalog", "The Harbor app embeds the shared catalog and passes its language to the Admiral", () =>

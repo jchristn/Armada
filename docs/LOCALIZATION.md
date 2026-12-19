@@ -86,7 +86,11 @@ accessible name, a window title, a tab, menu or tray text), so pass the English 
 as one `HarborText.T("Connected to {{server}}", "server", server)`, translate combo box items and text drawn on a chart
 with `HarborText.T(...)` yourself, and mark a control that shows data (a name, a path, output) with
 `HarborText.SetVerbatim`. Format numbers and dates with `HarborText.Number`, `HarborText.DateTimeText` or
-`HarborText.Culture`. The Language setting is `auto` (the system's language, as VS Code's `armada.language`) or a
+`HarborText.Culture`. Text that Core or the client builds for the Harbor app (the capability summary, refusal text, the
+freeze notice, reconnect delays, sign-in and pairing problems) is a `ServerMessage` keyed by a `HarborMessages` sentence;
+show it with `HarborText.Say(message)`, as the other clients word a server message. An enum or state name from the Admiral
+goes through `HarborUi.StateLabel`. The Activity log stays English, as the event logs of the TUI and the dashboard do;
+write its lines with `HarborText.English`. The Language setting is `auto` (the system's language, as VS Code's `armada.language`) or a
 shipped code; `LocaleChoice` resolves it.
 
 `Harbor.TextCatalog` applies the TUI's rules to `src/Armada.Harbor` (sources and window markup); what may stay English
