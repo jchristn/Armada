@@ -53,7 +53,7 @@ namespace Armada.Harbor
             {
                 StackPanel item = new StackPanel { Spacing = 1, Margin = new Thickness(0, 2) };
                 if (entry == null) return item;
-                item.Children.Add(new TextBlock { Text = "Saved before " + HarborUi.LocalTime(entry.TakenUtc), FontWeight = FontWeight.SemiBold });
+                item.Children.Add(new TextBlock { Text = HarborText.T("Saved before {{time}}", "time", HarborUi.LocalTime(entry.TakenUtc)), FontWeight = FontWeight.SemiBold });
                 item.Children.Add(HarborUi.Secondary(new TextBlock
                 {
                     Text = DescribeAge(DateTime.UtcNow - entry.TakenUtc) + "  -  " + DirectoryUsage.FormatBytes(entry.SizeBytes) + "  -  " + entry.Name,
@@ -78,7 +78,7 @@ namespace Armada.Harbor
             buttons.Children.Add(_Restore);
 
             StackPanel root = new StackPanel { Margin = new Thickness(20), Spacing = 12 };
-            TextBlock heading = new TextBlock { Text = "Restore a previous version of " + Path.GetFileName(filePath) };
+            TextBlock heading = new TextBlock { Text = HarborText.T("Restore a previous version of {{file}}", "file", Path.GetFileName(filePath)) };
             heading.Classes.Add("title");
             root.Children.Add(heading);
             root.Children.Add(HarborUi.Note(backups.Count == 0
@@ -133,10 +133,10 @@ namespace Armada.Harbor
         /// <returns>Text.</returns>
         public static string DescribeAge(TimeSpan age)
         {
-            if (age < TimeSpan.FromMinutes(1)) return "just now";
-            if (age < TimeSpan.FromHours(1)) return Plural((int)age.TotalMinutes, "minute") + " ago";
-            if (age < TimeSpan.FromDays(1)) return Plural((int)age.TotalHours, "hour") + " ago";
-            return Plural((int)age.TotalDays, "day") + " ago";
+            if (age < TimeSpan.FromMinutes(1)) return HarborText.T("just now");
+            if (age < TimeSpan.FromHours(1)) return HarborText.T("{count, plural, one {# minute ago} other {# minutes ago}}", "count", (int)age.TotalMinutes);
+            if (age < TimeSpan.FromDays(1)) return HarborText.T("{count, plural, one {# hour ago} other {# hours ago}}", "count", (int)age.TotalHours);
+            return HarborText.T("{count, plural, one {# day ago} other {# days ago}}", "count", (int)age.TotalDays);
         }
 
         #endregion
@@ -148,11 +148,6 @@ namespace Armada.Harbor
             if (_List.SelectedItem is not SettingsBackupEntry entry) return;
             _Chosen = entry;
             Close();
-        }
-
-        private static string Plural(int count, string unit)
-        {
-            return count + " " + unit + (count == 1 ? "" : "s");
         }
 
         #endregion

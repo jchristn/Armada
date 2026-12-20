@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Organization
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Routing;
@@ -98,7 +99,7 @@ namespace Armada.Tui.Screens.Organization
             {
                 View.Section("Its team");
                 foreach (DeskMember member in desk.Team)
-                    View.Link(member.Name, member.Duties + (member.Doing.Count == 0 ? "" : ": " + String.Join("; ", member.Doing)) + (member.Incoming == 0 ? "" : " (" + _Context.Loc.T("{{count}} waiting", Armada.Tui.Services.LocalizationArgs.Of("count", member.Incoming)) + ")"), () => _Context.Navigate("/employees/" + Uri.EscapeDataString(member.EmployeeId)));
+                    View.Link(member.Name, member.Duties + (member.Doing.Count == 0 ? "" : ": " + String.Join("; ", member.Doing)) + (member.Incoming == 0 ? "" : " (" + _Context.Loc.T("{{count}} waiting", Armada.Client.Localization.LocalizationArgs.Of("count", member.Incoming)) + ")"), () => _Context.Navigate("/employees/" + Uri.EscapeDataString(member.EmployeeId)));
                 More("team");
             }
 

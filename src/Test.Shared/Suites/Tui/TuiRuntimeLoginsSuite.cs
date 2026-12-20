@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Tui
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -313,7 +314,7 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual("Weekly", RuntimeLoginText.WindowLabel(new UsageWindow { Name = "secondary", WindowMinutes = 10080 }), "weekly window label");
                 RuntimeLoginCandidate candidate = new RuntimeLoginCandidate { Runtime = AgentRuntimeEnum.Codex, Mode = RuntimeLoginModeEnum.HostDefault, AccountEmail = "codex-b@example.com" };
                 AssertEqual("Codex: codex-b@example.com  Host default login", RuntimeLoginForms.CandidateLabel(candidate, s => s), "candidate label");
-                Armada.Tui.Services.LocalizationService loc = new Armada.Tui.Services.LocalizationService();
+                Armada.Client.Localization.LocalizationService loc = new Armada.Client.Localization.LocalizationService();
                 AssertEqual("2 of 5 matching captains can run it now", Armada.Tui.Screens.Kit.CaptainTargetText.Counts(loc, 5, 2), "preview counts");
                 AssertEqual("", Armada.Tui.Screens.Kit.CaptainTargetText.Counts(loc, 0, 0), "no counts before routing");
             }));

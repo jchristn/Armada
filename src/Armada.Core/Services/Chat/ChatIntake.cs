@@ -300,6 +300,25 @@ namespace Armada.Core.Services.Chat
         }
 
         /// <summary>
+        /// Refuse a message of somebody whom the link does not let in (not linked, not named, not in the office), say why
+        /// in its thread, and keep nothing of what they wrote.
+        /// </summary>
+        /// <param name="connection">Connection.</param>
+        /// <param name="chatEvent">The message.</param>
+        /// <param name="note">Why, for the record.</param>
+        /// <param name="key">Source key of the answer, so that it is given once.</param>
+        /// <param name="answer">What the person is told.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the connection or the event is null.</exception>
+        public async Task RefuseStrangerAsync(ChatConnection connection, ChatEvent chatEvent, string note, string key, string answer, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(chatEvent);
+            chatEvent.Text = String.Empty;
+            await RefuseAsync(connection, chatEvent, note, key, answer, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// The key of something an account is told once a day.
         /// </summary>
         /// <param name="what">What it is told.</param>

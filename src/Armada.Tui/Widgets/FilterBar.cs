@@ -3,6 +3,7 @@ namespace Armada.Tui.Widgets
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Tui.Services;
     using Armada.Tui.Text;
     using TUIKit;
@@ -322,7 +323,7 @@ namespace Armada.Tui.Widgets
         #region Private-Methods
 
         /// <inheritdoc />
-        protected override void OnLocalizerChanged(Armada.Tui.Services.ITextLocalizer localizer)
+        protected override void OnLocalizerChanged(Armada.Client.Localization.ITextLocalizer localizer)
         {
             base.OnLocalizerChanged(localizer);
             foreach (FilterBarItem item in _Items)

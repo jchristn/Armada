@@ -73,6 +73,8 @@ namespace Armada.Harbor
             _McpNote = HarborUi.Secondary(new SelectableTextBlock { Text = "- (sent by the Admiral when connected)", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
             HarborUi.AddControlRow(harbor, "MCP URL", Either(_McpValue, _McpNote));
             _HarborLogValue = HarborUi.AddRow(harbor, "Harbor log", null);
+            HarborText.SetVerbatim(_HarborValue, true);
+            HarborText.SetVerbatim(_HarborLogValue, true);
             StackPanel harborBody = new StackPanel { Spacing = 12 };
             harborBody.Children.Add(harbor);
             Grid jobsHeader = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
@@ -85,7 +87,7 @@ namespace Armada.Harbor
             _Jobs.OpenLink += link =>
             {
                 if (!PlatformShell.Open(link, out string? error))
-                    _ = HarborDialog.ShowMessageAsync(TopLevel.GetTopLevel(this) as Window, "Could not open the dashboard", error ?? "Unknown error");
+                    _ = HarborDialog.ShowMessageAsync(TopLevel.GetTopLevel(this) as Window, HarborText.T("Could not open the dashboard"), error ?? HarborText.T("Unknown error"));
             };
             _Jobs.ViewOutput += view =>
             {
@@ -98,6 +100,7 @@ namespace Armada.Harbor
             HarborUi.AddControlRow(admiral, "Address", Either(_RestValue, _RestNote));
             _HealthValue = HarborUi.AddRow(admiral, "Health", "Checking...");
             _VersionValue = HarborUi.AddRow(admiral, "Version", null);
+            HarborText.SetVerbatim(_VersionValue, true);
             _UptimeValue = HarborUi.AddRow(admiral, "Uptime", null);
             _PortsValue = HarborUi.AddRow(admiral, "Ports", null);
             _CaptainsValue = HarborUi.AddRow(admiral, "Captains", null);
@@ -111,6 +114,7 @@ namespace Armada.Harbor
             usageButtons.Children.Add(HarborUi.Button("Open Folder", OpenDataFolder, "Open the Admiral's data directory in Finder or Explorer"));
             StackPanel usage = new StackPanel { Spacing = 8 };
             _UsageNote = HarborUi.Note("");
+            HarborText.SetVerbatim(_UsageNote, true);
             usage.Children.Add(_UsageNote);
             _UsagePanel = new StackPanel { Spacing = 4 };
             usage.Children.Add(_UsagePanel);
@@ -174,16 +178,16 @@ namespace Armada.Harbor
             _McpNote.IsVisible = !hasMcp;
             List<HarborJobInfo> jobs = _Session.Window.LiveJobs();
             _Jobs.Update(jobs, DateTime.UtcNow, settings.DashboardUrl, _Session.Window.AllWorkHeld);
-            _JobsValue.Text = jobs.Count + " of " + settings.MaxConcurrentJobs + " slots in use";
+            _JobsValue.Text = HarborText.T("{{count}} of {{max}} slots in use", "count", HarborText.Number(jobs.Count), "max", HarborText.Number(settings.MaxConcurrentJobs));
             string? harborLog = new HarborLogPaths(HarborAppSettings.LogDirectory()).FindLatestHarborLog();
-            _HarborLogValue.Text = harborLog ?? HarborAppSettings.LogDirectory() + " (no log yet)";
+            _HarborLogValue.Text = harborLog ?? HarborText.T("{{folder}} (no log yet)", "folder", HarborAppSettings.LogDirectory());
             _RestValue.Text = _Session.RestBaseUrl;
             _RestValue.IsVisible = _Session.RestBaseUrl != null;
             _RestNote.IsVisible = _Session.RestBaseUrl == null;
 
             // Measuring and opening the folder apply only to an Admiral whose data is on this computer.
             _UsageButtons.IsVisible = _Session.IsAdmiralLocal;
-            if (_Session.Admiral == null) _UsageNote.Text = "Looking for the Armada data directory...";
+            if (_Session.Admiral == null) _UsageNote.Text = HarborText.T("Looking for the Armada data directory...");
             else if (!_Session.Admiral.IsLocal) _UsageNote.Text = _Session.Admiral.Reason;
             else _UsageNote.Text = _Session.Admiral.DataDirectory;
         }
@@ -192,12 +196,12 @@ namespace Armada.Harbor
         {
             switch (state)
             {
-                case HarborLinkStateEnum.Connected: return "Connected";
-                case HarborLinkStateEnum.Connecting: return "Connecting";
-                case HarborLinkStateEnum.Error: return "Error (retrying)";
-                case HarborLinkStateEnum.Disconnected: return "Disconnected (retrying)";
-                case HarborLinkStateEnum.Refused: return HarborRefusalText.Status(refusal);
-                default: return "Disconnected";
+                case HarborLinkStateEnum.Connected: return HarborText.T("Connected");
+                case HarborLinkStateEnum.Connecting: return HarborText.T("Connecting");
+                case HarborLinkStateEnum.Error: return HarborText.T("Error (retrying)");
+                case HarborLinkStateEnum.Disconnected: return HarborText.T("Disconnected (retrying)");
+                case HarborLinkStateEnum.Refused: return HarborText.Say(HarborRefusalText.StatusMessage(refusal));
+                default: return HarborText.T("Disconnected");
             }
         }
 
@@ -212,7 +216,7 @@ namespace Armada.Harbor
                 {
                     if (client == null)
                     {
-                        _HealthValue.Text = "Unknown: the Admiral address is not a ws:// or wss:// address";
+                        _HealthValue.Text = HarborText.T("Unknown: the Admiral address is not a ws:// or wss:// address");
                         ClearAdmiral();
                         return;
                     }
@@ -225,31 +229,33 @@ namespace Armada.Harbor
                     catch (ArmadaApiException ex)
                     {
                         _HealthValue.Text = ex.StatusCode == 0
-                            ? "Cannot reach the Admiral: " + HarborUi.ApiErrorDetail(ex)
-                            : "The Admiral answered " + ex.StatusCode + ": " + ex.Message;
+                            ? HarborText.T("Cannot reach the Admiral: {{error}}", "error", HarborUi.ApiErrorDetail(ex))
+                            : HarborText.T("The Admiral answered {{status}}: {{error}}", "status", ex.StatusCode, "error", ex.Message);
                         ClearAdmiral();
                         return;
                     }
 
-                    _HealthValue.Text = String.IsNullOrEmpty(health?.Status) ? "Unknown" : HarborUi.StateWords(health.Status);
+                    _HealthValue.Text = String.IsNullOrEmpty(health?.Status) ? HarborText.T("Unknown") : HarborUi.StateLabel(health.Status);
                     _VersionValue.Text = health?.Version ?? "-";
-                    _UptimeValue.Text = health?.Uptime == null ? "-" : health.Uptime + (health.StartUtc.HasValue ? "  (since " + HarborUi.LocalTime(health.StartUtc.Value) + ")" : "");
+                    _UptimeValue.Text = health?.Uptime == null ? "-" : !health.StartUtc.HasValue ? health.Uptime
+                        : HarborText.T("{{uptime}}  (since {{time}})", "uptime", health.Uptime, "time", HarborUi.LocalTime(health.StartUtc.Value));
                     _PortsValue.Text = DescribePorts(health);
 
                     try
                     {
                         ArmadaStatus? status = await client.Status.GetAsync().ConfigureAwait(true);
                         if (status == null) return;
-                        _CaptainsValue.Text = status.TotalCaptains + " total: " + status.WorkingCaptains + " working, " + status.IdleCaptains + " idle, " + status.StalledCaptains + " stalled";
+                        _CaptainsValue.Text = HarborText.T("{{total}} total: {{working}} working, {{idle}} idle, {{stalled}} stalled",
+                            "total", HarborText.Number(status.TotalCaptains), "working", HarborText.Number(status.WorkingCaptains), "idle", HarborText.Number(status.IdleCaptains), "stalled", HarborText.Number(status.StalledCaptains));
                         _MissionsValue.Text = status.MissionsByStatus == null || status.MissionsByStatus.Count == 0
-                            ? "None"
-                            : String.Join(", ", status.MissionsByStatus.Where(p => p.Value > 0).Select(p => HarborUi.StateWords(p.Key) + " " + p.Value));
-                        _VoyagesValue.Text = status.ActiveVoyages.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                            ? HarborText.T("None")
+                            : String.Join(", ", status.MissionsByStatus.Where(p => p.Value > 0).Select(p => HarborText.T("{{status}} {{count}}", "status", HarborUi.StateLabel(p.Key), "count", HarborText.Number(p.Value))));
+                        _VoyagesValue.Text = HarborText.Number(status.ActiveVoyages);
                     }
                     catch (ArmadaApiException ex)
                     {
                         string reason = ex.StatusCode == 401 || ex.StatusCode == 403
-                            ? "Not shown: this Harbor has no valid sign-in. Choose Pair This Harbor in Settings > General."
+                            ? HarborText.T("Not shown: this Harbor has no valid sign-in. Choose Pair This Harbor in Settings > General.")
                             : ex.Message;
                         _CaptainsValue.Text = reason;
                         _MissionsValue.Text = "-";
@@ -276,7 +282,7 @@ namespace Armada.Harbor
         private static string DescribePorts(HealthResult? health)
         {
             if (health?.Ports == null) return "-";
-            return "Admiral " + health.Ports.Admiral + ", MCP " + health.Ports.Mcp;
+            return HarborText.T("Admiral {{admiral}}, MCP {{mcp}}", "admiral", health.Ports.Admiral, "mcp", health.Ports.Mcp);
         }
 
         private async Task MeasureUsageAsync()
@@ -291,7 +297,7 @@ namespace Armada.Harbor
             _UsageCts?.Cancel();
             CancellationTokenSource cts = new CancellationTokenSource();
             _UsageCts = cts;
-            _UsageNote.Text = "Measuring " + admiral.DataDirectory + "...";
+            _UsageNote.Text = HarborText.T("Measuring {{folder}}...", "folder", admiral.DataDirectory);
 
             List<DirectoryUsageEntry> entries;
             try
@@ -305,12 +311,12 @@ namespace Armada.Harbor
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                _UsageNote.Text = "Could not measure " + admiral.DataDirectory + ": " + ex.Message;
+                _UsageNote.Text = HarborText.T("Could not measure {{folder}}: {{error}}", "folder", admiral.DataDirectory, "error", ex.Message);
                 return;
             }
 
             long total = entries.Sum(e => e.SizeBytes);
-            _UsageNote.Text = admiral.DataDirectory + "  -  " + DirectoryUsage.FormatBytes(total) + " in total";
+            _UsageNote.Text = HarborText.T("{{folder}}  -  {{size}} in total", "folder", admiral.DataDirectory, "size", DirectoryUsage.FormatBytes(total));
             _UsagePanel.Children.Clear();
 
             Grid grid = new Grid { ColumnDefinitions = new ColumnDefinitions("2*,Auto,Auto,Auto"), RowSpacing = 4, ColumnSpacing = 18 };
@@ -320,7 +326,7 @@ namespace Armada.Harbor
                 AddUsageRow(grid,
                     entry.Name + (entry.IsDirectory ? "/" : ""),
                     DirectoryUsage.FormatBytes(entry.SizeBytes),
-                    entry.FileCount.ToString("N0", System.Globalization.CultureInfo.CurrentCulture),
+                    HarborText.Number(entry.FileCount),
                     HarborUi.LocalTime(entry.LastWriteUtc),
                     false);
             }
@@ -336,6 +342,7 @@ namespace Armada.Harbor
             for (int i = 0; i < cells.Length; i++)
             {
                 TextBlock cell = new TextBlock { Text = cells[i] };
+                if (!header) HarborText.SetVerbatim(cell, true);
                 if (header) cell.FontWeight = Avalonia.Media.FontWeight.SemiBold;
                 else if (i > 0) HarborUi.Secondary(cell);
                 if (i == 1 || i == 2) cell.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right;
@@ -355,7 +362,7 @@ namespace Armada.Harbor
             LocalAdmiralInfo? admiral = _Session.Admiral;
             if (admiral == null || !admiral.IsLocal) return;
             if (!PlatformShell.Open(admiral.DataDirectory, out string? error))
-                _ = HarborDialog.ShowMessageAsync(TopLevel.GetTopLevel(this) as Window, "Could not open the folder", error ?? "Unknown error");
+                _ = HarborDialog.ShowMessageAsync(TopLevel.GetTopLevel(this) as Window, HarborText.T("Could not open the folder"), error ?? HarborText.T("Unknown error"));
         }
 
         #endregion

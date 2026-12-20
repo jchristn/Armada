@@ -54,7 +54,11 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(HttpStatusCode.OK, await PutAsync(session, path, new { OwnerUserId = owner.UserId }).ConfigureAwait(false), "the admin names the owner");
             AssertEqual(owner.UserId, (await own.Executives.GetAsync(executive.Id).ConfigureAwait(false))?.OwnerUserId);
             await ExpectAsync(404, () => mem.Executives.GetAsync(executive.Id)).ConfigureAwait(false);
+            // The list agrees with the read: a person who may not talk to it does not find it among the executives.
+            AssertFalse((await mem.Executives.EnumerateAsync().ConfigureAwait(false))!.Objects.Any(e => e.Id == executive.Id), "not listed for one outside its office");
+            AssertTrue((await own.Executives.EnumerateAsync().ConfigureAwait(false))!.Objects.Any(e => e.Id == executive.Id), "listed for its owner");
             AssertEqual(HttpStatusCode.OK, await PutAsync(ownerSession, path + "/members/" + member.UserId, new { CanApprove = true }).ConfigureAwait(false), "the owner adds a member");
+            AssertTrue((await mem.Executives.EnumerateAsync().ConfigureAwait(false))!.Objects.Any(e => e.Id == executive.Id), "listed once a member");
             OfficeMember row = (await mem.Executives.EnumerateMembersAsync(executive.Id).ConfigureAwait(false))!.Objects.Single();
             AssertEqual(member.UserId, row.UserId);
             AssertTrue(row.CanApprove, "who may approve");

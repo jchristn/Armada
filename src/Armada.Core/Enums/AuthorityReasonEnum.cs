@@ -50,6 +50,9 @@ namespace Armada.Core.Enums
         /// <summary>The caller's role does not allow the act.</summary>
         RoleRequired,
 
+        /// <summary>The act runs a command on a Harbor that the caller does not own, and the caller is no server administrator.</summary>
+        ForeignHarbor,
+
         /// <summary>The tool exists for runs only, and the caller is no run.</summary>
         RunsOnly,
 

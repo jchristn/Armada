@@ -390,7 +390,8 @@ namespace Armada.Helm
                 inbox.AddCommand<InboxAnswerCommand>("answer")
                     .WithDescription("Answer an item of any kind with one of its options")
                     .WithExample("inbox", "answer", "aap_abc123", "approve")
-                    .WithExample("inbox", "answer", "aap_abc123", "deny", "--reason", "\"not this week\"");
+                    .WithExample("inbox", "answer", "aap_abc123", "deny", "--reason", "\"not this week\"")
+                    .WithExample("inbox", "answer", "msn_abc123,msn_def456", "restart");
                 inbox.AddCommand<InboxSnoozeCommand>("snooze")
                     .WithDescription("Hide an item from you for a while")
                     .WithExample("inbox", "snooze", "aap_abc123", "--minutes", "60");

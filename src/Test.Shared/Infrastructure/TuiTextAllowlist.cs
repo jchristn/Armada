@@ -110,7 +110,6 @@ namespace Test.Shared.Infrastructure
             { "TryGetValue", "lookup key" },
             { "ToString", "number or date format" },
             { "Of", "argument names" },
-            { "Meta", "lookup key" },
             { "*Regex", "pattern for a sentence of the server" },
             { "Match", "pattern for a sentence of the server" }
         };

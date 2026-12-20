@@ -1,6 +1,7 @@
 namespace Armada.Tui.Screens.Build
 {
     using System;
+    using Armada.Client.Localization;
     using Armada.Tui.Modals;
     using Armada.Tui.Services;
     using Armada.Tui.Theming;

@@ -76,7 +76,7 @@ namespace Armada.Harbor
         public UrlProbeDialog(string label, string url)
         {
             _Url = url ?? String.Empty;
-            Title = "Validate " + (label ?? "URL");
+            Title = HarborText.T("Validate {{what}}", "what", HarborText.T(label ?? "URL"));
             Width = 560;
             SizeToContent = SizeToContent.Height;
             CanResize = false;
@@ -164,7 +164,7 @@ namespace Armada.Harbor
             ShowRunning();
             try
             {
-                UrlProbeOptions options = new UrlProbeOptions { TimeoutMs = TimeoutMs, UserAgent = "Armada.Harbor/" + HarborDiagnostics.Version() + " (Validate)" };
+                UrlProbeOptions options = new UrlProbeOptions { TimeoutMs = TimeoutMs, UserAgent = String.Format(CultureInfo.InvariantCulture, "Armada.Harbor/{0} (Validate)", HarborDiagnostics.Version()) };
                 UrlProbeResult result = await Task.Run(() => UrlProbe.ProbeAsync(_Url, options, cts.Token)).ConfigureAwait(true);
                 _Result = result;
                 ShowResult(result);
@@ -191,7 +191,7 @@ namespace Armada.Harbor
             _Progress.IsVisible = true;
             _Again.IsEnabled = false;
             _Close.Content = "Cancel";
-            SetSummary("Testing " + (_Url.Length > 0 ? _Url : "the URL") + "...", null, "HarborSecondaryTextBrush", "HarborHoverBrush", "HarborBorderBrush");
+            SetSummary(_Url.Length > 0 ? HarborText.T("Testing {{url}}...", "url", _Url) : HarborText.T("Testing the URL..."), null, "HarborSecondaryTextBrush", "HarborHoverBrush", "HarborBorderBrush");
         }
 
         private void ShowResult(UrlProbeResult result)
@@ -199,13 +199,13 @@ namespace Armada.Harbor
             _Steps.Children.Clear();
             foreach (UrlProbeStep step in result.Steps) _Steps.Children.Add(BuildStep(step));
 
-            string elapsed = "Total time: " + result.ElapsedMs.ToString(CultureInfo.InvariantCulture) + " ms";
+            string elapsed = HarborText.T("Total time: {{ms}} ms", "ms", HarborText.Number(result.ElapsedMs));
             if (result.Failure == UrlProbeFailureEnum.Cancelled)
                 SetSummary("Cancelled.", elapsed, "HarborSecondaryTextBrush", "HarborHoverBrush", "HarborBorderBrush");
             else if (result.Succeeded)
-                SetSummary(Sentence(result.Summary) + (result.CredentialsRequired ? " The server asks for credentials, which a validation never sends." : ""), elapsed, "HarborSuccessBrush", "HarborCardBrush", "HarborSuccessBrush");
+                SetSummary(result.CredentialsRequired ? HarborText.T("{{summary}} The server asks for credentials, which a validation never sends.", "summary", Sentence(result.Summary)) : Sentence(result.Summary), elapsed, "HarborSuccessBrush", "HarborCardBrush", "HarborSuccessBrush");
             else
-                SetSummary(Sentence("Failed: " + result.Summary), elapsed, "HarborDangerBrush", "HarborCardBrush", "HarborDangerBrush");
+                SetSummary(Sentence(HarborText.T("Failed: {{summary}}", "summary", result.Summary)), elapsed, "HarborDangerBrush", "HarborCardBrush", "HarborDangerBrush");
         }
 
         private static Control BuildStep(UrlProbeStep step)

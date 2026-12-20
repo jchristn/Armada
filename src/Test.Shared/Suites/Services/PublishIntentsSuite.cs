@@ -50,6 +50,7 @@ namespace Test.Shared.Suites.Services
                 Case("somebody_elses_version", "A version with other content is never pushed over, and a person's word moves only what the registry lets move", WrongDigestAsync),
                 Case("a_deleted_version_is_burned", "A published version that npm deleted is burned, and no release gets it again", BurnedAsync),
                 Case("a_refused_key", "A refused key marks the key suspect, pushes nothing, and leaves the version free for the next try", RefusedKeyAsync),
+                Case("a_number_is_no_refusal", "A version number or a finished mission that mentions 401 or 403 does not mark a good key suspect", NumberIsNoRefusalAsync),
                 Case("a_version_published_before", "The very same file that is already there counts as published, without a push", AlreadyThereAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Publish intents", cases);
@@ -421,6 +422,21 @@ namespace Test.Shared.Suites.Services
             PublishDecision decision = PublishIntentRules.Decide(kind, intent, probe, _Noon, TimeSpan.FromMinutes(10), consent);
             AssertEqual(expected, decision.Settlement, kind + ", " + intent.State + (intent.PushStartedUtc.HasValue ? " begun " + (_Noon - intent.PushStartedUtc.Value).TotalMinutes + " minutes ago" : "") + ", registry says " + probe.State + " " + probe.Digest + ", consent " + consent);
             AssertTrue(decision.Reason.Length > 0, "a reason");
+        }
+
+        private static Task NumberIsNoRefusalAsync()
+        {
+            AssertFalse(PackagePublisher.SaysRefused("Pushed Acme.Widgets 2.0.403 to nuget.org."), "a version number");
+            AssertFalse(PackagePublisher.SaysRefused("+ widgets@1.401.0"), "an npm version");
+            AssertTrue(PackagePublisher.SaysRefused("Response status code does not indicate success: 403 (Forbidden)."), "a status");
+            AssertTrue(PackagePublisher.SaysRefused("npm ERR! code E401"), "an npm code");
+            AssertTrue(PackagePublisher.SaysRefused("HTTP 401"), "a bare status");
+            Mission done = new Mission("Publish") { Status = MissionStatusEnum.Complete, AgentOutput = "The registry answered 403 to the dry run; the push itself went through." };
+            AssertFalse(PackagePublisher.MissionSaysRefused(done), "a mission that finished");
+            Mission failed = new Mission("Publish") { Status = MissionStatusEnum.Failed, AgentOutput = "npm ERR! 403 Forbidden" };
+            AssertTrue(PackagePublisher.MissionSaysRefused(failed), "a mission that failed");
+            AssertFalse(PackagePublisher.MissionSaysRefused(null), "no mission");
+            return Task.CompletedTask;
         }
 
         private static async Task<Exception?> CatchAsync(Func<Task> act)

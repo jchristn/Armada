@@ -36,7 +36,8 @@ without administrator rights. Work the tour as `admin@armada`. It changes data o
   terminal UI. In the steps below, `armada` stands for that command. Do not use your own `armada`: it talks to your own
   Admiral.
 - **VS Code.** Build the extension with `./build-vscode.sh`, and install it into a VS Code with folders of its own so that
-  yours stays as it is. In it, run **Armada: Connect** and enter the printed address and sign-in.
+  yours stays as it is. VS Code opens the checkout in Restricted Mode, where Armada does not run: click **Manage**
+  in the bar at the top, then **Trust**. Then run **Armada: Connect** and enter the printed address and sign-in.
 
   ```bash
   code --user-data-dir ~/armada-review/vscode --extensions-dir ~/armada-review/vscode-ext --install-extension vsix/armada-vscode-2.0.0.vsix

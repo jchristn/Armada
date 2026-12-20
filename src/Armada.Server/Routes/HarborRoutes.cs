@@ -23,6 +23,7 @@ namespace Armada.Server.Routes
         private readonly Armada.Core.Database.DatabaseDriver? _Database;
         private readonly HarborMetricsService? _Metrics;
         private readonly HarborJobControlService? _Jobs;
+        private readonly Armada.Core.Services.Authority.AuthorityService? _Authority;
         private static readonly JsonSerializerOptions _BodyJsonOptions = new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true,
@@ -38,8 +39,11 @@ namespace Armada.Server.Routes
         /// <param name="database">Database driver, for command audit records (optional).</param>
         /// <param name="metrics">Harbor metrics service (optional; without it the metrics route answers 404).</param>
         /// <param name="jobs">Harbor job control (optional; without it the job routes answer 404).</param>
-        public HarborRoutes(HarborService harbors, HarborConnectionManager connections, Armada.Core.Database.DatabaseDriver? database = null, HarborMetricsService? metrics = null, HarborJobControlService? jobs = null)
+        /// <param name="authority">Decides who may probe a Harbor (optional; made from the database when left out, and
+        /// without either only a server admin may probe).</param>
+        public HarborRoutes(HarborService harbors, HarborConnectionManager connections, Armada.Core.Database.DatabaseDriver? database = null, HarborMetricsService? metrics = null, HarborJobControlService? jobs = null, Armada.Core.Services.Authority.AuthorityService? authority = null)
         {
+            _Authority = authority ?? (database != null ? new Armada.Core.Services.Authority.AuthorityService(database) : null);
             _Jobs = jobs;
             _Harbors = harbors ?? throw new ArgumentNullException(nameof(harbors));
             _Connections = connections ?? throw new ArgumentNullException(nameof(connections));
@@ -353,6 +357,10 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Harbor not found" };
                 }
 
+                // Only the Harbor's owner or a server administrator runs a command on its host (AuthorityDecisionTable).
+                ApiErrorResponse? refused = await RefuseForeignHarborAsync(req, ctx, harbor).ConfigureAwait(false);
+                if (refused != null) return refused;
+
                 HarborProbeRequest probe = new HarborProbeRequest();
                 if (!string.IsNullOrWhiteSpace(req.Http.Request.DataAsString))
                     probe = JsonSerializer.Deserialize<HarborProbeRequest>(req.Http.Request.DataAsString, _BodyJsonOptions) ?? new HarborProbeRequest();
@@ -363,6 +371,13 @@ namespace Armada.Server.Routes
                 catch (CollectionLimitExceededException ex)
                 {
                     return RouteErrorMapper.LimitExceeded(req, ex);
+                }
+
+                string? invalid = HarborProbeCommands.Refuse(probe);
+                if (invalid != null)
+                {
+                    req.Http.Response.StatusCode = 400;
+                    return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = invalid };
                 }
 
                 if (!_Connections.IsConnected(harbor.Id))
@@ -396,12 +411,31 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Harbors")
                 .WithSummary("Probe a Harbor")
-                .WithDescription("Runs a one-off host command (default: git --version) on a connected Harbor over its link and returns the result. Verifies the end-to-end server-issues-work / Harbor-replies loop.")
+                .WithDescription("Runs a one-off host command (default: git --version) on a connected Harbor over its link and returns the result. Verifies the end-to-end server-issues-work / Harbor-replies loop. Only the Harbor's owner or a server admin may probe it (403 otherwise). The command must be git --version, gh --version, gh auth status, or --version of a runtime CLI (claude, codex, gemini, agy, cursor-agent, opencode, pi, mux), with WorkingDirectory empty and TimeoutMs from 1 to 60000 (400 otherwise).")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Harbor ID (hbr_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<HarborProbeRequest>("Optional command to run", false))
                 .WithResponse(200, OpenApiJson.For<HostCommandResult>("Command result"))
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("The caller neither owns the Harbor nor is a server admin"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state")));
+        }
+
+        private async Task<ApiErrorResponse?> RefuseForeignHarborAsync(ApiRequest req, AuthContext ctx, Harbor harbor)
+        {
+            Armada.Core.Services.Authority.AuthorityService? authority = _Authority;
+            if (authority == null && ctx.IsAdmin) return null;
+            if (authority != null)
+            {
+                Armada.Core.Authorization.AuthorityAct act = Armada.Core.Authorization.AuthorityAct.ForRoute("POST", "/api/v1/harbors/{id}/probe", null).OnHarbor(harbor.UserId);
+                AuthorityDecision decision = await authority.EvaluateAsync(ctx, act, req.Http.Token).ConfigureAwait(false);
+                if (decision.IsAllowed) return null;
+                req.Http.Response.StatusCode = 403;
+                return new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = decision.Message, Data = AuthorityErrorDetail.From(decision) };
+            }
+
+            req.Http.Response.StatusCode = 403;
+            return new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = "Only a server administrator may probe a Harbor here." };
         }
 
         private async Task<object?> SetEnabledAsync(

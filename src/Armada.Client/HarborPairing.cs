@@ -1,5 +1,7 @@
 namespace Armada.Client
 {
+    using Armada.Core.Services.Localization;
+
     /// <summary>
     /// What came of pairing a Harbor: the value of its own credential, or why there is none. Never write it to a log.
     /// </summary>
@@ -11,14 +13,22 @@ namespace Armada.Client
         public string? AccessKey { get; }
 
         /// <summary>
-        /// Why pairing failed, in words for the person, or null.
+        /// Why pairing failed, in English words for the person, or null.
         /// </summary>
-        public string? Problem { get; }
+        public string? Problem
+        {
+            get { return ProblemMessage?.Text; }
+        }
 
-        private HarborPairing(string? accessKey, string? problem)
+        /// <summary>
+        /// Why pairing failed, as a message the Harbor app words in its language, or null.
+        /// </summary>
+        public ServerMessage? ProblemMessage { get; }
+
+        private HarborPairing(string? accessKey, ServerMessage? problem)
         {
             AccessKey = accessKey;
-            Problem = problem;
+            ProblemMessage = problem;
         }
 
         internal static HarborPairing Paired(string accessKey)
@@ -26,7 +36,7 @@ namespace Armada.Client
             return new HarborPairing(accessKey, null);
         }
 
-        internal static HarborPairing Failed(string problem)
+        internal static HarborPairing Failed(ServerMessage problem)
         {
             return new HarborPairing(null, problem);
         }

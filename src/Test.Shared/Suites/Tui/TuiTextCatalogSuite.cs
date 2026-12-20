@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Tui
     using System.Linq;
     using System.Text.Json;
     using System.Text.RegularExpressions;
+    using Armada.Client.Localization;
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Tui.Modals;
@@ -83,7 +84,7 @@ namespace Test.Shared.Suites.Tui
                 rules.NotInCatalog(literals);
                 rules.DrawnRaw(literals);
                 None(rules.UnusedAllowances(), "Remove the entry from TuiTextAllowlist");
-                foreach (IReadOnlyDictionary<string, string> part in new[] { TuiTextAllowlist.Files, TuiTextAllowlist.Members, TuiTextAllowlist.Texts, TuiTextAllowlist.Calls })
+                foreach (IReadOnlyDictionary<string, string> part in TextAllowlist.Tui.Parts)
                     foreach (KeyValuePair<string, string> entry in part) AssertTrue(entry.Value.Length > 3, "reason for " + entry.Key);
             }));
 

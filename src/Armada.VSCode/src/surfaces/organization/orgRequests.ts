@@ -66,7 +66,8 @@ export function hireRequestMarkdown(record: HireRequestRecord, managerName?: str
   const fields = [
     [t(REQUEST_TEXT.name), hire.name ?? ''],
     [t(REQUEST_TEXT.title), hire.title ?? ''],
-    [t(REQUEST_TEXT.manager), managerName ?? hire.parentEmployeeId ?? t(EMPLOYEE_TEXT.noManager)],
+    // A hire without a manager reports to the employee that asked for it (HiringService), never to a person.
+    [t(REQUEST_TEXT.manager), managerName ?? hire.parentEmployeeId ?? record.employeeName ?? t(REQUEST_TEXT.hirer)],
     [t(CHANGE_TEXT.template), templateName ?? hire.templateId ?? ''],
   ].filter(([, value]) => value).map(([label, value]) => `- **${label}**: ${value}`);
   return [
@@ -124,7 +125,7 @@ async function editHire(record: HireRequestRecord, run: FormRunner): Promise<Hir
       { key: 'name', label: 'Name', type: 'text', required: true, value: hire.name ?? '' },
       { key: 'title', label: 'Title', type: 'text', value: hire.title ?? '' },
       { key: 'duties', label: CHANGE_TEXT.dutiesList, type: 'text', value: (hire.duties ?? []).join(', '), hint: CHANGE_TEXT.dutiesListHint },
-      { key: 'parentEmployeeId', label: EMPLOYEE_TEXT.manager, type: 'select', value: hire.parentEmployeeId ?? '', options: [{ value: '', label: t(EMPLOYEE_TEXT.noManager) }, ...employees.map((e) => ({ value: e.id, label: e.name }))] },
+      { key: 'parentEmployeeId', label: EMPLOYEE_TEXT.manager, type: 'select', value: hire.parentEmployeeId ?? '', options: [{ value: '', label: t(REQUEST_TEXT.hirer) }, ...employees.map((e) => ({ value: e.id, label: e.name }))] },
       { key: 'instructions', label: CHANGE_TEXT.instructions, type: 'textarea', value: hire.instructions ?? '', hint: CHANGE_TEXT.instructionsHint },
       { key: 'reason', label: EMPLOYEE_TEXT.reason, type: 'text', value: hire.reason ?? '' },
     ],

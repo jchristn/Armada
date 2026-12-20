@@ -3,6 +3,7 @@ namespace Armada.Tui.Services
     using System;
     using System.Collections.Generic;
     using System.Threading;
+    using Armada.Client.Localization;
 
     /// <summary>
     /// Per-screen auto-refresh (W1.11): intervals off, 15, 30, 60, 120, 180, 300 seconds (the dashboard's choices;

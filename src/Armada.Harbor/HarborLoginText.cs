@@ -25,14 +25,14 @@ namespace Armada.Harbor
         {
             switch (status)
             {
-                case RuntimeLoginStatusEnum.SignedIn: return "Signed in";
-                case RuntimeLoginStatusEnum.SignedOut: return "Signed out";
-                case RuntimeLoginStatusEnum.Expired: return "Expired";
-                case RuntimeLoginStatusEnum.Unreachable: return "Host unreachable";
-                case RuntimeLoginStatusEnum.Error: return "Check failed";
+                case RuntimeLoginStatusEnum.SignedIn: return HarborText.T("Signed in");
+                case RuntimeLoginStatusEnum.SignedOut: return HarborText.T("Signed out");
+                case RuntimeLoginStatusEnum.Expired: return HarborText.T("Expired");
+                case RuntimeLoginStatusEnum.Unreachable: return HarborText.T("Host unreachable");
+                case RuntimeLoginStatusEnum.Error: return HarborText.T("Check failed");
                 case RuntimeLoginStatusEnum.Unverified:
                 default:
-                    return "Not verified";
+                    return HarborText.T("Not verified");
             }
         }
 
@@ -67,11 +67,11 @@ namespace Armada.Harbor
         {
             switch (mode)
             {
-                case RuntimeLoginModeEnum.HostDefault: return "Host default";
-                case RuntimeLoginModeEnum.ApiKey: return "API key";
+                case RuntimeLoginModeEnum.HostDefault: return HarborText.T("Host default");
+                case RuntimeLoginModeEnum.ApiKey: return HarborText.T("API key");
                 case RuntimeLoginModeEnum.ConfigDirectory:
                 default:
-                    return "Own directory";
+                    return HarborText.T("Own directory");
             }
         }
 
@@ -89,11 +89,12 @@ namespace Armada.Harbor
             if (entry == null) throw new ArgumentNullException(nameof(entry));
             if (!entry.IsTracked) return null;
             if (usage == null || (!usage.FiveHourUsedPercent.HasValue && !usage.WeeklyUsedPercent.HasValue))
-                return entry.Mode == RuntimeLoginModeEnum.ApiKey ? "API key: no plan limits" : "No usage reported yet";
+                return HarborText.T(entry.Mode == RuntimeLoginModeEnum.ApiKey ? "API key: no plan limits" : "No usage reported yet");
             List<string> parts = new List<string>();
-            if (usage.FiveHourUsedPercent.HasValue) parts.Add(Left(usage.FiveHourUsedPercent.Value) + " of the 5-hour limit left");
-            if (usage.WeeklyUsedPercent.HasValue) parts.Add(Left(usage.WeeklyUsedPercent.Value) + " of the weekly limit left");
-            return String.Join(", ", parts) + (usage.Stale ? " (stale)" : "");
+            if (usage.FiveHourUsedPercent.HasValue) parts.Add(HarborText.T("{{percent}} of the 5-hour limit left", "percent", Left(usage.FiveHourUsedPercent.Value)));
+            if (usage.WeeklyUsedPercent.HasValue) parts.Add(HarborText.T("{{percent}} of the weekly limit left", "percent", Left(usage.WeeklyUsedPercent.Value)));
+            string joined = String.Join(", ", parts);
+            return usage.Stale ? HarborText.T("{{usage}} (stale)", "usage", joined) : joined;
         }
 
         /// <summary>
@@ -120,8 +121,8 @@ namespace Armada.Harbor
         {
             if (entry == null) throw new ArgumentNullException(nameof(entry));
             if (entry.Mode != RuntimeLoginModeEnum.HostDefault && !String.IsNullOrWhiteSpace(entry.ConfigDirectory)) return entry.ConfigDirectory!;
-            if (entry.Mode == RuntimeLoginModeEnum.ApiKey) return "Runs with an API key Armada holds on this computer; no sign-in directory";
-            return "The harness's default location for this computer's user";
+            if (entry.Mode == RuntimeLoginModeEnum.ApiKey) return HarborText.T("Runs with an API key Armada holds on this computer; no sign-in directory");
+            return HarborText.T("The harness's default location for this computer's user");
         }
 
         /// <summary>
@@ -134,10 +135,10 @@ namespace Armada.Harbor
         public static string ApiError(ArmadaApiException ex, bool admiralLocal)
         {
             if (ex == null) throw new ArgumentNullException(nameof(ex));
-            if (ex.StatusCode == 0) return "cannot reach the Admiral (" + HarborUi.ApiErrorDetail(ex) + ").";
+            if (ex.StatusCode == 0) return HarborText.T("cannot reach the Admiral ({{detail}}).", "detail", HarborUi.ApiErrorDetail(ex));
             if (ex.StatusCode == 401 || ex.StatusCode == 403)
-                return "not authorized; the account signed in here may not do this.";
-            if (ex.StatusCode == 404) return "the Admiral does not know this Harbor or its logins (" + ex.Message + ").";
+                return HarborText.T("not authorized; the account signed in here may not do this.");
+            if (ex.StatusCode == 404) return HarborText.T("the Admiral does not know this Harbor or its logins ({{detail}}).", "detail", ex.Message);
             return ex.Message;
         }
 
@@ -161,7 +162,7 @@ namespace Armada.Harbor
 
         private static string Left(double usedPercent)
         {
-            return Math.Round(100 - Math.Max(0, Math.Min(100, usedPercent))).ToString("0", CultureInfo.InvariantCulture) + "%";
+            return Math.Round(100 - Math.Max(0, Math.Min(100, usedPercent))).ToString("0", HarborText.Culture) + "%";
         }
 
         #endregion

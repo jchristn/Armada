@@ -40,14 +40,15 @@ namespace Armada.Harbor
             _Host = host;
             InitializeComponent();
 
-            VersionText.Text = "Version " + HarborDiagnostics.Version();
+            VersionText.Text = HarborText.T("Version {{version}}", "version", HarborDiagnostics.Version());
 
             AddText(HarborGrid, "Name", settings.Name);
             AddValue(HarborGrid, "Harbor ID", new CopyableIdText(settings.HarborId, "Harbor ID") { HorizontalAlignment = HorizontalAlignment.Left });
             AddValue(HarborGrid, "Admiral address", new UrlTextBox(settings.ServerLinkUrl, "Admiral address", true));
 
             AddText(EnvironmentGrid, "Harbor settings", HarborAppSettings.DefaultPath());
-            AddText(EnvironmentGrid, "Armada data", admiral == null ? "-" : admiral.DataDirectory + (admiral.IsLocal ? "" : " (not available: " + admiral.Reason.TrimEnd('.') + ")"));
+            AddText(EnvironmentGrid, "Armada data", admiral == null ? "-" : admiral.IsLocal ? admiral.DataDirectory
+                : HarborText.T("{{folder}} (not available: {{reason}})", "folder", admiral.DataDirectory, "reason", admiral.Reason.TrimEnd('.')));
         }
 
         #endregion
@@ -57,6 +58,7 @@ namespace Armada.Harbor
         private void AddText(Grid grid, string label, string value)
         {
             SelectableTextBlock text = new SelectableTextBlock { Text = value, TextWrapping = Avalonia.Media.TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Top };
+            HarborText.SetVerbatim(text, true);
             text.Bind(SelectableTextBlock.ForegroundProperty, text.GetResourceObservable("HarborSecondaryTextBrush"));
             AddValue(grid, label, text, VerticalAlignment.Top);
         }
@@ -76,7 +78,8 @@ namespace Armada.Harbor
             grid.Children.Add(value);
         }
 
-        private void OpenLink(string url, string what)
+        // The sentence is English with {{error}} and {{url}} placeholders; it is translated here.
+        private void OpenLink(string url, string sentence)
         {
             if (PlatformShell.Open(url, out string? error))
             {
@@ -84,28 +87,28 @@ namespace Armada.Harbor
                 return;
             }
 
-            ErrorText.Text = "Could not open " + what + ": " + (error ?? "unknown error") + ". The address is " + url + ".";
+            ErrorText.Text = HarborText.T(sentence, "error", error ?? HarborText.T("unknown error"), "url", url);
             ErrorText.IsVisible = true;
         }
 
         private void OnGitHubClick(object? sender, RoutedEventArgs e)
         {
-            OpenLink(HarborLinks.Repository, "GitHub");
+            OpenLink(HarborLinks.Repository, "Could not open GitHub: {{error}}. The address is {{url}}.");
         }
 
         private void OnChangelogClick(object? sender, RoutedEventArgs e)
         {
-            OpenLink(HarborLinks.Changelog, "the changelog");
+            OpenLink(HarborLinks.Changelog, "Could not open the changelog: {{error}}. The address is {{url}}.");
         }
 
         private void OnReportIssueClick(object? sender, RoutedEventArgs e)
         {
-            OpenLink(HarborLinks.ReportIssue, "the issue tracker");
+            OpenLink(HarborLinks.ReportIssue, "Could not open the issue tracker: {{error}}. The address is {{url}}.");
         }
 
         private void OnDiscordClick(object? sender, RoutedEventArgs e)
         {
-            OpenLink(HarborLinks.Discord, "the Discord server");
+            OpenLink(HarborLinks.Discord, "Could not open the Discord server: {{error}}. The address is {{url}}.");
         }
 
         private void OnCopyDiagnosticsClick(object? sender, RoutedEventArgs e)

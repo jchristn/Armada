@@ -49,7 +49,7 @@ namespace Armada.Harbor
         {
             _IsNew = record == null;
             _Save = save ?? throw new ArgumentNullException(nameof(save));
-            string title = record == null ? "Add a secret to this computer" : (record.Protected == null ? "Enter the value of " : "Replace the value of ") + record.Name;
+            string title = record == null ? HarborText.T("Add a secret to this computer") : record.Protected == null ? HarborText.T("Enter the value of {{name}}", "name", record.Name) : HarborText.T("Replace the value of {{name}}", "name", record.Name);
             Title = title;
             Width = 460;
             SizeToContent = SizeToContent.Height;
@@ -58,8 +58,9 @@ namespace Armada.Harbor
 
             StackPanel root = new StackPanel { Margin = new Avalonia.Thickness(20), Spacing = 12 };
             root.Children.Add(new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
-            root.Children.Add(HarborUi.Note("The value stays on this computer, encrypted. The Admiral learns that it is here and when it expires, never what it is."
-                + (record?.Protected == null ? "" : " The old value is gone once this is saved.")));
+            string note = HarborText.T("The value stays on this computer, encrypted. The Admiral learns that it is here and when it expires, never what it is.");
+            if (record?.Protected != null) note += " " + HarborText.T("The old value is gone once this is saved.");
+            root.Children.Add(HarborUi.Note(note));
             if (_IsNew)
             {
                 List<string> kinds = new List<string>();

@@ -62,7 +62,10 @@ namespace Armada.Server.Routes
                 EmployeeEnumerateRequest query = String.IsNullOrWhiteSpace(text) ? new EmployeeEnumerateRequest() : JsonSerializer.Deserialize<EmployeeEnumerateRequest>(text, _JsonOptions) ?? new EmployeeEnumerateRequest();
                 query.ApplyEmployeeQuerystring(key => QueryValueReader.Read(req.Query, key));
                 query.HasOffice = true;
-                return await _Employees.EnumerateAsync(ctx, query, query.ToCriteria(), req.Http.Token).ConfigureAwait(false);
+                EmployeeCriteria criteria = query.ToCriteria();
+                // A member sees the executives it may talk to, as GET /executives/{id} does, and not every one of the tenant.
+                if (!ctx.IsAdmin && !ctx.IsTenantAdmin) criteria.ConversableByUserId = ctx.UserId ?? "";
+                return await _Employees.EnumerateAsync(ctx, query, criteria, req.Http.Token).ConfigureAwait(false);
             }), api => EmployeeRoutes.Errors(api.WithTag(_Tag).WithSummary("Enumerate executives")
                 .WithDescription("One page of the executives the caller may see, newest first. An executive is an employee with an office, where people talk to it. The filters are those of POST /api/v1/employees/enumerate.")
                 .WithRequestBody(OpenApiJson.BodyFor<EmployeeEnumerateRequest>("Paging and filters", false)))

@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Organization
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;

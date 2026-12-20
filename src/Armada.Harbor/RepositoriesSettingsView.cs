@@ -73,10 +73,7 @@ namespace Armada.Harbor
             footer.Children.Add(_Message);
 
             Content = HarborUi.Page(
-                HarborUi.Note("Missions routed to this Harbor get their dock (a git worktree) on this machine. A vessel's dock is made from "
-                    + "the checkout named for it below, else from a checkout under a root folder whose remote matches the vessel's repository URL "
-                    + "(https and ssh forms both match), else from a clone this Harbor makes. Docks never change your checkout's files, index, or "
-                    + "current branch; LocalMerge and MergeAndPush land into the checkout, which must have no uncommitted changes."),
+                HarborUi.Note(HarborText.T("Missions routed to this Harbor get their dock (a git worktree) on this machine. A vessel's dock is made from the checkout named for it below, else from a checkout under a root folder whose remote matches the vessel's repository URL (https and ssh forms both match), else from a clone this Harbor makes. Docks never change your checkout's files, index, or current branch; LocalMerge and MergeAndPush land into the checkout, which must have no uncommitted changes.")),
                 HarborUi.Card("Vessel checkouts", checkouts, null),
                 HarborUi.Card("Root folders", roots, null),
                 HarborUi.Card("Folders this Harbor manages", folders, null),
@@ -229,7 +226,7 @@ namespace Armada.Harbor
             if (top == null) return;
             try
             {
-                IReadOnlyList<IStorageFolder> folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = false, Title = "Choose a folder" });
+                IReadOnlyList<IStorageFolder> folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = false, Title = HarborText.T("Choose a folder") });
                 if (folders.Count == 0) return;
                 string? local = folders[0].TryGetLocalPath();
                 if (!String.IsNullOrEmpty(local)) target.Text = local;
