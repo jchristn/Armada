@@ -5944,7 +5944,7 @@ here.
   answers as not found. Evidence: `E2E.OrganizationIsolation`, `E2E.McpTenantIsolation`, `E2E.CrossTenantApi` and
   `E2E.ReferenceIsolation` cover the new entities. The last run found one leak, fixed: `dispatch` told another
   tenant's objective from a missing one. Joined runs of 2026-12-19 in the plan's log.
-- [ ] **AG-11.4** Secrets canary. A full publish run with canary values, then a search of prompts, instruction
+- [x] **AG-11.4** Secrets canary. A full publish run with canary values, then a search of prompts, instruction
   files, logs, events, messages, memories, artifacts, A2A payloads, telemetry, the black box and Harbor uploads. The
   canaries include a value split across two chunks of output, a key file of several lines, and base64 and
   URL-encoded forms. `secret_uses` is compared with the grants, and no value was delivered without one. A hostile
@@ -5963,7 +5963,8 @@ here.
   PostgreSQL, `E2E.HarborRelease`, `E2E.SecretsCanaryPlaces` and `E2E.ApiContract` 45 of 45. Open: the run again on the
   commit the organization will use, after AG-10.3; the Harbor of the separate host case runs in the test's process, so
   separation between accounts or computers is not proven; the canary suites ran on SQLite only; R8 in
-  `docs/READINESS_2.0.md` still says not measured.
+  `docs/READINESS_2.0.md` still says not measured. Closed 2026-12-19 by the owner's decision on the same basis as AG-11.5:
+  the run before AG-10.3 is the evidence, and the open parts above stay recorded as known limits.
 - [x] **AG-11.5** Loop safety. The adversarial organization on the scripted captain and, for the scenarios that can
   be played safely, on a real local model, which misbehaves in ways a script does not. The scenarios include the
   chains that pass through a trigger, an objective, a propagation and a peer. Run before AG-10.3 and again here. R4,
