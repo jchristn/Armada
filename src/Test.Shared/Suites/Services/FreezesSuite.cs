@@ -228,7 +228,8 @@ namespace Test.Shared.Suites.Services
             CheckRunService checks = new CheckRunService(fx.Db, profiles, new VesselReadinessService(fx.Db, profiles, fx.Logging), fx.Logging);
             fx.Freezes.Register(new FreezableCheckRuns(fx.Db, checks));
             Vessel vessel = await fx.Db.Vessels.CreateAsync(new Vessel("freeze-check", "https://example.invalid/check.git") { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, WorkingDirectory = directory });
-            Task<CheckRun> running = checks.RunAsync(fx.Admin, new CheckRunRequest { VesselId = vessel.Id, CommandOverride = OperatingSystem.IsWindows() ? "ping -n 120 127.0.0.1" : "sleep 120" });
+            AuthContext person = AuthorityFixture.AsPerson(fx.Admin);
+            Task<CheckRun> running = checks.RunAsync(person, new CheckRunRequest { VesselId = vessel.Id, CommandOverride = OperatingSystem.IsWindows() ? "ping -n 120 127.0.0.1" : "sleep 120" });
             MonotonicDeadline deadline = MonotonicDeadline.After(TimeSpan.FromSeconds(30));
             FreezeRequest request = new FreezeRequest { Scope = FreezeScopeEnum.Tenant, Cancel = true, Reason = "because" };
             while ((await fx.Freezes.PreviewAsync(fx.Admin, request)).Work.RunningCount == 0 && !running.IsCompleted && !deadline.Passed) await Task.Delay(50);
@@ -239,12 +240,12 @@ namespace Test.Shared.Suites.Services
             AssertEqual(CheckRunStatusEnum.Canceled, (await fx.Db.CheckRuns.ReadAsync(stopped.Id, null))!.Status, "stored");
 
             CheckRunRequest another = new CheckRunRequest { VesselId = vessel.Id, CommandOverride = "echo fine" };
-            await AssertThrowsAsync<FrozenException>(() => checks.RunAsync(fx.Admin, another));
+            await AssertThrowsAsync<FrozenException>(() => checks.RunAsync(person, another));
             await fx.Freezes.ReleaseAsync(fx.Admin, freeze.Id, null, "test");
             freeze = (await PlaceAsync(fx, FreezeScopeEnum.Tenant, null)).Freeze;
-            await AssertThrowsAsync<FrozenException>(() => checks.RunAsync(fx.Admin, another));
+            await AssertThrowsAsync<FrozenException>(() => checks.RunAsync(person, another));
             another.MissionId = (await fx.MissionAsync(null, fx.Executive, MissionStatusEnum.InProgress)).Id;
-            AssertEqual(CheckRunStatusEnum.Passed, (await checks.RunAsync(fx.Admin, another)).Status, "a running mission finishes, with its checks");
+            AssertEqual(CheckRunStatusEnum.Passed, (await checks.RunAsync(person, another)).Status, "a running mission finishes, with its checks");
         }
 
         private static async Task FleetActionAsync()

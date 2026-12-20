@@ -2521,7 +2521,8 @@
       "requestType": "CheckRunRequest",
       "requestRequired": true,
       "responses": {
-        "201": "CheckRun"
+        "201": "CheckRun",
+        "403": "ApiErrorResponse"
       },
       "tags": [
         "CheckRuns"
@@ -2620,6 +2621,7 @@
       "requestRequired": false,
       "responses": {
         "201": "CheckRun",
+        "403": "ApiErrorResponse",
         "404": ""
       },
       "tags": [
@@ -6038,7 +6040,8 @@
       "requestType": "FleetActionRunRequest",
       "requestRequired": true,
       "responses": {
-        "202": "FleetActionRunStartResult"
+        "202": "FleetActionRunStartResult",
+        "403": "ApiErrorResponse"
       },
       "tags": [
         "FleetActions"
@@ -6106,6 +6109,7 @@
       "requestRequired": true,
       "responses": {
         "202": "FleetActionRunStartResult",
+        "403": "ApiErrorResponse",
         "404": ""
       },
       "tags": [
@@ -16005,6 +16009,7 @@
       "requestRequired": true,
       "responses": {
         "200": "WorkspaceExecResult",
+        "403": "ApiErrorResponse",
         "404": ""
       },
       "tags": [

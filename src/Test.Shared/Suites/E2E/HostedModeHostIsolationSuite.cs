@@ -88,11 +88,18 @@ namespace Test.Shared.Suites.E2E
                     using (HttpClient admin = await SignInAdminAsync(server, adminPassword).ConfigureAwait(false))
                     {
                         TenantCreateResult tenant = await CreateTenantAsync(admin, "Commands Co").ConfigureAwait(false);
-                        using (HttpClient owner = Bearer(server.CreateRestClient(false), tenant.Credential!.BearerToken))
+                        using (HttpClient ownerToken = Bearer(server.CreateRestClient(false), tenant.Credential!.BearerToken))
+                        using (HttpClient owner = await SignInAsync(server, tenant.Id, tenant.OwnerEmail!, OwnerPassword).ConfigureAwait(false))
                         using (HttpClient mcp = Bearer(new HttpClient { BaseAddress = new Uri(server.McpUrl), Timeout = TimeSpan.FromSeconds(30) }, tenant.Credential!.BearerToken))
                         {
+                            // A command a person chooses on a host takes a signed-in person (O-26), so the owner's token is refused
+                            // first; the owner's session reaches the hosted refusals below.
                             string fleetId = await CreateFleetAsync(owner).ConfigureAwait(false);
                             Vessel vessel = await CreateVesselAsync(owner, new { Name = "cmd", RepoUrl = RepoUrl, FleetId = fleetId }).ConfigureAwait(false);
+                            HttpResponseMessage tokenExec = await ownerToken.PostAsync("/api/v1/workspace/vessels/" + vessel.Id + "/exec", JsonHelper.ToJsonContent(new { Command = command, TimeoutSeconds = 10 })).ConfigureAwait(false);
+                            string tokenExecBody = await tokenExec.Content.ReadAsStringAsync().ConfigureAwait(false);
+                            AssertEqual(403, (int)tokenExec.StatusCode, "workspace exec by token: " + tokenExecBody);
+                            AssertContains("PersonOnly", tokenExecBody);
 
                             HttpResponseMessage exec = await owner.PostAsync("/api/v1/workspace/vessels/" + vessel.Id + "/exec", JsonHelper.ToJsonContent(new { Command = command, TimeoutSeconds = 10 })).ConfigureAwait(false);
                             string execBody = await exec.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -279,20 +286,25 @@ namespace Test.Shared.Suites.E2E
             }
         }
 
-        private static async Task<HttpClient> SignInAdminAsync(SecurityTestServer server, string adminPassword)
+        private static Task<HttpClient> SignInAdminAsync(SecurityTestServer server, string adminPassword)
+        {
+            return SignInAsync(server, Armada.Core.Constants.DefaultTenantId, "admin@armada", adminPassword);
+        }
+
+        private static async Task<HttpClient> SignInAsync(SecurityTestServer server, string tenantId, string email, string password)
         {
             HttpClient admin = server.CreateRestClient(false);
             HttpResponseMessage login = await admin.PostAsync("/api/v1/authenticate", JsonHelper.ToJsonContent(new
             {
-                TenantId = Armada.Core.Constants.DefaultTenantId,
-                Email = "admin@armada",
-                Password = adminPassword
+                TenantId = tenantId,
+                Email = email,
+                Password = password
             })).ConfigureAwait(false);
-            AssertEqual(200, (int)login.StatusCode, "admin sign-in");
+            AssertEqual(200, (int)login.StatusCode, "sign-in of " + email);
             AuthenticateResult session = await JsonHelper.DeserializeAsync<AuthenticateResult>(login).ConfigureAwait(false);
             admin.DefaultRequestHeaders.Add("X-Token", session.Token);
-            HttpResponseMessage elevate = await admin.PostAsync("/api/v1/account/elevate", JsonHelper.ToJsonContent(new { Password = adminPassword })).ConfigureAwait(false);
-            AssertEqual(200, (int)elevate.StatusCode, "admin elevation");
+            HttpResponseMessage elevate = await admin.PostAsync("/api/v1/account/elevate", JsonHelper.ToJsonContent(new { Password = password })).ConfigureAwait(false);
+            AssertEqual(200, (int)elevate.StatusCode, "elevation of " + email);
             admin.DefaultRequestHeaders.Add(Armada.Core.Services.ElevationService.HeaderName, (await JsonHelper.DeserializeAsync<ElevationResult>(elevate).ConfigureAwait(false)).Elevation);
             return admin;
         }

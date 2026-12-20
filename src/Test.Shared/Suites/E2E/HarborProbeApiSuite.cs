@@ -63,6 +63,17 @@ namespace Test.Shared.Suites.E2E
                         Harbor harbor = await JsonHelper.DeserializeAsync<Harbor>(created).ConfigureAwait(false);
                         string probe = "/api/v1/harbors/" + harbor.Id + "/probe";
 
+                        // A probe runs a command on the Harbor, a signed-in person's act with an elevation (O-26): the owner's token is
+                        // refused, and the rest goes through sessions.
+                        HttpResponseMessage byToken = await ownerClient.PostAsync(probe, JsonHelper.ToJsonContent(new { }), ct).ConfigureAwait(false);
+                        string byTokenText = await byToken.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                        AssertStatusCode(HttpStatusCode.Forbidden, byToken, "the owner's token (body: " + byTokenText + ")");
+                        AssertContains("PersonOnly", byTokenText);
+                        ownerClient.DefaultRequestHeaders.Authorization = null;
+                        (await TestAdmin.SignInAsync(server.Server!, owner.TenantId, owner.UserId).ConfigureAwait(false)).SignIn(ownerClient);
+                        colleagueClient.DefaultRequestHeaders.Authorization = null;
+                        (await TestAdmin.SignInAsync(server.Server!, colleague.TenantId, colleague.UserId).ConfigureAwait(false)).SignIn(colleagueClient);
+
                         HttpResponseMessage foreign = await colleagueClient.PostAsync(probe, JsonHelper.ToJsonContent(new { }), ct).ConfigureAwait(false);
                         string foreignText = await foreign.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                         AssertStatusCode(HttpStatusCode.Forbidden, foreign, "a tenant admin who does not own the Harbor (body: " + foreignText + ")");

@@ -137,7 +137,8 @@ waits; it never falls back to the Admiral.
 A global admin of a hosted Admiral cannot reveal a customer's tokens. To keep that rule from being walked around with a
 planted account, an administrator's account waits `access.outsideChangeHoldHours` (default 24, 0 to 168) after somebody
 outside its tenant created it, promoted it, set its password or turned it on again. While it waits it can neither reveal
-a token nor lend an approval (`AccountHeld`). An administrator the account creates or resets meanwhile waits too.
+a token, lend an approval, choose where a secret is sent, nor run a command on a host such as the tenant's Harbor
+(`AccountHeld`, [AUTHORITY.md](AUTHORITY.md#commands-on-hosts)). An administrator the account creates or resets meanwhile waits too.
 
 The tenant is told at once: an `account.changed_from_outside` event reaches its administrators and the account. The
 account's address and the tenant's other administrators also get an email. The Admiral has no mailer, so the account

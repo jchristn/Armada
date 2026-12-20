@@ -55,9 +55,13 @@ namespace Test.Shared.Infrastructure
         public FleetActionSeedService Seeder { get; }
 
         /// <summary>
-        /// Tenant-admin caller in the default tenant.
+        /// Tenant admin of the default tenant, signed in with an elevation: a run that starts a command is a person's act (O-26).
         /// </summary>
-        public AuthContext Admin { get; } = AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, false, true, "Test");
+        public AuthContext Admin { get; } = new AuthContext
+        {
+            IsAuthenticated = true, TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, IsTenantAdmin = true, AuthMethod = "Session",
+            CredentialKind = CredentialKindEnum.Session, ElevatedUntilUtc = DateTime.UtcNow.AddHours(1)
+        };
 
         /// <summary>
         /// Regular (non-admin) caller in the default tenant.

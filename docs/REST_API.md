@@ -297,9 +297,9 @@ without a declaration requires a global admin. The complete per-route list is th
 | `/api/v1/server/rollback` | POST | AdminOnly | Roll back the last rebuild |
 | `/api/v1/account/password` | PUT | Authenticated | Change the caller's password (current password required) and end their other sessions |
 | `/api/v1/check-runs`, `/api/v1/check-runs/import`, `/api/v1/check-runs/sync/github-actions`, `/api/v1/check-runs/{id}/retry` | POST | TenantAdmin | Check runs execute shell commands (`DELETE /api/v1/check-runs/{id}` is also TenantAdmin) |
-| `/api/v1/harbors/{id}/probe` | POST | TenantAdmin | Runs a listed version or status command on the Harbor host: only for the Harbor's owner or a server admin |
+| `/api/v1/harbors/{id}/probe` | POST | TenantAdmin | Runs a listed version or status command on the Harbor host: only for the Harbor's owner or a server admin, signed in with an elevation (O-26) |
 | `/api/v1/harbors/{id}/jobs/{jobId}/stop` | POST | TenantAdmin | Stops a job on the Harbor host |
-| `/api/v1/workspace/vessels/{vesselId}/exec` | POST | TenantAdmin | Writes an `audit.command` event |
+| `/api/v1/workspace/vessels/{vesselId}/exec` | POST | TenantAdmin | A signed-in person with an elevation (O-26). Writes an `audit.command` event |
 | `/api/v1/workspace/vessels/{vesselId}/open-terminal` | POST | Authenticated | Opens a terminal window: on a Harbor only for its owner or an admin of its tenant, on the Admiral's computer only for an admin calling from that computer |
 | `/api/v1/*/enumerate` | POST | Authenticated | Scoped exactly like the matching `GET` list |
 | `/api/v1/status/health` | GET | NoAuthRequired | |
@@ -8747,7 +8747,7 @@ Disable one Harbor. A disabled Harbor keeps its docks but receives no new missio
 
 Run a one-off host command on a connected Harbor over its link and return the result, verifying the end-to-end server-issues-work / Harbor-replies loop. Defaults to `git --version`.
 
-**Permission:** TenantAdmin, and only the Harbor's owner or a server admin (2.0.0): another tenant admin gets `403` with `Data.Code` `HarborOwnerOnly`.
+**Permission:** TenantAdmin, and only the Harbor's owner or a server admin (2.0.0): another tenant admin gets `403` with `Data.Code` `HarborOwnerOnly`. A probe is [a command on a host](AUTHORITY.md#commands-on-hosts): a signed-in person with an elevation, refused through the Proxy and for a held account (`403` with `Data.Code` `PersonOnly`, `ElevationRequired` or `AccountHeld`).
 
 A probe runs one of these commands and nothing else: `git --version`, `gh --version`, `gh auth status`, or `--version` of a
 runtime's CLI (`claude`, `codex`, `gemini`, `agy`, `cursor-agent`, `opencode`, `pi`, `mux`). It runs in the Harbor's default
@@ -8979,7 +8979,7 @@ Deletes an action. Built-ins are soft-deleted (`Active = false`) and are never r
 
 Start a run of a saved action. Every vessel is re-read with the tenant-scoped read before anything is written; a single unknown or cross-tenant vessel rejects the whole request with `404` and no run is created.
 
-**Permission:** TenantAdmin
+**Permission:** TenantAdmin. A run of an action that runs a command (kind `Command`, or one with an applicability command) is [a command on a host](AUTHORITY.md#commands-on-hosts): a signed-in person with an elevation, refused through the Proxy and for a held account, and while the Admiral holds more than one tenant a target on the Admiral's own host is for a server admin (`403` with `Data.Code` `PersonOnly`, `ElevationRequired`, `AccountHeld` or `AdmiralHostAdminOnly`). A `Mission` action without an applicability command stays with the role.
 
 **Request Body** (`FleetActionRunRequest`):
 
@@ -9028,7 +9028,7 @@ A follow-up run targets the vessels of an earlier run instead:
 
 Ad hoc run with an inline definition; the run's `ActionId` is null. Same body as above plus `Definition` (a `FleetActionUpsertRequest`, validated exactly as on create). `Overrides` are ignored for ad hoc runs; put the values in `Definition`.
 
-**Permission:** TenantAdmin
+**Permission:** TenantAdmin, and for a definition that runs a command the same as above.
 
 ```json
 {
@@ -11144,7 +11144,7 @@ Save one text file with optimistic concurrency validation.
 
 Execute a shell command in the vessel working tree (the in-browser dock terminal), bounded by a timeout. Tenant administrators only.
 
-**Permission:** TenantAdmin
+**Permission:** TenantAdmin, signed in with an elevation: [a command on a host](AUTHORITY.md#commands-on-hosts). A token gets `403` `PersonOnly`, a session without a fresh elevation `403` `ElevationRequired`, a held account `403` `AccountHeld`; it is refused through the Proxy. On the Admiral's own host, while it holds more than one tenant, only a server admin (`403` `AdmiralHostAdminOnly`).
 
 **Request Body:** `WorkspaceExecRequest`
 
@@ -11580,7 +11580,7 @@ Enumerate structured check runs using a JSON body and optional querystring overr
 
 Execute one structured check run.
 
-**Permission:** TenantAdmin
+**Permission:** TenantAdmin. A body with `CommandOverride` is [a command on a host](AUTHORITY.md#commands-on-hosts): a signed-in person with an elevation, refused through the Proxy and for a held account, and on the Admiral's own host of several tenants a server admin's (`403` with `Data.Code` `PersonOnly`, `ElevationRequired`, `AccountHeld` or `AdmiralHostAdminOnly`). A check of the workflow profile's own command stays with the role.
 
 ```json
 {
@@ -11661,7 +11661,7 @@ Read one structured check run.
 
 Retry a prior check run using the same resolved scope and command context.
 
-**Permission:** TenantAdmin
+**Permission:** TenantAdmin. The retry of a check that ran a command override is held like that check (above).
 
 - Response: `201 Created` - `CheckRun`
 - Errors: `404 Not Found`

@@ -2,6 +2,7 @@ from ..enums import OpenStrEnum
 
 
 class AuthorityReasonEnum(OpenStrEnum):
+    ACCOUNT_HELD = "AccountHeld"
     CALLER_PERMISSION = "CallerPermission"
     COVERED_BY_ITEM = "CoveredByItem"
     DUTY_TOOL = "DutyTool"
@@ -24,6 +25,7 @@ class AuthorityReasonEnum(OpenStrEnum):
     PROVISIONING_CREDENTIAL = "ProvisioningCredential"
     READ_BY_DIRECTOR = "ReadByDirector"
     READ_UNTRUSTED = "ReadUntrusted"
+    RELAYED = "Relayed"
     ROLE_REQUIRED = "RoleRequired"
     RUNS_ONLY = "RunsOnly"
     RUN_PLUMBING = "RunPlumbing"

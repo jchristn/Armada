@@ -52,7 +52,11 @@ def sync(
 ) -> CheckRun | IdempotentReplayNotice:
     """Retry a check run
 
-     Re-executes a prior check run using the same resolved command and scope.
+     Re-executes a prior check run using the same resolved command and scope. Running again a command
+    that was an override runs a command the caller chose. The act of a signed-in person with an
+    elevation, at the Admiral and not through the remote-access Proxy: a token is refused (403
+    PersonOnly, ElevationRequired or AccountHeld). On the Admiral's own host, while it holds more than
+    one tenant, server admins only (403 AdmiralHostAdminOnly).
 
     Args:
         id (str): Check run ID (chk_ prefix)
@@ -79,7 +83,11 @@ async def asyncio(
 ) -> CheckRun | IdempotentReplayNotice:
     """Retry a check run
 
-     Re-executes a prior check run using the same resolved command and scope.
+     Re-executes a prior check run using the same resolved command and scope. Running again a command
+    that was an override runs a command the caller chose. The act of a signed-in person with an
+    elevation, at the Admiral and not through the remote-access Proxy: a token is refused (403
+    PersonOnly, ElevationRequired or AccountHeld). On the Admiral's own host, while it holds more than
+    one tenant, server admins only (403 AdmiralHostAdminOnly).
 
     Args:
         id (str): Check run ID (chk_ prefix)

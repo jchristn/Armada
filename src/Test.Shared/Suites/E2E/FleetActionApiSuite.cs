@@ -33,6 +33,7 @@ namespace Test.Shared.Suites.E2E
         private HttpClient? _AdminA;
         private HttpClient? _RegularA;
         private HttpClient? _AdminB;
+        private HttpClient? _PersonA;
         private string _VesselAId = String.Empty;
         private string _VesselBId = String.Empty;
         private string _RunId = String.Empty;
@@ -57,6 +58,8 @@ namespace Test.Shared.Suites.E2E
                 _AdminA = await CreateUserClientAsync(fx, tenantA.Id, "admin-a", true).ConfigureAwait(false);
                 _RegularA = await CreateUserClientAsync(fx, tenantA.Id, "user-a", false).ConfigureAwait(false);
                 _AdminB = await CreateUserClientAsync(fx, tenantB.Id, "admin-b", true).ConfigureAwait(false);
+                // A run that starts a command is a person's act with an elevation (O-26), so those runs go through a session.
+                _PersonA = await CreateUserClientAsync(fx, tenantA.Id, "person-a", true, true).ConfigureAwait(false);
                 _VesselAId = await CreateVesselAsync(_AdminA, "fa-vessel-a").ConfigureAwait(false);
                 _VesselBId = await CreateVesselAsync(_AdminB, "fa-vessel-b").ConfigureAwait(false);
             }));
@@ -125,7 +128,11 @@ namespace Test.Shared.Suites.E2E
             cases.Add(CaseAsync("run_accepted_and_finishes", "An admin run is accepted with 202 and reaches a terminal status", TestTags.Positive, async () =>
             {
                 await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                HttpResponseMessage response = await _AdminA!.PostAsync("/api/v1/fleet-actions/run",
+                HttpResponseMessage refused = await _AdminA!.PostAsync("/api/v1/fleet-actions/run",
+                    JsonHelper.ToJsonContent(new { vesselIds = new[] { _VesselAId }, definition = new { name = "echo", kind = "Command", commandText = "echo x", requiresCleanWorkingTree = false } })).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.Forbidden, refused, "an admin's token runs no command (O-26)");
+                AssertContains("PersonOnly", await refused.Content.ReadAsStringAsync().ConfigureAwait(false));
+                HttpResponseMessage response = await _PersonA!.PostAsync("/api/v1/fleet-actions/run",
                     JsonHelper.ToJsonContent(new
                     {
                         vesselIds = new[] { _VesselAId },
@@ -205,7 +212,7 @@ namespace Test.Shared.Suites.E2E
                     AssertStatusCode(HttpStatusCode.BadRequest, invalid);
                     AssertContains("version", await invalid.Content.ReadAsStringAsync());
                 }
-                HttpResponseMessage valid = await _AdminA.PostAsync("/api/v1/fleet-actions/" + action.Id + "/run", JsonHelper.ToJsonContent(new FleetActionRunRequest { VesselIds = new() { _VesselAId }, InputValues = new() { ["version"] = "1.2.3" } }));
+                HttpResponseMessage valid = await _PersonA!.PostAsync("/api/v1/fleet-actions/" + action.Id + "/run", JsonHelper.ToJsonContent(new FleetActionRunRequest { VesselIds = new() { _VesselAId }, InputValues = new() { ["version"] = "1.2.3" } }));
                 AssertStatusCode(HttpStatusCode.Accepted, valid);
                 HttpResponseMessage unknown = await _AdminA.PostAsync("/api/v1/fleet-actions", JsonHelper.ToJsonContent(new FleetActionUpsertRequest { Name = "unknown", CommandText = "{{input.unknown}}" }));
                 AssertStatusCode(HttpStatusCode.BadRequest, unknown);
@@ -308,7 +315,7 @@ namespace Test.Shared.Suites.E2E
             return await JsonHelper.DeserializeAsync<TenantMetadata>(response).ConfigureAwait(false);
         }
 
-        private static async Task<HttpClient> CreateUserClientAsync(E2EServerFixture fx, string tenantId, string label, bool tenantAdmin)
+        private static async Task<HttpClient> CreateUserClientAsync(E2EServerFixture fx, string tenantId, string label, bool tenantAdmin, bool signedIn = false)
         {
             HttpResponseMessage userResp = await fx.AuthClient.PostAsync("/api/v1/users",
                 JsonHelper.ToJsonContent(new
@@ -319,6 +326,14 @@ namespace Test.Shared.Suites.E2E
                     IsTenantAdmin = tenantAdmin
                 })).ConfigureAwait(false);
             UserMaster user = await JsonHelper.DeserializeAsync<UserMaster>(userResp).ConfigureAwait(false);
+            if (signedIn)
+            {
+                HttpClient person = new HttpClient();
+                person.BaseAddress = new Uri(fx.BaseUrl);
+                person.Timeout = TimeSpan.FromSeconds(30);
+                (await TestAdmin.SignInAsync(fx.Server, tenantId, user.Id).ConfigureAwait(false)).SignIn(person);
+                return person;
+            }
 
             HttpResponseMessage credResp = await fx.AuthClient.PostAsync("/api/v1/credentials",
                 JsonHelper.ToJsonContent(new { TenantId = tenantId, UserId = user.Id, Name = label + "-cred" })).ConfigureAwait(false);

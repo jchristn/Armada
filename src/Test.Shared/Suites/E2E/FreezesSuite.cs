@@ -112,7 +112,7 @@ namespace Test.Shared.Suites.E2E
             Mission mission = (await boss.Missions.CreateAsync(new Mission("held", "work")).ConfigureAwait(false))!;
             Freeze freeze = (await boss.Freezes.CreateAsync(new FreezeRequest { Scope = FreezeScopeEnum.Tenant, Reason = "stop" }).ConfigureAwait(false))!.Freeze;
 
-            await ExpectAsync(409, "Frozen", () => boss.CheckRuns.RunAsync(new CheckRunRequest { VesselId = vessel.Id, CommandOverride = "echo no" })).ConfigureAwait(false);
+            await ExpectAsync(409, "Frozen", () => boss.CheckRuns.RunAsync(new CheckRunRequest { VesselId = vessel.Id })).ConfigureAwait(false);
             await ExpectAsync(400, null, () => boss.Freezes.CreateAsync(new FreezeRequest { Scope = FreezeScopeEnum.Employee, Reason = "x" })).ConfigureAwait(false);
             await ExpectAsync(400, null, () => boss.Freezes.EnumerateAsync(new FreezeEnumerateRequest { Status = "Melted" })).ConfigureAwait(false);
             await ExpectAsync(403, null, () => boss.Freezes.CreateAsync(new FreezeRequest { Scope = FreezeScopeEnum.Server, Reason = "x" })).ConfigureAwait(false);

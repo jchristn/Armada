@@ -217,8 +217,6 @@ namespace Armada.Core.Services
             }
 
             RequireExecutionPermission(auth, definition);
-            bool runsCommand = RunsCommand(definition);
-            if (runsCommand) await HostCommandRule.RequireAsync(_Database, auth, token).ConfigureAwait(false);
             await new FreezeGate(_Database).RequireOpenAsync(tenantId, definition.EmployeeId, null, token).ConfigureAwait(false);
             request.Overrides?.ApprovalOptions?.ValidateFor(auth);
             CollectionLimits.RequireRequestItems(request.VesselIds, "VesselIds");
@@ -251,10 +249,15 @@ namespace Armada.Core.Services
                 vessels.Add(vessel);
             }
 
-            // A target with no preferred Harbor runs its commands on the Admiral host (FleetActionRunner); a hosted Admiral
-            // skips such a target instead.
-            if (runsCommand && !_Settings.HostedMode && vessels.Any(v => String.IsNullOrWhiteSpace(v.PreferredHarborId)))
-                await HostCommandRule.RequireAdmiralHostAsync(_Database, auth, token).ConfigureAwait(false);
+            // A run that would start no command is checked as above. One that does is a person's act (O-26), and a target with
+            // a working directory and no preferred Harbor runs its commands on the Admiral host (FleetActionRunner), which a
+            // hosted Admiral skips instead.
+            if (RunsCommand(definition))
+            {
+                await HostCommandRule.RequireAsync(_Database, auth, token).ConfigureAwait(false);
+                if (!_Settings.HostedMode && vessels.Any(v => String.IsNullOrWhiteSpace(v.PreferredHarborId) && !String.IsNullOrWhiteSpace(v.WorkingDirectory)))
+                    await HostCommandRule.RequireAdmiralHostAsync(_Database, auth, token).ConfigureAwait(false);
+            }
 
             FleetActionRun run = new FleetActionRun
             {

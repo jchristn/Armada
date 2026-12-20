@@ -179,13 +179,13 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | DELETE | `/api/v1/chat/people/{id}` | Authenticated |  | 200 `SuccessResult`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
 | POST | `/api/v1/chat/posts/enumerate` | TenantAdmin | `ChatPostEnumerateRequest` (optional) | 200 `EnumerationResult<ChatPost>`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
 | GET | `/api/v1/check-runs` | Authenticated |  | 200 `EnumerationResult<CheckRun>` |  |
-| POST | `/api/v1/check-runs` | TenantAdmin | `CheckRunRequest` | 201 `CheckRun` |  |
+| POST | `/api/v1/check-runs` | TenantAdmin | `CheckRunRequest` | 201 `CheckRun`, 403 `ApiErrorResponse` |  |
 | POST | `/api/v1/check-runs/enumerate` | Authenticated | `CheckRunQuery` (optional) | 200 `EnumerationResult<CheckRun>` |  |
 | POST | `/api/v1/check-runs/import` | TenantAdmin | `CheckRunImportRequest` | 201 `CheckRun` |  |
 | POST | `/api/v1/check-runs/sync/github-actions` | TenantAdmin | `GitHubActionsSyncRequest` | 200 `GitHubActionsSyncResult` |  |
 | DELETE | `/api/v1/check-runs/{id}` | TenantAdmin |  | 204, 404 |  |
 | GET | `/api/v1/check-runs/{id}` | Authenticated |  | 200 `CheckRun`, 404 |  |
-| POST | `/api/v1/check-runs/{id}/retry` | TenantAdmin |  | 201 `CheckRun`, 404 |  |
+| POST | `/api/v1/check-runs/{id}/retry` | TenantAdmin |  | 201 `CheckRun`, 403 `ApiErrorResponse`, 404 |  |
 | POST | `/api/v1/cli-permissions/requests/enumerate` | Authenticated | `CliPermissionRequestEnumerateRequest` (optional) | 200 `EnumerationResult<CliPermissionRequest>`, 400 |  |
 | GET | `/api/v1/cli-permissions/requests/{id}` | Authenticated |  | 200 `CliPermissionRequest`, 404 |  |
 | POST | `/api/v1/cli-permissions/requests/{id}/decide` | Authenticated | `CliPermissionDecisionRequest` | 200 `CliPermissionRequest`, 400, 404, 409 `ApiErrorResponse` |  |
@@ -368,11 +368,11 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/fleet-action-runs/{id}/targets/{targetId}` | Authenticated |  | 200 `FleetActionRunTarget`, 404 |  |
 | POST | `/api/v1/fleet-actions` | TenantAdmin | `FleetActionUpsertRequest` | 201 `FleetAction` |  |
 | POST | `/api/v1/fleet-actions/enumerate` | Authenticated | `FleetActionEnumerateRequest` (optional) | 200 `EnumerationResult<FleetAction>` |  |
-| POST | `/api/v1/fleet-actions/run` | TenantAdmin | `FleetActionRunRequest` | 202 `FleetActionRunStartResult` |  |
+| POST | `/api/v1/fleet-actions/run` | TenantAdmin | `FleetActionRunRequest` | 202 `FleetActionRunStartResult`, 403 `ApiErrorResponse` |  |
 | DELETE | `/api/v1/fleet-actions/{id}` | TenantAdmin |  | 204, 404 |  |
 | GET | `/api/v1/fleet-actions/{id}` | Authenticated |  | 200 `FleetAction`, 404 |  |
 | PUT | `/api/v1/fleet-actions/{id}` | TenantAdmin | `FleetActionUpsertRequest` | 200 `FleetAction`, 404 |  |
-| POST | `/api/v1/fleet-actions/{id}/run` | TenantAdmin | `FleetActionRunRequest` | 202 `FleetActionRunStartResult`, 404 |  |
+| POST | `/api/v1/fleet-actions/{id}/run` | TenantAdmin | `FleetActionRunRequest` | 202 `FleetActionRunStartResult`, 403 `ApiErrorResponse`, 404 |  |
 | GET | `/api/v1/fleets` | Authenticated |  | 200 `EnumerationResult<Fleet>` |  |
 | POST | `/api/v1/fleets` | TenantAdmin | `Fleet` | 201 `Fleet`, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/fleets/delete/multiple` | TenantAdmin | `DeleteMultipleRequest` | 200 `DeleteMultipleResult`, 400 |  |
@@ -919,7 +919,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/workspace/vessels/{vesselId}/diff` | Authenticated |  | 200 `WorkspaceDiffResult`, 404 |  |
 | POST | `/api/v1/workspace/vessels/{vesselId}/directory` | Authenticated | `WorkspaceCreateDirectoryRequest` | 201 `WorkspaceOperationResult`, 404 |  |
 | DELETE | `/api/v1/workspace/vessels/{vesselId}/entry` | Authenticated |  | 200 `WorkspaceOperationResult`, 400, 404 |  |
-| POST | `/api/v1/workspace/vessels/{vesselId}/exec` | TenantAdmin | `WorkspaceExecRequest` | 200 `WorkspaceExecResult`, 404 |  |
+| POST | `/api/v1/workspace/vessels/{vesselId}/exec` | TenantAdmin | `WorkspaceExecRequest` | 200 `WorkspaceExecResult`, 403 `ApiErrorResponse`, 404 |  |
 | GET | `/api/v1/workspace/vessels/{vesselId}/file` | Authenticated |  | 200 `WorkspaceFileResponse`, 400, 404 |  |
 | PUT | `/api/v1/workspace/vessels/{vesselId}/file` | Authenticated | `WorkspaceSaveRequest` | 200 `WorkspaceSaveResult`, 404 |  |
 | POST | `/api/v1/workspace/vessels/{vesselId}/open-terminal` | Authenticated |  | 200 `WorkspaceOpenTerminalResult`, 404 |  |

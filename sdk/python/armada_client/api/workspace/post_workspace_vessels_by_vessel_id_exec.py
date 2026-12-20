@@ -60,7 +60,10 @@ def sync(
     """Run a command in the vessel workspace
 
      Executes a shell command in the vessel working tree (the in-browser dock terminal), bounded by a
-    timeout. Tenant administrators only.
+    timeout. Tenant administrators only. The act of a signed-in person with an elevation, at the Admiral
+    and not through the remote-access Proxy: a token is refused (403 PersonOnly, ElevationRequired or
+    AccountHeld). On the Admiral's own host, while it holds more than one tenant, server admins only
+    (403 AdmiralHostAdminOnly).
 
     Args:
         vessel_id (str): Vessel ID (vsl_ prefix)
@@ -91,7 +94,10 @@ async def asyncio(
     """Run a command in the vessel workspace
 
      Executes a shell command in the vessel working tree (the in-browser dock terminal), bounded by a
-    timeout. Tenant administrators only.
+    timeout. Tenant administrators only. The act of a signed-in person with an elevation, at the Admiral
+    and not through the remote-access Proxy: a token is refused (403 PersonOnly, ElevationRequired or
+    AccountHeld). On the Admiral's own host, while it holds more than one tenant, server admins only
+    (403 AdmiralHostAdminOnly).
 
     Args:
         vessel_id (str): Vessel ID (vsl_ prefix)

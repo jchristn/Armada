@@ -568,12 +568,24 @@ namespace Test.Shared.Suites.E2E
                 Directory.CreateDirectory(workingDirectory);
                 string vesselId = await RestCreateVesselAsync(mcpClient, sessionId, fleetId, "McpCheckVessel", workingDirectory).ConfigureAwait(false);
 
+                // A command override is a signed-in person's act (O-26), which no token does over MCP; the profile's command runs.
+                JsonElement overridden = await CallToolAsync(mcpClient, sessionId, "run_check", new { vesselId = vesselId, type = "Build", commandOverride = "echo mcp-check" }).ConfigureAwait(false);
+                AssertContains("PersonOnly", GetToolResultText(overridden));
+                JsonElement profileResult = await CallToolAsync(mcpClient, sessionId, "create_workflow_profile", new
+                {
+                    name = "MCP Check Profile " + Guid.NewGuid().ToString("N").Substring(0, 6),
+                    scope = "Vessel",
+                    vesselId = vesselId,
+                    isDefault = true,
+                    buildCommand = "echo mcp-check"
+                }).ConfigureAwait(false);
+                AssertToolResultValid(profileResult);
+
                 JsonElement runResult = await CallToolAsync(mcpClient, sessionId, "run_check", new
                 {
                     vesselId = vesselId,
                     type = "Build",
-                    label = "MCP Build Check",
-                    commandOverride = "echo mcp-check"
+                    label = "MCP Build Check"
                 }).ConfigureAwait(false);
                 AssertToolResultValid(runResult);
                 CheckRun run = JsonHelper.Deserialize<CheckRun>(GetToolResultText(runResult));
@@ -609,15 +621,24 @@ namespace Test.Shared.Suites.E2E
                 Directory.CreateDirectory(workingDirectory);
                 string vesselId = await RestCreateVesselAsync(mcpClient, sessionId, fleetId, "McpReleaseVessel", workingDirectory).ConfigureAwait(false);
 
+                // The profile's command, as a token may not override it (O-26).
+                AssertToolResultValid(await CallToolAsync(mcpClient, sessionId, "create_workflow_profile", new
+                {
+                    name = "MCP Release Profile " + Guid.NewGuid().ToString("N").Substring(0, 6),
+                    scope = "Vessel",
+                    vesselId = vesselId,
+                    isDefault = true,
+                    releaseVersioningCommand = "echo 2.3.4"
+                }).ConfigureAwait(false));
                 JsonElement runResult = await CallToolAsync(mcpClient, sessionId, "run_check", new
                 {
                     vesselId = vesselId,
                     type = "ReleaseVersioning",
-                    label = "Version Check",
-                    commandOverride = "echo 2.3.4"
+                    label = "Version Check"
                 }).ConfigureAwait(false);
                 AssertToolResultValid(runResult);
                 CheckRun run = JsonHelper.Deserialize<CheckRun>(GetToolResultText(runResult));
+                AssertFalse(GetToolResultText(runResult).Contains("PersonOnly", StringComparison.Ordinal), "the profile's check runs: " + GetToolResultText(runResult));
 
                 JsonElement createResult = await CallToolAsync(mcpClient, sessionId, "create_release", new
                 {

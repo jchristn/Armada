@@ -54,7 +54,11 @@ def sync(
 ) -> CheckRun | IdempotentReplayNotice:
     """Run a check
 
-     Executes a structured build, test, deploy, or verification check and persists the result.
+     Executes a structured build, test, deploy, or verification check and persists the result. A
+    CommandOverride runs a command the caller chose. The act of a signed-in person with an elevation, at
+    the Admiral and not through the remote-access Proxy: a token is refused (403 PersonOnly,
+    ElevationRequired or AccountHeld). On the Admiral's own host, while it holds more than one tenant,
+    server admins only (403 AdmiralHostAdminOnly).
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -81,7 +85,11 @@ async def asyncio(
 ) -> CheckRun | IdempotentReplayNotice:
     """Run a check
 
-     Executes a structured build, test, deploy, or verification check and persists the result.
+     Executes a structured build, test, deploy, or verification check and persists the result. A
+    CommandOverride runs a command the caller chose. The act of a signed-in person with an elevation, at
+    the Admiral and not through the remote-access Proxy: a token is refused (403 PersonOnly,
+    ElevationRequired or AccountHeld). On the Admiral's own host, while it holds more than one tenant,
+    server admins only (403 AdmiralHostAdminOnly).
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

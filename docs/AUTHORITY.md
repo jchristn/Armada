@@ -134,6 +134,7 @@ that is only ever a person's has no MCP tool.
 | Secrets and tokens | Reveal a token. Lend a token an approval |
 | Outside | Connect Slack or Teams, or change a connection. Link a chat channel, or change, test or remove a link. Link one's own chat account. Register or widen an A2A peer, accept the changed Agent Card of a remote employee, and raise an employee's exposure. MCP has no tool for the chat acts ([CHAT.md](CHAT.md#over-mcp)) |
 | Triggers | Create, change, test or delete a trigger. The MCP tools for them exist so that an employee's call becomes a proposal; a person's token is refused ([TRIGGERS.md](TRIGGERS.md)) |
+| Hosts | Run a command one chooses on a host: probe a Harbor, run a workspace command (the dashboard terminal), run a check with a command override or run such a check again, run a fleet action that runs a command (a `Command` action, or one with an applicability command). Also refused through the remote-access Proxy, and while somebody outside the tenant changed the account ([below](#commands-on-hosts)) |
 | Guards | Release a freeze that a guard placed, even for an admin. No run of an employee releases any freeze. Changing guard or budget settings and extending a lineage past a limit are a person's too, on the routes and commands in [GUARDS.md](GUARDS.md) and [BUDGETS.md](BUDGETS.md); no tool changes them |
 
 Turning something down is not on the list. A token that may see a request may deny it, and needs no loan to do so.
@@ -152,9 +153,31 @@ after its last use, at sign-out, and when the Admiral restarts. The clients ask 
 | Session from | Needs an elevation for |
 |---|---|
 | The CLI or the TUI | Every act in the table above, except changing one's own password, which takes the old one |
-| Any client | Granting authority (and approve and allow from now on). Creating a user or a tenant, changing a user. Creating, replacing or revealing a token. Lending an approval. Changing the remote access settings. Restoring a backup |
+| Any client | Granting authority (and approve and allow from now on). Creating a user or a tenant, changing a user. Creating, replacing or revealing a token. Lending an approval. Changing the remote access settings. Restoring a backup. Running a command on a host |
 
 A command with no terminal cannot ask for a password, so a script that runs `armada` cannot do these acts.
+
+### Commands on hosts
+
+A command reads what the account of its host can read. On a Harbor that is the Harbor's credential, and so the work and the
+secrets sent to it; on the Admiral's own host it is the database and the master key. So a command a person chooses (the
+`Hosts` row above) is held like a reveal (O-26 in [SECURITY_REVIEW.md](SECURITY_REVIEW.md)):
+
+- Only a signed-in person, with an elevation from every client. A token, a harness token and a run get `403` `PersonOnly`,
+  a session without a fresh elevation `403` `ElevationRequired`. The WebSocket commands `probe_harbor` and
+  `run_workspace_command` run as their routes, so they carry the elevation with the command.
+- Not through the remote-access Proxy: `POST /api/v1/harbors/{id}/probe` and `POST /api/v1/workspace/vessels/{vesselId}/exec`
+  are on the Proxy's block list, and the Admiral refuses the others on relayed traffic, quick actions included.
+- Not while somebody outside the tenant changed the person's account and its hold has not ended (`403` `AccountHeld`,
+  see [HOSTED_MODE.md](HOSTED_MODE.md#accounts-changed-from-outside)).
+- On the Admiral's own host, while the Admiral holds more than one tenant, only a server administrator (`403`
+  `AdmiralHostAdminOnly`). Set the vessel's preferred Harbor to run the command on a Harbor. A hosted Admiral never runs
+  one on its own host.
+
+A check that runs its workflow profile's own command, and a `Mission` fleet action without an applicability command, run
+no command the caller chose and stay with the role. The rule is `RunHostCommand` in `PersonOnlyActs` with two rows of
+`AuthorityDecisionTable`; a retry and a fleet action are told apart by their stored record, so `CheckRunService` and
+`FleetActionService` call `HostCommandRule`. `E2E.HostCommands` tests it.
 
 ## Lending an approval to a harness token
 

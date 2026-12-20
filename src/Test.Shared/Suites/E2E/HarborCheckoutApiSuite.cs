@@ -83,11 +83,15 @@ namespace Test.Shared.Suites.E2E
                             AssertContains("rest-check-ran", run.Output ?? String.Empty);
                             AssertTrue(PathCanonicalizer.AreEquivalent(git.Checkout, run.WorkingDirectory!), "ran in the Harbor's checkout");
 
-                            // The run_check MCP tool, as Ask Armada calls it.
+                            // The run_check MCP tool, as Ask Armada calls it. A command override is a signed-in person's act (O-26),
+                            // which no token does; the profile's own command runs.
                             using HttpClient mcp = CreateMcpClient(server);
-                            string toolText = await CallToolAsync(mcp, "run_check", new { vesselId = vessel.Id, type = "UnitTest", commandOverride = "echo mcp-check-ran" }).ConfigureAwait(false);
+                            McpToolResultProbe overridden = McpToolResultProbe.FromText(await CallToolAsync(mcp, "run_check", new { vesselId = vessel.Id, type = "UnitTest", commandOverride = "echo mcp-check-ran" }).ConfigureAwait(false));
+                            AssertEqual("PersonOnly", overridden.Code, "a token's command override (" + overridden.Error + ")");
+                            await CallToolAsync(mcp, "create_workflow_profile", new { name = "Harbor checks", scope = "Vessel", vesselId = vessel.Id, isDefault = true, unitTestCommand = "echo mcp-check-ran" }).ConfigureAwait(false);
+                            string toolText = await CallToolAsync(mcp, "run_check", new { vesselId = vessel.Id, type = "UnitTest" }).ConfigureAwait(false);
                             CheckRun mcpRun = JsonHelper.Deserialize<CheckRun>(toolText);
-                            AssertEqual(CheckRunStatusEnum.Passed, mcpRun.Status, mcpRun.Output);
+                            AssertEqual(CheckRunStatusEnum.Passed, mcpRun.Status, toolText);
                             AssertContains("mcp-check-ran", mcpRun.Output ?? String.Empty);
 
                             // Workspace through REST.
@@ -152,7 +156,7 @@ namespace Test.Shared.Suites.E2E
                             AssertEqual(WorkspaceTerminalLocationEnum.None, nowhere.Location);
                             AssertFalse(String.IsNullOrWhiteSpace(nowhere.Message), "says why");
 
-                            string toolError = await CallToolAsync(mcp, "run_check", new { vesselId = orphan.Id, type = "UnitTest", commandOverride = "echo never" }).ConfigureAwait(false);
+                            string toolError = await CallToolAsync(mcp, "run_check", new { vesselId = orphan.Id, type = "UnitTest" }).ConfigureAwait(false);
                             McpToolResultProbe probe = McpToolResultProbe.FromText(toolError);
                             AssertEqual(McpToolErrorCodeEnum.Unavailable, probe.ErrorCode, "the tool error Ask sees (" + probe.Error + ")");
                             AssertEqual(VesselCheckoutUnavailableException.ErrorCode + "." + VesselCheckoutErrorCodeEnum.NoHarborCheckout, probe.Code);

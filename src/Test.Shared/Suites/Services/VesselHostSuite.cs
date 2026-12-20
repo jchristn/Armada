@@ -708,7 +708,10 @@ namespace Test.Shared.Suites.Services
                 WorkflowProfileService profiles = new WorkflowProfileService(db.Driver, Logging);
                 Readiness = new VesselReadinessService(db.Driver, profiles, Logging) { Hosts = Resolver };
                 CheckRuns = new CheckRunService(db.Driver, profiles, Readiness, Logging) { Hosts = Resolver };
-                Admin = AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, true, true, "UnitTest");
+                // Signed in with an elevation: a check with a command override is a person's act (O-26).
+                Admin = AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, true, true, "Session");
+                Admin.CredentialKind = CredentialKindEnum.Session;
+                Admin.ElevatedUntilUtc = DateTime.UtcNow.AddHours(1);
             }
 
             public static async Task<Scenario> CreateAsync(HarborDockGitFixture git)

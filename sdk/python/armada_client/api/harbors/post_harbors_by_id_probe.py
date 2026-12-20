@@ -64,7 +64,10 @@ def sync(
     the result. Verifies the end-to-end server-issues-work / Harbor-replies loop. Only the Harbor's
     owner or a server admin may probe it (403 otherwise). The command must be git --version, gh
     --version, gh auth status, or --version of a runtime CLI (claude, codex, gemini, agy, cursor-agent,
-    opencode, pi, mux), with WorkingDirectory empty and TimeoutMs from 1 to 60000 (400 otherwise).
+    opencode, pi, mux), with WorkingDirectory empty and TimeoutMs from 1 to 60000 (400 otherwise). The
+    act of a signed-in person with an elevation, at the Admiral and not through the remote-access Proxy:
+    a token is refused (403 PersonOnly, ElevationRequired or AccountHeld). On the Admiral's own host,
+    while it holds more than one tenant, server admins only (403 AdmiralHostAdminOnly).
 
     Args:
         id (str): Harbor ID (hbr_ prefix)
@@ -98,7 +101,10 @@ async def asyncio(
     the result. Verifies the end-to-end server-issues-work / Harbor-replies loop. Only the Harbor's
     owner or a server admin may probe it (403 otherwise). The command must be git --version, gh
     --version, gh auth status, or --version of a runtime CLI (claude, codex, gemini, agy, cursor-agent,
-    opencode, pi, mux), with WorkingDirectory empty and TimeoutMs from 1 to 60000 (400 otherwise).
+    opencode, pi, mux), with WorkingDirectory empty and TimeoutMs from 1 to 60000 (400 otherwise). The
+    act of a signed-in person with an elevation, at the Admiral and not through the remote-access Proxy:
+    a token is refused (403 PersonOnly, ElevationRequired or AccountHeld). On the Admiral's own host,
+    while it holds more than one tenant, server admins only (403 AdmiralHostAdminOnly).
 
     Args:
         id (str): Harbor ID (hbr_ prefix)

@@ -1229,7 +1229,7 @@ namespace Test.Shared.Suites.Services
                         CheckRunService checkRuns = new CheckRunService(testDb.Driver, workflowProfiles, readiness, logging) { Hosts = hosts };
 
                         CheckRun result = await checkRuns.RunAsync(
-                            AuthContext.Authenticated("ten_check_timeout", "usr_check_timeout", false, false, "UnitTest"),
+                            Person("ten_check_timeout", "usr_check_timeout"),
                             new CheckRunRequest { VesselId = vessel.Id, CommandOverride = "check timeout" }).ConfigureAwait(false);
 
                         AssertEqual(CheckRunStatusEnum.Failed, result.Status);
@@ -1239,7 +1239,7 @@ namespace Test.Shared.Suites.Services
                         AssertEqual(1, result.Output.Split("timed out", StringSplitOptions.None).Length - 1, "one timeout message");
 
                         CheckRun cancelled = await checkRuns.RunAsync(
-                            AuthContext.Authenticated("ten_check_timeout", "usr_check_timeout", false, false, "UnitTest"),
+                            Person("ten_check_timeout", "usr_check_timeout"),
                             new CheckRunRequest { VesselId = vessel.Id, CommandOverride = "check cancel" }).ConfigureAwait(false);
 
                         AssertEqual(CheckRunStatusEnum.Failed, cancelled.Status);
@@ -1493,6 +1493,15 @@ namespace Test.Shared.Suites.Services
             LoggingModule logging = new LoggingModule();
             logging.Settings.EnableConsole = false;
             return logging;
+        }
+
+        private static AuthContext Person(string tenantId, string userId, bool serverAdmin = false)
+        {
+            // A check with a command override is a signed-in person's act with an elevation (O-26).
+            AuthContext person = AuthContext.Authenticated(tenantId, userId, serverAdmin, false, "Session");
+            person.CredentialKind = CredentialKindEnum.Session;
+            person.ElevatedUntilUtc = DateTime.UtcNow.AddHours(1);
+            return person;
         }
 
         private static async Task EnsureTenantAndUserAsync(TestDatabase testDb, string tenantId, string userId)
@@ -1822,7 +1831,8 @@ namespace Test.Shared.Suites.Services
                 {
                     Vessel vessel = CreateVessel("ten_cancel", "usr_cancel", workingDirectory);
                     await testDb.Driver.Vessels.CreateAsync(vessel).ConfigureAwait(false);
-                    AuthContext auth = AuthContext.Authenticated("ten_cancel", "usr_cancel", false, false, "UnitTest");
+                    // A command override on the Admiral's own host, which holds more than one tenant here: a server admin's (O-26).
+                    AuthContext auth = Person("ten_cancel", "usr_cancel", true);
                     using (CancellationTokenSource cancel = new CancellationTokenSource())
                     {
                         Task<CheckRun> running = checkRuns.RunAsync(auth, new CheckRunRequest

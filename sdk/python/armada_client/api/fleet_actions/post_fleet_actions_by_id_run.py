@@ -60,7 +60,11 @@ def sync(
     """Run a fleet action
 
      Starts a run of a saved action over the given vessels. Every vessel must belong to the caller's
-    tenant or the whole request is rejected with 404. Returns 202 with the run id.
+    tenant or the whole request is rejected with 404. Returns 202 with the run id. A run of a Command
+    action, or of one with an applicability command, runs commands on hosts. The act of a signed-in
+    person with an elevation, at the Admiral and not through the remote-access Proxy: a token is refused
+    (403 PersonOnly, ElevationRequired or AccountHeld). On the Admiral's own host, while it holds more
+    than one tenant, server admins only (403 AdmiralHostAdminOnly).
 
     Args:
         id (str): Fleet action ID (fac_ prefix)
@@ -91,7 +95,11 @@ async def asyncio(
     """Run a fleet action
 
      Starts a run of a saved action over the given vessels. Every vessel must belong to the caller's
-    tenant or the whole request is rejected with 404. Returns 202 with the run id.
+    tenant or the whole request is rejected with 404. Returns 202 with the run id. A run of a Command
+    action, or of one with an applicability command, runs commands on hosts. The act of a signed-in
+    person with an elevation, at the Admiral and not through the remote-access Proxy: a token is refused
+    (403 PersonOnly, ElevationRequired or AccountHeld). On the Admiral's own host, while it holds more
+    than one tenant, server admins only (403 AdmiralHostAdminOnly).
 
     Args:
         id (str): Fleet action ID (fac_ prefix)

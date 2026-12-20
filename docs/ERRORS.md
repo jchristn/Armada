@@ -49,7 +49,8 @@ The exact reason an act was refused. A program that can act on the reason reads 
 
 | Code | When it is sent | What to do |
 |---|---|---|
-| `AccountHeld` | Somebody outside the tenant changed the account of this administrator, which may not reveal or lend yet. The message says from when. | Wait, or ask another administrator of the tenant. |
+| `AccountHeld` | Somebody outside the tenant changed the account of this administrator, which may not reveal, lend or run commands on hosts yet. The message says from when. | Wait, or ask another administrator of the tenant. |
+| `AdmiralHostAdminOnly` | The Admiral holds more than one tenant, and only a server administrator may run a command on its own host, which holds every tenant's records. | Set the vessel's preferred Harbor to run it on a Harbor, or ask a server administrator. |
 | `AlreadyAnswered` | Somebody, or the same person on another device, answered the item first. The answer names who, what and when. | Nothing. Your answer was not saved; the first one counts. |
 | `AuthorityNotHeld` | A trigger may name only authority its employee holds. | Grant the authority to the employee first, or leave it out. |
 | `AuthorityRequired` | The act is outside the authority of the employee. | Ask one of the approvers the answer names. |
