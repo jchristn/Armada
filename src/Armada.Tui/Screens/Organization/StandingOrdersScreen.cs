@@ -5,6 +5,7 @@ namespace Armada.Tui.Screens.Organization
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client.Localization;
     using Armada.Client.Socket;
     using Armada.Core.Enums;
     using Armada.Core.Models;
