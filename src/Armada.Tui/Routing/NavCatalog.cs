@@ -103,7 +103,7 @@ namespace Armada.Tui.Routing
             sections.Add(new NavSection("agents", "AGENTS",
                 new[]
                 {
-                    "/organization", "/employees", "/employee-templates", "/peers", "/standing-orders", "/wakes", "/triggers", "/personas", "/reports",
+                    "/organization", "/employees", "/employee-templates", "/peers", "/standing-orders", "/wakes", "/triggers", "/reports",
                     "/captains", "/evaluations", "/docks", "/logins", "/model-profiles", "/battery",
                 },
                 new[]
