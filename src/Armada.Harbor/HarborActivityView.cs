@@ -122,7 +122,7 @@ namespace Armada.Harbor
             {
                 string range = Ranges[i];
                 ToggleButton button = new ToggleButton { Content = RangeLabels[i], IsChecked = range == _Range };
-                AutomationProperties.SetName(button, "Show the " + RangeLabels[i].ToLowerInvariant());
+                AutomationProperties.SetName(button, HarborText.T("Show the {{range}}", "range", RangeText(range)));
                 button.Click += (sender, args) => SetRange(range);
                 _RangeButtons.Add(button);
                 rangeButtons.Children.Add(button);
@@ -185,7 +185,7 @@ namespace Armada.Harbor
             if (Array.IndexOf(Ranges, range) < 0) return;
             _Range = range;
             for (int i = 0; i < Ranges.Length; i++) _RangeButtons[i].IsChecked = Ranges[i] == range;
-            _Updated.Text = "Loading the " + ChartFormat.RangeName(range) + "...";
+            _Updated.Text = HarborText.T("Loading the {{range}}...", "range", RangeText(range));
             if (VisualRoot != null) _Refresher.SetRange(range);
         }
 
@@ -201,7 +201,7 @@ namespace Armada.Harbor
             if (result.IsLoaded)
             {
                 _Message.IsVisible = false;
-                _Updated.Text = HarborUi.LocalTime(result.ReceivedUtc) + "  (" + ChartFormat.RangeName(result.Range) + ", refreshes every " + (int)RefreshInterval.TotalSeconds + "s)";
+                _Updated.Text = HarborText.T("{{time}}  ({{range}}, refreshes every {{seconds}}s)", "time", HarborUi.LocalTime(result.ReceivedUtc), "range", RangeText(result.Range), "seconds", (int)RefreshInterval.TotalSeconds);
                 Show(result.Metrics!);
                 return;
             }
@@ -210,7 +210,7 @@ namespace Armada.Harbor
             _Message.IsVisible = true;
             if (_Shown != null && String.Equals(_Shown.Range, result.Range, StringComparison.Ordinal))
             {
-                _Updated.Text = "Showing the charts from " + HarborUi.LocalTime(_Shown.GeneratedUtc);
+                _Updated.Text = HarborText.T("Showing the charts from {{time}}", "time", HarborUi.LocalTime(_Shown.GeneratedUtc));
             }
             else
             {
@@ -284,7 +284,7 @@ namespace Armada.Harbor
             AddStat(_TokenStats, ChartFormat.Tokens(split.UncachedInput), "Uncached input", null);
             AddStat(_TokenStats, ChartFormat.Tokens(split.CachedInput), "Cached input", null);
             AddStat(_TokenStats, ChartFormat.Tokens(split.Output), "Output", null);
-            if (tokens.EstimatedCount > 0) AddStat(_TokenStats, Number(tokens.EstimatedCount) + " of " + Number(tokens.RecordCount), "records estimated", "HarborWarningBrush");
+            if (tokens.EstimatedCount > 0) AddStat(_TokenStats, HarborText.T("{{count}} of {{total}}", "count", Number(tokens.EstimatedCount), "total", Number(tokens.RecordCount)), "records estimated", "HarborWarningBrush");
             BucketChartModel tokenModel = HarborChartMapper.Tokens(metrics);
             bool hasTokens = tokenModel.Series.Count > 0 && tokenModel.HasData;
             _TokensEmpty.IsVisible = !hasTokens;
@@ -346,7 +346,7 @@ namespace Armada.Harbor
                     ChartFormat.Duration(speed.DurationP95Ms)
                 }, false);
                 SparklineModel model = HarborChartMapper.LaunchTrend(speed);
-                model.Name = "First output trend for " + Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(speed.Runtime);
+                model.Name = HarborText.T("First output trend for {{runtime}}", "runtime", Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(speed.Runtime));
                 Sparkline trend = new Sparkline { Model = model, BucketStartsUtc = starts, BucketMinutes = metrics.BucketMinutes, VerticalAlignment = VerticalAlignment.Center };
                 Grid.SetRow(trend, row);
                 Grid.SetColumn(trend, 6);
@@ -363,7 +363,10 @@ namespace Armada.Harbor
             grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             for (int i = 0; i < cells.Length; i++)
             {
-                TextBlock cell = new TextBlock { Text = cells[i], VerticalAlignment = VerticalAlignment.Center };
+                TextBlock cell = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+                // A row holds data (names of employees, runtimes and models, numbers); only the header is translated.
+                if (!header) HarborText.SetVerbatim(cell, true);
+                cell.Text = cells[i];
                 if (header) cell.FontWeight = FontWeight.SemiBold;
                 else if (i == 0)
                 {
@@ -391,6 +394,16 @@ namespace Armada.Harbor
             stat.Children.Add(valueBlock);
             stat.Children.Add(HarborUi.Secondary(new TextBlock { Text = label, FontSize = 12, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 1) }));
             panel.Children.Add(stat);
+        }
+
+        /// <summary>
+        /// The name of a metrics range in the app's language: "last hour", "last 24 hours" or "last 7 days".
+        /// </summary>
+        /// <param name="range">Wire name (1h, 24h, 7d).</param>
+        /// <returns>Text.</returns>
+        internal static string RangeText(string? range)
+        {
+            return HarborText.T(ChartFormat.RangeName(range));
         }
 
         internal static string Number(int value)

@@ -9,6 +9,7 @@ namespace Armada.Harbor
     using Avalonia.Media;
     using Armada.Client;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// Asks the person at this computer to sign in to the Admiral, or, for an act that needs fresh proof, for the password
@@ -150,7 +151,7 @@ namespace Armada.Harbor
         private async Task<string?> SignInAsync(HarborPersonSession person)
         {
             string code = (_Code.Text ?? String.Empty).Trim();
-            if (code.Length > 0) return await person.SignInAsync(new AuthenticateRequest { Code = code }).ConfigureAwait(true);
+            if (code.Length > 0) return Problem(await person.SignInAsync(new AuthenticateRequest { Code = code }).ConfigureAwait(true));
 
             string email = (_Email.Text ?? String.Empty).Trim();
             if (email.Length == 0 || String.IsNullOrEmpty(_Password.Text)) return "Enter your email and password, or a one-time code.";
@@ -162,7 +163,7 @@ namespace Armada.Harbor
                 }
                 catch (ArmadaApiException ex)
                 {
-                    return "Could not look up the tenants of this email: " + HarborUi.ApiErrorDetail(ex);
+                    return HarborText.T("Could not look up the tenants of this email: {{error}}", "error", HarborUi.ApiErrorDetail(ex));
                 }
 
                 _LookedUp = email;
@@ -174,7 +175,12 @@ namespace Armada.Harbor
             if (_Tenants.Count == 0) return "No tenants found for this email.";
             if (_Tenant.SelectedIndex < 0) return "This email belongs to more than one tenant. Choose one.";
             AuthenticateRequest request = new AuthenticateRequest { TenantId = _Tenants[_Tenant.SelectedIndex].Id, Email = email, Password = _Password.Text };
-            return await person.SignInAsync(request).ConfigureAwait(true);
+            return Problem(await person.SignInAsync(request).ConfigureAwait(true));
+        }
+
+        private static string? Problem(ServerMessage? message)
+        {
+            return message == null ? null : HarborText.Say(message);
         }
 
         #endregion

@@ -179,6 +179,12 @@ namespace Armada.Core.Services
                     "Recovery stopped: the original mission was cancelled or deleted.", token).ConfigureAwait(false);
                 return;
             }
+            if (String.IsNullOrEmpty(original.VesselId))
+            {
+                await TransitionAsync(auth, incident, IncidentStatusEnum.Closed,
+                    "Recovery stopped: the mission has no repository, so a rescue has nothing to land in.", token).ConfigureAwait(false);
+                return;
+            }
             if (incident.RescueMissionIds.Count > 0)
             {
                 Mission? latestRescue = await _Database.Missions.ReadAsync(incident.RescueMissionIds[incident.RescueMissionIds.Count - 1], token).ConfigureAwait(false);
@@ -210,6 +216,18 @@ namespace Armada.Core.Services
                 }
                 await TransitionAsync(auth, incident, IncidentStatusEnum.Mitigated, "A rescue mission landed successfully.", token).ConfigureAwait(false);
                 return;
+            }
+
+            // The mission was restarted: it is its own recovery now. A mission that Complete was written to because a rescue
+            // landed (the incident was mitigated once) is not that: its rescue did not hold.
+            if (!incident.MitigatedUtc.HasValue)
+            {
+                if (_ActiveStatuses.Contains(original.Status)) return;
+                if (original.Status == MissionStatusEnum.Complete && !rescues.Any(m => _ActiveStatuses.Contains(m.Status)))
+                {
+                    await TransitionAsync(auth, incident, IncidentStatusEnum.Closed, "Recovery stopped: the original mission completed.", token).ConfigureAwait(false);
+                    return;
+                }
             }
 
             // No rescue succeeded: wait for one in flight, dispatch another while the budget allows, or give up (RS-5.10).
@@ -332,6 +350,7 @@ namespace Armada.Core.Services
             // review, planning or recording stage has no code for a Worker to fix, and a pipeline stage has its own rework
             // and repair inside its voyage, which a rescue landed beside it would bypass (including its Judge).
             if (DutyResolver.OfOrBuild(mission) != DutyEnum.Build) return false;
+            if (String.IsNullOrEmpty(mission.VesselId)) return false; // No repository, so a rescue has nothing to land in.
 
             // A rescue's failure belongs to the incident that dispatched it, which retries within its budget. If that
             // incident is gone (purging the original mission removes it and clears RescueOfMissionId), rescuing the rescue

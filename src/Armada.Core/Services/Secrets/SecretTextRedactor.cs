@@ -80,7 +80,7 @@ namespace Armada.Core.Services.Secrets
             if (_ReadUtc.TryGetValue(key, out DateTime read) && now - read < DeliveredSecrets.KeptAfterRun / 2) return;
             SecretResolution resolution = await _Provider.ResolveAsync(reference, new SecretResolutionContext { TenantId = tenantId }, token).ConfigureAwait(false);
             if (!resolution.IsAvailable || resolution.Value == null || resolution.Value.Trim().Length < DeliveredSecretForms.MinLength) return;
-            DeliveredSecrets.Register(_RunPrefix + key, resolution.Value);
+            DeliveredSecrets.Register(_RunPrefix + key, resolution.Value, secret.Id);
             DeliveredSecrets.EndRun(_RunPrefix + key, now);
             _ReadUtc[key] = now;
         }

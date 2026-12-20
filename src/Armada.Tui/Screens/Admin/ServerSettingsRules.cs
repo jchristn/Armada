@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Admin
     using System;
     using System.Globalization;
     using System.Text.RegularExpressions;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Tui.Services;
 

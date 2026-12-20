@@ -126,7 +126,7 @@ namespace Test.Shared.Suites.Client
                 StubHttpHandler stub = new StubHttpHandler();
                 stub.Json("POST", "/api/v1/authenticate", "{\"Success\":false}", HttpStatusCode.Unauthorized);
                 HarborPersonSession person = new HarborPersonSession(() => Url, token => Task.FromResult<string?>(null), null, stub);
-                string? problem = await person.SignInAsync(new AuthenticateRequest { Code = "wrong" }).ConfigureAwait(false);
+                string? problem = (await person.SignInAsync(new AuthenticateRequest { Code = "wrong" }).ConfigureAwait(false))?.Text;
                 AssertTrue(problem != null && problem.StartsWith("Sign-in failed", StringComparison.Ordinal), problem ?? "no message");
                 AssertFalse(person.IsSignedIn, "not signed in");
             }));
@@ -176,14 +176,14 @@ namespace Test.Shared.Suites.Client
                 stub.On("DELETE", "/api/v1/credentials/crd_new", body => { revoked.Add("crd_new"); return StubHttpHandler.Response(HttpStatusCode.OK, "{\"Success\":true}"); });
                 HarborPersonSession person = new HarborPersonSession(() => Url, token => Task.FromResult<string?>(null), null, stub);
                 await AssertThrowsAsync<ArgumentNullException>(() => person.UnpairAsync(" ")).ConfigureAwait(false);
-                AssertContains("Sign in", await person.UnpairAsync("hbr_1").ConfigureAwait(false) ?? "", "nobody is signed in");
+                AssertContains("Sign in", (await person.UnpairAsync("hbr_1").ConfigureAwait(false))?.Text ?? "", "nobody is signed in");
 
                 AssertNull(await person.SignInAsync(new AuthenticateRequest { TenantId = "ten_1", Email = "a@x", Password = "password" }).ConfigureAwait(false), "signed in");
                 AssertNull(await person.UnpairAsync(" hbr_1 ").ConfigureAwait(false), "one was gone already");
                 AssertEqual("crd_new", String.Join(",", revoked));
 
                 stub.On("DELETE", "/api/v1/credentials/crd_new", body => StubHttpHandler.Response(HttpStatusCode.Forbidden, "{\"Message\":\"That is protected.\"}"));
-                AssertContains("protected", await person.UnpairAsync("hbr_1").ConfigureAwait(false) ?? "");
+                AssertContains("protected", (await person.UnpairAsync("hbr_1").ConfigureAwait(false))?.Text ?? "");
             }));
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Client elevation", cases: cases);

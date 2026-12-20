@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Build
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Tui.Modals;
     using Armada.Tui.Screens.Operations;
     using Armada.Tui.Services;

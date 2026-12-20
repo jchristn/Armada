@@ -41,6 +41,17 @@ namespace Armada.Core.Authorization
         /// </summary>
         public bool NamesUndeclared { get; set; } = false;
 
+        /// <summary>
+        /// Whether the act runs a command on a Harbor's host.
+        /// </summary>
+        public bool RunsOnHarbor { get; private set; } = false;
+
+        /// <summary>
+        /// The person who owns the Harbor the act runs a command on, or null when the Harbor has no owner or the act runs
+        /// nothing on a Harbor.
+        /// </summary>
+        public string? HarborOwnerUserId { get; private set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories
@@ -93,6 +104,23 @@ namespace Armada.Core.Authorization
         public static AuthorityAct ForCommand(string command, AuthorizationRequirement requirement, string? json)
         {
             return new AuthorityAct(PersonOnlySurfaceEnum.Command, command, requirement, PersonOnlyActs.Match(PersonOnlyActs.ForCommand(command), json), json);
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Mark the act as one that runs a command on a Harbor's host. Only the Harbor's owner or a server administrator
+        /// may do that, whatever else the caller's role allows.
+        /// </summary>
+        /// <param name="ownerUserId">The person who owns the Harbor, or null when it has none.</param>
+        /// <returns>This act.</returns>
+        public AuthorityAct OnHarbor(string? ownerUserId)
+        {
+            RunsOnHarbor = true;
+            HarborOwnerUserId = String.IsNullOrEmpty(ownerUserId) ? null : ownerUserId;
+            return this;
         }
 
         #endregion

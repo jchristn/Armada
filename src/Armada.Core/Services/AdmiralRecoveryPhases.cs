@@ -85,8 +85,12 @@ namespace Armada.Core.Services
                 List<Mission> reviews = await _Database.Missions.EnumerateByStatusAsync(MissionStatusEnum.Review, token).ConfigureAwait(false);
                 DateTime now = DateTime.UtcNow;
 
-                foreach (Mission mission in reviews)
+                foreach (Mission listed in reviews)
                 {
+                    if (!listed.ReviewDeadlineUtc.HasValue || listed.ReviewDeadlineUtc.Value > now) continue;
+                    // An approval handled before this one can take minutes, and the reviewer may have answered meanwhile.
+                    Mission? mission = await _Database.Missions.ReadAsync(listed.Id, token).ConfigureAwait(false);
+                    if (mission == null || mission.Status != MissionStatusEnum.Review) continue;
                     if (!mission.ReviewDeadlineUtc.HasValue || mission.ReviewDeadlineUtc.Value > now) continue;
 
                     Voyage? approvalVoyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
@@ -107,22 +111,23 @@ namespace Armada.Core.Services
                         continue;
                     }
 
+                    // Clear the deadline first, so the watchdog fires once and never writes over a reviewer's decision; the
+                    // mission remains in Review.
+                    string? heldBy = mission.CaptainId;
+                    mission.ReviewDeadlineUtc = null;
+                    if (!await _Database.Missions.TryUpdateIfUnchangedAsync(mission, mission.LastUpdateUtc, new[] { MissionStatusEnum.Review }, token).ConfigureAwait(false)) continue;
                     _Logging.Warn(_Header + "review overdue for mission " + mission.Id +
                         " -- releasing held captain (mission and dock preserved for the reviewer)");
 
-                    if (!String.IsNullOrEmpty(mission.CaptainId))
+                    if (!String.IsNullOrEmpty(heldBy))
                     {
-                        Captain? captain = await _Database.Captains.ReadAsync(mission.CaptainId, token).ConfigureAwait(false);
+                        Captain? captain = await _Database.Captains.ReadAsync(heldBy, token).ConfigureAwait(false);
                         if (captain != null && captain.State == CaptainStateEnum.Working && captain.HoldsMission(mission.Id))
                         {
                             await _Captains.ReleaseAsync(captain.ForMission(mission), token).ConfigureAwait(false);
                         }
                     }
 
-                    // Clear the deadline so the watchdog fires once; the mission remains in Review.
-                    mission.ReviewDeadlineUtc = null;
-                    mission.LastUpdateUtc = now;
-                    await _Database.Missions.UpdateAsync(mission, token).ConfigureAwait(false);
                     ArmadaMetrics.ReviewsOverdue.Add(1);
 
                     await _Admiral.EmitEventAsync("mission.review_overdue",

@@ -116,6 +116,47 @@ namespace Test.Shared.Suites.Onboarding
                 AssertTrue(audit.Objects.Any(a => a.Action == "admiral.export.start"), "audited");
             }, configure: s => s.SignupMode = SignupModeEnum.Open));
 
+            cases.Add(OnboardingCases.Case(_Suite, "cancelled_deletion_keeps_a_suspension", "Cancelling a deletion does not lift the suspension the account had before", TestTags.Negative, async h =>
+            {
+                SessionIssue owner = await h.SignUpAsync("held@x.test", "Held Co").ConfigureAwait(false);
+                await h.Services.Staff.SetStateAsync(owner.Session.AccountId!, new AccountStateRequest { State = AccountStateEnum.Suspended, Reason = "Abuse report" }, RequestActor.System).ConfigureAwait(false);
+                Account account = (await h.Database.Accounts.ReadAsync(owner.Session.AccountId!).ConfigureAwait(false))!;
+                await h.Services.Data.RequestDeletionAsync(owner.Session, account, new DeletionCreateRequest { ConfirmTenantName = "Held Co", Password = "correct-horse-1" }, RequestActor.System).ConfigureAwait(false);
+                await h.Services.Data.CancelDeletionAsync(account, RequestActor.System).ConfigureAwait(false);
+                AssertEqual(AccountStateEnum.Suspended, (await h.Database.Accounts.ReadAsync(account.Id).ConfigureAwait(false))!.State, "staff suspended it, so staff lift it");
+                AssertEqual(AdmiralTenantStateEnum.Suspended, h.Admiral.Tenants[account.TenantId].Tenant.State, "on the Admiral too");
+
+                SessionIssue ended = await h.SignUpAsync("ended@x.test", "Ended Co").ConfigureAwait(false);
+                account = (await h.Database.Accounts.ReadAsync(ended.Session.AccountId!).ConfigureAwait(false))!;
+                Subscription subscription = (await h.Database.Subscriptions.ReadByAccountAsync(account.Id).ConfigureAwait(false))!;
+                subscription.Status = SubscriptionStatusEnum.Canceled;
+                await h.Database.Subscriptions.UpdateAsync(subscription).ConfigureAwait(false);
+                await h.Services.Data.RequestDeletionAsync(ended.Session, account, new DeletionCreateRequest { ConfirmTenantName = "Ended Co", Password = "correct-horse-1" }, RequestActor.System).ConfigureAwait(false);
+                await h.Services.Data.CancelDeletionAsync(account, RequestActor.System).ConfigureAwait(false);
+                AssertEqual(AccountStateEnum.Suspended, (await h.Database.Accounts.ReadAsync(account.Id).ConfigureAwait(false))!.State, "its subscription is still cancelled");
+            }, configure: s => s.SignupMode = SignupModeEnum.Open));
+
+            cases.Add(OnboardingCases.Case(_Suite, "deletion_whose_answer_was_lost_is_undone_or_stands", "A deletion the Admiral applied without answering is undone, or stands and can be cancelled", TestTags.Reliability, async h =>
+            {
+                SessionIssue owner = await h.SignUpAsync("lost@x.test", "Lost Co").ConfigureAwait(false);
+                Account account = (await h.Database.Accounts.ReadAsync(owner.Session.AccountId!).ConfigureAwait(false))!;
+                DeletionCreateRequest request = new DeletionCreateRequest { ConfirmTenantName = "Lost Co", Password = "correct-horse-1" };
+                h.Admiral.LoseStateAnswers = 1;
+                await OnboardingCases.ExpectStatusAsync(502, () => h.Services.Data.RequestDeletionAsync(owner.Session, account, request, RequestActor.System), "no answer").ConfigureAwait(false);
+                AssertEqual(AdmiralTenantStateEnum.Active, h.Admiral.Tenants[account.TenantId].Tenant.State, "the Admiral does not purge a tenant whose deletion failed");
+                AssertEqual(AccountStateEnum.Active, (await h.Database.Accounts.ReadAsync(account.Id).ConfigureAwait(false))!.State);
+
+                account = (await h.Database.Accounts.ReadAsync(account.Id).ConfigureAwait(false))!;
+                h.Time.Advance(TimeSpan.FromMinutes(1));
+                h.Admiral.LoseStateAnswers = 2;
+                DeletionStatus stands = await h.Services.Data.RequestDeletionAsync(owner.Session, account, request, RequestActor.System).ConfigureAwait(false);
+                AssertTrue(stands.Requested, "it could not be undone, so it stands");
+                account = (await h.Database.Accounts.ReadAsync(account.Id).ConfigureAwait(false))!;
+                AssertEqual(AccountStateEnum.PendingDeletion, account.State, "the person sees it");
+                await h.Services.Data.CancelDeletionAsync(account, RequestActor.System).ConfigureAwait(false);
+                AssertEqual(AdmiralTenantStateEnum.Active, h.Admiral.Tenants[account.TenantId].Tenant.State, "and can cancel it");
+            }, configure: s => s.SignupMode = SignupModeEnum.Open));
+
             return new TestSuiteDescriptor(suiteId: _Suite, displayName: "Onboarding Data", cases: cases);
         }
     }

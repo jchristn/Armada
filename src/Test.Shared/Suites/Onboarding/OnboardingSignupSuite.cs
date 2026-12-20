@@ -173,6 +173,35 @@ namespace Test.Shared.Suites.Onboarding
                 await h.Services.Codes.CheckAsync("NOPE-NOPE-NOPE", null, "10.9.9.8").ConfigureAwait(false);
             }, configure: s => s.RateLimits.CodeCheck = new Armada.Onboarding.Settings.RateLimitRule { MaxRequests = 3, WindowSeconds = 900 }));
 
+            cases.Add(OnboardingCases.Case(_Suite, "second_click_changes_nothing_of_a_claimed_signup", "A second click and a resend leave a sign-up that is being set up alone", TestTags.Negative, async h =>
+            {
+                await h.Services.Signup.SignupAsync(Request("twice@x.test", null), "10.0.0.1").ConfigureAwait(false);
+                PendingSignup signup = (await h.Database.PendingSignups.ReadLatestOpenByEmailAsync("twice@x.test").ConfigureAwait(false))!;
+                DateTime now = h.Time.GetUtcNow().UtcDateTime;
+                AssertTrue(await h.Database.PendingSignups.SetVerifiedAsync(signup.Id, now).ConfigureAwait(false), "the first click verifies");
+                AssertTrue(await h.Database.PendingSignups.TryClaimAsync(signup.Id, now, now.AddMinutes(-5)).ConfigureAwait(false), "and claims");
+                AssertFalse(await h.Database.PendingSignups.SetVerifiedAsync(signup.Id, now).ConfigureAwait(false), "the second click is late");
+                AssertFalse(await h.Database.PendingSignups.TryRenewLinkAsync(signup.Id, "other", now.AddHours(1), now).ConfigureAwait(false), "so is a resend");
+                PendingSignup after = (await h.Database.PendingSignups.ReadAsync(signup.Id).ConfigureAwait(false))!;
+                AssertEqual(PendingSignupStatusEnum.Provisioning, after.Status, "still claimed");
+                AssertEqual(signup.VerificationTokenHash, after.VerificationTokenHash, "with its link");
+            }, configure: s => s.SignupMode = SignupModeEnum.Open));
+
+            cases.Add(OnboardingCases.Case(_Suite, "long_admiral_outage_does_not_fail_a_signup", "A verified sign-up survives an Admiral outage that outlasts the attempt limit", TestTags.Reliability, async h =>
+            {
+                await h.Services.Signup.SignupAsync(Request("outage@x.test", null), "10.0.0.1").ConfigureAwait(false);
+                h.Admiral.FailCreateTenant = 20;
+                await OnboardingCases.ExpectStatusAsync(503, () => h.Services.Signup.VerifyAsync(h.TokenFromEmail("outage@x.test", "signup-verify"), "10.0.0.1"), "first attempt").ConfigureAwait(false);
+                for (int minute = 0; minute < 19; minute++)
+                {
+                    h.Time.Advance(TimeSpan.FromMinutes(1));
+                    AssertEqual(0, await h.Services.Provisioning.RetryPendingAsync().ConfigureAwait(false), "the Admiral is down");
+                }
+
+                h.Time.Advance(TimeSpan.FromMinutes(1));
+                AssertEqual(1, await h.Services.Provisioning.RetryPendingAsync().ConfigureAwait(false), "provisioned when it is back");
+            }, configure: s => s.SignupMode = SignupModeEnum.Open));
+
             return new TestSuiteDescriptor(suiteId: _Suite, displayName: "Onboarding Sign-up", cases: cases);
         }
 

@@ -49,6 +49,11 @@ namespace Test.Shared.Infrastructure
         public bool Private { get; set; } = false;
 
         /// <summary>
+        /// Whether a reader without the key is told that nothing is there (404), as a private package of a public registry is.
+        /// </summary>
+        public bool HiddenFromAnonymous { get; set; } = false;
+
+        /// <summary>
         /// What a push may do: called with "npm name version", "pypi file", "blob name" or "manifest name reference"
         /// before it is stored.
         /// </summary>
@@ -199,6 +204,7 @@ namespace Test.Shared.Infrastructure
                 string path = Uri.UnescapeDataString(context.Request.Url!.AbsolutePath);
                 string method = context.Request.HttpMethod;
                 bool writes = method != "GET" && method != "HEAD";
+                if (!writes && HiddenFromAnonymous && Key != null && !Holds(context.Request.Headers["Authorization"], Key)) { Send(context, 404, "{\"error\":\"Not found\"}"); return; }
                 if ((writes || Private) && Key != null && !Holds(context.Request.Headers["Authorization"], Key)) { Send(context, 401, "{\"error\":\"unauthorized\"}"); return; }
                 if (!writes && Down) { Send(context, 503, "down"); return; }
                 if (path.StartsWith("/npm/", StringComparison.Ordinal)) Npm(context, method, path.Substring(5), body);

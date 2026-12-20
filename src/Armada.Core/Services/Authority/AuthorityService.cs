@@ -196,7 +196,9 @@ namespace Armada.Core.Services.Authority
                 IsDeclared = requirement?.ActionClass != null,
                 IsRead = requirement?.ActionClass == ToolActionClassEnum.Read,
                 Audience = requirement?.Audience ?? ToolAudienceEnum.Anyone,
-                HasRole = AuthorityKindCatalog.Holds(requirement?.Level ?? PermissionLevel.AdminOnly, actor.IsAdmin, actor.IsTenantAdmin)
+                HasRole = AuthorityKindCatalog.Holds(requirement?.Level ?? PermissionLevel.AdminOnly, actor.IsAdmin, actor.IsTenantAdmin),
+                OnForeignHarbor = act.RunsOnHarbor && !actor.IsAdmin
+                    && (act.HarborOwnerUserId == null || !String.Equals(act.HarborOwnerUserId, actor.UserId, StringComparison.Ordinal))
             };
 
             if (act.PersonOnly != null)

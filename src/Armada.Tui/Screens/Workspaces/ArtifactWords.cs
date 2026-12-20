@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Workspaces
     using System.Linq;
     using System.Text;
     using System.Text.Json;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Screens.Entities;

@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Tui
     using System.Threading.Tasks;
     using Armada.Client;
     using Armada.Client.Http;
+    using Armada.Client.Localization;
     using Armada.Client.Models;
     using Armada.Client.Socket;
     using Armada.Core.Models;

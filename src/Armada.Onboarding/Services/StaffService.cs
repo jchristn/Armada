@@ -77,9 +77,15 @@ namespace Armada.Onboarding.Services
         /// <param name="pageSize">Page size.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Page.</returns>
-        public Task<PagedResult<Account>> ListAccountsAsync(string? search, int pageNumber, int pageSize, CancellationToken token = default)
+        public async Task<PagedResult<Account>> ListAccountsAsync(string? search, int pageNumber, int pageSize, CancellationToken token = default)
         {
-            return _Context.Database.Accounts.EnumerateAsync(search, Math.Max(1, pageNumber), Math.Clamp(pageSize, 1, 500), token);
+            PagedResult<Account> page = await _Context.Database.Accounts.EnumerateAsync(search, Math.Max(1, pageNumber), Math.Clamp(pageSize, 1, 500), token).ConfigureAwait(false);
+            foreach (Account account in page.Objects)
+            {
+                account.SubscriptionStatus = (await _Context.Database.Subscriptions.ReadByAccountAsync(account.Id, token).ConfigureAwait(false))?.Status;
+            }
+
+            return page;
         }
 
         /// <summary>
@@ -112,6 +118,7 @@ namespace Armada.Onboarding.Services
             if (account.State != AccountStateEnum.Deleted)
             {
                 detail.Subscription = await _Billing.GetViewAsync(account, null, token).ConfigureAwait(false);
+                detail.SubscriptionStatus = detail.Subscription.Status;
                 detail.Usage = detail.Subscription.Usage;
             }
 

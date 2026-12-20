@@ -61,7 +61,10 @@ def sync(
     """[Experimental] Probe a Harbor
 
      Runs a one-off host command (default: git --version) on a connected Harbor over its link and returns
-    the result. Verifies the end-to-end server-issues-work / Harbor-replies loop.
+    the result. Verifies the end-to-end server-issues-work / Harbor-replies loop. Only the Harbor's
+    owner or a server admin may probe it (403 otherwise). The command must be git --version, gh
+    --version, gh auth status, or --version of a runtime CLI (claude, codex, gemini, agy, cursor-agent,
+    opencode, pi, mux), with WorkingDirectory empty and TimeoutMs from 1 to 60000 (400 otherwise).
 
     Args:
         id (str): Harbor ID (hbr_ prefix)
@@ -92,7 +95,10 @@ async def asyncio(
     """[Experimental] Probe a Harbor
 
      Runs a one-off host command (default: git --version) on a connected Harbor over its link and returns
-    the result. Verifies the end-to-end server-issues-work / Harbor-replies loop.
+    the result. Verifies the end-to-end server-issues-work / Harbor-replies loop. Only the Harbor's
+    owner or a server admin may probe it (403 otherwise). The command must be git --version, gh
+    --version, gh auth status, or --version of a runtime CLI (claude, codex, gemini, agy, cursor-agent,
+    opencode, pi, mux), with WorkingDirectory empty and TimeoutMs from 1 to 60000 (400 otherwise).
 
     Args:
         id (str): Harbor ID (hbr_ prefix)

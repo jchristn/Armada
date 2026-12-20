@@ -133,6 +133,9 @@ namespace Armada.Harbor
             HarborUi.Secondary(_Context);
             HarborUi.Secondary(_Manager);
             HarborUi.Secondary(_Executive);
+            // What the Admiral sends about the job (titles, names, branches, output) is shown as written.
+            foreach (TextBlock data in new TextBlock[] { _Title, _Runtime, _Context, _Employee, _Manager, _Executive, _Captain, _Branch, _Workspace, _Activity, _Recent, _Held })
+                HarborText.SetVerbatim(data, true);
             HarborUi.Secondary(_Captain);
             HarborUi.Secondary(_LineageLabel);
             ToolTip.SetTip(_LineageLabel, "Everything one request, schedule or event set off shares a lineage. The Admiral can freeze or stop it as one.");
@@ -240,14 +243,14 @@ namespace Armada.Harbor
             _Employee.IsVisible = view.Employee != null;
             _Manager.Text = view.Manager ?? String.Empty;
             _Manager.IsVisible = view.Manager != null;
-            ToolTip.SetTip(_Manager, "The employee's manager in the organization");
-            _Executive.Text = view.Executive ?? String.Empty;
+            ToolTip.SetTip(_Manager, HarborText.T("The employee's manager in the organization"));
+            _Executive.Text = view.Executive == "Direct" ? HarborText.T("Direct") : view.Executive ?? String.Empty;
             _Executive.IsVisible = view.Executive != null;
-            ToolTip.SetTip(_Executive, view.Executive == "Direct" ? "A person started this work without an executive" : "The executive whose organization this job works for");
+            ToolTip.SetTip(_Executive, HarborText.T(view.Executive == "Direct" ? "A person started this work without an executive" : "The executive whose organization this job works for"));
             _Captain.Text = view.Captain ?? String.Empty;
             _Captain.IsVisible = view.Captain != null;
             bool hasConversation = view.ConversationId != null;
-            _ConversationLabel.Text = (view.Captain != null || view.Employee != null || view.Executive != null ? "-  " : String.Empty) + (view.ConversationLabel ?? "conversation");
+            _ConversationLabel.Text = (view.Captain != null || view.Employee != null || view.Executive != null ? "-  " : String.Empty) + HarborText.T(view.ConversationLabel ?? "conversation");
             _ConversationLabel.IsVisible = hasConversation;
             _Conversation.Id = view.ConversationId;
             _Conversation.IsVisible = hasConversation;
@@ -271,11 +274,11 @@ namespace Armada.Harbor
             _LineageLabel.IsVisible = view.LineageId != null;
             _Lineage.Id = view.LineageId;
             _Lineage.IsVisible = view.LineageId != null;
-            _Workspace.Text = view.Workspace ?? String.Empty;
+            _Workspace.Text = view.Workspace == null ? String.Empty : HarborText.T(view.Workspace);
             _Workspace.IsVisible = view.Workspace != null;
             _IdLine.IsVisible = view.Workspace != null || view.Branch != null || view.MissionId != null || showCaptainId || view.LineageId != null;
 
-            _Held.Text = view.Held ?? String.Empty;
+            _Held.Text = view.Held == null ? String.Empty : HarborText.T(view.Held);
             _Held.IsVisible = view.Held != null;
             _DotFill?.Dispose();
             _DotFill = _Dot.Bind(Shape.FillProperty, _Dot.GetResourceObservable(view.Held != null ? "HarborWarningBrush" : "HarborSuccessBrush"));
@@ -286,7 +289,7 @@ namespace Armada.Harbor
             _Activity.IsVisible = view.Activity != null;
 
             List<string> lines = view.RecentLines;
-            _Recent.Text = lines.Count == 0 ? "No output yet." : String.Join("\n", lines);
+            _Recent.Text = lines.Count == 0 ? HarborText.T("No output yet.") : String.Join("\n", lines);
 
             _OpenDashboard.IsVisible = view.DashboardLink != null;
             _ViewOutput.IsVisible = view.LogPath != null;

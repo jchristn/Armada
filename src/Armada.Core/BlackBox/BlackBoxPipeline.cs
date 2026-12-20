@@ -238,14 +238,36 @@ namespace Armada.Core.BlackBox
         // index row in its place would lose what was captured.
         private async Task<BlackBoxRecord> ReadRecordAsync(BlackBoxEntry entry, CancellationToken token)
         {
+            // A rewrite in progress finishes first: its row is stored before its bytes.
+            using (await _Writer.EntryLocks.AcquireAsync(entry.Id, token).ConfigureAwait(false))
+            {
+                try
+                {
+                    BlackBoxObjectReadResult read = await _Objects.ReadAsync(entry, BlackBoxObjectNames.Record, 0, null, token).ConfigureAwait(false);
+                    return BlackBoxJson.DeserializeRecord(read.Data);
+                }
+                catch (Exception e) when ((e is BlackBoxException && e is not BlackBoxStoreUnavailableException) || e is JsonException)
+                {
+                    return await ReadEarlierRecordAsync(entry, token).ConfigureAwait(false) ?? Rebuilt(entry, e);
+                }
+            }
+        }
+
+        // A rewrite that stopped after its row was stored leaves the record of the write before it in the store.
+        private async Task<BlackBoxRecord?> ReadEarlierRecordAsync(BlackBoxEntry entry, CancellationToken token)
+        {
+            byte[]? bytes = await _Objects.ReadUnverifiedAsync(entry, BlackBoxObjectNames.Record, token).ConfigureAwait(false);
+            if (bytes == null) return null;
             try
             {
-                BlackBoxObjectReadResult read = await _Objects.ReadAsync(entry, BlackBoxObjectNames.Record, 0, null, token).ConfigureAwait(false);
-                return BlackBoxJson.DeserializeRecord(read.Data);
+                BlackBoxRecord record = BlackBoxJson.DeserializeRecord(bytes);
+                if (!String.Equals(record.EntryId, entry.Id, StringComparison.Ordinal)) return null;
+                _Logging.Warn(_Header + "record.json of " + entry.Id + " is the version before its last rewrite, which did not finish; using it");
+                return record;
             }
-            catch (Exception e) when ((e is BlackBoxException && e is not BlackBoxStoreUnavailableException) || e is JsonException)
+            catch (Exception e) when (e is JsonException || e is BlackBoxException)
             {
-                return Rebuilt(entry, e);
+                return null;
             }
         }
 

@@ -30,6 +30,7 @@ namespace Armada.Core.Services.Authority
                 case AuthorityReasonEnum.PersonOnly: return PersonOnlyText(act);
                 case AuthorityReasonEnum.ElevationRequired: return act.PersonOnly!.Description + " This needs fresh proof that you are present. Enter your password again and retry.";
                 case AuthorityReasonEnum.RoleRequired: return "Your role does not allow " + act.Name + ".";
+                case AuthorityReasonEnum.ForeignHarbor: return "Only the person who owns this Harbor, or a server administrator, may run a command on it.";
                 case AuthorityReasonEnum.RunsOnly: return act.Name + " is for the runs of employees only.";
                 case AuthorityReasonEnum.OwnDefinition: return "An employee cannot change itself or one above it. Ask your manager.";
                 case AuthorityReasonEnum.OutsideSubtree: return "That employee is not below you, so you cannot change it.";

@@ -14,6 +14,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -37,6 +38,11 @@ namespace Armada.Server.Routes
         private readonly ArmadaSettings? _settings;
         private readonly IVesselService _VesselService;
         private readonly ManualLandingReconciler? _ManualLandingReconciler;
+
+        /// <summary>
+        /// Looks in commits for the values of secrets before a branch is pushed or merged.
+        /// </summary>
+        public CommitSecretCheck CommitSecrets { get; set; }
         private readonly VesselHostResolver? _Hosts;
         private readonly IAdmiralService? _Admiral;
         private readonly VesselGitStatusCache _GitStatusCache = new VesselGitStatusCache();
@@ -83,6 +89,7 @@ namespace Armada.Server.Routes
             _ManualLandingReconciler = manualLandingReconciler;
             _Hosts = hosts;
             _database = database;
+            CommitSecrets = new CommitSecretCheck(_database, new SyslogLogging.LoggingModule(), null, null);
             _readiness = readiness ?? throw new ArgumentNullException(nameof(readiness));
             _landingPreview = landingPreview ?? throw new ArgumentNullException(nameof(landingPreview));
             _emitEvent = emitEvent;
@@ -142,11 +149,29 @@ namespace Armada.Server.Routes
             if (_Hosts != null)
             {
                 VesselHostResolution resolution = await _Hosts.TryResolveAsync(vessel, userId).ConfigureAwait(false);
-                if (resolution.Host != null) return new VesselRepositoryTarget(resolution.Host.Git, resolution.Host.WorkingDirectory, null);
+                if (resolution.Host != null) return new VesselRepositoryTarget(resolution.Host.Git, resolution.Host.WorkingDirectory, null, resolution.Host.HarborId);
                 return new VesselRepositoryTarget(null, null, "No repository found for this vessel: " + resolution.Message);
             }
 
             return new VesselRepositoryTarget(null, null, "No repository found for this vessel");
+        }
+
+        // Why a branch may not go into another one or to the remote: one of its commits holds the value of a secret that a run on the
+        // vessel was given. Commits at alsoThere count as gone already. Null when it may.
+        private async Task<string?> SecretRefusalAsync(Vessel vessel, string? userId, VesselRepositoryTarget repo, string branch, string target, string? alsoThere)
+        {
+            CommitSecretWork work = new CommitSecretWork { TenantId = vessel.TenantId ?? Constants.DefaultTenantId, UserId = userId, VesselId = vessel.Id, EntityType = "vessel", EntityId = vessel.Id };
+            string? there = alsoThere == null ? null : await repo.Git!.ResolveBranchTipAsync(repo.Path!, alsoThere).ConfigureAwait(false);
+            return (await CommitSecrets.FindAsync(work, repo.Git!, repo.HarborId, repo.Path!, branch, target, new[] { there }).ConfigureAwait(false))?.ToMessage().Text;
+        }
+
+        // A merge looks at the commits the source brings. When the target is pushed, it also looks at the commits of the target that
+        // the remote has on neither the default branch nor the target, also when the target was never pushed.
+        private async Task<string?> MergeSecretRefusalAsync(Vessel vessel, string? userId, VesselRepositoryTarget repo, string source, string target, bool push)
+        {
+            string? held = await SecretRefusalAsync(vessel, userId, repo, source, target, push ? null : target).ConfigureAwait(false);
+            if (held != null || !push) return held;
+            return await SecretRefusalAsync(vessel, userId, repo, target, vessel.DefaultBranch, "refs/remotes/origin/" + target).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -650,6 +675,8 @@ namespace Armada.Server.Routes
 
                 try
                 {
+                    string? pushHeld = await SecretRefusalAsync(vessel, ctx.UserId, repo, pushBody.Branch!, vessel.DefaultBranch, null).ConfigureAwait(false);
+                    if (pushHeld != null) { req.Http.Response.StatusCode = 409; return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = pushHeld }; }
                     await repo.Git!.PushLocalBranchAsync(repo.Path!, pushBody.Branch!).ConfigureAwait(false);
                     return new BranchPushResponse { VesselId = id, Branch = pushBody.Branch!, Pushed = true };
                 }
@@ -666,7 +693,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Pushes the named local branch to the vessel's remote.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The vessel's branch policy refuses it (Error Conflict)"))
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The vessel's branch policy refuses it, or a commit holds the value of a secret (Error Conflict)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithResponse(422, OpenApiJson.For<ApiStatusErrorResponse>("Rejected by the remote (Error UnprocessableEntity)"))
                 .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Git service is not available (Error ServiceUnavailable)"))
@@ -700,6 +727,8 @@ namespace Armada.Server.Routes
 
                 try
                 {
+                    string? mergeHeld = await MergeSecretRefusalAsync(vessel, ctx.UserId, repo, mergeBody.Source!, mergeBody.Target!, mergeBody.Push).ConfigureAwait(false);
+                    if (mergeHeld != null) { req.Http.Response.StatusCode = 409; return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = mergeHeld }; }
                     await repo.Git!.MergeBranchesAsync(repo.Path!, mergeBody.Source!, mergeBody.Target!, mergeBody.Push).ConfigureAwait(false);
 
                     // A manual-landing mission whose branch was just merged is done: complete it now rather than on the
@@ -728,7 +757,7 @@ namespace Armada.Server.Routes
                 .WithDescription("Merges the source branch into the target branch, optionally pushing the target.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The vessel's branch policy refuses it (Error Conflict)"))
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The vessel's branch policy refuses it, or a commit holds the value of a secret (Error Conflict)"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithResponse(422, OpenApiJson.For<ApiStatusErrorResponse>("Rejected by the remote (Error UnprocessableEntity)"))
                 .WithResponse(503, OpenApiJson.For<ApiStatusErrorResponse>("Git service is not available (Error ServiceUnavailable)"))

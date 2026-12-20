@@ -68,9 +68,7 @@ namespace Armada.Harbor
 
             TextBlock explanation = new TextBlock
             {
-                Text = "These are the Admiral server's settings, not this computer's. Change live sends them through the Admiral's "
-                    + "API: they take effect at once and the Admiral saves them to its settings.json. When the Admiral runs on this "
-                    + "computer you can also edit that settings.json file directly; the Admiral reads it when it starts."
+                Text = "These are the Admiral server's settings, not this computer's. Change live sends them through the Admiral's API: they take effect at once and the Admiral saves them to its settings.json. When the Admiral runs on this computer you can also edit that settings.json file directly; the Admiral reads it when it starts."
             };
             Border notice = HarborUi.Notice(explanation);
             notice.Margin = new Thickness(20, 16, 20, 4);
@@ -178,7 +176,7 @@ namespace Armada.Harbor
         private async Task LoadLiveAsync()
         {
             SetLiveEnabled(false);
-            _LiveState.Text = "Reading settings from " + (_Session.RestBaseUrl ?? "the Admiral") + "...";
+            _LiveState.Text = _Session.RestBaseUrl == null ? HarborText.T("Reading settings from the Admiral...") : HarborText.T("Reading settings from {{address}}...", "address", _Session.RestBaseUrl);
             SetMessage(_LiveMessage, null, false);
 
             if (_Session.RestBaseUrl == null)
@@ -207,7 +205,7 @@ namespace Armada.Harbor
                     _Loaded = data;
                     Show(data);
                     SetLiveEnabled(true);
-                    _LiveState.Text = "Connected to " + _Session.RestBaseUrl + ". Values shown are the Admiral's current settings.";
+                    _LiveState.Text = HarborText.T("Connected to {{address}}. Values shown are the Admiral's current settings.", "address", _Session.RestBaseUrl);
                 }
                 catch (ArmadaApiException ex)
                 {
@@ -270,8 +268,8 @@ namespace Armada.Harbor
                         Show(updated);
                     }
 
-                    SetMessage(_LiveMessage, "Applied " + count + (count == 1 ? " change" : " changes") + "."
-                        + (portChanged ? " Port changes take effect after the Admiral restarts." : ""), false);
+                    string applied = HarborText.T("{count, plural, one {Applied # change.} other {Applied # changes.}}", "count", count);
+                    SetMessage(_LiveMessage, portChanged ? HarborText.T("{{applied}} Port changes take effect after the Admiral restarts.", "applied", applied) : applied, false);
                     _FileEditor?.Reload();
                 }
                 catch (ArmadaApiException ex)
@@ -299,7 +297,7 @@ namespace Armada.Harbor
 
             if (!admiral.IsLocal)
             {
-                _FileTab.Content = HarborUi.Page(HarborUi.Note(admiral.Reason + " Change live works over the network."));
+                _FileTab.Content = HarborUi.Page(HarborUi.Note(HarborText.T("{{reason}} Change live works over the network.", "reason", admiral.Reason)));
                 _FileEditor = null;
                 _FileEditorPath = null;
                 return;
@@ -390,7 +388,7 @@ namespace Armada.Harbor
         {
             string? email = _Session.Person.Email;
             _SignIn.Content = _Session.Person.IsSignedIn ? "Sign out" : "Sign in";
-            ToolTip.SetTip(_SignIn, _Session.Person.IsSignedIn ? "Signed in as " + email + ". Harbor forgets the session when it quits." : "Sign in to the Admiral to change its settings, restart it and manage logins");
+            ToolTip.SetTip(_SignIn, _Session.Person.IsSignedIn ? HarborText.T("Signed in as {{email}}. Harbor forgets the session when it quits.", "email", email) : "Sign in to the Admiral to change its settings, restart it and manage logins");
             if (String.Equals(_ShownPerson, email, StringComparison.Ordinal)) return;
             _ShownPerson = email;
             _ = LoadLiveAsync();
@@ -400,8 +398,8 @@ namespace Armada.Harbor
         private void ApplyPrivilege()
         {
             string tip = _Privilege.IsAdmin
-                ? "Restart the Admiral (requires administrator privileges). " + _Privilege.Explanation
-                : "Requires administrator privileges. " + _Privilege.Explanation;
+                ? HarborText.T("Restart the Admiral (requires administrator privileges). {{explanation}}", "explanation", _Privilege.Explanation)
+                : HarborText.T("Requires administrator privileges. {{explanation}}", "explanation", _Privilege.Explanation);
             foreach (Button button in _RestartButtons)
             {
                 button.IsEnabled = _Privilege.IsAdmin;
@@ -410,7 +408,7 @@ namespace Armada.Harbor
                 ToolTip.SetShowOnDisabled(button, true);
             }
 
-            _PrivilegeNote.Text = _Privilege.IsAdmin ? String.Empty : "Restart Admiral requires administrator privileges. " + _Privilege.Explanation;
+            _PrivilegeNote.Text = _Privilege.IsAdmin ? String.Empty : HarborText.T("Restart Admiral requires administrator privileges. {{explanation}}", "explanation", _Privilege.Explanation);
             _PrivilegeNote.IsVisible = !_Privilege.IsAdmin;
         }
 
@@ -420,16 +418,16 @@ namespace Armada.Harbor
             AdminPrivilegeStatus privilege = await RefreshPrivilegeAsync().ConfigureAwait(true);
             if (!privilege.IsAdmin)
             {
-                SetMessage(_LiveMessage, "Saved. The Admiral reads settings.json when it starts; restarting it requires administrator privileges. " + privilege.Explanation, false);
+                SetMessage(_LiveMessage, HarborText.T("Saved. The Admiral reads settings.json when it starts; restarting it requires administrator privileges. {{explanation}}", "explanation", privilege.Explanation), false);
                 return;
             }
 
-            await RestartAdmiralAsync("The Admiral reads settings.json when it starts. Restart it now to apply the saved changes?").ConfigureAwait(true);
+            await RestartAdmiralAsync(HarborText.T("The Admiral reads settings.json when it starts. Restart it now to apply the saved changes?")).ConfigureAwait(true);
         }
 
         private Task RestartAdmiralAsync()
         {
-            return RestartAdmiralAsync("Restart the Admiral at " + (_Session.RestBaseUrl ?? "?") + "?");
+            return RestartAdmiralAsync(HarborText.T("Restart the Admiral at {{address}}?", "address", _Session.RestBaseUrl ?? "?"));
         }
 
         private async Task RestartAdmiralAsync(string question)
@@ -444,7 +442,7 @@ namespace Armada.Harbor
             AdminPrivilegeStatus privilege = await RefreshPrivilegeAsync().ConfigureAwait(true);
             if (!privilege.IsAdmin)
             {
-                await HarborDialog.ShowMessageAsync(owner, "Administrator privileges required", "This operation requires administrator privileges. " + privilege.Explanation).ConfigureAwait(true);
+                await HarborDialog.ShowMessageAsync(owner, "Administrator privileges required", HarborText.T("This operation requires administrator privileges. {{explanation}}", "explanation", privilege.Explanation)).ConfigureAwait(true);
                 return;
             }
 
@@ -459,8 +457,8 @@ namespace Armada.Harbor
         /// <returns>Text.</returns>
         public static string RestartConfirmMessage(string question, AdminPrivilegeStatus privilege)
         {
-            return "This operation requires administrator privileges. " + (privilege?.Explanation ?? String.Empty) + "\n\n"
-                + question + " It is unavailable for a few seconds while it restarts, and the link reconnects when it is back.";
+            return HarborText.T("This operation requires administrator privileges. {{explanation}}", "explanation", privilege?.Explanation ?? String.Empty) + "\n\n"
+                + HarborText.T("{{question}} It is unavailable for a few seconds while it restarts, and the link reconnects when it is back.", "question", question);
         }
 
         private async Task RequestRestartAsync()
@@ -489,8 +487,8 @@ namespace Armada.Harbor
                 return "Not authorized. Only an administrator who is signed in and confirms the password can do this.";
             }
 
-            if (ex.StatusCode == 0) return "Could not reach the Admiral at " + _Session.RestBaseUrl + ": " + HarborUi.ApiErrorDetail(ex);
-            return "The Admiral answered " + ex.StatusCode + ": " + ex.Message;
+            if (ex.StatusCode == 0) return HarborText.T("Could not reach the Admiral at {{address}}: {{error}}", "address", _Session.RestBaseUrl, "error", HarborUi.ApiErrorDetail(ex));
+            return HarborText.T("The Admiral answered {{status}}: {{error}}", "status", ex.StatusCode, "error", ex.Message);
         }
 
         private void SetLiveEnabled(bool enabled)

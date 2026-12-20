@@ -66,6 +66,24 @@ namespace Armada.Onboarding.Database.Implementations
         }
 
         /// <inheritdoc />
+        public async Task<bool> TryRenewLinkAsync(string id, string tokenHash, DateTime expiresUtc, DateTime now, CancellationToken token = default)
+        {
+            Dictionary<string, object?> p = new Dictionary<string, object?>
+            {
+                { "id", id }, { "hash", tokenHash }, { "expires", expiresUtc }, { "now", now }, { "pending", PendingSignupStatusEnum.Pending }
+            };
+            string sql = "UPDATE " + _Table + " SET verification_token_hash = @hash, expires_utc = @expires, last_update_utc = @now WHERE id = @id AND status = @pending AND verified_utc IS NULL";
+            return await _Runner.ExecuteAsync(sql, p, token).ConfigureAwait(false) == 1;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> SetVerifiedAsync(string id, DateTime now, CancellationToken token = default)
+        {
+            Dictionary<string, object?> p = new Dictionary<string, object?> { { "id", id }, { "now", now } };
+            return await _Runner.ExecuteAsync("UPDATE " + _Table + " SET verified_utc = @now, last_update_utc = @now WHERE id = @id AND verified_utc IS NULL", p, token).ConfigureAwait(false) == 1;
+        }
+
+        /// <inheritdoc />
         public async Task<bool> TryClaimAsync(string id, DateTime now, DateTime staleBefore, CancellationToken token = default)
         {
             Dictionary<string, object?> p = new Dictionary<string, object?>

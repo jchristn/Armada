@@ -4,6 +4,7 @@ namespace Armada.Tui.Screens.Publishing
     using System.Collections.Generic;
     using System.Linq;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Releases;
@@ -92,8 +93,11 @@ namespace Armada.Tui.Screens.Publishing
             {
                 if (!open) return;
                 string? chosen = secret.Value;
-                secret.Options = KeyOptions(secrets, now);
-                secret.SetValue(chosen ?? "");
+                modal.Form.Fill(() =>
+                {
+                    secret.Options = KeyOptions(secrets, now);
+                    secret.SetValue(chosen ?? "");
+                });
             });
             return modal;
         }

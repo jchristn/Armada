@@ -23,6 +23,11 @@ namespace Armada.Server.Routes
         public string? Path { get; }
 
         /// <summary>
+        /// The Harbor the repository is on, or null for the Admiral host.
+        /// </summary>
+        public string? HarborId { get; }
+
+        /// <summary>
         /// Why there is no repository, or null.
         /// </summary>
         public string? Error { get; }
@@ -45,8 +50,10 @@ namespace Armada.Server.Routes
         /// <param name="git">Git for the repository's host, or null.</param>
         /// <param name="path">The repository's path, or null.</param>
         /// <param name="error">Why there is none, or null.</param>
-        public VesselRepositoryTarget(IGitService? git, string? path, string? error)
+        /// <param name="harborId">The Harbor it is on, or null for the Admiral host.</param>
+        public VesselRepositoryTarget(IGitService? git, string? path, string? error, string? harborId = null)
         {
+            HarborId = harborId;
             Git = git;
             Path = path;
             Error = error;
