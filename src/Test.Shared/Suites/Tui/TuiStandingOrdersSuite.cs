@@ -231,6 +231,15 @@ namespace Test.Shared.Suites.Tui
                 TuiCase.Contains(frame, "Every Monday at 06:00 (UTC)", "the schedule in words\n" + frame);
                 TuiCase.NotContains(frame, "Next look", "the old word");
                 TuiCase.NotContains(frame, "0 6 * * 1", "no raw cron line");
+                using (TuiTestHost narrow = TuiEntityFixtures.Open(stub, "/standing-orders/sor_1", 80, 24))
+                {
+                    TuiPlanningFixtures.InGerman(narrow);
+                    narrow.Tui.Context.Navigate("/");
+                    narrow.Tui.Context.Navigate("/standing-orders/sor_1");
+                    AssertTrue(narrow.WaitForText("Jeden Montag um 06:00 (UTC)"), "the schedule in German at 80 columns\n" + narrow.Screen());
+                    ActivitySystem.TuiScreenDump.Write("standing-order-words-de", narrow.Screen());
+                }
+
                 weekly.Definition.CronExpression = "*/15 9-17 * * 1-5";
                 AssertEqual("Cron */15 9-17 * * 1-5 (UTC)", WakeText.Schedule(host.Tui.Context.Loc, weekly.Definition, 15, 1440), "a cron line the form does not name");
                 weekly.Definition.CronExpression = "30 7 * * 1-5";

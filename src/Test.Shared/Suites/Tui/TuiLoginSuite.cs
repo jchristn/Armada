@@ -161,6 +161,22 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "first_sign_in_hint_german", "In German at 80x24 the first sign-in hint and the Sign In button both fit", () =>
+            {
+                using (TuiTestHost host = new TuiTestHost(80, 24, TuiFixtures.SignedInServer(1), "https://armada.example.com"))
+                {
+                    host.Start();
+                    TuiPlanningFixtures.InGerman(host);
+                    host.Type("admin@armada").Press("enter");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Shell.Login.Step == LoginStepEnum.Password), "password step");
+                    string frame = host.Screen();
+                    ActivitySystem.TuiScreenDump.Write("login-first-sign-in-de", frame);
+                    TuiCase.Contains(frame, "Erste Anmeldung?", "the hint in German\n" + frame);
+                    TuiCase.Contains(frame, "Admirals.", "the whole hint, to its last word\n" + frame);
+                    TuiCase.Contains(frame, "Ctrl+Q", "the key line still fits\n" + frame);
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "password_masked_and_reveal", "Passwords are masked and Ctrl+R reveals them", () =>
             {
                 using (TuiTestHost host = new TuiTestHost(120, 40, TuiFixtures.SignedInServer(1)))
