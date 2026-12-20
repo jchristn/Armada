@@ -121,7 +121,14 @@ through `Claimed`, `Running` and `Ended` like every other wake, and it runs once
 - **Who.** An employee asks only for itself and cancels only its own. The person it was asked for, the owner of the employee
   and the tenant's admins may cancel it too. It runs with the employee's own authority and for the person behind the request.
 - **Where it answers.** Asked for in a conversation, its answer arrives in that conversation, and only the person of the
-  conversation reads its text. Other people see that it waits and when.
+  conversation reads its text. Other people see that it waits and when. When that conversation began in a Slack or Teams
+  thread ([CHAT.md](CHAT.md#talking-to-an-executive)), the answer is also posted back to that thread, under the employee's name,
+  as every answer of that conversation is. It needs no `UseChat` grant and no `post_to_chat`: the person started the thread,
+  and the answer goes nowhere else. The channel's guards and freezes hold it like any post. So a person who writes
+  "check again in 5 minutes" in the thread gets the result there; the woken turn can ask for the next wake the same way. A
+  wake that a person sets with `armada wake schedule`, the wakes of standing orders, of triggers and listening wakes run in
+  the employee's own thread, which no chat thread reads: to tell a channel from there, the employee calls `post_to_chat`,
+  which needs `UseChat` for that channel.
 - **What it belongs to.** It stays in the lineage that asked for it, so its guards, spending and freezes count there. One that
   a person sets opens a lineage of its own.
 - **Frozen.** A freeze on the employee or on the lineage holds it. It says so, and runs when the freeze ends. An employee that

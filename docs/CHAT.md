@@ -190,6 +190,7 @@ Link a channel, or the direct messages, to an executive's office. Then:
 | Direct messages | One private conversation of that person |
 | The answer | Comes back in the thread under the executive's name. A long one is posted in parts, or cut after the first lines when the link shows summaries; the whole text is in Armada |
 | The report on work that the conversation started | Comes to the same thread |
+| "Look again in 5 minutes" | The executive asks to be woken in this conversation (`schedule_wake`). When it wakes, its answer comes to the same thread by itself, with no `UseChat` grant. See [one-time wakes](STANDING_ORDERS.md#one-time-wakes) |
 | A decision that waits | The thread says that one waits. Writing "yes" approves nothing |
 | An edit | Answered once: Armada keeps the first text. Write a new message to change the work |
 | A deletion | Noted at the message. Armada keeps the text, and work that started goes on |
@@ -236,7 +237,7 @@ their answers come to the same thread, so a person who reads the channel sees th
 ## Employees write first
 
 An employee reports, asks or warns in a linked channel with the MCP tool `post_to_chat`. Its answers to messages from a channel go
-back by themselves and need no grant.
+back by themselves and need no grant, and so does the answer of a wake it asked for in a conversation that began in a chat thread.
 
 | Rule | How |
 |---|---|
@@ -260,7 +261,8 @@ cannot be a feed.
 
 | Rule | How |
 |---|---|
-| One thread for each piece of work | The first post names the work. What follows is in its order, each post under the name of the employee who said it |
+| One thread for each piece of work | The first post names the work: the title of its first mission, or what was first said about it. What follows is in its order, each post under the name of the employee who said it |
+| What shows up | What employees say to each other: a reviewer's findings and the author's answers, consults, messages, assignments, escalations. The stages themselves are not posted: a Build and a Judge that pass without a finding, a message or a consult leave the thread empty |
 | People and outside agents | Have no name of their own in the channel, so Armada writes it before their text |
 | A linked person answers in the thread | It becomes a message to the employees who spoke there, or to the ones it names with `@` |
 | What is not shown | Calls of tools, reasoning and the text of conversations in an office |
