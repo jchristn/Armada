@@ -79,7 +79,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Chat: Slack and Microsoft Teams, and when to use A2A, MCP or chat | `docs/A2A_MCP_AND_CHAT.md`, `docs/CHAT.md` | AG-16.1, AG-16.2, AG-16.14, AG-16.19 |
 | Triggers | `docs/TRIGGERS.md` | AG-5.29 |
 | Harness guides | `docs/ANTIGRAVITY_AS_ORCHESTRATOR.md`, `docs/CLAUDE_CODE_AS_ORCHESTRATOR.md`, `docs/CODEX_AS_ORCHESTRATOR.md`, `docs/CURSOR_AS_ORCHESTRATOR.md` and 12 more | AG-2.9, AG-12.7 |
-| Upgrading and compatibility | `docs/COMPATIBILITY.md`, `docs/REMOVED_IN_2.0.md`, `docs/SDKS.md`, `docs/UPGRADING.md` | AG-12.5 |
+| What is new, upgrading and compatibility | `docs/COMPATIBILITY.md`, `docs/REMOVED_IN_2.0.md`, `docs/SDKS.md`, `docs/UPGRADING.md` and 1 more | AG-12.5 |
 | Routing, pipelines, recovery and captains | `docs/CAPTAINS.md`, `docs/CAPTAIN_ROUTING.md`, `docs/MODEL_HETEROGENEITY.md`, `docs/OPEN_MODELS.md` and 2 more | AG-2.1, AG-6.30, AG-7.30 |
 | Releases and delivery | `docs/DELIVERY_OPERATIONS.md`, `docs/RELEASING.md` | AG-8.35 |
 | Harbor, its protocol and runtime logins | `docs/HARBOR.md`, `docs/HARBOR_PROTOCOL.md`, `docs/RUNTIME_LOGINS.md` | AG-1.32, AG-8.35 |
