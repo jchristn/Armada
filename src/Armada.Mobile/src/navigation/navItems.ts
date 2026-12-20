@@ -4,9 +4,8 @@ import type { TabKey } from './routeTypes';
 
 /**
  * The mobile navigation, built from the dashboard's shared nav model (lib/navModel.ts) so both clients list the
- * same destinations in the same groups: Executives, Needs You, Notifications, then OPERATIONS (with Activity), BUILD (with
- * Delivery), CONFIGURATION, SYSTEM. Phones split the sections over the Work and More tabs; tablets show them all in
- * the sidebar. Jobs, Storage, and CLI Tool Permissions are hub tabs (Activity, Settings), not
+ * same destinations in the same groups: Executives, Needs You, Notifications, then AGENTS, WORK, INSIGHTS (with
+ * Activity) and SETUP. Phones split the sections over the Work and More tabs; tablets show them all in the sidebar. Jobs, Storage, and CLI Tool Permissions are hub tabs (Activity, Settings), not
  * nav items.
  */
 export interface MobileNavItem {
@@ -64,7 +63,7 @@ function fromSection(section: NavModelSection): MobileNavSection {
   return {
     key: section.key,
     label: section.label,
-    // Needs You is its own tab (and the first item of the sidebar), so the sections do not list it again.
+    // Needs You is its own tab (and a top-level item of the dashboard), so a section never lists it.
     items: section.items.filter((item) => !item.hidden && item.to !== NEEDS_YOU_PATH && item.to !== DESK_PATH).map((item) => ({
       key: item.to,
       to: appPathFor(item.to),
@@ -85,12 +84,12 @@ export const PROFILES_ITEM: MobileNavItem = { key: 'profiles', to: '/profiles', 
 /** Every dashboard nav section, in dashboard order. */
 export const NAV_SECTIONS: MobileNavSection[] = navModelSections.map(fromSection);
 
-/** Which phone tab lists each section (Work: day-to-day operations; More: setup and administration). */
+/** Which phone tab lists each section (Work: the agents, their work and what happened; More: setup and administration). */
 export const SECTION_TAB: Record<string, TabKey> = {
-  operations: 'work',
-  fleet: 'work',
-  configuration: 'more',
-  system: 'more',
+  agents: 'work',
+  work: 'work',
+  insights: 'work',
+  setup: 'more',
 };
 
 export function sectionsForTab(tab: TabKey): MobileNavSection[] {

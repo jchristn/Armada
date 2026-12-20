@@ -85,6 +85,9 @@ body {
     min-height: 100vh;
     height: 100vh;
     overflow: hidden;
+    /* The containing block of absolutely placed descendants (visually hidden inputs and the like), so that they are
+       clipped here and never give the document a scrollbar of its own, which narrowed the top bar on some pages. */
+    position: relative;
     background: var(--bg-card);
 }
 
@@ -142,7 +145,7 @@ body {
 }
 
 .sidebar-collapsed .sidebar-nav-item.active {
-    border-right: 3px solid var(--accent);
+    box-shadow: inset -3px 0 0 var(--accent);
 }
 
 .sidebar-collapsed .sidebar-nav-item svg {
@@ -251,7 +254,8 @@ body {
 .sidebar-nav-item.active {
     color: #ffffff;
     background: rgba(59, 130, 246, 0.15);
-    border-right: 3px solid var(--accent);
+    /* An inset shadow, not a border: a border would narrow the active item by 3px and move its badge. */
+    box-shadow: inset -3px 0 0 var(--accent);
 }
 
 /* Live "Needs You" attention count, rendered next to the nav label. */
@@ -749,6 +753,8 @@ body {
     width: 100%;
     overflow-x: hidden;
     overflow-y: auto;
+    /* The scrollbar's room is kept on every page, so a short page and a long one start their content at the same width. */
+    scrollbar-gutter: stable;
 }
 
 .view { animation: fadeIn 0.2s ease; }
@@ -7310,6 +7316,10 @@ thead tr.column-filter-row td input.col-filter::placeholder {
     color: var(--accent);
     border-bottom-color: var(--accent);
 }
+.page-tab.page-tab-pending {
+    visibility: hidden;
+    cursor: default;
+}
 .page-tab:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
@@ -9770,7 +9780,9 @@ tr.is-wanted-row > td { background: color-mix(in srgb, var(--accent) 12%, transp
 .insight-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; margin-bottom: 0.6rem; }
 .insight-filters label { display: grid; gap: 0.2rem; margin: 0; font-size: 0.8rem; min-width: 0; }
 .insight-filters select { max-width: 15rem; }
-.insight-period { margin: 0 0 1rem; font-size: 0.82rem; }
+.insight-period { margin: 0 0 1rem; font-size: 0.82rem; min-height: 1.5em; }
+/* Room for the period line before it arrives: one line on a desk, two on a phone, where it wraps. */
+@media (max-width: 768px) { .insight-period { min-height: 3em; } }
 .insight-period-note { display: block; }
 .insight-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; margin-top: 1rem; }
 .insight-card { min-width: 0; margin: 0; }

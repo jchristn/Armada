@@ -128,7 +128,7 @@ function ResponsePanel({
       <>
         <div className="api-tab-row nested">
           {CODE_TABS.map((tab) => (
-            <button key={tab} type="button" className={`api-tab ${codeTab === tab ? 'active' : ''}`} onClick={() => onCodeTabChange(tab)}>
+            <button key={tab} type="button" className={`api-tab ${codeTab === tab ? 'active' : ''}`} aria-pressed={codeTab === tab} onClick={() => onCodeTabChange(tab)}>
               {tab}
             </button>
           ))}
@@ -560,6 +560,7 @@ export default function ApiExplorer() {
                     key={tab}
                     type="button"
                     className={`api-tab ${responseTab === tab ? 'active' : ''}`}
+                    aria-pressed={responseTab === tab}
                     onClick={() => setResponseTab(tab)}
                     disabled={!response}
                     title={tab === 'preview' ? t('Formatted response, with JSON pretty-printed.')

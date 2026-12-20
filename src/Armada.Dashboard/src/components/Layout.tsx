@@ -17,7 +17,7 @@ import LanguageSelector from './shared/LanguageSelector';
 import NotificationBell from './shared/NotificationBell';
 import BackgroundActivityIndicator from './shared/BackgroundActivityIndicator';
 import CommandPalette from './shared/CommandPalette';
-import { dashboardItem, askArmadaItem, navSections, DEFAULT_EXPANDED_SECTIONS, type NavItem } from './navConfig';
+import { dashboardItem, askArmadaItem, needsYouItem, navSections, DEFAULT_EXPANDED_SECTIONS, type NavItem } from './navConfig';
 import { useInboxCount } from '../lib/useInboxCount';
 import { useAskUnreadCount } from '../lib/useAskUnreadCount';
 import { serverHealthIndicator } from '../lib/dashboardStatus';
@@ -324,6 +324,8 @@ export default function Layout() {
               </span>
             )}
           </NavLink>
+
+          {renderNavItem(needsYouItem)}
 
           {filteredSections.map((section) => (
             <div

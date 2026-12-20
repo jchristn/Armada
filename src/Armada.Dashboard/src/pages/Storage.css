@@ -1,5 +1,5 @@
 .storage-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-block: 1rem; }
-.storage-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+.storage-tabs { margin-block: 1rem; }
 .storage-page .storage-path { display: flex; align-items: center; gap: .35rem; max-width: 32rem; }
 .storage-path code { display: block; max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .storage-warning { display: block; color: var(--text-dim); white-space: normal; max-width: 22rem; }

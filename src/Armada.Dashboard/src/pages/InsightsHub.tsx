@@ -26,6 +26,8 @@ export default function InsightsHub() {
   const [turn, setTurn] = useState(0);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [empty, setEmpty] = useState<ReadonlySet<InsightsTab>>(new Set(Object.keys(TAB_NEEDS) as InsightsTab[]));
+  // The tabs whose check has answered once. Until then a tab keeps its room in the strip, so the strip does not move.
+  const [known, setKnown] = useState<ReadonlySet<InsightsTab>>(new Set());
   const asked = params.get('tab');
   // Every view has the same period, time zone and notes. This one is read by the first tab too.
   const { report } = useInsights('Organization', query, turn);
@@ -40,7 +42,7 @@ export default function InsightsHub() {
     const wide = { ...base, range: days < 30 ? '30d' : base.range };
     for (const [tab, need] of Object.entries(TAB_NEEDS) as [InsightsTab, NonNullable<(typeof TAB_NEEDS)[InsightsTab]>][]) {
       readInsights(need.view, wide).then((found) => need.measures.some((id) => hasData(found.values[id]))).catch(() => true)
-        .then((has) => { if (current) setEmpty((held) => { if (held.has(tab) === !has) return held; const next = new Set(held); if (has) next.delete(tab); else next.add(tab); return next; }); });
+        .then((has) => { if (current) setKnown((held) => (held.has(tab) ? held : new Set(held).add(tab))); if (current) setEmpty((held) => { if (held.has(tab) === !has) return held; const next = new Set(held); if (has) next.delete(tab); else next.add(tab); return next; }); });
     }
     return () => { current = false; };
   }, [key, turn]);
@@ -57,7 +59,8 @@ export default function InsightsHub() {
   const nameOf = useCallback((id: string) => names.get(id) ?? (id === 'direct' ? t('Direct') : null), [names, t]);
 
   const tabs: TabDef[] = INSIGHTS_TABS.map((tab) => ({
-    ...tab, hidden: empty.has(tab.key) && asked !== tab.key,
+    ...tab, hidden: empty.has(tab.key) && known.has(tab.key) && asked !== tab.key,
+    pending: tab.key in TAB_NEEDS && !known.has(tab.key) && asked !== tab.key,
     render: () => {
       if (tab.key === 'overview') return <InsightsOverview query={query} words={words} turn={turn} />;
       const Panel = INSIGHT_PANELS[tab.key];
@@ -69,13 +72,14 @@ export default function InsightsHub() {
     <div className="insights">
       <PageHeader title={t('Insights')} subtitle={t('How your organization does, and what it takes from you.')} actions={<RefreshButton onRefresh={refresh} title="Count again from the server" />} />
       <InsightsFilters values={query} onChange={change} employees={employees} direct={isAdmin || isTenantAdmin} />
-      {report && (
-        <p className="text-dim insight-period">
+      {/* The line keeps its place while the report loads, so the tabs below it do not move down when it arrives. */}
+      <p className="text-dim insight-period" aria-busy={!report}>
+        {report && <>
           {t('{{from}} to {{to}}, against {{before}} to {{until}}. Days are those of {{zone}}.', { from: day(report.period.from), to: day(report.period.to), before: day(report.previous.from), until: day(report.previous.to), zone: report.timeZone })}
           {report.rolledUtc && <> {t('Counted {{time}}.', { time: formatRelativeTime(report.rolledUtc) })}</>}
           {report.notes.map((note) => <span key={note} className="insight-period-note">{insightSentence(t, note)}</span>)}
-        </p>
-      )}
+        </>}
+      </p>
       <Tabs tabs={tabs} defaultTabKey="overview" ariaLabel="Insights sections" />
     </div>
   );
