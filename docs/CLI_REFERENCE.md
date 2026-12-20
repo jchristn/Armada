@@ -6203,7 +6203,7 @@ Wakes of standing orders, and one-time wakes
 Cancel a one-time wake that still waits
 
 ```
-armada wake cancel <wake>
+armada wake cancel <wake> [options]
 ```
 
 Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
@@ -6211,6 +6211,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | Argument or option | What it does |
 |---|---|
 | `wake` | The one-time wake (wak_...) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ### armada wake list
 

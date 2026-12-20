@@ -48,6 +48,14 @@ def sync(
 ) -> BatteryPackDetail:
     """Update battery pack manifest
 
+     Saves the manifest, even with validation errors. Global admins. The toolchain probes, stage checks
+    and grader commands of a manifest are stored commands. Creating or changing a stored command takes a
+    signed-in person with an elevation, at the Admiral and not through the remote-access Proxy: a token
+    is refused (403 PersonOnly, ElevationRequired or AccountHeld). Where the command can run on the
+    Admiral's own host, while it holds more than one tenant, server admins only (403
+    AdmiralHostAdminOnly). A change that sets no new command, and running a stored command later, are
+    not held.
+
     Args:
         pack_id (str): Pack directory slug
         body (BatteryPackEditRequest):
@@ -70,6 +78,14 @@ async def asyncio(
     body: BatteryPackEditRequest,
 ) -> BatteryPackDetail:
     """Update battery pack manifest
+
+     Saves the manifest, even with validation errors. Global admins. The toolchain probes, stage checks
+    and grader commands of a manifest are stored commands. Creating or changing a stored command takes a
+    signed-in person with an elevation, at the Admiral and not through the remote-access Proxy: a token
+    is refused (403 PersonOnly, ElevationRequired or AccountHeld). Where the command can run on the
+    Admiral's own host, while it holds more than one tenant, server admins only (403
+    AdmiralHostAdminOnly). A change that sets no new command, and running a stored command later, are
+    not held.
 
     Args:
         pack_id (str): Pack directory slug
