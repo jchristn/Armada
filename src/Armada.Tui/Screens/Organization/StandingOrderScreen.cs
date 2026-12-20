@@ -165,9 +165,9 @@ namespace Armada.Tui.Screens.Organization
             StandingOrderDefinition asked = order.Definition;
             Overview.Reset();
             Next(detail);
-            Overview.Row("Looks", WakeText.Schedule(Context.Loc, asked, detail.MinIntervalMinutes, detail.MaxIntervalMinutes));
+            Overview.Row("When it wakes", WakeText.Schedule(Context.Loc, asked, detail.MinIntervalMinutes, detail.MaxIntervalMinutes));
             if (order.LastWakeUtc.HasValue)
-                Overview.Link("Last look", T(WakeText.Outcome(order.LastOutcome)) + ", " + EntityUi.When(Context, order.LastWakeUtc), String.IsNullOrEmpty(order.LastWakeId) ? null : () => Context.Navigate(TabLinks.Wake(order.LastWakeId)));
+                Overview.Link("Last wake", T(WakeText.Outcome(order.LastOutcome)) + ", " + EntityUi.When(Context, order.LastWakeUtc), String.IsNullOrEmpty(order.LastWakeId) ? null : () => Context.Navigate(TabLinks.Wake(order.LastWakeId)));
             if (order.ConsecutiveFailures > 0) Overview.Row("", Context.Loc.T("{count, plural, one {It failed the last time.} other {It failed # times in a row.}} Three in a row pause it.", LocalizationArgs.Of("count", order.ConsecutiveFailures)), t => t.Warning);
             Overview.Section("What it asks for");
             Overview.Row("Keeps an eye on", asked.Objective);
@@ -208,19 +208,19 @@ namespace Armada.Tui.Screens.Organization
             StandingOrder order = detail.Order;
             Wake? open = detail.OpenWake;
             if (open != null) Overview.Link("Now", T("Awake now") + ", " + T(WakeText.Source(open.Source)), () => Context.Navigate(TabLinks.Wake(open.Id)));
-            if (order.State == StandingOrderStateEnum.Draft) Overview.Row("Next look", T("None: this is a draft. Press p to start it."), t => t.Warning);
+            if (order.State == StandingOrderStateEnum.Draft) Overview.Row("Next wake", T("None: this is a draft. Press p to start it."), t => t.Warning);
             else if (order.State == StandingOrderStateEnum.Paused)
             {
-                Overview.Row("Next look", T("None while it is paused. Press p to let it go on."), t => t.Warning);
+                Overview.Row("Next wake", T("None while it is paused. Press p to let it go on."), t => t.Warning);
                 if (!String.IsNullOrEmpty(order.PausedReason)) Overview.Row("Paused because", order.PausedReason);
             }
             else if (order.IsHeld)
             {
-                Overview.Link("Next look", T("None until somebody answers it in Needs You"), () => Context.Navigate(TabLinks.DecisionsPath));
+                Overview.Link("Next wake", T("None until somebody answers it in Needs You"), () => Context.Navigate(TabLinks.DecisionsPath));
                 Overview.Row("It asks", EntityUi.Dash(order.HeldCondition), t => t.Warning);
             }
-            else if (order.State == StandingOrderStateEnum.Frozen) Overview.Link("Next look", T("None while it is frozen"), () => Context.Navigate(TabLinks.FreezesPath));
-            else Overview.Row("Next look", order.NextDueUtc.HasValue ? WakeText.Until(Context, order.NextDueUtc) + " (" + EntityUi.Date(Context, order.NextDueUtc) + ")" : "-", t => t.Success);
+            else if (order.State == StandingOrderStateEnum.Frozen) Overview.Link("Next wake", T("None while it is frozen"), () => Context.Navigate(TabLinks.FreezesPath));
+            else Overview.Row("Next wake", order.NextDueUtc.HasValue ? WakeText.Until(Context, order.NextDueUtc) + " (" + EntityUi.Date(Context, order.NextDueUtc) + ")" : "-", t => t.Success);
         }
 
         #endregion

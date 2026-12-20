@@ -35,13 +35,13 @@ namespace Armada.Helm.Commands
             if (d.Healthy != null) AnsiConsole.MarkupLine("  Healthy: " + Markup.Escape(d.Healthy));
             if (d.MayDo != null) AnsiConsole.MarkupLine("  May do: " + Markup.Escape(d.MayDo));
             if (d.EscalateTo != null) AnsiConsole.MarkupLine("  Escalate to: " + Markup.Escape(d.EscalateTo));
-            if (order.NextDueUtc.HasValue) AnsiConsole.MarkupLine("  Next due " + ListNotes.When(order.NextDueUtc));
+            if (order.NextDueUtc.HasValue) AnsiConsole.MarkupLine("  Next wake " + ListNotes.When(order.NextDueUtc));
             if (order.IsHeld) AnsiConsole.MarkupLine("  [gold1]Held:[/] " + Markup.Escape(order.HeldCondition ?? "") + " [dim]Answer it in Needs You, or run: armada order resume " + Markup.Escape(order.Id) + "[/]");
             if (order.State == StandingOrderStateEnum.Paused) AnsiConsole.MarkupLine("  [gold1]Paused[/]" + (order.PausedReason == null ? "" : ": " + Markup.Escape(order.PausedReason)) + " [dim]Start it again with: armada order resume " + Markup.Escape(order.Id) + "[/]");
             if (detail.OpenWake != null) AnsiConsole.MarkupLine("  Running: " + Markup.Escape(detail.OpenWake.Id) + " " + detail.OpenWake.State);
             if (detail.RecentWakes.Count == 0) AnsiConsole.MarkupLine("  [dim]It has not woken yet.[/]");
             foreach (Wake wake in detail.RecentWakes)
-                AnsiConsole.MarkupLine("  " + ListNotes.When(wake.EndedUtc ?? wake.CreatedUtc) + " " + (wake.Outcome?.ToString() ?? wake.State.ToString()) + " [dim]" + Markup.Escape(ListNotes.Line(wake.Summary, 200)) + "[/]");
+                AnsiConsole.MarkupLine("  " + ListNotes.When(wake.EndedUtc ?? wake.CreatedUtc) + " " + (wake.Outcome.HasValue ? OrderText.Outcome(wake.Outcome.Value) : wake.State.ToString()) + " [dim]" + Markup.Escape(ListNotes.Line(wake.Summary, 200)) + "[/]");
             if (detail.RecentWakes.Count > 0) AnsiConsole.MarkupLine("  [dim]All of them: armada wake list --order " + Markup.Escape(order.Id) + "[/]");
             return 0;
         }

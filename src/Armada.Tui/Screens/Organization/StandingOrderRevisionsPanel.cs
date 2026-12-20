@@ -130,7 +130,7 @@ namespace Armada.Tui.Screens.Organization
             Line(text, "What good looks like", d.Healthy);
             Line(text, "What it may do about it", d.MayDo);
             Line(text, "When it comes to you", d.EscalateTo);
-            if (d.Schedule == StandingOrderScheduleEnum.Cron) Line(text, "Looks", WakeText.Schedule(_Context.Loc, d, 0, 0));
+            if (d.Schedule == StandingOrderScheduleEnum.Cron) Line(text, "When it wakes", WakeText.Schedule(_Context.Loc, d, 0, 0));
             else
             {
                 Line(text, "At most every", d.MinIntervalMinutes.HasValue ? WakeText.Length(_Context.Loc, d.MinIntervalMinutes.Value) : T("Your server's setting"));

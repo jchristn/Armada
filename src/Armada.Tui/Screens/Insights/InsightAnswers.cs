@@ -180,7 +180,7 @@ namespace Armada.Tui.Screens.Insights
             {
                 case InsightVerdictEnum.Better: return "Each shipped change took less attention than before.";
                 case InsightVerdictEnum.Worse: return "Each shipped change took more attention than before.";
-                case InsightVerdictEnum.NoMeasurableChange: return "For each shipped change that is no measurable difference yet.";
+                case InsightVerdictEnum.NoMeasurableChange: return "Each shipped change took about as much attention as before.";
                 case InsightVerdictEnum.NotEnoughData: return "Too little shipped to say whether each change took more or less.";
                 default: return "There is nothing from before to compare with.";
             }

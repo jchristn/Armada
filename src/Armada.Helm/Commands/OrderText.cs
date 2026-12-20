@@ -2,6 +2,8 @@ namespace Armada.Helm.Commands
 {
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Core.Services.Insights;
 
     /// <summary>
     /// How the CLI writes a standing order's schedule.
@@ -15,11 +17,18 @@ namespace Armada.Helm.Commands
             return minutes > 60 ? minutes / 60 + "h" + minutes % 60 + "m" : minutes + "m";
         }
 
+        // The dashboard's words: "Every Monday at 06:00 (UTC)", or "Cron */15 * * * * (UTC)" for an expression the form does not name.
         internal static string Schedule(StandingOrder order)
         {
             if (order.Definition.Schedule == StandingOrderScheduleEnum.Cron)
-                return "cron " + order.Definition.CronExpression + (string.IsNullOrEmpty(order.Definition.TimeZone) ? "" : " " + order.Definition.TimeZone);
-            return "every " + Interval(order.CurrentIntervalMinutes);
+                return StandingOrderScheduleWords.Cron(order.Definition.CronExpression, order.Definition.TimeZone);
+            return "Every " + Interval(order.CurrentIntervalMinutes);
+        }
+
+        // What a wake found, as the dashboard says it: "Nothing found" for a quiet wake.
+        internal static string Outcome(WakeOutcomeEnum outcome)
+        {
+            return InsightWords.Part("by_outcome", outcome.ToString());
         }
     }
 }

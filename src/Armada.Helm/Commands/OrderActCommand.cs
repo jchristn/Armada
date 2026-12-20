@@ -29,7 +29,7 @@ namespace Armada.Helm.Commands
                 }
 
                 if (wake == null) return 1;
-                AnsiConsole.MarkupLine("[green]Woke[/] " + Markup.Escape(settings.Id) + ": " + Markup.Escape(wake.Id) + " " + wake.State + (wake.Outcome.HasValue ? " " + wake.Outcome : ""));
+                AnsiConsole.MarkupLine("[green]Woke[/] " + Markup.Escape(settings.Id) + ": " + Markup.Escape(wake.Id) + " " + wake.State + (wake.Outcome.HasValue ? ", " + OrderText.Outcome(wake.Outcome.Value) : ""));
                 return 0;
             }
 

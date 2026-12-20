@@ -215,6 +215,29 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(host.WaitForText("say when it breaks"), "difference\n" + host.Screen());
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "dashboard_words", "The order page and list use the dashboard's words: Next wake, Last wake, and a cron schedule in words", () =>
+            {
+                StubHttpHandler stub = TuiStandingFixtures.Server();
+                StandingOrder weekly = TuiStandingFixtures.Order();
+                weekly.Definition.Schedule = StandingOrderScheduleEnum.Cron;
+                weekly.Definition.CronExpression = "0 6 * * 1";
+                stub.Json("GET", One, ArmadaJson.Serialize(TuiStandingFixtures.Detail(weekly, TuiStandingFixtures.Night())));
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/standing-orders/sor_1");
+                AssertTrue(host.WaitForText("Keep the nightly build green"), "page\n" + host.Screen());
+                string frame = host.Screen();
+                ActivitySystem.TuiScreenDump.Write("standing-order-words", frame);
+                TuiCase.Contains(frame, "Next wake", "when it wakes next");
+                TuiCase.Contains(frame, "Last wake", "what the last wake found");
+                TuiCase.Contains(frame, "Every Monday at 06:00 (UTC)", "the schedule in words\n" + frame);
+                TuiCase.NotContains(frame, "Next look", "the old word");
+                TuiCase.NotContains(frame, "0 6 * * 1", "no raw cron line");
+                weekly.Definition.CronExpression = "*/15 9-17 * * 1-5";
+                AssertEqual("Cron */15 9-17 * * 1-5 (UTC)", WakeText.Schedule(host.Tui.Context.Loc, weekly.Definition, 15, 1440), "a cron line the form does not name");
+                weekly.Definition.CronExpression = "30 7 * * 1-5";
+                weekly.Definition.TimeZone = "Europe/Paris";
+                AssertEqual("Monday to Friday at 07:30 (Europe/Paris)", WakeText.Schedule(host.Tui.Context.Loc, weekly.Definition, 15, 1440), "weekdays");
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "lengths", "Times are read and written the way a person types them", () =>
             {
                 AssertEqual("15m", WakeText.Typed(15), "minutes");

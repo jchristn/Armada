@@ -42,6 +42,32 @@ namespace Test.Shared.Suites.Services
                 }));
             }
 
+            cases.Add(Case("list_voyages", "armada voyage list fits 80 columns and keeps the ID whole", async () =>
+            {
+                using RecordingAdmiralStub stub = Stub();
+                stub.Replies["GET /api/v1/voyages"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new EnumerationResult<Voyage> { Objects = new List<Voyage> { new Voyage("Add partial refunds to the payments API and say why each one was refused") { Id = "vyg" + Tail, Status = VoyageStatusEnum.InProgress } }, TotalRecords = 1 }));
+                string text = await RunAsync(stub, "voyage", "list").ConfigureAwait(false);
+                AssertContains("vyg" + Tail, text, "the ID in one piece");
+                AssertContains("Add partial refunds", Flat(text), "the title");
+            }));
+            cases.Add(Case("order_words", "armada order list and wake list use the dashboard's words for what a wake found and when an order wakes", async () =>
+            {
+                using RecordingAdmiralStub stub = Stub();
+                StandingOrder order = new StandingOrder { Id = "sor" + Tail, EmployeeId = "emp_lead", EmployeeName = "Lead", State = StandingOrderStateEnum.Active, LastOutcome = WakeOutcomeEnum.Quiet, NextDueUtc = DateTime.UtcNow.AddDays(2) };
+                order.Definition.Title = "Weekly dependency check";
+                order.Definition.Schedule = StandingOrderScheduleEnum.Cron;
+                order.Definition.CronExpression = "0 6 * * 1";
+                Reply(stub, "standing-orders", order);
+                Reply(stub, "wakes", new Wake { Id = "wak" + Tail, StandingOrderId = order.Id, EmployeeId = "emp_lead", Source = WakeSourceEnum.Schedule, State = WakeStateEnum.Ended, Outcome = WakeOutcomeEnum.Quiet, DueUtc = DateTime.UtcNow });
+                string orders = Flat(await RunAsync(stub, "order", "list").ConfigureAwait(false));
+                AssertContains("Every Monday at 06:00 (UTC)", orders, "the schedule in words");
+                // At 80 columns "Nothing found" wraps between its words, in its own column.
+                AssertTrue(System.Text.RegularExpressions.Regex.IsMatch(orders, @"\bNothing\b.*\bfound\b"), "what the last wake found: " + orders);
+                AssertContains("Next wake", orders, "the column");
+                AssertFalse(orders.Contains("Quiet", StringComparison.Ordinal), "not the code: " + orders);
+                string wakes = Flat(await RunAsync(stub, "wake", "list").ConfigureAwait(false));
+                AssertTrue(System.Text.RegularExpressions.Regex.IsMatch(wakes, @"\bNothing\b.*\bfound\b") && !wakes.Contains("Quiet", StringComparison.Ordinal), "what the wake found: " + wakes);
+            }));
             cases.Add(Case("guard_show", "armada guard show fits 80 columns", async () =>
             {
                 using RecordingAdmiralStub stub = Stub();
