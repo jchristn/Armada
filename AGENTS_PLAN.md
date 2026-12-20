@@ -5747,9 +5747,10 @@ client, complete traces and alerts. [Telemetry and analytics](#telemetry-and-ana
   unavailable reason; the same in TypeScript; an Insights folder in Postman; surface file regenerated. The Python
   package is regenerated, with the same typed results. Evidence: `Client.Coverage`, `Client.Contract.Insights`;
   TypeScript and Python regenerated. Joined runs of 2026-12-19 in the plan's log.
-- [ ] **AG-9.22** [HUMAN] Reporting matrix. `~/Code/REPORTING_MATRIX.md` lies outside this repository. With Joel's
+- [x] **AG-9.22** [HUMAN] Reporting matrix. `~/Code/REPORTING_MATRIX.md` lies outside this repository. With Joel's
   agreement, add an Armada row for each chart in [Chart ids](#chart-ids) with the next free ids, and the VS Code
-  column the matrix lacks. Evidence:
+  column the matrix lacks. Evidence: Dropped 2026-12-20 by the owner's decision: the matrix file no longer exists on
+  the build machine, and the owner chose not to recreate it. The chart ids stay recorded in [Chart ids](#chart-ids).
 - [x] **AG-9.23** Exports and the digest. Every Insights table exports as CSV and JSON from the API and from each
   client that shows it. A weekly digest goes to a notification endpoint and into the root executive's brief.
   Evidence: All eleven views export as CSV and JSON from the API and from each client that shows them, with equal
