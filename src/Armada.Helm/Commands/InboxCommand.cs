@@ -28,6 +28,7 @@ namespace Armada.Helm.Commands
 
             if (IsJsonMode(settings))
             {
+                if (items != null) InboxListing.Record(GetTarget().BaseUrl, items, DateTime.UtcNow);
                 WriteJson(items);
                 return items == null ? 1 : 0;
             }
@@ -54,6 +55,7 @@ namespace Armada.Helm.Commands
             }
 
             items = items.OrderByDescending(i => i.Severity == InboxSeverityEnum.Critical).ThenBy(i => i.WaitingSinceUtc ?? DateTime.MaxValue).ToList();
+            InboxListing.Record(GetTarget().BaseUrl, items, DateTime.UtcNow);
             Table table = TableRenderer.CreateTable($"{(settings.Snoozed ? "Put aside" : "Needs You")} ({items.Count})", null);
             table.AddColumn("Severity");
             table.AddColumn("Item");
@@ -80,15 +82,29 @@ namespace Armada.Helm.Commands
                     $"[{color}]{item.Severity}[/]",
                     Markup.Escape(item.Title),
                     detail,
-                    "[dim]" + Markup.Escape(item.EntityId ?? "") + "[/]" + (item.Options.Count > 0 ? "\n" + Markup.Escape(OptionText(item)) : OtherCommand(item) is string command ? "\n" + Markup.Escape(command) : ""));
+                    "[dim]" + Markup.Escape(item.EntityId ?? "") + "[/]" + (item.WaitingSinceUtc.HasValue ? "\n[dim]" + Markup.Escape(AskedText(item.WaitingSinceUtc.Value)) + "[/]" : "") + (item.Options.Count > 0 ? "\n" + Markup.Escape(OptionText(item)) : OtherCommand(item) is string command ? "\n" + Markup.Escape(command) : ""));
             }
 
             AnsiConsole.Write(table);
-            if (items.Any(i => i.Options.Count > 0)) AnsiConsole.MarkupLine("[dim]Answer with: armada inbox answer <id> <option> --reason \"why\". Hide one from you with: armada inbox snooze <id>[/]");
+            if (items.Any(i => i.Options.Count > 0))
+            {
+                AnsiConsole.MarkupLine("[dim]Answer with: armada inbox answer <id> <option> --reason \"why\". Hide one from you with: armada inbox snooze <id>[/]");
+                AnsiConsole.MarkupLine("[dim]An item that changes after this list is not answered until you read it again.[/]");
+            }
             if (items.Any(i => i.Options.Count == 0 && OtherCommand(i) != null)) AnsiConsole.MarkupLine("[dim]Where a command stands under the ID, run it with that ID, for example: armada release approve <id>[/]");
             if (items.Any(i => ModelAlertActionLines(i).Count > 0))
                 AnsiConsole.MarkupLine("[dim]Model alerts are advisory: nothing changes until a suggested action is applied (dashboard, TUI, POST /api/v1/model-alerts/{id}/apply, or MCP).[/]");
             return 0;
+        }
+
+        /// <summary>
+        /// When an item was asked, to the second. --seen takes the exact time from armada inbox --json.
+        /// </summary>
+        /// <param name="waitingSinceUtc">When it was asked.</param>
+        /// <returns>Text, unescaped.</returns>
+        internal static string AskedText(DateTime waitingSinceUtc)
+        {
+            return "asked " + waitingSinceUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) + " UTC";
         }
 
         /// <summary>

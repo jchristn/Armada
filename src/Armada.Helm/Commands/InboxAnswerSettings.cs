@@ -39,9 +39,16 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// When the question that was read was asked.
         /// </summary>
-        [Description("The waitingSinceUtc of the item as you read it (armada inbox --json). A review that was asked anew since is refused")]
+        [Description("The waitingSinceUtc of the item as you read it (armada inbox --json). A review asked anew since is refused. Without it, the item must read as armada inbox last listed it on this machine")]
         [CommandOption("--seen <UTC>")]
         public DateTime? Seen { get; set; }
+
+        /// <summary>
+        /// Whether to answer the item as it reads now, without comparing it with the last list.
+        /// </summary>
+        [Description("Answer the item as it reads now, even if it changed since armada inbox listed it or was never listed here (for scripts that read it elsewhere)")]
+        [CommandOption("--current")]
+        public bool Current { get; set; } = false;
 
         /// <summary>
         /// Days a standing permission holds.

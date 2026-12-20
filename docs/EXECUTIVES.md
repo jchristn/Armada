@@ -153,7 +153,9 @@ and the person whose message raised it. Each of them may approve only an act the
 
 A proposal waits until somebody answers it. When the branch, the mission run or the definition it was based on has moved
 on, approving it runs nothing and it becomes `Stale`. From the CLI: `armada inbox answer aap_abc123 approve`, or
-`deny --reason "not this week"`.
+`deny --reason "not this week"`. The CLI answers an item only as `armada inbox` last listed it on that machine: one that
+changed since, or was never listed there, is not answered until you list it again, or add `--current` to answer it as it
+reads now.
 
 An executive cannot be used to get around your own permissions. When your message started the turn, everything the
 executive does in that turn, and everything the work it hands on does later, is checked against what you could do
