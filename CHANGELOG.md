@@ -186,6 +186,10 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   updates of dependent repositories appear without a reload.
 - **The setup wizard ends with a first answer** of your executive about the repository you added. It can create captains on
   an API endpoint.
+- **The TUI's setup wizard can finish without a repository.** Choose No Repository Yet and add one later under Vessels. The
+  first answer then comes from a question that needs no repository, and the wizard does not open again.
+- **The TUI's sign-in of the first administrator says where the generated password is** (`first-sign-in.txt` in the
+  Admiral's data directory).
 - **The mobile app works with a 1.x Admiral** for sign-in, approvals, missions, voyages and notifications, and says what needs
   2.0.
 - **`/openapi.json` is OpenAPI 3.1** with a schema for every request and answer, and nearly every route has a WebSocket
@@ -251,6 +255,12 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   Passwords that exist keep working.
 - **The CLI no longer starts an Admiral in place of one you named (breaking).** If the server from `--server`,
   `ARMADA_SERVER_URL`, `ARMADA_URL` or a profile does not answer, the command fails and says so.
+- **`armada inbox answer` answers an item only as `armada inbox` last listed it on that computer.** An item that changed
+  since, or was never listed there, is refused, and at a terminal it is shown and you are asked. `--current` answers it as it
+  reads now. `armada inbox` shows when each item was asked and the numbered choices of an escalation, and `inbox answer` takes
+  several IDs separated by commas with one password prompt.
+- **Standing orders use the dashboard's words in the TUI and the CLI:** Next wake, Last wake, Nothing found, and schedules
+  such as "Every Monday at 06:00 (UTC)".
 - **New directories and addresses.** The dashboard's Settings > Credentials is Settings > Access, `/ask` opens Executives, and
   the addresses that 1.x only redirected, such as `/fleets`, are gone. See `docs/DASHBOARD_NAVIGATION.md`.
 
@@ -358,6 +368,40 @@ Nothing. What 1.x had deprecated is removed.
   again. They now return to the tab strip, and Ctrl+Tab and Ctrl+Shift+Tab change tabs. The main button of its dialogs no
   longer looks like Cancel.
 - The dashboard translated an employee's name on its page, so "Judge" read "Beurteilen" in German.
+- A member saw every executive of the tenant in its list of executives, and those it was not allowed to talk to failed on the
+  first message. The list now holds only the executives the member may talk to.
+- A click on a chat card whose item changed after the card was drawn answered the changed item. It is now refused, and the card
+  shows the item as it is now.
+- The upgrade from 1.x made a custom persona built on a built-in template (for example the worker template) an employee with
+  the duty General. It now takes that template's duty, and its pipeline stages, missions, captain restrictions and profile
+  overrides follow it.
+- A channel could get five new Needs You cards in each pass, about 15 in 15 seconds. It now gets at most five in any 15
+  seconds, as documented.
+- A Harbor push whose key lease could not be ended afterwards was reported as an error, so the same push could run again. It is
+  now reported as the push it was.
+- `armada voyage list` broke voyage IDs across lines at 80 columns. Each ID now stays whole.
+- The phone's voyage page names the employee and the captain of each mission; before, its two lines showed only a broken ID.
+- Insights said "For each shipped change that is no measurable difference yet." It now says "Each shipped change took about as
+  much attention as before."
+- `armada budget list`, `budget clear` and `lineage show` printed no release hint when the freeze could not be read. They now
+  point at `armada freeze list`, which says who may release it.
+- The phone sent the answer to a question an employee sent up on one tap. It now asks before it sends.
+- VS Code: a hire request said the hire would answer to a person, while the server places it under the employee that asked.
+  It now names the manager the hire will really have.
+- A Publish mission that finished, or a version number with 401 or 403 in it, marked a registry key as refused, which blocked
+  later releases. Neither does any more.
+- A release branch could join the merge queue twice when the Admiral stopped right after queueing it. It now joins once.
+- Taking back an objective's approved version refused the version written with its v, which approving accepts.
+- Times with an offset from a custom usage command were read as the host's local time. They are now read as the same instant
+  in UTC.
+- A Harbor asked to reclaim one dock could remove its docks folder or a vessel's folder of docks. It now refuses.
+- A registry key too short to keep out of output was never given back on a Harbor, so a leased key did not end. It is now
+  given back at once.
+- A person's merge with push did not look at the commits of a target branch that was never pushed. It now does.
+- **Factory reset** (`POST /api/v1/server/reset`) deleted the SQLite file under the running Admiral. It now copies a new
+  database over the open one, deletes docks, repos and logs, and says to restart. On PostgreSQL it answered success and deleted
+  nothing; it is now refused (400 `FactoryResetSqliteOnly`). It is refused while a captain works (409
+  `FactoryResetWorkRunning`), and a failed step answers 500 `FactoryResetIncomplete` with what was already reset.
 
 ### Security
 
@@ -394,6 +438,23 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
   the body of a private key whose BEGIN line was cut off, and registered secrets and rule matches in JSON evidence. A text
   whose redaction rule runs out of time is not kept, and raw failure text that rules quote in a brief is marked as untrusted.
 - **Deleting a Harbor of another tenant by id** leaves that Harbor's capabilities alone.
+- **What a stranger says is not kept.** When somebody whom a chat link does not let in writes to Armada in a mention or a
+  direct message, the refusal is recorded without the text.
+- **Teams calls and trigger deliveries are held to 256 KiB also without a length.** On the Admiral and through the Proxy, a
+  chunked body is read only up to the limit.
+- **Wrong chat link codes from many other accounts no longer end the ten-minute pause** of an account that guessed wrong.
+- **A commit found holding a granted secret stays refused for every route of its vessel**, also for work that was given no
+  secret.
+- **The commit secret check looks for values of 8 characters or more**, the same minimum as every delivered secret and a
+  Harbor's registry key. It was 12.
+- **The Harbor probe** (`POST /api/v1/harbors/{id}/probe`) runs only for the Harbor's owner or a server admin (403
+  `HarborOwnerOnly`), only `git --version`, `gh --version`, `gh auth status` or a runtime CLI's `--version`, in the Harbor's
+  default directory, with `TimeoutMs` from 1 to 60000. Before, a tenant admin could run any command on a colleague's Harbor
+  with no time limit.
+- **A second run of the threat model of the agent layer**, on the finished branch, is in SECURITY_REVIEW.md. It records an
+  open finding: the routes that run a command a tenant admin chooses on a Harbor or the Admiral host (workspace exec, check
+  runs with `CommandOverride`, fleet action runs, runbook executions) are not a person's act, not held, and not refused
+  through the Proxy.
 
 ## v1.7.0 (2026-12-03)
 
