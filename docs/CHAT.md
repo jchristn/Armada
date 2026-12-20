@@ -4,6 +4,9 @@ Added in 2.0.0. People talk to an executive from the chat service they already u
 it: a conversation in a Slack thread is the same conversation that the dashboard, the phone and the TUI show, and work does
 not stop when a chat service is down.
 
+To connect a real workspace and tenant step by step and run the exit check, see
+[CHAT_REAL_WORKSPACE_CHECK.md](CHAT_REAL_WORKSPACE_CHECK.md).
+
 When to use chat, when A2A and when an MCP tool, with an example of each, is in [A2A_MCP_AND_CHAT.md](A2A_MCP_AND_CHAT.md). A vendor's own
 Slack or Teams MCP server gives an employee tools, and does not make it listen.
 
