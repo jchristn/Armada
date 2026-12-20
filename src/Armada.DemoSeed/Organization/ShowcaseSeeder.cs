@@ -97,9 +97,10 @@ namespace Armada.DemoSeed.Organization
             await DockAsync(passed, "checkout-api", harbor).ConfigureAwait(false);
             await EntryAsync(passed, _Story.Vessels["checkout-api"].Id, "armada/" + passed.Substring(4), MergeStatusEnum.Passed, "npm test", "14 passing (2s)", 0, 1.2, 1.0).ConfigureAwait(false);
 
-            string queued = await MissionAsync("Keep the size filter on every page of the search", "storefront", "Local Engineer", "local-1", 0.7).ConfigureAwait(false);
-            await DockAsync(queued, "storefront", harbor).ConfigureAwait(false);
-            await EntryAsync(queued, _Story.Vessels["storefront"].Id, "armada/" + queued.Substring(4), MergeStatusEnum.Queued, "sh check.sh", null, null, 0.5, null).ConfigureAwait(false);
+            // Each open branch is on its own repository: an unlanded mission holds a voyage slot, and a vessel runs one at a time.
+            string queued = await MissionAsync("Make the wide dialog fit on a phone", "design-kit", "Engineer", "codex-1", 0.7).ConfigureAwait(false);
+            await DockAsync(queued, "design-kit", harbor).ConfigureAwait(false);
+            await EntryAsync(queued, _Story.Vessels["design-kit"].Id, "armada/" + queued.Substring(4), MergeStatusEnum.Queued, "dotnet test", null, null, 0.5, null).ConfigureAwait(false);
 
             // The landing that failed in the other fleet: its tests failed once merged with the newer main.
             string? failed = await _Story.Rows.ReadAsync("SELECT id FROM missions WHERE status = 'LandingFailed' ORDER BY created_utc DESC LIMIT 1", new Row()).ConfigureAwait(false);
