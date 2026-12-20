@@ -9,6 +9,7 @@ namespace Armada.Proxy.Services
     using System.Threading.Tasks;
     using Armada.Core;
     using Armada.Core.Models;
+    using Armada.Core.Services.Inbound;
     using Armada.Core.Services.Triggers;
     using Armada.Proxy.Models;
     using Armada.Proxy.Settings;
@@ -102,8 +103,10 @@ namespace Armada.Proxy.Services
                 return;
             }
 
-            byte[] body = ctx.Request.ContentLength > TriggerReceiver.MaxBodyBytes ? Array.Empty<byte>() : ctx.Request.DataAsBytes ?? Array.Empty<byte>();
-            if (ctx.Request.ContentLength > TriggerReceiver.MaxBodyBytes || body.Length > TriggerReceiver.MaxBodyBytes)
+            // Under the limit also when the sender left the length out (O-28).
+            BoundedBody read = await BoundedBodyReader.ReadAsync(ctx.Request.ContentLength, ctx.Request.ChunkedTransfer, ctx.Request.Data ?? Stream.Null, () => ctx.Request.DataAsBytes, TriggerReceiver.MaxBodyBytes, ctx.Token).ConfigureAwait(false);
+            byte[] body = read.Body;
+            if (read.TooLarge)
             {
                 await RefuseAsync(ctx, 413, "PayloadTooLarge", "A delivery holds at most " + TriggerReceiver.MaxBodyBytes + " bytes.").ConfigureAwait(false);
                 return;

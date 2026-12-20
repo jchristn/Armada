@@ -5,6 +5,7 @@ namespace Armada.Server
     using System.IO;
     using System.Linq;
     using System.Runtime.CompilerServices;
+    using System.Text;
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
@@ -15,6 +16,7 @@ namespace Armada.Server
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Hosting;
+    using Armada.Core.Services.Inbound;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using Armada.Core.Storage;
@@ -92,7 +94,7 @@ namespace Armada.Server
                     CorrelationId = ctx.Request.Headers.Get("X-Correlation-Id") ?? ctx.Request.Headers.Get("X-Request-Id"),
                     RequestHeaders = ExtractHeaders(ctx.Request.Headers),
                     ResponseHeaders = ExtractHeaders(ctx.Response.Headers),
-                    RequestBodyText = ReadBodySnapshot(ctx.Request.ContentType, ctx.Request.ContentLength, () => ctx.Request.DataAsString),
+                    RequestBodyText = ReadRequestBodySnapshot(ctx),
                     ResponseBodyText = ReadBodySnapshot(ctx.Response.ContentType, ctx.Response.ContentLength, () => ctx.Response.DataAsString)
                 };
 
@@ -123,6 +125,14 @@ namespace Armada.Server
             }
             if (omitted > 0) results[_OmittedHeadersKey] = omitted.ToString(System.Globalization.CultureInfo.InvariantCulture);
             return results;
+        }
+
+        // A body read under a limit by its route (O-28) is not read again: a chunked one would be read past its limit.
+        private string? ReadRequestBodySnapshot(HttpContextBase ctx)
+        {
+            if (InboundBody.TryGetRead(ctx.Request, out BoundedBody? read) && read != null)
+                return read.TooLarge ? null : ReadBodySnapshot(ctx.Request.ContentType, read.Body.Length, () => Encoding.UTF8.GetString(read.Body));
+            return ReadBodySnapshot(ctx.Request.ContentType, ctx.Request.ContentLength, () => ctx.Request.DataAsString);
         }
 
         internal string? ReadBodySnapshot(string? contentType, long contentLength, Func<string?> reader)

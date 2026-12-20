@@ -91,6 +91,10 @@ namespace Test.Shared.Suites.A2A
             await RefuseAsync(403, signed, body.Replace("28:" + FakeTeams.App, "28:" + _Other, StringComparison.Ordinal), "another recipient").ConfigureAwait(false);
             await RefuseAsync(403, signed, body.Replace("msteams", "webchat", StringComparison.Ordinal), "another channel").ConfigureAwait(false);
             await RefuseAsync(413, signed, new string('x', TeamsCallCheck.MaxBodyBytes + 1), "too large").ConfigureAwait(false);
+            ChunkedFlood flood = await ChunkedFlood.PostAsync(home.Address + "/api/v1/chat/connections/" + connection.Id + "/teams", 64L * 1024 * 1024, signed).ConfigureAwait(false);
+            AssertTrue(flood.Supplied < 16L * 1024 * 1024, "the proxy took " + flood.Supplied + " bytes of a 64 MiB body with no length (O-28)");
+            AssertTrue(flood.Status == 0 || flood.Status == 413, "too large without a length: " + flood.Status);
+            AssertEqual(++refused, home.Proxy.Teams.RefusedOf(_Instance), "too large without a length is counted");
             await RefuseAsync(404, signed, body, "an unknown connection", new ChatConnection { Id = "chc_nobody" }).ConfigureAwait(false);
             using (HttpResponseMessage read = await caller.GetAsync(home.Address + connection.InboundPath).ConfigureAwait(false)) AssertEqual(HttpStatusCode.MethodNotAllowed, read.StatusCode);
 

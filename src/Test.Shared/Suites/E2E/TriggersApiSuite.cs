@@ -38,6 +38,7 @@ namespace Test.Shared.Suites.E2E
                 Case("github_issue_is_one_objective", "Two deliveries about one issue make one objective; a ping is ignored", TestTags.Positive, GitHubAsync),
                 Case("workflow_run_moves_a_release", "A signed word of GitHub about a workflow run makes the release read it at once; an unsigned one does nothing", TestTags.Negative, WorkflowRunAsync),
                 Case("event_trigger_fires", "An event the Admiral writes fires an Event trigger of its tenant", TestTags.Positive, EventAsync),
+                Case("body_limit_without_length", "A chunked body with no length, to a trigger or a Teams connection, is refused near 256 KiB and not read whole (O-28)", TestTags.Negative, BodyLimitAsync),
                 Case("socket_and_mcp", "The socket commands list and read triggers; the MCP tools refuse a token, which is not a person", TestTags.Negative, SocketAndMcpAsync)
             });
         }
@@ -252,6 +253,33 @@ namespace Test.Shared.Suites.E2E
         private static async Task<Employee> HireAsync(ArmadaClient client, string name)
         {
             return (await client.Employees.CreateAsync(new EmployeeCreateRequest { Name = name + " " + Guid.NewGuid().ToString("N").Substring(0, 6) }).ConfigureAwait(false))!;
+        }
+
+        private static async Task BodyLimitAsync(E2EServerFixture fx)
+        {
+            const long total = 64L * 1024 * 1024;
+            foreach (string path in new[] { "/api/v1/triggers/trg_missing/webhook", "/api/v1/chat/connections/chc_missing/teams" })
+            {
+                ChunkedFlood flood = await ChunkedFlood.PostAsync(fx.BaseUrl.TrimEnd('/') + path, total).ConfigureAwait(false);
+                AssertTrue(flood.Supplied < 16L * 1024 * 1024, path + ": the server took " + flood.Supplied + " bytes of a 64 MiB body with no length");
+                AssertTrue(flood.Status == 0 || flood.Status == 413, path + ": answered " + flood.Status);
+            }
+
+            E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "trg-l").ConfigureAwait(false);
+            using ArmadaClient client = await PersonAsync(fx, admin).ConfigureAwait(false);
+            Employee employee = await HireAsync(client, "Chunked").ConfigureAwait(false);
+            TriggerWriteResult created = (await client.Triggers.CreateAsync(new TriggerWriteRequest { Name = "chunked", Kind = TriggerKindEnum.Webhook, TargetKind = TriggerTargetKindEnum.Employee, Employee = employee.Id }).ConfigureAwait(false))!;
+            byte[] body = Encoding.UTF8.GetBytes("{\"service\":\"api\",\"status\":\"chunked\"}");
+            string signature = TriggerSignature.SignArmada(created.SigningSecret!, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), body);
+            using HttpClient sender = new HttpClient { BaseAddress = new Uri(fx.BaseUrl), Timeout = TimeSpan.FromSeconds(30) };
+            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, created.Trigger.WebhookPath!) { Content = new StreamContent(new System.IO.MemoryStream(body)) };
+            request.Headers.TransferEncodingChunked = true;
+            request.Headers.Add(TriggerSignature.ArmadaHeader, signature);
+            using HttpResponseMessage accepted = await sender.SendAsync(request).ConfigureAwait(false);
+            AssertEqual(202, (int)accepted.StatusCode, "a small chunked delivery is taken: " + await accepted.Content.ReadAsStringAsync().ConfigureAwait(false));
+            TriggerReceipt receipt = await JsonHelper.DeserializeAsync<TriggerReceipt>(accepted).ConfigureAwait(false);
+            TriggerFire fire = (await client.Triggers.GetFireAsync("chunked", receipt.FireId!).ConfigureAwait(false))!;
+            AssertContains("chunked", fire.Payload ?? "", "its payload is the decoded body");
         }
 
         private static Task<HttpResponseMessage> PostAsync(HttpClient sender, string path, string body, string? header, string? value)

@@ -5,6 +5,7 @@ namespace Armada.Server.Routes
     using System.Threading.Tasks;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Inbound;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Services.Triggers;
     using Armada.Server.OpenApi;
@@ -166,7 +167,9 @@ namespace Armada.Server.Routes
                     GitHubEvent = req.Http.Request.Headers.Get(TriggerSignature.GitHubEventHeader),
                     GitHubDelivery = req.Http.Request.Headers.Get(TriggerSignature.GitHubDeliveryHeader)
                 };
-                inbound.Body = inbound.DeclaredLength > TriggerReceiver.MaxBodyBytes ? Array.Empty<byte>() : req.Http.Request.DataAsBytes ?? Array.Empty<byte>();
+                BoundedBody read = await InboundBody.ReadAsync(req.Http.Request, TriggerReceiver.MaxBodyBytes, req.Http.Token).ConfigureAwait(false);
+                inbound.Body = read.Body;
+                if (read.TooLarge) inbound.DeclaredLength = Math.Max(inbound.DeclaredLength ?? 0, TriggerReceiver.MaxBodyBytes + 1L);
                 TriggerReceipt receipt = await _Receiver.ReceiveAsync(RouteParameters.Get(req, "id"), inbound, req.Http.Token).ConfigureAwait(false);
                 req.Http.Response.StatusCode = receipt.StatusCode;
                 if (receipt.StatusCode < 300) return receipt;

@@ -9,6 +9,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Services;
     using Armada.Core.Services.Chat;
     using Armada.Core.Services.Chat.Teams;
+    using Armada.Core.Services.Inbound;
     using Armada.Core.Services.Interfaces;
     using Armada.Server.OpenApi;
     using Armada.Server.Responses;
@@ -167,7 +168,8 @@ namespace Armada.Server.Routes
 
             app.Post("/api/v1/chat/connections/{id}/teams", async req =>
             {
-                byte[] body = req.Http.Request.ContentLength > TeamsInbound.MaxBodyBytes ? new byte[TeamsInbound.MaxBodyBytes + 1] : req.Http.Request.DataAsBytes ?? Array.Empty<byte>();
+                BoundedBody read = await InboundBody.ReadAsync(req.Http.Request, TeamsInbound.MaxBodyBytes, req.Http.Token).ConfigureAwait(false);
+                byte[] body = read.TooLarge ? new byte[TeamsInbound.MaxBodyBytes + 1] : read.Body;
                 int status = await _Chat.Teams.ReceiveAsync(RouteParameters.Get(req, "id"), req.Http.Request.Headers.Get("Authorization"), body, req.Http.Token).ConfigureAwait(false);
                 req.Http.Response.StatusCode = status;
                 if (status == 200) return new SuccessResult { Success = true };

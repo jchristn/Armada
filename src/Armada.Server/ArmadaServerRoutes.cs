@@ -548,7 +548,8 @@ namespace Armada.Server
 
             if (requirement.Level == PermissionLevel.NoAuthRequired)
             {
-                await RefuseRemovedPagingAsync(ctx, method, template).ConfigureAwait(false);
+                // A chunked body of an unauthenticated route is left to the route, which reads it under its limit (O-28).
+                if (!ctx.Request.ChunkedTransfer) await RefuseRemovedPagingAsync(ctx, method, template).ConfigureAwait(false);
                 return;
             }
 
