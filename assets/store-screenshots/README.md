@@ -1,6 +1,6 @@
 # Armada mobile store screenshots
 
-Screenshots of the Armada mobile app for the App Store and Google Play listings, captured 2026-12-19 for 2.0.0 (again after the chat screens of AG-16.21). They
+Screenshots of the Armada mobile app for the App Store and Google Play listings, captured 2026-12-19 for 2.0.0 and taken again after the chat screens were added. They
 are files in the repository only: the images attached in both stores are still those of 1.7.0, until someone uploads
 these.
 

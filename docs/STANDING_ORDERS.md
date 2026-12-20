@@ -140,7 +140,7 @@ reports with `armada_submit_wake_outcome` like any wake.
 
 It counts for `wakeRate` and `MaxWakesPerDay`, but a freeze or a limit holds it (`Waiting`, with the reason) instead of
 skipping it, so no message is lost. It cannot be cancelled, it takes no place of the one-time wakes
-(`wakes.maxWaitingPerEmployee`), and after an Admiral restart the next one goes on with what was heard, nobody woken twice.
+(`wakes.maxWaitingPerEmployee`), and after an Admiral restart the next wake picks up what was heard, so nobody is woken twice.
 
 ## What wakes an employee next
 
