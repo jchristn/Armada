@@ -459,14 +459,12 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
   `HarborOwnerOnly`), only `git --version`, `gh --version`, `gh auth status` or a runtime CLI's `--version`, in the Harbor's
   default directory, with `TimeoutMs` from 1 to 60000. Before, a tenant admin could run any command on a colleague's Harbor
   with no time limit.
-- **A second run of the threat model of the agent layer**, on the finished branch, is in SECURITY_REVIEW.md. It records an
-  open finding: the routes that run a command a tenant admin chooses on a Harbor or the Admiral host (workspace exec, check
-  runs with `CommandOverride`, fleet action runs, runbook executions) are not a person's act, not held, and not refused
-  through the Proxy.
+- **A second run of the threat model of the agent layer**, on the finished branch, is in SECURITY_REVIEW.md.
 - Security (O-26): a command a person chooses on a host (Harbor probe, workspace command, check with a command override and its
   retry, fleet action that runs a command) needs a signed-in person with a fresh elevation. It is refused through the Proxy and
   for an account changed from outside the tenant, and on the Admiral's own host of several tenants it is for server admins only
-  (`AdmiralHostAdminOnly`).
+  (`AdmiralHostAdminOnly`). Before, the second run of the threat model found that a tenant admin's token or a relayed session
+  could run such a command. A runbook execution runs no command and stays with the role.
 
 ## v1.7.0 (2026-12-03)
 
