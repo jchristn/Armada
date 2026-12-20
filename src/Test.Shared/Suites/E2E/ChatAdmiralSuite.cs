@@ -44,7 +44,8 @@ namespace Test.Shared.Suites.E2E
             {
                 new TestCaseDescriptor(SuiteId, "office", "A person writes to an executive in its office channel and the answer comes back to the thread under the executive's name", OfficeAsync, tags: new[] { TestTags.EndToEnd, TestTags.Positive }),
                 new TestCaseDescriptor(SuiteId, "listening_wake", "A burst in a channel the executive listens to wakes it once, and it answers there under UseChat", ListeningAsync, tags: new[] { TestTags.EndToEnd, TestTags.Positive }),
-                new TestCaseDescriptor(SuiteId, "needs_you_denied", "What an employee may not post waits as a decision, its card goes to the NeedsYou channel, and a click there denies it", DeniedAsync, tags: new[] { TestTags.EndToEnd, TestTags.Negative })
+                new TestCaseDescriptor(SuiteId, "needs_you_denied", "What an employee may not post waits as a decision, its card goes to the NeedsYou channel, and a click there denies it", DeniedAsync, tags: new[] { TestTags.EndToEnd, TestTags.Negative }),
+                new TestCaseDescriptor(SuiteId, "stale_card_refused", "A click on a card whose proposal changed after the card was posted is refused and the card shows the change; a click on the new card counts", StaleAsync, tags: new[] { TestTags.EndToEnd, TestTags.Negative })
             });
         }
 
@@ -120,6 +121,41 @@ namespace Test.Shared.Suites.E2E
             AssertTrue(await LiveServerSetup.WaitUntilAsync(async () => (await world.Db.Proposals.ReadAsync(Constants.DefaultTenantId, proposal.Id, token).ConfigureAwait(false))!.Status == ProposalStatusEnum.Rejected, A2AWorld.TimeoutMs).ConfigureAwait(false), "denied from chat");
             AssertTrue(await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(story.Service.Updated.Any(u => u.PostId == card.PostId && u.Card?.Outcome != null)), A2AWorld.TimeoutMs).ConfigureAwait(false), "the card says what became of it");
             AssertStartsWith("Deny", story.Service.Updated.Last(u => u.PostId == card.PostId).Card!.Outcome!, "who answered and how");
+            AssertFalse(story.Service.Sent.Any(p => p.ChannelId == "C2"), "nothing was posted in #announce");
+        }
+
+        private static async Task StaleAsync(CancellationToken token)
+        {
+            using A2AWorld world = await A2AWorld.StartAsync("chat-admiral-stale").ConfigureAwait(false);
+            Story story = await Story.StartAsync(world, token).ConfigureAwait(false);
+            await story.LinkAsync("C1", "builds", new ChatLinkRequest { Kind = ChatLinkKindEnum.Office, Employee = world.Executive.Id }).ConfigureAwait(false);
+            ChatLink announce = await story.LinkAsync("C2", "announce", new ChatLinkRequest { Kind = ChatLinkKindEnum.Office, Employee = world.Executive.Id }).ConfigureAwait(false);
+            await story.LinkAsync("C3", "decisions", new ChatLinkRequest { Kind = ChatLinkKindEnum.NeedsYou, AnswerKinds = new List<string> { InboxItemKinds.Proposal } }).ConfigureAwait(false);
+            world.Organization.Play(world.Captain.Name, run => run.Prompt.Contains(Announcement, StringComparison.Ordinal) && !run.Prompt.Contains("(consult", StringComparison.Ordinal)
+                ? new ScriptedCaptainScript().Call("post_to_chat", new { channel = announce.Id, text = Announcement }).Say("I asked to post it.")
+                : new ScriptedCaptainScript().Say("Noted."));
+
+            story.Service.Deliver(new ChatIncoming { MessageId = "m-1", ChannelId = "C1", AccountId = Account, Text = "<@BOT> Tell #announce: " + Announcement, Mentioned = true });
+            ChatOutgoing card = await story.PostedAsync(p => p.ChannelId == "C3" && p.Card != null, "the card of the decision").ConfigureAwait(false);
+            InboxItem waiting = (await world.Person.Inbox.GetAsync().ConfigureAwait(false))!.Single(i => i.Kind == InboxItemKinds.Proposal);
+            Proposal proposal = (await world.Db.Proposals.ReadAsync(Constants.DefaultTenantId, waiting.Id, token).ConfigureAwait(false))!;
+
+            // The proposal changes after its card was posted, and the click comes before the card could show it.
+            const string Changed = "Release 4 ships on Monday.";
+            AssertTrue(await world.Db.Proposals.TryEditAsync(Constants.DefaultTenantId, proposal.Id, proposal.ArgumentsText.Replace(Announcement, Changed, StringComparison.Ordinal),
+                proposal.SummaryText.Replace(Announcement, Changed, StringComparison.Ordinal) + " (changed)", token).ConfigureAwait(false), "the proposal changed");
+            story.Service.Deliver(new ChatIncoming { Kind = ChatEventKindEnum.Action, ActionId = "click-stale", ChannelId = "C3", MessageId = card.PostId, AccountId = Account, Text = ChatClick.Write(card.PostId, card.CardVersion, "deny") });
+            AssertTrue(await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(story.Service.Sent.Any(p => p.ChannelId == "C3" && p.Card == null && p.Text.Contains("changed since you saw it", StringComparison.Ordinal))), A2AWorld.TimeoutMs).ConfigureAwait(false),
+                "the click is refused (the proposal is " + (await world.Db.Proposals.ReadAsync(Constants.DefaultTenantId, proposal.Id, token).ConfigureAwait(false))!.Status + "): "
+                + String.Join(" | ", story.Service.Sent.Where(p => p.ChannelId == "C3").Select(p => p.Text)) + " || updates: " + String.Join(" | ", story.Service.Updated.Where(u => u.PostId == card.PostId).Select(u => u.CardVersion + " " + u.Card?.Title + " " + u.Card?.Outcome)));
+            AssertEqual(ProposalStatusEnum.Pending, (await world.Db.Proposals.ReadAsync(Constants.DefaultTenantId, proposal.Id, token).ConfigureAwait(false))!.Status, "nothing was applied");
+
+            // The card shows the proposal as it is now, and a click on that one counts.
+            AssertTrue(await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(story.Service.Updated.Any(u => u.PostId == card.PostId && u.Card != null && u.Card.Outcome == null && u.Card.AnsweringUtc == null && u.Card.Title.Contains("(changed)", StringComparison.Ordinal))), A2AWorld.TimeoutMs).ConfigureAwait(false), "the card shows the change");
+            ChatOutgoing shown = story.Service.Updated.Last(u => u.PostId == card.PostId && u.Card != null && u.Card.Title.Contains("(changed)", StringComparison.Ordinal));
+            AssertTrue(shown.CardVersion > card.CardVersion, "as a new version of the card");
+            story.Service.Deliver(new ChatIncoming { Kind = ChatEventKindEnum.Action, ActionId = "click-fresh", ChannelId = "C3", MessageId = card.PostId, AccountId = Account, Text = ChatClick.Write(card.PostId, shown.CardVersion, "deny") });
+            AssertTrue(await LiveServerSetup.WaitUntilAsync(async () => (await world.Db.Proposals.ReadAsync(Constants.DefaultTenantId, proposal.Id, token).ConfigureAwait(false))!.Status == ProposalStatusEnum.Rejected, A2AWorld.TimeoutMs).ConfigureAwait(false), "the new card's click denies it");
             AssertFalse(story.Service.Sent.Any(p => p.ChannelId == "C2"), "nothing was posted in #announce");
         }
 

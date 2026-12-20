@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Tui.Build
     using System.Net;
     using System.Threading;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Modals;
@@ -283,7 +284,7 @@ namespace Test.Shared.Suites.Tui.Build
                 StubHttpHandler stub = Stub();
                 Armada.Client.Models.I18nCatalog catalog = new Armada.Client.Models.I18nCatalog();
                 catalog.DefaultLocale = "en";
-                catalog.SupportedLocales = Armada.Tui.Services.LocalizationService.DefaultLocales.ToList();
+                catalog.SupportedLocales = Armada.Client.Localization.LocalizationService.DefaultLocales.ToList();
                 Armada.Client.Models.I18nLocalePack de = new Armada.Client.Models.I18nLocalePack();
                 de.Phrases = new Dictionary<string, string> { ["Renamed"] = "Umbenannt" };
                 catalog.Locales["de"] = de;

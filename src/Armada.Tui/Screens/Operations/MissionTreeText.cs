@@ -4,6 +4,7 @@ namespace Armada.Tui.Screens.Operations
     using System.Collections.Generic;
     using System.Linq;
     using System.Text.RegularExpressions;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Services;

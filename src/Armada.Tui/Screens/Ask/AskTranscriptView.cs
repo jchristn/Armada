@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Ask
     using System.Text;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -638,7 +639,7 @@ namespace Armada.Tui.Screens.Ask
             int y = _Height;
             if (indicator > 0 && y < height)
             {
-                string text = _Context.Loc.T("{{count}} new below", Services.LocalizationArgs.Of("count", NewBelow)) + "  (End)";
+                string text = _Context.Loc.T("{{count}} new below", LocalizationArgs.Of("count", NewBelow)) + "  (End)";
                 SurfaceText.FillRow(surface, 0, y, width, Theme.StatusBar);
                 SurfaceText.Draw(surface, Math.Max(0, (width - TextCells.Width(text)) / 2), y, text, Theme.StatusBar.WithForeground(Theme.Accent.Foreground), width);
                 y++;

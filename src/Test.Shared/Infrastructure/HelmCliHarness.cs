@@ -12,12 +12,19 @@ namespace Test.Shared.Infrastructure
     /// <summary>
     /// Runs the <c>armada</c> CLI in process with the real command model (<see cref="Program.ConfigureCommands"/>),
     /// capturing the Spectre console (no colors, not interactive), standard output, and standard error. Host independent: the
-    /// ARMADA_SERVER_URL, ARMADA_URL, and ARMADA_TOKEN variables are cleared for the run. The runner executes cases
+    /// ARMADA_SERVER_URL, ARMADA_URL, and ARMADA_TOKEN variables are cleared for the run, and what armada inbox lists is kept in a
+    /// file of the test run, never in the Armada data directory. The runner executes cases
     /// one at a time, so swapping the process-wide console and environment for the call is safe. Parse errors are rendered
     /// by <see cref="HelmErrorHandler"/> and returned as a non-zero exit, as in the shipped CLI.
     /// </summary>
     public static class HelmCliHarness
     {
+        #region Private-Members
+
+        private static readonly string _InboxListingPath = Path.Combine(TestTemp.NewDirectory("helm_cli_inbox"), "cli-inbox.json");
+
+        #endregion
+
         #region Public-Methods
 
         /// <summary>
@@ -48,6 +55,9 @@ namespace Test.Shared.Infrastructure
                 saved[name] = Environment.GetEnvironmentVariable(name);
                 Environment.SetEnvironmentVariable(name, null);
             }
+
+            saved[InboxListing.FileEnvironmentVariable] = Environment.GetEnvironmentVariable(InboxListing.FileEnvironmentVariable);
+            Environment.SetEnvironmentVariable(InboxListing.FileEnvironmentVariable, _InboxListingPath);
 
             IAnsiConsole previousConsole = AnsiConsole.Console;
             TextWriter previousOut = Console.Out;

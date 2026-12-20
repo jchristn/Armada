@@ -25,6 +25,7 @@ namespace Armada.Server
     {
         internal const string OnlyButtons = "A decision is made with the buttons of a card, or in Armada under Needs You. Nothing was done.";
         internal const string NotYours = "Your account in Armada may not answer this, or it is gone. Nothing was done.";
+        internal const string Changed = "This card changed since you saw it. Read it again and then answer. Nothing was applied.";
         internal const string KeyPrefix = "card:";
         // At most this many new cards for one channel in any NewCardWindow, however often a pass runs (O-30).
         internal const int MaxNewInWindow = 5;
@@ -133,9 +134,20 @@ namespace Armada.Server
             ChatCard card = post.Card!;
             if (!post.CardOpen) return "Nothing is left to answer here. " + card.Outcome;
             if (card.AnsweringUtc != null) return "Somebody answered this a moment ago. The card will say what became of it.";
-            if (click.Version != post.CardVersion) return "This card changed since you saw it. Read it again and then answer. Nothing was applied.";
+            if (click.Version != post.CardVersion) return Changed;
             InboxOption? option = Allowed(link, card.Kind).FirstOrDefault(o => o.Name == click.Option);
             if (option == null || card.Options.All(o => o.Name != click.Option)) return "This is decided in Armada, under Needs You." + (card.Url == null ? "" : " " + card.Url);
+
+            // The item may have changed since the last pass drew the card: then the click answers something the person did not
+            // see. The card shows the item as it is now and asks again.
+            ChatCard? now = await CurrentAsync(link, card, speaker, token).ConfigureAwait(false);
+            if (now != null && !Same(card, now))
+            {
+                post.Card = now;
+                post.Text = now.Title;
+                await _Outbox.ChangeCardAsync(post, token).ConfigureAwait(false);
+                return Changed;
+            }
 
             card.AnsweringUtc = _Time.GetUtcNow().UtcDateTime;
             if (!await _Outbox.ChangeCardAsync(post, token).ConfigureAwait(false)) return "Somebody answered this a moment ago. The card will say what became of it.";
@@ -161,6 +173,16 @@ namespace Armada.Server
             if (moved) await SettleAsync(post, result.Answered!.ToMessage(null), CancellationToken.None).ConfigureAwait(false);
             else await ReopenAsync(post).ConfigureAwait(false);
             return message;
+        }
+
+        // The card of the item as its viewer sees it now, or null when it no longer waits (the answer then says what became of it).
+        private async Task<ChatCard?> CurrentAsync(ChatLink link, ChatCard card, ChatSpeaker speaker, CancellationToken token)
+        {
+            bool channel = link.ChannelId != ChatLink.Direct;
+            AuthContext viewer = Viewer(link.TenantId, card.ViewerUserId ?? speaker.Caller.UserId!, channel || speaker.Caller.IsTenantAdmin || speaker.Caller.IsAdmin);
+            EnumerationResult<InboxItem> page = await _Inbox.EnumerateAsync(viewer, new EnumerationQuery { MaxResults = _MaxItems }, new[] { card.Kind }, token).ConfigureAwait(false);
+            InboxItem? item = page.Objects.FirstOrDefault(i => i.Id == card.ItemId && i.Kind == card.Kind);
+            return item == null ? null : await RenderAsync(link, viewer, item, token).ConfigureAwait(false);
         }
 
         private async Task ReopenAsync(ChatPost post)

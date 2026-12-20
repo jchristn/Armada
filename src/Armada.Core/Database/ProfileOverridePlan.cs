@@ -114,7 +114,7 @@ namespace Armada.Core.Database
                 LegacyPersona? persona = personas.Resolve(tenantId, name, out bool ambiguous);
                 entry["EmployeeId"] = JsonSerializer.SerializeToElement(persona?.Employee.Id);
                 entry["EmployeeName"] = JsonSerializer.SerializeToElement(persona?.Employee.Name ?? name);
-                entry["Duty"] = JsonSerializer.SerializeToElement(LegacyPersonaDuties.DutyFor(name));
+                entry["Duty"] = JsonSerializer.SerializeToElement(persona != null ? persona.Employee.Duties[0] : LegacyPersonaDuties.DutyFor(name));
                 if (persona == null) unresolved.Add(name + (ambiguous ? " (more than one persona fits)" : ""));
                 Keyed++;
             }

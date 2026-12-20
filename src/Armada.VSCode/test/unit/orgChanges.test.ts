@@ -262,6 +262,11 @@ describe('hire and retune requests in Needs You', () => {
     const hire = hireRequestMarkdown({ id: 'prp_h', summary: 'Hire QA Lead', employeeName: 'VP of Product', reasonText: 'Headcount 50 reached.', hire: { name: 'QA Lead', title: 'Quality', duties: ['Test'], parentEmployeeId: 'emp_vp', instructions: 'Find the gaps.' } } as never, 'VP of Product');
     assert.match(hire, /^# Hire request: Hire QA Lead\n\nAsked by VP of Product\n\n### Why\n\nHeadcount 50 reached\.\n\n### Proposed definition\n\n- \*\*Name\*\*: QA Lead\n- \*\*Title\*\*: Quality\n- \*\*Manager\*\*: VP of Product/);
     assert.match(hire, /- Test: writes and runs tests[\s\S]*### Instructions\n\nFind the gaps\.\n$/);
+    // Without a manager the hire reports to the employee that asked (the server's rule), not to a person.
+    const unplaced = hireRequestMarkdown({ id: 'prp_u', summary: 'Hire Tester', employeeName: 'VP of Product', hire: { name: 'Tester' } } as never);
+    assert.match(unplaced, /- \*\*Manager\*\*: VP of Product/);
+    assert.doesNotMatch(unplaced, /answers to a person/);
+    assert.match(hireRequestMarkdown({ id: 'prp_n', summary: 'Hire Tester', hire: { name: 'Tester' } } as never), /- \*\*Manager\*\*: The employee that asks/);
     const retune = retuneRequestMarkdown({ summaryText: 'Retune Engineer', reasonText: 'Reviews miss tests.' } as Proposal, 'Engineer', { explanation: 'A self-initiated retune.', changes: [{ field: 'Instructions', class: 'Instructions', before: 'old', after: 'new' }] } as never);
     assert.match(retune, /^# Retune request: Engineer\n\nRetune Engineer\n\n### Why\n\nReviews miss tests\.\n\n### Changes\n\nA self-initiated retune\.\n\n#### Instructions\n```diff\n- old\n\+ new\n```\n$/);
     assert.match(retuneRequestMarkdown({} as Proposal, 'emp_x', undefined, 'gone'), /The diff could not be read: gone/);

@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Operations
     using System;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client.Localization;
     using Armada.Client.Models;
     using Armada.Tui.Modals;
     using Armada.Tui.Services;

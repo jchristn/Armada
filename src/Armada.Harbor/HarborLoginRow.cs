@@ -97,11 +97,13 @@ namespace Armada.Harbor
 
             TextBlock account = new TextBlock
             {
-                Text = !String.IsNullOrWhiteSpace(entry.AccountEmail) ? entry.AccountEmail : entry.IsTracked && !String.IsNullOrWhiteSpace(entry.Name) ? entry.Name : "No account reported",
                 FontWeight = FontWeight.SemiBold,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center
             };
+            // An account email or login name is data; only the fallback is translated.
+            HarborText.SetVerbatim(account, true);
+            account.Text = !String.IsNullOrWhiteSpace(entry.AccountEmail) ? entry.AccountEmail : entry.IsTracked && !String.IsNullOrWhiteSpace(entry.Name) ? entry.Name : HarborText.T("No account reported");
             ToolTip.SetTip(account, account.Text);
             TextBlock statusText = new TextBlock { Text = status, FontSize = 12, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
             statusText.Bind(TextBlock.ForegroundProperty, statusText.GetResourceObservable(brush));
@@ -110,12 +112,14 @@ namespace Armada.Harbor
             title.Children.Add(statusText);
 
             List<string> facts = new List<string>();
-            facts.Add(entry.IsTracked ? "Admiral login " + entry.Name : "Not tracked by the Admiral");
+            facts.Add(entry.IsTracked ? HarborText.T("Admiral login {{name}}", "name", entry.Name) : HarborText.T("Not tracked by the Admiral"));
             facts.Add(HarborLoginText.Mode(entry.Mode));
             if (!String.IsNullOrWhiteSpace(entry.AccountPlan)) facts.Add(entry.AccountPlan!);
-            if (entry.IsTracked && !entry.Active) facts.Add("Inactive (no new missions)");
-            if (entry.ProbedUtc.HasValue) facts.Add("Checked " + HarborUi.LocalTime(entry.ProbedUtc.Value));
-            TextBlock factLine = HarborUi.Secondary(new TextBlock { Text = String.Join("  -  ", facts), FontSize = 12, TextWrapping = TextWrapping.Wrap });
+            if (entry.IsTracked && !entry.Active) facts.Add(HarborText.T("Inactive (no new missions)"));
+            if (entry.ProbedUtc.HasValue) facts.Add(HarborText.T("Checked {{time}}", "time", HarborUi.LocalTime(entry.ProbedUtc.Value)));
+            TextBlock factLine = HarborUi.Secondary(new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap });
+            HarborText.SetVerbatim(factLine, true);
+            factLine.Text = String.Join("  -  ", facts);
 
             StackPanel text = new StackPanel { Spacing = 3 };
             text.Children.Add(title);
@@ -232,14 +236,14 @@ namespace Armada.Harbor
         {
             Button button = HarborUi.Button(text, onClick, tip);
             // Every row has the same buttons, so a screen reader names the login each one acts on.
-            AutomationProperties.SetName(button, text + ": " + RuntimeLoginLocalInventory.RuntimeName(Entry.Runtime) + " login " + Entry.Label);
+            AutomationProperties.SetName(button, HarborText.T("{{action}}: {{runtime}} login {{login}}", "action", HarborText.T(text), "runtime", RuntimeLoginLocalInventory.RuntimeName(Entry.Runtime), "login", Entry.Label));
             _Buttons.Add(button);
             return button;
         }
 
         private static string LoginRowName(RuntimeLoginLocalEntry entry, string status)
         {
-            return RuntimeLoginLocalInventory.RuntimeName(entry.Runtime) + " login " + entry.Label + ", " + status;
+            return HarborText.T("{{runtime}} login {{login}}, {{status}}", "runtime", RuntimeLoginLocalInventory.RuntimeName(entry.Runtime), "login", entry.Label, "status", status);
         }
 
         #endregion

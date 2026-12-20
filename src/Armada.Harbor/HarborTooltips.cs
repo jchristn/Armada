@@ -162,8 +162,8 @@ namespace Armada.Harbor
             // A placeholder is an example of what to type, not a description: say so instead of echoing it after the label.
             string? sample = Clean(watermark);
             if (sample == null) return label;
-            if (label == null) return "For example: " + sample;
-            return label + " (for example: " + sample + ")";
+            if (label == null) return HarborText.T("For example: {{sample}}", "sample", sample);
+            return HarborText.T("{{label}} (for example: {{sample}})", "label", label, "sample", sample);
         }
 
         private static string? Clean(string? text)

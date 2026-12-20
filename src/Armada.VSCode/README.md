@@ -319,6 +319,9 @@ From source: `./build-vscode.sh --install` (or `build-vscode.bat --install`) at 
 `vsix/armada-vscode-<version>.vsix` and installs it. For a `.vsix` from a release, use
 `code --install-extension <file>`.
 
+Armada does not run in Restricted Mode: in a folder that VS Code does not trust yet, the Armada icon is missing and no
+command of it is offered. Trust the folder (**Manage** in the Restricted Mode bar, then **Trust**), or open a trusted one.
+
 ## What reviewers found
 
 A finding of a reviewer about the work on an open folder shows in the **Problems** panel, on its file and line, with

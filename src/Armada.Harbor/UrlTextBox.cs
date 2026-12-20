@@ -35,8 +35,8 @@ namespace Armada.Harbor
             {
                 _Label = String.IsNullOrWhiteSpace(value) ? "URL" : value;
                 AutomationProperties.SetName(_Input, _Label);
-                AutomationProperties.SetName(_Validate, "Validate " + _Label);
-                ToolTip.SetTip(_Validate, "Test whether " + _Label + " is reachable from this computer (no credentials are sent)");
+                AutomationProperties.SetName(_Validate, HarborText.T("Validate {{what}}", "what", HarborText.T(_Label)));
+                ToolTip.SetTip(_Validate, HarborText.T("Test whether {{what}} is reachable from this computer (no credentials are sent)", "what", HarborText.T(_Label)));
             }
         }
 

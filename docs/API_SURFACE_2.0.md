@@ -405,7 +405,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/harbors/{id}/jobs/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<HarborJobRecord>`, 404 | experimental |
 | POST | `/api/v1/harbors/{id}/jobs/{jobId}/stop` | TenantAdmin |  | 200 `HarborJobStopResult`, 202 `HarborJobStopResult`, 404, 409 `ApiErrorResponse` | experimental |
 | GET | `/api/v1/harbors/{id}/metrics` | Authenticated |  | 200 `HarborMetrics`, 400, 404 | experimental |
-| POST | `/api/v1/harbors/{id}/probe` | TenantAdmin | `HarborProbeRequest` (optional) | 200 `HostCommandResult`, 404, 409 `ApiErrorResponse` | experimental |
+| POST | `/api/v1/harbors/{id}/probe` | TenantAdmin | `HarborProbeRequest` (optional) | 200 `HostCommandResult`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` | experimental |
 | POST | `/api/v1/hire-requests/enumerate` | Authenticated | `HireRequestEnumerateRequest` (optional) | 200 `EnumerationResult<HireRequestRecord>`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
 | GET | `/api/v1/hire-requests/{id}` | Authenticated |  | 200 `HireRequestRecord`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
 | POST | `/api/v1/hire-requests/{id}/approve` | Authenticated | `HireRequestAnswer` (optional) | 200 `HireRequestRecord`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
@@ -733,7 +733,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/secrets/{id}/reveal` | Authenticated | `RevealRequest` (optional) | 200 `RevealedSecret`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/server/rebuild` | AdminOnly | `ServerRebuildRequest` (optional) | 200 `ServerRebuildStatus`, 409 `ApiErrorResponse` | experimental |
 | GET | `/api/v1/server/rebuild/status` | AdminOnly |  | 200 `ServerRebuildStatus or ServerRebuildNone` | experimental |
-| POST | `/api/v1/server/reset` | AdminOnly |  | 200 `ServerResetResult` |  |
+| POST | `/api/v1/server/reset` | AdminOnly |  | 200 `ServerResetResult`, 400 `ApiErrorResponse`, 409 `ApiErrorResponse`, 500 `ApiErrorResponse` |  |
 | POST | `/api/v1/server/restart` | AdminOnly |  | 200 `OperationStatus` |  |
 | POST | `/api/v1/server/rollback` | AdminOnly |  | 200 `ServerRebuildStatus`, 400 | experimental |
 | POST | `/api/v1/server/stop` | AdminOnly |  | 200 `OperationStatus` |  |
@@ -1636,7 +1636,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada guard show` |  | `--employee`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada health` |  | `--continuation-token`, `--evaluate\|-e`, `--fleet\|-f`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status\|-s`, `--token`, `--verbose` |
 | `armada inbox` |  | `--critical`, `--json`, `--profile`, `--server`, `--snoozed`, `--token`, `--verbose` |
-| `armada inbox answer` | `<id>*` `<option>*` | `--choice`, `--days`, `--json`, `--profile`, `--reason`, `--seen`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada inbox answer` | `<id>*` `<option>*` | `--choice`, `--current`, `--days`, `--json`, `--profile`, `--reason`, `--seen`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada inbox snooze` | `<id>*` | `--json`, `--minutes`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada insights a2a` |  | `--bucket`, `--captain`, `--csv`, `--duty`, `--employee`, `--executive`, `--from`, `--json`, `--limit`, `--login`, `--profile`, `--range`, `--server`, `--subtree`, `--table`, `--to`, `--token`, `--verbose`, `--vessel` |
 | `armada insights attention` |  | `--bucket`, `--captain`, `--csv`, `--duty`, `--employee`, `--executive`, `--from`, `--json`, `--limit`, `--login`, `--profile`, `--range`, `--server`, `--subtree`, `--table`, `--to`, `--token`, `--verbose`, `--vessel` |

@@ -1,6 +1,7 @@
 namespace Armada.Tui.Screens.Kit
 {
     using System;
+    using Armada.Client.Localization;
     using Armada.Tui.Services;
 
     /// <summary>

@@ -64,8 +64,8 @@ namespace Armada.Harbor
             _Link = notice?.DashboardLink;
             _Open.IsVisible = _Link != null;
             if (notice == null) return;
-            _Title.Text = notice.Title;
-            _Detail.Text = notice.Detail;
+            _Title.Text = HarborText.Say(notice.TitleMessage);
+            _Detail.Text = HarborText.Say(notice.DetailMessage);
         }
     }
 }

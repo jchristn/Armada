@@ -3045,17 +3045,19 @@ armada inbox answer <id> <option> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `id` | Item ID, as armada inbox lists it |
+| `id` | Item ID, as armada inbox lists it. Several IDs separated by commas take the same answer |
 | `option` | One of the options the item lists, for example approve, deny or approve_and_allow |
 | `--choice <VALUE>` | What to choose, for an option that needs one (the action of a model alert, or the new limit of a frozen lineage) |
+| `--current` | Answer the item as it reads now, even if it changed since armada inbox listed it or was never listed here (for scripts that read it elsewhere) |
 | `--days <DAYS>` | With approve_and_allow: days the standing permission holds (default: until it is taken back) |
 | `--reason <TEXT>` | Why. The employee that asked reads it |
-| `--seen <UTC>` | The waitingSinceUtc of the item as you read it (armada inbox --json). A review that was asked anew since is refused |
+| `--seen <UTC>` | The waitingSinceUtc of the item as you read it (armada inbox --json). A review asked anew since is refused. Without it, the item must read as armada inbox last listed it on this machine |
 | `-y, --yes` | With approve_and_allow: you have read what it grants. Without it armada shows that and asks |
 
 ```bash
 armada inbox answer aap_abc123 approve
 armada inbox answer aap_abc123 deny --reason "not this week"
+armada inbox answer msn_abc123,msn_def456 restart
 ```
 
 ### armada inbox snooze

@@ -4,6 +4,7 @@ namespace Armada.Core.Services
     using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Harbor;
@@ -648,6 +649,11 @@ namespace Armada.Core.Services
             string worktreePath = request.WorktreePath ?? String.Empty;
             if (!Path.IsPathFullyQualified(worktreePath) || !HarborDockSettings.IsSameOrUnder(worktreePath, settings.DocksDirectory))
                 return new HarborDockResult { Message = "refused: " + worktreePath + " is not inside the Harbor's docks folder (" + settings.DocksDirectory + ")" };
+
+            // A dock is a folder of a vessel's folder. The docks folder itself or a vessel's folder holds every other dock.
+            string relative = Path.GetRelativePath(Path.GetFullPath(settings.DocksDirectory), Path.GetFullPath(worktreePath));
+            if (relative.Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries).Count(p => p != ".") < 2)
+                return new HarborDockResult { Message = "refused: " + worktreePath + " is not one dock but a folder that holds docks" };
 
             string? repositoryPath = String.IsNullOrWhiteSpace(request.RepositoryPath) ? null : request.RepositoryPath;
             if (repositoryPath == null && Directory.Exists(worktreePath))

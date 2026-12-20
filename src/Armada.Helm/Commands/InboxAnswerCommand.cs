@@ -3,7 +3,9 @@ namespace Armada.Helm.Commands
     using System;
     using System.Collections.Generic;
     using System.ComponentModel;
+    using System.Globalization;
     using System.Linq;
+    using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
     using Spectre.Console;
@@ -15,18 +17,40 @@ namespace Armada.Helm.Commands
     using Armada.Helm.Rendering;
 
     /// <summary>
-    /// Answer one item of the inbox, whatever its kind.
+    /// Answer one item of the inbox, whatever its kind, or several items with the same answer.
     /// </summary>
-    [Description("Answer an inbox item with one of its options")]
+    [Description("Answer an inbox item with one of its options. An item that changed since armada inbox listed it on this machine is not answered unless --current or --seen says so")]
     public class InboxAnswerCommand : BaseCommand<InboxAnswerSettings>
     {
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, InboxAnswerSettings settings, CancellationToken cancellationToken)
         {
             if (settings.Days.HasValue && settings.Days.Value < 1) throw new ArgumentException("--days must be 1 or more.");
-            string path = "/api/v1/inbox/" + Uri.EscapeDataString(settings.Id);
             string wanted = settings.Option.Trim().Replace('-', '_').ToLowerInvariant();
             bool json = IsJsonMode(settings);
+            List<string> ids = SplitIds(settings.Id);
+            if (ids.Count == 0) throw new ArgumentException("Name the item to answer, as armada inbox lists it.");
+            if (settings.Current && settings.Seen.HasValue) throw new ArgumentException("--current and --seen say different things. Use one of them.");
+            if (ids.Count > 1) return await AnswerSeveralAsync(ids, wanted, settings, json).ConfigureAwait(false);
+            string path = "/api/v1/inbox/" + Uri.EscapeDataString(ids[0]);
+            InboxAnswerBasis basis = await BasisAsync(ids[0], settings).ConfigureAwait(false);
+            if (basis.Refusal != null)
+            {
+                bool ask = !json && AnsiConsole.Profile.Capabilities.Interactive && basis.Current != null;
+                if (!ask)
+                {
+                    HelmConsole.Error.MarkupLine("[red]Not answered:[/] " + Markup.Escape(basis.Refusal));
+                    return 1;
+                }
+
+                AnsiConsole.MarkupLine("[yellow]" + Markup.Escape(basis.Check == InboxListingCheckEnum.Changed ? "This item changed since armada inbox listed it. It reads now:" : "armada inbox has not listed this item on this machine. It reads now:") + "[/]");
+                AnsiConsole.MarkupLine(Markup.Escape(basis.Current!.Title));
+                if (!String.IsNullOrWhiteSpace(basis.Current.Detail)) AnsiConsole.MarkupLine("[dim]" + Markup.Escape(basis.Current.Detail) + "[/]");
+                if (basis.Current.Options.Count > 0) AnsiConsole.MarkupLine("[dim]" + Markup.Escape(InboxCommand.OptionText(basis.Current)) + "[/]");
+                if (!await AnsiConsole.ConfirmAsync("Answer it as it reads now?", false, cancellationToken).ConfigureAwait(false)) return 1;
+                basis.SeenUtc = basis.Current.WaitingSinceUtc;
+            }
+
             bool confirmed = settings.Yes;
             if (wanted == InboxKindCatalog.ApproveAndAllow && !confirmed)
             {
@@ -45,20 +69,111 @@ namespace Armada.Helm.Commands
                 if (!confirmed) return 1;
             }
 
-            InboxAnswerRequest request = new InboxAnswerRequest
-            {
-                Option = wanted,
-                Reason = settings.Reason,
-                Choice = settings.Choice,
-                SeenUtc = settings.Seen?.ToUniversalTime(),
-                Confirm = confirmed,
-                ExpiresUtc = settings.Days.HasValue ? DateTime.UtcNow.AddDays(settings.Days.Value) : null
-            };
-            InboxAnswer? answer = await PostAsync<InboxAnswer>(path + "/answer", request).ConfigureAwait(false);
+            InboxAnswer? answer = await PostAsync<InboxAnswer>(path + "/answer", Request(wanted, settings, confirmed, basis.SeenUtc)).ConfigureAwait(false);
             if (answer == null) return 1;
             if (json) WriteResponseJson(answer);
             else AnsiConsole.MarkupLine("[green]Answered:[/] " + Markup.Escape(answer.Option) + (String.IsNullOrEmpty(answer.Message) ? "" : ". " + Markup.Escape(answer.Message)));
             return 0;
+        }
+
+        /// <summary>
+        /// The item IDs of the argument: one, or several separated by commas.
+        /// </summary>
+        /// <param name="text">The argument.</param>
+        /// <returns>The IDs, in order, without repeats.</returns>
+        internal static List<string> SplitIds(string? text)
+        {
+            return (text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal).ToList();
+        }
+
+        /// <summary>
+        /// Why an item may not be answered without asking the person, or null when it may: it changed since armada inbox
+        /// listed it, or armada inbox never listed it on this machine.
+        /// </summary>
+        /// <param name="id">The ID.</param>
+        /// <param name="check">How it compares with the listing.</param>
+        /// <param name="listed">What was listed, or null.</param>
+        /// <returns>The refusal, or null.</returns>
+        internal static string? Refusal(string id, InboxListingCheckEnum check, InboxListedItem? listed)
+        {
+            if (check == InboxListingCheckEnum.Changed)
+                return id + " changed since armada inbox listed it" + (listed == null ? "" : " (" + listed.ListedUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC)")
+                    + ", so your answer may not fit it any more. Nothing was answered. Run armada inbox to read it again, or add --current to answer it as it reads now.";
+            if (check == InboxListingCheckEnum.NotListed)
+                return "armada inbox has not listed " + id + " on this machine, so armada cannot tell whether it changed since you read it. Nothing was answered. "
+                    + "Run armada inbox first, or add --current to answer it as it reads now.";
+            return null;
+        }
+
+        // What an answer is based on: the asked time the person read, and why it is refused when it cannot be told.
+        private async Task<InboxAnswerBasis> BasisAsync(string id, InboxAnswerSettings settings, List<InboxItem>? waiting = null)
+        {
+            if (settings.Seen.HasValue) return new InboxAnswerBasis { SeenUtc = settings.Seen.Value.ToUniversalTime() };
+            waiting ??= await WaitingAsync().ConfigureAwait(false);
+            InboxItem? current = waiting.FirstOrDefault(i => InboxListing.IdOf(i) == id || i.Id == id);
+            if (settings.Current) return new InboxAnswerBasis { Current = current, SeenUtc = current?.WaitingSinceUtc };
+            InboxListedItem? listed = InboxListing.Find(GetTarget().BaseUrl, current == null ? id : InboxListing.IdOf(current));
+            InboxListingCheckEnum check = InboxListing.Compare(listed, current);
+            return new InboxAnswerBasis { Current = current, Check = check, SeenUtc = listed?.WaitingSinceUtc ?? current?.WaitingSinceUtc, Refusal = Refusal(id, check, listed) };
+        }
+
+        // Every item that waits for the caller, those put aside included.
+        private async Task<List<InboxItem>> WaitingAsync()
+        {
+            List<InboxItem> waiting = await EnumerateAllAsync<InboxItem>("/api/v1/inbox/enumerate").ConfigureAwait(false) ?? new List<InboxItem>();
+            List<InboxItem> aside = await EnumerateAllAsync<InboxItem>("/api/v1/inbox/enumerate", new EnumerationQuery { Status = nameof(InboxStatusEnum.Snoozed) }).ConfigureAwait(false) ?? new List<InboxItem>();
+            return waiting.Concat(aside).ToList();
+        }
+
+        private static InboxAnswerRequest Request(string wanted, InboxAnswerSettings settings, bool confirmed, DateTime? seenUtc)
+        {
+            return new InboxAnswerRequest
+            {
+                Option = wanted,
+                Reason = settings.Reason,
+                Choice = settings.Choice,
+                SeenUtc = seenUtc,
+                Confirm = confirmed,
+                ExpiresUtc = settings.Days.HasValue ? DateTime.UtcNow.AddDays(settings.Days.Value) : null
+            };
+        }
+
+        // Several items take one answer, each on its own; the password is asked once for all of them. One that is refused
+        // says why and the others go on.
+        private async Task<int> AnswerSeveralAsync(List<string> ids, string wanted, InboxAnswerSettings settings, bool json)
+        {
+            if (wanted == InboxKindCatalog.ApproveAndAllow) throw new ArgumentException("Allow from now on one item at a time: it grants something that each item names.");
+            if (settings.Seen.HasValue) throw new ArgumentException("--seen belongs to one item. Answer that item on its own.");
+            List<InboxAnswer> answered = new List<InboxAnswer>();
+            int failed = 0;
+            List<InboxItem> waiting = await WaitingAsync().ConfigureAwait(false);
+            foreach (string id in ids)
+            {
+                try
+                {
+                    InboxAnswerBasis basis = await BasisAsync(id, settings, waiting).ConfigureAwait(false);
+                    if (basis.Refusal != null)
+                    {
+                        failed++;
+                        HelmConsole.Error.MarkupLine("[red]Not answered:[/] " + Markup.Escape(basis.Refusal));
+                        continue;
+                    }
+
+                    InboxAnswer? answer = await PostAsync<InboxAnswer>("/api/v1/inbox/" + Uri.EscapeDataString(id) + "/answer", Request(wanted, settings, false, basis.SeenUtc)).ConfigureAwait(false);
+                    if (answer == null) { failed++; continue; }
+                    answered.Add(answer);
+                    if (!json) AnsiConsole.MarkupLine("[green]Answered:[/] " + Markup.Escape(id) + " " + Markup.Escape(answer.Option) + (String.IsNullOrEmpty(answer.Message) ? "" : ". " + Markup.Escape(answer.Message)));
+                }
+                catch (Exception ex) when (ex is HttpRequestException || ex is AdmiralTargetException)
+                {
+                    failed++;
+                    HelmConsole.Error.MarkupLine("[red]Not answered:[/] " + Markup.Escape(id) + ": " + Markup.Escape(ex.Message));
+                }
+            }
+
+            if (json) WriteResponseJson(answered);
+            else if (failed > 0) HelmConsole.Error.MarkupLine(Markup.Escape(failed + " of " + ids.Count + " were not answered."));
+            return failed == 0 ? 0 : 1;
         }
     }
 }

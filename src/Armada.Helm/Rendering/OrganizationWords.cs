@@ -4,6 +4,7 @@ namespace Armada.Helm.Rendering
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using Armada.Client.Localization;
     using Spectre.Console;
     using Armada.Core.Enums;
     using Armada.Core.Models;

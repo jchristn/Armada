@@ -51,7 +51,7 @@ describe('the five questions', () => {
     ]);
     const same = attentionAnswer(t, report('NoMeasurableChange'), '7d');
     expect(same.answer).toBe('People acted 12 times, against 20 in the 7 days before.');
-    expect([same.tone, same.evidence[0]]).toEqual(['plain', 'For each shipped change that is no measurable difference yet.']);
+    expect([same.tone, same.evidence[0]]).toEqual(['plain', 'Each shipped change took about as much attention as before.']);
     expect(same.evidence[2]).toBe('3 items wait for you now.');
     expect(attentionAnswer(t, report('Better'), '7d').tone).toBe('good');
   });

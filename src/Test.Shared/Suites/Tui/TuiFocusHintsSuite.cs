@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Tui
     using System.IO;
     using System.Linq;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Client.Models;
     using Armada.Client.Socket;
     using Armada.Core.Enums;

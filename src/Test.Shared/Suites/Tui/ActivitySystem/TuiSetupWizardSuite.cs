@@ -104,6 +104,64 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "no_repository", "An organization without a repository can finish setup: No Repository Yet skips the vessel, and the executive is asked without one", () =>
+            {
+                StubHttpHandler stub = EmptyServer();
+                using (TuiTestHost host = TuiCase.SignedIn(80, 24, "/setup", stub))
+                {
+                    SetupWizardScreen screen = Current(host);
+                    AssertTrue(host.PumpUntil(() => !screen.Loading), "loaded");
+                    host.Press("ctrl+s");
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => screen.Current == 2), "vessel step");
+                    string frame = host.Screen();
+                    TuiScreenDump.Write("setup-no-repository", frame);
+                    TuiCase.Contains(frame, "No Repository Yet", "the way on is in view at 80x24\n" + frame);
+                    screen.Panels[2].Actions.Buttons.First(b => b.Label == "No Repository Yet").Press();
+                    AssertTrue(host.PumpUntil(() => screen.Current == 3), "went on to the captain");
+                    AssertEqual(0, stub.CountFor("POST", "/api/v1/vessels"), "no vessel registered");
+                    TuiCase.Contains(host.Screen(), "No repository yet", "the captain step says so\n" + host.Screen());
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => screen.Current == 4), "the question");
+                    TuiCase.Contains(screen.Question.Value, "no repository", "a question that does not need a repository");
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/conversations") == 1), "conversation opened");
+                    ConversationCreateRequest conversation = stub.LastBody<ConversationCreateRequest>("POST", "/api/v1/conversations");
+                    AssertNull(conversation.VesselId, "about no vessel");
+                    AssertEqual("cpt_new", conversation.CaptainId, "with the captain");
+                    AssertTrue(host.PumpUntil(() => screen.Answer.State == SetupFirstAnswerStateEnum.Answered), "answered");
+                    TuiScreenDump.Write("setup-no-repository-answer", host.Screen());
+                    List<string> labels = screen.Panels[4].Actions.Buttons.Select(b => b.Label).ToList();
+                    AssertFalse(labels.Contains("Prepare Repository"), "no repository to prepare: " + String.Join("|", labels));
+                    screen.Panels[4].Actions.Buttons.First(b => b.Label == "Finish").Press();
+                    AssertTrue(host.Tui.Context.Prefs.Current.SetupCompleted, "setup is done and does not open again");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "no_repository_german", "In German at 80x24 No Repository Yet is in view and the question needs no repository", () =>
+            {
+                StubHttpHandler stub = EmptyServer();
+                using (TuiTestHost host = TuiCase.SignedIn(80, 24, "/setup", stub))
+                {
+                    TuiPlanningFixtures.InGerman(host);
+                    SetupWizardScreen screen = Current(host);
+                    AssertTrue(host.PumpUntil(() => !screen.Loading), "loaded");
+                    host.Press("ctrl+s");
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => screen.Current == 2), "vessel step");
+                    string frame = host.Screen();
+                    ActivitySystem.TuiScreenDump.Write("setup-no-repository-de", frame);
+                    TuiCase.Contains(frame, "[ Noch kein Repository ]", "the button, whole, in German\n" + frame);
+                    screen.SkipRepository();
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => screen.Current == 4), "the question");
+                    frame = host.Screen();
+                    ActivitySystem.TuiScreenDump.Write("setup-no-repository-question-de", frame);
+                    TuiCase.Contains(frame, "[ Fragen ]", "the way to ask is in view\n" + frame);
+                    TuiCase.Contains(screen.Question.Value, "Ich habe noch kein Repository", "the question in German");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "small_terminal", "In 80x24 the keys shown start the setup, a form keeps its fields in view, and a missing value takes the cursor", () =>
             {
                 StubHttpHandler stub = EmptyServer();

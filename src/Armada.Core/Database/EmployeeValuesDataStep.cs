@@ -62,18 +62,7 @@ namespace Armada.Core.Database
             }
 
             foreach (string table in EmployeeNamesSchema.DutyTables)
-            {
-                List<string> names = await context.ReadColumnAsync("SELECT DISTINCT employee_name FROM " + table + " WHERE duty IS NULL AND employee_name IS NOT NULL", token).ConfigureAwait(false);
-                foreach (string name in names.Where(n => !String.IsNullOrWhiteSpace(n)))
-                {
-                    DutyEnum duty = LegacyPersonaDuties.DutyFor(name);
-                    await context.ExecuteAsync("UPDATE " + table + " SET duty = @duty WHERE duty IS NULL AND employee_name = @name", command =>
-                    {
-                        SchemaStepContext.Add(command, "@duty", duty.ToString());
-                        SchemaStepContext.Add(command, "@name", name);
-                    }, token).ConfigureAwait(false);
-                }
-            }
+                await LegacyDutyFill.FillAsync(context, table, "employee_name", token).ConfigureAwait(false);
         }
 
         #endregion

@@ -57,8 +57,7 @@ namespace Armada.Harbor
             body.Children.Add(_Rows);
             TextBlock about = new TextBlock
             {
-                Text = "These values are only on this computer, encrypted under a key in its credential store. The Admiral knows their names, when they "
-                    + "were entered and when they expire. Back them up where you got them: nobody can get a value back from the Admiral."
+                Text = "These values are only on this computer, encrypted under a key in its credential store. The Admiral knows their names, when they were entered and when they expire. Back them up where you got them: nobody can get a value back from the Admiral."
             };
             Content = HarborUi.Page(
                 HarborUi.Card("Secrets on this computer", body, HarborUi.Button("Add secret", () => _ = AddAsync(), "Create a secret at the Admiral whose value stays on this computer")),
@@ -89,12 +88,12 @@ namespace Armada.Harbor
         {
             switch (kind)
             {
-                case SecretKindEnum.Token: return "Token of another system";
-                case SecretKindEnum.RegistryKey: return "Registry key";
-                case SecretKindEnum.KeyPair: return "Key pair";
-                case SecretKindEnum.SigningKey: return "Signing key";
-                case SecretKindEnum.WebhookSecret: return "Webhook secret";
-                case SecretKindEnum.PeerCredential: return "Credential of a peer";
+                case SecretKindEnum.Token: return HarborText.T("Token of another system");
+                case SecretKindEnum.RegistryKey: return HarborText.T("Registry key");
+                case SecretKindEnum.KeyPair: return HarborText.T("Key pair");
+                case SecretKindEnum.SigningKey: return HarborText.T("Signing key");
+                case SecretKindEnum.WebhookSecret: return HarborText.T("Webhook secret");
+                case SecretKindEnum.PeerCredential: return HarborText.T("Credential of a peer");
                 default: return kind.ToString();
             }
         }
@@ -135,10 +134,10 @@ namespace Armada.Harbor
         private Control Row(HostSecretRecord record)
         {
             StackPanel text = new StackPanel { Spacing = 2 };
-            text.Children.Add(new TextBlock { Text = record.Name, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
-            text.Children.Add(HarborUi.Secondary(new TextBlock { Text = Describe(record), TextWrapping = TextWrapping.Wrap }));
+            text.Children.Add(Verbatim(new TextBlock { FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap }, record.Name));
+            text.Children.Add(HarborUi.Secondary(Verbatim(new TextBlock { TextWrapping = TextWrapping.Wrap }, Describe(record))));
             if (_ShownId == record.SecretId && _ShownValue != null)
-                text.Children.Add(new SelectableTextBlock { Text = _ShownValue, FontFamily = new FontFamily("Menlo, Consolas, monospace"), TextWrapping = TextWrapping.Wrap });
+                text.Children.Add(Verbatim(new SelectableTextBlock { FontFamily = new FontFamily("Menlo, Consolas, monospace"), TextWrapping = TextWrapping.Wrap }, _ShownValue));
             StackPanel buttons = HarborUi.ButtonRow();
             if (record.Listed) buttons.Children.Add(HarborUi.Button(record.Protected == null ? "Enter value" : "Replace value", () => _ = EnterAsync(record)));
             if (record.Protected != null)
@@ -154,14 +153,21 @@ namespace Armada.Harbor
             return row;
         }
 
+        private static TextBlock Verbatim(TextBlock block, string text)
+        {
+            HarborText.SetVerbatim(block, true);
+            block.Text = text;
+            return block;
+        }
+
         private static string Describe(HostSecretRecord record)
         {
             List<string> parts = new List<string> { KindName(record.Kind) };
-            if (!record.Listed) parts.Add("the Admiral no longer lists it, so no run gets it");
-            if (record.Protected == null) parts.Add("no value yet");
-            else if (record.ValueSetUtc != null) parts.Add("entered " + HarborUi.LocalTime(record.ValueSetUtc.Value));
-            if (record.ExpiresUtc != null) parts.Add((record.ExpiresUtc <= DateTime.UtcNow ? "expired " : "expires ") + HarborUi.LocalTime(record.ExpiresUtc.Value));
-            if (record.Protected != null) parts.Add(record.LastUsedUtc == null ? "not used yet" : "last used " + HarborUi.LocalTime(record.LastUsedUtc.Value));
+            if (!record.Listed) parts.Add(HarborText.T("the Admiral no longer lists it, so no run gets it"));
+            if (record.Protected == null) parts.Add(HarborText.T("no value yet"));
+            else if (record.ValueSetUtc != null) parts.Add(HarborText.T("entered {{time}}", "time", HarborUi.LocalTime(record.ValueSetUtc.Value)));
+            if (record.ExpiresUtc != null) parts.Add(record.ExpiresUtc <= DateTime.UtcNow ? HarborText.T("expired {{time}}", "time", HarborUi.LocalTime(record.ExpiresUtc.Value)) : HarborText.T("expires {{time}}", "time", HarborUi.LocalTime(record.ExpiresUtc.Value)));
+            if (record.Protected != null) parts.Add(record.LastUsedUtc == null ? HarborText.T("not used yet") : HarborText.T("last used {{time}}", "time", HarborUi.LocalTime(record.LastUsedUtc.Value)));
             return String.Join(" \u2022 ", parts) + (String.IsNullOrWhiteSpace(record.Description) ? "" : "\n" + record.Description);
         }
 
@@ -185,9 +191,9 @@ namespace Armada.Harbor
                 Armada.Core.Services.Secrets.SecretRules.CheckWrittenValue(dialog.Value);
                 using (ArmadaClient? client = _Session.Person.CreateClient())
                 {
-                    if (client == null) return "Sign in to the Admiral first.";
+                    if (client == null) return HarborText.T("Sign in to the Admiral first.");
                     Secret? secret = await client.Secrets.CreateAsync(new SecretWriteRequest { Name = dialog.SecretName, Kind = dialog.Kind, HarborId = _Session.Settings.HarborId }).ConfigureAwait(true);
-                    if (secret == null) return "The Admiral did not answer.";
+                    if (secret == null) return HarborText.T("The Admiral did not answer.");
                     await _Store.AddAsync(new HarborHeldSecretInfo { SecretId = secret.Id, Name = secret.Name, Kind = secret.Kind }).ConfigureAwait(true);
                     return await SaveValueAsync(secret.Id, secret.Name, dialog).ConfigureAwait(true);
                 }
@@ -212,9 +218,9 @@ namespace Armada.Harbor
         {
             try
             {
-                if (!await _Store.SetAsync(secretId, dialog.Value, dialog.ExpiresUtc).ConfigureAwait(true)) return "The Admiral no longer lists this secret.";
+                if (!await _Store.SetAsync(secretId, dialog.Value, dialog.ExpiresUtc).ConfigureAwait(true)) return HarborText.T("The Admiral no longer lists this secret.");
                 Hide();
-                HarborUi.SetMessage(_Message, "Stored the value of " + name + " on this computer.", false);
+                HarborUi.SetMessage(_Message, HarborText.T("Stored the value of {{name}} on this computer.", "name", name), false);
                 return null;
             }
             catch (Exception ex) when (IsExpected(ex))
@@ -225,13 +231,13 @@ namespace Armada.Harbor
 
         private async Task RemoveAsync(HostSecretRecord record)
         {
-            bool confirmed = await HarborDialog.ConfirmAsync(Owner, "Remove the value of " + record.Name + "?",
+            bool confirmed = await HarborDialog.ConfirmAsync(Owner, HarborText.T("Remove the value of {{name}}?", "name", record.Name),
                 "It is deleted from this computer and exists nowhere else in Armada. Work that needs it stops until a value is entered again.", "Remove").ConfigureAwait(true);
             if (!confirmed) return;
             try
             {
                 await _Store.RemoveAsync(record.SecretId).ConfigureAwait(true);
-                HarborUi.SetMessage(_Message, "Removed the value of " + record.Name + ".", false);
+                HarborUi.SetMessage(_Message, HarborText.T("Removed the value of {{name}}.", "name", record.Name), false);
             }
             catch (Exception ex) when (IsExpected(ex))
             {
@@ -250,7 +256,7 @@ namespace Armada.Harbor
             await RenderAsync(true).ConfigureAwait(true);
             try
             {
-                if (!await _Unlock.AskAsync("show the value of the secret " + record.Name).ConfigureAwait(true))
+                if (!await _Unlock.AskAsync(HarborText.T("show the value of the secret {{name}}", "name", record.Name)).ConfigureAwait(true))
                 {
                     HarborUi.SetMessage(_Message, "The value is not shown: this computer did not confirm that it is you.", true);
                     return;
@@ -266,7 +272,7 @@ namespace Armada.Harbor
                 _ShownId = record.SecretId;
                 _ShownValue = value;
                 _ShownUntilUtc = DateTime.UtcNow.AddSeconds(_ShownSeconds);
-                HarborUi.SetMessage(_Message, "The value of " + record.Name + " is hidden again in " + _ShownSeconds + " seconds.", false);
+                HarborUi.SetMessage(_Message, HarborText.T("The value of {{name}} is hidden again in {{seconds}} seconds.", "name", record.Name, "seconds", _ShownSeconds), false);
             }
             catch (Exception ex) when (IsExpected(ex) || ex is InvalidOperationException)
             {

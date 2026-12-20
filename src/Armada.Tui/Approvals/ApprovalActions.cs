@@ -4,6 +4,7 @@ namespace Armada.Tui.Approvals
     using System.Collections.Generic;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;

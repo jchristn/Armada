@@ -1,6 +1,7 @@
 namespace Armada.Helm.Commands
 {
     using System.ComponentModel;
+    using System.Linq;
     using System.Threading;
     using Spectre.Console;
     using Spectre.Console.Cli;
@@ -40,8 +41,8 @@ namespace Armada.Helm.Commands
 
             TableRenderer.RenderPaginationHeader(result);
             Table table = TableRenderer.CreateTable("Voyages", null);
-            table.AddColumn("Id");
-            table.AddColumn("Title");
+            // The title with its ID whole on the line below, so that the ID can be copied at 80 columns.
+            table.AddColumn(ListNotes.NamedColumn("Voyage", result.Objects.Select(v => v.Id)));
             table.AddColumn("Status");
             table.AddColumn("Created");
 
@@ -57,8 +58,7 @@ namespace Armada.Helm.Commands
                 };
 
                 table.AddRow(
-                    $"[dim]{Markup.Escape(voyage.Id)}[/]",
-                    $"[bold]{Markup.Escape(voyage.Title)}[/]",
+                    ListNotes.Named(voyage.Title, voyage.Id),
                     $"[{statusColor}]{voyage.Status}[/]",
                     $"[dim]{voyage.CreatedUtc.ToString("yyyy-MM-dd HH:mm")}[/]");
             }

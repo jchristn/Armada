@@ -7,6 +7,7 @@ class AuthorityReasonEnum(OpenStrEnum):
     DUTY_TOOL = "DutyTool"
     ELEVATION_REQUIRED = "ElevationRequired"
     EXPIRED = "Expired"
+    FOREIGN_HARBOR = "ForeignHarbor"
     FREEZE_BELOW = "FreezeBelow"
     FROZEN = "Frozen"
     GRANTOR_LOST_RIGHTS = "GrantorLostRights"

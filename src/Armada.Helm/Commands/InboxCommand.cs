@@ -28,6 +28,7 @@ namespace Armada.Helm.Commands
 
             if (IsJsonMode(settings))
             {
+                if (items != null) InboxListing.Record(GetTarget().BaseUrl, items, DateTime.UtcNow);
                 WriteJson(items);
                 return items == null ? 1 : 0;
             }
@@ -54,6 +55,7 @@ namespace Armada.Helm.Commands
             }
 
             items = items.OrderByDescending(i => i.Severity == InboxSeverityEnum.Critical).ThenBy(i => i.WaitingSinceUtc ?? DateTime.MaxValue).ToList();
+            InboxListing.Record(GetTarget().BaseUrl, items, DateTime.UtcNow);
             Table table = TableRenderer.CreateTable($"{(settings.Snoozed ? "Put aside" : "Needs You")} ({items.Count})", null);
             table.AddColumn("Severity");
             table.AddColumn("Item");
@@ -73,20 +75,36 @@ namespace Armada.Helm.Commands
                 if (item.MissingKind.HasValue) detail += "\nMissing authority: " + item.MissingKind;
                 string? peer = await WaitingPeerAsync(item).ConfigureAwait(false);
                 if (peer != null) detail += "\n" + Markup.Escape("Who is waiting: " + peer + ", an agent from outside. Its task goes on once this is answered.");
+                List<string> choices = EscalationChoiceLines(item);
+                if (choices.Count > 0) detail += "\n" + Markup.Escape(String.Join("\n", choices));
                 if (actions.Count > 0) detail += "\n" + String.Join("\n", actions.Select(Markup.Escape));
                 table.AddRow(
                     $"[{color}]{item.Severity}[/]",
                     Markup.Escape(item.Title),
                     detail,
-                    "[dim]" + Markup.Escape(item.EntityId ?? "") + "[/]" + (item.Options.Count > 0 ? "\n" + Markup.Escape(OptionText(item)) : OtherCommand(item) is string command ? "\n" + Markup.Escape(command) : ""));
+                    "[dim]" + Markup.Escape(item.EntityId ?? "") + "[/]" + (item.WaitingSinceUtc.HasValue ? "\n[dim]" + Markup.Escape(AskedText(item.WaitingSinceUtc.Value)) + "[/]" : "") + (item.Options.Count > 0 ? "\n" + Markup.Escape(OptionText(item)) : OtherCommand(item) is string command ? "\n" + Markup.Escape(command) : ""));
             }
 
             AnsiConsole.Write(table);
-            if (items.Any(i => i.Options.Count > 0)) AnsiConsole.MarkupLine("[dim]Answer with: armada inbox answer <id> <option> --reason \"why\". Hide one from you with: armada inbox snooze <id>[/]");
+            if (items.Any(i => i.Options.Count > 0))
+            {
+                AnsiConsole.MarkupLine("[dim]Answer with: armada inbox answer <id> <option> --reason \"why\". Hide one from you with: armada inbox snooze <id>[/]");
+                AnsiConsole.MarkupLine("[dim]An item that changes after this list is not answered until you read it again.[/]");
+            }
             if (items.Any(i => i.Options.Count == 0 && OtherCommand(i) != null)) AnsiConsole.MarkupLine("[dim]Where a command stands under the ID, run it with that ID, for example: armada release approve <id>[/]");
             if (items.Any(i => ModelAlertActionLines(i).Count > 0))
                 AnsiConsole.MarkupLine("[dim]Model alerts are advisory: nothing changes until a suggested action is applied (dashboard, TUI, POST /api/v1/model-alerts/{id}/apply, or MCP).[/]");
             return 0;
+        }
+
+        /// <summary>
+        /// When an item was asked, to the second. --seen takes the exact time from armada inbox --json.
+        /// </summary>
+        /// <param name="waitingSinceUtc">When it was asked.</param>
+        /// <returns>Text, unescaped.</returns>
+        internal static string AskedText(DateTime waitingSinceUtc)
+        {
+            return "asked " + waitingSinceUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) + " UTC";
         }
 
         /// <summary>
@@ -98,6 +116,21 @@ namespace Armada.Helm.Commands
         {
             List<InboxAnswerWords> words = InboxAnswerWords.For(item);
             return words.Count == 0 ? String.Join(", ", item.Options) : String.Join("\n", words.Select(w => w.Option + ": " + w.Label));
+        }
+
+        /// <summary>
+        /// The numbered choices of an escalation, as --choice takes them, the recommended one marked; empty for other items.
+        /// </summary>
+        /// <param name="item">Item.</param>
+        /// <returns>Lines, unescaped.</returns>
+        internal static List<string> EscalationChoiceLines(InboxItem item)
+        {
+            List<string> lines = new List<string>();
+            List<EscalationOption>? options = item?.Escalation?.Options;
+            if (options == null || options.Count == 0) return lines;
+            for (int i = 0; i < options.Count; i++)
+                lines.Add("--choice " + (i + 1) + ": " + options[i].Label + (item!.Escalation!.Recommendation == i + 1 ? " (recommended)" : ""));
+            return lines;
         }
 
         /// <summary>

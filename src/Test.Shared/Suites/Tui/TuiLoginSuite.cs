@@ -126,6 +126,57 @@ namespace Test.Shared.Suites.Tui
                 }
             }, TestTags.Negative));
 
+            cases.Add(TuiCase.Sync(Suite, "first_sign_in_hint", "The first administrator's password step says where the generated password is, also at 80x24; another account's does not", () =>
+            {
+                using (TuiTestHost host = new TuiTestHost(80, 24, TuiFixtures.SignedInServer(1), "http://127.0.0.1:9"))
+                {
+                    host.Start();
+                    TuiCase.NotContains(host.Screen(), "first-sign-in.txt", "no hint on the email step");
+                    host.Press("enter");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Shell.Login.Step == LoginStepEnum.Password), "password step");
+                    string frame = host.Screen();
+                    ActivitySystem.TuiScreenDump.Write("login-first-sign-in", frame);
+                    TuiCase.Contains(frame, "First sign-in? The password is in", "the hint");
+                    string hint = host.Tui.Shell.Login.FirstSignInHint() ?? "";
+                    TuiCase.Contains(hint, System.IO.Path.Combine(Armada.Core.Constants.DefaultDataDirectory, "first-sign-in.txt").Replace(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "/", "~/"), "the file in this Admiral's data directory");
+                    TuiCase.Contains(frame.Replace("\n", "").Replace(" ", ""), "first-sign-in.txt", "the file is on screen, even when a long path wraps\n" + frame);
+                    TuiCase.Contains(frame, "Sign In", "the button still fits");
+                    TuiCase.Contains(frame, "Ctrl+Q", "the key line still fits");
+                }
+
+                using (TuiTestHost host = new TuiTestHost(120, 40, TuiFixtures.SignedInServer(1), "https://armada.example.com"))
+                {
+                    host.Start();
+                    host.Type("admin@armada").Press("enter");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Shell.Login.Step == LoginStepEnum.Password), "password step");
+                    TuiCase.Contains(host.Screen(), "first-sign-in.txt in the Admiral's data directory", "a remote Admiral: the file and where it lives");
+                }
+
+                using (TuiTestHost host = new TuiTestHost(120, 40, TuiFixtures.SignedInServer(1), "http://127.0.0.1:9"))
+                {
+                    host.Start();
+                    host.Press("ctrl+u").Type("ada@example.com").Press("enter");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Shell.Login.Step == LoginStepEnum.Password), "password step");
+                    TuiCase.NotContains(host.Screen(), "first-sign-in.txt", "another account has no generated password");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "first_sign_in_hint_german", "In German at 80x24 the first sign-in hint and the Sign In button both fit", () =>
+            {
+                using (TuiTestHost host = new TuiTestHost(80, 24, TuiFixtures.SignedInServer(1), "https://armada.example.com"))
+                {
+                    host.Start();
+                    TuiPlanningFixtures.InGerman(host);
+                    host.Type("admin@armada").Press("enter");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Shell.Login.Step == LoginStepEnum.Password), "password step");
+                    string frame = host.Screen();
+                    ActivitySystem.TuiScreenDump.Write("login-first-sign-in-de", frame);
+                    TuiCase.Contains(frame, "Erste Anmeldung?", "the hint in German\n" + frame);
+                    TuiCase.Contains(frame, "Admirals.", "the whole hint, to its last word\n" + frame);
+                    TuiCase.Contains(frame, "Ctrl+Q", "the key line still fits\n" + frame);
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "password_masked_and_reveal", "Passwords are masked and Ctrl+R reveals them", () =>
             {
                 using (TuiTestHost host = new TuiTestHost(120, 40, TuiFixtures.SignedInServer(1)))

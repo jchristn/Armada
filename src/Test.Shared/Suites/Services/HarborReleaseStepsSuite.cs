@@ -37,7 +37,8 @@ namespace Test.Shared.Suites.Services
                 Case("ledger_parallel", "One of many that begin the same push at once gets it", TestTags.Reliability, ParallelAsync),
                 Case("confined", "A step reads, writes and runs inside the release folder only", TestTags.Negative, ConfinedAsync),
                 Case("push_lease_end_fails", "A push that ran answers as a push when ending its key's lease then fails, so it is not pushed again (O-31)", TestTags.Negative, LeaseEndFailsAsync),
-                Case("push_refused", "A push of a changed file, with an unreadable key, into a folder or under a used id never begins", TestTags.Negative, PushRefusedAsync)
+                Case("push_refused", "A push of a changed file, with an unreadable key, into a folder or under a used id never begins", TestTags.Negative, PushRefusedAsync),
+                Case("short_key_given_back", "A key too short to keep out of an answer is not used, and what was resolved is given back", TestTags.Negative, ShortKeyAsync)
             });
         }
 
@@ -197,6 +198,23 @@ namespace Test.Shared.Suites.Services
             logging.Settings.EnableConsole = false;
             HarborDockSettings docks = new HarborDockSettings { DocksDirectory = Path.Combine(root, "docks"), ReposDirectory = Path.Combine(root, "repos") };
             return new HarborReleaseHandler(secrets, new ArmadaSettings(), new HarborDockManager(() => docks, logging), new HarborPushLedger(Path.Combine(root, "pushes.json")));
+        }
+
+        private static async Task ShortKeyAsync(CancellationToken ct)
+        {
+            string root = TestTemp.NewDirectory("short-key");
+            LoggingModule logging = new LoggingModule();
+            logging.Settings.EnableConsole = false;
+            CountingSecretProvider secrets = new CountingSecretProvider("abc");
+            HarborDockSettings docks = new HarborDockSettings { DocksDirectory = Path.Combine(root, "docks"), ReposDirectory = Path.Combine(root, "repos") };
+            using HarborReleaseHandler handler = new HarborReleaseHandler(secrets, new ArmadaSettings(), new HarborDockManager(() => docks, logging), new HarborPushLedger(Path.Combine(root, "pushes.json")));
+            HarborReleaseResult result = await handler.HandleAsync(new HarborReleaseRequest
+            {
+                RequestId = "short", Operation = HarborReleaseOperationEnum.DeleteTag, TenantId = "ten_short", Package = "widgets", Version = "1.0.0",
+                Registry = new PackageRegistry { Id = "reg_short", Kind = RegistryKindEnum.Oci, Url = "http://127.0.0.1:1" }, Secret = new SecretReference { SecretId = "sec_short", HarborId = "hbr_steps" }
+            }, ct).ConfigureAwait(false);
+            AssertTrue(result.KeyProblem && result.Error != null, "the short key is refused: " + result.Error);
+            AssertEqual(1, secrets.Released, "the resolution is given back, so a lease ends");
         }
 
         private static HarborReleaseHandler Handler(string root)

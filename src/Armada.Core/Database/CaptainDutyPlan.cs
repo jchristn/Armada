@@ -53,7 +53,7 @@ namespace Armada.Core.Database
             return await context.QueryAsync("SELECT id, tenant_id, name, allowed_personas FROM captains WHERE allowed_personas IS NOT NULL AND allowed_personas <> '' ORDER BY id", reader =>
             {
                 string? tenant = reader.IsDBNull(1) ? null : reader.GetString(1);
-                return Create(reader.GetString(0), tenant, reader.GetString(2), reader.GetString(3), personas.OfTenant(tenant).Select(p => p.Name).ToList());
+                return Create(reader.GetString(0), tenant, reader.GetString(2), reader.GetString(3), personas.OfTenant(tenant));
             }, token).ConfigureAwait(false);
         }
 
@@ -64,12 +64,23 @@ namespace Armada.Core.Database
         /// <param name="tenantId">Tenant, or null.</param>
         /// <param name="captainName">Captain name, for the finding.</param>
         /// <param name="allowedPersonas">Stored value: a JSON array of persona names.</param>
-        /// <param name="personaNames">Names of the personas of the captain's tenant.</param>
+        /// <param name="tenantPersonas">The personas of the captain's tenant, with the duties their employees get.</param>
         /// <returns>The plan.</returns>
-        internal static CaptainDutyPlan Create(string captainId, string? tenantId, string captainName, string allowedPersonas, IReadOnlyList<string> personaNames)
+        internal static CaptainDutyPlan Create(string captainId, string? tenantId, string captainName, string allowedPersonas, IReadOnlyList<LegacyPersona> tenantPersonas)
         {
+            List<string> personaNames = tenantPersonas.Select(p => p.Name).ToList();
+
+            // A name the tenant has a persona for takes that persona's duty, so a custom persona built on a built-in template
+            // keeps the duty its employee gets.
+            DutyEnum DutyOf(string name)
+            {
+                LegacyPersona? persona = tenantPersonas.FirstOrDefault(p => String.Equals(p.Name, name, StringComparison.Ordinal))
+                    ?? tenantPersonas.FirstOrDefault(p => LegacyPersonaDuties.Matches(p.Name, name));
+                return persona != null && persona.Employee.Duties.Count > 0 ? persona.Employee.Duties[0] : LegacyPersonaDuties.DutyFor(name);
+            }
+
             List<string> allowed = Parse(allowedPersonas, out bool readable);
-            List<DutyEnum> duties = allowed.Select(name => LegacyPersonaDuties.DutyFor(name)).Distinct().OrderBy(d => d).ToList();
+            List<DutyEnum> duties = allowed.Select(DutyOf).Distinct().OrderBy(d => d).ToList();
             UpgradeFinding? finding = null;
             if (allowed.Count == 0)
             {
@@ -79,9 +90,9 @@ namespace Armada.Core.Database
             }
             else
             {
-                List<string> added = personaNames.Where(name => duties.Contains(LegacyPersonaDuties.DutyFor(name)) && !allowed.Any(a => LegacyPersonaDuties.Matches(a, name)))
+                List<string> added = personaNames.Where(name => duties.Contains(DutyOf(name)) && !allowed.Any(a => LegacyPersonaDuties.Matches(a, name)))
                     .Distinct(StringComparer.Ordinal).OrderBy(name => name, StringComparer.Ordinal).ToList();
-                List<string> unknown = allowed.Where(a => LegacyPersonaDuties.DutyFor(a) == DutyEnum.General && !personaNames.Any(name => LegacyPersonaDuties.Matches(a, name))).ToList();
+                List<string> unknown = allowed.Where(a => DutyOf(a) == DutyEnum.General && !personaNames.Any(name => LegacyPersonaDuties.Matches(a, name))).ToList();
                 string wider = String.Join(", ", added);
                 string nobody = String.Join(", ", unknown);
                 string before = String.Join(", ", allowed);

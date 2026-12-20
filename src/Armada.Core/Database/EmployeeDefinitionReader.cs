@@ -33,7 +33,7 @@ namespace Armada.Core.Database
             {
                 Employee employee = FromReader(reader);
                 employee.Status = BlackBoxSqlDialect.ReadBool(reader["active"], true) ? EmployeeStatusEnum.Active : EmployeeStatusEnum.Retired;
-                employee.Duties.Add(LegacyPersonaDuties.DutyFor(employee.Name));
+                employee.Duties.Add(LegacyPersonaDuties.DutyFor(employee.Name, employee.PromptTemplateName));
                 return employee;
             }, token).ConfigureAwait(false);
             await ReadMatchersAsync(context, personas, "persona_captain_priorities", "persona_id", "priority_order", e => e.CaptainPriorities, token).ConfigureAwait(false);

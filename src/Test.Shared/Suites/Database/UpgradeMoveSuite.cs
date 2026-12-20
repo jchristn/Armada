@@ -40,6 +40,7 @@ namespace Test.Shared.Suites.Database
                 Case("personas_become_employees", "Each persona becomes one employee with its definition, duty and first revision, every reference has its id, and the whole removal list is dropped", TestTags.Positive, MoveAsync),
                 Case("second_run_changes_nothing", "Running the steps again makes no employee, changes no row and writes no second report", TestTags.Positive, RerunAsync),
                 Case("personas_without_a_tenant", "A persona without a tenant goes to the default tenant, under a free name when its own is taken", TestTags.Positive, NoTenantAsync),
+                Case("custom_persona_keeps_its_template_duty", "A custom persona built on a built-in template becomes an employee with that template's duty, and so do its stages, missions, captain restrictions and overrides", TestTags.Positive, TemplateDutyAsync),
                 Case("captain_restrictions", "Allowed personas become duties, never an empty list, and what widens is reported", TestTags.Positive, RestrictionsAsync),
                 Case("captain_delete_clears_duties", "Deleting a captain clears its duties, and a delete that finds no captain clears none", TestTags.Positive, CaptainDeleteAsync),
                 Case("mux_directories", "Mux directories become logins by tenant, host and directory, and one that is too long is reported and kept", TestTags.Positive, MuxAsync),
@@ -152,6 +153,36 @@ namespace Test.Shared.Suites.Database
             AssertEqual("emp_twin_b", (await driver.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Twin (2)", ct))!.Id, "the other gets a free one");
             UpgradeReport report = (await driver.UpgradeReports.ReadLatestAsync(ct))!;
             AssertTrue(report.Detail.Findings.Any(f => f.Kind == UpgradeFindingKindEnum.PersonaRenamed && f.Subject == "prs_twin_b"), "reported");
+        }
+
+        private static async Task TemplateDutyAsync(CancellationToken ct)
+        {
+            using IsolatedTestDatabase db = await SeededAsync("template", ct, async (IsolatedTestDatabase seeded, DatabaseDriver driver) =>
+            {
+                await PersonaAsync(seeded, "prs_subscription", _Tenant, "Subscription Worker", "persona.worker", false, true, null, ct);
+                await PersonaAsync(seeded, "prs_planner", _Tenant, "Lead Planner", "persona.architect", false, true, null, ct);
+                await CaptainAsync(seeded, driver, "builder", "[\"Subscription Worker\"]", null, ct);
+                await driver.Missions.CreateAsync(new Mission("four", "d") { Id = "msn_4", TenantId = _Tenant, EmployeeName = "Subscription Worker" }, ct);
+                Pipeline pipeline = new Pipeline("Spread") { Id = "ppl_spread", TenantId = _Tenant };
+                pipeline.Stages.Add(new PipelineStage(1, "Lead Planner"));
+                pipeline.Stages.Add(new PipelineStage(2, "Subscription Worker"));
+                await driver.Pipelines.CreateAsync(pipeline, ct);
+                ProjectProfile profile = new ProjectProfile { Id = "ppf_spread", TenantId = _Tenant, Name = "Spread" };
+                await driver.ProjectProfiles.CreateAsync(profile, ct);
+                await ExecuteAsync(seeded, "UPDATE project_profiles SET employee_overrides_json = '[{\"PersonaName\":\"Subscription Worker\",\"Enabled\":true}]' WHERE id = 'ppf_spread'", ct);
+            });
+            using DatabaseDriver upgraded = Driver(db, _Everything);
+            await Service(Settings(db)).MigrateAsync(upgraded, ct);
+
+            AssertEqual(DutyEnum.Build, (await upgraded.Employees.ReadByNameAsync(_Tenant, "Subscription Worker", ct))!.Duties.Single(), "built on the worker template");
+            AssertEqual(DutyEnum.Plan, (await upgraded.Employees.ReadByNameAsync(_Tenant, "Lead Planner", ct))!.Duties.Single(), "built on the architect template");
+            AssertEqual(DutyEnum.General, (await upgraded.Employees.ReadByNameAsync(_Tenant, "Reviewer", ct))!.Duties.Single(), "an own template keeps General");
+            AssertEqual("Lead Planner|Plan;Subscription Worker|Build", string.Join(";", await db.QueryStringsAsync("SELECT employee_name || '|' || duty FROM pipeline_stages WHERE pipeline_id = 'ppl_spread' ORDER BY stage_order", ct)), "stages");
+            AssertEqual("Build", (await db.QueryStringsAsync("SELECT duty FROM missions WHERE id = 'msn_4'", ct))[0], "mission");
+            AssertEqual("Build", string.Join(",", await db.QueryStringsAsync("SELECT duty FROM captain_allowed_duties WHERE captain_id = 'cpt_builder'", ct)), "captain restriction");
+            AssertContains("\"Duty\":\"Build\"", (await db.QueryStringsAsync("SELECT employee_overrides_json FROM project_profiles WHERE id = 'ppf_spread'", ct))[0], "override");
+            List<UpgradeFinding> findings = (await upgraded.UpgradeReports.ReadLatestAsync(ct))!.Detail.Findings;
+            AssertFalse(findings.Any(f => f.Kind == UpgradeFindingKindEnum.CaptainRestriction && f.Subject == "builder"), "the restriction is kept exactly");
         }
 
         private static async Task RestrictionsAsync(CancellationToken ct)
@@ -340,7 +371,7 @@ namespace Test.Shared.Suites.Database
         /// <summary>
         /// A database with personas and everything that names one, its ledger back at 155.
         /// </summary>
-        private static async Task<IsolatedTestDatabase> SeededAsync(string label, CancellationToken ct)
+        private static async Task<IsolatedTestDatabase> SeededAsync(string label, CancellationToken ct, Func<IsolatedTestDatabase, DatabaseDriver, Task>? more = null)
         {
             IsolatedTestDatabase db = await IsolatedTestDatabase.CreateAsync("upgrademove" + label, TestTemp.NewDirectory("upgrade_move_" + label), ct);
             using (DatabaseDriver driver = Driver(db, new SchemaPlan(Array.Empty<SchemaRemoval>())))
@@ -386,6 +417,7 @@ namespace Test.Shared.Suites.Database
                 await driver.Users.UpdateAsync(admin, ct);
                 await ExecuteAsync(db, "INSERT INTO credentials (id, tenant_id, user_id, name, bearer_token, active, created_utc, last_update_utc) VALUES ('crd_default', '" + Constants.DefaultTenantId + "', '" + Constants.DefaultUserId
                     + "', 'Default', '" + Constants.DefaultBearerToken + "', " + (db.Type == DatabaseTypeEnum.Postgresql ? "TRUE" : "1") + ", '2026-01-01 00:00:00', '2026-01-01 00:00:00')", ct);
+                if (more != null) await more(db, driver);
             }
 
             await RewindAsync(db, ct);

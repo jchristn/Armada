@@ -249,7 +249,7 @@ namespace Armada.Server
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Harbors (host runners)
-            new HarborRoutes(_Components.HarborService, _Components.HarborConnectionManager, _Components.Database, _Components.HarborMetricsService, _Components.HarborJobControl)
+            new HarborRoutes(_Components.HarborService, _Components.HarborConnectionManager, _Components.Database, _Components.HarborMetricsService, _Components.HarborJobControl, _Components.Authority)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Structured check runs

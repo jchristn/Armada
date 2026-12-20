@@ -79,7 +79,7 @@ namespace Armada.Helm
             HelpRow("status [--all]", "System status dashboard (--all for everything)");
             HelpRow("watch [--interval N]", "Live-updating status dashboard");
             HelpRow("inbox [--critical]", "Items awaiting your attention");
-            HelpRow("inbox answer <id> <option>", "Answer an item (--reason, --choice, --days, --yes)");
+            HelpRow("inbox answer <id> <option>", "Answer an item as armada inbox listed it (--reason, --choice, --current)");
             HelpRow("inbox snooze <id>", "Hide an item for a while (--minutes)");
             HelpRow("log <captain> [--follow]", "Tail a captain's output log");
             HelpRow("diff <mission>", "Show a mission's code changes");
@@ -390,7 +390,8 @@ namespace Armada.Helm
                 inbox.AddCommand<InboxAnswerCommand>("answer")
                     .WithDescription("Answer an item of any kind with one of its options")
                     .WithExample("inbox", "answer", "aap_abc123", "approve")
-                    .WithExample("inbox", "answer", "aap_abc123", "deny", "--reason", "\"not this week\"");
+                    .WithExample("inbox", "answer", "aap_abc123", "deny", "--reason", "\"not this week\"")
+                    .WithExample("inbox", "answer", "msn_abc123,msn_def456", "restart");
                 inbox.AddCommand<InboxSnoozeCommand>("snooze")
                     .WithDescription("Hide an item from you for a while")
                     .WithExample("inbox", "snooze", "aap_abc123", "--minutes", "60");

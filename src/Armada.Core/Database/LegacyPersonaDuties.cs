@@ -110,5 +110,46 @@ namespace Armada.Core.Database
             return DutyEnum.General;
         }
 
+        /// <summary>
+        /// The duty of a 1.x persona from its name and the prompt template it was built on. A built-in name decides; a
+        /// custom persona built on a built-in template (for example <c>persona.worker</c>, the default of 1.x) takes that
+        /// template's duty, since it did that work in 1.x. Anything else is <see cref="DutyEnum.General"/>.
+        /// </summary>
+        /// <param name="personaName">Persona name, or null.</param>
+        /// <param name="promptTemplateName">Name of the persona's prompt template, or null.</param>
+        /// <returns>The duty.</returns>
+        public static DutyEnum DutyFor(string? personaName, string? promptTemplateName)
+        {
+            DutyEnum byName = DutyFor(personaName);
+            return byName != DutyEnum.General ? byName : DutyForTemplate(promptTemplateName);
+        }
+
+        /// <summary>
+        /// The duty of a built-in persona template of 1.x (<c>persona.worker</c> and so on), also under its 2.0 name
+        /// (<c>employee.worker</c>).
+        /// </summary>
+        /// <param name="promptTemplateName">Template name, or null.</param>
+        /// <returns>The template's duty, or <see cref="DutyEnum.General"/> for any other template.</returns>
+        public static DutyEnum DutyForTemplate(string? promptTemplateName)
+        {
+            if (String.IsNullOrWhiteSpace(promptTemplateName)) return DutyEnum.General;
+            string name = promptTemplateName.Trim().ToLowerInvariant();
+            if (name.StartsWith("persona.", StringComparison.Ordinal)) name = name.Substring("persona.".Length);
+            else if (name.StartsWith("employee.", StringComparison.Ordinal)) name = name.Substring("employee.".Length);
+            else return DutyEnum.General;
+
+            switch (name)
+            {
+                case "worker": return DutyEnum.Build;
+                case "architect": return DutyEnum.Plan;
+                case "product_manager": return DutyEnum.Specify;
+                case "test_engineer": return DutyEnum.Test;
+                case "linter": return DutyEnum.Lint;
+                case "usability_engineer": return DutyEnum.ReviewUsability;
+                case "judge": return DutyEnum.Judge;
+                case "recorder": return DutyEnum.Record;
+                default: return DutyEnum.General;
+            }
+        }
     }
 }
