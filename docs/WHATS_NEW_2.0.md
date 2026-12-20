@@ -127,6 +127,10 @@ again (a fresh elevation). Among them:
   and its retry, or a fleet action that runs a command. This needs a fresh elevation. It is refused through the Proxy and for
   an account that was changed from outside the tenant. On an Admiral that holds several tenants, a command on the Admiral's
   own host is for server admins only.
+- Auto-approve (off by default): a tenant admin can have the employees' requests to run or store commands on hosts
+  approved at once in their name, for one employee, a team or the tenant, in Settings, Auto-approve or with
+  `armada auto-approve on`. It takes a fresh elevation to turn on, never applies under a freeze, to relayed requests, while
+  the account is held or, on a server with several tenants, on the Admiral's own host unless a server admin turned it on.
 
 The full list, by area, is `PersonOnlyActs` in the code and the table in [AUTHORITY.md](AUTHORITY.md).
 

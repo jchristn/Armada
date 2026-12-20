@@ -176,6 +176,7 @@ namespace Armada.Server.Routes
                 Pair("/triggers", typeof(TriggerEnumerateRequest), With(new string[] { "*", "-triggerId", "-outcome" }, _Dates)),
                 Post("/triggers/{id}/fires/enumerate", typeof(TriggerEnumerateRequest), With(new string[] { "*", "-kind", "-employeeId", "-enabled", "-triggerId", "status" }, _Dates)),
                 Post("/freezes/enumerate", typeof(FreezeEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),
+                Post("/standing-approvals/enumerate", query),
                 Post("/standing-orders/enumerate", typeof(StandingOrderEnumerateRequest), With(new string[] { "*", "status" }, _Dates)),
                 Post("/standing-orders/{id}/revisions/enumerate", query),
                 Post("/wakes/enumerate", typeof(WakeEnumerateRequest), With(new string[] { "*", "status", "lineageId" }, _Dates)),

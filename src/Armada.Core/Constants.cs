@@ -822,6 +822,11 @@ namespace Armada.Core
         public static readonly string StandingOrderIdPrefix = "sor_";
 
         /// <summary>
+        /// ID prefix for standing approvals of commands on hosts (AG-11.1).
+        /// </summary>
+        public static readonly string StandingApprovalIdPrefix = "sap_";
+
+        /// <summary>
         /// ID prefix for wakes, one activation of an employee that no conversation started (AG-5.6).
         /// </summary>
         public static readonly string WakeIdPrefix = "wak_";

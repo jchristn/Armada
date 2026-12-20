@@ -205,6 +205,42 @@ conversation) is that act. Without a fresh elevation the answer is `403` `Elevat
 pending; the dashboard, the phone, the CLI and the TUI ask for the password and send the answer again. A form in a
 conversation that runs such an act is asked the same way before anything is recorded (`HostCommandRule.CheckApprovalAsync`).
 
+On an Admiral that holds more than one tenant, a tenant admin cannot approve a proposal whose command would run or be
+stored on the Admiral's own host: the answer is `403` `AdmiralHostAdminOnly` with the reason, and the proposal stays pending
+for a server admin. Before, the approval was used up and the act then failed.
+
+### Standing approval of commands on hosts (auto-approve)
+
+Off by default. A tenant admin who wants the employees' requests to run or store commands on hosts approved without being
+asked each time can turn on a standing approval in Settings, Auto-approve (also `armada auto-approve on`, the TUI's
+Settings, Auto-approve, and `POST /api/v1/standing-approvals`). It names:
+
+- whose requests: every employee of the tenant, one employee and everyone below it, or one employee;
+- which kinds of act: storing a command (`StoreCommand`), a check with a command of its own or its retry (`CheckCommand`),
+  a fleet action that runs a command (`FleetActionCommand`).
+
+Turning one on is an act of a person (`StandingApproval` in `PersonOnlyActs`): a signed-in tenant admin with a fresh
+elevation, refused through the Proxy and for a held account, like running a command. Revoking one takes no elevation and
+works from any client, the phone included; the tenant admins, the server admins and the person who turned it on may revoke.
+
+When an employee proposes such an act, `ProposalDecisions.AutoApproveAsync` looks for an active standing approval that
+reaches it (the employee, its managers' teams, then the tenant) and approves it at once in the name of the person who
+turned it on: `MayApproveAsync`, the secret destination check and `HostCommandRule.CheckApprovalAsync` are asked for that
+person, so nothing is approved that the person could not approve. It never applies:
+
+- to a proposal that came through the Proxy (relayed);
+- while a freeze holds the employee, its team, the lineage, the tenant or the server (`FreezeGate`);
+- while the account of the person who turned it on is held, or once that person is no longer a tenant admin;
+- on an Admiral with more than one tenant, to a command that would run or be stored on the Admiral's own host, unless the
+  person who turned it on is a server admin.
+
+Otherwise the proposal waits in Needs You as before. Every approval it gives is recorded: the proposal keeps the
+`StandingApprovalId`, its decision reason names it, `DecidedByUserId` is the person who turned it on, and an
+`approval.standing.used` event is written next to `approval.standing.granted` and `approval.standing.revoked`. Needs You and
+the conversation show "Approved at once by auto-approve". The list (`POST /api/v1/standing-approvals/enumerate`, the MCP
+read tool `list_standing_approvals`) shows who turned each on, when, how often it was used and when it was revoked. There
+is no MCP tool that turns one on. `E2E.StandingApprovals` tests it.
+
 ## Lending an approval to a harness token
 
 A harness token is what `armada mcp install` writes for Claude Code, Codex and the other agent harnesses on your machine.

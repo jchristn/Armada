@@ -320,6 +320,60 @@ namespace Armada.Server.Ask
         }
 
         /// <summary>
+        /// Approve at once a proposal for a command on a host (O-26) that a person's standing approval reaches, in that person's
+        /// name, and run it; null when none answers it, so that it waits in Needs You as before. The standing approval stands for
+        /// the person and the elevation they gave when they turned it on, so every check of their own approval applies: the
+        /// person is still an admin of the tenant and may approve the act, their account is not held, and on the Admiral's own
+        /// host of more than one tenant they are a server admin. It answers nothing while a freeze holds the employee, its team,
+        /// its lineage, the tenant or the server, nor a proposal raised through the remote-access Proxy. The proposal names the
+        /// standing approval and the person, and an event records it.
+        /// </summary>
+        /// <param name="raisedBy">The run whose call raised the proposal.</param>
+        /// <param name="proposal">The proposal, just filed and pending.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The executed or failed proposal, or null when it still waits.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public async Task<Proposal?> AutoApproveAsync(AuthContext raisedBy, Proposal proposal, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(raisedBy);
+            ArgumentNullException.ThrowIfNull(proposal);
+            if (proposal.Status != ProposalStatusEnum.Pending || proposal.Source != ProposalSourceEnum.Captain || proposal.OriginKey != null || String.IsNullOrEmpty(proposal.TenantId)) return null;
+            if (raisedBy.IsRelayed) return null;
+            HostCommandActKindEnum? kind = await HostCommandRule.KindOfAsync(_Database, proposal, token).ConfigureAwait(false);
+            if (kind == null) return null;
+            List<StandingApproval> reaching = await _Authority.Standing.FindReachingAsync(proposal.TenantId, proposal.EmployeeId, kind.Value, token).ConfigureAwait(false);
+            if (reaching.Count == 0) return null;
+            if (await new FreezeGate(_Database).FindHoldAsync(proposal.TenantId, proposal.EmployeeId, proposal.LineageId, token).ConfigureAwait(false) != null) return null;
+            if (!_Actions.HasTool(proposal.ToolName) || await _Rules.FindStaleAsync(proposal, token).ConfigureAwait(false) != null) return null;
+
+            foreach (StandingApproval approval in reaching)
+            {
+                AuthContext? grantor = await _Authority.Standing.ReadGrantorAsync(approval, token).ConfigureAwait(false);
+                if (grantor == null || !await _Rules.MayApproveAsync(grantor, proposal, token).ConfigureAwait(false)) continue;
+                if (await SecretDestinationRule.CheckApprovalAsync(_Database, grantor, proposal, token).ConfigureAwait(false) != null) continue;
+                ActRefusal? refused = await HostCommandRule.CheckApprovalAsync(_Database, grantor, proposal, HostedMode, token).ConfigureAwait(false);
+                if (refused != null)
+                {
+                    _Logging.Info(_Header + proposal.Id + " waits: standing approval " + approval.Id + " does not answer it (" + refused.Code + ")");
+                    continue;
+                }
+
+                ProposalAnswer answer = AnswerOf(grantor, "Approved at once by the standing approval " + approval.Id + ".");
+                answer.Client = null;
+                answer.StandingApprovalId = approval.Id;
+                if (!await _Database.Proposals.TryAnswerAsync(proposal.TenantId, proposal.Id, ProposalStatusEnum.Approved, answer, token).ConfigureAwait(false)) return null;
+                // The answer is stored: the act runs to its end even when the caller goes away.
+                token = CancellationToken.None;
+                await _Authority.Standing.RecordUseAsync(approval, proposal, token).ConfigureAwait(false);
+                _Logging.Info(_Header + proposal.Id + " (" + proposal.ToolName + ") approved at once by standing approval " + approval.Id + " of " + approval.GrantedByUserId);
+                proposal = await AnnounceAsync(proposal, token).ConfigureAwait(false);
+                return await _Actions.ExecuteProposalAsync(await ConversationOfAsync(proposal, token).ConfigureAwait(false), proposal, grantor, token).ConfigureAwait(false);
+            }
+
+            return null;
+        }
+
+        /// <summary>
         /// Close the offers whose deadline has passed. Nothing else lapses on its own.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
@@ -378,6 +432,11 @@ namespace Armada.Server.Ask
 
         #region Private-Methods
 
+        private bool HostedMode
+        {
+            get { return _Authority.Settings?.HostedMode == true; }
+        }
+
         // A person who may not approve is told who can, so the request does not stall with them.
         private async Task<string> CannotApproveAsync(AuthContext auth, Proposal proposal, CancellationToken token)
         {
@@ -403,7 +462,7 @@ namespace Armada.Server.Ask
             ActRefusal? destination = await SecretDestinationRule.CheckApprovalAsync(_Database, auth, proposal, token).ConfigureAwait(false);
             if (destination != null) return new AskProposalDecision(proposal, 403, destination.Message) { Code = destination.Code };
             // A proposal that runs or stores a command on a host waits for the password, and stays pending until then (O-26).
-            ActRefusal? hostCommand = await HostCommandRule.CheckApprovalAsync(_Database, auth, proposal, token).ConfigureAwait(false);
+            ActRefusal? hostCommand = await HostCommandRule.CheckApprovalAsync(_Database, auth, proposal, HostedMode, token).ConfigureAwait(false);
             if (hostCommand != null) return new AskProposalDecision(proposal, 403, hostCommand.Message) { Code = hostCommand.Code };
             string? waits = await FindLandingRefusalAsync(proposal, token).ConfigureAwait(false);
             if (waits != null) return Fail(proposal, 409, waits);

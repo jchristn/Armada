@@ -472,6 +472,11 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
   Running a stored command later is not held. Approving a Needs You proposal that runs or stores a command without a fresh
   elevation now asks for the password (`ElevationRequired`) and keeps the proposal pending. Over MCP, a token can no longer
   store a command directly: `create_workflow_profile` goes through a proposal a person approves.
+- Security (O-26): auto-approve, an opt-in standing approval of the employees' requests to run or store commands on hosts
+  (Settings, Auto-approve; `armada auto-approve`; `/api/v1/standing-approvals`), off by default, turned on by a tenant admin
+  with a fresh elevation and revoked by anyone who may; each approval it gives is recorded. A tenant admin approving a
+  proposal whose command runs on the Admiral's own host of several tenants now gets `AdmiralHostAdminOnly` and the proposal
+  stays pending.
 
 ## v1.7.0 (2026-12-03)
 

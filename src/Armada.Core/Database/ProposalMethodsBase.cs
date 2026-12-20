@@ -19,7 +19,7 @@ namespace Armada.Core.Database
     public abstract class ProposalMethodsBase : IProposalMethods
     {
         private const int _MaxLapsed = 1000;
-        private const string _Columns = "id, tenant_id, user_id, conversation_id, employee_id, turn_id, lineage_id, message_id, tool_name, arguments_text, summary_text, source, status, result_text, error_text, decided_by_user_id, decided_utc, executed_utc, created_utc, last_update_utc, executive_id, mission_id, authority_reason, missing_kind, reason_text, basis_kind, basis_reference, basis_value, expires_utc, decided_client, decided_credential_id, decision_reason, granted_item_id, origin_key, files_changed, lines_added, lines_removed, decided_by_employee_id";
+        private const string _Columns = "id, tenant_id, user_id, conversation_id, employee_id, turn_id, lineage_id, message_id, tool_name, arguments_text, summary_text, source, status, result_text, error_text, decided_by_user_id, decided_utc, executed_utc, created_utc, last_update_utc, executive_id, mission_id, authority_reason, missing_kind, reason_text, basis_kind, basis_reference, basis_value, expires_utc, decided_client, decided_credential_id, decision_reason, granted_item_id, origin_key, files_changed, lines_added, lines_removed, decided_by_employee_id, standing_approval_id";
         private readonly BlackBoxSqlDialect _Sql;
 
         /// <summary>
@@ -79,6 +79,7 @@ namespace Armada.Core.Database
                     _Sql.Add(cmd, "@lines_added", proposal.LinesAdded);
                     _Sql.Add(cmd, "@lines_removed", proposal.LinesRemoved);
                     _Sql.Add(cmd, "@decided_by_employee_id", proposal.DecidedByEmployeeId);
+                    _Sql.Add(cmd, "@standing_approval_id", proposal.StandingApprovalId);
                     _Sql.Add(cmd, "@diff_text", DeliveredSecrets.Redact(proposal.DiffText, RedactionStreamEnum.Message));
                 }, token).ConfigureAwait(false);
             if (created == 1) return proposal;
@@ -319,7 +320,7 @@ namespace Armada.Core.Database
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (String.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
             return await ExecuteAsync("UPDATE proposals SET status = @to, decided_by_user_id = @decided_by_user_id, decided_client = @decided_client, decided_credential_id = @decided_credential_id, "
-                + "decided_by_employee_id = @decided_by_employee_id, decision_reason = @decision_reason, decided_utc = @now, last_update_utc = @now WHERE tenant_id = @tenant_id AND id = @id AND status = @from;", cmd =>
+                + "decided_by_employee_id = @decided_by_employee_id, decision_reason = @decision_reason, standing_approval_id = @standing_approval_id, decided_utc = @now, last_update_utc = @now WHERE tenant_id = @tenant_id AND id = @id AND status = @from;", cmd =>
                 {
                     _Sql.Add(cmd, "@to", to.ToString());
                     _Sql.Add(cmd, "@decided_by_user_id", answer.UserId);
@@ -327,6 +328,7 @@ namespace Armada.Core.Database
                     _Sql.Add(cmd, "@decided_client", answer.Client?.ToString());
                     _Sql.Add(cmd, "@decided_credential_id", answer.CredentialId);
                     _Sql.Add(cmd, "@decision_reason", answer.Reason);
+                    _Sql.Add(cmd, "@standing_approval_id", answer.StandingApprovalId);
                     _Sql.AddDate(cmd, "@now", DateTime.UtcNow);
                     _Sql.Add(cmd, "@tenant_id", tenantId);
                     _Sql.Add(cmd, "@id", id);
@@ -393,6 +395,7 @@ namespace Armada.Core.Database
                 DecidedCredentialId = BlackBoxSqlDialect.ReadString(reader["decided_credential_id"]),
                 DecisionReason = BlackBoxSqlDialect.ReadString(reader["decision_reason"]),
                 GrantedItemId = BlackBoxSqlDialect.ReadString(reader["granted_item_id"]),
+                StandingApprovalId = BlackBoxSqlDialect.ReadString(reader["standing_approval_id"]),
                 OriginKey = BlackBoxSqlDialect.ReadString(reader["origin_key"]),
                 FilesChanged = (int)BlackBoxSqlDialect.ReadLong(reader["files_changed"], 0),
                 LinesAdded = (int)BlackBoxSqlDialect.ReadLong(reader["lines_added"], 0),

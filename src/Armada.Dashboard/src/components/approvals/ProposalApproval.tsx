@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import { permissionName, proposalRuleText, scopeText, whyYouText } from '../../lib/approvals';
 import { prettyJson } from '../../lib/askFormat';
+import { STANDING_APPROVALS_PATH } from '../../lib/standingApprovals';
 import { useEmployeeName } from '../../lib/useEmployeeNames';
 import { usePlaceNames } from '../../lib/usePlaceNames';
 import EmployeeRef from '../employees/EmployeeRef';
@@ -117,6 +118,11 @@ export default function ProposalApproval({ proposalId, proposal, title, onDecide
     >
       {summary && <p id={summaryId} className="ask-confirm-summary">{summary}</p>}
       <ApprovalFacts facts={facts} />
+      {shown?.standingApprovalId && (
+        <p className="ask-confirm-outcome text-dim" role="note">
+          {t('Approved at once by auto-approve, in the name of the person who turned it on.')} <Link to={STANDING_APPROVALS_PATH}>{t('See auto-approve')}</Link>
+        </p>
+      )}
       {pending && shown && <OrganizationRequestDetails proposal={shown} canAnswer={canAnswer} onApproved={(decided) => { onDecided?.(decided); void read(); }} />}
       {shown?.diffText && (
         <details className="ask-confirm-details">

@@ -1986,6 +1986,30 @@
    "auth": "Authenticated"
   },
   {
+   "method": "post",
+   "path": "/api/v1/standing-approvals",
+   "summary": "Turn on a standing approval",
+   "tag": "Employee authority",
+   "requestType": "StandingApprovalRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/standing-approvals/enumerate",
+   "summary": "Enumerate the standing approvals",
+   "tag": "Employee authority",
+   "requestType": "EnumerationQuery",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/standing-approvals/{id}",
+   "summary": "Revoke a standing approval",
+   "tag": "Employee authority",
+   "requestType": "",
+   "auth": "TenantAdmin"
+  },
+  {
    "method": "get",
    "path": "/api/v1/employees/{id}/memory",
    "summary": "List an employee's notes",

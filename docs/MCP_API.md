@@ -7939,7 +7939,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 
 <!-- BEGIN GENERATED: tools (scripts/common/generate-api-surface.sh) -->
 
-393 tools. A `*` marks an argument that is required.
+394 tools. A `*` marks an argument that is required.
 
 | Tool | What it does | Arguments | Auth |
 |---|---|---|---|
@@ -8180,6 +8180,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `list_objectives` | Enumerate backlog objectives with optional vessel, fleet, status, backlog-state, priority, and free-text filters. | `backlogState`, `category`, `continuationToken`, `effort`, `fleetId`, `kind`, `maxResults`, `owner`, `parentObjectiveId`, `priority`, `search`, `skip`, `status`, `targetVersion`, `vesselId` | Authenticated |
 | `list_prompt_templates` | List prompt templates (lightweight, paginated), optionally filtered by category. | `category`, `continuationToken`, `maxResults`, `skip` | Authenticated |
 | `list_stage_outcomes` | List stage outcomes (one per stage attempt: who ran it, what was observed, what Armada did next, and the suspected cause of a shortfall), newest first, one page at a time. | `captainId`, `causeSource`, `continuationToken`, `disposition`, `duty`, `employee`, `fromUtc`, `isEvaluation`, `maxResults`, `missionId`, `model`, `skip`, `suspectedCause`, `tenantId`, `toUtc`, `vesselId`, `voyageId` | Authenticated |
+| `list_standing_approvals` | List the standing approvals of your tenant, newest first, revoked ones included. | `continuationToken`, `maxResults`, `skip` | Authenticated |
 | `list_vessel_dependencies` | List one page of a vessel's outdated or vulnerable dependency rows from its last health evaluation (ecosystem, packageName, projectPath, currentVersion, latestVersion, drift, isVulnerable, severity, advisoryUrl), ordered by ecosystem, package name, then project path. | `vesselId`*, `continuationToken`, `maxResults`, `skip` | Authenticated |
 | `list_vessel_reservations` | List one page of a vessel's soft directory reservations: active missions whose scoped files sit in a directory the black box marks as a conflict hotspot (threshold blackBox.hotspotReservationThreshold; 0 turns reservations off). | `vesselId`*, `continuationToken`, `maxResults`, `skip` | Authenticated |
 | `list_voyage_progress` | Page through voyages with their mission counts (the voyages the status tool counts in ActiveVoyages). | `continuationToken`, `includeBlockers`, `maxResults`, `order`, `skip`, `status` | Authenticated |

@@ -1343,6 +1343,14 @@
     },
     {
       "kind": "tab",
+      "key": "ServerHub:auto-approve",
+      "status": "implemented",
+      "tui": "StandingApprovalsScreen",
+      "workstream": "AG-11.1",
+      "notes": "Auto-approve: standing approvals of commands on hosts, turned on after a question in sentences, and revoked"
+    },
+    {
+      "kind": "tab",
       "key": "ServerHub:chat",
       "status": "implemented",
       "tui": "ChatConnectionsScreen",
@@ -2188,6 +2196,14 @@
       "tui": "ArmadaClient.Skills.CreateAsync",
       "workstream": "W0.2",
       "notes": "Skills directory"
+    },
+    {
+      "kind": "api",
+      "key": "createStandingApproval",
+      "status": "implemented",
+      "tui": "ArmadaClient.Authority.CreateStandingApprovalAsync",
+      "workstream": "AG-11.1",
+      "notes": "Settings, Auto-approve"
     },
     {
       "kind": "api",
@@ -3396,6 +3412,14 @@
       "tui": "ArmadaClient.Secrets.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateStandingApprovals",
+      "status": "implemented",
+      "tui": "ArmadaClient.Authority.EnumerateStandingApprovalsAsync",
+      "workstream": "AG-11.1",
+      "notes": "Settings, Auto-approve"
     },
     {
       "kind": "api",
@@ -6828,6 +6852,14 @@
       "tui": "ArmadaClient.SecretGrants.RevokeAsync",
       "workstream": "W0.2",
       "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "revokeStandingApproval",
+      "status": "implemented",
+      "tui": "ArmadaClient.Authority.RevokeStandingApprovalAsync",
+      "workstream": "AG-11.1",
+      "notes": "Settings, Auto-approve"
     },
     {
       "kind": "api",

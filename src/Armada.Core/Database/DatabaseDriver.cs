@@ -254,6 +254,15 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Standing approvals of commands on hosts.
+        /// </summary>
+        public IStandingApprovalMethods StandingApprovals
+        {
+            get => _StandingApprovals;
+            protected set => _StandingApprovals = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Members of the executives' offices.
         /// </summary>
         public IOfficeMemberMethods OfficeMembers
@@ -1357,6 +1366,7 @@ namespace Armada.Core.Database
         private IRetuneTrialMethods _RetuneTrials = null!;
         private IEmployeeLockMethods _EmployeeLocks = null!;
         private ICredentialApprovalMethods _CredentialApprovals = null!;
+        private IStandingApprovalMethods _StandingApprovals = null!;
         private IOfficeMemberMethods _OfficeMembers = null!;
         private IPipelineMethods _Pipelines = null!;
         private IPlaybookMethods _Playbooks = null!;

@@ -369,6 +369,8 @@ namespace Armada.Core.Authorization
             Add("cancel_wake", "OneTimeWake", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.Holder);
             Add("armada_submit_wake_outcome", "Wake", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("preview_authority", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            // Reading the standing approvals only. Turning one on is a person's act with an elevation, and has no tool.
+            Add("list_standing_approvals", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("revoke_authority", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);
             // Employee, pipeline, and prompt-template writes match REST: any authenticated caller, scoped in the tool handlers
             // (a regular user creates only UserSpecific objects and edits only their own).

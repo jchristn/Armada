@@ -191,6 +191,11 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "GET runtimes/mux/endpoints/{name}",
                 "POST usage/pricing/refresh"
             } },
+            { "Turning on a standing approval takes a tenant admin's session with an elevation, and the tour runs with a key; revoking needs one it turned on (E2E.StandingApprovals covers both).", new string[]
+            {
+                "POST standing-approvals",
+                "DELETE standing-approvals/{id}"
+            } },
             { "Only the owner of a token may call it, in a session, and the tour runs with a key (E2E.DelegatedApproval covers it).", new string[]
             {
                 "PUT credentials/{id}/approvals"

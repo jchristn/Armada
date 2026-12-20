@@ -1185,6 +1185,14 @@
     },
     {
       "kind": "tab",
+      "key": "ServerHub:auto-approve",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "V6",
+      "notes": "Auto-approve. Embedded dashboard page in an editor tab"
+    },
+    {
+      "kind": "tab",
       "key": "ServerHub:chat",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2030,6 +2038,14 @@
       "surface": "view:armadaNav",
       "milestone": "",
       "notes": "Skills directory"
+    },
+    {
+      "kind": "api",
+      "key": "createStandingApproval",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-11.1",
+      "notes": "Settings, Auto-approve. Embedded dashboard page in an editor tab"
     },
     {
       "kind": "api",
@@ -3238,6 +3254,14 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Vault (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateStandingApprovals",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-11.1",
+      "notes": "Settings, Auto-approve. Embedded dashboard page in an editor tab"
     },
     {
       "kind": "api",
@@ -6670,6 +6694,14 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Vault: scopes and networks (2.0.0)"
+    },
+    {
+      "kind": "api",
+      "key": "revokeStandingApproval",
+      "status": "implemented",
+      "surface": "view:armadaNav",
+      "milestone": "AG-11.1",
+      "notes": "Settings, Auto-approve. Embedded dashboard page in an editor tab"
     },
     {
       "kind": "api",

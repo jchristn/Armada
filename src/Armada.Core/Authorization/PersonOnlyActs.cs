@@ -213,6 +213,14 @@ namespace Armada.Core.Authorization
                     .Route("PUT /api/v1/conversations/{id}", OpensConversation)
                     .Tool("update_conversation", OpensConversation)
                     .Route(answerRoute, Answers("allow_for_conversation")).Tool(answerTool, Answers("allow_for_conversation")),
+                // A standing approval answers employees' proposals for commands on hosts (O-26) in the person's name from now on, so
+                // turning one on is held like running such a command now. Revoking one stays with the role.
+                new PersonOnlyAct(approvals, "StandingApproval", "Turn on a standing approval that approves at once the proposals of employees to store a command, run a check with a command of its own, or run a fleet action that runs a command.")
+                    {
+                        NeedsElevation = true,
+                        StaysAtAdmiral = true
+                    }
+                    .Route("POST /api/v1/standing-approvals"),
 
                 // Versions and releases
                 Act(versions, "ApproveVersion", "Approve the version of a release.", true).Route("POST /api/v1/release-approvals/{id}/approve"),

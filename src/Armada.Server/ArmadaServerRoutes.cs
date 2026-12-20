@@ -408,7 +408,7 @@ namespace Armada.Server
             // The agent audit
             new AgentAuditRoutes(_Components.AgentAudit, ArmadaServer.JsonOptions).Register(_Components.App, authenticate, _Components.AuthorizationService);
             // Authority of employees, and the approvals lent to tokens
-            new AuthorityRoutes(_Components.AuthorityGrants, _Components.Authority.Lending, ArmadaServer.JsonOptions) { AccountChanges = _Components.AccountChanges }
+            new AuthorityRoutes(_Components.AuthorityGrants, _Components.Authority.Lending, _Components.Authority.Standing, ArmadaServer.JsonOptions) { AccountChanges = _Components.AccountChanges }
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Pipelines

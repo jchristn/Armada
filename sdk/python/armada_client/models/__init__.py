@@ -637,6 +637,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_secret_use import EnumerationResultOfSecretUse
     from .enumeration_result_of_skill import EnumerationResultOfSkill
     from .enumeration_result_of_stage_outcome import EnumerationResultOfStageOutcome
+    from .enumeration_result_of_standing_approval import EnumerationResultOfStandingApproval
     from .enumeration_result_of_standing_order import EnumerationResultOfStandingOrder
     from .enumeration_result_of_standing_order_revision import EnumerationResultOfStandingOrderRevision
     from .enumeration_result_of_storage_host_report import EnumerationResultOfStorageHostReport
@@ -870,6 +871,7 @@ if TYPE_CHECKING:
     from .hire_result import HireResult
     from .historical_timeline_entry import HistoricalTimelineEntry
     from .historical_timeline_query import HistoricalTimelineQuery
+    from .host_command_act_kind_enum import HostCommandActKindEnum
     from .host_command_result import HostCommandResult
     from .host_platform_enum import HostPlatformEnum
     from .host_shell_enum import HostShellEnum
@@ -1646,6 +1648,9 @@ if TYPE_CHECKING:
     from .stage_verdict_submission import StageVerdictSubmission
     from .stage_verification import StageVerification
     from .standing_allow_preview import StandingAllowPreview
+    from .standing_approval import StandingApproval
+    from .standing_approval_request import StandingApprovalRequest
+    from .standing_approval_scope_enum import StandingApprovalScopeEnum
     from .standing_order import StandingOrder
     from .standing_order_act_request import StandingOrderActRequest
     from .standing_order_action_enum import StandingOrderActionEnum
@@ -2564,6 +2569,7 @@ _MODULES = {
     "EnumerationResultOfSecretUse": ".enumeration_result_of_secret_use",
     "EnumerationResultOfSkill": ".enumeration_result_of_skill",
     "EnumerationResultOfStageOutcome": ".enumeration_result_of_stage_outcome",
+    "EnumerationResultOfStandingApproval": ".enumeration_result_of_standing_approval",
     "EnumerationResultOfStandingOrder": ".enumeration_result_of_standing_order",
     "EnumerationResultOfStandingOrderRevision": ".enumeration_result_of_standing_order_revision",
     "EnumerationResultOfStorageHostReport": ".enumeration_result_of_storage_host_report",
@@ -2797,6 +2803,7 @@ _MODULES = {
     "HireResult": ".hire_result",
     "HistoricalTimelineEntry": ".historical_timeline_entry",
     "HistoricalTimelineQuery": ".historical_timeline_query",
+    "HostCommandActKindEnum": ".host_command_act_kind_enum",
     "HostCommandResult": ".host_command_result",
     "HostPlatformEnum": ".host_platform_enum",
     "HostShellEnum": ".host_shell_enum",
@@ -3561,6 +3568,9 @@ _MODULES = {
     "StageVerdictSubmission": ".stage_verdict_submission",
     "StageVerification": ".stage_verification",
     "StandingAllowPreview": ".standing_allow_preview",
+    "StandingApproval": ".standing_approval",
+    "StandingApprovalRequest": ".standing_approval_request",
+    "StandingApprovalScopeEnum": ".standing_approval_scope_enum",
     "StandingOrder": ".standing_order",
     "StandingOrderActRequest": ".standing_order_act_request",
     "StandingOrderActionEnum": ".standing_order_action_enum",
@@ -4480,6 +4490,7 @@ __all__ = (
     "EnumerationResultOfSecretUse",
     "EnumerationResultOfSkill",
     "EnumerationResultOfStageOutcome",
+    "EnumerationResultOfStandingApproval",
     "EnumerationResultOfStandingOrder",
     "EnumerationResultOfStandingOrderRevision",
     "EnumerationResultOfStorageHostReport",
@@ -4713,6 +4724,7 @@ __all__ = (
     "HireResult",
     "HistoricalTimelineEntry",
     "HistoricalTimelineQuery",
+    "HostCommandActKindEnum",
     "HostCommandResult",
     "HostPlatformEnum",
     "HostShellEnum",
@@ -5477,6 +5489,9 @@ __all__ = (
     "StageVerdictSubmission",
     "StageVerification",
     "StandingAllowPreview",
+    "StandingApproval",
+    "StandingApprovalRequest",
+    "StandingApprovalScopeEnum",
     "StandingOrder",
     "StandingOrderActionEnum",
     "StandingOrderActRequest",

@@ -253,6 +253,9 @@ namespace Armada.Helm
             HelpRow("authority show <employee>", "What an employee may do without asking");
             HelpRow("authority grant <employee> <kind>", "Grant authority (--scope, --delegable, --days, --dry-run)");
             HelpRow("authority revoke <employee> <item>", "Take an authority item away");
+            HelpRow("auto-approve list", "Whether employees' requests to run or store commands are approved at once");
+            HelpRow("auto-approve on", "Approve them at once in your name (--employee, --team or --everyone; --store-commands, --check-commands, --fleet-action-commands)");
+            HelpRow("auto-approve revoke <id>", "Stop approving them at once");
             HelpRow("audit agents", "What employees did, and what allowed it (--employee, --lineage, --decision)");
             HelpRow("org tree [name]", "Who reports to whom (--include-retired)");
             HelpRow("org export [name]", "The organization as a manifest (--out FILE)");
@@ -614,6 +617,17 @@ namespace Armada.Helm
                     .WithExample("authority", "grant", "Product", "dispatch", "--scope", "Vessel=my-app", "--dry-run");
                 authority.AddCommand<AuthorityRevokeCommand>("revoke")
                     .WithDescription("Take authority back, with everything handed down from it");
+            });
+            config.AddBranch("auto-approve", autoApprove =>
+            {
+                autoApprove.SetDescription("Whether employees' requests to run or store commands on your hosts are approved at once (off unless you turn it on)");
+                autoApprove.AddCommand<AutoApproveListCommand>("list")
+                    .WithDescription("Show whether it is on, for whom, and what it approved");
+                autoApprove.AddCommand<AutoApproveOnCommand>("on")
+                    .WithDescription("Approve at once, in your name, an employee's requests to run or store commands (asks for your password)")
+                    .WithExample("auto-approve", "on", "--employee", "Builder", "--store-commands", "--reason", "Build scripts change often");
+                autoApprove.AddCommand<AutoApproveRevokeCommand>("revoke")
+                    .WithDescription("Stop approving them at once; they wait for a person again");
             });
             config.AddBranch("audit", audit =>
             {

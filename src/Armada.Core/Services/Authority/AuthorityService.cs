@@ -32,6 +32,11 @@ namespace Armada.Core.Services.Authority
         public ApprovalLendingService Lending { get; }
 
         /// <summary>
+        /// Standing approvals of the proposals for commands on hosts.
+        /// </summary>
+        public StandingApprovalService Standing { get; }
+
+        /// <summary>
         /// Counts running work for a parallel limit. While it is null, an item with the limit covers nothing.
         /// </summary>
         public IAuthorityUsage? Usage { get; set; } = null;
@@ -83,6 +88,7 @@ namespace Armada.Core.Services.Authority
             _Freezes = new FreezeGate(database);
             _Outward = new OutwardLimits(database);
             Lending = new ApprovalLendingService(database);
+            Standing = new StandingApprovalService(database);
         }
 
         #endregion

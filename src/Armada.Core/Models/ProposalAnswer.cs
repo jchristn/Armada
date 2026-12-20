@@ -31,5 +31,10 @@ namespace Armada.Core.Models
         /// Why, in the person's words, or null.
         /// </summary>
         public string? Reason { get; set; } = null;
+
+        /// <summary>
+        /// The standing approval that gave the answer in the name of UserId, or null.
+        /// </summary>
+        public string? StandingApprovalId { get; set; } = null;
     }
 }

@@ -60,6 +60,7 @@ namespace Armada.Tui.Screens
             screens.Register("CliPermissionRulesScreen", (m, c) => new CliPermissionRulesScreen(m, c));
             screens.Register("CliPermissionsScreen", (m, c) => new CliPermissionsScreen(m, c));
             screens.Register("NotificationsScreen", (m, c) => new NotificationsScreen(m, c));
+            screens.Register("StandingApprovalsScreen", (m, c) => new StandingApprovalsScreen(m, c));
             screens.Register("FeedbackScreen", (m, c) => new FeedbackScreen(m, c));
             screens.Register("FindingsScreen", (m, c) => new FindingsScreen(m, c));
             screens.Register("FindingScreen", (m, c) => new FindingScreen(m, c));

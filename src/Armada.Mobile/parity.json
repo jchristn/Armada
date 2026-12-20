@@ -1257,6 +1257,14 @@
     },
     {
       "kind": "tab",
+      "key": "ServerHub:auto-approve",
+      "status": "implemented",
+      "mobile": "src/screens/system/StandingApprovalsTab.tsx",
+      "workstream": "AG-11.1",
+      "notes": "Auto-approve: the standing approvals with what each allows, and revoking one; turning one on is done at a desk"
+    },
+    {
+      "kind": "tab",
       "key": "ServerHub:chat",
       "status": "implemented",
       "mobile": "src/screens/system/ChatTab.tsx",
@@ -2102,6 +2110,14 @@
       "mobile": "src/screens/configuration/SkillsTab, SkillDetail",
       "workstream": "W4.2",
       "notes": "Skills directory"
+    },
+    {
+      "kind": "api",
+      "key": "createStandingApproval",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "AG-11.1",
+      "notes": "Turning auto-approve on widens what runs without a person, so it is done at a desk; the phone lists and revokes"
     },
     {
       "kind": "api",
@@ -3310,6 +3326,14 @@
       "mobile": "src/screens/system/VaultTab.tsx",
       "workstream": "AG-4.29",
       "notes": "AG-4.29: secrets by name and kind, never a value"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateStandingApprovals",
+      "status": "implemented",
+      "mobile": "src/screens/system/StandingApprovalsTab.tsx",
+      "workstream": "AG-11.1",
+      "notes": "Settings, Auto-approve"
     },
     {
       "kind": "api",
@@ -6774,6 +6798,14 @@
       "mobile": "",
       "workstream": "AG-8.31",
       "notes": "Who may use a secret is granted and taken back at a desk, where the containment level is shown; the phone lists secrets by name only"
+    },
+    {
+      "kind": "api",
+      "key": "revokeStandingApproval",
+      "status": "implemented",
+      "mobile": "src/screens/system/StandingApprovalsTab.tsx",
+      "workstream": "AG-11.1",
+      "notes": "Settings, Auto-approve"
     },
     {
       "kind": "api",

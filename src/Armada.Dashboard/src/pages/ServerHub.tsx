@@ -15,6 +15,7 @@ const Vault = lazy(() => import('./Vault'));
 const A2ASettings = lazy(() => import('./A2ASettings'));
 const ChatSettings = lazy(() => import('./ChatSettings'));
 const Guards = lazy(() => import('./Guards'));
+const StandingApprovals = lazy(() => import('./StandingApprovals'));
 const NotificationSettings = lazy(() => import('./NotificationSettings'));
 const WhatChanged = lazy(() => import('./WhatChanged'));
 
@@ -25,7 +26,7 @@ function panel(node: ReactNode): ReactNode {
 /**
  * Settings hub. System-level administration belongs together: server settings,
  * Storage, CLI Tool Permissions, one-screen Diagnostics (formerly Doctor), and
- * the tenant and user admin surfaces, Access (sign-ins and tokens), Vault (secrets), Outside Agents (A2A), Chat (Slack and Teams) and Guards (freezes, limits, what they stopped, budgets) as tabs. The admin tabs are
+ * the tenant and user admin surfaces, Access (sign-ins and tokens), Vault (secrets), Outside Agents (A2A), Chat (Slack and Teams), Guards (freezes, limits, what they stopped, budgets) and Auto-approve (standing approvals of commands on hosts) as tabs. The admin tabs are
  * role-gated (client-side UI only; the backend still enforces authorization).
  * What Changed is there only on a server that was upgraded.
  * /storage and /cli-permissions redirect to their tabs.
@@ -63,6 +64,7 @@ export default function ServerHub() {
     { key: 'a2a', label: 'Outside Agents', tooltip: 'How agents outside Armada reach your employees, the keys that sign their cards, and private networks.', hidden: !admin, render: () => panel(<A2ASettings />) },
     { key: 'chat', label: 'Chat', tooltip: 'Slack and Microsoft Teams: talk to executives there, follow work, and link your own account.', render: () => panel(<ChatSettings />) },
     { key: 'guards', label: 'Guards', tooltip: 'What is frozen, the limits that stop work, what they stopped, and budgets.', render: () => panel(<Guards />) },
+    { key: 'auto-approve', label: 'Auto-approve', tooltip: 'Whether the employees\' requests to run or store commands on your hosts are approved at once. Off unless an admin turns it on.', hidden: !admin, render: () => panel(<StandingApprovals />) },
     { key: 'notifications', label: 'Notifications', tooltip: 'What is pushed to your phone and when, and the addresses that Armada tells what happens.', render: () => panel(<NotificationSettings />) },
     { key: 'what-changed', label: 'What Changed', tooltip: 'What the last update changed, and what you may want to do about it.', hidden: !upgraded && params.get('tab') !== 'what-changed', render: () => panel(<WhatChanged />) },
   ];

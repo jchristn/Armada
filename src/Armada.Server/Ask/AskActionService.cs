@@ -58,6 +58,12 @@ namespace Armada.Server.Ask
         public const string ProposedOutsideFormat = "Proposed as {0}. A person has to approve it. Do not retry. Your work is kept, and you go on when it is answered.";
 
         /// <summary>
+        /// Text returned to a run whose proposal a standing approval approved at once. {0} is the proposal id, {1} the standing
+        /// approval id.
+        /// </summary>
+        public const string StandingApprovedFormat = "Proposed as {0} and approved at once by the standing approval {1}, in the name of the person who turned it on, so it ran. Do not retry.";
+
+        /// <summary>
         /// Answers proposals.
         /// </summary>
         public ProposalDecisions Decisions { get; }
@@ -259,7 +265,7 @@ namespace Armada.Server.Ask
 
             // A form that runs or stores a command on a host asks for the password first, before anything is recorded (O-26).
             proposal.TenantId = conversation.TenantId;
-            ActRefusal? hostCommand = await HostCommandRule.CheckApprovalAsync(_Database, auth, proposal, token).ConfigureAwait(false);
+            ActRefusal? hostCommand = await HostCommandRule.CheckApprovalAsync(_Database, auth, proposal, _Authority.Settings?.HostedMode == true, token).ConfigureAwait(false);
             if (hostCommand != null) return new AskProposalDecision(null, 403, hostCommand.Message) { Code = hostCommand.Code };
 
             proposal.Status = ProposalStatusEnum.Approved;
@@ -637,6 +643,15 @@ namespace Armada.Server.Ask
             proposal = await _Conversations.CreateProposalAsync(conversation, proposal, true).ConfigureAwait(false);
             AgentActScope.Proposed(proposal.Id);
             _Logging.Info(_Header + (conversation != null ? "conversation " + conversation.Id : "run " + (proposal.MissionId ?? proposal.TurnId)) + ": " + name + " proposed as " + proposal.Id);
+
+            // A person's standing approval of commands on hosts answers it at once, in that person's name.
+            Proposal? approved = await Decisions.AutoApproveAsync(caller, proposal).ConfigureAwait(false);
+            if (approved != null)
+            {
+                return approved.Status == ProposalStatusEnum.Executed
+                    ? String.Format(StandingApprovedFormat, approved.Id, approved.StandingApprovalId) + " Result: " + approved.ResultText
+                    : String.Format(StandingApprovedFormat, approved.Id, approved.StandingApprovalId) + " It failed: " + (approved.ErrorText ?? approved.ResultText);
+            }
 
             string text = String.Format(conversation != null ? ProposedResultFormat : ProposedOutsideFormat, proposal.Id);
             if (decision.Reason == AuthorityReasonEnum.PersonBehindCannot) text += await NameApproversAsync(conversation, proposal).ConfigureAwait(false);

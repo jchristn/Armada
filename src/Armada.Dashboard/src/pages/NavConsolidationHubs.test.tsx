@@ -83,7 +83,7 @@ describe('v1.2.0 hub tabs', () => {
 
   it('Settings hosts Storage and CLI Tool Permissions as tabs', async () => {
     renderAt('/server?tab=cli-permissions&request=cpr_1', <ServerHub />);
-    expect(tabNames('Settings sections')).toEqual(['Server', 'Storage', 'CLI Tool Permissions', 'Diagnostics', 'Tenants', 'Users', 'Access', 'Vault', 'Outside Agents', 'Chat', 'Guards', 'Notifications']);
+    expect(tabNames('Settings sections')).toEqual(['Server', 'Storage', 'CLI Tool Permissions', 'Diagnostics', 'Tenants', 'Users', 'Access', 'Vault', 'Outside Agents', 'Chat', 'Guards', 'Auto-approve', 'Notifications']);
     expect(await screen.findByText('cli permissions panel')).toBeInTheDocument();
   });
 

@@ -466,6 +466,9 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Employees and the organization", "grant_authority", "POST", "/employees/{id}/authority"));
             list.Add(Call("Employees and the organization", "revoke_authority", "DELETE", "/employees/{id}/authority/{itemId}"));
             list.Add(Call("Employees and the organization", "preview_authority", "POST", "/employees/{id}/authority/preview"));
+            list.Add(List("Employees and the organization", "list_standing_approvals", "/standing-approvals/enumerate"));
+            list.Add(Call("Employees and the organization", "create_standing_approval", "POST", "/standing-approvals"));
+            list.Add(Call("Employees and the organization", "revoke_standing_approval", "DELETE", "/standing-approvals/{id}"));
             list.Add(Call("Employees and the organization", "preview_move", "POST", "/employees/{id}/move/preview"));
             list.Add(Call("Employees and the organization", "move_employee", "POST", "/employees/{id}/move"));
             list.Add(Call("Employees and the organization", "preview_retire", "POST", "/employees/{id}/retire/preview"));

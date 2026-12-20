@@ -12961,6 +12961,66 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/standing-approvals",
+      "auth": "TenantAdmin",
+      "resource": "Employee:Update",
+      "requestType": "StandingApprovalRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "StandingApproval",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Employee authority"
+      ],
+      "summary": "Turn on a standing approval",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/standing-approvals/enumerate",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": "EnumerationQuery",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<StandingApproval>",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Employee authority"
+      ],
+      "summary": "Enumerate the standing approvals",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/standing-approvals/{id}",
+      "auth": "TenantAdmin",
+      "resource": "Employee:Update",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "StandingApproval",
+        "400": "",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "404": ""
+      },
+      "tags": [
+        "Employee authority"
+      ],
+      "summary": "Revoke a standing approval",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/standing-orders",
       "auth": "Authenticated",
       "resource": "StandingOrder:Create",
@@ -24089,6 +24149,30 @@
       "experimental": false
     },
     {
+      "name": "list_standing_approvals",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "arguments": [
+        {
+          "name": "continuationToken",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "maxResults",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "skip",
+          "type": "integer",
+          "required": false
+        }
+      ],
+      "description": "List the standing approvals of your tenant, newest first, revoked ones included. A standing approval that is on approves at once, in the name of the person who turned it on, an employee's proposal to store a command, to run a check with a command of its own, or to run a fleet action that runs a command. Only a signed-in person turns one on, in Armada; no tool does. Changes nothing.",
+      "experimental": false
+    },
+    {
       "name": "list_vessel_dependencies",
       "auth": "Authenticated",
       "resource": "VesselHealth:Read",
@@ -30365,6 +30449,7 @@
       "create_runtime_login",
       "create_secret",
       "create_skill",
+      "create_standing_approval",
       "create_standing_order",
       "create_tenant",
       "create_tenant_export",
@@ -30755,6 +30840,7 @@
       "list_secret_uses",
       "list_secrets",
       "list_stage_outcomes",
+      "list_standing_approvals",
       "list_storage_hosts",
       "list_tenant_exports",
       "list_tenants",
@@ -30869,6 +30955,7 @@
       "revoke_authority",
       "revoke_objective_version",
       "revoke_secret_grant",
+      "revoke_standing_approval",
       "revoke_tool_server_grant",
       "roll_up_insights",
       "rollback_deployment",
@@ -31096,6 +31183,7 @@
       "create_runtime_login": "POST /api/v1/runtime-logins",
       "create_secret": "POST /api/v1/secrets",
       "create_skill": "POST /api/v1/skills",
+      "create_standing_approval": "POST /api/v1/standing-approvals",
       "create_standing_order": "POST /api/v1/standing-orders",
       "create_tenant": "POST /api/v1/tenants",
       "create_tenant_export": "POST /api/v1/tenants/{id}/exports",
@@ -31485,6 +31573,7 @@
       "list_secret_uses": "POST /api/v1/secret-uses/enumerate",
       "list_secrets": "POST /api/v1/secrets/enumerate",
       "list_stage_outcomes": "POST /api/v1/stage-outcomes/enumerate",
+      "list_standing_approvals": "POST /api/v1/standing-approvals/enumerate",
       "list_storage_hosts": "POST /api/v1/storage/hosts/enumerate",
       "list_tenant_exports": "POST /api/v1/tenants/{id}/exports/enumerate",
       "list_tenants": "POST /api/v1/tenants/enumerate",
@@ -31598,6 +31687,7 @@
       "revoke_authority": "DELETE /api/v1/employees/{id}/authority/{itemId}",
       "revoke_objective_version": "DELETE /api/v1/objectives/{id}/versions/{version}",
       "revoke_secret_grant": "DELETE /api/v1/secret-grants/{id}",
+      "revoke_standing_approval": "DELETE /api/v1/standing-approvals/{id}",
       "revoke_tool_server_grant": "DELETE /api/v1/employees/{id}/tool-grants/{serverId}",
       "roll_up_insights": "POST /api/v1/insights/rollup",
       "rollback_deployment": "POST /api/v1/deployments/{id}/rollback",
@@ -34911,6 +35001,224 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "auto-approve list",
+      "description": "Show whether it is on, for whom, and what it approved",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "auto-approve on",
+      "description": "Approve at once, in your name, an employee's requests to run or store commands (asks for your password)",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "check-commands",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "employee",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "everyone",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "fleet-action-commands",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "store-commands",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "team",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "auto-approve revoke",
+      "description": "Stop approving them at once; they wait for a person again",
+      "parameters": [
+        {
+          "kind": "argument",
+          "name": "id",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": true
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false

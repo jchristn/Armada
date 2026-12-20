@@ -273,7 +273,7 @@ namespace Armada.Server.Mcp
             McpLineageTools.Register(register, lineages);
             McpInsightTools.Register(register, insights ?? InsightsFor(database, settings, logging), lineages);
             McpGuardTools.Register(register, guards);
-            McpAuthorityTools.Register(register, authorityGrants, new ExecutiveCreationService(database, employees, authorityGrants) { Orders = standingOrders }, askActions?.Decisions);
+            McpAuthorityTools.Register(register, authorityGrants, new ExecutiveCreationService(database, employees, authorityGrants) { Orders = standingOrders }, askActions?.Decisions, new Armada.Core.Services.Authority.StandingApprovalService(database));
             McpOrganizationTools.Register(register,
                 manifests ?? new Armada.Core.Services.Organization.OrganizationManifestService(database, employees, authorityGrants, new Armada.Core.Services.Authority.AuthorityService(database), treeOperations),
                 advice ?? Armada.Core.Services.Organization.SpanLimitAdvice.Registered(Armada.Core.Services.Organization.AgentCardLintAdvice.Registered(new Armada.Core.Services.Organization.OrganizationAdviceService(database), new AgentCardService(database, settings)), settings ?? new ArmadaSettings()),
@@ -420,7 +420,7 @@ namespace Armada.Server.Mcp
             RegisterCatalogGroup("Armada MCP / Employees", register =>
             {
                 Armada.Core.Services.Authority.AuthorityGrantService grants = new Armada.Core.Services.Authority.AuthorityGrantService(database, new Armada.Core.Services.Authority.AuthorityService(database));
-                McpAuthorityTools.Register(register, grants, new ExecutiveCreationService(database, new EmployeeService(database, new OrganizationTreeService(database)), grants), null);
+                McpAuthorityTools.Register(register, grants, new ExecutiveCreationService(database, new EmployeeService(database, new OrganizationTreeService(database)), grants), null, new Armada.Core.Services.Authority.StandingApprovalService(database));
             });
             RegisterCatalogGroup("Armada MCP / Directory and cards", register => McpDirectoryTools.Register(register, new EmployeeDirectoryService(database), new AgentCardService(database, settings), new SkillService(database), new TeamConnectionService(database)));
             RegisterCatalogGroup("Armada MCP / Employees", register =>

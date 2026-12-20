@@ -205,6 +205,7 @@ namespace Armada.Core.Database.Sqlite
             RetuneTrials = new RetuneTrialMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeLocks = new EmployeeLockMethods(new SqliteBlackBoxSqlDialect(this));
             CredentialApprovals = new CredentialApprovalMethods(new SqliteBlackBoxSqlDialect(this));
+            StandingApprovals = new StandingApprovalMethods(new SqliteBlackBoxSqlDialect(this));
             OfficeMembers = new OfficeMemberMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeTrackRecords = new EmployeeTrackRecordMethods(new SqliteBlackBoxSqlDialect(this));
             AgentActs = new AgentActMethods(new SqliteBlackBoxSqlDialect(this));
@@ -381,6 +382,7 @@ namespace Armada.Core.Database.Sqlite
             RetuneTrials = new RetuneTrialMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeLocks = new EmployeeLockMethods(new SqliteBlackBoxSqlDialect(this));
             CredentialApprovals = new CredentialApprovalMethods(new SqliteBlackBoxSqlDialect(this));
+            StandingApprovals = new StandingApprovalMethods(new SqliteBlackBoxSqlDialect(this));
             OfficeMembers = new OfficeMemberMethods(new SqliteBlackBoxSqlDialect(this));
             EmployeeTrackRecords = new EmployeeTrackRecordMethods(new SqliteBlackBoxSqlDialect(this));
             AgentActs = new AgentActMethods(new SqliteBlackBoxSqlDialect(this));

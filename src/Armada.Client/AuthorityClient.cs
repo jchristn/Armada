@@ -13,6 +13,7 @@ namespace Armada.Client
     {
         #region Private-Members
 
+        private const string StandingRoot = "/api/v1/standing-approvals";
         private readonly ArmadaTransport _Transport;
 
         #endregion
@@ -88,6 +89,53 @@ namespace Armada.Client
         public Task<AuthorityPreview?> PreviewAsync(string employeeId, AuthorityPreviewRequest? request = null, CancellationToken token = default)
         {
             return _Transport.PostAsync<AuthorityPreview>(Root(employeeId) + "/preview", request ?? new AuthorityPreviewRequest(), null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/standing-approvals/enumerate: one page of the tenant's standing approvals of commands on hosts, newest
+        /// first, revoked ones included.
+        /// </summary>
+        /// <param name="query">Paging, or null for the first page.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The page.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("enumerateStandingApprovals")]
+        public Task<EnumerationResult<StandingApproval>?> EnumerateStandingApprovalsAsync(EnumerationQuery? query = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<EnumerationResult<StandingApproval>>(StandingRoot + "/enumerate", query ?? new EnumerationQuery(), null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/standing-approvals: turn on a standing approval, which from now on approves at once the employees'
+        /// proposals for commands on hosts in its scope, in the caller's name. It takes a tenant admin's session with a fresh
+        /// elevation.
+        /// </summary>
+        /// <param name="request">Scope, employee, kinds of act and why.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The standing approval.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response (403 with PersonOnly for a token, ElevationRequired
+        /// without an elevation), timeout, or transport failure.</exception>
+        [DashboardExport("createStandingApproval")]
+        public Task<StandingApproval?> CreateStandingApprovalAsync(StandingApprovalRequest request, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            return _Transport.PostAsync<StandingApproval>(StandingRoot, request, null, token);
+        }
+
+        /// <summary>
+        /// DELETE /api/v1/standing-approvals/{id}: revoke a standing approval. No elevation is needed.
+        /// </summary>
+        /// <param name="id">Standing approval id (sap_ prefix).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The revoked standing approval.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="id"/> is null or empty.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("revokeStandingApproval")]
+        public Task<StandingApproval?> RevokeStandingApprovalAsync(string id, CancellationToken token = default)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(id);
+            return _Transport.DeleteAsync<StandingApproval>(StandingRoot + "/" + ArmadaQueryString.Escape(id), null, token);
         }
 
         #endregion

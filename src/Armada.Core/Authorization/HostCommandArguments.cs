@@ -100,6 +100,24 @@ namespace Armada.Core.Authorization
         /// <summary>Check run to run again.</summary>
         public string? CheckRunId { get; set; } = null;
 
+        /// <summary>Record to change (a workflow profile's id).</summary>
+        public string? Id { get; set; } = null;
+
+        /// <summary>Scope of a workflow profile: Global, Fleet or Vessel.</summary>
+        public string? Scope { get; set; } = null;
+
+        /// <summary>The one vessel the call is about.</summary>
+        public string? VesselId { get; set; } = null;
+
+        /// <summary>The vessels a fleet action runs on.</summary>
+        public List<string>? VesselIds { get; set; } = null;
+
+        /// <summary>Tool server to change.</summary>
+        public string? ToolServerId { get; set; } = null;
+
+        /// <summary>Where a tool server may start: "admiral" and Harbor ids.</summary>
+        public List<string>? Hosts { get; set; } = null;
+
         /// <summary>
         /// Whether the arguments name a command to store: a fleet action's command counts only for an action that runs one.
         /// </summary>
