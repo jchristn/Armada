@@ -11,6 +11,7 @@
 </p>
 
 <p align="center">
+  <a href="#whats-new-in-20">What's New in 2.0</a> |
   <a href="#why-armada">Why Armada</a> |
   <a href="#use-cases">Use Cases</a> |
   <a href="#how-it-compares">How It Compares</a> |
@@ -41,6 +42,25 @@ Armada is two things in one self-hosted server.
 - **A platform for organizations of agents.** You hire employees, put them under an executive, say what each may do without asking, and talk to the executive instead of to every agent.
 
 Start with either. You can dispatch work yourself and never create an employee, or give one executive a repository and let it run the work.
+
+## What's new in 2.0
+
+Armada 1.7 was a tool you handed tasks to. Armada 2.0 is an organization you run.
+
+- **Talk to executives.** You write to an executive in a conversation. It breaks the work down and hands it to the managers and employees below it.
+- **Employees with roles.** Personas became employees. Each has a prompt, duties (Plan, Build, Judge and others), a manager and authority: what it may do without asking.
+- **Needs You.** Anything beyond an employee's authority becomes a proposal. You approve or deny it from the dashboard, the phone, the TUI, the CLI or VS Code.
+- **Acts that stay with a person.** Some acts always need you, signed in: granting authority, creating users and tokens, revealing a secret, and running a command you choose on a host, which asks for your password again.
+- **Work that starts by itself.** Standing orders and triggers wake an employee to check and act. Employees escalate to their manager, consult colleagues and review each other's work, and a finding must be answered.
+- **Slack and Microsoft Teams.** Talk to an executive in a thread, watch employees talk to each other in a channel, and see what waits for you as cards. You create the Slack app or the Teams bot and enter its credentials yourself.
+- **Guard rails.** Loop guards, freezes (of an employee, a team, a lineage, the tenant or the server), a lineage that says which request caused which work, a token per run that acts as its employee and never as you, and secrets only for the processes granted them.
+- **An easier start.** No known password: the first one is in `first-sign-in.txt` in the data directory (`~/.armada` by default). The setup wizard can finish with **No Repository Yet**. The dashboard, the phone, the TUI and the Harbor app speak English and eight more languages (beta).
+- **Closed by default.** Every caller needs a credential, MCP on your own machine included, and `X-Api-Key` is gone.
+- **Other agents and clients.** Employees take work over the open [A2A](docs/A2A_API.md) protocol, and there are [.NET, TypeScript and Python clients](docs/SDKS.md).
+
+**Upgrading from 1.7 is breaking.** Personas become employees and Ask threads become conversations, and everyone signs in again. Run `armada doctor --upgrade-check` first, then follow [docs/UPGRADING.md](docs/UPGRADING.md) and [docs/SDK_MIGRATION_2.0.md](docs/SDK_MIGRATION_2.0.md).
+
+What each part lets you do, how to try it in a few steps, and what is still limited in 2.0.0: [docs/WHATS_NEW_2.0.md](docs/WHATS_NEW_2.0.md). Every change is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Organizations of agents
 
@@ -148,7 +168,7 @@ The [mobile app](#mobile-app) for iOS and Android pushes the things that need a 
 
 ### Conversational operations: run Armada by asking
 
-Open an [executive](#executives) (Ask Armada is there from the start) and type "What failed overnight on my-api? Restart it and add rate limiting." The captain answers from live fleet state and turns each state-changing step it has no authority for into a proposal with the exact arguments. Approve, and the conversation tracks the work through to landing.
+Open an [executive](#executives) (Ask Armada is there from the start) and type "What failed overnight on my-api? Restart it and add rate limiting." The executive answers from live fleet state and turns each state-changing step it has no authority for into a proposal with the exact arguments. Approve, and the conversation tracks the work through to landing.
 
 ### Agents on your machine, Admiral elsewhere (experimental)
 
@@ -183,17 +203,6 @@ Armada does not replace your agent. It runs it. The comparison is with the work 
 **When you do not need Armada:** a quick one-off edit in a single repository. Run the agent directly.
 
 ---
-
-## New in 2.0.0
-
-- **Organizations.** Personas became [employees](docs/EMPLOYEES.md) with duties, a manager, skills, a memory and a track record. [Executives](docs/EXECUTIVES.md) are the employees you talk to; the Ask Armada chat is now one of them.
-- **Authority instead of trust.** Nothing is allowed until a person grants it, item by item, and a [lineage](docs/LINEAGE.md) records what every request caused. [Guards](docs/GUARDS.md), [budgets](docs/BUDGETS.md) and [freezes](docs/FREEZES.md) stop work that runs away.
-- **Agents that answer each other.** [Findings](docs/FEEDBACK.md) must be answered, and [escalations](docs/ESCALATIONS.md) climb to a manager before they reach you.
-- **Open protocols.** Employees have [Agent Cards](docs/AGENT_CARDS.md) and take work over [A2A](docs/A2A_API.md) and as [MCP tools](docs/REMOTE_EMPLOYEES.md).
-- **Client libraries** for [.NET, TypeScript and Python](docs/SDKS.md).
-- **Closed by default.** There is no default password, calls from your own machine need a token, and `X-Api-Key` is gone.
-
-Coming from 1.x, read [docs/UPGRADING.md](docs/UPGRADING.md) first: names were removed, and scripts that relied on an open localhost need a token. Earlier releases are in [CHANGELOG.md](CHANGELOG.md).
 
 ## What You Get
 
@@ -256,7 +265,7 @@ Coming from 1.x, read [docs/UPGRADING.md](docs/UPGRADING.md) first: names were r
 - SQLite (default) or PostgreSQL, with automatic migrations and pre-migration backups.
 - Remote use: an Admiral on another machine ([docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md)), Armada.Proxy for remote browsers and phones, and Harbors for split mode (experimental).
 - OpenTelemetry export with a collector, Prometheus, Tempo, Loki, and Grafana stack ([docs/TELEMETRY.md](docs/TELEMETRY.md)).
-- [Internationalized](#internationalization) dashboard, TUI, and mobile app (English plus eight beta locales).
+- [Internationalized](#internationalization) dashboard, TUI, mobile app and Harbor app (English plus eight beta locales).
 - [Self-rebuild](#rebuilding-armada-from-the-dashboard) from the dashboard when Armada's own source is a vessel.
 
 ---
@@ -298,25 +307,45 @@ The install script builds the solution, deploys the dashboard, and installs the 
 
 TLS-inspecting proxies make the dashboard's npm build fail with `SELF_SIGNED_CERT_IN_CHAIN`. Add `--insecure` (alias `-k` or `--no-strict-ssl`) to any install, update, reinstall, publish, mcp, or task script, for example `./scripts/linux/install.sh --insecure` or `scripts\windows\install.bat net10.0 --insecure` (framework first). The flag sets `NODE_TLS_REJECT_UNAUTHORIZED=0` and `npm_config_strict_ssl=false` for that run and propagates to every sub-script. It affects only npm and Node: `dotnet` and NuGet use the OS certificate store, so if `dotnet restore` also fails on certificates, an administrator must install the proxy's root CA. To avoid passing the flag each time, set `NODE_TLS_REJECT_UNAUTHORIZED=0` in your shell or run `npm config set strict-ssl false` once.
 
-### Your First Dispatch
+### Start and Sign In
 
 ```bash
-armada server start
-armada login   # admin@armada, and the password from ~/.armada/first-sign-in.txt
+armada server start   # names the file with the first password
+armada login          # admin@armada, and the password from ~/.armada/first-sign-in.txt
+```
+
+On first boot, Armada creates a default tenant and its administrator, `admin@armada`. No password or token is known in advance:
+
+- The Admiral generates the password, prints it once, and keeps it in `first-sign-in.txt` in the data directory (`~/.armada` by default, readable only by you) until somebody signs in with it. The sign-in of the TUI and of the phone app says where the file is.
+- With `ARMADA_INITIAL_ADMIN_PASSWORD` set (8 or more characters), it uses that one and prints nothing. Use it for Docker and other headless installs.
+
+`armada login` signs the CLI and the TUI in; the session is kept in the OS keychain. A program gets a token of its own with `armada token create --name my-script`, which asks for your password and shows the token once. An administrator who lost the password, and whom nobody else can help, runs `armada server reset-admin` on the Admiral's computer. See [OPERATIONS.md](docs/OPERATIONS.md#when-the-only-administrator-lost-the-password).
+
+A headless installation that nobody signs in to can redeem one enrollment code for its first token: set `ARMADA_ENROLLMENT_CODE` (for example from `openssl rand -hex 24`) for the Admiral, and run `armada token enroll --redeem`.
+
+### Your First Executive's Answer
+
+In the dashboard, open `http://localhost:7890/dashboard` and sign in. On an empty Armada the setup wizard opens by itself: it creates a fleet, registers a repository, creates a captain, and ends with a first answer of your executive. No repository yet? Choose **No Repository Yet** on the Vessel step: the first question then needs no repository, and you add one later under Vessels. The TUI (`armada tui`) and the phone have the same wizard.
+
+From the terminal:
+
+```bash
+armada executive say "Ask Armada" "What is running, and what did the last mission change?" --follow
+```
+
+Ask Armada is the executive every installation starts with. It reads without asking. What it wants to change comes to you as a proposal: `armada inbox` lists what waits, and `armada inbox answer <id> approve` or `deny` answers it. The same conversation is open under **Executives** at `http://localhost:7890/dashboard/executives` and in `armada tui`. To give a product an executive of its own, see [Organizations of agents](#organizations-of-agents).
+
+### Your First Dispatch
+
+You can also hand work to agents yourself, as in 1.x:
+
+```bash
 cd your-project
 armada go "Add input validation to the signup form"
 armada watch   # live progress
 ```
 
 `armada go` detects your runtime, registers the current repository as a vessel, creates a captain, provisions a worktree, and dispatches. With the default landing mode (`MergeAndPush`), finished work is merged into your checkout's default branch and pushed. Pass `--landing-mode PullRequest` to open a pull request instead, or `--landing-mode None` to leave the branch for you to review.
-
-### Your First Executive's Answer
-
-```bash
-armada executive say "Ask Armada" "What is running, and what did the last mission change?" --follow
-```
-
-The same conversation is open under **Executives** at `http://localhost:7890/dashboard/executives` and in `armada tui`. Describe a change there and approve the dispatch it proposes. See [Executives](#executives).
 
 To let Claude Code (or Codex, Gemini, Cursor, Mux, OpenCode, pi, Antigravity) drive Armada, run `armada login` and then `armada mcp install`. See [MCP Integration](#mcp-integration). For a longer walkthrough, see the [Getting Started Guide](GETTING_STARTED.md); to onboard many repositories through an agent, see [FAST_TRACK_SETUP.md](FAST_TRACK_SETUP.md).
 
@@ -327,29 +356,13 @@ To work out a plan first, open a conversation on the vessel: **Plan** on a vesse
 - A conversation on a vessel reads the code in a reading dock: a checkout of the vessel made at its first turn, on the Admiral or on the Harbor that serves the vessel. Nothing lands from it; it is removed when the conversation is archived or deleted, or after `conversations.readingDockIdleMinutes` (120) idle minutes.
 - Each turn shows Markdown replies, live tool calls, and a Stop button.
 
-### First Sign-In
-
-On first boot, Armada creates a default tenant and its administrator, `admin@armada`. No password or token is known in advance:
-
-- The Admiral generates the password, prints it once, and keeps it in `first-sign-in.txt` in the data directory (readable only by you) until somebody signs in with it.
-- With `ARMADA_INITIAL_ADMIN_PASSWORD` set (8 or more characters), it uses that one and prints nothing. Use it for Docker and other headless installs.
-
-```bash
-armada login                          # signs the CLI and the TUI in; the session is kept in the OS keychain
-armada token create --name my-script  # a token for a program; asks for your password and shows the token once
-```
-
-An administrator who lost the password, and whom nobody else can help, runs `armada server reset-admin` on the Admiral's computer. See [OPERATIONS.md](docs/OPERATIONS.md#when-the-only-administrator-lost-the-password).
-
-A headless installation that nobody signs in to can redeem one enrollment code for its first token: set `ARMADA_ENROLLMENT_CODE` (for example from `openssl rand -hex 24`) for the Admiral, and run `armada token enroll --redeem`.
-
 ### Running Agents Safely
 
 Captains run as CLI agents with your account's permissions, and by default with their auto-approve flags (Claude Code `--dangerously-skip-permissions`, Codex `--sandbox workspace-write`, or `--dangerously-bypass-approvals-and-sandbox` on Windows, Gemini `--approval-mode yolo`, Cursor `--force`, Mux `--yolo`, OpenCode `--auto`, pi by default since it never prompts), so they can read, write, and execute without confirmation. To run a captain or an employee without them, set its **CLI tool permissions** to Refuse (MCP `set_captain_cli_permission_policy` or `set_employee_cli_permission_policy`); the runtime then uses its safer mode (for example Claude Code `--permission-mode acceptEdits`, Codex `--sandbox workspace-write`, pi `--exclude-tools bash,powershell`).
 
 Which of a captain's own tools may run is set by the CLI tool permission policy of the employee, or of the captain it runs on: `Refuse`, `ApproveInArmada` (permission prompts become approval cards in the conversation, the Approvals center, Needs You, and the mobile app, with remembered allow and deny rules; available for Claude Code, Mux 1.5.0 or later, pi (through Armada's pi permission gate extension), and `ApiEndpoint` captains), or `Bypass`. See [CLI tool permissions](docs/CAPTAINS.md#cli-tool-permissions) and the `Permissions` settings.
 
-Run Armada under a dedicated account, keep it on localhost unless you need remote access (then follow [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md): a non-default admin password, TLS in front, and one bearer token per user or machine), and review `audit.command` events for commands run through workspace exec, fleet actions, and check runs. See [Running agents safely](docs/SECURITY_REVIEW.md#running-agents-safely) and [SECURITY.md](SECURITY.md).
+Run Armada under a dedicated account, keep it on localhost unless you need remote access (then follow [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md): a non-default admin password, TLS in front, and one bearer token per user or machine), and review `audit.command` events for commands run through workspace exec, fleet actions, and check runs. A command that a person chooses on a host (a Harbor probe, a workspace command, a check with a command override, a fleet action that runs a command) needs a signed-in person who gives the password again; it is refused to tokens and through the Proxy. See [Running agents safely](docs/SECURITY_REVIEW.md#running-agents-safely) and [SECURITY.md](SECURITY.md).
 
 ---
 
@@ -497,7 +510,7 @@ Armada recovers from these kinds of trouble without you:
 | Term | Plain language | What it is |
 |------|---------------|-------------|
 | **Admiral** | Coordinator | The server process (`Armada.Server`): REST API and WebSocket (built on [Watson](https://github.com/jchristn/watson)), the MCP server (built on [Voltaic](https://github.com/jchristn/voltaic)), the embedded dashboard, and the orchestration logic. It owns the database. The CLI starts it when needed. |
-| **Captain** | Agent | A worker agent backed by a runtime (`Armada.Runtimes`): a CLI runtime (Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, Pi, Custom) or an in-process `ApiEndpoint` runtime. Has a model, an optional capability tier, and allowed employees. |
+| **Captain** | Agent | A worker agent backed by a runtime (`Armada.Runtimes`): a CLI runtime (Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, Pi, Custom) or an in-process `ApiEndpoint` runtime. Has a model, an optional capability tier, and allowed duties. |
 | **Fleet** | Group of repos | A named group of vessels. A default fleet is created automatically. |
 | **Vessel** | Repository | A git repository registered with Armada, with its own default pipeline, landing mode, project context, style guide, and model-maintained notes. |
 | **Mission** | Task | One atomic unit of work, assigned to one captain, targeting one vessel. |
@@ -577,7 +590,7 @@ When a mission or voyage fails, for any reason (dispatch, execution, completion 
 2. The terminal: `armada blackbox show <id> --brief | pbcopy`. Over REST: `curl -s -H "Authorization: Bearer $TOKEN" http://localhost:7890/api/v1/missions/<id>/blackbox/brief | pbcopy`.
 3. MCP: `get_blackbox {"missionId": "<id>"}` for the 2 KB summary, or `{"missionId": "<id>", "format": "brief"}` for the brief.
 
-The panel shows the same sections as the brief, **Copy Markdown**, **Copy JSON**, a `.zip` download, recovery buttons that dry run and then confirm, Resolve, Pin, notes, links to the conflicting missions and similar failures, and **Ask Armada about this failure**. The **Black Box** tab on the Missions page lists every entry with filters, fingerprints, hotspots and retention (with a garbage collection preview), and server settings choose the storage target and retention. The VS Code extension (`src/Armada.VSCode`) and the mobile app show the same entry. The TUI has a Failure tab on mission and voyage screens and a Black Box tab on the Missions screen (`g b`), and the CLI has the `armada blackbox` commands.
+The panel shows the same sections as the brief, **Copy Markdown**, **Copy JSON**, a `.zip` download, recovery buttons that dry run and then confirm, Resolve, Pin, notes, links to the conflicting missions and similar failures, and **Ask an executive about this failure**. The **Black Box** tab on the Missions page lists every entry with filters, fingerprints, hotspots and retention (with a garbage collection preview), and server settings choose the storage target and retention. The VS Code extension (`src/Armada.VSCode`) and the mobile app show the same entry. The TUI has a Failure tab on mission and voyage screens and a Black Box tab on the Missions screen (`g b`), and the CLI has the `armada blackbox` commands.
 
 Over MCP, an agent can take "Review the black box for mission msn_x and fix it" end to end: read the summary, read the sections and evidence it needs, dry run a recorded recovery path, confirm it with the token, and resolve the entry. It can only run actions recorded in the entry, each authorized as if you had called that tool, and anything that risks data loss needs an explicit acknowledgement.
 
@@ -941,7 +954,7 @@ See [docs/FLEET_ACTIONS.md](docs/FLEET_ACTIONS.md), [docs/VESSEL_HEALTH.md](docs
 
 ## Internationalization
 
-The dashboard, TUI, and mobile app support live language selection and locale-aware date, time, and number formatting.
+The dashboard, TUI, mobile app and Harbor app support live language selection and locale-aware date, time, and number formatting.
 
 - Locales: English, Spanish, Mandarin (Simplified), Mandarin (Traditional), Cantonese, Japanese, German, French, and Italian.
 - English is the reviewed locale. The other eight are labeled beta in the language pickers until a native speaker has reviewed them; untranslated text falls back to English.
@@ -1430,6 +1443,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 
 | Topic | Read |
 |-------|------|
+| What is new in 2.0 | [docs/WHATS_NEW_2.0.md](docs/WHATS_NEW_2.0.md), [CHANGELOG.md](CHANGELOG.md) |
 | First steps | [GETTING_STARTED.md](GETTING_STARTED.md), [FAST_TRACK_SETUP.md](FAST_TRACK_SETUP.md), [docs/NEW_REPOSITORIES.md](docs/NEW_REPOSITORIES.md) |
 | The organization on one page, and its words | [docs/ORGANIZATIONS.md](docs/ORGANIZATIONS.md), [docs/GLOSSARY.md](docs/GLOSSARY.md), and for people who know Garrison [docs/GARRISON_PARITY.md](docs/GARRISON_PARITY.md) |
 | Employees: hiring, changing, finding them | [docs/EMPLOYEES.md](docs/EMPLOYEES.md), [docs/EMPLOYEES_GUIDE.md](docs/EMPLOYEES_GUIDE.md), [docs/DUTIES.md](docs/DUTIES.md), [docs/HIRING.md](docs/HIRING.md), [docs/RETUNING.md](docs/RETUNING.md), [docs/EMPLOYEE_MEMORY.md](docs/EMPLOYEE_MEMORY.md), [docs/DIRECTORY.md](docs/DIRECTORY.md), [docs/ORG_MANIFESTS.md](docs/ORG_MANIFESTS.md) |

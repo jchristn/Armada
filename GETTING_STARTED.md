@@ -10,6 +10,7 @@ where you start:
 | Set up a team with an executive of its own | [Your first organization from a file](#your-first-organization-from-a-file) |
 | Upgrade an installation of 1.7.0 | [Upgrading from 1.7.0](#upgrading-from-170) |
 | Run it in containers | [Running with Docker](#running-with-docker) |
+| Know what 2.0 lets you do that 1.7 did not | [docs/WHATS_NEW_2.0.md](docs/WHATS_NEW_2.0.md) |
 
 > **Security Note:** Armada runs AI agent captains with permission-bypassing flags enabled by default (e.g. `--dangerously-skip-permissions` for Claude Code, `--approval-mode yolo` for Gemini, `--force` for Cursor; Codex runs non-interactively in its `workspace-write` sandbox). Agents can read, write, and execute code without user confirmation. Be aware of this before proceeding; the **CLI tool permissions** policy of a captain or an employee turns the flags off (`Refuse`, or `Approve in Armada` to be asked).
 
@@ -75,7 +76,7 @@ The remove scripts unregister the user-scoped startup entry or service, but they
 
 The setup wizard takes you from an empty Armada to an answer about your own repository. It opens on its own the first
 time you sign in to an empty Armada (and later from Dashboard, Setup Wizard). You can close it at any step: what you
-created stays.
+created stays. The TUI (`armada tui`) and the phone app have the same wizard.
 
 1. Open `http://localhost:7890/dashboard` and sign in as `admin@armada` with the password that the Admiral printed at its
    first start. Until you have signed in it is also in `first-sign-in.txt` in the data directory (`~/.armada`).
@@ -83,11 +84,13 @@ created stays.
 3. **Fleet:** keep "Armada Starter Fleet" and select Create Fleet.
 4. **Vessel:** enter a name and the repository (a clone URL or a local path such as `~/code/hello`). Leave Landing Mode
    on None to review finished work yourself, or choose Local Merge and give the path of your checkout as Working
-   Directory. Select Register Vessel.
+   Directory. Select Register Vessel. No repository yet? Select **No Repository Yet** instead: nothing is registered,
+   setup goes on, and you add a repository later under Vessels.
 5. **Captain:** choose the agent you have installed and signed in to, then select Create Captain. It must be one that can
    ask you before it acts: Antigravity and Custom captains can work on missions but cannot answer you here.
 6. **First Answer:** keep the suggested question or write your own, and select Ask. Your executive reads the repository
-   and answers, which can take a minute or two. You do not have to wait: the answer stays in the conversation. If there
+   and answers, which can take a minute or two. If you chose No Repository Yet, the suggested question needs no
+   repository. You do not have to wait: the answer stays in the conversation. If there
    is no answer, the wizard says why and lets you try again or choose another captain.
 
 Select Keep Talking to ask for a first change, for example "Add the line 'Armada was here.' to README.md". Prepare
@@ -206,8 +209,8 @@ armada doctor                          # names what is left to do
 These commands took 25 seconds together on a Mac with a small SQLite database, 13 of them for the backup, the upgrade and the first
 start. A large database takes longer ([timing](docs/UPGRADING.md#one-machine)).
 
-Settings > What Changed in the dashboard lists what the upgrade did to your data. Personas are now employees, Ask Armada is an
-executive, and it holds no authority, so it asks you before it starts work. The whole procedure, with Docker, Kubernetes and
+Settings > What Changed in the dashboard lists what the upgrade did to your data. Personas are now employees, Ask threads are
+conversations, Ask Armada is an executive, and it holds no authority, so it asks you before it starts work. The whole procedure, with Docker, Kubernetes and
 Harbors, is in [docs/UPGRADING.md](docs/UPGRADING.md#runbooks-for-200).
 
 ---
