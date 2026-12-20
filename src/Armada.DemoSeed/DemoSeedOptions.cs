@@ -94,6 +94,12 @@ namespace Armada.DemoSeed
         /// </summary>
         public bool AdministratorOwns { get; set; } = false;
 
+        /// <summary>
+        /// Whether the guard's freeze of a runaway request is seeded as already released. Default false: it holds, so a reviewer
+        /// sees the line "Work is frozen" on every page and can release it. True keeps it as history, for screenshots.
+        /// </summary>
+        public bool FreezeReleased { get; set; } = false;
+
         #endregion
 
         #region Public-Methods
@@ -127,6 +133,7 @@ namespace Armada.DemoSeed
                     case "--tunnel-url": options.TunnelUrl = value; break;
                     case "--instance-id": options.InstanceId = value; break;
                     case "--captains": options.Captains = Enum.TryParse(value, true, out DemoCaptainsEnum captains) ? captains : throw new ArgumentException("--captains is none, scripted or real."); break;
+                    case "--freeze": options.FreezeReleased = value == "released" || (value == "active" ? false : throw new ArgumentException("--freeze is active or released.")); break;
                     case "--owner": options.AdministratorOwns = value == "admin" || (value == "reviewer" ? false : throw new ArgumentException("--owner is admin or reviewer.")); break;
                     default: throw new ArgumentException("Unknown argument " + name + ".");
                 }
