@@ -7,6 +7,7 @@ namespace Armada.Tui.Screens.Build
     using System.Text.Json;
     using System.Threading;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;

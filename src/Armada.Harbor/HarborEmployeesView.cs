@@ -75,7 +75,7 @@ namespace Armada.Harbor
             {
                 string range = HarborActivityView.Ranges[i];
                 ToggleButton button = new ToggleButton { Content = HarborActivityView.RangeLabels[i], IsChecked = range == _Range };
-                AutomationProperties.SetName(button, "Show the " + HarborActivityView.RangeLabels[i].ToLowerInvariant());
+                AutomationProperties.SetName(button, HarborText.T("Show the {{range}}", "range", HarborActivityView.RangeText(range)));
                 button.Click += (sender, args) => SetRange(range);
                 _RangeButtons.Add(button);
                 actions.Children.Add(button);
@@ -136,7 +136,7 @@ namespace Armada.Harbor
             if (Array.IndexOf(HarborActivityView.Ranges, range) < 0) return;
             _Range = range;
             for (int i = 0; i < _RangeButtons.Count; i++) _RangeButtons[i].IsChecked = HarborActivityView.Ranges[i] == range;
-            _Updated.Text = "Loading the " + ChartFormat.RangeName(range) + "...";
+            _Updated.Text = HarborText.T("Loading the {{range}}...", "range", HarborActivityView.RangeText(range));
             if (VisualRoot != null) _Refresher.SetRange(range);
         }
 
@@ -153,7 +153,7 @@ namespace Armada.Harbor
             if (result.IsLoaded)
             {
                 _Message.IsVisible = false;
-                _Updated.Text = "Updated " + HarborUi.LocalTime(result.ReceivedUtc) + " (" + ChartFormat.RangeName(result.Range) + ", refreshes every " + (int)HarborActivityView.RefreshInterval.TotalSeconds + "s)";
+                _Updated.Text = HarborText.T("Updated {{time}} ({{range}}, refreshes every {{seconds}}s)", "time", HarborUi.LocalTime(result.ReceivedUtc), "range", HarborActivityView.RangeText(result.Range), "seconds", (int)HarborActivityView.RefreshInterval.TotalSeconds);
                 Show(result.Metrics!);
                 return;
             }
@@ -162,7 +162,7 @@ namespace Armada.Harbor
             _Message.IsVisible = true;
             if (_Shown != null && String.Equals(_Shown.Range, result.Range, StringComparison.Ordinal))
             {
-                _Updated.Text = "Showing the numbers from " + HarborUi.LocalTime(_Shown.GeneratedUtc);
+                _Updated.Text = HarborText.T("Showing the numbers from {{time}}", "time", HarborUi.LocalTime(_Shown.GeneratedUtc));
                 return;
             }
 
@@ -226,7 +226,7 @@ namespace Armada.Harbor
             AutomationProperties.SetName(grid, "Seats, tokens and launch speed by employee");
             _Table.Children.Add(HarborUi.WideTable(grid));
             if (metrics.Tokens.EstimatedCount > 0)
-                _Table.Children.Add(HarborUi.Note("Some token counts are estimates: " + HarborActivityView.Number(metrics.Tokens.EstimatedCount) + " of " + HarborActivityView.Number(metrics.Tokens.RecordCount) + " records."));
+                _Table.Children.Add(HarborUi.Note(HarborText.T("Some token counts are estimates: {{count}} of {{total}} records.", "count", HarborActivityView.Number(metrics.Tokens.EstimatedCount), "total", HarborActivityView.Number(metrics.Tokens.RecordCount))));
         }
 
         #endregion

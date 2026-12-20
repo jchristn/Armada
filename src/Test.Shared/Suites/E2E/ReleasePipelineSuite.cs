@@ -42,7 +42,7 @@ namespace Test.Shared.Suites.E2E
                 Case("withdraw", "A withdrawal happens after a person approves it and not before, and the version stays burned", TestTags.Negative, WithdrawAsync),
                 Case("propagates_back", "A person's release of a dependent carries the update that landed in it, and so leaves the repository that began the chain for a person", TestTags.Negative, PropagatesBackAsync)
             };
-            foreach (string point in new[] { CrashPointNames.PublishMissionRecorded, CrashPointNames.PublishPushStarted, CrashPointNames.PublishPushed, CrashPointNames.PublishPartPushed, CrashPointNames.ReleaseTagPushed })
+            foreach (string point in new[] { CrashPointNames.PublishMissionRecorded, CrashPointNames.PublishPushStarted, CrashPointNames.PublishPushed, CrashPointNames.PublishPartPushed, CrashPointNames.ReleaseTagPushed, CrashPointNames.ReleaseMergeQueued })
                 cases.Add(Case("crash_" + point.Replace('.', '_').Replace('-', '_'), "An Admiral that stops at " + point + " publishes every version once after it starts again", TestTags.Negative, rig => CrashAsync(rig, point)));
             cases.Add(Case("crash_agent", "An Admiral that stops while the agent may run its command, and one that stops after the push, publish once", TestTags.Negative, AgentCrashAsync));
             return new TestSuiteDescriptor(SuiteId, "The release pipeline", cases);
@@ -389,6 +389,8 @@ namespace Test.Shared.Suites.E2E
             AssertEqual("Completed", ended.State.ToString(), Story(rig, ended));
             AssertOnce(rig);
             AssertEqual(ended.ReleaseCommit, rig.GitAtRemote("rev-parse", "v1.1.0^{commit}"));
+            int queued = (await rig.Server.Server!.Database.MergeEntries.EnumerateAsync(ended.TenantId).ConfigureAwait(false)).Count(e => e.BranchName == ended.BranchName);
+            AssertEqual(ended.ReleaseCommit == ended.BaseCommit ? 0 : 1, queued, "the branch of the release joins the merge queue once");
         }
 
         private static void AssertOnce(ReleaseRig rig)

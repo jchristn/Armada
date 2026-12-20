@@ -107,6 +107,9 @@ namespace Armada.Core.Services
         /// <summary>The tag of a release is at the remote; the release does not say so yet.</summary>
         public const string ReleaseTagPushed = "release.tag-pushed";
 
+        /// <summary>The branch of a release joined the merge queue; the release does not say so yet.</summary>
+        public const string ReleaseMergeQueued = "release.merge-queued";
+
         /// <summary>A notification delivery is stored as Pending; no request was sent.</summary>
         public const string NotificationDeliveryQueued = "notification.delivery-queued";
 

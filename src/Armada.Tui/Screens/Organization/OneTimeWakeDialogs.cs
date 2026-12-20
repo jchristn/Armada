@@ -1,6 +1,7 @@
 namespace Armada.Tui.Screens.Organization
 {
     using System;
+    using Armada.Client.Localization;
     using Armada.Core.Models;
     using Armada.Tui.Modals;
     using Armada.Tui.Screens.Entities;

@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Ask
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Approvals;
@@ -456,7 +457,7 @@ namespace Armada.Tui.Screens.Ask
             if (proposals > 0) lines.Add(ProposalStripText(proposals, both, selected.Any(d => d.Kind == AskPendingDecisionKindEnum.Proposal)));
             if (requests > 0)
             {
-                Dictionary<string, object?> args = Services.LocalizationArgs.Of("count", requests);
+                Dictionary<string, object?> args = LocalizationArgs.Of("count", requests);
                 bool selectedRequest = selected.Any(d => d.Kind == AskPendingDecisionKindEnum.CliPermission);
                 if (ReferenceEquals(Scope.Focused, Composer) && !EditingTitle && !both)
                     lines.Add(Context.Loc.T("{count, plural, one {# CLI tool request waiting for permission: Esc, then a to allow once, A to allow and remember, or d to deny (Ctrl+A for all)} other {# CLI tool requests waiting for permission: Esc, then a to allow once, A to allow and remember, or d to deny (Ctrl+A for all)}}", args));
@@ -471,7 +472,7 @@ namespace Armada.Tui.Screens.Ask
 
         private string ProposalStripText(int pending, bool both, bool selectedProposal)
         {
-            Dictionary<string, object?> args = Services.LocalizationArgs.Of("count", pending);
+            Dictionary<string, object?> args = LocalizationArgs.Of("count", pending);
             IWidget? focused = Scope.Focused;
             if (ReferenceEquals(focused, Composer) && !EditingTitle && !both)
             {
@@ -822,8 +823,8 @@ namespace Armada.Tui.Screens.Ask
             {
                 int active = work.Count(w => AskWorkLogic.IsActive(w));
                 string label = T("Work in this conversation") + " (" + (active > 0
-                    ? Context.Loc.T("{{active}} active of {{total}}", Services.LocalizationArgs.Of("active", active, "total", work.Count))
-                    : Context.Loc.T("{{total}} finished", Services.LocalizationArgs.Of("total", work.Count))) + ", w): ";
+                    ? Context.Loc.T("{{active}} active of {{total}}", LocalizationArgs.Of("active", active, "total", work.Count))
+                    : Context.Loc.T("{{total}} finished", LocalizationArgs.Of("total", work.Count))) + ", w): ";
                 int x = x0 + 1;
                 x += SurfaceText.Draw(surface, x, y, label, Theme.Muted, cw - 2);
                 for (int i = 0; i < work.Count && x < x0 + cw - 4; i++)

@@ -63,6 +63,11 @@ namespace Armada.Harbor
         public HarborAppearanceEnum Appearance { get; set; } = HarborAppearanceEnum.System;
 
         /// <summary>
+        /// The app's language: "auto" (default, the system's language) or the code of a shipped language, such as "de".
+        /// </summary>
+        public string Language { get; set; } = Armada.Client.Localization.LocaleChoice.Auto;
+
+        /// <summary>
         /// Whether the main window's Activity log shows every request and result (with request IDs and full paths)
         /// instead of the summary. Set by its Show details box.
         /// </summary>
@@ -209,15 +214,16 @@ namespace Armada.Harbor
         public List<string> Validate()
         {
             List<string> errors = new List<string>();
-            if (string.IsNullOrWhiteSpace(Name)) errors.Add("Name is required.");
+            if (string.IsNullOrWhiteSpace(Name)) errors.Add(HarborText.T("Name is required."));
             if (!Uri.TryCreate(ServerLinkUrl, UriKind.Absolute, out Uri? link) || (link.Scheme != "ws" && link.Scheme != "wss"))
-                errors.Add("Admiral address must be an absolute ws:// or wss:// URL, for example ws://127.0.0.1:7890/v1.0/harbor/connect.");
+                errors.Add(HarborText.T("Admiral address must be an absolute ws:// or wss:// URL, for example ws://127.0.0.1:7890/v1.0/harbor/connect."));
             if (!Uri.TryCreate(DashboardUrl, UriKind.Absolute, out Uri? dashboard) || (dashboard.Scheme != Uri.UriSchemeHttp && dashboard.Scheme != Uri.UriSchemeHttps))
-                errors.Add("Dashboard address must be an absolute http:// or https:// URL.");
-            if (HeartbeatIntervalMs < 0) errors.Add("Heartbeat cannot be negative (0 turns heartbeats off).");
-            if (HeartbeatIntervalMs > 0 && HeartbeatIntervalMs < 1000) errors.Add("Heartbeat must be at least 1000 ms, or 0 to turn heartbeats off.");
-            if (MaxConcurrentJobs < 1 || MaxConcurrentJobs > 64) errors.Add("Jobs at once must be between 1 and 64.");
-            if (!string.IsNullOrWhiteSpace(Secret) && string.IsNullOrWhiteSpace(AccessKey)) errors.Add("A secret needs an access key.");
+                errors.Add(HarborText.T("Dashboard address must be an absolute http:// or https:// URL."));
+            if (HeartbeatIntervalMs < 0) errors.Add(HarborText.T("Heartbeat cannot be negative (0 turns heartbeats off)."));
+            if (HeartbeatIntervalMs > 0 && HeartbeatIntervalMs < 1000) errors.Add(HarborText.T("Heartbeat must be at least 1000 ms, or 0 to turn heartbeats off."));
+            if (MaxConcurrentJobs < 1 || MaxConcurrentJobs > 64) errors.Add(HarborText.T("Jobs at once must be between 1 and 64."));
+            if (!string.IsNullOrWhiteSpace(Secret) && string.IsNullOrWhiteSpace(AccessKey)) errors.Add(HarborText.T("A secret needs an access key."));
+            if (!Armada.Client.Localization.LocaleChoice.IsValid(Language, HarborText.Languages)) errors.Add(HarborText.T("Language must be auto or a language Harbor ships."));
             errors.AddRange(BuildDockSettings().Validate());
             return errors;
         }
@@ -248,6 +254,7 @@ namespace Armada.Harbor
             TenantId = other.TenantId;
             Capabilities = new List<string>(other.Capabilities ?? new List<string>());
             Appearance = other.Appearance;
+            Language = String.IsNullOrWhiteSpace(other.Language) ? Armada.Client.Localization.LocaleChoice.Auto : other.Language;
             ShowActivityDetails = other.ShowActivityDetails;
             HeartbeatIntervalMs = other.HeartbeatIntervalMs;
             MaxConcurrentJobs = other.MaxConcurrentJobs;

@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Tui
     using System.Collections.Generic;
     using System.Linq;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Screens.Operations;
@@ -55,7 +56,7 @@ namespace Test.Shared.Suites.Tui
                 BlackBoxResilience res = fx.Entry.Record!.Analysis!.Resilience!;
                 res.ArmadaCommit = "abc1234";
                 res.AttemptedRecoveries.Add("LandingRetry x2 (Expired)");
-                OpsDocument doc = new OpsDocument(Armada.Tui.Theming.ThemePalettes.Dark(), new Armada.Tui.Services.LocalizationService());
+                OpsDocument doc = new OpsDocument(Armada.Tui.Theming.ThemePalettes.Dark(), new Armada.Client.Localization.LocalizationService());
                 BlackBoxResilienceText.Append(doc, fx.Entry, "A");
                 string text = String.Join("\n", doc.Lines.Select(l => l.ToPlainString()));
                 TuiCase.Contains(text, "Armada handoff and landing", "scope");

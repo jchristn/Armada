@@ -7,7 +7,9 @@ namespace Armada.Core.Models
     /// <summary>
     /// Request to run a one-off host command on a connected Harbor over its link, for verifying end-to-end
     /// connectivity. Defaults to "git --version". The command is executed on the Harbor host and its result
-    /// returned, exercising the full server-issues-work / Harbor-replies loop.
+    /// returned, exercising the full server-issues-work / Harbor-replies loop. Only the commands in
+    /// <see cref="HarborProbeCommands.Allowed"/> run, in the Harbor's default directory, for at most
+    /// <see cref="HarborProbeCommands.MaxTimeoutMs"/> milliseconds.
     /// </summary>
     public class HarborProbeRequest
     {
@@ -25,12 +27,12 @@ namespace Armada.Core.Models
         public List<string> Arguments { get; set; } = new List<string> { "--version" };
 
         /// <summary>
-        /// Working directory on the Harbor host, or empty for the Harbor's default.
+        /// Working directory on the Harbor host. A probe refuses any value but empty, the Harbor's default.
         /// </summary>
         public string WorkingDirectory { get; set; } = string.Empty;
 
         /// <summary>
-        /// Timeout in milliseconds. Defaults to 15000.
+        /// Timeout in milliseconds, from 1 to 60000. Defaults to 15000.
         /// </summary>
         public int TimeoutMs { get; set; } = 15000;
 

@@ -14,6 +14,8 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.13" />
     <!-- ADO providers for creating/dropping per-test databases when running the suite against a server. -->
     <PackageReference Include="Npgsql" Version="10.0.3" />
+    <!-- A headless Avalonia platform for the Harbor app's translation hook (Harbor.TextHook). -->
+    <PackageReference Include="Avalonia.Headless" Version="12.1.4" />
   </ItemGroup>
 
   <ItemGroup>
@@ -30,6 +32,8 @@
     <ProjectReference Include="..\Armada.Gate\Armada.Gate.csproj" />
     <!-- The installer packaging orchestrator (Services.Publisher). -->
     <ProjectReference Include="..\Armada.Publisher\Armada.Publisher.csproj" />
+    <!-- The Harbor app's translation hook (Harbor.TextHook). -->
+    <ProjectReference Include="..\Armada.Harbor\Armada.Harbor.csproj" />
   </ItemGroup>
 
 </Project>
