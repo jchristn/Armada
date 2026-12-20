@@ -3,6 +3,7 @@ namespace Armada.Core.Services.Chat
     using System;
     using System.Collections.Concurrent;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Security.Cryptography;
     using System.Text;
     using System.Threading;
@@ -42,12 +43,21 @@ namespace Armada.Core.Services.Chat
 
         #endregion
 
+        #region Internal-Members
+
+        /// <summary>
+        /// Accounts whose wrong codes are kept in memory. When full, the pauses that ended go first, then the accounts that
+        /// are not paused, oldest first, so that wrong codes from many other accounts cannot end a pause (O-29).
+        /// </summary>
+        internal int MaxTracked { get; set; } = 10000;
+
+        #endregion
+
         #region Private-Members
 
         // Without the letters and digits that look alike.
         private const string _Alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
         private const int _CodeLength = 10;
-        private const int _MaxTracked = 10000;
         private readonly DatabaseDriver _Database;
         private readonly TimeProvider _Time;
         private readonly ConcurrentDictionary<string, List<DateTime>> _Wrong = new ConcurrentDictionary<string, List<DateTime>>(StringComparer.Ordinal);
@@ -257,9 +267,32 @@ namespace Armada.Core.Services.Chat
 
         private void RecordWrong(string key, DateTime now)
         {
-            if (_Wrong.Count >= _MaxTracked) _Wrong.Clear();
+            if (_Wrong.Count >= MaxTracked && !_Wrong.ContainsKey(key)) Evict(now);
             List<DateTime> times = _Wrong.GetOrAdd(key, _ => new List<DateTime>());
             lock (times) times.Add(now);
+        }
+
+        // Makes room for a tenth of the entries: first those whose wrong codes all ended, then those not paused, then paused
+        // ones, each oldest first. A pause is lost only when every tracked account is paused.
+        private void Evict(DateTime now)
+        {
+            List<WrongCodeEntry> entries = new List<WrongCodeEntry>();
+            foreach (KeyValuePair<string, List<DateTime>> pair in _Wrong)
+            {
+                lock (pair.Value)
+                {
+                    pair.Value.RemoveAll(t => now - t > CodeLifetime);
+                    entries.Add(new WrongCodeEntry(pair.Key, pair.Value.Count, pair.Value.Count == 0 ? DateTime.MinValue : pair.Value[pair.Value.Count - 1]));
+                }
+            }
+
+            int remove = entries.Count - (MaxTracked - Math.Max(1, MaxTracked / 10));
+            foreach (WrongCodeEntry entry in entries.OrderBy(e => e.Count == 0 ? 0 : e.Count < MaxWrongCodes ? 1 : 2).ThenBy(e => e.Last))
+            {
+                if (remove <= 0 && entry.Count > 0) break;
+                _Wrong.TryRemove(entry.Key, out List<DateTime>? _);
+                remove--;
+            }
         }
 
         private static string NameOf(UserMaster user)

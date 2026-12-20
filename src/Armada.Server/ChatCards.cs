@@ -26,7 +26,9 @@ namespace Armada.Server
         internal const string OnlyButtons = "A decision is made with the buttons of a card, or in Armada under Needs You. Nothing was done.";
         internal const string NotYours = "Your account in Armada may not answer this, or it is gone. Nothing was done.";
         internal const string KeyPrefix = "card:";
-        internal const int MaxNewInPass = 5;
+        // At most this many new cards for one channel in any NewCardWindow, however often a pass runs (O-30).
+        internal const int MaxNewInWindow = 5;
+        internal static readonly TimeSpan NewCardWindow = TimeSpan.FromSeconds(15);
         private const string _Header = "[ChatCards] ";
         private const int _MaxItems = 500;
         // An answer that took longer than this was cut off, and the card asks again if the item still waits.
@@ -42,6 +44,8 @@ namespace Armada.Server
         private readonly TimeProvider _Time;
         private readonly LoggingModule _Logging;
         private readonly SemaphoreSlim _Pass = new SemaphoreSlim(1, 1);
+        // When each channel's recent new cards were queued; read and written only inside a pass.
+        private readonly Dictionary<string, Queue<DateTime>> _Recent = new Dictionary<string, Queue<DateTime>>(StringComparer.Ordinal);
 
         internal ChatCards(DatabaseDriver database, InboxService inbox, InboxAnswers answers, ChatPeopleService people, ChatOutbox outbox, ChatIntake intake, Func<string?> baseUrl, TimeProvider? time, LoggingModule logging)
         {
@@ -200,8 +204,8 @@ namespace Armada.Server
         private async Task<int> SyncAsync(ChatLink link, string channelId, AuthContext viewer, CancellationToken token)
         {
             int changed = 0;
-            int posted = 0;
             DateTime now = _Time.GetUtcNow().UtcDateTime;
+            Queue<DateTime> recent = Recent(link.Id + ":" + channelId, now);
             List<ChatPost> open = await _Database.ChatPosts.EnumerateOpenCardsAsync(link.Id, channelId, _MaxItems, token).ConfigureAwait(false);
             EnumerationResult<InboxItem> page = await _Inbox.EnumerateAsync(viewer, new EnumerationQuery { MaxResults = _MaxItems }, _Kinds, token).ConfigureAwait(false);
             foreach (InboxItem item in page.Objects)
@@ -218,7 +222,7 @@ namespace Armada.Server
                 }
 
                 // What waited before the link is in Armada already, and a channel is not filled with it.
-                if (posted >= MaxNewInPass || (item.WaitingSinceUtc != null && item.WaitingSinceUtc < link.CreatedUtc)) continue;
+                if (recent.Count >= MaxNewInWindow || (item.WaitingSinceUtc != null && item.WaitingSinceUtc < link.CreatedUtc)) continue;
                 int before = await _Database.ChatPosts.CountCardsAsync(link.Id, channelId, item.Id, token).ConfigureAwait(false);
                 bool queued = await _Outbox.QueueCardAsync(new ChatPost
                 {
@@ -226,7 +230,7 @@ namespace Armada.Server
                     Text = fresh.Title, ItemId = item.Id, Card = fresh, CardVersion = 1, CardOpen = true, LineageId = null
                 }, token).ConfigureAwait(false);
                 if (!queued) continue;
-                posted++;
+                recent.Enqueue(now);
                 changed++;
             }
 
@@ -246,6 +250,21 @@ namespace Armada.Server
             }
 
             return changed;
+        }
+
+        // The new cards of a channel still inside the window. Channels with none are forgotten.
+        private Queue<DateTime> Recent(string key, DateTime now)
+        {
+            foreach (string stale in _Recent.Where(p => p.Value.Count == 0 || now - p.Value.Last() >= NewCardWindow).Select(p => p.Key).ToList())
+                _Recent.Remove(stale);
+            if (!_Recent.TryGetValue(key, out Queue<DateTime>? recent))
+            {
+                recent = new Queue<DateTime>();
+                _Recent[key] = recent;
+            }
+
+            while (recent.Count > 0 && now - recent.Peek() >= NewCardWindow) recent.Dequeue();
+            return recent;
         }
 
         private async Task<bool> SettleAsync(ChatPost post, string outcome, CancellationToken token)

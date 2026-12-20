@@ -47,6 +47,7 @@ namespace Test.Shared.Suites.Services
                 Case("moved", "A click on an old version, or on an item that moved meanwhile, is told so and applies nothing", TestTags.Negative, MovedAsync),
                 Case("direct", "In direct messages each person sees only what waits for them", TestTags.Positive, DirectAsync),
                 Case("what_is_shown", "A card shows no secret, no detail in a channel of summaries, and nothing that waited before the link", TestTags.Negative, ShownAsync),
+                Case("pace", "A channel gets at most five new cards in any 15 seconds, however often a pass runs (O-30)", TestTags.Negative, PaceAsync),
                 Case("freeze", "A freeze holds cards, their changes and clicks", TestTags.Negative, FreezeAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Decisions in chat (AG-16.10)", cases);
@@ -188,6 +189,21 @@ namespace Test.Shared.Suites.Services
             AssertTrue(rig.Chat.Service.Sent.Last().Text.Length > 0);
             await rig.TickAsync();
             AssertFalse(rig.Post.CardOpen);
+        }
+
+        private static async Task PaceAsync(Rig rig)
+        {
+            await rig.LinkAsync();
+            for (int i = 0; i < 12; i++) await rig.FailedAsync("broke " + i);
+            AssertEqual(ChatCards.MaxNewInWindow, await rig.Cards.PassAsync(), "the first pass");
+            rig.Chat.Time.Advance(TimeSpan.FromSeconds(5));
+            AssertEqual(0, await rig.Cards.PassAsync(), "a pass five seconds later");
+            rig.Chat.Time.Advance(TimeSpan.FromSeconds(5));
+            AssertEqual(0, await rig.Cards.PassAsync(), "a pass ten seconds later");
+            rig.Chat.Time.Advance(TimeSpan.FromSeconds(5));
+            AssertEqual(ChatCards.MaxNewInWindow, await rig.Cards.PassAsync(), "fifteen seconds later");
+            rig.Chat.Time.Advance(TimeSpan.FromSeconds(15));
+            AssertEqual(2, await rig.Cards.PassAsync(), "and the rest");
         }
 
         private static async Task DirectAsync(Rig rig)

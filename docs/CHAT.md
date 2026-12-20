@@ -191,7 +191,7 @@ The same conversation is open in every client, and each message that came from a
 somebody writes in Armada itself is answered there and not in the chat.
 
 **Who is heard.** Only a linked person. Link an account with a one-time code: it works for ten minutes, once, sent to the app in a direct
-message. Anybody else starts nothing and is told, once a day, how to link. A link can name the people who may write, and the person has to
+message. After five wrong codes the account has to wait ten minutes. The Admiral keeps that count in memory, so a restart clears it. Anybody else starts nothing and is told, once a day, how to link. A link can name the people who may write, and the person has to
 be allowed to talk to the executive, as in Armada. Who may not read the conversation of a thread cannot write in it. All of this is read at
 each message: when a user is turned off or an account unlinked, it has no effect from then on.
 
@@ -265,7 +265,8 @@ waits. The card changes when the item does, and when somebody answers it, in any
 
 - A channel shows what the admin that linked it sees, to everybody who reads the channel. In direct messages each linked person sees only
   what waits for them, after they wrote to the app once.
-- Only what starts to wait after the link is posted, at most five new cards for a channel in 15 seconds. Notices get no card.
+- Only what starts to wait after the link is posted, at most five new cards for a channel in any 15 seconds, however often the cards
+  are checked. Notices get no card.
 - The setting `Show` decides how much a card says. With summaries it has no details, and secrets are removed in both cases.
 - A channel that people from outside the organization read cannot have it.
 

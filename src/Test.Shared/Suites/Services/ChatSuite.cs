@@ -340,6 +340,14 @@ namespace Test.Shared.Suites.Services
             AssertContains("Too many", await rig.People.ClaimAsync(connection, "U4", null, right.Code));
             AssertNull(await rig.People.FindAsync(connection, "U4"));
             AssertContains("Linked.", await rig.People.ClaimAsync(connection, "U5", null, right.Code), "another account is not held up");
+
+            // O-29: wrong codes from many other accounts do not end a pause; they make room among themselves.
+            ChatLinkCodeResult held = await rig.People.CreateCodeAsync(person, connection.Id);
+            rig.People.MaxTracked = 20;
+            for (int i = 0; i < 60; i++) await rig.People.ClaimAsync(connection, "F" + i, null, "AAAAAAAAAA");
+            AssertContains("Too many", await rig.People.ClaimAsync(connection, "U4", null, held.Code), "the pause holds after a flood of other accounts");
+            rig.Time.Advance(TimeSpan.FromMinutes(11));
+            AssertContains("does not work", await rig.People.ClaimAsync(connection, "U4", null, "AAAAAAAAAA"), "and ends after ten minutes");
             AssertNull(ChatPeopleService.ReadCode("understand"), "an ordinary word is no code");
         }
 
