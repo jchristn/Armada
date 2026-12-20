@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { approveRelease, clearElevation, getReleaseApproval, listRegistries, denyRelease } from 'armada-ai-client';
+import { approveRelease, clearElevation, denyRelease, getReleaseApproval, listRegistries } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { PackageRegistry, ReleaseApproval, ReleaseApprovalLine } from 'armada-ai-client/types/models';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';

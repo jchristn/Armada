@@ -1,4 +1,4 @@
-import { approveProposal, enumerateProposals, getInbox, denyProposal } from 'armada-ai-client';
+import { approveProposal, denyProposal, enumerateProposals, getInbox } from 'armada-ai-client';
 import type { Proposal } from 'armada-ai-client/types/models';
 import { readAllPages } from '@dashboard/lib/askPaging';
 

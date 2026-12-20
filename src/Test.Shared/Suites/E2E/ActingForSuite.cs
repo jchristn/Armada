@@ -404,7 +404,7 @@ namespace Test.Shared.Suites.E2E
         private static async Task<Proposal> RememberAsync(E2EServerFixture fx, E2ETenantUser owner, string conversationId)
         {
             using McpToolClient turn = await TurnAsync(fx, owner, conversationId);
-            AssertContains("Proposed as", await turn.CallToolAsync("create_memory", JsonHelper.Serialize(new { title = "note", content = "a fact " + Guid.NewGuid().ToString("N") })));
+            AssertContains("Proposed as", await turn.CallToolAsync("create_memory", JsonHelper.Serialize(new { topic = "note", content = "a fact " + Guid.NewGuid().ToString("N") })));
             return await PendingAsync(fx, owner, conversationId);
         }
 

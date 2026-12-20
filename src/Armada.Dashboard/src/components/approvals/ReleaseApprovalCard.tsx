@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError, apiErrorMessage, approveRelease, getReleaseApproval, getReleaseRun, denyRelease } from 'armada-ai-client';
+import { ApiError, apiErrorMessage, approveRelease, denyRelease, getReleaseApproval, getReleaseRun } from 'armada-ai-client';
 import type { ReleaseApproval, ReleaseRun } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
