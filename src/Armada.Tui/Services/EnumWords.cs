@@ -2,6 +2,7 @@ namespace Armada.Tui.Services
 {
     using System;
     using System.Text;
+    using Armada.Client.Localization;
 
     /// <summary>
     /// A status as words: the catalog's translation, or the name split into words ("InProgress" reads "In progress").

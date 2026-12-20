@@ -185,6 +185,30 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(measured.Sum("armada.docks.provisioned") >= 1 && measured.Sum("armada.docks.reclaimed") >= 1, "both are counted");
             }));
 
+            cases.Add(CaseAsync("a_reused_vessel_name_gets_its_own_clone_and_docks", "A vessel that takes the former name of another gets its own clone and leaves the other's docks alone", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                LoggingModule logging = new LoggingModule();
+                logging.Settings.EnableConsole = false;
+                ArmadaSettings settings = new ArmadaSettings { DocksDirectory = TestTemp.NewDirectory("dock_names"), ReposDirectory = TestTemp.NewDirectory("repo_names") };
+                DockService service = new DockService(logging, testDb.Driver, settings, new LockingGitService());
+                Captain captain = await testDb.Driver.Captains.CreateAsync(new Captain("captain-1")).ConfigureAwait(false);
+
+                Vessel first = await testDb.Driver.Vessels.CreateAsync(new Vessel("app", "https://github.com/test/one.git")).ConfigureAwait(false);
+                Dock running = (await service.ProvisionAsync(first, captain, "armada/one", "msn_one").ConfigureAwait(false))!;
+                File.WriteAllText(Path.Combine(running.WorktreePath!, ".git"), "gitdir: elsewhere");
+                File.WriteAllText(Path.Combine(running.WorktreePath!, "unsaved.txt"), "work");
+                first = (await testDb.Driver.Vessels.ReadAsync(first.Id).ConfigureAwait(false))!;
+                first.Name = "app-old";
+                await testDb.Driver.Vessels.UpdateAsync(first).ConfigureAwait(false);
+
+                Vessel second = await testDb.Driver.Vessels.CreateAsync(new Vessel("app", "https://github.com/test/two.git")).ConfigureAwait(false);
+                AssertNotNull(await service.ProvisionAsync(second, captain, "armada/two", "msn_two").ConfigureAwait(false));
+                second = (await testDb.Driver.Vessels.ReadAsync(second.Id).ConfigureAwait(false))!;
+                AssertFalse(String.Equals(first.LocalPath, second.LocalPath, StringComparison.OrdinalIgnoreCase), "two repositories never share one clone");
+                AssertTrue(File.Exists(Path.Combine(running.WorktreePath!, "unsaved.txt")), "the running dock of the other vessel stays");
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Dock Service",

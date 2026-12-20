@@ -10,7 +10,7 @@ namespace Test.Shared.Infrastructure
     /// </summary>
     public static class AuthorityFactsWalk
     {
-        private const int _Flags = 10;
+        private const int _Flags = 11;
 
         /// <summary>
         /// The combinations.
@@ -45,7 +45,8 @@ namespace Test.Shared.Infrastructure
                         IsDutyTool = (flags & 128) != 0,
                         PersonBehindCan = (flags & 256) != 0,
                         Directs = (flags & 512) != 0,
-                        AllowsProvisioning = (flags & 32) != 0
+                        AllowsProvisioning = (flags & 32) != 0,
+                        OnForeignHarbor = (flags & 1024) != 0
                     };
                 }
             }

@@ -5,6 +5,7 @@ namespace Armada.Tui.Screens.Kit
     using System.Globalization;
     using System.Linq;
     using System.Text;
+    using Armada.Client.Localization;
     using Armada.Tui.Services;
     using Armada.Tui.Text;
     using Armada.Tui.Theming;

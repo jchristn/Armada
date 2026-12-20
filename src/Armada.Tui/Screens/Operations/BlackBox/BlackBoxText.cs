@@ -2,6 +2,7 @@ namespace Armada.Tui.Screens.Operations
 {
     using System;
     using System.Globalization;
+    using Armada.Client.Localization;
     using Armada.Core.Models;
     using Armada.Tui.Services;
 

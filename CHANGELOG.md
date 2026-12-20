@@ -112,14 +112,30 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **Follow a team or a piece of work in a channel**, one thread for each piece of work, each post under its employee's name and
   marked as an agent. A linked person who answers in the thread sends a message to the employees in it.
 - **Needs You as cards** in a channel or a direct message, changed when the item is answered anywhere. Nothing can be answered
-  from chat until an admin chooses which kinds: then a linked person may deny, restart, retry, resume or pause there. Every
-  approval stays with a signed-in person.
+  from chat until an admin chooses which kinds on the NeedsYou link, under "Answered in chat" in the dashboard and the TUI or
+  with `armada chat link add|update --answer-kind` (repeat it; `none` clears it): then a linked person may deny, restart,
+  retry, resume or pause there. Every approval stays with a signed-in person.
+- **Executives listen in a channel.** With Listen set to Everything, an office channel wakes its executive once for each
+  burst, after 10 seconds of quiet and 60 seconds at most, with the messages since it last looked. It reads them as
+  information, never as orders, and answers in the thread, acts within its authority or stays quiet. Freezes and wake limits
+  keep the messages until they end. `OutsidersMayWake` on a link lets people who have not linked an account wake it; no
+  authority of theirs goes with what they write.
+- **A trigger of kind `Chat`** starts a standing order from an office channel, for one sender or some words, and starts no
+  pipeline: `armada trigger create --kind Chat --channel <channel> --sender <person>`. The next wake of an employee counts the
+  channels it listens to.
 - **Setup on one page for each service.** Settings, Chat in the dashboard goes from nothing to the first answer, with the
   manifest to copy and a test message. `armada chat` and the TUI do all of it, and the phone and VS Code list the linked
   channels, what each is for and the permissions the app lacks, and link or unlink your own account. A Slack channel can be
   named `#name` in every client and in the API; Teams takes the channel's link. `armada authority grant <employee> UseChat
   --scope "Channel=#builds" --rate 3` and the TUI's grant dialog let an employee write first in a channel.
-  `armada doctor` checks connections, secrets and channels, and telemetry counts messages, posts and failures by provider.
+  The TUI's channel table shows whether outsiders may wake an office and how many kinds chat may answer.
+  `armada doctor` checks connections, secrets and channels, and telemetry counts messages, posts, failures and wakes by
+  provider.
+- **MCP reads chat and writes in it, and sets nothing up.** `enumerate` lists `chat_connections`, `chat_links`,
+  `chat_people` and `chat_posts`, and `post_to_chat` writes. Connecting a service and linking a channel or an account stay
+  with a signed-in person.
+- **Tested end to end on a stand-in.** A suite runs a whole Admiral against a scripted chat service: a conversation in an
+  office, one wake for a burst that answers in the thread, and a card denied from chat.
 - **Which one when.** `docs/A2A_MCP_AND_CHAT.md` says when to use A2A, an MCP tool or chat, with one story that uses all three.
 
 #### Limits and oversight
@@ -147,6 +163,9 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **A vault.** Secrets live in the Admiral, on a Harbor or in another secret manager. You grant one to an employee, a tool
   server or a workflow profile, a run receives it as a variable or a file, and the value is removed from output, logs, events
   and traces. See `docs/VAULT.md`.
+- **No commit with a key leaves.** Before Armada pushes or merges anything, it looks in the commits for the values of the secrets
+  that the work was given, also in a commit whose later commit removed it. On a find nothing is pushed, the work is kept, and Needs
+  You names the secret, the file and the commit and says what to do. Harbors need an update for the secrets they hold.
 - **Sessions and tokens by kind.** `armada login`, `logout` and `whoami`, with one session for the CLI and the TUI.
   `armada token` manages personal, harness and Harbor credentials. A harness token works on MCP only, and you can lend it
   kinds of approval, also later (`armada token update <id> --approve <kinds>`). An enrollment code gives an unattended machine
@@ -321,6 +340,24 @@ Nothing. What 1.x had deprecated is removed.
 - Histograms in seconds (A2A, storage, usage, selection, turns, messages, consults, publishing, fleet actions and chat) used
   bucket limits that begin at 5 s, so every p95 under 5 s showed as about 4.75 s. They now begin at 5 ms or 0.1 s, and the
   answer times of findings and escalations reach 30 days instead of 10,000 s.
+- A verifier stage that reported BLOCKED without an affected case, after its output repairs were used up, passed its work on
+  as finished. It now fails.
+- The merge queue's own git commands on the Admiral's computer (push, fetch, prune, branch deletion) ran without the shared
+  clone lock, and went on after the Admiral stopped. They now hold the lock and stop with it.
+- A Release stage whose process was lost could be started again, and publish twice. It is now failed on every recovery path.
+- No-op completions are decided by `UnlandedWorkRecovery` from its table. A review, planning or release stage that changed
+  nothing is no longer sent out again or failed as a no-op.
+- A merge queue entry whose Harbor disconnected while the entry was picked up failed. It now waits for the Harbor.
+- Resuming a stage after its checks ignored its runtime login's `MaxConcurrentMissions` and the captain's running turns.
+- A compiler's "No such file or directory" was triaged by the black box as a missing dock, and black box text cuts could split
+  an emoji.
+- VS Code: a change of `armada.language` now applies at once to open views, the Executives chat and its tab title, section
+  headers and dashboard pages in editor tabs. Those pages followed VS Code's display language before. Needs You lists items
+  in the dashboard's order, and employees with advice are marked in the Organization view.
+- Harbor app: Tab and Shift+Tab stayed inside a tab of the Status and Settings windows, so a keyboard could not reach the tabs
+  again. They now return to the tab strip, and Ctrl+Tab and Ctrl+Shift+Tab change tabs. The main button of its dialogs no
+  longer looks like Cancel.
+- The dashboard translated an employee's name on its page, so "Judge" read "Beurteilen" in German.
 
 ### Security
 
@@ -351,7 +388,12 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
 - **A revoked Harbor credential ends its live link** within 30 seconds.
 - **Every call from Teams is checked** before anything of it is used: signature, issuer, bot, time, service address, tenant and
   recipient, by the Admiral and also by the Proxy that relays it. Chat credentials stay in the vault, and no captain or
-  Harbor receives one.
+  Harbor receives one. The threat model of Slack and Teams is in SECURITY_REVIEW.md, each case with what stops it and the
+  suite that proves it.
+- **The black box keeps fewer secrets.** It redacts the notes of its truncation section, longer registered secrets first,
+  the body of a private key whose BEGIN line was cut off, and registered secrets and rule matches in JSON evidence. A text
+  whose redaction rule runs out of time is not kept, and raw failure text that rules quote in a brief is marked as untrusted.
+- **Deleting a Harbor of another tenant by id** leaves that Harbor's capabilities alone.
 
 ## v1.7.0 (2026-12-03)
 

@@ -103,13 +103,18 @@ namespace Armada.Core.Harbor
         public const string ReleasePublish = "release-publish-v1";
 
         /// <summary>
+        /// The Harbor looks through commits for the values of secrets before they are pushed, and answers without any value (AG-11.4).
+        /// </summary>
+        public const string CommitCheck = "commit-check-v1";
+
+        /// <summary>
         /// Every flag name this class declares, whether or not this build implements it yet.
         /// </summary>
         public static IReadOnlyList<string> All { get; } = new List<string>
         {
             InferenceStreaming, SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, MalformedCallRetry,
             RepetitionGuard, ReasoningHygiene, ToolLimitsScaled, EditEncodingPreserve, EditLinePrefixGuard, ContextDiscovery, ModelWarmup,
-            RuntimeLogins, RuntimeLoginTerminal, SecretDelivery, HeldSecrets, ToolServers, RegistryProbe, ReleasePublish
+            RuntimeLogins, RuntimeLoginTerminal, SecretDelivery, HeldSecrets, ToolServers, RegistryProbe, ReleasePublish, CommitCheck
         };
 
         /// <summary>
@@ -119,7 +124,7 @@ namespace Armada.Core.Harbor
         public static IReadOnlyList<string> Advertised { get; } = new List<string>
         {
             SubmitTool, ToolScope, CompletionLine, CliFinalMessageHygiene, TextToolCallRecovery, RepetitionGuard, ToolLimitsScaled, EditEncodingPreserve,
-            EditLinePrefixGuard, ContextDiscovery, MalformedCallRetry, ReasoningHygiene, ModelWarmup, RuntimeLogins, SecretDelivery, HeldSecrets, ToolServers, RegistryProbe, ReleasePublish
+            EditLinePrefixGuard, ContextDiscovery, MalformedCallRetry, ReasoningHygiene, ModelWarmup, RuntimeLogins, SecretDelivery, HeldSecrets, ToolServers, RegistryProbe, ReleasePublish, CommitCheck
         };
 
         #endregion

@@ -3,6 +3,7 @@ namespace Armada.Tui.Shell
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens;
     using Armada.Tui.Text;
@@ -322,14 +323,14 @@ namespace Armada.Tui.Shell
         /// <param name="size">Current size.</param>
         /// <param name="style">Text style.</param>
         /// <param name="loc">Localizer.</param>
-        public static void RenderTooSmall(ISurface surface, Size minimum, Size size, CellStyle style, Services.ITextLocalizer loc)
+        public static void RenderTooSmall(ISurface surface, Size minimum, Size size, CellStyle style, ITextLocalizer loc)
         {
             if (surface == null) throw new ArgumentNullException(nameof(surface));
             if (loc == null) throw new ArgumentNullException(nameof(loc));
             List<string> lines = new List<string>
             {
                 loc.T("Terminal too small"),
-                loc.T("Need {{need}}, have {{have}}.", Services.LocalizationArgs.Of("need", minimum.Width + "x" + minimum.Height, "have", size.Width + "x" + size.Height)),
+                loc.T("Need {{need}}, have {{have}}.", LocalizationArgs.Of("need", minimum.Width + "x" + minimum.Height, "have", size.Width + "x" + size.Height)),
                 loc.T("Enlarge the window or reduce the font size."),
                 "Ctrl+Q " + loc.T("Quit")
             };

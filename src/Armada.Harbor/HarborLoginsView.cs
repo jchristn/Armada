@@ -61,9 +61,7 @@ namespace Armada.Harbor
 
             TextBlock about = new TextBlock
             {
-                Text = "Sign in opens a terminal in the login's directory with the harness's sign-in command ready. Finish the "
-                    + "sign-in there (Armada never sees what you type or the browser sign-in), then choose Verify. Credentials "
-                    + "stay where the harness keeps them on this computer."
+                Text = "Sign in opens a terminal in the login's directory with the harness's sign-in command ready. Finish the sign-in there (Armada never sees what you type or the browser sign-in), then choose Verify. Credentials stay where the harness keeps them on this computer."
             };
 
             Content = HarborUi.Page(
@@ -119,9 +117,8 @@ namespace Armada.Harbor
                 RuntimeLoginUsageSummary? usage = entry.LoginId != null && _Monitor.Usage.TryGetValue(entry.LoginId, out RuntimeLoginUsageSummary? found) ? found : null;
                 HarborLoginRow row = new HarborLoginRow(entry, _Monitor.AdmiralAvailable, usage);
                 row.SignIn += r => _ = SignInAsync(r);
-                row.Verify += r => _ = RunAsync(r.Entry, "Checking this login with " + RuntimeLoginLocalInventory.RuntimeName(r.Entry.Runtime)
-                    + "'s status command (up to " + _Session.Settings.RuntimeLogins.ProbeTimeoutSeconds + " seconds)...", () => _Monitor.VerifyAsync(r.Entry));
-                row.Adopt += r => _ = RunAsync(r.Entry, "Asking the Admiral to track this login...", () => _Monitor.AdoptAsync(r.Entry));
+                row.Verify += r => _ = RunAsync(r.Entry, HarborText.T("Checking this login with {{runtime}}'s status command (up to {{seconds}} seconds)...", "runtime", RuntimeLoginLocalInventory.RuntimeName(r.Entry.Runtime), "seconds", _Session.Settings.RuntimeLogins.ProbeTimeoutSeconds), () => _Monitor.VerifyAsync(r.Entry));
+                row.Adopt += r => _ = RunAsync(r.Entry, HarborText.T("Asking the Admiral to track this login..."), () => _Monitor.AdoptAsync(r.Entry));
                 row.SetBusy(!_Busy);
                 if (_NoteEntry != null && SameLogin(entry, _NoteEntry)) row.ShowNote(_NoteText, _NoteIsError);
                 _Rows.Add(row);
@@ -136,7 +133,7 @@ namespace Armada.Harbor
             int count = entries.Count(e => e.Runtime == runtime);
             TextBlock heading = new TextBlock
             {
-                Text = RuntimeLoginLocalInventory.RuntimeName(runtime).ToUpperInvariant() + "  " + count.ToString(CultureInfo.InvariantCulture) + (count == 1 ? " login" : " logins"),
+                Text = RuntimeLoginLocalInventory.RuntimeName(runtime).ToUpperInvariant() + "  " + HarborText.T("{count, plural, one {# login} other {# logins}}", "count", count),
                 FontSize = 11,
                 FontWeight = FontWeight.SemiBold,
                 LetterSpacing = 0.6,
@@ -148,12 +145,12 @@ namespace Armada.Harbor
 
         private string Summary()
         {
-            if (_Monitor.Scanning && !_Monitor.LastScanUtc.HasValue) return "Looking for logins on this computer...";
+            if (_Monitor.Scanning && !_Monitor.LastScanUtc.HasValue) return HarborText.T("Looking for logins on this computer...");
             List<string> parts = new List<string>();
-            if (_Monitor.Scanning) parts.Add("Checking again...");
-            else if (_Monitor.LastScanUtc.HasValue) parts.Add("Checked " + HarborUi.LocalTime(_Monitor.LastScanUtc.Value) + ".");
+            if (_Monitor.Scanning) parts.Add(HarborText.T("Checking again..."));
+            else if (_Monitor.LastScanUtc.HasValue) parts.Add(HarborText.T("Checked {{time}}.", "time", HarborUi.LocalTime(_Monitor.LastScanUtc.Value)));
             if (_Monitor.AdmiralNote != null) parts.Add(_Monitor.AdmiralNote);
-            else if (_Monitor.LastScanUtc.HasValue) parts.Add("Includes the logins the Admiral tracks on this Harbor.");
+            else if (_Monitor.LastScanUtc.HasValue) parts.Add(HarborText.T("Includes the logins the Admiral tracks on this Harbor."));
             return String.Join(" ", parts);
         }
 
@@ -188,26 +185,24 @@ namespace Armada.Harbor
             {
                 bool confirmed = await HarborDialog.ConfirmAsync(
                     owner,
-                    "Sign in to the host default login?",
-                    "This is " + RuntimeLoginLocalInventory.RuntimeName(entry.Runtime) + "'s default login for this computer's user. "
-                        + "Signing in here changes the account every captain without its own login uses, and your own use of the CLI. "
-                        + "To keep accounts apart, add a login with its own directory in the dashboard instead.",
-                    "Open Terminal").ConfigureAwait(true);
+                    HarborText.T("Sign in to the host default login?"),
+                    HarborText.T("This is {{runtime}}'s default login for this computer's user. Signing in here changes the account every captain without its own login uses, and your own use of the CLI. To keep accounts apart, add a login with its own directory in the dashboard instead.", "runtime", RuntimeLoginLocalInventory.RuntimeName(entry.Runtime)),
+                    HarborText.T("Open Terminal")).ConfigureAwait(true);
                 if (!confirmed) return;
             }
 
             RuntimeLoginTerminalOutcome outcome = _Monitor.OpenSignIn(entry);
             if (outcome.Opened)
             {
-                string message = "A terminal opened in " + outcome.WorkingDirectory + ". Finish the sign-in there, then choose Verify.";
+                string message = HarborText.T("A terminal opened in {{folder}}. Finish the sign-in there, then choose Verify.", "folder", outcome.WorkingDirectory);
                 Note(entry, message, false);
                 _Session.Window.ReportActivity("Sign-in terminal opened for " + RuntimeLoginLocalInventory.RuntimeName(entry.Runtime) + " login " + entry.Label);
                 return;
             }
 
-            string error = outcome.Error ?? "No terminal could be opened.";
+            string error = outcome.Error ?? HarborText.T("No terminal could be opened.");
             if (outcome.Command != null && await CopyAsync(outcome.Command).ConfigureAwait(true))
-                error += " The sign-in command was copied to the clipboard.";
+                error += " " + HarborText.T("The sign-in command was copied to the clipboard.");
             Note(entry, error, true);
         }
 

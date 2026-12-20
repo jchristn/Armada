@@ -1,6 +1,7 @@
 namespace Armada.Tui.Widgets
 {
     using System;
+    using Armada.Client.Localization;
     using Armada.Tui.Theming;
     using TUIKit.Input;
     using TUIKit.Widgets;
@@ -102,7 +103,7 @@ namespace Armada.Tui.Widgets
         }
 
         /// <inheritdoc />
-        protected override void OnLocalizerChanged(Armada.Tui.Services.ITextLocalizer localizer)
+        protected override void OnLocalizerChanged(Armada.Client.Localization.ITextLocalizer localizer)
         {
             foreach (IWidget child in Scope.Children)
             {

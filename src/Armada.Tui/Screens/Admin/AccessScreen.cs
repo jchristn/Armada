@@ -5,6 +5,7 @@ namespace Armada.Tui.Screens.Admin
     using System.Linq;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Input;

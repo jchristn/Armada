@@ -4,6 +4,7 @@ namespace Armada.Tui.Screens.Feedback
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Core.Models;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;

@@ -1,6 +1,8 @@
 namespace Armada.Core.Harbor
 {
     using System;
+    using System.Globalization;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// How long a Harbor waits before it dials the Admiral again. A link that dropped or could not be made is retried
@@ -67,9 +69,20 @@ namespace Armada.Core.Harbor
         /// <returns>Text.</returns>
         public static string Describe(TimeSpan delay)
         {
+            return DescribeMessage(delay).Text;
+        }
+
+        /// <summary>
+        /// A delay in words, such as "10 seconds" or "5 minutes", as a message the Harbor app words in its language.
+        /// </summary>
+        /// <param name="delay">Delay.</param>
+        /// <returns>Message.</returns>
+        public static ServerMessage DescribeMessage(TimeSpan delay)
+        {
             int seconds = Math.Max(1, (int)Math.Round(delay.TotalSeconds));
-            if (seconds < 60 || seconds % 60 != 0) return seconds + (seconds == 1 ? " second" : " seconds");
-            return (seconds / 60) + (seconds == 60 ? " minute" : " minutes");
+            if (seconds < 60 || seconds % 60 != 0) return seconds == 1 ? new ServerMessage(HarborMessages.OneSecond) : new ServerMessage(HarborMessages.Seconds, "count", seconds.ToString(CultureInfo.InvariantCulture));
+            int minutes = seconds / 60;
+            return minutes == 1 ? new ServerMessage(HarborMessages.OneMinute) : new ServerMessage(HarborMessages.Minutes, "count", minutes.ToString(CultureInfo.InvariantCulture));
         }
 
         #endregion

@@ -127,6 +127,48 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("replay_longer_than_the_grace_is_waited_for", "A finished job whose output is still replayed after the grace is reported by its exit, not as failed", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborTestClock clock = new HarborTestClock(_Start);
+                HarborConnectionManager manager = NewManager(testDb, clock);
+                await manager.OnHandshakeAsync(Handshake("hbr_replay", 15000), null, null, Recorder(new List<HarborMessage>())).ConfigureAwait(false);
+                RecordingHarborJobListener listener = new RecordingHarborJobListener();
+                await manager.LaunchAsync("hbr_replay", Launch("job-replay"), listener).ConfigureAwait(false);
+                await manager.OnMessageAsync("hbr_replay", new HarborStarted { JobId = "job-replay", ProcessId = 9 }).ConfigureAwait(false);
+                await manager.OnDisconnectedAsync("hbr_replay").ConfigureAwait(false);
+                await manager.OnHandshakeAsync(Handshake("hbr_replay", 15000), null, null, Recorder(new List<HarborMessage>())).ConfigureAwait(false);
+                for (int line = 0; line < 3; line++)
+                {
+                    clock.Advance(TimeSpan.FromSeconds(12));
+                    await manager.OnMessageAsync("hbr_replay", new HarborOutput { JobId = "job-replay", Stream = HarborOutputStreamEnum.Stdout, Data = "line" }).ConfigureAwait(false);
+                    await manager.OnMessageAsync("hbr_replay", new HarborHeartbeat { LiveJobIds = new List<string>() }).ConfigureAwait(false);
+                    await manager.SweepAsync().ConfigureAwait(false);
+                }
+
+                AssertNull(listener.Failure, "its result is on the way");
+                await manager.OnMessageAsync("hbr_replay", new HarborExited { JobId = "job-replay", ExitCode = 0 }).ConfigureAwait(false);
+                AssertEqual(0, listener.ExitCode, "and is the one that counts");
+            }));
+
+            cases.Add(CaseAsync("a_launch_takes_its_slot_at_once", "A job that was just sent to a Harbor counts against its jobs at once before the next heartbeat", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                HarborConnectionManager manager = NewManager(testDb, new HarborTestClock(_Start));
+                HarborHandshake small = Handshake("hbr_small", 15000);
+                small.MaxConcurrentJobs = 1;
+                await manager.OnHandshakeAsync(small, null, null, Recorder(new List<HarborMessage>())).ConfigureAwait(false);
+                HarborRoutingRequest request = new HarborRoutingRequest { RequestedRuntime = "ClaudeCode" };
+                AssertTrue((await manager.SelectHarborAsync(null, request).ConfigureAwait(false)).Success, "it is free");
+                await manager.LaunchAsync("hbr_small", Launch("job-one"), new RecordingHarborJobListener()).ConfigureAwait(false);
+                AssertFalse((await manager.SelectHarborAsync(null, request).ConfigureAwait(false)).Success, "its one slot is taken");
+                await manager.OnMessageAsync("hbr_small", new HarborHeartbeat { LiveJobIds = new List<string> { "job-one" } }).ConfigureAwait(false);
+                AssertEqual(1, manager.InFlightJobs("hbr_small"), "a job is not counted twice");
+                await manager.OnMessageAsync("hbr_small", new HarborExited { JobId = "job-one", ExitCode = 0 }).ConfigureAwait(false);
+                await manager.OnMessageAsync("hbr_small", new HarborHeartbeat { LiveJobIds = new List<string>() }).ConfigureAwait(false);
+                AssertTrue((await manager.SelectHarborAsync(null, request).ConfigureAwait(false)).Success, "and is free again");
+            }));
+
             cases.Add(CaseAsync("heartbeat_without_job_reports_it_after_grace", "A heartbeat that stops listing a started job reports it failed on a later heartbeat after the grace", TestTags.Reliability, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))

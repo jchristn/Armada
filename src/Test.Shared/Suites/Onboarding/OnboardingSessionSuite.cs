@@ -154,6 +154,19 @@ namespace Test.Shared.Suites.Onboarding
                 AssertTrue(invitation.Id.StartsWith("ivt_", StringComparison.Ordinal), "id prefix");
             }, configure: s => s.SignupMode = SignupModeEnum.Open));
 
+            cases.Add(OnboardingCases.Case(_Suite, "demoted_admin_and_invalid_names", "A demoted tenant admin loses the admin session, and a name that is refused does not use the invitation up", TestTags.Negative, async h =>
+            {
+                SessionIssue owner = await h.SignUpAsync("chief@x.test", "Demote Co").ConfigureAwait(false);
+                await h.Services.Users.InviteAsync(owner.Session, new InvitationCreateRequest { Email = "second@x.test", IsTenantAdmin = true }, RequestActor.System).ConfigureAwait(false);
+                string token = h.TokenFromEmail("second@x.test", "invitation");
+                await OnboardingCases.ExpectStatusAsync(400, () => h.Services.Users.AcceptAsync(new InvitationAcceptRequest { Token = token, Password = "hire-secret-1", FirstName = new string('n', 65) }, "10.0.0.3"), "name too long").ConfigureAwait(false);
+                SessionIssue admin = await h.Services.Users.AcceptAsync(new InvitationAcceptRequest { Token = token, Password = "hire-secret-1" }, "10.0.0.3").ConfigureAwait(false);
+                AssertTrue(admin.Session.IsTenantAdmin, "an admin");
+                await h.Services.Users.UpdateAsync(owner.Session, admin.Session.UserId!, new UserUpdateRequest { IsTenantAdmin = false }, RequestActor.System).ConfigureAwait(false);
+                AssertNull(await h.Database.Sessions.ReadByTokenHashAsync(SecretHasher.Sha256(admin.Token)).ConfigureAwait(false), "the session that says admin has ended");
+                AssertNotNull(await h.Database.Sessions.ReadByTokenHashAsync(SecretHasher.Sha256(owner.Token)).ConfigureAwait(false), "the owner's stays");
+            }, configure: s => s.SignupMode = SignupModeEnum.Open));
+
             return new TestSuiteDescriptor(suiteId: _Suite, displayName: "Onboarding Sessions", cases: cases);
         }
 

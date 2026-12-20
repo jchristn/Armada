@@ -91,5 +91,11 @@ namespace Armada.Core.Authorization
         /// What the employee's items say.
         /// </summary>
         public AuthorityCoverageEnum Coverage { get; set; } = AuthorityCoverageEnum.NoKind;
+
+        /// <summary>
+        /// Whether the act runs a command on a Harbor that another person owns, or that has no owner, and the caller is no
+        /// server administrator.
+        /// </summary>
+        public bool OnForeignHarbor { get; set; } = false;
     }
 }

@@ -77,9 +77,9 @@ namespace Armada.Harbor
                 List<HostToolchain> found = await Task.Run(() => ToolchainService.ReadHostAsync(host, new LocalHostCommandExecutor(), OperatingSystem.IsWindows())).ConfigureAwait(true);
                 _Tools.Children.Clear();
                 _Tools.RowDefinitions.Clear();
-                foreach (HostToolchain tool in found) HarborUi.AddRow(_Tools, tool.Tool, tool.Available ? tool.Version : "Not found");
+                foreach (HostToolchain tool in found) HarborUi.AddRow(_Tools, tool.Tool, tool.Available ? tool.Version : HarborText.T("Not found"));
                 int missing = found.Count(t => !t.Available);
-                HarborUi.SetMessage(_ToolMessage, missing == 0 ? null : missing + " of " + found.Count + " are not on this computer. Install the ones your releases use.", false);
+                HarborUi.SetMessage(_ToolMessage, missing == 0 ? null : HarborText.T("{{missing}} of {{total}} are not on this computer. Install the ones your releases use.", "missing", missing, "total", found.Count), false);
             }
             catch (Exception ex)
             {

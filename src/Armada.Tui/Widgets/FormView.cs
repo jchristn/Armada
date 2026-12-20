@@ -149,6 +149,25 @@ namespace Armada.Tui.Widgets
         }
 
         /// <summary>
+        /// Fill fields after the form opened (choices or stored values that arrive later): a field nobody changed
+        /// stays clean with its new value, and a field the person already changed stays changed.
+        /// </summary>
+        /// <param name="fill">Sets the fields.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="fill"/> is null.</exception>
+        public void Fill(Action fill)
+        {
+            ArgumentNullException.ThrowIfNull(fill);
+            List<object?> before = Snapshot();
+            fill();
+            List<object?> after = Snapshot();
+            if (before.Count != _Clean.Count || after.Count != _Clean.Count) return;
+            for (int i = 0; i < after.Count; i++)
+            {
+                if (Equals(before[i], _Clean[i])) _Clean[i] = after[i];
+            }
+        }
+
+        /// <summary>
         /// Validate every field; focuses the first invalid field.
         /// </summary>
         /// <returns>True when all are valid.</returns>

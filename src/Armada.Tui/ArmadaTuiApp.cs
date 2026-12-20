@@ -5,6 +5,7 @@ namespace Armada.Tui
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Client.Socket;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;

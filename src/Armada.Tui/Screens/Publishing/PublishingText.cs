@@ -3,6 +3,7 @@ namespace Armada.Tui.Screens.Publishing
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Releases;

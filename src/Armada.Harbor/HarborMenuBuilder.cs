@@ -142,7 +142,7 @@ namespace Armada.Harbor
                 }
                 else if (entry.IsVersionLine)
                 {
-                    menu.Items.Add(new NativeMenuItem { Header = "Armada Harbor " + HarborDiagnostics.Version(), IsEnabled = false });
+                    menu.Items.Add(new NativeMenuItem { Header = HarborText.T("Armada Harbor {{version}}", "version", HarborDiagnostics.Version()), IsEnabled = false });
                 }
                 else if (entry.IsStatusLine)
                 {
@@ -192,7 +192,7 @@ namespace Armada.Harbor
         private static void ApplyWarning(NativeMenuItem item, string? warning)
         {
             bool visible = !String.IsNullOrEmpty(warning);
-            string header = visible ? "Warning: " + warning : String.Empty;
+            string header = visible ? HarborText.T("Warning: {{warning}}", "warning", warning) : String.Empty;
             if (item.IsVisible != visible) item.IsVisible = visible;
             if (!String.Equals(item.Header, header, StringComparison.Ordinal)) item.Header = header;
         }

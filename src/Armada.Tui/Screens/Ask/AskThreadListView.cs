@@ -4,6 +4,7 @@ namespace Armada.Tui.Screens.Ask
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Core.Models;
     using Armada.Tui.Ask;
     using Armada.Tui.Text;
@@ -140,7 +141,7 @@ namespace Armada.Tui.Screens.Ask
                 new ActionMenuItem(t.Archived ? "Unarchive" : "Archive", () => _Ask.ToggleArchive(t)),
                 new ActionMenuItem("Delete", () => _Ask.Delete(t), "Del") { Destructive = true }
             };
-            string title = _Context.Loc.T("Actions for {{title}}", Services.LocalizationArgs.Of("title", String.IsNullOrEmpty(t.Title) ? T("New conversation") : t.Title));
+            string title = _Context.Loc.T("Actions for {{title}}", LocalizationArgs.Of("title", String.IsNullOrEmpty(t.Title) ? T("New conversation") : t.Title));
             ActionMenu.Show(_Context.Modals, title, items, _Context.Loc, Theme);
             return true;
         }

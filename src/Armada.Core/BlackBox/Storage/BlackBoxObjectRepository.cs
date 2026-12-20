@@ -152,6 +152,34 @@ namespace Armada.Core.BlackBox.Storage
         }
 
         /// <summary>
+        /// Read an object's bytes as they are in the store, whatever the row says about them. A write that stopped between
+        /// the row and the bytes leaves the bytes of the version before it; the caller checks that they make sense.
+        /// </summary>
+        /// <param name="entry">Entry.</param>
+        /// <param name="name">Object name.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The uncompressed bytes, or null when there are none or they cannot be decoded.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when entry or name is null.</exception>
+        /// <exception cref="BlackBoxStoreUnavailableException">Thrown when the store does not answer.</exception>
+        public async Task<byte[]?> ReadUnverifiedAsync(BlackBoxEntry entry, string name, CancellationToken token = default)
+        {
+            if (entry == null) throw new ArgumentNullException(nameof(entry));
+            if (String.IsNullOrEmpty(name)) throw new ArgumentNullException(nameof(name));
+            BlackBoxObject? obj = await _Database.BlackBoxObjects.ReadAsync(entry.Id, name, false, token).ConfigureAwait(false);
+            if (obj == null) return null;
+            BlackBoxObjectRef reference = RefOf(entry, obj);
+            try
+            {
+                byte[] stored = await ReadAllAsync(_Stores.Get(reference.Target), reference, 0, null, token).ConfigureAwait(false);
+                return BlackBoxObjectCodec.Decode(stored, obj.ContentEncoding);
+            }
+            catch (Exception e) when ((e is BlackBoxException && e is not BlackBoxStoreUnavailableException) || e is InvalidDataException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
         /// The store reference of an object.
         /// </summary>
         /// <param name="entry">Entry.</param>

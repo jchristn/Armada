@@ -96,11 +96,18 @@ namespace Armada.Core.Services.Releases
             _Keys = parts.Keys;
             _Time = time ?? TimeProvider.System;
             LostPushes = new LostPushes(parts, time);
+            CommitSecrets = new Armada.Core.Services.Secrets.CommitSecretCheck(_Database, _Logging, null, null);
         }
 
         #endregion
 
         #region Public-Members
+
+        /// <summary>
+        /// Looks in commits for the values of secrets before they are pushed or merged (AG-11.4). Without the Admiral's providers it
+        /// holds every push of work that was given a secret.
+        /// </summary>
+        public Armada.Core.Services.Secrets.CommitSecretCheck CommitSecrets { get; set; }
 
         /// <summary>
         /// The pushes nobody can confirm.
@@ -512,7 +519,13 @@ namespace Armada.Core.Services.Releases
             ReleaseRepository repository = await _Git.RefreshAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false);
             VesselReleaseSettings settings = await _Proposer.SettingsAsync(vessel, repository, run.BaseCommit, token).ConfigureAwait(false);
             ReleaseProposal proposal = await _Proposer.ProposeAsync(vessel, settings, repository, token).ConfigureAwait(false);
-            if (proposal.CommitHash != run.BaseCommit || proposal.ChangeSetHash != run.ChangeSetHash) Adopt(run, proposal);
+            if (proposal.CommitHash != run.BaseCommit || proposal.ChangeSetHash != run.ChangeSetHash)
+            {
+                // More landed while the release was prepared: the notes must describe the set that is asked for.
+                Adopt(run, proposal);
+                await NotesAsync(run, proposal, null, token).ConfigureAwait(false);
+            }
+
             ReleaseApproval? open = (await _Database.ReleaseApprovals.EnumerateByReleaseAsync(run.ReleaseId, token).ConfigureAwait(false)).FirstOrDefault(a => a.Kind == ReleaseApprovalKindEnum.Version && a.State == ReleaseApprovalStateEnum.Open);
             if (open != null) await _Approvals.TryCloseAsync(open, ReleaseApprovalStateEnum.Closed, null, null, null, "The question for the version is asked again.", token).ConfigureAwait(false);
             await AskAsync(run, vessel, settings, proposal, "", token).ConfigureAwait(false);
@@ -646,7 +659,7 @@ namespace Armada.Core.Services.Releases
                 if (refusal != null && !ReleaseMissions.Ended(mission)) await _Missions.StopAsync(run.PublishMissionId, token).ConfigureAwait(false);
                 if (refusal == null && !ReleaseMissions.Ended(mission)) { await WaitAsync(run, TimeSpan.FromMinutes(1), run.Message ?? "Publishing.", token).ConfigureAwait(false); return false; }
                 PackageRegistry? was = registries.FirstOrDefault(r => r.Id == run.PublishRegistryId);
-                if (was?.SecretId != null && mission != null && PackagePublisher.SaysRefused(mission.AgentOutput)) await _Registries.RecordKeyUseAsync(was, false, "The registry refused the key during mission " + mission.Id + ".", token).ConfigureAwait(false);
+                if (was?.SecretId != null && PackagePublisher.MissionSaysRefused(mission)) await _Registries.RecordKeyUseAsync(was, false, "The registry refused the key during mission " + run.PublishMissionId + ".", token).ConfigureAwait(false);
                 await ClearWorkspaceAsync(run, run.PublishMissionId, token).ConfigureAwait(false);
                 run.PublishMissionId = null;
                 await _Database.ReleaseRuns.UpdateAsync(run, token).ConfigureAwait(false);
@@ -795,7 +808,15 @@ namespace Armada.Core.Services.Releases
             ReleaseRepository repository = await _Git.RefreshAsync(vessel, run.HarborId, run.TenantId, token).ConfigureAwait(false);
             string? there = await _Git.RemoteTagAsync(repository, tag, token).ConfigureAwait(false);
             if (there != null && there != run.ReleaseCommit) throw new ReleaseStoppedException("The remote already has the tag " + tag + " at commit " + there + " and not at " + run.ReleaseCommit + ". Armada does not move a tag. A person looks at who made it.", condition: ReleaseConditionEnum.PublishIntent);
-            if (there == null) await _Git.PushTagAsync(repository, tag, run.ReleaseCommit!, token).ConfigureAwait(false);
+            if (there == null)
+            {
+                Armada.Core.Services.Secrets.CommitSecretWork work = new Armada.Core.Services.Secrets.CommitSecretWork { TenantId = run.TenantId, UserId = run.UserId, VesselId = run.VesselId, EntityType = "release", EntityId = run.ReleaseId };
+                string tip = await _Git.TipAsync(repository, vessel, token).ConfigureAwait(false);
+                Armada.Core.Services.Secrets.CommitSecretHold? hold = await CommitSecrets.FindAsync(work, repository.Host.HarborId, repository.Path, run.ReleaseCommit!, new[] { tip }, token).ConfigureAwait(false);
+                if (hold != null) throw new ReleaseStoppedException(hold.ToMessage().Text);
+                await _Git.PushTagAsync(repository, tag, run.ReleaseCommit!, token).ConfigureAwait(false);
+            }
+
             CrashPoints.Hit(CrashPointNames.ReleaseTagPushed);
             run.TagPushedUtc = Now();
             await _Database.ReleaseRuns.UpdateAsync(run, token).ConfigureAwait(false);
@@ -825,7 +846,8 @@ namespace Armada.Core.Services.Releases
             string branch = "";
             try
             {
-                if (MergeQueue != null && run.ReleaseCommit != run.BaseCommit)
+                // An Admiral that stopped after the branch joined the queue and before the stage moved on does not queue it twice.
+                if (MergeQueue != null && run.ReleaseCommit != run.BaseCommit && !await QueuedAsync(run, token).ConfigureAwait(false))
                     await MergeQueue.EnqueueAsync(new MergeEntry { TenantId = run.TenantId, UserId = run.UserId, VesselId = run.VesselId, BranchName = run.BranchName!, TargetBranch = vessel.DefaultBranch }, token).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException)
@@ -834,9 +856,17 @@ namespace Armada.Core.Services.Releases
                 branch = " The branch " + run.BranchName + " could not join the merge queue (" + ex.Message + "). Merge it by hand.";
             }
 
+            CrashPoints.Hit(CrashPointNames.ReleaseMergeQueued);
+
             Enter(run, ReleaseStageEnum.Propagate);
             await SaveAsync(run, "Tagged " + release.TagName + "." + branch, token).ConfigureAwait(false);
             return true;
+        }
+
+        private async Task<bool> QueuedAsync(ReleaseRun run, CancellationToken token)
+        {
+            EnumerationResult<MergeEntry> entries = await _Database.MergeEntries.EnumerateAsync(run.TenantId, new EnumerationQuery { VesselId = run.VesselId, MaxResults = 1000 }, token).ConfigureAwait(false);
+            return entries.Objects.Any(e => e.BranchName == run.BranchName && e.Status != MergeStatusEnum.Failed && e.Status != MergeStatusEnum.Cancelled);
         }
 
         // The missions whose commits the release ships, newest first. An update among them keeps the release in the chain that began

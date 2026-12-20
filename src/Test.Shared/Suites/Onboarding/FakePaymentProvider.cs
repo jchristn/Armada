@@ -26,6 +26,11 @@ namespace Test.Shared.Suites.Onboarding
         public bool FailCancel { get; set; } = false;
 
         /// <summary>
+        /// When true, creating a subscription is refused because of the card.
+        /// </summary>
+        public bool DeclineCreate { get; set; } = false;
+
+        /// <summary>
         /// Webhook signing secret.
         /// </summary>
         public const string WebhookSecret = "whsec_test_onboarding";
@@ -63,6 +68,7 @@ namespace Test.Shared.Suites.Onboarding
         private readonly StripePaymentProvider _Parser;
         private readonly object _Lock = new object();
         private int _Sequence = 0;
+        private readonly HashSet<string> _Refused = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, ProviderSubscription> _Keys = new Dictionary<string, ProviderSubscription>(StringComparer.Ordinal);
 
         #endregion
@@ -173,6 +179,9 @@ namespace Test.Shared.Suites.Onboarding
             lock (_Lock)
             {
                 if (_Keys.TryGetValue(idempotencyKey, out ProviderSubscription? made)) return Task.FromResult(made);
+                // As the real provider does, the answer to a key is kept, a refusal included.
+                if (DeclineCreate) _Refused.Add(idempotencyKey);
+                if (_Refused.Contains(idempotencyKey)) throw new PaymentProviderException("Your card was declined.", true);
                 ProviderSubscription subscription = new ProviderSubscription { Id = "sub_" + Next(), CustomerId = customerId, PriceId = priceId, Status = SubscriptionStatusEnum.Active, AccountId = accountId, CurrentPeriodEndUtc = DateTime.UtcNow.AddDays(30) };
                 Subscriptions[subscription.Id] = subscription;
                 _Keys[idempotencyKey] = subscription;

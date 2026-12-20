@@ -91,7 +91,7 @@ namespace Armada.Core.Services.Releases
             if (secret == null) return SecretResolution.Unavailable(reference, SecretResolutionStateEnum.NotFound, "The secret of " + registry.Name + " is gone.");
             if (!_Provider.Handles(reference)) return SecretResolution.Unavailable(reference, SecretResolutionStateEnum.WrongHost, "The Admiral cannot read " + secret.Name + ".");
             SecretResolution resolution = await _Provider.ResolveAsync(reference, new SecretResolutionContext { TenantId = registry.TenantId, RunId = runId }, token).ConfigureAwait(false);
-            if (resolution.IsAvailable && resolution.Value != null) DeliveredSecrets.Register(runId, resolution.Value);
+            if (resolution.IsAvailable && resolution.Value != null) DeliveredSecrets.Register(runId, resolution.Value, reference.SecretId);
             return resolution;
         }
 
