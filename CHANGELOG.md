@@ -271,6 +271,12 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   such as "Every Monday at 06:00 (UTC)".
 - **New directories and addresses.** The dashboard's Settings > Credentials is Settings > Access, `/ask` opens Executives, and
   the addresses that 1.x only redirected, such as `/fleets`, are gone. See `docs/DASHBOARD_NAVIGATION.md`.
+- **The navigation leads with the agents.** In the dashboard, the phone, the TUI and VS Code, Executives and Needs You stand
+  at the top, then AGENTS (Organization, Captains), WORK, INSIGHTS and SETUP replace OPERATIONS, BUILD, CONFIGURATION and
+  SYSTEM. Clicking through the dashboard's sidebar and tabs no longer moves the top bar, the content width, the active item or
+  the tab strip (`scripts/dashboard/layout-stability.mjs`), and Settings > Storage keeps its section in the address.
+- **TUI screenshots** are retaken from the 2.0 demo Admiral by `scripts/tui/capture-screenshots.sh`, with new ones of
+  employees, a lineage, a standing order and a proposal in a conversation.
 
 ### Removed
 
