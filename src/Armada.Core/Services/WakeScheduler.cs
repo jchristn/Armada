@@ -870,7 +870,7 @@ namespace Armada.Core.Services
                 _Logging.Warn(_Header + "wake " + wake.Id + " starts without its digest or notes: " + ex.Message);
             }
 
-            return WakePrompt.Build(order, wake, recent, digest, notes, triggers);
+            return WakePrompt.Build(order, wake, recent, digest, notes, triggers, await AskedInChatAsync(wake, token).ConfigureAwait(false));
         }
 
         // A wake of a standing order is written before it starts, so it is one of those counted; a note to an employee is not.
@@ -966,6 +966,7 @@ namespace Armada.Core.Services
                 State = WakeStateEnum.Claimed,
                 ClaimedBy = Holder,
                 RequestedByUserId = order.RequestedByUserId,
+                ConversationId = order.ConversationId,
                 RevisionId = whose.RevisionId,
                 ExecutiveId = whose.ExecutiveId,
                 Duty = DutyEnum.General,

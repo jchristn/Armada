@@ -39,9 +39,10 @@ namespace Armada.Core.Services
         /// <param name="digest">What changed since the last wake, or null.</param>
         /// <param name="notes">The pinned notes, or null.</param>
         /// <param name="triggers">The enabled triggers that wake the employee for this order, or null.</param>
+        /// <param name="inChat">Whether the wake runs in a conversation that came from a chat thread, where its answer is posted.</param>
         /// <returns>The text.</returns>
         /// <exception cref="ArgumentNullException">Thrown when order, wake or recent is null.</exception>
-        public static string Build(StandingOrder order, Wake wake, List<Wake> recent, string? digest, string? notes, List<Trigger>? triggers = null)
+        public static string Build(StandingOrder order, Wake wake, List<Wake> recent, string? digest, string? notes, List<Trigger>? triggers = null, bool inChat = false)
         {
             ArgumentNullException.ThrowIfNull(order);
             ArgumentNullException.ThrowIfNull(wake);
@@ -87,6 +88,11 @@ namespace Armada.Core.Services
                 text.Append("- ").Append(Stamp(past.EndedUtc ?? past.CreatedUtc)).Append(' ').Append(past.Outcome?.ToString() ?? "?").Append(": ").Append(Cut(past.Summary ?? "", 300)).Append('\n');
 
             if (!String.IsNullOrWhiteSpace(notes)) text.Append('\n').Append(EmployeeNotesSection.PromptHeading).Append('\n').Append(Cut(notes, MaxNotes)).Append('\n');
+
+            if (!String.IsNullOrEmpty(wake.ConversationId))
+                text.Append("\nYou set this order in a conversation, and this wake runs there: your reply goes to the person in it")
+                    .Append(inChat ? " and is posted in the chat thread it came from, so do not post it again with post_to_chat" : "")
+                    .Append(". Keep it short: a line when all is healthy.\n");
 
             text.Append("\nCheck what the objective names. Act only within what you may do, and escalate the rest. Then call armada_submit_wake_outcome once, with wakeId \"")
                 .Append(wake.Id).Append("\", an outcome and a short summary:\n")
