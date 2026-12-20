@@ -225,7 +225,6 @@ TESTED_ALONE = {
     "agent_cards",
     "captain_selection",
     "desks_and_inboxes",
-    "employee_authority",
     "employee_tools",
     "employee_memory",
     "handoff_artifacts",

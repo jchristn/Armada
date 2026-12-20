@@ -10035,3 +10035,12 @@ a.wake-mark:hover { border-color: var(--accent); }
 .inbox-aside { margin-top: 1rem; }
 .inbox-aside-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
 .inbox-aside-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+
+/* Settings > Auto-approve: what turning it on allows, above the list. */
+.standing-approvals-explainer { margin-bottom: 1rem; font-size: 0.9rem; line-height: 1.5; }
+.standing-approvals-explainer p { margin: 0 0 0.5rem; }
+.standing-approvals-explainer ul { margin: 0 0 0.75rem; padding-left: 1.25rem; }
+.standing-approvals-explainer li { margin: 0.2rem 0; }
+.standing-approvals-explainer p:last-child { margin-bottom: 0; }
+.standing-acts { margin-bottom: 1rem; display: grid; gap: 0.45rem; }
+.standing-acts-title { font-size: 0.85rem; font-weight: 500; color: var(--text-dim); }

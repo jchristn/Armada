@@ -74,15 +74,15 @@ export default function StandingApprovalDialog({ onClose, onSaved }: { onClose: 
             </select>
           </div>
         )}
-        <fieldset className="form-group">
-          <legend>{t('What is approved at once')}</legend>
+        <div className="standing-acts" role="group" aria-labelledby={`${id}-acts`}>
+          <div id={`${id}-acts`} className="standing-acts-title">{t('What is approved at once')}</div>
           {(Object.keys(STANDING_ACT_TEXT) as HostCommandActKind[]).map((act) => (
             <label key={act} className="checkbox-row">
               <input type="checkbox" checked={acts.includes(act)} onChange={(event) => toggle(act, event.target.checked)} />
               <span>{t(STANDING_ACT_TEXT[act])}</span>
             </label>
           ))}
-        </fieldset>
+        </div>
         <div className="form-group">
           <label htmlFor={`${id}-reason`}>{t('Note (optional)')}</label>
           <input id={`${id}-reason`} value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} />
