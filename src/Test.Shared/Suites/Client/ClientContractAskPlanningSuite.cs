@@ -48,7 +48,19 @@ namespace Test.Shared.Suites.Client
                 AssertTrue(await LiveServerSetup.WaitUntilAsync(async () => ((await c.Conversations.EnumerateMessagesAsync(thread.Id))?.Messages ?? new List<ConversationMessage>()).Any(m => m.ContentText == "Contract reply."), LiveTimeoutMs), "captain replied");
                 AssertEqual(thread.Id, (await c.Conversations.MarkUnreadAsync(thread.Id))?.Id, "mark unread");
                 await c.Conversations.MarkReadAsync(thread.Id);
-                await c.Conversations.SummarizeAsync(thread.Id);
+                // The reply is stored a moment before its turn ends, so a summary can meet the turn still running (409).
+                AssertTrue(await LiveServerSetup.WaitUntilAsync(async () =>
+                {
+                    try
+                    {
+                        await c.Conversations.SummarizeAsync(thread.Id);
+                        return true;
+                    }
+                    catch (ArmadaApiException ex) when (ex.StatusCode == 409)
+                    {
+                        return false;
+                    }
+                }, LiveTimeoutMs), "summary starts once the reply's turn ended");
                 try
                 {
                     await c.Conversations.CancelTurnAsync(thread.Id);
