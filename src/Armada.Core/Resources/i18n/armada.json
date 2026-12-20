@@ -20921,7 +20921,13 @@
         "{{name}}: {{detail}}": "{{name}}: {{detail}}",
         "Runtime / model": "Runtime / modelo",
         "Enable / Disable": "Activar / Desactivar",
-        "Due / Updated": "Vence / Actualizado"
+        "Due / Updated": "Vence / Actualizado",
+        "Go on to the captain step without a repository. Nothing is registered, and you can add one later under Vessels.": "Continúa al paso del capitán sin repositorio. No se registra nada y puedes añadir uno más tarde en Repositorios.",
+        "By default that is ~/.armada on the computer that runs the Admiral.": "De forma predeterminada es ~/.armada en el equipo donde se ejecuta el Admiral.",
+        "An order cannot wake an employee more often than every 5 minutes, and you asked for {{time}}. Every wake runs an agent and uses your allowance. To react at once when something happens, use a trigger.": "Una orden no puede despertar a un empleado con una frecuencia mayor que cada 5 minutos, y pediste {{time}}. Cada despertar ejecuta un agente y consume tu cuota. Para reaccionar en cuanto ocurra algo, usa un disparador.",
+        "These times are less than 5 minutes apart. Every wake runs an agent and uses your allowance. Use a step of 5 minutes or more, for example */15 * * * *, or add a trigger to act the moment something happens.": "Estas horas están a menos de 5 minutos entre sí. Cada despertar ejecuta un agente y consume tu cuota. Usa un intervalo de 5 minutos o más, por ejemplo */15 * * * *, o añade un disparador para actuar en cuanto pase algo.",
+        "A standing order lets an employee look after something by itself. Every wake runs an agent and uses your allowance.": "Una orden permanente permite que un empleado se ocupe de algo por sí mismo. Cada despertar ejecuta un agente y consume tu cuota.",
+        "It wakes again soon, and as often as it may, until things are quiet.": "Vuelve a despertar pronto, y tan a menudo como pueda, hasta que todo esté tranquilo."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41385,7 +41391,13 @@
         "{{name}}: {{detail}}": "{{name}}：{{detail}}",
         "Runtime / model": "运行时 / 模型",
         "Enable / Disable": "启用 / 禁用",
-        "Due / Updated": "到期 / 更新时间"
+        "Due / Updated": "到期 / 更新时间",
+        "Go on to the captain step without a repository. Nothing is registered, and you can add one later under Vessels.": "不添加仓库，直接进入船长步骤。不会注册任何内容，你可以稍后在“仓库”中添加。",
+        "By default that is ~/.armada on the computer that runs the Admiral.": "默认是运行 Admiral 的计算机上的 ~/.armada。",
+        "An order cannot wake an employee more often than every 5 minutes, and you asked for {{time}}. Every wake runs an agent and uses your allowance. To react at once when something happens, use a trigger.": "指令唤醒员工的频率不能高于每 5 分钟一次，而你要求的是 {{time}}。每次唤醒都会运行一个代理并消耗你的额度。如需在事情发生时立即响应，请使用触发器。",
+        "These times are less than 5 minutes apart. Every wake runs an agent and uses your allowance. Use a step of 5 minutes or more, for example */15 * * * *, or add a trigger to act the moment something happens.": "这些时间相隔不到 5 分钟。每次唤醒都会运行一个代理并消耗你的额度。请使用 5 分钟或更长的步长，例如 */15 * * * *，或添加触发器，在事情发生时立即行动。",
+        "A standing order lets an employee look after something by itself. Every wake runs an agent and uses your allowance.": "常设指令让员工自行照看某件事。每次唤醒都会运行一个代理并消耗你的额度。",
+        "It wakes again soon, and as often as it may, until things are quiet.": "它很快会再次唤醒，并尽可能频繁，直到一切平静。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -61827,7 +61839,13 @@
         "{{name}}: {{detail}}": "{{name}}：{{detail}}",
         "Runtime / model": "執行環境 / 模型",
         "Enable / Disable": "啟用 / 禁用",
-        "Due / Updated": "到期 / 更新時間"
+        "Due / Updated": "到期 / 更新時間",
+        "Go on to the captain step without a repository. Nothing is registered, and you can add one later under Vessels.": "不新增儲存庫，直接前往船長步驟。不會註冊任何內容，你可以稍後在「儲存庫」中新增。",
+        "By default that is ~/.armada on the computer that runs the Admiral.": "預設是執行 Admiral 的電腦上的 ~/.armada。",
+        "An order cannot wake an employee more often than every 5 minutes, and you asked for {{time}}. Every wake runs an agent and uses your allowance. To react at once when something happens, use a trigger.": "指示喚醒員工的頻率不能高於每 5 分鐘一次，而你要求的是 {{time}}。每次喚醒都會執行一個代理程式並消耗你的額度。如需在事情發生時立即回應，請使用觸發器。",
+        "These times are less than 5 minutes apart. Every wake runs an agent and uses your allowance. Use a step of 5 minutes or more, for example */15 * * * *, or add a trigger to act the moment something happens.": "這些時間相隔不到 5 分鐘。每次喚醒都會執行一個代理程式並消耗你的額度。請使用 5 分鐘或更長的間隔，例如 */15 * * * *，或新增觸發器，在事情發生時立即行動。",
+        "A standing order lets an employee look after something by itself. Every wake runs an agent and uses your allowance.": "常設指令讓員工自行照看某件事。每次喚醒都會執行一個代理程式並消耗你的額度。",
+        "It wakes again soon, and as often as it may, until things are quiet.": "它很快會再次喚醒，並盡可能頻繁，直到一切平靜。"
       },
       "sections": {}
     },
@@ -82253,7 +82271,13 @@
         "{{name}}: {{detail}}": "{{name}}：{{detail}}",
         "Runtime / model": "執行環境 / 模型",
         "Enable / Disable": "啟用 / 禁用",
-        "Due / Updated": "到期 / 更新時間"
+        "Due / Updated": "到期 / 更新時間",
+        "Go on to the captain step without a repository. Nothing is registered, and you can add one later under Vessels.": "唔加儲存庫，直接去船長步驟。乜都唔會登記，你可以遲啲喺「儲存庫」度加返一個。",
+        "By default that is ~/.armada on the computer that runs the Admiral.": "預設係行緊 Admiral 嗰部電腦上面嘅 ~/.armada。",
+        "An order cannot wake an employee more often than every 5 minutes, and you asked for {{time}}. Every wake runs an agent and uses your allowance. To react at once when something happens, use a trigger.": "指示喚醒員工唔可以密過每 5 分鐘一次，而你要嘅係 {{time}}。每次喚醒都會行一個代理，用你嘅額度。想有嘢發生就即刻反應，請用觸發器。",
+        "These times are less than 5 minutes apart. Every wake runs an agent and uses your allowance. Use a step of 5 minutes or more, for example */15 * * * *, or add a trigger to act the moment something happens.": "呢啲時間相隔唔夠 5 分鐘。每次喚醒都會行一個代理，用你嘅額度。請用 5 分鐘或者更長嘅間隔，例如 */15 * * * *，或者加個觸發器，有嘢發生就即刻行動。",
+        "A standing order lets an employee look after something by itself. Every wake runs an agent and uses your allowance.": "常設指令俾員工自己睇住一件事。每次喚醒都會行一個代理，用你嘅額度。",
+        "It wakes again soon, and as often as it may, until things are quiet.": "佢好快會再喚醒，盡量密啲，直到冇嘢為止。"
       },
       "sections": {}
     },
@@ -102686,7 +102710,13 @@
         "{{name}}: {{detail}}": "{{name}}: {{detail}}",
         "Runtime / model": "ランタイム / モデル",
         "Enable / Disable": "有効にする / 無効にする",
-        "Due / Updated": "期限 / 更新日時"
+        "Due / Updated": "期限 / 更新日時",
+        "Go on to the captain step without a repository. Nothing is registered, and you can add one later under Vessels.": "リポジトリなしでキャプテンの手順に進みます。何も登録されず、あとで「リポジトリ」から追加できます。",
+        "By default that is ~/.armada on the computer that runs the Admiral.": "既定では、Admiral を実行しているコンピューターの ~/.armada です。",
+        "An order cannot wake an employee more often than every 5 minutes, and you asked for {{time}}. Every wake runs an agent and uses your allowance. To react at once when something happens, use a trigger.": "指示で従業員を 5 分より短い間隔で起動することはできませんが、{{time}} が指定されています。起動のたびにエージェントが動き、利用枠を消費します。何かが起きたときにすぐ対応するには、トリガーを使ってください。",
+        "These times are less than 5 minutes apart. Every wake runs an agent and uses your allowance. Use a step of 5 minutes or more, for example */15 * * * *, or add a trigger to act the moment something happens.": "これらの時刻の間隔は 5 分未満です。起動のたびにエージェントが動き、利用枠を消費します。*/15 * * * * のように 5 分以上の間隔にするか、トリガーを追加して何かが起きた瞬間に動かしてください。",
+        "A standing order lets an employee look after something by itself. Every wake runs an agent and uses your allowance.": "継続指示により、従業員が自分で何かを見守ります。起動のたびにエージェントが動き、利用枠を消費します。",
+        "It wakes again soon, and as often as it may, until things are quiet.": "まもなく再び起動し、落ち着くまで許される限り頻繁に起動します。"
       },
       "sections": {}
     },
@@ -123114,7 +123144,13 @@
         "{{name}}: {{detail}}": "{{name}}: {{detail}}",
         "Runtime / model": "Laufzeit / Modell",
         "Enable / Disable": "Aktivieren / Deaktivieren",
-        "Due / Updated": "Fällig / Aktualisiert"
+        "Due / Updated": "Fällig / Aktualisiert",
+        "Go on to the captain step without a repository. Nothing is registered, and you can add one later under Vessels.": "Ohne Repository zum Captain-Schritt weitergehen. Es wird nichts registriert, und Sie können später unter Repositories eines hinzufügen.",
+        "By default that is ~/.armada on the computer that runs the Admiral.": "Standardmäßig ist das ~/.armada auf dem Computer, auf dem der Admiral läuft.",
+        "An order cannot wake an employee more often than every 5 minutes, and you asked for {{time}}. Every wake runs an agent and uses your allowance. To react at once when something happens, use a trigger.": "Ein Auftrag kann einen Mitarbeiter nicht öfter als alle 5 Minuten wecken, und Sie haben {{time}} angegeben. Jeder Weckvorgang startet einen Agenten und verbraucht Ihr Kontingent. Um sofort zu reagieren, wenn etwas passiert, verwenden Sie einen Auslöser.",
+        "These times are less than 5 minutes apart. Every wake runs an agent and uses your allowance. Use a step of 5 minutes or more, for example */15 * * * *, or add a trigger to act the moment something happens.": "Diese Zeiten liegen weniger als 5 Minuten auseinander. Jeder Weckvorgang startet einen Agenten und verbraucht Ihr Kontingent. Verwenden Sie Schritte von 5 Minuten oder mehr, zum Beispiel */15 * * * *, oder fügen Sie einen Auslöser hinzu, um sofort zu handeln, wenn etwas passiert.",
+        "A standing order lets an employee look after something by itself. Every wake runs an agent and uses your allowance.": "Mit einem Dauerauftrag kümmert sich ein Mitarbeiter selbst um etwas. Jeder Weckvorgang startet einen Agenten und verbraucht Ihr Kontingent.",
+        "It wakes again soon, and as often as it may, until things are quiet.": "Er wird bald wieder geweckt, und so oft er darf, bis alles ruhig ist."
       },
       "sections": {}
     },
@@ -143540,7 +143576,13 @@
         "{{name}}: {{detail}}": "{{name}} : {{detail}}",
         "Runtime / model": "Environnement / modèle",
         "Enable / Disable": "Activer / Désactiver",
-        "Due / Updated": "Échéance / Mis à jour"
+        "Due / Updated": "Échéance / Mis à jour",
+        "Go on to the captain step without a repository. Nothing is registered, and you can add one later under Vessels.": "Passer à l'étape du capitaine sans dépôt. Rien n'est enregistré, et vous pourrez en ajouter un plus tard dans Dépôts.",
+        "By default that is ~/.armada on the computer that runs the Admiral.": "Par défaut, c'est ~/.armada sur l'ordinateur qui exécute l'Admiral.",
+        "An order cannot wake an employee more often than every 5 minutes, and you asked for {{time}}. Every wake runs an agent and uses your allowance. To react at once when something happens, use a trigger.": "Une consigne ne peut pas réveiller un employé plus souvent que toutes les 5 minutes, et vous avez demandé {{time}}. Chaque réveil lance un agent et consomme votre quota. Pour réagir dès que quelque chose se produit, utilisez un déclencheur.",
+        "These times are less than 5 minutes apart. Every wake runs an agent and uses your allowance. Use a step of 5 minutes or more, for example */15 * * * *, or add a trigger to act the moment something happens.": "Ces horaires sont espacés de moins de 5 minutes. Chaque réveil lance un agent et consomme votre quota. Utilisez un pas de 5 minutes ou plus, par exemple */15 * * * *, ou ajoutez un déclencheur pour agir dès que quelque chose se produit.",
+        "A standing order lets an employee look after something by itself. Every wake runs an agent and uses your allowance.": "Une consigne permanente permet à un employé de s'occuper seul de quelque chose. Chaque réveil lance un agent et consomme votre quota.",
+        "It wakes again soon, and as often as it may, until things are quiet.": "Elle se réveille bientôt à nouveau, aussi souvent que possible, jusqu'à ce que tout soit calme."
       },
       "sections": {}
     },
@@ -163966,7 +164008,13 @@
         "{{name}}: {{detail}}": "{{name}}: {{detail}}",
         "Runtime / model": "Runtime / modello",
         "Enable / Disable": "Attiva / Disattiva",
-        "Due / Updated": "Scadenza / Aggiornato"
+        "Due / Updated": "Scadenza / Aggiornato",
+        "Go on to the captain step without a repository. Nothing is registered, and you can add one later under Vessels.": "Prosegui al passaggio del capitano senza repository. Non viene registrato nulla e puoi aggiungerne uno più tardi in Repository.",
+        "By default that is ~/.armada on the computer that runs the Admiral.": "Per impostazione predefinita è ~/.armada sul computer che esegue l'Admiral.",
+        "An order cannot wake an employee more often than every 5 minutes, and you asked for {{time}}. Every wake runs an agent and uses your allowance. To react at once when something happens, use a trigger.": "Un ordine non può svegliare un dipendente più spesso di ogni 5 minuti, e hai chiesto {{time}}. Ogni risveglio avvia un agente e consuma la tua quota. Per reagire subito quando succede qualcosa, usa un trigger.",
+        "These times are less than 5 minutes apart. Every wake runs an agent and uses your allowance. Use a step of 5 minutes or more, for example */15 * * * *, or add a trigger to act the moment something happens.": "Questi orari distano meno di 5 minuti. Ogni risveglio avvia un agente e consuma la tua quota. Usa un passo di almeno 5 minuti, ad esempio */15 * * * *, o aggiungi un trigger per agire appena succede qualcosa.",
+        "A standing order lets an employee look after something by itself. Every wake runs an agent and uses your allowance.": "Un ordine permanente permette a un dipendente di occuparsi da solo di qualcosa. Ogni risveglio avvia un agente e consuma la tua quota.",
+        "It wakes again soon, and as often as it may, until things are quiet.": "Si risveglia di nuovo a breve, e il più spesso possibile, finché tutto è tranquillo."
       },
       "sections": {}
     }

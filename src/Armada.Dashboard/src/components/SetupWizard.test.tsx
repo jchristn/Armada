@@ -3,7 +3,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { translateTemplate } from '../i18n/runtime';
 
 const api = vi.hoisted(() => ({
-  listFleets: vi.fn(), listVessels: vi.fn(), listCaptains: vi.fn(), createCaptain: vi.fn(), enumerateModelEndpoints: vi.fn(), enumerateEmployees: vi.fn(),
+  listFleets: vi.fn(), listVessels: vi.fn(), listCaptains: vi.fn(), createCaptain: vi.fn(), createVessel: vi.fn(), enumerateModelEndpoints: vi.fn(), enumerateEmployees: vi.fn(),
   createConversation: vi.fn(), getHealth: vi.fn(), listHarbors: vi.fn(), sendConversationMessage: vi.fn(), enumerateConversationMessages: vi.fn(), getConversation: vi.fn(),
 }));
 vi.mock('armada-ai-client', async (original) => ({ ...(await original<object>()), ...api, listRuntimeLogins: async () => ({ objects: [] }), getHealth: api.getHealth, listHarbors: api.listHarbors }));
@@ -22,9 +22,9 @@ function Where() {
   return <output data-testid="where">{at.pathname}</output>;
 }
 
-function open(captains: unknown[]) {
+function open(captains: unknown[], vessels: unknown[] = [{ id: 'vsl_1', name: 'shop', fleetId: 'flt_1', repoUrl: 'https://me:secret@example.com/shop.git' }]) {
   api.listFleets.mockImplementation(() => page([{ id: 'flt_1', name: 'Fleet' }]));
-  api.listVessels.mockImplementation(() => page([{ id: 'vsl_1', name: 'shop', fleetId: 'flt_1', repoUrl: 'https://me:secret@example.com/shop.git' }]));
+  api.listVessels.mockImplementation(() => page(vessels));
   api.listCaptains.mockImplementation(() => page(captains));
   api.enumerateEmployees.mockImplementation(() => page([{ id: 'emp_1', name: 'Ada', isBuiltIn: true }]));
   render(<MemoryRouter><SetupWizard onClose={onClose} /><Where /></MemoryRouter>);
@@ -158,6 +158,59 @@ describe('SetupWizard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use Existing Idle' }));
     expect(screen.getByText(/Robot runs on Custom/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Use Captain' })).toBeDisabled();
+  });
+
+  it('goes on without a repository: registers nothing, asks something that needs none, and Finish ends setup', async () => {
+    open([CLAUDE], []);
+    await screen.findByText('From zero to your first answer');
+    expect(screen.getByText('No repository yet? Choose No Repository Yet there, and add one later.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Loading existing Armada resources...')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Start Setup' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use Fleet' }));
+    expect(await screen.findByText('No repository yet? Choose No Repository Yet: setup goes on, and you can add one later under Vessels.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'No Repository Yet' }));
+    await screen.findByRole('heading', { name: 'Choose who answers you' });
+    expect(api.createVessel).not.toHaveBeenCalled();
+    expect(screen.getByText('No repository for now. You can add one later under Vessels.')).toBeInTheDocument();
+    expect(screen.getByText('No repository yet')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Use Captain' }));
+    await screen.findByRole('heading', { name: 'Ask your first question' });
+    expect(screen.getByText(/It answers your questions, and it asks you before it changes anything/)).toBeInTheDocument();
+    expect((screen.getByLabelText('Your question') as HTMLTextAreaElement).value).toContain('I have no repository in Armada yet.');
+
+    vi.useFakeTimers();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Ask' })); });
+    expect(api.createConversation).toHaveBeenCalledWith({ captainId: 'cpt_1' });
+    expect(screen.getByText(/Ada is thinking about your question/)).toBeInTheDocument();
+    api.enumerateConversationMessages.mockResolvedValue({ hasMore: false, messages: [
+      { id: 'cmsg_1', sequence: 1, role: 'User', kind: 'Text', contentText: 'q' },
+      { id: 'cmsg_2', sequence: 2, role: 'Assistant', kind: 'Text', contentText: 'Add a vessel first.' },
+    ] });
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    vi.useRealTimers();
+    expect(screen.getByText('Add a vessel first.')).toBeInTheDocument();
+    expect(screen.getByText('Setup is done. You can keep talking, and add a repository under Vessels when you have one.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Prepare Repository' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(localStorage.getItem('armada_setup_completed')).toBe('true');
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('a vessel chosen after No Repository Yet is the one asked about', async () => {
+    open([CLAUDE]);
+    await screen.findByText('From zero to your first answer');
+    await waitFor(() => expect(screen.queryByText('Loading existing Armada resources...')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Start Setup' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use Fleet' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'No Repository Yet' }));
+    await screen.findByRole('heading', { name: 'Choose who answers you' });
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use Vessel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use Captain' }));
+    await screen.findByRole('heading', { name: 'Ask your first question' });
+    expect((screen.getByLabelText('Your question') as HTMLTextAreaElement).value).toContain('shop');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Ask' })); });
+    expect(api.createConversation).toHaveBeenCalledWith({ vesselId: 'vsl_1', captainId: 'cpt_1' });
   });
 
   it('closes with Escape at any step and stays on the page', async () => {

@@ -6918,6 +6918,11 @@ thead tr.column-filter-row td input.col-filter::placeholder {
     line-height: 1.5;
 }
 
+.wizard-start-list .wizard-start-hint {
+    display: block;
+    margin-top: 0.35rem;
+}
+
 .wizard-mode-toggle {
     display: inline-flex;
     align-self: flex-start;

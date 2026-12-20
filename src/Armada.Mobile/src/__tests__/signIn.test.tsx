@@ -67,6 +67,7 @@ describe('sign-in', () => {
     await user.press(screen.getByTestId('sign-in-continue'));
     await screen.findByTestId('sign-in-password');
     expect(screen.getByTestId('sign-in-context')).toHaveTextContent('Signing in as admin@armada to Default');
+    expect(screen.getByTestId('sign-in-first-password')).toHaveTextContent("First sign-in? The password is in first-sign-in.txt in the Admiral's data directory. By default that is ~/.armada on the computer that runs the Admiral.");
     await user.type(screen.getByTestId('sign-in-password'), 'password');
     await user.press(screen.getByTestId('sign-in-submit'));
     await waitFor(() => expect(statusProbe).toBe('signedIn'));
@@ -85,6 +86,7 @@ describe('sign-in', () => {
     await user.press(screen.getByTestId('sign-in-tenant-ten_b'));
     await user.press(screen.getByTestId('sign-in-tenant-continue'));
     expect(await screen.findByTestId('sign-in-context')).toHaveTextContent('Signing in as me@x.com to Beta');
+    expect(screen.queryByTestId('sign-in-first-password')).toBeNull();
   });
 
   it('tenant lookup reads every page instead of trusting the first one', async () => {

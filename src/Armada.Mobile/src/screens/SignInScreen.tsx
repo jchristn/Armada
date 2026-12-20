@@ -19,6 +19,9 @@ import { useLocale } from '../i18n/LocaleContext';
 import { spacing } from '../theme/typography';
 
 type Step = 'email' | 'tenant' | 'password';
+
+/** The first administrator a new Admiral creates; its generated password is in first-sign-in.txt (Constants.DefaultUserEmail). */
+const FIRST_ADMIN_EMAIL = 'admin@armada';
 type Mode = 'email' | 'code' | 'token';
 
 /**
@@ -431,6 +434,11 @@ export function SignInScreen() {
             <AppText muted style={styles.context} testID="sign-in-context">
               {t('Signing in as {{email}} to {{tenant}}', { email: email.trim(), tenant: tenant?.name ?? '' })}
             </AppText>
+            {email.trim().toLowerCase() === FIRST_ADMIN_EMAIL ? (
+              <AppText muted style={styles.context} testID="sign-in-first-password">
+                {`${t("First sign-in? The password is in first-sign-in.txt in the Admiral's data directory.")} ${t('By default that is ~/.armada on the computer that runs the Admiral.')}`}
+              </AppText>
+            ) : null}
             <TextField
               testID="sign-in-password"
               label={t('Password')}

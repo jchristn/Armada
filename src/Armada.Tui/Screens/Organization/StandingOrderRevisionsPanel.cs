@@ -137,7 +137,7 @@ namespace Armada.Tui.Screens.Organization
                 Line(text, "At least every", d.MaxIntervalMinutes.HasValue ? WakeText.Length(_Context.Loc, d.MaxIntervalMinutes.Value) : T("Your server's setting"));
             }
 
-            Line(text, "What happens", T(d.Action == StandingOrderActionEnum.Dispatch ? "A pipeline runs on a vessel" : "The employee wakes and looks for itself"));
+            Line(text, "What happens", T(d.Action == StandingOrderActionEnum.Dispatch ? "Sends work to a vessel" : "Wakes the employee, which decides what to do"));
             if (d.Action == StandingOrderActionEnum.Dispatch)
             {
                 Line(text, "Vessel", d.VesselId);
@@ -145,7 +145,7 @@ namespace Armada.Tui.Screens.Organization
                 Line(text, "Instructions", d.Instructions);
             }
 
-            Line(text, "After the server was down", T(d.CatchUp == WakeCatchUpEnum.RunOnce ? "Look once, right away" : "Wait for the next time"));
+            Line(text, "After the server was down", T(d.CatchUp == WakeCatchUpEnum.RunOnce ? "Wakes once for what it missed" : "Waits for the next time"));
             return text.ToString().TrimEnd();
         }
 

@@ -84,8 +84,8 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.PumpUntil(() => !String.IsNullOrEmpty(form.Error)), "stopped");
                     host.Pump();
                     string frame = TuiUxCaptureSuite.Save(host, "standing-order-floor-" + suffix);
-                    TuiCase.Contains(Words(frame), "It may wake at most every 5 minutes", "its start");
-                    TuiCase.Contains(Words(frame), "add a trigger instead.", "its end");
+                    TuiCase.Contains(Words(frame), "An order cannot wake an employee more often than every 5 minutes", "its start");
+                    TuiCase.Contains(Words(frame), "use a trigger.", "its end");
                     host.Press("esc");
                     host.SettleRequests();
                     if (host.App.Modals.Top is ConfirmDialog) host.Press("y");

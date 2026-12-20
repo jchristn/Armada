@@ -183,7 +183,7 @@ namespace Armada.Tui.Screens.Organization
                 if (!String.IsNullOrEmpty(asked.Instructions)) Overview.Row("Instructions", asked.Instructions);
             }
 
-            Overview.Row("After the server was down", T(asked.CatchUp == WakeCatchUpEnum.RunOnce ? "Look once, right away" : "Wait for the next time"));
+            Overview.Row("After the server was down", T(asked.CatchUp == WakeCatchUpEnum.RunOnce ? "Wakes once for what it missed" : "Waits for the next time"));
             Overview.Section("Who is behind it");
             Overview.Link("Employee", detail.EmployeeName ?? Context.Names.Employee(order.EmployeeId) ?? order.EmployeeId, () => Context.Navigate("/employees/" + Uri.EscapeDataString(order.EmployeeId)));
             Overview.Row("Asked for by", Context.Names.Employee(order.CreatedByEmployeeId) ?? Context.Names.Person(order.RequestedByUserId) ?? "Armada");

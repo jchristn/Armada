@@ -28,7 +28,7 @@ const IDLE: FirstAnswer = { state: 'idle', conversationId: '', text: '', error: 
  * Asks the built-in executive one question and follows the conversation until the answer or an error is stored. Only a
  * stored error counts as a failure: a slow or a queued turn keeps waiting, and a failed poll is tried again.
  */
-export function useFirstAnswer(): { executive: string; answer: FirstAnswer; ask: (vesselId: string, captainId: string, question: string) => Promise<void>; reset: () => void } {
+export function useFirstAnswer(): { executive: string; answer: FirstAnswer; ask: (vesselId: string | null, captainId: string, question: string) => Promise<void>; reset: () => void } {
   const [executive, setExecutive] = useState('Ask Armada');
   const [answer, setAnswer] = useState<FirstAnswer>(IDLE);
   const [messageId, setMessageId] = useState('');
@@ -43,13 +43,14 @@ export function useFirstAnswer(): { executive: string; answer: FirstAnswer; ask:
     return () => { mounted.current = false; };
   }, []);
 
-  const ask = useCallback(async (vesselId: string, captainId: string, question: string) => {
-    const key = `${vesselId} ${captainId}`;
+  /** Asks about the vessel, or with no vessel (null) when the person has no repository yet. */
+  const ask = useCallback(async (vesselId: string | null, captainId: string, question: string) => {
+    const key = `${vesselId ?? '-'} ${captainId}`;
     setMessageId('');
     setAnswer({ ...IDLE, state: 'asking', conversationId: opened.current.key === key ? opened.current.id : '' });
     try {
       if (opened.current.key !== key) {
-        const conversation = await createConversation({ vesselId, captainId });
+        const conversation = await createConversation(vesselId ? { vesselId, captainId } : { captainId });
         opened.current = { key, id: conversation.id };
       }
 

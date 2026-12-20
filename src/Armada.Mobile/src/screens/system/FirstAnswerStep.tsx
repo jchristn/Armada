@@ -13,6 +13,8 @@ import { spacing } from '../../theme/typography';
 interface FirstAnswerStepProps {
   executive: string;
   vesselName: string;
+  /** The person chose No Repository Yet: the executive is asked without a vessel. */
+  withoutRepository?: boolean;
   question: string;
   onQuestionChange: (question: string) => void;
   answer: FirstAnswer;
@@ -26,7 +28,7 @@ interface FirstAnswerStepProps {
 }
 
 /** The last step of the setup wizard (the dashboard's FirstAnswerPanel): ask the executive, wait, and read its answer. */
-export function FirstAnswerStep({ executive, vesselName, question, onQuestionChange, answer, ready, onAsk, onChooseCaptain, onOpenConversation, onOpenVessel, onFinish }: FirstAnswerStepProps) {
+export function FirstAnswerStep({ executive, vesselName, withoutRepository = false, question, onQuestionChange, answer, ready, onAsk, onChooseCaptain, onOpenConversation, onOpenVessel, onFinish }: FirstAnswerStepProps) {
   const { t } = useLocale();
   const { state } = answer;
   const running = state === 'asking' || state === 'waiting';
@@ -34,12 +36,18 @@ export function FirstAnswerStep({ executive, vesselName, question, onQuestionCha
     ? t('The agent waits for your permission. Open the conversation to allow or refuse what it wants to do.')
     : answer.waitDetail || (answer.slow
       ? t('This takes longer than usual. You do not have to wait: close the wizard, and the answer will be in the conversation.')
-      : t('{{executive}} is reading the repository. The first answer can take a minute or two.', { executive }));
+      : withoutRepository
+        ? t('{{executive}} is thinking about your question. The first answer can take a minute or two.', { executive })
+        : t('{{executive}} is reading the repository. The first answer can take a minute or two.', { executive }));
 
   return (
     <>
       <AppText variant="heading" accessibilityRole="header">{t('Ask your first question')}</AppText>
-      <AppText muted>{t('{{executive}} is your executive: the agent you talk to. It reads the repository and answers. It asks you before it changes anything.', { executive })}</AppText>
+      <AppText muted>
+        {withoutRepository
+          ? t('{{executive}} is your executive: the agent you talk to. It answers your questions, and it asks you before it changes anything.', { executive })
+          : t('{{executive}} is your executive: the agent you talk to. It reads the repository and answers. It asks you before it changes anything.', { executive })}
+      </AppText>
       <Field label={t('Vessel')} value={vesselName} />
       {running || state === 'answered' ? null : (
         <TextField label={t('Your question')} hint={t(SETUP_TOOLTIPS.question)} value={question} onChangeText={onQuestionChange} multiline testID="setup-question" />
@@ -59,7 +67,13 @@ export function FirstAnswerStep({ executive, vesselName, question, onQuestionCha
           <Markdown>{answer.text}</Markdown>
         </View>
       ) : null}
-      {state === 'answered' ? <AppText muted>{t('Setup is done. You can keep talking, or look at your repository.')}</AppText> : null}
+      {state === 'answered' ? (
+        <AppText muted>
+          {withoutRepository
+            ? t('Setup is done. You can keep talking, and add a repository under Vessels when you have one.')
+            : t('Setup is done. You can keep talking, or look at your repository.')}
+        </AppText>
+      ) : null}
       <View style={styles.actions}>
         {state === 'answered' ? null : (
           <Button label={running ? t('Waiting for the answer...') : state === 'failed' ? t('Try Again') : t('Ask')} busy={running} disabled={!ready || running} onPress={onAsk} style={styles.inline} testID="setup-ask" />
@@ -70,7 +84,7 @@ export function FirstAnswerStep({ executive, vesselName, question, onQuestionCha
         {state === 'failed' ? <Button label={t('Choose Another Captain')} variant="secondary" onPress={onChooseCaptain} style={styles.inline} testID="setup-other-captain" /> : null}
         {state === 'answered' ? (
           <>
-            <Button label={t('Prepare Repository')} variant="secondary" onPress={onOpenVessel} style={styles.inline} />
+            {withoutRepository ? null : <Button label={t('Prepare Repository')} variant="secondary" onPress={onOpenVessel} style={styles.inline} />}
             <Button label={t('Finish')} variant="secondary" onPress={onFinish} style={styles.inline} testID="setup-finish" />
           </>
         ) : null}

@@ -17,7 +17,7 @@ import { CAPTAIN_INFERENCE_ENDPOINT_TOOLTIP, captainFormErrorMessage, captainMod
 import { buildMuxRuntimeOptionsJson, EMPTY_MUX_CAPTAIN_FORM, isMuxRuntime, type MuxCaptainFormFields } from '../lib/mux';
 import { SETUP_LANDING_MODES, setupLandingModeHint, setupLandingWorkingDirectoryError } from '../lib/setupLanding';
 import { useDialog } from '../lib/dialogA11y';
-import { canHostExecutive, cannotHostText, firstQuestion, setupCaptainLabel, setupCaptains } from '../lib/firstAnswer';
+import { canHostExecutive, cannotHostText, firstQuestion, firstQuestionWithoutRepository, setupCaptainLabel, setupCaptains } from '../lib/firstAnswer';
 import { conversationPath } from '../lib/askNavigation';
 import { useFirstAnswer } from '../lib/useFirstAnswer';
 import { isMultiSlotRuntime, MAX_SETUP_PARALLELISM, planSetupCaptains, SETUP_FIRST_ANSWER_STEP, SETUP_PARTS, SETUP_STEPS, SETUP_TOOLTIPS, upsertById } from '../lib/setupWizard';
@@ -191,6 +191,8 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
   const [activeFleetId, setActiveFleetId] = useState('');
   const [activeVesselId, setActiveVesselId] = useState('');
   const [activeCaptainId, setActiveCaptainId] = useState('');
+  /** The person chose No Repository Yet: setup goes on without a vessel, and the executive is asked without one. */
+  const [noRepository, setNoRepository] = useState(false);
   const [question, setQuestion] = useState('');
   const { executive, answer, ask, reset } = useFirstAnswer();
   const { hosted, needsHarbor, portalUrl } = useHostedSetup();
@@ -289,11 +291,14 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
     setResult(null);
   }, []);
 
+  const withoutRepository = noRepository && !activeVessel;
+
   // A new vessel gets a new suggestion; a question somebody wrote for this vessel stays.
   useEffect(() => {
     reset();
     if (activeVessel) setQuestion(firstQuestion(activeVessel, t));
-  }, [activeVessel, reset, t]);
+    else if (withoutRepository) setQuestion(firstQuestionWithoutRepository(t));
+  }, [activeVessel, withoutRepository, reset, t]);
 
   const handleFleetSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -344,6 +349,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
         return;
       }
       setActiveVesselId(selectedVessel.id);
+      setNoRepository(false);
       if (selectedVessel.fleetId) setActiveFleetId(selectedVessel.fleetId);
       setResult({ kind: 'success', message: t('Using {{entity}} "{{name}}".', { entity: t('Vessel').toLowerCase(), name: selectedVessel.name }) });
       goTo(3);
@@ -384,6 +390,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
       setVessels((items) => upsertById(items, vessel));
       setSelectedVesselId(vessel.id);
       setActiveVesselId(vessel.id);
+      setNoRepository(false);
       setVesselMode('existing');
       setResult({ kind: 'success', message: t('Registered vessel "{{name}}".', { name: vessel.name }) });
       goTo(3);
@@ -392,6 +399,14 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Vessel step: go on without a repository. Nothing is registered; one can be added later under Vessels. */
+  const skipRepository = () => {
+    setNoRepository(true);
+    setActiveVesselId('');
+    goTo(3);
+    setResult({ kind: 'info', message: t('No repository for now. You can add one later under Vessels.') });
   };
 
   const handleCaptainSubmit = async (event: FormEvent) => {
@@ -464,7 +479,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
   const handleAsk = (event?: FormEvent) => {
     event?.preventDefault();
     setResult(null);
-    if (!activeVessel || !activeCaptain) {
+    if ((!activeVessel && !withoutRepository) || !activeCaptain) {
       setResult({ kind: 'error', message: t('Choose a vessel and a captain first.') });
       return;
     }
@@ -472,13 +487,13 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
       setResult({ kind: 'error', message: t('Write a question first.') });
       return;
     }
-    void ask(activeVessel.id, activeCaptain.id, question.trim());
+    void ask(activeVessel?.id ?? null, activeCaptain.id, question.trim());
   };
 
   const canAdvance = (() => {
     if (current === 0) return !loading;
     if (current === 1) return Boolean(activeFleet);
-    if (current === 2) return Boolean(activeVessel);
+    if (current === 2) return Boolean(activeVessel) || withoutRepository;
     if (current === 3) return Boolean(activeCaptain);
     return true;
   })();
@@ -492,6 +507,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
             <div key={part.title}>
               <strong>{t(part.title)}</strong>
               <span>{t(part.summary)}</span>
+              {part === SETUP_PARTS[1] && <span className="wizard-start-hint">{t('No repository yet? Choose No Repository Yet there, and add one later.')}</span>}
             </div>
           ))}
         </div>
@@ -568,6 +584,9 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
       <h2 className="wizard-step-heading">{t('Add your repository')}</h2>
       <p className="wizard-text">
         {t('A vessel is a git repository. Your first question will be about the one you choose here.')}
+      </p>
+      <p className="wizard-text">
+        {t('No repository yet? Choose No Repository Yet: setup goes on, and you can add one later under Vessels.')}
       </p>
 
       <div className="wizard-context-strip" title={t('The fleet chosen in the previous step. A new vessel is added to it.')}>
@@ -704,6 +723,9 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
         <button type="submit" className="btn btn-primary" disabled={busy || loading} title={vesselMode === 'existing' ? t('Use the selected vessel and go on to the captain step.') : t('Register the vessel now; the Admiral then clones the repository. Goes on to the captain step.')}>
           {busy ? t('Saving...') : vesselMode === 'existing' ? t('Use Vessel') : t('Register Vessel')}
         </button>
+        <button type="button" className="btn" onClick={skipRepository} disabled={busy || loading} title={t('Go on to the captain step without a repository. Nothing is registered, and you can add one later under Vessels.')}>
+          {t('No Repository Yet')}
+        </button>
       </div>
     </form>
   );
@@ -719,7 +741,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
 
       <div className="wizard-context-strip" title={t('The vessel chosen in the previous step. Your first question is about it.')}>
         <span>{t('Vessel')}</span>
-        <strong>{activeVessel?.name ?? t('No vessel selected')}</strong>
+        <strong>{activeVessel?.name ?? t(withoutRepository ? 'No repository yet' : 'No vessel selected')}</strong>
       </div>
 
       <div className="wizard-mode-toggle">
@@ -888,12 +910,13 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
   const renderFirstAnswerStep = () => (
     <FirstAnswerPanel
       executive={executive}
-      vesselName={activeVessel?.name ?? '-'}
+      vesselName={activeVessel?.name ?? (withoutRepository ? t('No repository yet') : '-')}
+      withoutRepository={withoutRepository}
       question={question}
       onQuestionChange={setQuestion}
       answer={answer}
       note={needsHarbor && activeCaptain?.runtime !== 'ApiEndpoint' ? <HarborNeededNote portalUrl={portalUrl} /> : null}
-      ready={Boolean(activeVessel && activeCaptain)}
+      ready={Boolean((activeVessel || withoutRepository) && activeCaptain)}
       onAsk={handleAsk}
       onChooseCaptain={() => goTo(3)}
       onOpenConversation={() => finishAndNavigate(conversationPath(answer.conversationId))}

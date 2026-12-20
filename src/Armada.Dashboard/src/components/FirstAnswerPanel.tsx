@@ -7,6 +7,8 @@ import Markdown from './shared/Markdown';
 interface FirstAnswerPanelProps {
   executive: string;
   vesselName: string;
+  /** The person chose No Repository Yet: the executive is asked without a vessel. */
+  withoutRepository?: boolean;
   question: string;
   onQuestionChange: (question: string) => void;
   answer: FirstAnswer;
@@ -22,7 +24,7 @@ interface FirstAnswerPanelProps {
 }
 
 /** The last step of the setup wizard: ask the built-in executive about the vessel, wait, and read its answer. */
-export default function FirstAnswerPanel({ executive, vesselName, question, onQuestionChange, answer, note, ready, onAsk, onChooseCaptain, onOpenConversation, onOpenVessel, onFinish }: FirstAnswerPanelProps) {
+export default function FirstAnswerPanel({ executive, vesselName, withoutRepository = false, question, onQuestionChange, answer, note, ready, onAsk, onChooseCaptain, onOpenConversation, onOpenVessel, onFinish }: FirstAnswerPanelProps) {
   const { t } = useLocale();
   const { state } = answer;
   const running = state === 'asking' || state === 'waiting';
@@ -36,7 +38,9 @@ export default function FirstAnswerPanel({ executive, vesselName, question, onQu
     <form onSubmit={onAsk} className="wizard-step-form">
       <h2 className="wizard-step-heading">{t('Ask your first question')}</h2>
       <p className="wizard-text">
-        {t('{{executive}} is your executive: the agent you talk to. It reads the repository and answers. It asks you before it changes anything.', { executive })}
+        {withoutRepository
+          ? t('{{executive}} is your executive: the agent you talk to. It answers your questions, and it asks you before it changes anything.', { executive })
+          : t('{{executive}} is your executive: the agent you talk to. It reads the repository and answers. It asks you before it changes anything.', { executive })}
       </p>
 
       <div className="wizard-context-strip" title={t('The vessel your question is about.')}>
@@ -58,7 +62,9 @@ export default function FirstAnswerPanel({ executive, vesselName, question, onQu
               ? t('The agent waits for your permission. Open the conversation to allow or refuse what it wants to do.')
               : answer.waitDetail || (answer.slow
                 ? t('This takes longer than usual. You do not have to wait: close the wizard, and the answer will be in the conversation.')
-                : t('{{executive}} is reading the repository. The first answer can take a minute or two.', { executive }))}
+                : withoutRepository
+                  ? t('{{executive}} is thinking about your question. The first answer can take a minute or two.', { executive })
+                  : t('{{executive}} is reading the repository. The first answer can take a minute or two.', { executive }))}
           </div>
         )}
         {state === 'failed' && !note && (
@@ -74,7 +80,13 @@ export default function FirstAnswerPanel({ executive, vesselName, question, onQu
             <Markdown>{answer.text}</Markdown>
           </section>
         )}
-        {state === 'answered' && <p className="wizard-text">{t('Setup is done. You can keep talking, or look at your repository.')}</p>}
+        {state === 'answered' && (
+          <p className="wizard-text">
+            {withoutRepository
+              ? t('Setup is done. You can keep talking, and add a repository under Vessels when you have one.')
+              : t('Setup is done. You can keep talking, or look at your repository.')}
+          </p>
+        )}
       </div>
 
       <div className="wizard-inline-actions">
@@ -87,7 +99,7 @@ export default function FirstAnswerPanel({ executive, vesselName, question, onQu
         {state === 'failed' && <button type="button" className="btn" onClick={onChooseCaptain} title={t('Go back to the captain step.')}>{t('Choose Another Captain')}</button>}
         {state === 'answered' && (
           <>
-            <button type="button" className="btn" onClick={onOpenVessel} title={t('Close the wizard and open the checklist that prepares this repository for work.')}>{t('Prepare Repository')}</button>
+            {!withoutRepository && <button type="button" className="btn" onClick={onOpenVessel} title={t('Close the wizard and open the checklist that prepares this repository for work.')}>{t('Prepare Repository')}</button>}
             <button type="button" className="btn" onClick={onFinish} title={t('Close the wizard.')}>{t('Finish')}</button>
           </>
         )}
