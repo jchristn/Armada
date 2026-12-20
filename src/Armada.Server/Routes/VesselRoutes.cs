@@ -9,6 +9,7 @@ namespace Armada.Server.Routes
     using WatsonWebserver.Core.OpenApi;
     using Armada.Server;
     using Armada.Core;
+    using Armada.Core.Authorization;
     using Armada.Core.Enums;
     using Armada.Core.Database;
     using Armada.Core.Models;
@@ -272,6 +273,7 @@ namespace Armada.Server.Routes
                 {
                     return RouteErrorMapper.ToResponse(req, ex);
                 }
+                await HostCommandRule.RequireStoreAsync(_database, ctx, null, StoredCommands.Of(vessel), HostCommandRule.MayRunOnAdmiralHost(Hosted, vessel)).ConfigureAwait(false);
                 vessel = await _VesselService.CreateAsync(vessel, false).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 201;
                 return vessel;
@@ -279,9 +281,10 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Vessels")
                 .WithSummary("Create a vessel")
-                .WithDescription("Registers a new vessel (git repository) and returns it with an assigned ID.")
+                .WithDescription("Registers a new vessel (git repository) and returns it with an assigned ID. Its Definition of Done build and test commands and its Test, Lint and Audit commands are stored commands." + HostCommandRule.StoreNote)
                 .WithRequestBody(OpenApiJson.BodyFor<Vessel>("Vessel data", true))
                 .WithResponse(201, OpenApiJson.For<Vessel>("Created vessel"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly, ElevationRequired, AccountHeld or AdmiralHostAdminOnly"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A vessel with that name already exists (Data: DuplicateEntityErrorDetail)")));
 
@@ -343,6 +346,7 @@ namespace Armada.Server.Routes
                     req.Http.Response.StatusCode = 400;
                     return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = UserFacingExceptionMessage.For(ex) };
                 }
+                await HostCommandRule.RequireStoreAsync(_database, ctx, StoredCommands.Of(existing), StoredCommands.Of(updated), HostCommandRule.MayRunOnAdmiralHost(Hosted, updated)).ConfigureAwait(false);
                 await DuplicateEntityGuard.EnsureVesselNameAvailableAsync(_database, updated).ConfigureAwait(false);
                 updated = await _database.Vessels.UpdateAsync(updated).ConfigureAwait(false);
                 if (BlackBoxHooks != null && existing.BlackBoxRetentionDays != updated.BlackBoxRetentionDays) await BlackBoxHooks.OnVesselUpdatedAsync(updated.Id).ConfigureAwait(false);
@@ -351,7 +355,8 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Vessels")
                 .WithSummary("Update a vessel")
-                .WithDescription("Updates an existing vessel by ID.")
+                .WithDescription("Updates an existing vessel by ID. Its Definition of Done build and test commands and its Test, Lint and Audit commands are stored commands." + HostCommandRule.StoreNote)
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly, ElevationRequired, AccountHeld or AdmiralHostAdminOnly"))
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID (vsl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<Vessel>("Updated vessel data", true))
                 .WithResponse(200, OpenApiJson.For<Vessel>("Updated vessel"))

@@ -170,7 +170,7 @@ namespace Armada.Server
             new ArtifactRoutes(_Components.Artifacts, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
-            new WorkflowProfileRoutes(_Components.Database, _Components.WorkflowProfileService, ArmadaServer.JsonOptions)
+            new WorkflowProfileRoutes(_Components.Database, _Components.WorkflowProfileService, ArmadaServer.JsonOptions, _Components.Settings.HostedMode)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Project profiles

@@ -39,12 +39,13 @@ namespace Armada.Server.Routes
         public WorkflowProfileRoutes(
             DatabaseDriver database,
             WorkflowProfileService workflowProfiles,
-            JsonSerializerOptions jsonOptions)
+            JsonSerializerOptions jsonOptions,
+            bool hostedMode = false)
         {
             _database = database ?? throw new ArgumentNullException(nameof(database));
             _workflowProfiles = workflowProfiles ?? throw new ArgumentNullException(nameof(workflowProfiles));
             _jsonOptions = jsonOptions ?? throw new ArgumentNullException(nameof(jsonOptions));
-            _access = new WorkflowProfileAccessService(_database, _workflowProfiles);
+            _access = new WorkflowProfileAccessService(_database, _workflowProfiles, hostedMode);
         }
 
         /// <summary>
@@ -189,8 +190,8 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("WorkflowProfiles")
                 .WithSummary("Create a workflow profile")
-                .WithDescription("Creates a tenant-scoped workflow profile used to run builds, tests, release helpers, and deploy checks." + SecretDestinationRule.Note)
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed, PersonOnly, ElevationRequired or AccountHeld"))
+                .WithDescription("Creates a tenant-scoped workflow profile used to run builds, tests, release helpers, and deploy checks." + SecretDestinationRule.Note + HostCommandRule.StoreNote)
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed, PersonOnly, ElevationRequired, AccountHeld or AdmiralHostAdminOnly"))
                 .WithRequestBody(OpenApiJson.BodyFor<WorkflowProfile>("Workflow profile", true))
                 .WithResponse(201, OpenApiJson.For<WorkflowProfile>("Created workflow profile"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
@@ -244,8 +245,8 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("WorkflowProfiles")
                 .WithSummary("Update a workflow profile")
-                .WithDescription("Updates an existing workflow profile." + SecretDestinationRule.Note)
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed, PersonOnly, ElevationRequired or AccountHeld"))
+                .WithDescription("Updates an existing workflow profile." + SecretDestinationRule.Note + HostCommandRule.StoreNote)
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed, PersonOnly, ElevationRequired, AccountHeld or AdmiralHostAdminOnly"))
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Workflow profile ID (wfp_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<WorkflowProfile>("Workflow profile", true))
                 .WithResponse(200, OpenApiJson.For<WorkflowProfile>("Updated workflow profile"))

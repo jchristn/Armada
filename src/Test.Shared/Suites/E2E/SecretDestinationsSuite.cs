@@ -39,7 +39,7 @@ namespace Test.Shared.Suites.E2E
                 Case("registry", "The key and the address of a registry", ct => WalkAsync("/api/v1/registries", null,
                     secret => Registry("https://198.51.100.7/npm", secret, null), secret => Registry("https://198.51.100.8/npm", secret, null), secret => Registry("https://198.51.100.7/npm", secret, "one package"), secret => Registry("https://198.51.100.7/npm", null, null))),
                 Case("workflow_profile", "The declared secrets and the commands of a workflow profile", ct => WalkAsync("/api/v1/workflow-profiles", null,
-                    secret => Profile("npm run build", secret, null), secret => Profile("npm run other", secret, null), secret => Profile("npm run build", secret, "Builds it"), secret => Profile("npm run build", null, null))),
+                    secret => Profile("npm run build", secret, null), secret => Profile("npm run other", secret, null), secret => Profile("npm run build", secret, "Builds it"), secret => Profile("npm run other", null, null))),
                 Case("rule", "The rule itself: a relayed person, a held account, a granted profile and the approval of a proposal", RuleAsync)
             });
         }

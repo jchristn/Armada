@@ -199,7 +199,8 @@ namespace Test.Shared.Suites.E2E
             cases.Add(CaseAsync("typed_inputs_rest_contract", "REST saves input definitions and rejects invalid run inputs with 400", TestTags.Positive, async () =>
             {
                 await E2EServerFixture.AcquireAsync(this);
-                HttpResponseMessage create = await _AdminA!.PostAsync("/api/v1/fleet-actions", JsonHelper.ToJsonContent(new FleetActionUpsertRequest {
+                // Storing a command is a signed-in person's act with an elevation (O-26).
+                HttpResponseMessage create = await _PersonA!.PostAsync("/api/v1/fleet-actions", JsonHelper.ToJsonContent(new FleetActionUpsertRequest {
                     Name = "typed inputs", CommandText = "echo {{input.version}}", CommandWindows = "Write-Output '{{input.version}}'", OutputParser = "npm-audit-json", RequiredTools = new() { "npm" }, RequiresNetwork = true,
                     Inputs = new() { new() { Name = "version", Type = "semver", Required = true } }
                 }));
@@ -208,13 +209,13 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual("version", action.Inputs[0].Name); AssertEqual("npm", action.RequiredTools[0]); AssertTrue(action.RequiresNetwork, "requires network");
                 foreach (var values in new[] { new Dictionary<string, string>(), new() { ["version"] = "not-semver" } })
                 {
-                    HttpResponseMessage invalid = await _AdminA.PostAsync("/api/v1/fleet-actions/" + action.Id + "/run", JsonHelper.ToJsonContent(new FleetActionRunRequest { VesselIds = new() { _VesselAId }, InputValues = values }));
+                    HttpResponseMessage invalid = await _AdminA!.PostAsync("/api/v1/fleet-actions/" + action.Id + "/run", JsonHelper.ToJsonContent(new FleetActionRunRequest { VesselIds = new() { _VesselAId }, InputValues = values }));
                     AssertStatusCode(HttpStatusCode.BadRequest, invalid);
                     AssertContains("version", await invalid.Content.ReadAsStringAsync());
                 }
                 HttpResponseMessage valid = await _PersonA!.PostAsync("/api/v1/fleet-actions/" + action.Id + "/run", JsonHelper.ToJsonContent(new FleetActionRunRequest { VesselIds = new() { _VesselAId }, InputValues = new() { ["version"] = "1.2.3" } }));
                 AssertStatusCode(HttpStatusCode.Accepted, valid);
-                HttpResponseMessage unknown = await _AdminA.PostAsync("/api/v1/fleet-actions", JsonHelper.ToJsonContent(new FleetActionUpsertRequest { Name = "unknown", CommandText = "{{input.unknown}}" }));
+                HttpResponseMessage unknown = await _AdminA!.PostAsync("/api/v1/fleet-actions", JsonHelper.ToJsonContent(new FleetActionUpsertRequest { Name = "unknown", CommandText = "{{input.unknown}}" }));
                 AssertStatusCode(HttpStatusCode.BadRequest, unknown);
             }));
 
@@ -247,7 +248,7 @@ namespace Test.Shared.Suites.E2E
                 HttpResponseMessage tooManyValues = await _AdminA.PostAsync("/api/v1/fleet-actions", JsonHelper.ToJsonContent(new FleetActionUpsertRequest { Name = "wide enum", CommandText = "echo", Inputs = new() { wide } }));
                 await AssertLimitAsync(tooManyValues, "Inputs[choice].AllowedValues", 256, 257);
 
-                HttpResponseMessage create = await _AdminA.PostAsync("/api/v1/fleet-actions", JsonHelper.ToJsonContent(new FleetActionUpsertRequest { Name = "bounded", CommandText = "echo", RequiredTools = new() { "git" } }));
+                HttpResponseMessage create = await _PersonA!.PostAsync("/api/v1/fleet-actions", JsonHelper.ToJsonContent(new FleetActionUpsertRequest { Name = "bounded", CommandText = "echo", RequiredTools = new() { "git" } }));
                 AssertStatusCode(HttpStatusCode.Created, create);
                 FleetAction action = await JsonHelper.DeserializeAsync<FleetAction>(create);
                 HttpResponseMessage update = await _AdminA.PutAsync("/api/v1/fleet-actions/" + action.Id, JsonHelper.ToJsonContent(new FleetActionUpsertRequest { RequiredTools = tools }));
@@ -271,8 +272,12 @@ namespace Test.Shared.Suites.E2E
                 string[] tools = Enumerable.Range(0, 257).Select(i => "tool" + i).ToArray();
                 McpToolCallResult create = await client.CallToolResultAsync("create_fleet_action", JsonHelper.Serialize(new { name = "mcp many tools", kind = "Command", commandText = "echo", requiredTools = tools }));
                 AssertMcpLimit(create, "RequiredTools");
-                McpToolCallResult ok = await client.CallToolResultAsync("create_fleet_action", JsonHelper.Serialize(new { name = "mcp bounded", kind = "Command", commandText = "echo" }));
-                FleetAction action = JsonHelper.Deserialize<FleetAction>(ok.Text);
+                // A token stores no command (O-26): the person stores it, and the token's update changes only the list.
+                McpToolCallResult refused = await client.CallToolResultAsync("create_fleet_action", JsonHelper.Serialize(new { name = "mcp bounded", kind = "Command", commandText = "echo" }));
+                AssertContains("PersonOnly", refused.Text);
+                HttpResponseMessage ok = await _PersonA!.PostAsync("/api/v1/fleet-actions", JsonHelper.ToJsonContent(new FleetActionUpsertRequest { Name = "mcp bounded", Kind = FleetActionKindEnum.Command, CommandText = "echo" }));
+                AssertStatusCode(HttpStatusCode.Created, ok);
+                FleetAction action = await JsonHelper.DeserializeAsync<FleetAction>(ok);
                 McpToolCallResult update = await client.CallToolResultAsync("update_fleet_action", JsonHelper.Serialize(new { actionId = action.Id, requiredTools = tools }));
                 AssertMcpLimit(update, "RequiredTools");
                 McpToolCallResult run = await client.CallToolResultAsync("run_fleet_action", JsonHelper.Serialize(new { actionId = action.Id, vesselIds = Enumerable.Range(0, 1001).Select(i => "vsl_missing" + i).ToArray() }));
@@ -331,6 +336,10 @@ namespace Test.Shared.Suites.E2E
                 HttpClient person = new HttpClient();
                 person.BaseAddress = new Uri(fx.BaseUrl);
                 person.Timeout = TimeSpan.FromSeconds(30);
+                // A stored command that can run on the Admiral host of several tenants is a server admin's act (O-26).
+                UserMaster stored = (await fx.Server.Components.Database.Users.ReadByIdAsync(user.Id).ConfigureAwait(false))!;
+                stored.IsAdmin = true;
+                await fx.Server.Components.Database.Users.UpdateAsync(stored).ConfigureAwait(false);
                 (await TestAdmin.SignInAsync(fx.Server, tenantId, user.Id).ConfigureAwait(false)).SignIn(person);
                 return person;
             }

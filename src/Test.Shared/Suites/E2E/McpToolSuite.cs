@@ -571,7 +571,8 @@ namespace Test.Shared.Suites.E2E
                 // A command override is a signed-in person's act (O-26), which no token does over MCP; the profile's command runs.
                 JsonElement overridden = await CallToolAsync(mcpClient, sessionId, "run_check", new { vesselId = vesselId, type = "Build", commandOverride = "echo mcp-check" }).ConfigureAwait(false);
                 AssertContains("PersonOnly", GetToolResultText(overridden));
-                JsonElement profileResult = await CallToolAsync(mcpClient, sessionId, "create_workflow_profile", new
+                // Storing the profile's command is a signed-in person's act too (O-26): the token is refused, the person stores it.
+                JsonElement profileRefused = await CallToolAsync(mcpClient, sessionId, "create_workflow_profile", new
                 {
                     name = "MCP Check Profile " + Guid.NewGuid().ToString("N").Substring(0, 6),
                     scope = "Vessel",
@@ -579,7 +580,8 @@ namespace Test.Shared.Suites.E2E
                     isDefault = true,
                     buildCommand = "echo mcp-check"
                 }).ConfigureAwait(false);
-                AssertToolResultValid(profileResult);
+                AssertContains("PersonOnly", GetToolResultText(profileRefused));
+                await PersonStoresProfileAsync(fx, vesselId, new { Name = "MCP Check Profile " + Guid.NewGuid().ToString("N").Substring(0, 6), Scope = "Vessel", VesselId = vesselId, IsDefault = true, BuildCommand = "echo mcp-check" }).ConfigureAwait(false);
 
                 JsonElement runResult = await CallToolAsync(mcpClient, sessionId, "run_check", new
                 {
@@ -621,15 +623,8 @@ namespace Test.Shared.Suites.E2E
                 Directory.CreateDirectory(workingDirectory);
                 string vesselId = await RestCreateVesselAsync(mcpClient, sessionId, fleetId, "McpReleaseVessel", workingDirectory).ConfigureAwait(false);
 
-                // The profile's command, as a token may not override it (O-26).
-                AssertToolResultValid(await CallToolAsync(mcpClient, sessionId, "create_workflow_profile", new
-                {
-                    name = "MCP Release Profile " + Guid.NewGuid().ToString("N").Substring(0, 6),
-                    scope = "Vessel",
-                    vesselId = vesselId,
-                    isDefault = true,
-                    releaseVersioningCommand = "echo 2.3.4"
-                }).ConfigureAwait(false));
+                // The profile's command, as a token may not override it (O-26); a signed-in person stores it.
+                await PersonStoresProfileAsync(fx, vesselId, new { Name = "MCP Release Profile " + Guid.NewGuid().ToString("N").Substring(0, 6), Scope = "Vessel", VesselId = vesselId, IsDefault = true, ReleaseVersioningCommand = "echo 2.3.4" }).ConfigureAwait(false);
                 JsonElement runResult = await CallToolAsync(mcpClient, sessionId, "run_check", new
                 {
                     vesselId = vesselId,
@@ -3072,6 +3067,13 @@ namespace Test.Shared.Suites.E2E
         #endregion
 
         #region Private-Methods
+
+        private async Task PersonStoresProfileAsync(E2EServerFixture fx, string vesselId, object profile)
+        {
+            // A stored command is a signed-in person's act with an elevation (O-26); the fixture's admin client is one.
+            HttpResponseMessage stored = await fx.AuthClient.PostAsync("/api/v1/workflow-profiles", JsonHelper.ToJsonContent(profile)).ConfigureAwait(false);
+            AssertEqual(201, (int)stored.StatusCode, "a person stores the profile of " + vesselId + ": " + await stored.Content.ReadAsStringAsync().ConfigureAwait(false));
+        }
 
         /// <summary>
         /// Establish a fresh MCP session for a single case and return its session id.

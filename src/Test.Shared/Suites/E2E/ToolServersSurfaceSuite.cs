@@ -45,7 +45,11 @@ namespace Test.Shared.Suites.E2E
             using ArmadaClient mine = Client(fx, admin);
             using ArmadaClient other = Client(fx, stranger);
             using ArmadaClient low = Client(fx, user);
-            ToolServer server = (await mine.ToolServers.RegisterAsync(Request("docs")).ConfigureAwait(false))!;
+            // A stdio server's command on the Admiral host of several tenants is stored by a signed-in server admin with an
+            // elevation (O-26); the admin's token is refused.
+            using ArmadaClient person = await PersonAsync(fx, admin).ConfigureAwait(false);
+            await ExpectAsync(403, () => mine.ToolServers.RegisterAsync(Request("token"))).ConfigureAwait(false);
+            ToolServer server = (await person.ToolServers.RegisterAsync(Request("docs")).ConfigureAwait(false))!;
             Employee employee = (await mine.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Tool owner" }).ConfigureAwait(false))!;
             Employee theirs = (await other.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Stranger" }).ConfigureAwait(false))!;
 
@@ -57,7 +61,7 @@ namespace Test.Shared.Suites.E2E
             await ExpectAsync(403, () => low.ToolServers.RegisterAsync(Request("mine"))).ConfigureAwait(false);
             await ExpectAsync(403, () => low.ToolServers.ProbeAsync(server.Id)).ConfigureAwait(false);
             await ExpectAsync(403, () => low.ToolServers.GrantAsync(employee.Id, server.Id)).ConfigureAwait(false);
-            await ExpectAsync(409, () => mine.ToolServers.RegisterAsync(Request("docs"))).ConfigureAwait(false);
+            await ExpectAsync(409, () => person.ToolServers.RegisterAsync(Request("docs"))).ConfigureAwait(false);
             await ExpectAsync(400, () => mine.ToolServers.RegisterAsync(new ToolServerRequest { Name = "no-class", Transport = ToolServerTransportEnum.Stdio, Command = "x" })).ConfigureAwait(false);
         }
 
@@ -70,7 +74,14 @@ namespace Test.Shared.Suites.E2E
             string script = StdioToolServerScript.Write(null);
             AssertContains("--effect", await CliAsync(fx, admin, null, "add", "docs", "--command", "/bin/sh").ConfigureAwait(false));
             AssertContains("NAME=SECRET", await CliAsync(fx, admin, null, "add", "docs", "--command", "/bin/sh", "--effect", "ReadOnly", "--env", "KEY").ConfigureAwait(false));
-            AssertContains("Registered", await CliAsync(fx, admin, 0, "add", "docs", "--command", "/bin/sh", "--arg", script, "--arg=--root", "--effect", "ReadOnly").ConfigureAwait(false));
+            // A token stores no command (O-26): the CLI says so, and a signed-in server admin with an elevation registers it.
+            AssertContains("signed-in person", await CliAsync(fx, admin, null, "add", "docs", "--command", "/bin/sh", "--arg", script, "--arg=--root", "--effect", "ReadOnly").ConfigureAwait(false));
+            using ArmadaClient person = await PersonAsync(fx, admin).ConfigureAwait(false);
+            await person.ToolServers.RegisterAsync(new ToolServerRequest
+            {
+                Name = "docs", Transport = ToolServerTransportEnum.Stdio, Command = "/bin/sh", Arguments = new List<string> { script, "--root" },
+                Hosts = new List<string> { ToolServer.AdmiralHost }, EffectClass = ToolServerEffectClassEnum.ReadOnly
+            }).ConfigureAwait(false);
             AssertEqual(script + " --root", String.Join(" ", (await mine.ToolServers.GetAsync("docs").ConfigureAwait(false))!.Arguments));
             if (!OperatingSystem.IsWindows()) AssertContains("search, write", (await CliAsync(fx, admin, 0, "probe", "docs").ConfigureAwait(false)).Replace("\n", " "));
             AssertContains("Granted", await CliAsync(fx, admin, 0, "grant", "docs", "Cli user").ConfigureAwait(false));
@@ -92,6 +103,8 @@ namespace Test.Shared.Suites.E2E
         private static async Task ProposalAsync(E2EServerFixture fx)
         {
             E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "tools-e").ConfigureAwait(false);
+            // The server runs on the Admiral host of several tenants, so its approver is a server admin (O-26).
+            await owner.MakeServerAdminAsync(fx).ConfigureAwait(false);
             using HttpClient person = owner.CreateSessionClient(fx);
             Conversation thread = await JsonHelper.DeserializeAsync<Conversation>(await person.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
             string token = await RunTokenFixture.ForThreadAsync(fx, owner, thread.Id).ConfigureAwait(false);
@@ -102,7 +115,7 @@ namespace Test.Shared.Suites.E2E
             await run.InitializeAsync().ConfigureAwait(false);
             await run.CallToolAsync("register_tool_server", JsonHelper.Serialize(new { name = "crm", transport = "Stdio", command = "crm-server", arguments = new[] { "--live" }, hosts = new[] { "admiral" }, effectClass = "Outward" })).ConfigureAwait(false);
             using ArmadaClient mine = Client(fx, owner);
-            AssertEqual(0, (await mine.ToolServers.ListAsync().ConfigureAwait(false))!.Objects.Count, "nothing is registered by the call");
+            AssertFalse((await mine.ToolServers.ListAsync().ConfigureAwait(false))!.Objects.Any(s => s.TenantId == owner.TenantId), "nothing is registered by the call");
             Proposal proposal = (await db.Proposals.EnumerateByConversationAsync(owner.TenantId, thread.Id, ProposalStatusEnum.Pending).ConfigureAwait(false)).Single();
             foreach (string part in new[] { "crm", "crm-server --live", "admiral", "Outward" }) AssertContains(part, proposal.SummaryText ?? "");
 
@@ -118,6 +131,13 @@ namespace Test.Shared.Suites.E2E
                 Name = name, Transport = ToolServerTransportEnum.Stdio, Command = "/bin/sh", Arguments = new List<string> { StdioToolServerScript.Write(null) },
                 Hosts = new List<string> { ToolServer.AdmiralHost }, EffectClass = ToolServerEffectClassEnum.ReadOnly
             };
+        }
+
+        private static async Task<ArmadaClient> PersonAsync(E2EServerFixture fx, E2ETenantUser user)
+        {
+            await user.MakeServerAdminAsync(fx).ConfigureAwait(false);
+            TestAdmin signedIn = await TestAdmin.SignInAsync(fx.Server, user.TenantId, user.UserId).ConfigureAwait(false);
+            return new ArmadaClient(new ArmadaClientOptions(fx.BaseUrl) { Token = signedIn.Session, Elevation = signedIn.Elevation });
         }
 
         private static ArmadaClient Client(E2EServerFixture fx, E2ETenantUser user)

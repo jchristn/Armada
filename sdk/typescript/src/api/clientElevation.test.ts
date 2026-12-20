@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, clearElevation, configureClient, createCredential, createHarnessCredential, ELEVATION_HEADER, listCredentials, sendElevated, setAuthToken, type PasswordFailure } from './client.ts';
+import { answerInboxItem, ApiError, approveProposal, clearElevation, configureClient, createCredential, createHarnessCredential, ELEVATION_HEADER, listCredentials, sendElevated, setAuthToken, type PasswordFailure } from './client.ts';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const refused = (code: string) => json(403, { Error: 'Forbidden', Message: 'Server words', Data: { Code: code } });
@@ -111,6 +111,19 @@ describe('elevation', () => {
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).message).toBe('Sign in first.');
     expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('asks for the password when a Needs You answer or an approval runs a command on a host, and sends the answer again', async () => {
+    const fetchMock = admiral();
+    vi.stubGlobal('fetch', fetchMock);
+    const ask = vi.fn(async () => 'right');
+    configureClient({ askPassword: ask });
+    await expect(answerInboxItem('aap_1', { option: 'approve' })).resolves.toMatchObject({ id: 'crd_1' });
+    expect(count(fetchMock, '/inbox/aap_1/answer')).toBe(2);
+    clearElevation();
+    await approveProposal('ath_1', 'aap_2');
+    expect(count(fetchMock, '/proposals/aap_2/approve')).toBe(2);
+    expect(ask).toHaveBeenCalledTimes(2);
   });
 
   it('elevates for a request the host sends itself, and returns the refusal unread when the person gives up', async () => {

@@ -77,7 +77,7 @@ namespace Armada.Core.Services.Releases
         /// <returns>The stored registry.</returns>
         /// <exception cref="ArgumentException">Thrown when a field is wrong.</exception>
         /// <exception cref="TenantLimitExceededException">Thrown when the tenant has as many registries as it may have.</exception>
-        /// <exception cref="PersonOnlyException">Thrown when the change decides where a secret is sent and the caller may not.</exception>
+        /// <exception cref="PersonOnlyException">Thrown when the registry names a secret or a package command and the caller may not.</exception>
         public async Task<PackageRegistry> CreateAsync(AuthContext caller, PackageRegistry registry, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
@@ -89,6 +89,7 @@ namespace Armada.Core.Services.Releases
             registry.CreatedUtc = Now();
             registry.LastUpdateUtc = registry.CreatedUtc;
             await ValidateAsync(registry, token).ConfigureAwait(false);
+            await HostCommandRule.RequireStoreAsync(_Database, caller, null, StoredCommands.Of(registry), !_Settings.HostedMode, token).ConfigureAwait(false);
             await SecretDestinationRule.RequireAsync(_Database, caller, null, SecretDestination.Of(registry), token).ConfigureAwait(false);
             if (await _Database.Registries.ReadByNameAsync(registry.TenantId, registry.Name, token).ConfigureAwait(false) != null) throw new ArgumentException("A registry named " + registry.Name + " exists already.", nameof(registry));
             await TenantEntitlementGuard.EnsureCanCreateAsync(_Database, registry.TenantId, TenantLimitKindEnum.Registries, token).ConfigureAwait(false);
@@ -107,7 +108,8 @@ namespace Armada.Core.Services.Releases
         /// <param name="token">Cancellation token.</param>
         /// <returns>The stored registry.</returns>
         /// <exception cref="KeyNotFoundException">Thrown when it does not exist.</exception>
-        /// <exception cref="PersonOnlyException">Thrown when the change decides where a secret is sent and the caller may not.</exception>
+        /// <exception cref="PersonOnlyException">Thrown when the change decides where a secret is sent, or sets a new package command,
+        /// and the caller may not.</exception>
         public async Task<PackageRegistry> UpdateAsync(AuthContext caller, string id, PackageRegistry changed, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
@@ -129,6 +131,7 @@ namespace Armada.Core.Services.Releases
             changed.KeyState = keyChanged ? RegistryKeyStateEnum.Unknown : replaced && stored.KeyState == RegistryKeyStateEnum.Suspect ? RegistryKeyStateEnum.Unknown : stored.KeyState;
             changed.KeySuspectReason = changed.KeyState == RegistryKeyStateEnum.Suspect ? stored.KeySuspectReason : null;
             await ValidateAsync(changed, token).ConfigureAwait(false);
+            await HostCommandRule.RequireStoreAsync(_Database, caller, StoredCommands.Of(stored), StoredCommands.Of(changed), !_Settings.HostedMode, token).ConfigureAwait(false);
             await SecretDestinationRule.RequireAsync(_Database, caller, SecretDestination.Of(stored), SecretDestination.Of(changed), token).ConfigureAwait(false);
             PackageRegistry? named = await _Database.Registries.ReadByNameAsync(changed.TenantId, changed.Name, token).ConfigureAwait(false);
             if (named != null && named.Id != changed.Id) throw new ArgumentException("A registry named " + changed.Name + " exists already.", nameof(changed));

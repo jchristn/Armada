@@ -58,6 +58,27 @@ namespace Test.Shared.Suites.Client
                 }
             }));
 
+            cases.Add(Case("needs_you_answer_asks", "A Needs You answer or an approval that runs a command on a host asks for the password and is sent again (the TUI's path)", async () =>
+            {
+                int asked = 0;
+                bool elevated = false;
+                StubHttpHandler stub = new StubHttpHandler();
+                stub.On("POST", "/api/v1/account/elevate", body => { elevated = true; return StubHttpHandler.Response(HttpStatusCode.OK, "{\"Elevation\":\"elv_1\"}"); });
+                stub.On("POST", "/api/v1/inbox/aap_1/answer", body => elevated ? StubHttpHandler.Response(HttpStatusCode.OK, "{\"Option\":\"approve\"}") : StubHttpHandler.Response(HttpStatusCode.Forbidden, Refusal));
+                ArmadaClientOptions options = new ArmadaClientOptions(Url)
+                {
+                    Token = "ses",
+                    AskPassword = token => { Interlocked.Increment(ref asked); return Task.FromResult<string?>("password"); }
+                };
+                using (ArmadaClient client = new ArmadaClient(options, stub))
+                {
+                    InboxAnswer? answered = await client.Inbox.AnswerAsync("aap_1", new InboxAnswerRequest { Option = "approve" }).ConfigureAwait(false);
+                    AssertEqual("approve", answered?.Option, "the answer is taken after the password");
+                    AssertEqual(1, asked, "asked once");
+                    AssertEqual(2, stub.RequestsFor("POST", "/api/v1/inbox/aap_1/answer").Count(), "sent again once");
+                }
+            }));
+
             cases.Add(Case("typed_refusal", "Without a password callback ElevationRequired is raised as its own exception type, and other refusals are not", async () =>
             {
                 StubHttpHandler stub = new StubHttpHandler();

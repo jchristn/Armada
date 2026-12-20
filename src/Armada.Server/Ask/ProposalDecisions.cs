@@ -402,6 +402,9 @@ namespace Armada.Server.Ask
             if (relayRefusal != null) return Fail(proposal, 403, relayRefusal);
             ActRefusal? destination = await SecretDestinationRule.CheckApprovalAsync(_Database, auth, proposal, token).ConfigureAwait(false);
             if (destination != null) return new AskProposalDecision(proposal, 403, destination.Message) { Code = destination.Code };
+            // A proposal that runs or stores a command on a host waits for the password, and stays pending until then (O-26).
+            ActRefusal? hostCommand = await HostCommandRule.CheckApprovalAsync(_Database, auth, proposal, token).ConfigureAwait(false);
+            if (hostCommand != null) return new AskProposalDecision(proposal, 403, hostCommand.Message) { Code = hostCommand.Code };
             string? waits = await FindLandingRefusalAsync(proposal, token).ConfigureAwait(false);
             if (waits != null) return Fail(proposal, 409, waits);
             bool asksAuthority = proposal.ToolName == AuthorityDelegation.RequestTool;

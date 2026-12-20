@@ -5,6 +5,7 @@ namespace Armada.Server.Mcp.Tools
     using System.Text.Json;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Authorization;
     using Armada.Core.Enums;
     using Armada.Core.Database;
     using Armada.Core.Models;
@@ -96,10 +97,12 @@ namespace Armada.Server.Mcp.Tools
                     {
                         // A hosted Admiral (2.0.0) ignores a test command sent by anyone but a global admin.
                         queueImpl.Policy.ScrubMergeEntry(entry, caller);
+                        await HostCommandRule.RequireMergeTestAsync(database, caller, entry, queueImpl.Policy.IsHosted).ConfigureAwait(false);
                         string? landed = await queueImpl.GetAlreadyLandedReasonAsync(entry).ConfigureAwait(false)
                             ?? await queueImpl.GetLeftOutWorkReasonAsync(entry).ConfigureAwait(false);
                         if (landed != null) return (object)McpToolError.Conflict("Not enqueued: " + landed);
                     }
+                    else await HostCommandRule.RequireMergeTestAsync(database, caller, entry, false).ConfigureAwait(false);
                     entry = await mergeQueue.EnqueueAsync(entry).ConfigureAwait(false);
                     return (object)entry;
                 });

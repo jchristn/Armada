@@ -115,7 +115,7 @@ namespace Armada.Core.Services
         /// <exception cref="ArgumentException">Thrown when the request is not valid.</exception>
         /// <exception cref="DuplicateEntityException">Thrown when the tenant has a server of that name.</exception>
         /// <exception cref="TenantLimitExceededException">Thrown when the tenant has as many tool servers as it may.</exception>
-        /// <exception cref="PersonOnlyException">Thrown when the change decides where a secret is sent and the caller may not.</exception>
+        /// <exception cref="PersonOnlyException">Thrown when the server names a secret or a command to start and the caller may not.</exception>
         public async Task<ToolServer> CreateAsync(AuthContext caller, string tenantId, ToolServerRequest request, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
@@ -134,6 +134,7 @@ namespace Armada.Core.Services
             };
             Apply(server, request);
             await CheckAsync(server, token).ConfigureAwait(false);
+            await HostCommandRule.RequireStoreAsync(_Database, caller, null, StoredCommands.Of(server), RunsOnAdmiralHost(server), token).ConfigureAwait(false);
             await SecretDestinationRule.RequireAsync(_Database, caller, null, SecretDestination.Of(server), token).ConfigureAwait(false);
             if (await _Database.ToolServers.ReadByNameAsync(tenantId, server.Name, token).ConfigureAwait(false) != null)
                 throw new DuplicateEntityException("ToolServer", "Name", server.Name, "A tool server named " + server.Name + " exists in this tenant.");
@@ -152,17 +153,20 @@ namespace Armada.Core.Services
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
         /// <exception cref="ArgumentException">Thrown when the result is not valid.</exception>
         /// <exception cref="DuplicateEntityException">Thrown when the new name is taken.</exception>
-        /// <exception cref="PersonOnlyException">Thrown when the change decides where a secret is sent and the caller may not.</exception>
+        /// <exception cref="PersonOnlyException">Thrown when the change decides where a secret is sent, or sets a new command to start,
+        /// and the caller may not.</exception>
         public async Task<ToolServer> UpdateAsync(AuthContext caller, ToolServer server, ToolServerRequest request, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(server);
             ArgumentNullException.ThrowIfNull(request);
             SecretDestination sent = SecretDestination.Of(server);
+            StoredCommands commands = StoredCommands.Of(server);
             string before = server.Endpoint + "|" + server.Transport;
             string oldName = server.Name;
             Apply(server, request);
             await CheckAsync(server, token).ConfigureAwait(false);
+            await HostCommandRule.RequireStoreAsync(_Database, caller, commands, StoredCommands.Of(server), RunsOnAdmiralHost(server), token).ConfigureAwait(false);
             await SecretDestinationRule.RequireAsync(_Database, caller, sent, SecretDestination.Of(server), token).ConfigureAwait(false);
             if (!String.Equals(oldName, server.Name, StringComparison.Ordinal))
             {
@@ -328,6 +332,12 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // A server that may start on the Admiral itself starts its command there, but not on a hosted Admiral.
+        private bool RunsOnAdmiralHost(ToolServer server)
+        {
+            return !_Settings.HostedMode && (server.Hosts ?? new List<string>()).Contains(ToolServer.AdmiralHost, StringComparer.OrdinalIgnoreCase);
+        }
 
         private static void Apply(ToolServer server, ToolServerRequest request)
         {

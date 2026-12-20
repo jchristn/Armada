@@ -312,6 +312,14 @@ namespace Armada.Server.Routes
                 badRequest.Data = CollectionLimitErrorDetail.FromException(limit);
                 throw badRequest;
             }
+            catch (PersonOnlyException refused)
+            {
+                // An act that only a signed-in person (with an elevation) may do, escaping any API route, is a typed 403 whose
+                // code tells a client to ask for the password and retry (ElevationRequired), never a 500.
+                WebserverException forbidden = new WebserverException(ApiResultEnum.Forbidden, refused.Message, refused);
+                forbidden.Data = HoldErrorDetail.For(refused);
+                throw forbidden;
+            }
             catch (PagingException paging)
             {
                 // A refused continuation token or a mix of paging styles escaping any API route is a typed 400.

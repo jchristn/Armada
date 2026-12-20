@@ -257,6 +257,11 @@ namespace Armada.Server.Ask
                 return new AskProposalDecision(proposal, 200, null);
             }
 
+            // A form that runs or stores a command on a host asks for the password first, before anything is recorded (O-26).
+            proposal.TenantId = conversation.TenantId;
+            ActRefusal? hostCommand = await HostCommandRule.CheckApprovalAsync(_Database, auth, proposal, token).ConfigureAwait(false);
+            if (hostCommand != null) return new AskProposalDecision(null, 403, hostCommand.Message) { Code = hostCommand.Code };
+
             proposal.Status = ProposalStatusEnum.Approved;
             proposal.DecidedByUserId = auth.UserId;
             proposal.DecidedUtc = DateTime.UtcNow;

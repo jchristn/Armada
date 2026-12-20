@@ -6,6 +6,7 @@ namespace Armada.Server.Mcp.Tools
     using System.Text.Json;
     using System.Threading.Tasks;
     using Armada.Core;
+    using Armada.Core.Authorization;
     using ArmadaConstants = Armada.Core.Constants;
     using Armada.Core.Database;
     using Armada.Core.Models;
@@ -126,6 +127,7 @@ namespace Armada.Server.Mcp.Tools
                     try
                     {
                         EnsureVesselInputAllowed(settings, caller, vessel, null);
+                        await HostCommandRule.RequireStoreAsync(database, caller, null, StoredCommands.Of(vessel), HostCommandRule.MayRunOnAdmiralHost(settings?.HostedMode == true, vessel)).ConfigureAwait(false);
                         vessel = await creator.CreateAsync(vessel, true).ConfigureAwait(false);
                     }
                     catch (ArgumentException ex)
@@ -182,6 +184,7 @@ namespace Armada.Server.Mcp.Tools
                     Vessel? vessel = await McpCallerScope.ReadVesselAsync(database, caller, vesselId).ConfigureAwait(false);
                     if (vessel == null) return (object)McpToolError.NotFound("Vessel not found");
                     Vessel before = new Vessel { RepoUrl = vessel.RepoUrl, LocalPath = vessel.LocalPath, WorkingDirectory = vessel.WorkingDirectory };
+                    StoredCommands commandsBefore = StoredCommands.Of(vessel);
                     if (request.Name != null)
                         vessel.Name = request.Name;
                     if (request.RepoUrl != null)
@@ -261,6 +264,7 @@ namespace Armada.Server.Mcp.Tools
                     {
                         return (object)McpToolError.FromException(ex);
                     }
+                    await HostCommandRule.RequireStoreAsync(database, caller, commandsBefore, StoredCommands.Of(vessel), HostCommandRule.MayRunOnAdmiralHost(settings?.HostedMode == true, vessel)).ConfigureAwait(false);
                     await DuplicateEntityGuard.EnsureVesselNameAvailableAsync(database, vessel).ConfigureAwait(false);
                     vessel = await database.Vessels.UpdateAsync(vessel).ConfigureAwait(false);
                     if (blackBoxHooks != null) await blackBoxHooks.OnVesselUpdatedAsync(vessel.Id).ConfigureAwait(false);

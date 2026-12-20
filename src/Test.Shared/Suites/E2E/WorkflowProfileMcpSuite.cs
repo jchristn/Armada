@@ -48,19 +48,21 @@ namespace Test.Shared.Suites.E2E
                 {
                     await mcp.InitializeAsync().ConfigureAwait(false);
 
-                    WorkflowProfile created = await OkAsync<WorkflowProfile>(mcp, "create_workflow_profile", new
+                    // A token stores no command (O-26): the create is refused, and a signed-in person with an elevation stores it.
+                    await RefusedAsync(mcp, "create_workflow_profile", new { name = "MCP Workflow", scope = "Vessel", vesselId = vessel.Id, buildCommand = "dotnet build" }).ConfigureAwait(false);
+                    WorkflowProfile created = await StoreAsync(fx, admin, new
                     {
-                        name = "MCP Workflow",
-                        description = "created over MCP",
-                        scope = "Vessel",
-                        vesselId = vessel.Id,
-                        languageHints = new[] { "csharp" },
-                        buildCommand = "dotnet build",
-                        unitTestCommand = "dotnet test",
-                        lintCommand = "dotnet format --verify-no-changes",
-                        expectedArtifacts = new[] { "bin/" },
-                        environments = new[] { new { environmentName = "staging", deployCommand = "deploy.sh staging" } },
-                        requiredInputs = new[] { new { provider = "EnvironmentVariable", key = "DEPLOY_TOKEN", environmentName = "staging" } }
+                        Name = "MCP Workflow",
+                        Description = "created over MCP",
+                        Scope = "Vessel",
+                        VesselId = vessel.Id,
+                        LanguageHints = new[] { "csharp" },
+                        BuildCommand = "dotnet build",
+                        UnitTestCommand = "dotnet test",
+                        LintCommand = "dotnet format --verify-no-changes",
+                        ExpectedArtifacts = new[] { "bin/" },
+                        Environments = new[] { new { EnvironmentName = "staging", DeployCommand = "deploy.sh staging" } },
+                        RequiredInputs = new[] { new { Provider = "EnvironmentVariable", Key = "DEPLOY_TOKEN", EnvironmentName = "staging" } }
                     }).ConfigureAwait(false);
                     AssertStartsWith("wfp_", created.Id);
                     AssertEqual(admin.TenantId, created.TenantId, "created in the caller's tenant");
@@ -73,13 +75,14 @@ namespace Test.Shared.Suites.E2E
                     WorkflowProfile read = await OkAsync<WorkflowProfile>(mcp, "get_workflow_profile", new { id = created.Id }).ConfigureAwait(false);
                     AssertEqual("dotnet test", read.UnitTestCommand);
 
-                    // Only the unit test command changes; everything else keeps its stored value.
-                    WorkflowProfile updated = await OkAsync<WorkflowProfile>(mcp, "update_workflow_profile", new { id = created.Id, unitTestCommand = "dotnet test --no-build" }).ConfigureAwait(false);
-                    AssertEqual("dotnet test --no-build", updated.UnitTestCommand);
+                    // A token's new command is refused; only the description changes, and everything else keeps its stored value.
+                    await RefusedAsync(mcp, "update_workflow_profile", new { id = created.Id, unitTestCommand = "dotnet test --no-build" }).ConfigureAwait(false);
+                    WorkflowProfile updated = await OkAsync<WorkflowProfile>(mcp, "update_workflow_profile", new { id = created.Id, description = "partial" }).ConfigureAwait(false);
+                    AssertEqual("partial", updated.Description);
                     WorkflowProfile afterUpdate = await OkAsync<WorkflowProfile>(mcp, "get_workflow_profile", new { id = created.Id }).ConfigureAwait(false);
-                    AssertEqual("dotnet test --no-build", afterUpdate.UnitTestCommand, "get shows the updated unit test command");
+                    AssertEqual("dotnet test", afterUpdate.UnitTestCommand, "the refused command changed nothing");
                     AssertEqual("MCP Workflow", afterUpdate.Name, "name untouched");
-                    AssertEqual("created over MCP", afterUpdate.Description, "description untouched");
+                    AssertEqual("partial", afterUpdate.Description, "get shows the updated description");
                     AssertEqual("dotnet build", afterUpdate.BuildCommand, "build command untouched");
                     AssertEqual("dotnet format --verify-no-changes", afterUpdate.LintCommand, "lint command untouched");
                     AssertEqual(WorkflowProfileScopeEnum.Vessel, afterUpdate.Scope, "scope untouched");
@@ -97,6 +100,9 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual("edited", cleared.Description);
                     AssertEqual("dotnet build", cleared.BuildCommand, "build command still untouched");
                     await OkAsync<WorkflowProfile>(mcp, "update_workflow_profile", new { id = created.Id, active = true }).ConfigureAwait(false);
+
+                    // The person changes the command.
+                    await ReplaceAsync(fx, admin, created.Id, p => p.UnitTestCommand = "dotnet test --no-build").ConfigureAwait(false);
 
                     WorkflowProfileValidationResult valid = await OkAsync<WorkflowProfileValidationResult>(mcp, "validate_workflow_profile", new { name = "draft", buildCommand = "make" }).ConfigureAwait(false);
                     AssertTrue(valid.IsValid, "a definition with a command is valid");
@@ -119,14 +125,15 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
-            cases.Add(CaseAsync("mcp_minimal_create_defaults", "A create with only a name and one command gets the model defaults", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("mcp_minimal_create_defaults", "A create with only a name and one command gets the model defaults, stored by a person as a token stores no command", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "wfm-defaults", true).ConfigureAwait(false);
                 using (McpToolClient mcp = Mcp(fx, admin))
                 {
                     await mcp.InitializeAsync().ConfigureAwait(false);
-                    WorkflowProfile created = await OkAsync<WorkflowProfile>(mcp, "create_workflow_profile", new { name = "Minimal", buildCommand = "make" }).ConfigureAwait(false);
+                    await RefusedAsync(mcp, "create_workflow_profile", new { name = "Minimal", buildCommand = "make" }).ConfigureAwait(false);
+                    WorkflowProfile created = await StoreAsync(fx, admin, new { Name = "Minimal", BuildCommand = "make" }).ConfigureAwait(false);
                     AssertEqual(WorkflowProfileScopeEnum.Global, created.Scope, "default scope");
                     AssertTrue(created.Active, "default active");
                     AssertFalse(created.IsDefault, "default isDefault");
@@ -138,8 +145,8 @@ namespace Test.Shared.Suites.E2E
                     AssertEqual(0, created.RequiredInputs.Count);
 
                     // Setting isDefault on a second Global profile clears it on the first, as REST does.
-                    WorkflowProfile first = await OkAsync<WorkflowProfile>(mcp, "create_workflow_profile", new { name = "Default A", buildCommand = "make", isDefault = true }).ConfigureAwait(false);
-                    WorkflowProfile second = await OkAsync<WorkflowProfile>(mcp, "create_workflow_profile", new { name = "Default B", buildCommand = "make", isDefault = true }).ConfigureAwait(false);
+                    WorkflowProfile first = await StoreAsync(fx, admin, new { Name = "Default A", BuildCommand = "make", IsDefault = true }).ConfigureAwait(false);
+                    WorkflowProfile second = await StoreAsync(fx, admin, new { Name = "Default B", BuildCommand = "make", IsDefault = true }).ConfigureAwait(false);
                     AssertTrue(second.IsDefault);
                     AssertFalse((await OkAsync<WorkflowProfile>(mcp, "get_workflow_profile", new { id = first.Id }).ConfigureAwait(false)).IsDefault, "previous default cleared");
                 }
@@ -168,7 +175,7 @@ namespace Test.Shared.Suites.E2E
                     await ErrorAsync(mcp, "create_workflow_profile", new { name = "  ", buildCommand = "make" }, McpToolErrorCodeEnum.InvalidArgument).ConfigureAwait(false);
                     await ErrorAsync(mcp, "create_workflow_profile", new { name = "Missing fleet", fleetId = "flt_missing", buildCommand = "make" }, McpToolErrorCodeEnum.InvalidArgument).ConfigureAwait(false);
 
-                    WorkflowProfile created = await OkAsync<WorkflowProfile>(mcp, "create_workflow_profile", new { name = "Stable", buildCommand = "make" }).ConfigureAwait(false);
+                    WorkflowProfile created = await StoreAsync(fx, admin, new { Name = "Stable", BuildCommand = "make" }).ConfigureAwait(false);
                     await ErrorAsync(mcp, "update_workflow_profile", new { id = created.Id, buildCommand = "" }, McpToolErrorCodeEnum.InvalidArgument).ConfigureAwait(false);
                     await ErrorAsync(mcp, "update_workflow_profile", new { id = created.Id, name = "" }, McpToolErrorCodeEnum.InvalidArgument).ConfigureAwait(false);
                     WorkflowProfile unchanged = await OkAsync<WorkflowProfile>(mcp, "get_workflow_profile", new { id = created.Id }).ConfigureAwait(false);
@@ -192,7 +199,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     await adminMcp.InitializeAsync().ConfigureAwait(false);
                     await userMcp.InitializeAsync().ConfigureAwait(false);
-                    WorkflowProfile created = await OkAsync<WorkflowProfile>(adminMcp, "create_workflow_profile", new { name = "Tenant wide", buildCommand = "make" }).ConfigureAwait(false);
+                    WorkflowProfile created = await StoreAsync(fx, admin, new { Name = "Tenant wide", BuildCommand = "make" }).ConfigureAwait(false);
 
                     AssertEqual(created.Id, (await OkAsync<WorkflowProfile>(userMcp, "get_workflow_profile", new { id = created.Id }).ConfigureAwait(false)).Id, "a regular user reads a tenant-wide profile");
                     // As over REST, a regular user resolves only against vessels they own; the admin's vessel is not visible.
@@ -221,7 +228,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     await a.InitializeAsync().ConfigureAwait(false);
                     await b.InitializeAsync().ConfigureAwait(false);
-                    WorkflowProfile profileA = await OkAsync<WorkflowProfile>(a, "create_workflow_profile", new { name = "Tenant A", scope = "Vessel", vesselId = vesselA.Id, unitTestCommand = "secret-a" }).ConfigureAwait(false);
+                    WorkflowProfile profileA = await StoreAsync(fx, adminA, new { Name = "Tenant A", Scope = "Vessel", VesselId = vesselA.Id, UnitTestCommand = "secret-a" }).ConfigureAwait(false);
 
                     await ErrorAsync(b, "get_workflow_profile", new { id = profileA.Id }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
                     await ErrorAsync(b, "update_workflow_profile", new { id = profileA.Id, unitTestCommand = "hijack" }, McpToolErrorCodeEnum.NotFound).ConfigureAwait(false);
@@ -252,7 +259,8 @@ namespace Test.Shared.Suites.E2E
                 E2ETenantUser user = await E2ETenantUser.CreateAsync(fx.AuthClient, "wfm-rest-user", false, admin.TenantId).ConfigureAwait(false);
                 E2ETenantUser other = await E2ETenantUser.CreateAsync(fx.AuthClient, "wfm-rest-other", true).ConfigureAwait(false);
 
-                using (HttpClient adminHttp = admin.CreateClient(fx.BaseUrl))
+                // The admin stores a command, a signed-in person's act with an elevation (O-26).
+                using (HttpClient adminHttp = await admin.CreateCommandPersonClientAsync(fx).ConfigureAwait(false))
                 using (HttpClient userHttp = user.CreateClient(fx.BaseUrl))
                 using (HttpClient otherHttp = other.CreateClient(fx.BaseUrl))
                 {
@@ -285,16 +293,21 @@ namespace Test.Shared.Suites.E2E
                 }
             }));
 
-            cases.Add(CaseAsync("rest_errors_unchanged", "REST keeps its 404, 403, and 400 answers after moving to the shared service", TestTags.Negative, async () =>
+            cases.Add(CaseAsync("rest_errors_unchanged", "REST keeps its 404, 403, and 400 answers after moving to the shared service, and a token stores no command", TestTags.Negative, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "wfm-reste-admin", true).ConfigureAwait(false);
                 E2ETenantUser other = await E2ETenantUser.CreateAsync(fx.AuthClient, "wfm-reste-other", true).ConfigureAwait(false);
                 Vessel vessel = await CreateVesselAsync(fx, admin, "wfm-reste").ConfigureAwait(false);
 
-                using (HttpClient adminHttp = admin.CreateClient(fx.BaseUrl))
+                using (HttpClient adminToken = admin.CreateClient(fx.BaseUrl))
+                using (HttpClient adminHttp = await admin.CreateCommandPersonClientAsync(fx).ConfigureAwait(false))
                 using (HttpClient otherHttp = other.CreateClient(fx.BaseUrl))
                 {
+                    HttpResponseMessage byToken = await adminToken.PostAsync("/api/v1/workflow-profiles", JsonHelper.ToJsonContent(new { Name = "Token", BuildCommand = "make" })).ConfigureAwait(false);
+                    AssertStatusCode(HttpStatusCode.Forbidden, byToken, "a token stores no command");
+                    AssertContains("PersonOnly", await byToken.Content.ReadAsStringAsync().ConfigureAwait(false));
+
                     HttpResponseMessage invalid = await adminHttp.PostAsync("/api/v1/workflow-profiles", JsonHelper.ToJsonContent(new { Name = "No commands" })).ConfigureAwait(false);
                     AssertStatusCode(HttpStatusCode.BadRequest, invalid, "no commands");
                     AssertContains("At least one", await invalid.Content.ReadAsStringAsync().ConfigureAwait(false));
@@ -349,6 +362,35 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.Created, response, "create vessel");
                 return await JsonHelper.DeserializeAsync<Vessel>(response).ConfigureAwait(false);
             }
+        }
+
+        private static async Task<WorkflowProfile> StoreAsync(E2EServerFixture fx, E2ETenantUser owner, object profile)
+        {
+            using (HttpClient person = await owner.CreateCommandPersonClientAsync(fx).ConfigureAwait(false))
+            {
+                HttpResponseMessage response = await person.PostAsync("/api/v1/workflow-profiles", JsonHelper.ToJsonContent(profile)).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.Created, response, "a person stores the profile: " + await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+                return await JsonHelper.DeserializeAsync<WorkflowProfile>(response).ConfigureAwait(false);
+            }
+        }
+
+        private static async Task ReplaceAsync(E2EServerFixture fx, E2ETenantUser owner, string id, Action<WorkflowProfile> change)
+        {
+            using (HttpClient person = await owner.CreateCommandPersonClientAsync(fx).ConfigureAwait(false))
+            {
+                WorkflowProfile profile = await JsonHelper.DeserializeAsync<WorkflowProfile>(await person.GetAsync("/api/v1/workflow-profiles/" + id).ConfigureAwait(false)).ConfigureAwait(false);
+                change(profile);
+                HttpResponseMessage response = await person.PutAsync("/api/v1/workflow-profiles/" + id, JsonHelper.ToJsonContent(profile)).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.OK, response, "a person changes the profile: " + await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+            }
+        }
+
+        private static async Task RefusedAsync(McpToolClient client, string tool, object args)
+        {
+            McpToolCallResult result = await client.CallToolResultAsync(tool, JsonHelper.Serialize(args)).ConfigureAwait(false);
+            McpToolError error = JsonHelper.Deserialize<McpToolError>(result.Text);
+            AssertEqual(McpToolErrorCodeEnum.Forbidden, error.ErrorCode, tool + ": " + result.Text);
+            AssertContains("PersonOnly", result.Text, tool + " names why");
         }
 
         private static McpToolClient Mcp(E2EServerFixture fx, E2ETenantUser user)

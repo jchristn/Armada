@@ -208,9 +208,9 @@ namespace Test.Shared.Suites.Services
                 AssertContains("remote-access Proxy", Text(check));
                 RemoteTunnelHttpRelayResponse quickCheck = await RelayAsync(relay, "POST", actions, person,
                     "{\"ToolName\":\"run_check\",\"Arguments\":{\"vesselId\":\"vsl_none\",\"type\":\"Build\",\"commandOverride\":\"id\"}}").ConfigureAwait(false);
-                Proposal ran = JsonHelper.Deserialize<Proposal>(Text(quickCheck));
-                AssertEqual(ProposalStatusEnum.Failed, ran.Status, "a relayed quick action with a command override: " + Text(quickCheck));
-                AssertContains("remote-access Proxy", ran.ErrorText ?? String.Empty);
+                // Refused before anything is recorded, as the answer of a proposal is (HostCommandRule.CheckApprovalAsync).
+                AssertEqual(403, quickCheck.StatusCode, "a relayed quick action with a command override: " + Text(quickCheck));
+                AssertContains("remote-access Proxy", Text(quickCheck));
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Relayed Traffic", cases: cases);

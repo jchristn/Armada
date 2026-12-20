@@ -7,6 +7,7 @@ namespace Armada.Server.Routes
     using WatsonWebserver.Core.OpenApi;
     using Armada.Server;
     using Armada.Core;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -113,6 +114,7 @@ namespace Armada.Server.Routes
                 {
                     // A hosted Admiral (2.0.0) ignores a test command sent with the entry by anyone but a global admin.
                     queueImpl.Policy.ScrubMergeEntry(entry, ctx);
+                    await HostCommandRule.RequireMergeTestAsync(_database, ctx, entry, queueImpl.Policy.IsHosted).ConfigureAwait(false);
                     string? landed = await queueImpl.GetAlreadyLandedReasonAsync(entry).ConfigureAwait(false)
                         ?? await queueImpl.GetLeftOutWorkReasonAsync(entry).ConfigureAwait(false);
                     if (landed != null)
@@ -121,6 +123,7 @@ namespace Armada.Server.Routes
                         return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = "Not enqueued: " + landed };
                     }
                 }
+                else await HostCommandRule.RequireMergeTestAsync(_database, ctx, entry, false).ConfigureAwait(false);
                 entry = await _mergeQueue.EnqueueAsync(entry).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 201;
                 return entry;
@@ -128,9 +131,10 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("MergeQueue")
                 .WithSummary("Enqueue a branch for merge")
-                .WithDescription("Adds a branch to the merge queue for testing and merging into the target branch.")
+                .WithDescription("Adds a branch to the merge queue for testing and merging into the target branch. A TestCommand is a stored command, run when the entry is tested." + HostCommandRule.StoreNote)
                 .WithRequestBody(OpenApiJson.BodyFor<MergeEntry>("Merge entry", true))
                 .WithResponse(201, OpenApiJson.For<MergeEntry>("Enqueued entry"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly, ElevationRequired, AccountHeld or AdmiralHostAdminOnly"))
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The mission already landed, or the branch is already contained in the target branch")));
 
             app.Get("/api/v1/merge-queue/{id}", async (ApiRequest req) =>

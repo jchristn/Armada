@@ -117,6 +117,8 @@ namespace Armada.Core.Services
         /// <returns>The created action.</returns>
         /// <exception cref="ArgumentException">Thrown for invalid input.</exception>
         /// <exception cref="UnauthorizedAccessException">Thrown when a non-admin creates a Command action or one with an applicability command.</exception>
+        /// <exception cref="PersonOnlyException">Thrown when the action stores a command and <see cref="HostCommandRule.RequireStoreAsync"/>
+        /// refuses the caller (O-26).</exception>
         public async Task<FleetAction> CreateActionAsync(AuthContext auth, FleetActionUpsertRequest request, CancellationToken token = default)
         {
             string tenantId = RequireTenant(auth);
@@ -125,6 +127,7 @@ namespace Armada.Core.Services
             FleetAction action = BuildDefinition(request, null);
             await SetEmployeeAsync(action, request, tenantId, auth.UserId, token).ConfigureAwait(false);
             RequireExecutionPermission(auth, action);
+            await HostCommandRule.RequireStoreAsync(_Database, auth, null, StoredCommands.Of(action), !_Settings.HostedMode, token).ConfigureAwait(false);
             action.TenantId = tenantId;
             action.UserId = auth.UserId;
             action.IsBuiltIn = false;
@@ -149,15 +152,19 @@ namespace Armada.Core.Services
         /// <exception cref="ArgumentException">Thrown for invalid input.</exception>
         /// <exception cref="KeyNotFoundException">Thrown when not found.</exception>
         /// <exception cref="UnauthorizedAccessException">Thrown when a non-admin edits a Command action or one with an applicability command.</exception>
+        /// <exception cref="PersonOnlyException">Thrown when the change sets a new command and <see cref="HostCommandRule.RequireStoreAsync"/>
+        /// refuses the caller (O-26).</exception>
         public async Task<FleetAction> UpdateActionAsync(AuthContext auth, string actionId, FleetActionUpsertRequest request, CancellationToken token = default)
         {
             if (request == null) throw new ArgumentException("A request body is required.", nameof(request));
             FleetAction existing = await ReadActionAsync(auth, actionId, token).ConfigureAwait(false);
             RequireExecutionPermission(auth, existing);
+            StoredCommands before = StoredCommands.Of(existing);
 
             FleetAction updated = BuildDefinition(request, existing);
             await SetEmployeeAsync(updated, request, updated.TenantId, updated.UserId, token).ConfigureAwait(false);
             RequireExecutionPermission(auth, updated);
+            await HostCommandRule.RequireStoreAsync(_Database, auth, before, StoredCommands.Of(updated), !_Settings.HostedMode, token).ConfigureAwait(false);
             updated.LastUpdateUtc = DateTime.UtcNow;
             return await _Database.FleetActions.UpdateAsync(updated, token).ConfigureAwait(false);
         }

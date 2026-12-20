@@ -44,6 +44,7 @@ namespace Armada.Server
 
         private readonly DatabaseDriver _Database;
         private readonly WorkflowProfileService _Service;
+        private readonly bool _HostedMode;
 
         #endregion
 
@@ -54,11 +55,13 @@ namespace Armada.Server
         /// </summary>
         /// <param name="database">Database driver.</param>
         /// <param name="service">Workflow profile service (validation and resolution).</param>
+        /// <param name="hostedMode">Whether the Admiral runs in hosted mode, where no stored command runs on its own host.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public WorkflowProfileAccessService(DatabaseDriver database, WorkflowProfileService service)
+        public WorkflowProfileAccessService(DatabaseDriver database, WorkflowProfileService service, bool hostedMode = false)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Service = service ?? throw new ArgumentNullException(nameof(service));
+            _HostedMode = hostedMode;
         }
 
         #endregion
@@ -117,7 +120,8 @@ namespace Armada.Server
         /// <exception cref="ArgumentNullException">Thrown when caller or profile is null.</exception>
         /// <exception cref="ArgumentException">Thrown when the definition fails validation or references a fleet or vessel outside the caller's tenant.</exception>
         /// <exception cref="CollectionLimitExceededException">Thrown when a list on the profile holds more than <see cref="CollectionLimits.MaxConfigItems"/> entries.</exception>
-        /// <exception cref="PersonOnlyException">Thrown when the change decides where a secret is sent and the caller may not.</exception>
+        /// <exception cref="PersonOnlyException">Thrown when the change decides where a secret is sent, or sets a command, and the
+        /// caller may not (<see cref="SecretDestinationRule"/>, <see cref="HostCommandRule.RequireStoreAsync"/>).</exception>
         public async Task<WorkflowProfile> CreateAsync(AuthContext caller, WorkflowProfile profile, CancellationToken token = default)
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
@@ -129,6 +133,7 @@ namespace Armada.Server
 
             await RequireVisibleReferencesAsync(caller, profile, token).ConfigureAwait(false);
             await RequireValidAsync(profile, token).ConfigureAwait(false);
+            await HostCommandRule.RequireStoreAsync(_Database, caller, null, StoredCommands.Of(profile), await MayRunOnAdmiralHostAsync(profile, token).ConfigureAwait(false), token).ConfigureAwait(false);
             await SecretDestinationRule.RequireAsync(_Database, caller, null, await SecretDestinationRule.ReadAsync(_Database, profile, token).ConfigureAwait(false), token).ConfigureAwait(false);
             return (await WorkflowProfileDefaults.SaveAsync(_Database, profile, true, null, token).ConfigureAwait(false))!;
         }
@@ -148,7 +153,8 @@ namespace Armada.Server
         /// <exception cref="UnauthorizedAccessException">Thrown when the caller may not edit the profile.</exception>
         /// <exception cref="ArgumentException">Thrown when the updated definition fails validation or references a fleet or vessel outside the caller's tenant.</exception>
         /// <exception cref="CollectionLimitExceededException">Thrown when a list on the updated profile holds more than <see cref="CollectionLimits.MaxConfigItems"/> entries.</exception>
-        /// <exception cref="PersonOnlyException">Thrown when the change decides where a secret is sent and the caller may not.</exception>
+        /// <exception cref="PersonOnlyException">Thrown when the change decides where a secret is sent, or sets a new command, and
+        /// the caller may not (<see cref="SecretDestinationRule"/>, <see cref="HostCommandRule.RequireStoreAsync"/>).</exception>
         public async Task<WorkflowProfile> UpdateAsync(AuthContext caller, string? id, Action<WorkflowProfile, bool> apply, CancellationToken token = default)
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
@@ -159,6 +165,7 @@ namespace Armada.Server
                 throw new UnauthorizedAccessException("You may only modify your own workflow profiles; a tenant-wide profile requires a tenant admin.");
 
             SecretDestination before = await SecretDestinationRule.ReadAsync(_Database, existing, token).ConfigureAwait(false);
+            StoredCommands commandsBefore = StoredCommands.Of(existing);
             apply(existing, caller.IsAdmin || caller.IsTenantAdmin);
             // Once a person edits a profile Armada created, it is theirs: Armada never replaces it automatically.
             existing.SourceTemplate = null;
@@ -166,6 +173,7 @@ namespace Armada.Server
 
             await RequireVisibleReferencesAsync(caller, existing, token).ConfigureAwait(false);
             await RequireValidAsync(existing, token).ConfigureAwait(false);
+            await HostCommandRule.RequireStoreAsync(_Database, caller, commandsBefore, StoredCommands.Of(existing), await MayRunOnAdmiralHostAsync(existing, token).ConfigureAwait(false), token).ConfigureAwait(false);
             await SecretDestinationRule.RequireAsync(_Database, caller, before, await SecretDestinationRule.ReadAsync(_Database, existing, token).ConfigureAwait(false), token).ConfigureAwait(false);
             return (await WorkflowProfileDefaults.SaveAsync(_Database, existing, false, null, token).ConfigureAwait(false))!;
         }
@@ -327,6 +335,15 @@ namespace Armada.Server
         #endregion
 
         #region Private-Methods
+
+        // A profile of one vessel runs where that vessel runs; one of a fleet or of the tenant can reach a vessel on the Admiral host.
+        private async Task<bool> MayRunOnAdmiralHostAsync(WorkflowProfile profile, CancellationToken token)
+        {
+            Vessel? vessel = profile.Scope == WorkflowProfileScopeEnum.Vessel && !String.IsNullOrWhiteSpace(profile.VesselId)
+                ? await _Database.Vessels.ReadAsync(profile.VesselId, token).ConfigureAwait(false)
+                : null;
+            return HostCommandRule.MayRunOnAdmiralHost(_HostedMode, vessel);
+        }
 
         private static WorkflowProfileQuery BuildScopedReadQuery(AuthContext caller)
         {

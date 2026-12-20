@@ -89,7 +89,7 @@ namespace Test.Shared.Suites.E2E
                 AssertNull(read.AuditCommand);
             }));
 
-            cases.Add(CaseAsync("mcp_add_and_update", "MCP add_vessel sets the overrides and update_vessel changes or clears them", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("mcp_add_and_update", "MCP add_vessel and update_vessel store no command for a token, a person stores them, and update_vessel clears one", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 string fleetId = await CreateFleetAsync(fx.AuthClient).ConfigureAwait(false);
@@ -98,29 +98,53 @@ namespace Test.Shared.Suites.E2E
                 mcp.BaseAddress = fx.McpClient.BaseAddress;
                 mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
 
-                string added = await McpTestCalls.CallToolAsync(mcp, "add_vessel", new
+                // A token stores no command (O-26): add_vessel with commands is refused, and without them it adds the vessel.
+                string refused = await McpTestCalls.CallToolAsync(mcp, "add_vessel", new
                 {
                     name = "cmd-mcp-" + Guid.NewGuid().ToString("N").Substring(0, 8),
                     repoUrl = "https://github.com/test/cmd-mcp",
                     fleetId = fleetId,
-                    testCommand = "go test ./...",
-                    lintCommand = "golangci-lint run"
+                    testCommand = "go test ./..."
+                }).ConfigureAwait(false);
+                AssertContains("PersonOnly", refused);
+                string added = await McpTestCalls.CallToolAsync(mcp, "add_vessel", new
+                {
+                    name = "cmd-mcp-" + Guid.NewGuid().ToString("N").Substring(0, 8),
+                    repoUrl = "https://github.com/test/cmd-mcp",
+                    fleetId = fleetId
                 }).ConfigureAwait(false);
                 Match id = _VesselId.Match(added);
                 AssertTrue(id.Success, "add_vessel reply has a vessel id: " + added);
+
+                // A signed-in person with an elevation stores the commands.
+                Vessel stored = await GetAsync(fx.AuthClient, id.Value).ConfigureAwait(false);
+                stored.TestCommand = "go test ./...";
+                stored.LintCommand = "golangci-lint run";
+                HttpResponseMessage put = await fx.AuthClient.PutAsync("/api/v1/vessels/" + id.Value, JsonHelper.ToJsonContent(stored)).ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.OK, put.StatusCode, await put.Content.ReadAsStringAsync().ConfigureAwait(false));
 
                 Vessel afterAdd = await GetAsync(fx.AuthClient, id.Value).ConfigureAwait(false);
                 AssertEqual("go test ./...", afterAdd.TestCommand);
                 AssertEqual("golangci-lint run", afterAdd.LintCommand);
                 AssertNull(afterAdd.AuditCommand);
 
+                // update_vessel may clear a command, but not set a new one.
+                string newCommand = await McpTestCalls.CallToolAsync(mcp, "update_vessel", new
+                {
+                    vesselId = id.Value,
+                    auditCommand = "govulncheck ./..."
+                }).ConfigureAwait(false);
+                AssertContains("PersonOnly", newCommand);
                 string updated = await McpTestCalls.CallToolAsync(mcp, "update_vessel", new
                 {
                     vesselId = id.Value,
-                    lintCommand = "",
-                    auditCommand = "govulncheck ./..."
+                    lintCommand = ""
                 }).ConfigureAwait(false);
                 AssertFalse(updated.Contains("ErrorCode", StringComparison.Ordinal), updated);
+                Vessel cleared = await GetAsync(fx.AuthClient, id.Value).ConfigureAwait(false);
+                cleared.AuditCommand = "govulncheck ./...";
+                put = await fx.AuthClient.PutAsync("/api/v1/vessels/" + id.Value, JsonHelper.ToJsonContent(cleared)).ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.OK, put.StatusCode, await put.Content.ReadAsStringAsync().ConfigureAwait(false));
 
                 Vessel afterUpdate = await GetAsync(fx.AuthClient, id.Value).ConfigureAwait(false);
                 AssertEqual("go test ./...", afterUpdate.TestCommand, "omitted argument keeps the value");

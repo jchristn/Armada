@@ -137,7 +137,9 @@ namespace Test.Shared.Suites.Services
                 LoggingModule logging = CreateLogging();
                 WorkflowProfileService profiles = new WorkflowProfileService(db, logging);
                 WorkflowProfileAccessService access = new WorkflowProfileAccessService(db, profiles);
-                AuthContext admin = new AuthContext { IsAuthenticated = true, IsAdmin = true, TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId };
+                // A signed-in admin with an elevation, as storing a command is a person's act (O-26).
+                AuthContext admin = TestPeople.Elevated();
+                admin.IsAdmin = true;
                 async Task<List<WorkflowProfile>> DefaultsAsync(Vessel vessel) => (await db.WorkflowProfiles.EnumerateAllAsync(new WorkflowProfileQuery { TenantId = vessel.TenantId, Scope = WorkflowProfileScopeEnum.Vessel, VesselId = vessel.Id }).ConfigureAwait(false)).Where(p => p.IsDefault).ToList();
                 Task<Vessel> VesselAsync(string name, string url) => db.Vessels.CreateAsync(new Vessel(name, url) { TenantId = Constants.DefaultTenantId });
                 WorkflowProfile Mine(Vessel vessel, string name) => new WorkflowProfile { Name = name, Scope = WorkflowProfileScopeEnum.Vessel, VesselId = vessel.Id, IsDefault = true, BuildCommand = "make" };

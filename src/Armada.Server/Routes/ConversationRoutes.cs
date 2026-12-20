@@ -401,11 +401,12 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Conversations")
                 .WithSummary("Run an action")
-                .WithDescription("Runs an MCP tool (same names and argument shapes as MCP) as an already-approved QuickAction proposal and returns the executed proposal.")
+                .WithDescription("Runs an MCP tool (same names and argument shapes as MCP) as an already-approved QuickAction proposal and returns the executed proposal. A tool call that runs or stores a command on a host takes a fresh elevation first (403 ElevationRequired), and is refused through the remote-access Proxy or for a held account, before anything is recorded.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Conversation ID (ath_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<ConversationActionRequest>("Tool name and arguments", true))
                 .WithResponse(200, OpenApiJson.For<Proposal>("The executed proposal"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly, ElevationRequired or AccountHeld")));
 
             app.Post("/api/v1/conversations/{id}/proposals/{pid}/approve", async (ApiRequest req) =>
             {
@@ -420,11 +421,12 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Conversations")
                 .WithSummary("Approve a proposal")
-                .WithDescription("Approves this one act and runs it as the caller, through the same check as a direct call, then returns the proposal (Executed or Failed). The caller must be one of its approvers: the executive's owner, an approver of its office, a tenant admin, or the person whose request raised it, and must hold the role the act needs. 404 for anybody else. 409 when it was answered, has lapsed, or is stale (code Stale) because the branch, run or employee it was based on has changed.")
+                .WithDescription("Approves this one act and runs it as the caller, through the same check as a direct call, then returns the proposal (Executed or Failed). The caller must be one of its approvers: the executive's owner, an approver of its office, a tenant admin, or the person whose request raised it, and must hold the role the act needs. 404 for anybody else. 409 when it was answered, has lapsed, or is stale (code Stale) because the branch, run or employee it was based on has changed. 403 with a code when the act takes more than the caller's session holds: an act that runs or stores a command on a host, or chooses where a secret goes, answers ElevationRequired without a fresh elevation and stays pending, so the client asks for the password and approves again.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Conversation ID (ath_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Path("pid", "Proposal ID (aap_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<ProposalAnswerRequest>("Optional reason", false))
-                .WithResponse(200, OpenApiJson.For<Proposal>("The decided proposal")));
+                .WithResponse(200, OpenApiJson.For<Proposal>("The decided proposal"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly, ElevationRequired or AccountHeld")));
 
             app.Post("/api/v1/conversations/{id}/proposals/{pid}/reject", async (ApiRequest req) =>
             {

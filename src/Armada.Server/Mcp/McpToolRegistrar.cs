@@ -307,7 +307,7 @@ namespace Armada.Server.Mcp
             if (runbookService != null) McpRunbookTools.Register(register, runbookService);
             if (templateService != null) McpPromptTemplateTools.Register(register, database, templateService);
             McpPipelineTools.Register(register, database);
-            McpWorkflowProfileTools.Register(register, logging != null ? new WorkflowProfileAccessService(database, new WorkflowProfileService(database, logging)) : null);
+            McpWorkflowProfileTools.Register(register, logging != null ? new WorkflowProfileAccessService(database, new WorkflowProfileService(database, logging), settings?.HostedMode == true) : null);
             if (logging != null) McpMemoryTools.Register(register, database, logging, settings?.Memory);
             if (settings != null) McpBackupTools.Register(register, database, settings);
             if (modelEndpointService != null) McpModelEndpointTools.Register(register, modelEndpointService, settings != null ? new FirstResponseObservationService(database, settings) : null);

@@ -94,9 +94,10 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("FleetActions")
                 .WithSummary("Create a fleet action")
-                .WithDescription("Creates a Command or Mission fleet action. Command actions require tenant admin. Templates may use {{vessel.name}}, {{vessel.id}}, {{vessel.defaultBranch}}, {{vessel.workingDirectory}}, {{vessel.buildCommand}} and {{health.summary}}; any other variable is rejected with 400.")
+                .WithDescription("Creates a Command or Mission fleet action. Command actions require tenant admin. Templates may use {{vessel.name}}, {{vessel.id}}, {{vessel.defaultBranch}}, {{vessel.workingDirectory}}, {{vessel.buildCommand}} and {{health.summary}}; any other variable is rejected with 400. The command of a Command action and an applicability command are stored commands." + HostCommandRule.StoreNote)
                 .WithRequestBody(OpenApiJson.BodyFor<FleetActionUpsertRequest>("Action definition", true))
-                .WithResponse(201, OpenApiJson.For<FleetAction>("Created action")));
+                .WithResponse(201, OpenApiJson.For<FleetAction>("Created action"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed, PersonOnly, ElevationRequired, AccountHeld or AdmiralHostAdminOnly")));
 
             app.Post<FleetActionRunRequest>("/api/v1/fleet-actions/run", async (ApiRequest req) =>
             {
@@ -141,10 +142,11 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("FleetActions")
                 .WithSummary("Update a fleet action")
-                .WithDescription("Partially updates a fleet action: only supplied fields change. Built-in actions can be edited.")
+                .WithDescription("Partially updates a fleet action: only supplied fields change. Built-in actions can be edited. The command of a Command action and an applicability command are stored commands." + HostCommandRule.StoreNote)
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Fleet action ID (fac_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<FleetActionUpsertRequest>("Fields to change", true))
                 .WithResponse(200, OpenApiJson.For<FleetAction>("Updated action"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Not allowed, PersonOnly, ElevationRequired, AccountHeld or AdmiralHostAdminOnly"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/fleet-actions/{id}", async (ApiRequest req) =>

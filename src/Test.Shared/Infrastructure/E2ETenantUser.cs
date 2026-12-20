@@ -114,6 +114,35 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <summary>
+        /// Make the user a server admin. A command stored where it can run on the Admiral's own host of several tenants is a
+        /// server admin's act (O-26), and the E2E fixture holds several tenants.
+        /// </summary>
+        /// <param name="fixture">Fixture.</param>
+        /// <returns>Task.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the fixture is null.</exception>
+        public async Task MakeServerAdminAsync(E2EServerFixture fixture)
+        {
+            if (fixture == null) throw new ArgumentNullException(nameof(fixture));
+            UserMaster stored = (await fixture.Server.Components.Database.Users.ReadByIdAsync(UserId).ConfigureAwait(false))!;
+            stored.IsAdmin = true;
+            await fixture.Server.Components.Database.Users.UpdateAsync(stored).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Make the user a server admin and create a client that sends its elevated session: the caller that stores a command
+        /// that runs on a host (O-26). The caller disposes it.
+        /// </summary>
+        /// <param name="fixture">Fixture.</param>
+        /// <returns>The client.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the fixture is null.</exception>
+        public async Task<HttpClient> CreateCommandPersonClientAsync(E2EServerFixture fixture)
+        {
+            if (fixture == null) throw new ArgumentNullException(nameof(fixture));
+            await MakeServerAdminAsync(fixture).ConfigureAwait(false);
+            return CreateSessionClient(fixture);
+        }
+
+        /// <summary>
         /// Give the user a harness token, which then is the token that <see cref="BearerToken"/> holds.
         /// </summary>
         /// <param name="fixture">Fixture.</param>

@@ -236,7 +236,13 @@ namespace Test.Shared.Suites.Services
             AssertTrue(act.StaysAtAdmiral, "refused through the Proxy and for a held account");
             AssertNull(act.LendableKind, "never lent");
             AssertEqual("CheckRunService.RunAsync, FleetActionService.StartRunAsync", act.CheckedIn, "the services that read the stored record");
-            AssertEqual(1, PersonOnlyActs.Rows.Count(a => a.StaysAtAdmiral), "the only act that stays at the Admiral");
+            PersonOnlyAct store = PersonOnlyActs.Rows.Single(a => a.Name == "StoreHostCommand");
+            AssertEqual(PersonOnlyAreaEnum.Hosts, store.Area);
+            AssertTrue(store.NeedsElevation && store.StaysAtAdmiral, "storing a command is held like running one");
+            AssertNull(store.LendableKind, "never lent");
+            AssertEqual(0, store.Operations.Count, "only the stored record says whether an edit sets a new command");
+            AssertContains("FleetActionService.UpdateActionAsync", store.CheckedIn ?? String.Empty, "the services that compare the stored record");
+            AssertEqual(2, PersonOnlyActs.Rows.Count(a => a.StaysAtAdmiral), "the acts that stay at the Admiral: running and storing a command");
             foreach (string route in new[] { "/api/v1/harbors/{id}/probe", "/api/v1/workspace/vessels/{vesselId}/exec" })
                 AssertTrue(PersonOnlyActs.Match(PersonOnlyActs.ForRoute("POST", route), "{}") == act, route + " always");
             AssertTrue(PersonOnlyActs.Match(PersonOnlyActs.ForRoute("POST", "/api/v1/check-runs"), "{\"CommandOverride\":\"make\"}") == act, "a check with a command override");
