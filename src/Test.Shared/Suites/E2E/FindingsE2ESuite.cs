@@ -12,10 +12,13 @@ namespace Test.Shared.Suites.E2E
     using System.Threading.Tasks;
     using Armada.Client;
     using Armada.Client.Models;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Chat;
+    using Armada.Server;
     using Test.Shared.Infrastructure;
     using Test.Shared.Suites.Client;
     using Touchstone.Core;
@@ -29,6 +32,7 @@ namespace Test.Shared.Suites.E2E
     {
         private const string SuiteId = "E2E.Findings";
         private const int LiveTimeoutMs = 180000;
+        private const string TeamChannel = "CFINDINGS";
         private readonly StubCaptainBehavior _Behavior = new StubCaptainBehavior();
         private readonly ConcurrentQueue<string> _Launches = new ConcurrentQueue<string>();
         private int _Reworks = 0;
@@ -46,7 +50,7 @@ namespace Test.Shared.Suites.E2E
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
-                ClientContract.Case(SuiteId, this, "rework_answers_and_review_verifies", "A rejected change is reworked: a result that answers nothing is asked again, the fix is recorded, and the next review verifies it", LiveAsync, fx => StubCaptainRuntime.Install(fx.Server, _Behavior)),
+                ClientContract.Case(SuiteId, this, "rework_answers_and_review_verifies", "A rejected change is reworked: a result that answers nothing is asked again, the fix is recorded, the next review verifies it, and a team feed channel shows the finding and its answer under the two employees' names", LiveAsync, fx => StubCaptainRuntime.Install(fx.Server, _Behavior)),
                 ClientContract.Case(SuiteId, this, "rest_and_socket", "A person lists, answers, reopens and verifies a finding over REST and the WebSocket; refusals have their status and another tenant is told nothing", SurfaceAsync),
                 new TestCaseDescriptor(SuiteId, "mcp_tools", "The MCP tools list, answer and check findings; filing and amending are for employees' runs", ct => McpAsync(), tags: new List<string> { TestTags.EndToEnd })
             };
@@ -101,6 +105,7 @@ namespace Test.Shared.Suites.E2E
                 Name = "Findings" + ClientContract.Suffix(), JudgeStrength = JudgeStrengthPolicyEnum.Off,
                 Stages = new List<PipelineStage> { new PipelineStage { EmployeeName = "Worker", Order = 1 }, new PipelineStage { EmployeeName = "Judge", Order = 2 } }
             }).ConfigureAwait(false))!;
+            ScriptedChatConnector chat = await TeamFeedAsync(fx).ConfigureAwait(false);
             VoyageCreateRequest create = new VoyageCreateRequest { Title = "Findings", VesselId = setup.Vessel.Id, Pipeline = pipeline.Name };
             create.Missions.Add(new DispatchRequest { VesselId = setup.Vessel.Id, Title = "Refuse empty input", Description = "Refuse empty input." });
             Voyage voyage = (await c.Voyages.CreateAsync(create).ConfigureAwait(false))!;
@@ -130,6 +135,28 @@ namespace Test.Shared.Suites.E2E
             AssertTrue(_Launches.Any(l => l == "judge 2 checks " + finding.Id), detail);
             FindingDetail history = (await c.Findings.GetAsync(finding.Id).ConfigureAwait(false))!;
             AssertEqual("Filed,Disposed,Verified", String.Join(",", history.Events.Select(e => e.Act)));
+
+            // AG-16.23 step 2: the person who reads the team's channel watches the reviewer and the builder talk.
+            string[] said = { "Judge: **Blocking finding for Worker (stub.txt:1):**", "Worker: **On the finding", "Judge: **Finding" };
+            List<ChatOutgoing> Shown() => chat.Sent.Where(p => p.ChannelId == TeamChannel).ToList();
+            await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(said.All(w => Shown().Any(p => (p.AuthorName + ": " + p.Text).StartsWith(w, StringComparison.Ordinal)))), 30000).ConfigureAwait(false);
+            List<ChatOutgoing> shown = Shown();
+            string feed = String.Join("\n", shown.Select(p => p.AuthorName + ": " + p.Text + " [" + p.ThreadId + "]"));
+            foreach (string w in said) AssertTrue(shown.Any(p => (p.AuthorName + ": " + p.Text).StartsWith(w, StringComparison.Ordinal)), "the feed shows \"" + w + "\":\n" + feed);
+            AssertEqual("**Work: Refuse empty input**", shown[0].Text, "the first post names the work, not the first thing said about it");
+            AssertTrue(shown.Count > 1 && shown.Skip(1).All(p => p.ThreadId != null && p.ThreadId == shown[1].ThreadId), "one thread for the work:\n" + feed);
+        }
+
+        // A TeamFeed channel of the team that holds the Worker and the Judge, on the fixture's scripted service: nothing leaves this machine.
+        private static async Task<ScriptedChatConnector> TeamFeedAsync(E2EServerFixture fx)
+        {
+            ChatComponents chat = fx.Server.Components.Chat;
+            fx.Chat.Channels[TeamChannel] = new ChatChannel { Id = TeamChannel, Name = "team", AppIsIn = true };
+            AuthContext admin = AuthorityFixture.AsPerson(AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, true, true, "Session"));
+            Employee worker = (await fx.Server.Database!.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Worker").ConfigureAwait(false))!;
+            ChatConnection connection = await chat.Connections.CreateAsync(admin, new ChatConnectionRequest { Name = "findings-feed" + ClientContract.Suffix(), Provider = ChatProviderEnum.Slack, BotToken = "xoxb-scripted-findings", AppToken = "xapp-scripted-findings" }).ConfigureAwait(false);
+            await chat.Links.CreateAsync(admin, new ChatLinkRequest { ConnectionId = connection.Id, ChannelId = TeamChannel, Kind = ChatLinkKindEnum.TeamFeed, Employee = worker.ParentEmployeeId ?? worker.Id }).ConfigureAwait(false);
+            return fx.Chat;
         }
 
         private static async Task<Finding> SeedAsync(DatabaseDriver db, string tenantId, string userId, FindingSubjectKindEnum kind)

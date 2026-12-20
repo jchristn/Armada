@@ -194,15 +194,30 @@ namespace Armada.Core.Services.Chat
             if (feed.Kind == ChatLinkKindEnum.TeamFeed && item.LineageId != null)
             {
                 string key = KeyPrefix + feed.Id + ":work:" + item.LineageId;
-                await _Outbox.QueueAsync(new ChatPost
-                {
-                    TenantId = feed.TenantId, ConnectionId = feed.ConnectionId, LinkId = feed.Id, ChannelId = feed.ChannelId, SourceKey = key, LineageId = item.LineageId, Text = "**Work: " + ChatFeedReader.Short(item.Subject) + "**"
-                }, ChatShowEnum.Full, token).ConfigureAwait(false);
                 ChatPost? first = await _Database.ChatPosts.ReadBySourceAsync(feed.ConnectionId, key, token).ConfigureAwait(false);
+                if (first == null)
+                {
+                    await _Outbox.QueueAsync(new ChatPost
+                    {
+                        TenantId = feed.TenantId, ConnectionId = feed.ConnectionId, LinkId = feed.Id, ChannelId = feed.ChannelId, SourceKey = key, LineageId = item.LineageId,
+                        Text = "**Work: " + ChatFeedReader.Short(await WorkTitleAsync(item.LineageId, token).ConfigureAwait(false) ?? item.Subject) + "**"
+                    }, ChatShowEnum.Full, token).ConfigureAwait(false);
+                    first = await _Database.ChatPosts.ReadBySourceAsync(feed.ConnectionId, key, token).ConfigureAwait(false);
+                }
+
                 if (first != null && first.State != ChatPostStateEnum.Undelivered) opening = first.Id;
             }
 
             return await QueueAsync(feed, item, KeyPrefix + feed.Id + ":" + item.Key, opening, token).ConfigureAwait(false);
+        }
+
+        // The title of the work, from its first mission: what was asked, where the first item may be a finding about it.
+        private async Task<string?> WorkTitleAsync(string lineageId, CancellationToken token)
+        {
+            Lineage? lineage = await _Database.Lineages.ReadAsync(lineageId, token).ConfigureAwait(false);
+            if (lineage == null) return null;
+            await _Database.Lineages.ReadTitlesAsync(new List<Lineage> { lineage }, token).ConfigureAwait(false);
+            return String.IsNullOrWhiteSpace(lineage.Title) ? null : lineage.Title;
         }
 
         // An exchange that an employee began in a channel goes on there. Where strangers read, each answer is the choice of who writes it.
