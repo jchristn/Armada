@@ -191,9 +191,9 @@ take both where you can.
   the dashboard's lineage view.
 
   The feed shows what employees say to each other (a finding and its answer, a consult, a message), not the stages. A review
-  that passes the first time without a finding leaves the thread empty. To be sure of a discussion, ask for it, for example
-  `@Armada Ava, have Builder write it and Reviewer review it strictly, and let them settle every finding`, or ask for a change
-  with something to argue about.
+  that passes the first time without a finding posts one line, `Review passed: nothing to fix in the work of Builder`, under
+  `Reviewer`'s name; then there is no back and forth to watch. Run the step again with a bigger change if you want to see a
+  finding answered.
 - [ ] **You step in once.** Reply in that `#armada-team` thread, for example `Please also check the spelling`. It becomes an
   ordinary message to the employees who spoke in the thread (or to the ones you name with `@` and their handle), and their
   answer comes to the same thread. Record: the link of your reply and of
@@ -220,15 +220,21 @@ take both where you can.
   the same thread by itself, without anybody writing first. That needs no `UseChat` grant: the thread is yours. If Ava answers
   without asking to be woken, write again and name the tool: `use schedule_wake`.
 
-  Two other ways, which run in Ava's own thread instead and so post only with `post_to_chat` and the `UseChat` grant of
-  section 2: a wake that you set yourself, and a standing order for a repeating check (at most every 5 minutes).
+  For a repeating check, write in the same thread `@Armada Ava, keep an eye on the README work every 10 minutes and tell me
+  here.` Ava sets a standing order for itself (at most every 5 minutes), and each of its wakes answers in this thread the same
+  way. Setting its own orders needs the authority `SetStandingOrders`, which a new executive does not have: grant it first
+  with `armada authority grant Ava SetStandingOrders`. Without it the order waits in Needs You, and once you approve it there it
+  runs in Ava's own thread, not in this one. `armada order list` shows the order; pause it after the check with
+  `armada order pause <order id>`.
+
+  A wake or an order that you set yourself with the CLI runs in Ava's own thread instead, and so posts only with
+  `post_to_chat` and the `UseChat` grant of section 2:
 
   ```bash
   armada wake schedule Ava "Post a two-line status of the README work in #armada-office with post_to_chat." --after 2m
   armada order create --employee Ava --objective "Post the status of open work in #armada-office with post_to_chat" --min-minutes 5 --max-minutes 10
   ```
-
-  Pause an order after the check with `armada order pause <order id>`. Record: the wake id (`wak_`) and its state `Ended` from
+ Record: the wake id (`wak_`) and its state `Ended` from
   `armada wake list`, the post id (`cho_`) from `armada chat post list`, and the link of the message.
 
 ## 5. Troubleshooting
@@ -244,8 +250,8 @@ was not delivered), the dashboard at **Settings**, **Chat**, and the Admiral's l
 | Slack `socket_mode_disabled` or `link_disabled` | Socket Mode is off at the app | On the app's page, **Socket Mode**, turn it on, or create the app again from the manifest |
 | Messages in a channel get no answer, and the code in a direct message is ignored | The app is not in the channel, a scope is missing, or your account is not linked | `/invite @Armada`; check `MissingPermissions` in `armada chat connection show`; reinstall the app after adding a scope; `armada chat person list` |
 | Teams says `Connected`, but the bot never answers | Microsoft cannot reach the endpoint: wrong or no messaging endpoint, no public HTTPS, Proxy tunnel down, or the app is not installed in that team | Run `armada chat manifest Teams --connection contoso` again and compare the endpoint; check `RemoteTunnel.State` in `/api/v1/status/health`; look in `admiral.log` for refused Teams calls (a 401 or 403 means the tenant or app id does not match) |
-| The executive answers, but nothing appears in `#armada-team` | The TeamFeed shows only what happens after the link was made, and only what employees say to each other: a review that passed without a finding leaves it empty | Start the work after linking; ask for a strict review, as in step 2 of the exit check |
-| The woken post never comes | A wake asked for in the thread: it was skipped (freeze, `wakeRate`) or is still waiting. A wake you set or a standing order: no `UseChat` grant, so the post waits as a proposal | `armada wake list` for a `Skipped` wake and its reason; `armada authority show Ava`; `armada inbox` for a waiting proposal; `armada chat post list` |
+| The executive answers, but nothing appears in `#armada-team` | The TeamFeed shows only what happens after the link was made, and only work of employees below the linked one | Start the work after linking; link the TeamFeed to the executive that starts the work |
+| The woken post never comes | A wake or order asked for in the thread: it was skipped (freeze, `wakeRate`), is still waiting, or the thread's guard stopped it after 20 employee posts without yours. A wake or order you set with the CLI: no `UseChat` grant, so the post waits as a proposal | `armada wake list` for a `Skipped` wake and its reason; `armada authority show Ava`; `armada inbox` for a waiting proposal; `armada chat post list` |
 
 ## 6. Removing it afterwards
 
