@@ -89,7 +89,7 @@ namespace Armada.DemoSeed.Organization
             await new WorkHistorySeeder(story).SeedAsync().ConfigureAwait(false);
             await new FeatureSeeder(story).SeedAsync().ConfigureAwait(false);
             await new ConversationSeeder(story).SeedAsync().ConfigureAwait(false);
-            await new RoutineSeeder(story).SeedAsync().ConfigureAwait(false);
+            await new RoutineSeeder(story, _Options.OrdersActive).SeedAsync().ConfigureAwait(false);
             // Nobody outside asks for the standards of the fleet, so the Agent Cards do not list them.
             await story.Rows.ExecuteAsync("INSERT INTO employee_card_skills (employee_id, skill_key, tenant_id, position, hidden, updated_by_user_id, last_update_utc) SELECT employee_id, 'skill-' || skill_id, tenant_id, 0, 1, created_by_user_id, @at FROM employee_skills",
                 new Row { ["at"] = started }).ConfigureAwait(false);

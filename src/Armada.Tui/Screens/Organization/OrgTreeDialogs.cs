@@ -400,7 +400,7 @@ namespace Armada.Tui.Screens.Organization
 
         private static string Label(Employee e)
         {
-            return String.IsNullOrEmpty(e.Title) ? e.Name : e.Name + ", " + e.Title;
+            return EmployeeLabel.NameAndTitle(e.Name, e.Title);
         }
 
         private static string? Blank(string? value)

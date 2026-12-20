@@ -4,7 +4,8 @@
 #   scripts/tui/capture-screenshots.sh [--out DIR] [--port PORT] [--only screenshot-tui-1,...] [--text DIR] [--no-build]
 #
 # Seeds src/Armada.DemoSeed into a temporary data directory (--owner admin, so the admin sees the executives' work, and
-# --freeze released, so no freeze banner stands above every page), starts the Admiral on 127.0.0.1:PORT (default 39410,
+# --freeze released, so no freeze banner stands above every page; --orders active, so a standing order shows as it runs),
+# starts the Admiral on 127.0.0.1:PORT (default 39410,
 # MCP PORT+1), signs in as admin@armada, and renders each shot of scripts/tui/capture-screenshots.py at 120x40 with one
 # font and one dark palette. HOME, the TUI preferences and its credentials are temporary; ~/.armada is never read or
 # written. The Admiral is stopped by PID on exit. Needs python3; pyte and Pillow go into a temporary virtual environment.
@@ -22,7 +23,7 @@ while [ $# -gt 0 ]; do
     --only) EXTRA+=(--only "$2"); shift 2 ;;
     --text) EXTRA+=(--text "$2"); shift 2 ;;
     --no-build) BUILD=0; shift ;;
-    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
@@ -61,7 +62,7 @@ export ARMADA_DEMO_ADMIN_PASSWORD="shots-$(date +%s)-admin" ARMADA_DEMO_REVIEWER
 
 echo "[tui-shots] seeding $WORK/data"
 dotnet "$ROOT/src/Armada.DemoSeed/$BIN/Armada.DemoSeed.dll" --data-dir "$WORK/data" --admiral-port "$PORT" \
-  --mcp-port "$((PORT + 1))" --owner admin --freeze released >"$WORK/seed.log" 2>&1 || { cat "$WORK/seed.log" >&2; exit 1; }
+  --mcp-port "$((PORT + 1))" --owner admin --freeze released --orders active >"$WORK/seed.log" 2>&1 || { cat "$WORK/seed.log" >&2; exit 1; }
 
 echo "[tui-shots] starting the Admiral on 127.0.0.1:${PORT}"
 ARMADA_DATA_DIR="$WORK/data" dotnet "$ROOT/src/Armada.Server/$BIN/Armada.Server.dll" >"$WORK/server.log" 2>&1 </dev/null &

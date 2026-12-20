@@ -10,6 +10,7 @@ namespace Armada.Tui.Screens.Workspaces
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Kit;
+    using Armada.Tui.Screens.Organization;
     using Armada.Tui.Widgets;
 
     /// <summary>
@@ -116,7 +117,7 @@ namespace Armada.Tui.Screens.Workspaces
             ScreenOps.Quiet(context, () => EntityLookups.EmployeesAsync(context.Client), everyone =>
             {
                 List<SelectOption<string>> options = new List<SelectOption<string>> { EmployeeFilter.Options[0] };
-                options.AddRange(everyone.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => new SelectOption<string>(e.Id, e.Name, e.Title ?? "")));
+                options.AddRange(everyone.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => new SelectOption<string>(e.Id, e.Name, EmployeeLabel.JobTitle(e.Name, e.Title) ?? "")));
                 SelectOption<string>? chosen = EmployeeFilter.Selected;
                 if (chosen != null && options.All(o => o.Value != chosen.Value)) options.Add(chosen);
                 EmployeeFilter.Options = options;

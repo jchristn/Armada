@@ -369,6 +369,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
           waitDetail={readiness && conv.waitDetail ? readiness.text : conv.waitDetail}
           waitingText={conversation.waitingText}
           captainName={activeCaptain?.name ?? null}
+          speakerName={executive?.name ?? null}
           captainNames={captainNames}
           onProposalDecided={conversation.proposalDecided}
           highlightedWorkId={highlightedWorkId}

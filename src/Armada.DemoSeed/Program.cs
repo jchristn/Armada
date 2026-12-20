@@ -44,7 +44,7 @@ namespace Armada.DemoSeed
             catch (ArgumentException ex)
             {
                 Console.Error.WriteLine("ERROR: " + ex.Message);
-                Console.Error.WriteLine("Usage: Armada.DemoSeed --data-dir <dir> [--settings-data-dir /app/data] [--admiral-port 7890] [--mcp-port 7891] [--hostname 127.0.0.1] [--reviewer-email reviewer@example.com] [--tunnel-url http://proxy.example:7893/tunnel] [--instance-id armada-demo] [--captains none|scripted|real] [--owner reviewer|admin] [--freeze active|released]");
+                Console.Error.WriteLine("Usage: Armada.DemoSeed --data-dir <dir> [--settings-data-dir /app/data] [--admiral-port 7890] [--mcp-port 7891] [--hostname 127.0.0.1] [--reviewer-email reviewer@example.com] [--tunnel-url http://proxy.example:7893/tunnel] [--instance-id armada-demo] [--captains none|scripted|real] [--owner reviewer|admin] [--freeze active|released] [--orders paused|active]");
                 Console.Error.WriteLine("Passwords: --admin-password and --reviewer-password, or " + DemoSeedOptions.AdminPasswordVariable + " and " + DemoSeedOptions.ReviewerPasswordVariable + "; the tunnel password comes from " + DemoSeedOptions.TunnelPasswordVariable + ".");
                 return 2;
             }

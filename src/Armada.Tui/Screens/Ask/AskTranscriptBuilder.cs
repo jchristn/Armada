@@ -261,7 +261,7 @@ namespace Armada.Tui.Screens.Ask
                 .Append('|').Append(loc.FormatRelative(message.CreatedUtc, nowUtc))
                 .Append('|').Append(AskConversation.IsLocal(message) ? 'L' : conv.QueuedMessageIds.Contains(message.Id) ? 'Q' : 'P')
                 .Append('|').Append(workId ?? "")
-                .Append('|').Append(message.CaptainId ?? "").Append('=').Append(ask.CaptainName(message.CaptainId) ?? "")
+                .Append('|').Append(message.CaptainId ?? "").Append('=').Append(ask.SpeakerName(message.CaptainId) ?? "").Append('/').Append(ask.SpeakerCaptain(message.CaptainId) ?? "")
                 .Append('|').Append(message.DurationMs?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")
                 .Append('|').Append(message.ThinkingText?.Length ?? -1).Append(':').Append(message.ThinkingText?.GetHashCode() ?? 0)
                 .Append('|').Append(view.ExpandedTools.Contains(message.Id) ? 'T' : 't')
@@ -420,8 +420,8 @@ namespace Armada.Tui.Screens.Ask
             {
                 List<AskToolChip> chips = ChipsFor(conv.ToolCallsFor(message));
                 if (chips.Count > 0) lines.AddRange(ToolChips(chips, view.ExpandedTools.Contains(block.Key), theme, loc, w, conv.Thread?.CliPermission));
-                string name = ask.CaptainName(message.CaptainId) ?? ask.ActiveCaptain?.Name ?? loc.T("Captain");
-                StyledText head = StyledText.From(name, theme.Success.WithAttribute(CellAttributes.Bold, true));
+                // The executive speaks; the captain that ran the turn is a detail beside it.
+                StyledText head = Speaker(ask, message.CaptainId, theme, loc);
                 // The captain's automatic report of finished work (Ask.ReportResultsOnCompletion) reads like any reply,
                 // tagged so it is clear nobody asked for it.
                 if (message.Kind == ConversationMessageKindEnum.WorkReport) head = head.Append(StyledText.From("  [" + loc.T("Report") + "]", theme.Info));
@@ -456,8 +456,7 @@ namespace Armada.Tui.Screens.Ask
             string text = stream.Text;
             block.CopyText = text;
             if (stream.Tools.Count > 0) block.Lines.AddRange(ToolChips(stream.Tools, view.ExpandedTools.Contains("stream"), theme, loc, w, ask.Conversation.Thread?.CliPermission));
-            string name = ask.ActiveCaptain?.Name ?? loc.T("Captain");
-            StyledText head = StyledText.From(name, theme.Success.WithAttribute(CellAttributes.Bold, true));
+            StyledText head = Speaker(ask, null, theme, loc);
             head = head.Append(StyledText.From(stream.Finished ? "" : "  " + loc.T("replying..."), theme.Info));
             block.Lines.Add(head);
             block.Lines.Add(StyledText.From("  " + stream.Metrics(nowUtc).Describe(loc.T("first token"), loc.T("tok/s"), loc.T("tokens"), loc.T("total")), theme.Muted));
@@ -466,6 +465,13 @@ namespace Armada.Tui.Screens.Ask
             if (!stream.Finished && text.Length > 0) block.Lines.Add(StyledText.From("_", theme.Accent));
             block.Lines.Add(StyledText.Empty);
             return block;
+        }
+
+        private static StyledText Speaker(AskController ask, string? captainId, ArmadaTheme theme, LocalizationService loc)
+        {
+            StyledText head = StyledText.From(ask.SpeakerName(captainId) ?? loc.T("Captain"), theme.Success.WithAttribute(CellAttributes.Bold, true));
+            string? captain = ask.SpeakerCaptain(captainId);
+            return String.IsNullOrEmpty(captain) ? head : head.Append(StyledText.From(" (" + captain + ")", theme.Muted));
         }
 
         /// <summary>

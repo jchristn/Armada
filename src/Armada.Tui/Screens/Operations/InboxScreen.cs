@@ -83,6 +83,7 @@ namespace Armada.Tui.Screens.Operations
         private const int _HeaderRows = 2;
         private readonly ClickRegionMap<ApprovalButton> _Buttons = new ClickRegionMap<ApprovalButton>();
         private const int _MinimumDetail = 16;
+        private const int _ReadableDetail = 24;
         private readonly InlineButtonStyle _ButtonStyle = new InlineButtonStyle();
         private readonly HashSet<string> _Read = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _Marked = new HashSet<string>(StringComparer.Ordinal);
@@ -532,10 +533,12 @@ namespace Armada.Tui.Screens.Operations
             int bx = 4;
             // The detail gives way to the buttons: what can be done about an item matters more than the end of its text.
             int buttons = ApprovalKeys.For(item).Sum(k => InlineButton.Measure(Tr(k.Value), k.Key) + 2);
-            int detail = Math.Max(_MinimumDetail, width - 1 - bx - buttons - 2);
-            if (!String.IsNullOrEmpty(item.Detail))
+            // Short of that, the first few words stay readable, and buttons that no longer fit become "+N".
+            string rowDetail = RowDetail(item);
+            int detail = Math.Max(Math.Min(TextCells.Width(rowDetail), _ReadableDetail), Math.Max(_MinimumDetail, width - 1 - bx - buttons - 2));
+            if (!String.IsNullOrEmpty(rowDetail))
             {
-                string line = LongText.Start(item.Detail, width);
+                string line = LongText.Start(rowDetail, width);
                 SurfaceText.Draw(surface, bx, y + 1, line, row.WithForeground(Theme.Muted.Foreground), Math.Min(detail, width - 1 - bx));
                 bx += Math.Min(TextCells.Width(line), detail) + 3;
             }
@@ -544,14 +547,17 @@ namespace Armada.Tui.Screens.Operations
             _ButtonStyle.Hover = _ButtonStyle.Label;
             _ButtonStyle.Key = row.WithForeground(Theme.Muted.Foreground);
             int shown = 0;
+            int total = ApprovalKeys.For(item).Count();
             foreach (KeyValuePair<string, string> k in ApprovalKeys.For(item))
             {
-                // TUIKit's inline button draws "[Label] k" whole (never half a button) and records its click region.
+                // TUIKit's inline button draws "[Label] k" whole (never half a button) and records its click region. A
+                // button that is not the last leaves room for the "+N" that would follow it.
                 string label = Tr(k.Value);
-                if (bx + InlineButton.Measure(label, k.Key) > width - 1)
+                int marker = shown + 1 < total ? 2 + ("+" + (total - shown - 1).ToString(CultureInfo.InvariantCulture)).Length : 0;
+                if (bx + InlineButton.Measure(label, k.Key) + marker > width - 1)
                 {
                     // Enter shows the rest.
-                    SurfaceText.Draw(surface, bx, y + 1, "+" + (ApprovalKeys.For(item).Count() - shown).ToString(CultureInfo.InvariantCulture), _ButtonStyle.Key, width - 1 - bx);
+                    SurfaceText.Draw(surface, bx, y + 1, "+" + (total - shown).ToString(CultureInfo.InvariantCulture), _ButtonStyle.Key, width - 1 - bx);
                     break;
                 }
 
@@ -559,6 +565,19 @@ namespace Armada.Tui.Screens.Operations
                 bx += InlineButton.Draw(surface, bx, y + 1, label, k.Key, new ApprovalButton { ItemKey = item.Key, DecisionKey = k.Key[0] }, _Buttons, _ButtonStyle);
                 bx += SurfaceText.Draw(surface, bx, y + 1, "  ", _ButtonStyle.Key, width - 1 - bx);
             }
+        }
+
+        // The row has room for a few words: for a proposal, who asks says more than the general sentence of the server,
+        // which the detail below the list still shows.
+        private string RowDetail(ApprovalItem item)
+        {
+            if (item.Kind == ApprovalKindEnum.Proposal && item.Inbox != null)
+            {
+                string? name = item.Proposal?.StandingAllow?.EmployeeName ?? Context.Names.Employee(item.Inbox.EmployeeId ?? item.Inbox.ExecutiveId);
+                if (!String.IsNullOrEmpty(name)) return Tr("Who asks") + ": " + name;
+            }
+
+            return item.Detail;
         }
 
         private string Age(ApprovalItem item)

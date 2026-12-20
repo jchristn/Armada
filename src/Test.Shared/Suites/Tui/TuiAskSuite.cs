@@ -148,6 +148,26 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "replies_name_the_executive", "A reply is labelled with the conversation's executive, the captain beside it, and the message box says whom it goes to", () =>
+            {
+                AskFixtures fx = new AskFixtures();
+                fx.Stub.Page("/api/v1/executives/enumerate", "[{\"Id\":\"emp_ask\",\"Name\":\"Ask Armada\",\"IsBuiltIn\":true},{\"Id\":\"emp_vp\",\"Name\":\"VP of Product\",\"Title\":\"VP of Product\"}]");
+                ConversationMessage reply = AskFixtures.Message("amg_2", "ath_1", 2, ConversationMessageRoleEnum.Assistant, ConversationMessageKindEnum.Text, "Started.");
+                reply.CaptainId = "cpt_1";
+                reply.DurationMs = 4200;
+                Conversation thread = AskFixtures.Thread("ath_1", "Partial refunds");
+                thread.EmployeeId = "emp_vp";
+                fx.AddThread(thread, AskFixtures.Message("amg_1", "ath_1", 1, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "Go"), reply);
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/conversations/ath_1", fx.Stub))
+                {
+                    AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
+                    AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Messages.Count == 2 && host.Tui.Ask.Executives.All.Count == 2), "loaded");
+                    AssertTrue(host.WaitForText("VP of Product (claude-1)  4.2s"), "the executive speaks, its captain beside it\n" + host.Screen());
+                    TuiCase.Contains(host.Screen(), "Message VP of Product, or type / for commands", "whom the message goes to");
+                    TuiCase.Contains(screen.Transcript.ConversationMarkdown(), "**VP of Product**: Started.", "the copied conversation names the executive too");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "message_kinds", "Every message kind renders like the dashboard", () =>
             {
                 AskFixtures fx = new AskFixtures();

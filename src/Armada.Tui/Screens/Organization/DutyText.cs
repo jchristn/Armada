@@ -2,8 +2,10 @@ namespace Armada.Tui.Screens.Organization
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using Armada.Core.Enums;
+    using Armada.Tui.Text;
 
     /// <summary>
     /// The words for duties, the same ones the dashboard uses (its lib/duties.ts).
@@ -39,6 +41,17 @@ namespace Armada.Tui.Screens.Organization
         internal static string Names(IEnumerable<DutyEnum> duties, Func<string, string> translate)
         {
             return String.Join(", ", duties.Select(duty => Name(duty, translate)));
+        }
+
+        /// <summary>
+        /// The names of several duties for a cell of the given width: all of them when they fit, otherwise the first
+        /// and how many more ("Manage +1").
+        /// </summary>
+        internal static string Fit(IReadOnlyList<DutyEnum> duties, int width, Func<string, string> translate)
+        {
+            string all = Names(duties, translate);
+            if (duties.Count < 2 || TextCells.Width(all) <= width) return all;
+            return Name(duties[0], translate) + " +" + (duties.Count - 1).ToString(CultureInfo.CurrentCulture);
         }
     }
 }

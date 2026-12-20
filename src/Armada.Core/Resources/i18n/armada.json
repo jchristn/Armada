@@ -20976,7 +20976,8 @@
         "INSIGHTS": "INSIGHTS",
         "SETUP": "PUESTA A PUNTO",
         "Agents": "Agentes",
-        "Setup": "Puesta a punto"
+        "Setup": "Puesta a punto",
+        "{{measure}}: {{after}} after, nothing to compare with before.": "{{measure}}: {{after}} después, sin nada con qué comparar antes."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41495,7 +41496,8 @@
         "INSIGHTS": "INSIGHTS",
         "SETUP": "设定",
         "Agents": "智能体",
-        "Setup": "设定"
+        "Setup": "设定",
+        "{{measure}}: {{after}} after, nothing to compare with before.": "{{measure}}：之后 {{after}}，之前没有可比较的数据。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -61992,7 +61994,8 @@
         "INSIGHTS": "INSIGHTS",
         "SETUP": "設置",
         "Agents": "代理",
-        "Setup": "設置"
+        "Setup": "設置",
+        "{{measure}}: {{after}} after, nothing to compare with before.": "{{measure}}：之後 {{after}}，之前冇數據可以比較。"
       },
       "sections": {}
     },
@@ -82473,7 +82476,8 @@
         "INSIGHTS": "INSIGHTS",
         "SETUP": "設置",
         "Agents": "代理",
-        "Setup": "設置"
+        "Setup": "設置",
+        "{{measure}}: {{after}} after, nothing to compare with before.": "{{measure}}：之後 {{after}}，之前冇數據可以比較。"
       },
       "sections": {}
     },
@@ -102961,7 +102965,8 @@
         "INSIGHTS": "INSIGHTS",
         "SETUP": "セットアップ",
         "Agents": "エージェント",
-        "Setup": "セットアップ"
+        "Setup": "セットアップ",
+        "{{measure}}: {{after}} after, nothing to compare with before.": "{{measure}}: 後 {{after}}。前には比較できるものがありません。"
       },
       "sections": {}
     },
@@ -123444,7 +123449,8 @@
         "INSIGHTS": "INSIGHTS",
         "SETUP": "EINRICHTUNG",
         "Agents": "Agenten",
-        "Setup": "Einrichtung"
+        "Setup": "Einrichtung",
+        "{{measure}}: {{after}} after, nothing to compare with before.": "{{measure}}: {{after}} nachher, vorher nichts zum Vergleichen."
       },
       "sections": {}
     },
@@ -143925,7 +143931,8 @@
         "INSIGHTS": "INSIGHTS",
         "SETUP": "PARAMÉTRAGE",
         "Agents": "Agents",
-        "Setup": "Paramétrage"
+        "Setup": "Paramétrage",
+        "{{measure}}: {{after}} after, nothing to compare with before.": "{{measure}} : {{after}} après, rien à comparer avant."
       },
       "sections": {}
     },
@@ -164406,7 +164413,8 @@
         "INSIGHTS": "INSIGHTS",
         "SETUP": "IMPOSTAZIONE",
         "Agents": "Agenti",
-        "Setup": "Impostazione"
+        "Setup": "Impostazione",
+        "{{measure}}: {{after}} after, nothing to compare with before.": "{{measure}}: {{after}} dopo, niente da confrontare prima."
       },
       "sections": {}
     }

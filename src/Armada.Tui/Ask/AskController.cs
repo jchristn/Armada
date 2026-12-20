@@ -1461,6 +1461,29 @@ namespace Armada.Tui.Ask
         }
 
         /// <summary>
+        /// Who speaks in the open conversation's replies: its executive by name, or the captain's name when the executive
+        /// is not known (yet).
+        /// </summary>
+        /// <param name="captainId">Captain id of the reply, or null for the active captain.</param>
+        /// <returns>Name, or null when neither is known.</returns>
+        public string? SpeakerName(string? captainId)
+        {
+            return Executives.NameOf(ConversationExecutiveId) ?? CaptainName(captainId) ?? ActiveCaptain?.Name;
+        }
+
+        /// <summary>
+        /// The captain that ran a reply, to show beside the executive's name; null when the speaker already is the captain
+        /// or no captain is known.
+        /// </summary>
+        /// <param name="captainId">Captain id of the reply, or null for the active captain.</param>
+        /// <returns>Captain name or null.</returns>
+        public string? SpeakerCaptain(string? captainId)
+        {
+            if (Executives.NameOf(ConversationExecutiveId) == null) return null;
+            return String.IsNullOrEmpty(captainId) ? ActiveCaptain?.Name : CaptainName(captainId);
+        }
+
+        /// <summary>
         /// After a socket reconnect: refetch the thread list and the open conversation so nothing missed while offline
         /// is lost.
         /// </summary>

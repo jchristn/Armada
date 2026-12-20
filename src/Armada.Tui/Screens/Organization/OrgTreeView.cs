@@ -234,7 +234,7 @@ namespace Armada.Tui.Screens.Organization
                 }
 
                 string marker = row.Node.Reports.Count == 0 ? "  " : Collapsed.Contains(employee.Id) ? "> " : "v ";
-                string lead = new string(' ', row.Depth * 2) + marker + employee.Name + (String.IsNullOrEmpty(employee.Title) ? "" : ", " + employee.Title);
+                string lead = new string(' ', row.Depth * 2) + marker + EmployeeLabel.NameAndTitle(employee.Name, employee.Title);
                 // A long title gives way to the status, the duties and the team, which are what the row is read for.
                 string health = Health(row.Node.Health);
                 string note = Note(employee);

@@ -245,6 +245,10 @@ namespace Test.Shared.Suites.Tui
                         host.Press("ctrl+s");
                         AssertTrue(host.WaitForText("Run on 1 vessel", 10000), "review step\n" + host.Screen());
                         host.Press("ctrl+s");
+                        // A run needs fresh proof that a person is present: type the password as a person would, and the
+                        // client sends the run again.
+                        AssertTrue(host.WaitForText("Enter your password again", 10000), "asks for the password\n" + host.Screen());
+                        host.Paste(TestAdmin.Password).Press("enter");
                         AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath.StartsWith("/fleet-actions/runs/", StringComparison.Ordinal), 15000), "navigated to the run\n" + host.Screen());
                         string runId = host.Tui.Context.Router.Current!.FullPath.Substring("/fleet-actions/runs/".Length);
                         FleetActionRunStatusEnum? serverStatus = null;

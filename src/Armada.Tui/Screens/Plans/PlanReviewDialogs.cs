@@ -115,7 +115,7 @@ namespace Armada.Tui.Screens.Plans
                 if (!open) return;
                 employee.Options = new List<SelectOption<string>> { keep };
                 employee.Options.AddRange(everyone.Where(e => e.Status == EmployeeStatusEnum.Active && e.Id != slice.EmployeeId && e.Duties.Contains(slice.Duty)).OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
-                    .Select(e => new SelectOption<string>(e.Id, e.Name, e.Title ?? "")));
+                    .Select(e => new SelectOption<string>(e.Id, e.Name, EmployeeLabel.JobTitle(e.Name, e.Title) ?? "")));
             });
             return modal;
         }

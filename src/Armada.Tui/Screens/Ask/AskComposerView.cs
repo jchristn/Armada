@@ -5,6 +5,7 @@ namespace Armada.Tui.Screens.Ask
     using System.Linq;
     using System.Text.Json.Nodes;
     using System.Threading.Tasks;
+    using Armada.Client.Localization;
     using Armada.Core.Models;
     using Armada.Tui.Ask;
     using Armada.Tui.Text;
@@ -501,7 +502,9 @@ namespace Armada.Tui.Screens.Ask
             Editor.Render(new SurfaceView(surface, new Rect(2, y, width - 2, editorRows)));
             if (Editor.Text.Length == 0)
             {
-                string placeholder = T("Message the captain, or type / for commands");
+                // Whom the message goes to: the conversation's executive, as the dashboard says it.
+                string? executive = _Ask.Executives.NameOf(_Ask.ConversationExecutiveId);
+                string placeholder = executive != null ? _Context.Loc.T("Message {{name}}, or type / for commands", LocalizationArgs.Of("name", executive)) : T("Message the captain, or type / for commands");
                 SurfaceText.Draw(surface, IsFocused ? 3 : 2, y, placeholder, input.WithForeground(Theme.Muted.Foreground), width - 3);
             }
 

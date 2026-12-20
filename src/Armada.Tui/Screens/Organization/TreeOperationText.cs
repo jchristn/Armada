@@ -59,7 +59,7 @@ namespace Armada.Tui.Screens.Organization
             else
             {
                 lines.Add(loc.T("Its direct reports move to {{successor}}:", LocalizationArgs.Of("successor", Place(loc, preview.SuccessorName, preview.SuccessorId))));
-                lines.AddRange(preview.DirectReports.Select(m => "- " + m.Name + (String.IsNullOrEmpty(m.Title) ? "" : ", " + m.Title)));
+                lines.AddRange(preview.DirectReports.Select(m => "- " + EmployeeLabel.NameAndTitle(m.Name, m.Title)));
             }
 
             if (preview.OpenWork.Count > 0)
@@ -95,7 +95,7 @@ namespace Armada.Tui.Screens.Organization
             ArgumentNullException.ThrowIfNull(preview);
             Employee e = preview.Employee;
             List<string> lines = new List<string>();
-            lines.Add(e.Name + (String.IsNullOrEmpty(e.Title) ? "" : ", " + e.Title));
+            lines.Add(EmployeeLabel.NameAndTitle(e.Name, e.Title));
             lines.Add(loc.T("Reports to") + ": " + Place(loc, managerName, e.ParentEmployeeId));
             lines.Add(loc.T("Duties") + ": " + (e.Duties.Count == 0 ? loc.T("None") : DutyText.Names(e.Duties, loc.T)));
             if (!String.IsNullOrEmpty(preview.TemplateId)) lines.Add(loc.T("Template") + ": " + (templateTitle ?? preview.TemplateId));

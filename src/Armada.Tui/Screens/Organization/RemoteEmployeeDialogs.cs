@@ -275,7 +275,7 @@ namespace Armada.Tui.Screens.Organization
                 string? kept = manager.Value;
                 manager.Options = new List<SelectOption<string>> { manager.Options[0] }
                     .Concat(rows.Where(e => e.Status != EmployeeStatusEnum.Retired && e.RuntimeKind != EmployeeRuntimeKindEnum.Remote && e.Id != except)
-                        .OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => new SelectOption<string>(e.Id, e.Name, e.Title ?? ""))).ToList();
+                        .OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => new SelectOption<string>(e.Id, e.Name, EmployeeLabel.JobTitle(e.Name, e.Title) ?? ""))).ToList();
                 manager.SetValue(kept);
             });
             return manager;

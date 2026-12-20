@@ -2,6 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { createEmployee } from 'armada-ai-client';
 import type { Employee } from 'armada-ai-client/types/models';
+import { jobTitle } from '@dashboard/lib/employees';
 import { canEdit } from '@dashboard/lib/scoping';
 import { MasterDetail, useSelection } from '../../components/resource/Hub';
 import { ResourceList, StatRow } from '../../components/resource/ResourceList';
@@ -100,7 +101,7 @@ export function EmployeesTab() {
           <ResourceRow
             testID={`employee-row-${p.name}`}
             title={p.name}
-            subtitle={[p.title, dutyNames(p.duties, t), manager ? t('Reports to {{name}}', { name: manager }) : null].filter(Boolean).join(' \u2022 ')}
+            subtitle={[jobTitle(p), dutyNames(p.duties, t), manager ? t('Reports to {{name}}', { name: manager }) : null].filter(Boolean).join(' \u2022 ')}
             badge={p.status !== 'Active' ? employeeStatusBadge(t, p.status) : p.isBuiltIn ? { label: t('Built-in'), tone: 'info' } : scopeBadge(t, p.scope)}
             meta={formatRelativeTime(p.lastUpdateUtc)}
             selected={selection.selected === p.id}

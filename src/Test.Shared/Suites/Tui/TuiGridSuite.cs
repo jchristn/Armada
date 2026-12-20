@@ -170,6 +170,27 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual(a, b, "status column starts at the same cell");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "content_sized_columns", "A column sized to its content shows it whole before a proportional column grows, and shrinks before any column is dropped", () =>
+            {
+                List<TestGridRow> rows = new List<TestGridRow>
+                {
+                    new TestGridRow { Id = "a", Name = "Engineer", Status = "Engineering Director", Count = 1 },
+                    new TestGridRow { Id = "b", Name = "Engineering Director", Status = "VP of Product", Count = 2 }
+                };
+                ArmadaGrid<TestGridRow> grid = new ArmadaGrid<TestGridRow>(r => r.Id);
+                grid.MultiSelect = false;
+                grid.AddColumn(new GridColumn<TestGridRow>("name", "Name", r => r.Name) { Weight = 2, MinWidth = 8, Pinned = true });
+                grid.AddColumn(new GridColumn<TestGridRow>("manager", "Manager", r => r.Status) { MinWidth = 8, ContentMaxWidth = 24 });
+                grid.AddColumn(new GridColumn<TestGridRow>("description", "Description", r => new string('x', 120)) { Weight = 4, MinWidth = 12 });
+                grid.SetLocalRows(rows);
+                AssertTrue(grid.Columns[1].IsContentSized, "sized to its content");
+                string wide = Render(grid, 80, 6);
+                TuiCase.Contains(wide, "Engineering Director x", "the whole name, then the proportional column");
+                string narrow = Render(grid, 40, 6);
+                TuiCase.Contains(narrow, "Description", "the proportional column stays: the content-sized one shrank first");
+                TuiCase.NotContains(narrow, "Engineering Director x", "shrunk");
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "activate_and_menu", "Enter activates and . requests the row menu", () =>
             {
                 ArmadaGrid<TestGridRow> grid = Grid(Rows(3));

@@ -493,7 +493,7 @@ namespace Armada.Tui.Screens.Ask
             sb.Append("# ").Append(title).Append("\n\n");
             foreach (ConversationMessage m in _Ask.Conversation.Messages)
             {
-                string who = m.Role == ConversationMessageRoleEnum.User ? (_Ask.Conversation.WriterOf(m) ?? T("You")) : m.Role == ConversationMessageRoleEnum.System ? T("System") : (_Ask.CaptainName(m.CaptainId) ?? T("Captain"));
+                string who = m.Role == ConversationMessageRoleEnum.User ? (_Ask.Conversation.WriterOf(m) ?? T("You")) : m.Role == ConversationMessageRoleEnum.System ? T("System") : (_Ask.SpeakerName(m.CaptainId) ?? T("Captain"));
                 string kind = m.Kind == ConversationMessageKindEnum.Text ? "" : " (" + m.Kind + ")";
                 sb.Append("**").Append(who).Append("**").Append(kind).Append(": ").Append(m.ContentText).Append("\n\n");
                 Proposal? p = _Ask.Conversation.ProposalFor(m);

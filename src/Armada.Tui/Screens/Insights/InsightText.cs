@@ -117,6 +117,23 @@ namespace Armada.Tui.Screens.Insights
         }
 
         /// <summary>
+        /// Both values of a comparison; when nothing was measured before ("0 of 0"), it says so instead of a value.
+        /// </summary>
+        /// <param name="loc">Localizer.</param>
+        /// <param name="comparison">Comparison.</param>
+        /// <returns>Text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static string BeforeAfter(LocalizationService loc, InsightComparison comparison)
+        {
+            ArgumentNullException.ThrowIfNull(loc);
+            ArgumentNullException.ThrowIfNull(comparison);
+            InsightValue before = comparison.Before;
+            bool empty = before == null || before.Unavailable || before.Denominator == 0 || (before.Value == null && before.Numerator == null);
+            if (empty) return loc.T("{{measure}}: {{after}} after, nothing to compare with before.", LocalizationArgs.Of("measure", Name(loc, comparison.DefinitionId), "after", Value(loc, comparison.After)));
+            return loc.T("{{measure}}: {{before}} before, {{after}} after.", LocalizationArgs.Of("measure", Name(loc, comparison.DefinitionId), "before", Value(loc, comparison.Before), "after", Value(loc, comparison.After)));
+        }
+
+        /// <summary>
         /// A comparison: both values, and the verdict when it says something.
         /// </summary>
         /// <param name="loc">Localizer.</param>
@@ -127,7 +144,7 @@ namespace Armada.Tui.Screens.Insights
         {
             ArgumentNullException.ThrowIfNull(loc);
             ArgumentNullException.ThrowIfNull(comparison);
-            string values = loc.T("{{measure}}: {{before}} before, {{after}} after.", LocalizationArgs.Of("measure", Name(loc, comparison.DefinitionId), "before", Value(loc, comparison.Before), "after", Value(loc, comparison.After)));
+            string values = BeforeAfter(loc, comparison);
             string verdict = Verdict(comparison.Verdict);
             return verdict.Length == 0 ? values : values + " " + loc.T(verdict) + ".";
         }

@@ -10,6 +10,7 @@ namespace Armada.Tui.Screens.Tools
     using Armada.Tui.Modals;
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Kit;
+    using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
@@ -202,7 +203,7 @@ namespace Armada.Tui.Screens.Tools
             ArgumentNullException.ThrowIfNull(server);
             ScreenOps.Run(_Context, () => Armada.Tui.Screens.Organization.PeerDialogs.EmployeesAsync(_Context.Client), everyone =>
             {
-                List<SelectOption<Employee>> options = everyone.Where(e => e.RuntimeKind != EmployeeRuntimeKindEnum.Remote).OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => new SelectOption<Employee>(e, e.Name, e.Title ?? "")).ToList();
+                List<SelectOption<Employee>> options = everyone.Where(e => e.RuntimeKind != EmployeeRuntimeKindEnum.Remote).OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => new SelectOption<Employee>(e, e.Name, EmployeeLabel.JobTitle(e.Name, e.Title) ?? "")).ToList();
                 PickerModal<Employee> picker = new PickerModal<Employee>("Who gets it", options, _Context.Loc, _Context.Theme.Current);
                 _Context.Modals.Show(picker, result => { if (result is SelectOption<Employee> chosen) Grant(chosen.Value.Id, chosen.Value.Name, server, granted); });
             }, "The list could not be loaded.");

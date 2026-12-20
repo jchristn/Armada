@@ -76,7 +76,7 @@ namespace Test.Shared.Suites.Tui
                 InsightValue none = InsightNumbers.Unavailable(TuiInsightsFixtures.Definition("cost"), "It has no history.");
                 AssertEqual("unavailable", InsightText.Fit(loc, none, 12), "unavailable in words, not zero");
                 TuiPlanningFixtures.InGerman(host);
-                AssertEqual("24 von 30 (80 %, 63 bis 90)", InsightText.Value(loc, rate), "German words, same digits");
+                AssertEqual("24 von 30 (80%, 63 bis 90)", InsightText.Value(loc, rate), "German words, same digits");
                 AssertEqual("22 auf 30 (0,73)", InsightText.Value(loc, TuiInsightsFixtures.Value("reworkRounds", 22, 30)), "German decimal comma");
                 AssertEqual("Nicht verf\u00fcgbar: Es gibt keinen Verlauf.", InsightText.Value(loc, none), "reason");
             }));
@@ -222,9 +222,9 @@ namespace Test.Shared.Suites.Tui
                 stub.Json("GET", "/api/v1/organization/tree", TuiEntityFixtures.Page(ArmadaJson.Serialize(TuiInsightsUxSuite.Tree())));
                 stub.Page("/api/v1/organization/advice/enumerate", "[]");
                 using TuiTestHost host = TuiEntityFixtures.Open(stub, "/organization");
-                AssertTrue(host.WaitForText("x In trouble"), "sign and word");
+                AssertTrue(host.WaitForText("x Unhealthy"), "sign and word");
                 host.Press("down").Press("down");
-                TuiCase.Contains(host.Screen(), "Its latest report says: In trouble.", "reason without an id");
+                TuiCase.Contains(host.Screen(), "Its latest report says: Unhealthy.", "reason without an id");
                 LocalizationService loc = host.Tui.Context.Loc;
                 AssertEqual("Its last wake ended: Needs a person.", ReportText.HealthReason(loc, "Its last wake ended Attention."), "wake");
                 AssertEqual("2 problems were passed up to it.", ReportText.HealthReason(loc, "2 escalations wait for it."), "escalations");
