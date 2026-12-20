@@ -11,7 +11,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// The item.
         /// </summary>
-        [Description("Item ID, as armada inbox lists it")]
+        [Description("Item ID, as armada inbox lists it. Several IDs separated by commas take the same answer")]
         [CommandArgument(0, "<id>")]
         public string Id { get; set; } = string.Empty;
 
