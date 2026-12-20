@@ -84,7 +84,7 @@ namespace Armada.Tui.Screens.Organization
             bool targetsForChat = false;
             SelectField<string> intake = fields.Choose("With each delivery", (now.IntakeAction ?? TriggerIntakeActionEnum.CreateObjective).ToString(), fields.Options<TriggerIntakeActionEnum>(TriggerText.Intake));
             SelectField<string> order = fields.Choose("Standing order", now.StandingOrderId, choices.Orders.Select(o => new SelectOption<string>(o.Id, o.Definition.Title, o.EmployeeName ?? "")));
-            SelectField<string> employee = fields.Choose("Employee", now.EmployeeId, choices.Employees.Select(e => new SelectOption<string>(e.Id, e.Name, e.Title ?? "")), "The work runs as this employee.");
+            SelectField<string> employee = fields.Choose("Employee", now.EmployeeId, choices.Employees.Select(e => new SelectOption<string>(e.Id, e.Name, EmployeeLabel.JobTitle(e.Name, e.Title) ?? "")), "The work runs as this employee.");
             SelectField<string> pipeline = fields.Choose("Pipeline", now.PipelineId, choices.Pipelines.Select(p => new SelectOption<string>(p.Id, p.Name)));
             SelectField<string> vessel = fields.Choose("Vessel", now.VesselId, new[] { fields.Option("", "None") }.Concat(Vessels(choices)));
             TextAreaField labels = fields.Area("Labels that set a kind or priority (optional)", TriggerText.Labels(now.LabelMappings), 2, "One a line, such as: urgent = Bug, P0");

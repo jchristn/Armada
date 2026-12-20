@@ -19,6 +19,8 @@ export interface MessageViewProps {
   message: ConversationMessage;
   proposal: Proposal | null;
   captainName?: string | null;
+  /** The executive the conversation is with: it speaks, and the captain that ran the turn shows beside it. */
+  speakerName?: string | null;
   onProposalDecided: (proposal: Proposal) => void;
   /** The live work card when this message hosts one. */
   workCard?: ReactNode;
@@ -58,7 +60,7 @@ export function ThinkingBlock({ text, live }: { text: string; live?: boolean }) 
  * (a captain reply with a Report tag), summaries, and errors. A captain reply also has its turn statistics behind an (i) in its header (total time, tool calls, tool
  * time: what the Admiral records for an Ask turn, which the dashboard shows as the turn duration and on the chips).
  */
-export const MessageView = memo(function MessageView({ message, proposal, captainName, onProposalDecided, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote, queued, writer }: MessageViewProps) {
+export const MessageView = memo(function MessageView({ message, proposal, captainName, speakerName, onProposalDecided, workCard, onShowWork, cliRequest, onCliDecided, permissionDeniedNote, queued, writer }: MessageViewProps) {
   const { t, formatRelativeTime } = useLocale();
   const { colors } = useTheme();
   const [statsOpen, setStatsOpen] = useState(false);
@@ -181,7 +183,8 @@ export const MessageView = memo(function MessageView({ message, proposal, captai
       <ToolChips tools={tools} permissionDeniedNote={permissionDeniedNote} />
       <View style={[styles.bubble, { backgroundColor: colors.surface, borderColor: colors.border }, styles.assistantBubble]}>
         <View style={styles.headRow}>
-          <AppText variant="caption" muted style={styles.bold}>{captainName || t('Captain')}</AppText>
+          <AppText variant="caption" muted style={styles.bold}>{speakerName || captainName || t('Captain')}</AppText>
+          {speakerName && captainName ? <AppText variant="caption" muted accessibilityLabel={t('Written by the captain {{name}}.', { name: captainName })}>({captainName})</AppText> : null}
           {isReport ? (
             <View style={[styles.reportTag, { borderColor: colors.border }]} accessibilityHint={t('Posted automatically when the work finished')} testID={`${testID}-report`}>
               <AppText variant="caption" muted style={styles.bold}>{t('Report')}</AppText>

@@ -12,6 +12,7 @@ namespace Armada.Tui.Screens.Publishing
     using Armada.Tui.Modals;
     using Armada.Tui.Screens.Entities;
     using Armada.Tui.Screens.Kit;
+    using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
@@ -103,7 +104,7 @@ namespace Armada.Tui.Screens.Publishing
                 fields.Option(ToEmployee, "An employee", "Its missions get the value."),
                 fields.Option(ToProfile, "A workflow profile", "The checks a person starts with it get the value.")
             });
-            SelectField<string> employee = fields.Choose("Employee", employeeId, choices.Employees.Select(e => new SelectOption<string>(e.Id, e.Name, e.Title ?? "")));
+            SelectField<string> employee = fields.Choose("Employee", employeeId, choices.Employees.Select(e => new SelectOption<string>(e.Id, e.Name, EmployeeLabel.JobTitle(e.Name, e.Title) ?? "")));
             SelectField<string> tool = fields.Choose("For a tool server of it (optional)", "", new[] { fields.Option("", "No, for its own runs") }.Concat(choices.ToolServers.Select(t => new SelectOption<string>(t.Id, t.Name))));
             SelectField<string> profile = fields.Choose("Workflow profile", null, choices.Profiles.Select(p => new SelectOption<string>(p.Id, p.Name)));
             MultiSelectField<string> vessels = fields.ChooseMany("On which vessels", null, new[] { fields.Option(SecretGrantScope.Any, "Every vessel", "Also those added later.") }.Concat(choices.Vessels.Select(v => new SelectOption<string>(v.Id, v.Name))));

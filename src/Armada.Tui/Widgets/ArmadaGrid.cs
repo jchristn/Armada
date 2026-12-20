@@ -923,7 +923,11 @@ namespace Armada.Tui.Widgets
             int leftover = available - included.Sum(i => widths[i]) - Math.Max(0, included.Count - 1);
             if (leftover <= 0) return widths;
 
-            List<int> flex = included.Where(i => !cols[i].Width.HasValue && !(_Compact && cols[i].CompactWidth.HasValue)).ToList();
+            // Columns sized to their content start at their minimum, so they shrink before any column is dropped, and
+            // grow back to their content before proportional columns take the rest.
+            List<int> fitted = included.Where(i => cols[i].IsContentSized && i != primary && !(_Compact && cols[i].CompactWidth.HasValue)).ToList();
+            leftover -= Grow(widths, fitted, fitted.Select(i => Math.Max(0, Math.Min(content[i], cols[i].ContentMaxWidth!.Value) - widths[i])).ToList(), leftover);
+            List<int> flex = included.Where(i => !cols[i].Width.HasValue && !fitted.Contains(i) && !(_Compact && cols[i].CompactWidth.HasValue)).ToList();
             List<int> comfortNeed = flex.Select(i => i == primary ? 0 : Math.Max(0, Math.Min(content[i], Math.Max(cols[i].MinWidth, FlexComfortWidth)) - widths[i])).ToList();
             leftover -= Grow(widths, flex, comfortNeed, leftover);
             // Fixed widths are chosen for English text: a column with a translated title may grow to show its words whole.
@@ -981,13 +985,13 @@ namespace Armada.Tui.Widgets
 
             for (int i = 0; i < cols.Count; i++)
             {
-                if (cols[i].Primary != false && cols[i].Pinned && !cols[i].Width.HasValue && !cols[i].IsIdentifier) return i;
+                if (cols[i].Primary != false && cols[i].Pinned && !cols[i].Width.HasValue && !cols[i].IsContentSized && !cols[i].IsIdentifier) return i;
             }
 
             int best = -1;
             for (int i = 0; i < cols.Count; i++)
             {
-                if (cols[i].Primary == false || cols[i].Width.HasValue || cols[i].IsIdentifier) continue;
+                if (cols[i].Primary == false || cols[i].Width.HasValue || cols[i].IsContentSized || cols[i].IsIdentifier) continue;
                 if (best < 0 || cols[i].Weight > cols[best].Weight) best = i;
             }
 

@@ -40,6 +40,8 @@ interface MessageListProps {
   waitDetail?: string | null;
   waitingText: string;
   captainName: string | null;
+  /** The executive the conversation is with, who speaks in the replies; null labels them with the captain. */
+  speakerName?: string | null;
   captainNames: Record<string, string>;
   onProposalDecided: (proposal: Proposal) => void;
   highlightedWorkId: string | null;
@@ -69,7 +71,7 @@ function metricsOf(event: NativeSyntheticEvent<NativeScrollEvent>): ScrollMetric
 export const MessageList = forwardRef<MessageListHandle, MessageListProps>(function MessageList(props, ref) {
   const {
     messages, proposals, trackedWork, snapshots, hasMore, loadingOlder, onLoadOlder, streaming, turnActive, waitingText,
-    captainName, captainNames, onProposalDecided, highlightedWorkId, emptyState, turnError,
+    captainName, speakerName, captainNames, onProposalDecided, highlightedWorkId, emptyState, turnError,
     me, cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waitDetail,
   } = props;
   const { t } = useLocale();
@@ -194,6 +196,7 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
         proposal={proposal}
         writer={messageWriter(message, me, t)}
         captainName={(message.captainId && captainNames[message.captainId]) || captainName}
+        speakerName={speakerName}
         onProposalDecided={onProposalDecided}
         workCard={card}
         cliRequest={message.kind === 'CliPermission' ? cliRequestForMessage(cliState, message) : null}
@@ -222,7 +225,7 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
         <View style={styles.streaming} testID="ask-streaming" accessibilityState={{ busy: !streaming.finished }}>
           <ToolChips tools={streaming.tools} permissionDeniedNote={deniedNote} />
           <View style={[styles.bubble, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <AppText variant="caption" muted style={styles.bold}>{captainName || t('Captain')}</AppText>
+            <AppText variant="caption" muted style={styles.bold}>{speakerName || captainName || t('Captain')}</AppText>
             {streaming.thinking ? <ThinkingBlock key={streaming.finished ? 'done' : 'live'} text={streaming.thinking} live={!streaming.finished} /> : null}
             {streaming.text ? <Markdown>{streaming.text}</Markdown> : null}
           </View>

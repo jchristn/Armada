@@ -118,6 +118,15 @@ describe('executives', () => {
     await waitFor(() => expect(api.enumerateConversations).toHaveBeenLastCalledWith(expect.objectContaining({ employeeId: 'emp_2' })));
   });
 
+  it('a reply is labelled with the executive, and the captain that wrote it shows beside the name', async () => {
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ id: 'msg_2', sequence: 2, role: 'Assistant', contentText: 'Started.', captainId: 'cpt_1' })], hasMore: false });
+    await renderAsk('/conversations/thr_1');
+    await waitFor(() => expect(screen.getByText('Started.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('executive-bar-name')).toHaveTextContent('Armada, Chief of staff'));
+    expect(screen.getByText('Armada')).toBeTruthy();
+    expect(screen.getByLabelText('Written by the captain Ada.')).toHaveTextContent('(Ada)');
+  });
+
   it('the old addresses open the same conversation and keep the text of a first message', async () => {
     const first = await renderAsk('/ask/thr_1');
     await waitFor(() => expect(first.getPathname()).toBe('/conversations/thr_1'));

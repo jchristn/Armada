@@ -48,6 +48,26 @@ namespace Armada.Tui.Widgets
         }
 
         /// <summary>
+        /// Widest the column grows to show its content, or null (default) for none. A column with this and no
+        /// <see cref="Width"/> is as wide as its longest shown cell, up to this many cells: it takes leftover width before
+        /// proportional columns grow, and shrinks back to <see cref="MinWidth"/> before any column is dropped. Clamped
+        /// to 1..200.
+        /// </summary>
+        public int? ContentMaxWidth
+        {
+            get { return _ContentMaxWidth; }
+            set { _ContentMaxWidth = value.HasValue ? Math.Clamp(value.Value, 1, 200) : null; }
+        }
+
+        /// <summary>
+        /// True when the column is sized to its content (<see cref="ContentMaxWidth"/> set, no fixed <see cref="Width"/>).
+        /// </summary>
+        public bool IsContentSized
+        {
+            get { return !Width.HasValue && _ContentMaxWidth.HasValue; }
+        }
+
+        /// <summary>
         /// Alignment. Default left.
         /// </summary>
         public CellAlignment Align { get; set; } = CellAlignment.Left;
@@ -153,6 +173,7 @@ namespace Armada.Tui.Widgets
 
         private int _Weight = 1;
         private int _MinWidth = 4;
+        private int? _ContentMaxWidth = null;
 
         #endregion
 

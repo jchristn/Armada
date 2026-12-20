@@ -68,7 +68,7 @@ namespace Armada.Tui.Screens.Organization
             StandingOrderDefinition now = order?.Definition ?? new StandingOrderDefinition { TimeZone = LocalZone() };
             FormFields fields = new FormFields(_Context);
             SelectField<string>? employee = order != null ? null
-                : fields.Choose("Who keeps an eye on it?", employeeId ?? "", choices.Employees.Select(e => new SelectOption<string>(e.Id, e.Name, e.Title ?? "")));
+                : fields.Choose("Who keeps an eye on it?", employeeId ?? "", choices.Employees.Select(e => new SelectOption<string>(e.Id, e.Name, EmployeeLabel.JobTitle(e.Name, e.Title) ?? "")));
             TextAreaField objective = fields.Area("What should it keep an eye on?", now.Objective, 3, "In your own words, for example: keep the nightly build green and tell me when it breaks.");
             InputField title = fields.Line("Title (optional)", now.Title, null, "The first line of the above");
             TextAreaField healthy = fields.Area("What does good look like? (optional)", now.Healthy, 2);

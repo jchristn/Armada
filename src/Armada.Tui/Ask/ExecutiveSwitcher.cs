@@ -9,6 +9,7 @@ namespace Armada.Tui.Ask
     using Armada.Core.Models;
     using Armada.Tui.Modals;
     using Armada.Tui.Routing;
+    using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
@@ -141,7 +142,7 @@ namespace Armada.Tui.Ask
             const string create = "+";
             List<SelectOption<string>> options = new List<SelectOption<string>>();
             options.Add(new SelectOption<string>(everyone, _Context.Loc.T("All executives")));
-            foreach (Employee executive in All) options.Add(new SelectOption<string>(executive.Id, executive.Name, executive.Title ?? ""));
+            foreach (Employee executive in All) options.Add(new SelectOption<string>(executive.Id, executive.Name, EmployeeLabel.JobTitle(executive.Name, executive.Title) ?? ""));
             options.Add(new SelectOption<string>(create, _Context.Loc.T("New executive")));
             PickerModal<string> picker = new PickerModal<string>("Switch executive", options, _Context.Loc, _Context.Theme.Current);
             picker.List.SelectValue(ActiveId ?? everyone);

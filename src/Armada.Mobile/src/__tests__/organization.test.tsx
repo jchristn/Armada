@@ -59,6 +59,13 @@ beforeEach(async () => {
 });
 
 describe('Organization > Employees', () => {
+  it('leaves out a job title that only repeats the name', async () => {
+    api.enumerateEmployees.mockResolvedValue(page([employee({ name: 'VP of Product', title: 'vp of product', duties: ['Manage'] }), employee({ id: 'emp_2', name: 'Mine', title: 'Release engineer', duties: ['Release'] })]) as never);
+    await renderW4Routes(ROUTES, '/organization?tab=employees');
+    expect(await screen.findByTestId('employee-row-VP of Product')).not.toHaveTextContent(/vp of product/);
+    expect(screen.getByTestId('employee-row-Mine')).toHaveTextContent(/Release engineer/);
+  });
+
   it('creates an employee with a specific API endpoint priority', async () => {
     api.createEmployee.mockResolvedValue(employee({ name: 'Reviewer' }));
     await renderW4Routes(ROUTES, '/organization?tab=employees');

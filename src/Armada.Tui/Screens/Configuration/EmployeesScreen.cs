@@ -130,10 +130,10 @@ namespace Armada.Tui.Screens.Configuration
             // Each retirement has its own preview, so rows are not marked for a joint one.
             grid.MultiSelect = false;
             grid.AddColumn(new GridColumn<Employee>("name", "Name", p => p.Name) { Weight = 2, MinWidth = 12, Sortable = true, Pinned = true });
-            grid.AddColumn(new GridColumn<Employee>("title", "Title", p => EntityUi.Dash(p.Title)) { Weight = 2, MinWidth = 10, Sortable = true });
+            grid.AddColumn(new GridColumn<Employee>("title", "Title", p => EntityUi.Dash(p.Title)) { MinWidth = 10, ContentMaxWidth = 28, Sortable = true });
             grid.AddColumn(new GridColumn<Employee>("status", "Status", p => StatusBadge.Label(p.Status.ToString(), T(p.Status.ToString()))) { Width = 11, Sortable = true, Style = (p, t) => StatusBadge.Style(p.Status.ToString(), t) });
-            grid.AddColumn(new GridColumn<Employee>("duties", "Duties", p => EntityUi.Dash(DutyText.Names(p.Duties, T))) { Width = 14 });
-            grid.AddColumn(new GridColumn<Employee>("manager", "Manager", p => EntityUi.Dash(Context.Names.Employee(p.ParentEmployeeId))) { Width = 16 });
+            grid.AddColumn(new GridColumn<Employee>("duties", "Duties", p => EntityUi.Dash(DutyText.Names(p.Duties, T))) { MinWidth = 8, ContentMaxWidth = 24, FitValue = (p, width) => EntityUi.Dash(DutyText.Fit(p.Duties, width, T)) });
+            grid.AddColumn(new GridColumn<Employee>("manager", "Manager", p => EntityUi.Dash(Context.Names.Employee(p.ParentEmployeeId))) { MinWidth = 10, ContentMaxWidth = 24 });
             grid.AddColumn(new GridColumn<Employee>("description", "Description", p => EntityUi.Dash(p.Description)) { Weight = 4, MinWidth = 16, Sortable = true });
             grid.AddColumn(new GridColumn<Employee>("promptTemplateName", "Prompt Template", p => p.PromptTemplateName) { Weight = 2, MinWidth = 16, Sortable = true });
             grid.AddColumn(new GridColumn<Employee>("visibility", "Visibility", p => T(ScopeRules.Label(p.Scope))) { Width = 12 });
