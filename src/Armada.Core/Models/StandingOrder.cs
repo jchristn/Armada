@@ -1,6 +1,7 @@
 namespace Armada.Core.Models
 {
     using System;
+    using System.Text.Json.Serialization;
     using Armada.Core.Enums;
 
     /// <summary>
@@ -61,6 +62,14 @@ namespace Armada.Core.Models
         /// The employee that made it, when an employee did.
         /// </summary>
         public string? CreatedByEmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// The conversation the employee set the order in for itself, where its wakes run, so that the person there (and the
+        /// chat thread the conversation came from) gets each answer. Null runs them in the employee's own thread. Not shown
+        /// in the API: only the person of that conversation may read it.
+        /// </summary>
+        [JsonIgnore]
+        public string? ConversationId { get; set; } = null;
 
         /// <summary>
         /// The interval in minutes the next wake is planned with. Starts at the minimum, doubles on Quiet and Failed, and

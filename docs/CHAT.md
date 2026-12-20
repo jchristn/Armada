@@ -105,6 +105,11 @@ open before the old one ends.
    The connection needs the tenant id (`WorkspaceId`), the app id, which the portal calls the bot id (`AppId`), and a client
    secret (`ClientSecret`). Enter the day Microsoft shows for the secret as `SecretExpiresUtc`: Armada then warns in Needs You
    before that day, as it does for the key of a registry. Microsoft does not tell Armada the day.
+
+   **The bot must be single tenant.** Microsoft no longer accepts new multi-tenant bots (since 2025-07-31). When the portal
+   registers the app as multi tenant, set **Supported account types** to this directory only in Microsoft Entra ID, or create
+   an **Azure Bot** resource of the type single tenant in the Azure portal and turn on its Microsoft Teams channel. The tenant id
+   of the connection is that directory's.
 2. Create the connection, and enter its messaging endpoint at the bot. `GET /api/v1/chat/manifests/Teams?connectionId=` answers it:
    the public address of the Admiral (`a2a.publicBaseUrl`, or the query `address`) and the connection's `InboundPath`.
 3. The same answer holds the app package, a zip to import in the Teams Developer Portal (Apps, Import app).
@@ -185,6 +190,8 @@ Link a channel, or the direct messages, to an executive's office. Then:
 | Direct messages | One private conversation of that person |
 | The answer | Comes back in the thread under the executive's name. A long one is posted in parts, or cut after the first lines when the link shows summaries; the whole text is in Armada |
 | The report on work that the conversation started | Comes to the same thread |
+| "Look again in 5 minutes" | The executive asks to be woken in this conversation (`schedule_wake`). When it wakes, its answer comes to the same thread by itself, with no `UseChat` grant. See [one-time wakes](STANDING_ORDERS.md#one-time-wakes) |
+| "Keep an eye on it every 10 minutes" | The executive sets a standing order for itself here (it needs `SetStandingOrders`). Each wake runs in this conversation, and its answer comes to the same thread. See [where an order's wakes run](STANDING_ORDERS.md#where-an-orders-wakes-run) |
 | A decision that waits | The thread says that one waits. Writing "yes" approves nothing |
 | An edit | Answered once: Armada keeps the first text. Write a new message to change the work |
 | A deletion | Noted at the message. Armada keeps the text, and work that started goes on |
@@ -231,7 +238,8 @@ their answers come to the same thread, so a person who reads the channel sees th
 ## Employees write first
 
 An employee reports, asks or warns in a linked channel with the MCP tool `post_to_chat`. Its answers to messages from a channel go
-back by themselves and need no grant.
+back by themselves and need no grant, and so does the answer of a wake it asked for, or of a standing order it set for itself, in a
+conversation that began in a chat thread.
 
 | Rule | How |
 |---|---|
@@ -255,7 +263,8 @@ cannot be a feed.
 
 | Rule | How |
 |---|---|
-| One thread for each piece of work | The first post names the work. What follows is in its order, each post under the name of the employee who said it |
+| One thread for each piece of work | The first post names the work: the title of its first mission, or what was first said about it. What follows is in its order, each post under the name of the employee who said it |
+| What shows up | What employees say to each other: a reviewer's findings and the author's answers, consults, messages, assignments, escalations. A Judge that passes the work of a voyage in which nobody raised a finding posts one line, "Review passed: nothing to fix in the work of ...", under its name; where a finding was raised, its closing says it instead. The stages themselves are not posted |
 | People and outside agents | Have no name of their own in the channel, so Armada writes it before their text |
 | A linked person answers in the thread | It becomes a message to the employees who spoke there, or to the ones it names with `@` |
 | What is not shown | Calls of tools, reasoning and the text of conversations in an office |

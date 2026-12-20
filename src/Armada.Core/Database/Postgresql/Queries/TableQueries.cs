@@ -2700,7 +2700,8 @@ namespace Armada.Core.Database.Postgresql.Queries
                 Armada.Core.Database.ChatEventsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.ChatPostsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
                 Armada.Core.Database.ChatListeningSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
-                Armada.Core.Database.StandingApprovalsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql)
+                Armada.Core.Database.StandingApprovalsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql),
+                Armada.Core.Database.StandingOrderConversationSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Postgresql)
             };
         }
 

@@ -33,7 +33,10 @@ namespace Test.Shared.Suites.Client
                 Case("link", "A channel is linked from its copied link; what is in the way is said; a test that did not arrive fails", LinkAsync),
                 Case("account", "A person gets a code for their own account and unlinks it by name", AccountAsync),
                 Case("grant", "Writing first in a channel is given by the channel's name, says where and how often, and where it does not count", GrantAsync),
-                Case("manifest", "The manifest is printed and the Teams package saved; an existing file is kept", ManifestAsync)
+                Case("manifest", "The manifest is printed and the Teams package saved; an existing file is kept", ManifestAsync),
+                Case("teams_waits_for_microsoft", "A Teams connection over HTTPS that Microsoft never called says that it waits for Microsoft, and what to check", TeamsWaitsAsync),
+                Case("admiral_version", "armada status names the Admiral's version and commit, which go into the evidence of the exit check", VersionAsync),
+                Case("public_address", "config set takes the public address that Teams calls, refuses one that is no address, and clears it when empty", PublicAddressAsync)
             });
         }
 
@@ -155,6 +158,8 @@ namespace Test.Shared.Suites.Client
             HelmCliRun printed = await server.RunAsync("chat-manifest", "chat", "manifest", "slack").ConfigureAwait(false);
             AssertEqual(0, printed.ExitCode, printed.StandardError + printed.Output);
             AssertContains("display_information", printed.Output + printed.StandardOutput);
+            string hint = (printed.StandardError + printed.Output).Replace("\n", " ");
+            foreach (string step in new[] { "App-Level Tokens", "connections:write", "xapp-", "Install to Workspace", "xoxb-" }) AssertContains(step, hint, "the hint says how to get both tokens");
             string folder = Directory.CreateTempSubdirectory("armada-chat-").FullName;
             string path = Path.Combine(folder, "armada-teams.zip");
             HelmCliRun saved = await server.RunAsync("chat-manifest-teams", "chat", "manifest", "Teams", "--connection", TuiChatFixtures.Teams, "--output", path).ConfigureAwait(false);
@@ -165,6 +170,60 @@ namespace Test.Shared.Suites.Client
             AssertEqual(1, again.ExitCode, "an existing file is kept");
             Directory.Delete(folder, true);
             await server.FitsAsync("chat-connection-teams", "chat", "connection", "show", TuiChatFixtures.Teams).ConfigureAwait(false);
+        }
+
+        private static async Task TeamsWaitsAsync()
+        {
+            StubHttpHandler stub = TuiChatFixtures.Server();
+            ChatConnection waiting = new ChatConnection { Id = "chc_waiting0000000000000000", Name = "contoso", Provider = ChatProviderEnum.Teams, Delivery = ChatDeliveryEnum.Https, State = ChatConnectionStateEnum.Connected, HasCredentials = true, InboundPath = "/api/v1/chat/teams/chc_waiting0000000000000000" };
+            stub.Json("GET", "/api/v1/chat/connections/" + waiting.Id, ArmadaJson.Serialize(waiting));
+            using HelmStubServer server = new HelmStubServer(stub);
+            string shown = System.Text.RegularExpressions.Regex.Replace(await server.FitsAsync("chat-connection-waiting", "chat", "connection", "show", waiting.Id).ConfigureAwait(false), "\\s+", " ");
+            AssertContains("Waiting for Microsoft", shown);
+            AssertContains("Microsoft has not called yet. Check the messaging endpoint and the public address.", shown);
+            waiting.LastEventUtc = DateTime.UtcNow;
+            stub.Json("GET", "/api/v1/chat/connections/" + waiting.Id, ArmadaJson.Serialize(waiting));
+            string called = await server.FitsAsync("chat-connection-called", "chat", "connection", "show", waiting.Id).ConfigureAwait(false);
+            AssertFalse(called.Contains("Waiting for Microsoft", StringComparison.Ordinal), called);
+        }
+
+        private static async Task VersionAsync()
+        {
+            StubHttpHandler stub = TuiChatFixtures.Server();
+            stub.Json("GET", "/api/v1/status", ArmadaJson.Serialize(new ArmadaStatus()));
+            using HelmStubServer server = new HelmStubServer(stub);
+            stub.Json("GET", "/api/v1/status/health", "{\"Status\":\"healthy\",\"Version\":\"2.0.0\",\"ContractVersion\":\"2.0\",\"CommitHash\":\"4ee0749e5c70ada40cbd9623bc9a35eb068c3074\"}");
+            HelmCliRun run = await server.RunAsync("status-version", "status", "--all").ConfigureAwait(false);
+            AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+            AssertContains("Admiral 2.0.0, commit 4ee0749e5c70", (run.Output + run.StandardOutput).Replace("\n", " "));
+            HelmCliRun admiral = await server.RunAsync("server-status-version", "server", "status").ConfigureAwait(false);
+            AssertEqual(0, admiral.ExitCode, admiral.StandardError + admiral.Output);
+            AssertContains("Version: 2.0.0, commit 4ee0749e5c70", (admiral.Output + admiral.StandardOutput).Replace("\n", " "));
+        }
+
+        private static async Task PublicAddressAsync()
+        {
+            string path = Armada.Core.Settings.ArmadaSettings.DefaultSettingsPath;
+            string? before = File.Exists(path) ? await File.ReadAllTextAsync(path).ConfigureAwait(false) : null;
+            try
+            {
+                HelmCliRun set = await HelmCliHarness.RunHandledAsync(new[] { "config", "set", "a2a.publicBaseUrl", "https://armada.example.com/" }).ConfigureAwait(false);
+                AssertEqual(0, set.ExitCode, set.StandardError + set.Output);
+                AssertEqual("https://armada.example.com", (await Armada.Core.Settings.ArmadaSettings.LoadAsync().ConfigureAwait(false)).A2A.PublicBaseUrl);
+                AssertContains("restart", (set.Output + set.StandardOutput + set.StandardError).ToLowerInvariant(), "the Admiral reads it when it starts");
+                HelmCliRun wrong = await HelmCliHarness.RunHandledAsync(new[] { "config", "set", "a2a.publicBaseUrl", "armada.example.com" }).ConfigureAwait(false);
+                AssertEqual(1, wrong.ExitCode, "no address");
+                AssertContains("absolute http or https URL", wrong.StandardError + wrong.Output);
+                AssertEqual("https://armada.example.com", (await Armada.Core.Settings.ArmadaSettings.LoadAsync().ConfigureAwait(false)).A2A.PublicBaseUrl, "kept");
+                HelmCliRun cleared = await HelmCliHarness.RunHandledAsync(new[] { "config", "set", "a2a.publicBaseUrl", "" }).ConfigureAwait(false);
+                AssertEqual(0, cleared.ExitCode, cleared.StandardError + cleared.Output);
+                AssertNull((await Armada.Core.Settings.ArmadaSettings.LoadAsync().ConfigureAwait(false)).A2A.PublicBaseUrl);
+            }
+            finally
+            {
+                if (before == null) File.Delete(path);
+                else await File.WriteAllTextAsync(path, before).ConfigureAwait(false);
+            }
         }
 
         private static TestCaseDescriptor Case(string id, string name, Func<Task> body)

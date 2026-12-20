@@ -126,6 +126,7 @@ namespace Armada.Server
             components.Consults.OnChanged += change => order.Add("consult " + change.Id, () => feed.OnConsultAsync(change, stop));
             components.AgentTasks.OnChanged += change => order.Add("task " + change.Id, () => feed.OnTaskAsync(change, stop));
             if (components.Findings != null) components.Findings.OnChanged += change => order.Add("finding " + change.Id, () => feed.OnFindingAsync(change, stop));
+            if (components.Findings != null) components.Findings.OnReviewPassed += change => order.Add("review " + change.Id, () => feed.OnReviewPassedAsync(change, stop));
             if (components.Escalations != null) components.Escalations.OnChanged += change => order.Add("escalation " + change.Id, () => feed.OnEscalationAsync(change, stop));
         }
 

@@ -122,7 +122,7 @@ namespace Armada.Core.Services
                 AskedUtc = now,
                 MissionId = caller.MissionId,
                 LineageId = itself ? caller.LineageId : null,
-                ConversationId = itself ? await ConversationOfAsync(caller, employee, token).ConfigureAwait(false) : null,
+                ConversationId = itself ? await WakeConversation.OfAsync(_Database, caller, employee, token).ConfigureAwait(false) : null,
                 RequestedByUserId = await _Orders.RequesterAsync(caller, employee, token).ConfigureAwait(false),
                 CreatedUtc = now,
                 LastUpdateUtc = now
@@ -195,14 +195,6 @@ namespace Armada.Core.Services
         private static DateTime Utc(DateTime value)
         {
             return value.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(value, DateTimeKind.Utc) : value.ToUniversalTime();
-        }
-
-        // The employee's own thread is where a wake goes anyway, and nobody reads along there.
-        private async Task<string?> ConversationOfAsync(AuthContext caller, Employee employee, CancellationToken token)
-        {
-            if (String.IsNullOrEmpty(caller.ConversationId)) return null;
-            string? own = await _Database.AgentTasks.ReadThreadAsync(employee.Id, token).ConfigureAwait(false);
-            return String.Equals(own, caller.ConversationId, StringComparison.Ordinal) ? null : caller.ConversationId;
         }
 
         private DateTime Now()

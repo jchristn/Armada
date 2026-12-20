@@ -19,10 +19,11 @@ The examples use these names. Change them to yours.
 - **Admiral.** Version 2.0.0, from the commit you are testing. Write down what it reports:
 
   ```bash
-  curl -s http://127.0.0.1:7890/api/v1/status/health
+  armada status
   ```
 
-  `Version` and `CommitHash` go into your evidence. You are signed in as a tenant admin: connecting a chat service, linking a
+  The line `Admiral 2.0.0, commit ...` under the banner goes into your evidence (`armada server status` prints it as `Version:`,
+  and `curl -s http://127.0.0.1:7890/api/v1/status/health` gives `Version` and the whole `CommitHash`). You are signed in as a tenant admin: connecting a chat service, linking a
   channel and granting authority are acts of a signed-in person, never of a token or an MCP tool, and some of them ask for
   your password again. Run them in a terminal, not through a pipe.
 - **A captain that works.** The executive and its team run on real captains. Check that `armada doctor` shows no failing line for
@@ -54,6 +55,8 @@ The examples use these names. Change them to yours.
    ```bash
    armada chat manifest Slack --output slack-manifest.json
    ```
+
+   It also prints, in short, steps 2 to 5 below.
 
    It asks for the scopes `chat:write`, `chat:write.customize`, `app_mentions:read`, `channels:history`, `groups:history`,
    `im:history`, `users:read`, `channels:read` and `groups:read`, subscribes to the events `app_mention`, `message.channels`,
@@ -121,13 +124,15 @@ The examples use these names. Change them to yours.
    Microsoft no longer accepts new multi-tenant bots, so the registration must be single tenant. If the portal made it multi
    tenant, change **Supported account types** to this directory only in Microsoft Entra, or create an **Azure Bot** resource
    with the type single tenant in the Azure portal and turn on its Microsoft Teams channel.
-2. **Tell the Admiral its public address** (HTTPS or Proxy only). Add this to the Admiral's `settings.json` (`~/.armada/settings.json`
-   by default) and restart the Admiral:
+2. **Tell the Admiral its public address** (HTTPS or Proxy only), on the computer of the Admiral, and restart the Admiral:
 
-   ```json
-   { "a2a": { "publicBaseUrl": "https://armada.example.com" } }
+   ```bash
+   armada config set a2a.publicBaseUrl https://armada.example.com
+   armada server restart
    ```
 
+   This writes `"a2a": { "publicBaseUrl": ... }` in the Admiral's `settings.json` (`~/.armada/settings.json` by default);
+   `armada config show` shows it.
    Through the Proxy the value is `https://{proxy}/instances/{instanceId}`, and `RemoteTunnel.State` in the health answer of
    section 1 must be `Connected`.
 3. **Connect.**
@@ -137,8 +142,9 @@ The examples use these names. Change them to yours.
    ```
 
    Add `--delivery Socket` for socket mode. It asks for the client secret without echo, and stores it as the vault secret
-   `chat.<connection id>`. Armada warns in Needs You and in `armada doctor` before the date you gave. `Connected` here means
-   Microsoft gave Armada a token: the tenant, app id and secret are right. It does not yet prove that Microsoft can reach you.
+   `chat.<connection id>`. Armada warns in Needs You and in `armada doctor` before the date you gave. Over HTTPS the state then
+   reads `Waiting for Microsoft`: Microsoft gave Armada a token, so the tenant, app id and secret are right, but nothing has
+   arrived from Microsoft yet. It turns to `Connected` with the first message (step 7).
 4. **Get the app package and the endpoint.**
 
    ```bash
@@ -155,7 +161,8 @@ The examples use these names. Change them to yours.
    that holds your two channels. The package asks for `ChannelMessage.Read.Group`, so that the bot hears every message of a
    channel; the team's owner accepts that when adding it. The bot cannot work in a private channel.
 7. **Link your own account.** `armada chat person link contoso`, then send `link <code>` to the bot in a chat with it. The answer is
-   the first proof that Microsoft reaches your Admiral.
+   the first proof that Microsoft reaches your Admiral, and `armada chat connection show contoso` no longer says
+   `Waiting for Microsoft`.
 8. **Link the channels.** Teams tells a bot no channel names, so use each channel's link (channel menu, **Copy link**):
 
    ```bash
@@ -180,7 +187,13 @@ take both where you can.
   Record: the link of your message and of the answer, and the conversation id from `armada executive conversations Ava`.
 - [ ] **Two employees discuss it.** Ava starts the work. In `#armada-team`, one thread opens for it, and the messages, consults and
   findings between `Builder` and `Reviewer` appear in order, each under the employee's name (Slack), or with the name in the
-  text (Teams). Record: the link of the thread, and the lineage id (`lin_`) that the first post names.
+  text (Teams). The first post names the work. Record: the link of the thread, and the lineage id (`lin_`) of the work, from
+  the dashboard's lineage view.
+
+  The feed shows what employees say to each other (a finding and its answer, a consult, a message), not the stages. A review
+  that passes the first time without a finding posts one line, `Review passed: nothing to fix in the work of Builder`, under
+  `Reviewer`'s name; then there is no back and forth to watch. Run the step again with a bigger change if you want to see a
+  finding answered.
 - [ ] **You step in once.** Reply in that `#armada-team` thread, for example `Please also check the spelling`. It becomes an
   ordinary message to the employees who spoke in the thread (or to the ones you name with `@` and their handle), and their
   answer comes to the same thread. Record: the link of your reply and of
@@ -196,23 +209,33 @@ take both where you can.
 
   or in the dashboard, **Needs You**. If no decision came up, ask Ava in the channel for something outside its authority, such as
   `@Armada Ava, open a pull request for it`. Record: the item id, the card (screenshot), and the follow-up in the thread.
-- [ ] **The executive writes because it woke by itself.** Schedule a one-time wake two minutes ahead:
+- [ ] **The executive writes because it woke by itself.** In the thread of the first step in `#armada-office`, write
+  `@Armada Ava, check the README work again in 5 minutes and tell me here.` Ava asks to be woken (`schedule_wake`) and says when.
 
   ```bash
-  armada wake schedule Ava "Post a two-line status of the README work in #armada-office with post_to_chat." --after 2m
   armada wake list
   ```
 
-  Within a few minutes Ava posts in `#armada-office`, without anybody writing first. The note must say to post: the answer of a
-  wake is not sent to a chat thread by itself. For a repeating check use a standing order, which wakes at most every 5
-  minutes:
+  shows the wake, due in 5 minutes, with the source `Once`. When it is due, Ava wakes in that conversation, and its answer comes to
+  the same thread by itself, without anybody writing first. That needs no `UseChat` grant: the thread is yours. If Ava answers
+  without asking to be woken, write again and name the tool: `use schedule_wake`.
+
+  For a repeating check, write in the same thread `@Armada Ava, keep an eye on the README work every 10 minutes and tell me
+  here.` Ava sets a standing order for itself (at most every 5 minutes), and each of its wakes answers in this thread the same
+  way. Setting its own orders needs the authority `SetStandingOrders`, which a new executive does not have: grant it first
+  with `armada authority grant Ava SetStandingOrders`. Without it the order waits in Needs You, and once you approve it there it
+  runs in Ava's own thread, not in this one. `armada order list` shows the order; pause it after the check with
+  `armada order pause <order id>`.
+
+  A wake or an order that you set yourself with the CLI runs in Ava's own thread instead, and so posts only with
+  `post_to_chat` and the `UseChat` grant of section 2:
 
   ```bash
+  armada wake schedule Ava "Post a two-line status of the README work in #armada-office with post_to_chat." --after 2m
   armada order create --employee Ava --objective "Post the status of open work in #armada-office with post_to_chat" --min-minutes 5 --max-minutes 10
   ```
-
-  Pause it after the check with `armada order pause <order id>`. Record: the wake id (`wak_`) from `armada wake list`, the post
-  id (`cho_`) from `armada chat post list`, and the link of the message.
+ Record: the wake id (`wak_`) and its state `Ended` from
+  `armada wake list`, the post id (`cho_`) from `armada chat post list`, and the link of the message.
 
 ## 5. Troubleshooting
 
@@ -227,7 +250,8 @@ was not delivered), the dashboard at **Settings**, **Chat**, and the Admiral's l
 | Slack `socket_mode_disabled` or `link_disabled` | Socket Mode is off at the app | On the app's page, **Socket Mode**, turn it on, or create the app again from the manifest |
 | Messages in a channel get no answer, and the code in a direct message is ignored | The app is not in the channel, a scope is missing, or your account is not linked | `/invite @Armada`; check `MissingPermissions` in `armada chat connection show`; reinstall the app after adding a scope; `armada chat person list` |
 | Teams says `Connected`, but the bot never answers | Microsoft cannot reach the endpoint: wrong or no messaging endpoint, no public HTTPS, Proxy tunnel down, or the app is not installed in that team | Run `armada chat manifest Teams --connection contoso` again and compare the endpoint; check `RemoteTunnel.State` in `/api/v1/status/health`; look in `admiral.log` for refused Teams calls (a 401 or 403 means the tenant or app id does not match) |
-| The executive answers, but nothing appears in `#armada-team`, or the woken post never comes | The TeamFeed shows only what happens after the link was made; the wake has no `UseChat` grant, or it was skipped | Start the work after linking; `armada authority show Ava`; `armada inbox` for a waiting proposal; `armada wake list` for a `Skipped` wake and its reason |
+| The executive answers, but nothing appears in `#armada-team` | The TeamFeed shows only what happens after the link was made, and only work of employees below the linked one | Start the work after linking; link the TeamFeed to the executive that starts the work |
+| The woken post never comes | A wake or order asked for in the thread: it was skipped (freeze, `wakeRate`), is still waiting, or the thread's guard stopped it after 20 employee posts without yours. A wake or order you set with the CLI: no `UseChat` grant, so the post waits as a proposal | `armada wake list` for a `Skipped` wake and its reason; `armada authority show Ava`; `armada inbox` for a waiting proposal; `armada chat post list` |
 
 ## 6. Removing it afterwards
 

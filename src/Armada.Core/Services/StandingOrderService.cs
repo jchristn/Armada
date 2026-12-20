@@ -144,6 +144,7 @@ namespace Armada.Core.Services
                 Origin = origin,
                 RequestedByUserId = await RequesterAsync(caller, employee, token).ConfigureAwait(false),
                 CreatedByEmployeeId = caller.EmployeeId,
+                ConversationId = await WakeConversation.OfAsync(_Database, caller, employee, token).ConfigureAwait(false),
                 CurrentIntervalMinutes = StandingOrderSchedule.MinMinutes(definition, _Settings.Wakes),
                 CreatedUtc = now,
                 LastUpdateUtc = now

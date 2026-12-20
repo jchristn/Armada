@@ -18,9 +18,9 @@ namespace Armada.Core.Database
     /// </summary>
     internal sealed class StandingOrderMethods : IStandingOrderMethods
     {
-        private const string _Columns = "id, tenant_id, employee_id, title, objective, healthy, may_do, escalate_to, schedule, min_interval_minutes, max_interval_minutes, cron_expression, time_zone, action, vessel_id, pipeline, instructions, catch_up, state, revision, origin, requested_by_user_id, created_by_employee_id, current_interval_minutes, next_due_utc, last_wake_utc, last_outcome, last_wake_id, consecutive_failures, held_by_wake_id, held_condition, held_item_id, paused_reason, created_utc, last_update_utc";
+        private const string _Columns = "id, tenant_id, employee_id, title, objective, healthy, may_do, escalate_to, schedule, min_interval_minutes, max_interval_minutes, cron_expression, time_zone, action, vessel_id, pipeline, instructions, catch_up, state, revision, origin, requested_by_user_id, created_by_employee_id, current_interval_minutes, next_due_utc, last_wake_utc, last_outcome, last_wake_id, consecutive_failures, held_by_wake_id, held_condition, held_item_id, paused_reason, conversation_id, created_utc, last_update_utc";
         private const string _EmployeeName = ", (SELECT e.name FROM employees e WHERE e.id = standing_orders.employee_id) AS employee_name";
-        private const string _Values = "@id, @tenant, @employee, @title, @objective, @healthy, @may_do, @escalate_to, @schedule, @min_interval, @max_interval, @cron, @time_zone, @action, @vessel, @pipeline, @instructions, @catch_up, @state, @revision, @origin, @requested_by, @created_by_employee, @current_interval, @next_due, @last_wake, @last_outcome, @last_wake_id, @failures, @held_by, @held_condition, @held_item, @paused_reason, @created, @updated";
+        private const string _Values = "@id, @tenant, @employee, @title, @objective, @healthy, @may_do, @escalate_to, @schedule, @min_interval, @max_interval, @cron, @time_zone, @action, @vessel, @pipeline, @instructions, @catch_up, @state, @revision, @origin, @requested_by, @created_by_employee, @current_interval, @next_due, @last_wake, @last_outcome, @last_wake_id, @failures, @held_by, @held_condition, @held_item, @paused_reason, @conversation, @created, @updated";
         private static readonly string _Scheduled = "state IN ('" + StandingOrderStateEnum.Active + "', '" + StandingOrderStateEnum.Frozen + "')";
         private static readonly JsonSerializerOptions _Json = new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } };
         private readonly BlackBoxSqlDialect _Sql;
@@ -214,6 +214,7 @@ namespace Armada.Core.Database
             _Sql.Add(cmd, "@held_condition", order.HeldCondition);
             _Sql.Add(cmd, "@held_item", order.HeldItemId);
             _Sql.Add(cmd, "@paused_reason", order.PausedReason);
+            _Sql.Add(cmd, "@conversation", order.ConversationId);
             _Sql.AddDate(cmd, "@created", order.CreatedUtc);
             _Sql.AddDate(cmd, "@updated", order.LastUpdateUtc);
         }
@@ -264,6 +265,7 @@ namespace Armada.Core.Database
                 HeldCondition = BlackBoxSqlDialect.ReadString(reader["held_condition"]),
                 HeldItemId = BlackBoxSqlDialect.ReadString(reader["held_item_id"]),
                 PausedReason = BlackBoxSqlDialect.ReadString(reader["paused_reason"]),
+                ConversationId = BlackBoxSqlDialect.ReadString(reader["conversation_id"]),
                 CreatedUtc = _Sql.ReadDate(reader["created_utc"]) ?? DateTime.MinValue,
                 LastUpdateUtc = _Sql.ReadDate(reader["last_update_utc"]) ?? DateTime.MinValue
             };

@@ -12,7 +12,8 @@ namespace Armada.Core.Services.Chat
 
     /// <summary>
     /// Takes the answer of an executive back to the thread it was asked in (AG-16.5). A turn is answered in a chat when it read
-    /// a message from there, or when it read no message of a person and reports on work that a conversation from a chat started.
+    /// a message from there, or when it read no message of a person and reports on work that a conversation from a chat started, or
+    /// runs a one-time wake that the executive asked for in such a conversation.
     /// What somebody writes in Armada itself is answered only there. A turn has one key, so it is answered once, however often
     /// its end is seen.
     /// </summary>
@@ -147,8 +148,8 @@ namespace Armada.Core.Services.Chat
             return await OnTurnEndedAsync(turn, finished, finished ? reply?.ContentText : null, token).ConfigureAwait(false);
         }
 
-        // A follow-up after a decision, or the report of finished work. A wake is not one: what an employee does by itself has
-        // its own rules about where it is told.
+        // A follow-up (after a decision, or a one-time wake that was asked for in this conversation), or the report of finished
+        // work. The wakes of standing orders, triggers and listening run in the employee's own thread, which has no chat thread.
         private async Task<bool> IsReportAsync(Turn turn, CancellationToken token)
         {
             if (turn.Kind == TurnKindEnum.FollowUp || turn.Kind == TurnKindEnum.Report) return true;

@@ -117,6 +117,19 @@ namespace Armada.Core.Services.Chat
         }
 
         /// <summary>
+        /// Show a review that passed the work with no finding in the feeds of its team.
+        /// </summary>
+        /// <param name="change">The change.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many posts were queued.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when change is null.</exception>
+        public async Task<int> OnReviewPassedAsync(ReviewPassedChange change, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(change);
+            return await ShowAsync(await _Reader.ReviewPassedAsync(change, token).ConfigureAwait(false), null, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Show what was said lately and is not shown, such as while the Admiral was down.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
@@ -194,15 +207,30 @@ namespace Armada.Core.Services.Chat
             if (feed.Kind == ChatLinkKindEnum.TeamFeed && item.LineageId != null)
             {
                 string key = KeyPrefix + feed.Id + ":work:" + item.LineageId;
-                await _Outbox.QueueAsync(new ChatPost
-                {
-                    TenantId = feed.TenantId, ConnectionId = feed.ConnectionId, LinkId = feed.Id, ChannelId = feed.ChannelId, SourceKey = key, LineageId = item.LineageId, Text = "**Work: " + ChatFeedReader.Short(item.Subject) + "**"
-                }, ChatShowEnum.Full, token).ConfigureAwait(false);
                 ChatPost? first = await _Database.ChatPosts.ReadBySourceAsync(feed.ConnectionId, key, token).ConfigureAwait(false);
+                if (first == null)
+                {
+                    await _Outbox.QueueAsync(new ChatPost
+                    {
+                        TenantId = feed.TenantId, ConnectionId = feed.ConnectionId, LinkId = feed.Id, ChannelId = feed.ChannelId, SourceKey = key, LineageId = item.LineageId,
+                        Text = "**Work: " + ChatFeedReader.Short(await WorkTitleAsync(item.LineageId, token).ConfigureAwait(false) ?? item.Subject) + "**"
+                    }, ChatShowEnum.Full, token).ConfigureAwait(false);
+                    first = await _Database.ChatPosts.ReadBySourceAsync(feed.ConnectionId, key, token).ConfigureAwait(false);
+                }
+
                 if (first != null && first.State != ChatPostStateEnum.Undelivered) opening = first.Id;
             }
 
             return await QueueAsync(feed, item, KeyPrefix + feed.Id + ":" + item.Key, opening, token).ConfigureAwait(false);
+        }
+
+        // The title of the work, from its first mission: what was asked, where the first item may be a finding about it.
+        private async Task<string?> WorkTitleAsync(string lineageId, CancellationToken token)
+        {
+            Lineage? lineage = await _Database.Lineages.ReadAsync(lineageId, token).ConfigureAwait(false);
+            if (lineage == null) return null;
+            await _Database.Lineages.ReadTitlesAsync(new List<Lineage> { lineage }, token).ConfigureAwait(false);
+            return String.IsNullOrWhiteSpace(lineage.Title) ? null : lineage.Title;
         }
 
         // An exchange that an employee began in a channel goes on there. Where strangers read, each answer is the choice of who writes it.

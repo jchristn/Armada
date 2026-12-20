@@ -39,9 +39,10 @@ namespace Armada.Core.Services
         /// <param name="digest">What changed since the last wake, or null.</param>
         /// <param name="notes">The pinned notes, or null.</param>
         /// <param name="triggers">The enabled triggers that wake the employee for this order, or null.</param>
+        /// <param name="inChat">Whether the wake runs in a conversation that came from a chat thread, where its answer is posted.</param>
         /// <returns>The text.</returns>
         /// <exception cref="ArgumentNullException">Thrown when order, wake or recent is null.</exception>
-        public static string Build(StandingOrder order, Wake wake, List<Wake> recent, string? digest, string? notes, List<Trigger>? triggers = null)
+        public static string Build(StandingOrder order, Wake wake, List<Wake> recent, string? digest, string? notes, List<Trigger>? triggers = null, bool inChat = false)
         {
             ArgumentNullException.ThrowIfNull(order);
             ArgumentNullException.ThrowIfNull(wake);
@@ -88,6 +89,11 @@ namespace Armada.Core.Services
 
             if (!String.IsNullOrWhiteSpace(notes)) text.Append('\n').Append(EmployeeNotesSection.PromptHeading).Append('\n').Append(Cut(notes, MaxNotes)).Append('\n');
 
+            if (!String.IsNullOrEmpty(wake.ConversationId))
+                text.Append("\nYou set this order in a conversation, and this wake runs there: your reply goes to the person in it")
+                    .Append(inChat ? " and is posted in the chat thread it came from, so do not post it again with post_to_chat" : "")
+                    .Append(". Keep it short: a line when all is healthy.\n");
+
             text.Append("\nCheck what the objective names. Act only within what you may do, and escalate the rest. Then call armada_submit_wake_outcome once, with wakeId \"")
                 .Append(wake.Id).Append("\", an outcome and a short summary:\n")
                 .Append("- Quiet: all is healthy and you did nothing. The next wake comes later.\n")
@@ -103,9 +109,10 @@ namespace Armada.Core.Services
         /// Build the text of a one-time wake: when and by whom it was asked for, the note, and how to end it.
         /// </summary>
         /// <param name="wake">The wake.</param>
+        /// <param name="inChat">Whether the conversation it was asked from came from a chat thread, where its answer is posted.</param>
         /// <returns>The text.</returns>
         /// <exception cref="ArgumentNullException">Thrown when wake is null.</exception>
-        public static string BuildOnce(Wake wake)
+        public static string BuildOnce(Wake wake, bool inChat = false)
         {
             ArgumentNullException.ThrowIfNull(wake);
             // The employee's own note is its own words. A person's is shown as what they say, as a manual wake's is.
@@ -118,7 +125,7 @@ namespace Armada.Core.Services
                 .Append(own ? UntrustedContent.KeepBoundaries(wake.Note ?? "") : UntrustedContent.Wrap(UntrustedSourceEnum.CommandOutput, wake.Note ?? "", wake.SourceReference)).Append('\n');
             text.Append("\nDo what it says now. Act only within your authority; what it does not cover becomes a proposal. ")
                 .Append(!String.IsNullOrEmpty(wake.ConversationId)
-                    ? "Your reply goes to the conversation you asked from, so tell the person there what you found and did. "
+                    ? "Your reply goes to the conversation you asked from" + (inChat ? " and is posted in the chat thread it came from" : "") + ", so tell the person there what you found and did" + (inChat ? ", and do not post it again with post_to_chat" : "") + ". "
                     : "Nobody reads your reply as you write it, so report what a person has to know with file_report or the outcome Attention. ")
                 .Append("To look again later, call ").Append(OneTimeWakeService.ScheduleTool).Append(": this wake does not come back by itself.\n")
                 .Append("\nThen call armada_submit_wake_outcome once, with wakeId \"").Append(wake.Id).Append("\", an outcome and a short summary:\n")
