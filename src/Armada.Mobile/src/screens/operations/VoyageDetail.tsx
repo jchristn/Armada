@@ -333,7 +333,8 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
             key={m.id}
             testID={`voyage-mission-row-${m.id}`}
             title={m.title}
-            subtitle={[m.id, m.vesselId ? `${t('Vessel')}: ${lookups.vesselName(m.vesselId)}` : t('No repository'), m.employeeName ? `${t('Employee')}: ${m.employeeName}` : null, `${t('Captain')}: ${lookups.captainName(m.captainId)}`, m.branchName ? `${t('Branch')}: ${m.branchName}` : null].filter(Boolean).join('\n')}
+            // Who does the slice comes first: a row shows two lines of its subtitle.
+            subtitle={[m.employeeName ? `${t('Employee')}: ${m.employeeName}` : null, `${t('Captain')}: ${lookups.captainName(m.captainId)}`, m.vesselId ? `${t('Vessel')}: ${lookups.vesselName(m.vesselId)}` : t('No repository'), m.id, m.branchName ? `${t('Branch')}: ${m.branchName}` : null].filter(Boolean).join('\n')}
             accessory={blockerMap.has(m.id) ? (
               <View style={styles.badges}>
                 <EntityStatusBadge status={m.status} />
