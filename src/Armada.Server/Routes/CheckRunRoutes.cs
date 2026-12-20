@@ -7,6 +7,7 @@ namespace Armada.Server.Routes
     using WatsonWebserver;
     using WatsonWebserver.Core;
     using WatsonWebserver.Core.OpenApi;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -128,9 +129,10 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("CheckRuns")
                 .WithSummary("Run a check")
-                .WithDescription("Executes a structured build, test, deploy, or verification check and persists the result.")
+                .WithDescription("Executes a structured build, test, deploy, or verification check and persists the result. A CommandOverride runs a command the caller chose." + HostCommandRule.Note)
                 .WithRequestBody(OpenApiJson.BodyFor<CheckRunRequest>("Check-run request", true))
-                .WithResponse(201, OpenApiJson.For<CheckRun>("Created check run")));
+                .WithResponse(201, OpenApiJson.For<CheckRun>("Created check run"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly, ElevationRequired, AccountHeld or AdmiralHostAdminOnly")));
 
             app.Post("/api/v1/check-runs/import", async (ApiRequest req) =>
             {
@@ -223,9 +225,10 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("CheckRuns")
                 .WithSummary("Retry a check run")
-                .WithDescription("Re-executes a prior check run using the same resolved command and scope.")
+                .WithDescription("Re-executes a prior check run using the same resolved command and scope. Running again a command that was an override runs a command the caller chose." + HostCommandRule.Note)
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Check run ID (chk_ prefix)"))
                 .WithResponse(201, OpenApiJson.For<CheckRun>("Retried check run"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly, ElevationRequired, AccountHeld or AdmiralHostAdminOnly"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/check-runs/{id}", async (ApiRequest req) =>

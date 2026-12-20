@@ -47,6 +47,12 @@ namespace Armada.Core.Enums
         /// <summary>The act needs fresh proof that its person is present.</summary>
         ElevationRequired,
 
+        /// <summary>The act stays at the Admiral and the request came through the remote-access Proxy.</summary>
+        Relayed,
+
+        /// <summary>The act stays at the Admiral and somebody outside the tenant changed the person's account.</summary>
+        AccountHeld,
+
         /// <summary>The caller's role does not allow the act.</summary>
         RoleRequired,
 

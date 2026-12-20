@@ -201,12 +201,19 @@ namespace Armada.Core.Services.Authority
                     && (act.HarborOwnerUserId == null || !String.Equals(act.HarborOwnerUserId, actor.UserId, StringComparison.Ordinal))
             };
 
+            ActRefusal? held = null;
             if (act.PersonOnly != null)
             {
                 facts.IsPersonOnly = true;
                 facts.NeedsElevation = act.PersonOnly.NeedsElevation || (!act.PersonOnly.TakesPassword && CallerKinds.KeepsSessionOnDisk(actor.CredentialClient));
                 facts.IsElevated = CallerKinds.IsElevated(actor, now);
                 facts.AllowsProvisioning = act.PersonOnly.AllowsProvisioning;
+                if (act.PersonOnly.StaysAtAdmiral && facts.Caller == AuthorityCallerEnum.Person)
+                {
+                    facts.IsRelayed = actor.IsRelayed;
+                    held = await AccountChangeService.ReadHoldAsync(_Database, actor, now, token).ConfigureAwait(false);
+                    facts.IsAccountHeld = held != null;
+                }
 
                 // A harness token works on MCP and nowhere else, so nothing lent to it counts on another surface.
                 facts.IsLent = act.Surface == PersonOnlySurfaceEnum.Tool && facts.Caller == AuthorityCallerEnum.Harness && act.PersonOnly.LendableKind.HasValue
@@ -241,7 +248,7 @@ namespace Armada.Core.Services.Authority
                 decision.Approvers = await ApproversAsync(employee!, act, row.Reason, requirement!.Level, coverage.Missing, token).ConfigureAwait(false);
             }
 
-            decision.Message = AuthorityText.Explain(decision, act);
+            decision.Message = row.Reason == AuthorityReasonEnum.AccountHeld && held != null ? held.Message : AuthorityText.Explain(decision, act);
             return decision;
         }
 

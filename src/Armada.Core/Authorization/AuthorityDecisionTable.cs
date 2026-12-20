@@ -29,6 +29,11 @@ namespace Armada.Core.Authorization
         public const string ElevationRequiredCode = "ElevationRequired";
 
         /// <summary>
+        /// Code of an act that waits because somebody outside the tenant changed the account of the person who asks.
+        /// </summary>
+        public const string AccountHeldCode = "AccountHeld";
+
+        /// <summary>
         /// Code of an act that a freeze holds.
         /// </summary>
         public const string FrozenCode = "Frozen";
@@ -93,6 +98,8 @@ namespace Armada.Core.Authorization
                 new AuthorityDecisionRow("A harness token does what its owner lent it", f => f.IsPersonOnly && f.Caller == AuthorityCallerEnum.Harness && f.IsLent, allowed, AuthorityReasonEnum.LentApproval),
                 new AuthorityDecisionRow("The onboarding service does what it exists for", f => f.IsPersonOnly && f.Caller == AuthorityCallerEnum.Provisioning && f.AllowsProvisioning, allowed, AuthorityReasonEnum.ProvisioningCredential),
                 new AuthorityDecisionRow("A credential asks for a person's act", f => f.IsPersonOnly && f.Caller != AuthorityCallerEnum.Person, refused, AuthorityReasonEnum.PersonOnly, PersonOnlyCode),
+                new AuthorityDecisionRow("A person asks through the remote-access Proxy for an act that stays at the Admiral", f => f.IsPersonOnly && f.IsRelayed, refused, AuthorityReasonEnum.Relayed, PersonOnlyCode),
+                new AuthorityDecisionRow("A person whose account somebody outside the tenant changed asks for an act that stays at the Admiral", f => f.IsPersonOnly && f.IsAccountHeld, refused, AuthorityReasonEnum.AccountHeld, AccountHeldCode),
                 new AuthorityDecisionRow("A person asks for an act that needs an elevation, without one", f => f.IsPersonOnly && f.NeedsElevation && !f.IsElevated, refused, AuthorityReasonEnum.ElevationRequired, ElevationRequiredCode),
                 new AuthorityDecisionRow("A person does a person's act", f => f.IsPersonOnly, allowed, AuthorityReasonEnum.SignedInPerson),
                 new AuthorityDecisionRow("The caller's role covers the act", f => !IsEmployee(f), allowed, AuthorityReasonEnum.CallerPermission),

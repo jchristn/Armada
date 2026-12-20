@@ -30,7 +30,7 @@ namespace Test.Shared.Suites.Services
         private static readonly string[] _Bodies =
         {
             "{}", "{\"Decision\":\"AllowOnce\"}", "{\"Decision\":\"AllowForConversation\"}", "{\"Decision\":\"AllowAndRemember\"}", "{\"Policy\":\"Bypass\"}", "{\"CliPermissionPolicy\":\"Bypass\"}", "{\"OwnerUserId\":\"usr_x\"}",
-            "{\"Version\":\"2.0.0\"}", "{\"Action\":\"Allow\"}", "{\"Option\":\"approve\"}", "{\"Option\":\"approve_and_allow\"}", "{\"Option\":\"allow_once\"}", "{\"Option\":\"allow_for_conversation\"}", "{\"Option\":\"allow_and_remember\"}", "{\"Option\":\"release\"}", "{\"Option\":\"raise_limit\"}", "{\"Option\":\"close_lineage\"}", "{\"Permissions\":{}}", "{\"RemoteControl\":{}}", "{\"StartingPoint\":\"Dispatch\"}", "{\"GrantAuthority\":true}", "{\"Option\":\"uphold\"}", "{\"Option\":\"release\"}", "{\"State\":\"Shipped\"}", "{\"Verification\":{}}"
+            "{\"Version\":\"2.0.0\"}", "{\"Action\":\"Allow\"}", "{\"Option\":\"approve\"}", "{\"Option\":\"approve_and_allow\"}", "{\"Option\":\"allow_once\"}", "{\"Option\":\"allow_for_conversation\"}", "{\"Option\":\"allow_and_remember\"}", "{\"Option\":\"release\"}", "{\"Option\":\"raise_limit\"}", "{\"Option\":\"close_lineage\"}", "{\"Permissions\":{}}", "{\"RemoteControl\":{}}", "{\"StartingPoint\":\"Dispatch\"}", "{\"GrantAuthority\":true}", "{\"Option\":\"uphold\"}", "{\"Option\":\"release\"}", "{\"State\":\"Shipped\"}", "{\"Verification\":{}}", "{\"CommandOverride\":\"id\"}"
         };
 
         // What can produce a session, a password or a credential. A route, tool or command that changes one of these, or whose
@@ -79,6 +79,7 @@ namespace Test.Shared.Suites.Services
                 Pure("guard_rows", "Releasing a guard's freeze is refused in FreezeService, and every route that writes a guard is a person's", TestTags.Negative, GuardRows),
                 Pure("settings_sent_back", "A settings update that sends the stored sign-in and permission groups back is no act of a person", TestTags.Positive, SettingsSentBack),
                 Pure("caller_kinds", "The kind of a caller follows the kind of its credential", TestTags.Positive, KindsOfCallers),
+                Pure("host_commands", "Every route and tool that runs a command a person chooses on a host is the act RunHostCommand, with an elevation, and stays at the Admiral (O-26)", TestTags.Negative, HostCommands),
                 Case("every_operation_refuses_every_token", "No token, run, conversation or unknown caller reaches a person's act", TestTags.Negative, EveryOperationRefusesAsync),
                 Case("elevation", "An act that needs an elevation is refused without a fresh one", TestTags.Negative, ElevationAsync)
             };
@@ -225,6 +226,27 @@ namespace Test.Shared.Suites.Services
             AssertEqual(LendableApprovalEnum.Proposal, AuthorityAct.ForTool("answer_inbox_item", "{\"itemId\":\"aap_x\",\"option\":\"approve\"}").PersonOnly?.LendableKind);
             AssertEqual(LendableApprovalEnum.MissionReview, AuthorityAct.ForTool("answer_inbox_item", "{\"itemId\":\"msn_x\",\"option\":\"approve\"}").PersonOnly?.LendableKind);
             AssertEqual("GrantAuthority", AuthorityAct.ForTool("answer_inbox_item", "{\"itemId\":\"aap_x\",\"option\":\"approve_and_allow\"}").PersonOnly?.Name);
+        }
+
+        private static void HostCommands()
+        {
+            PersonOnlyAct act = PersonOnlyActs.Rows.Single(a => a.Name == "RunHostCommand");
+            AssertEqual(PersonOnlyAreaEnum.Hosts, act.Area);
+            AssertTrue(act.NeedsElevation, "from every client");
+            AssertTrue(act.StaysAtAdmiral, "refused through the Proxy and for a held account");
+            AssertNull(act.LendableKind, "never lent");
+            AssertEqual("CheckRunService.RunAsync, FleetActionService.StartRunAsync", act.CheckedIn, "the services that read the stored record");
+            AssertEqual(1, PersonOnlyActs.Rows.Count(a => a.StaysAtAdmiral), "the only act that stays at the Admiral");
+            foreach (string route in new[] { "/api/v1/harbors/{id}/probe", "/api/v1/workspace/vessels/{vesselId}/exec" })
+                AssertTrue(PersonOnlyActs.Match(PersonOnlyActs.ForRoute("POST", route), "{}") == act, route + " always");
+            AssertTrue(PersonOnlyActs.Match(PersonOnlyActs.ForRoute("POST", "/api/v1/check-runs"), "{\"CommandOverride\":\"make\"}") == act, "a check with a command override");
+            AssertTrue(PersonOnlyActs.Match(PersonOnlyActs.ForTool("run_check"), "{\"commandOverride\":\"make\"}") == act, "the tool with a command override");
+            AssertTrue(PersonOnlyActs.Match(PersonOnlyActs.ForRoute("POST", "/api/v1/check-runs"), "{\"CommandOverride\":5}") == act, "an override that cannot be read");
+            AssertNull(PersonOnlyActs.Match(PersonOnlyActs.ForRoute("POST", "/api/v1/check-runs"), "{\"Type\":\"Build\"}"), "a check of the profile's command");
+            AssertNull(PersonOnlyActs.Match(PersonOnlyActs.ForRoute("POST", "/api/v1/check-runs"), "{\"CommandOverride\":\"  \"}"), "a blank override");
+            AssertNull(PersonOnlyActs.Match(PersonOnlyActs.ForTool("run_check"), "{}"), "the tool without one");
+            foreach (string blocked in new[] { "/api/v1/harbors/hbr_1/probe", "/api/v1/workspace/vessels/vsl_1/exec" })
+                AssertNotNull(RelayedTrafficGuard.RefuseRoute("POST", blocked), blocked + " is refused through the Proxy");
         }
 
         private static void SettingsSentBack()

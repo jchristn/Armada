@@ -5,6 +5,7 @@ namespace Armada.Core.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -193,6 +194,8 @@ namespace Armada.Core.Services
         /// <exception cref="ArgumentException">Thrown for invalid input.</exception>
         /// <exception cref="KeyNotFoundException">Thrown when the action or any vessel is not found in the tenant.</exception>
         /// <exception cref="UnauthorizedAccessException">Thrown when a non-admin runs a Command action or one with an applicability command.</exception>
+        /// <exception cref="PersonOnlyException">Thrown when such a run is refused by <see cref="HostCommandRule"/> (O-26): it takes a
+        /// signed-in person with an elevation, and on the Admiral host of several tenants a server administrator.</exception>
         public async Task<FleetActionRun> StartRunAsync(AuthContext auth, string? actionId, FleetActionRunRequest request, CancellationToken token = default)
         {
             string tenantId = RequireTenant(auth);
@@ -214,6 +217,8 @@ namespace Armada.Core.Services
             }
 
             RequireExecutionPermission(auth, definition);
+            bool runsCommand = RunsCommand(definition);
+            if (runsCommand) await HostCommandRule.RequireAsync(_Database, auth, token).ConfigureAwait(false);
             await new FreezeGate(_Database).RequireOpenAsync(tenantId, definition.EmployeeId, null, token).ConfigureAwait(false);
             request.Overrides?.ApprovalOptions?.ValidateFor(auth);
             CollectionLimits.RequireRequestItems(request.VesselIds, "VesselIds");
@@ -245,6 +250,11 @@ namespace Armada.Core.Services
                 if (vessel == null) throw new KeyNotFoundException("Vessel not found: " + vesselId);
                 vessels.Add(vessel);
             }
+
+            // A target with no preferred Harbor runs its commands on the Admiral host (FleetActionRunner); a hosted Admiral
+            // skips such a target instead.
+            if (runsCommand && !_Settings.HostedMode && vessels.Any(v => String.IsNullOrWhiteSpace(v.PreferredHarborId)))
+                await HostCommandRule.RequireAdmiralHostAsync(_Database, auth, token).ConfigureAwait(false);
 
             FleetActionRun run = new FleetActionRun
             {
@@ -455,6 +465,12 @@ namespace Armada.Core.Services
             // Command actions execute arbitrary code on the host: tenant admin, matching workspace exec.
             if (kind == FleetActionKindEnum.Command && !auth.IsAdmin && !auth.IsTenantAdmin)
                 throw new UnauthorizedAccessException("Command fleet actions require tenant admin permission.");
+        }
+
+        // What runs on the host of a target: the command of a Command action, or an applicability command.
+        private static bool RunsCommand(FleetAction action)
+        {
+            return action.Kind == FleetActionKindEnum.Command || !String.IsNullOrWhiteSpace(action.ApplicabilityCommand) || !String.IsNullOrWhiteSpace(action.ApplicabilityCommandWindows);
         }
 
         private static void RequireExecutionPermission(AuthContext auth, FleetAction action)

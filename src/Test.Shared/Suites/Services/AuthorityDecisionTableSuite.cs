@@ -47,7 +47,8 @@ namespace Test.Shared.Suites.Services
                 Case("grants_are_checked", "A grant needs a person who could do the act, a known scope and a kind that is in use", TestTags.Negative, GrantsAreCheckedAsync),
                 Case("preview_says_it_plainly", "The preview lists every kind, judges drafts and writes nothing", TestTags.Positive, PreviewAsync),
                 Case("other_tenant_sees_nothing", "Another tenant cannot read, grant, preview or revoke", TestTags.Negative, OtherTenantAsync),
-                Case("harbor_probe_owner_or_server_admin", "A command on a Harbor runs only for its owner or a server admin, never for a colleague tenant admin", TestTags.Negative, HarborProbeAsync)
+                Case("harbor_probe_owner_or_server_admin", "A command on a Harbor runs only for its owner or a server admin, never for a colleague tenant admin", TestTags.Negative, HarborProbeAsync),
+                Case("host_commands_stay_at_the_admiral", "A command on a host is refused to a relayed person and to an account changed from outside, and allowed to the elevated person (O-26)", TestTags.Negative, HostCommandsAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Authority decision table (AG-2.2, AG-2.3)", cases);
         }
@@ -82,6 +83,7 @@ namespace Test.Shared.Suites.Services
                         || facts.Caller == AuthorityCallerEnum.Harness && facts.IsLent
                         || facts.Caller == AuthorityCallerEnum.Provisioning && facts.AllowsProvisioning;
                     AssertTrue(open && facts.HasRole, "a person's act by " + facts.Caller);
+                    if (facts.Caller == AuthorityCallerEnum.Person) AssertFalse(facts.IsRelayed || facts.IsAccountHeld, "a person's act that stays at the Admiral, relayed or held");
                     continue;
                 }
 
@@ -404,8 +406,30 @@ namespace Test.Shared.Suites.Services
 
             AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.ForeignHarbor, await fx.Authority.EvaluateAsync(colleague, AuthorityAct.ForRoute("POST", route, null).OnHarbor("usr_owner")), "a colleague tenant admin");
             AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.ForeignHarbor, await fx.Authority.EvaluateAsync(owner, AuthorityAct.ForRoute("POST", route, null).OnHarbor(null)), "a Harbor with no owner");
-            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.CallerPermission, await fx.Authority.EvaluateAsync(owner, AuthorityAct.ForRoute("POST", route, null).OnHarbor("usr_owner")), "its owner");
-            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.CallerPermission, await fx.Authority.EvaluateAsync(serverAdmin, AuthorityAct.ForRoute("POST", route, null).OnHarbor("usr_owner")), "a server admin");
+            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.SignedInPerson, await fx.Authority.EvaluateAsync(owner, AuthorityAct.ForRoute("POST", route, null).OnHarbor("usr_owner")), "its owner");
+            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.SignedInPerson, await fx.Authority.EvaluateAsync(serverAdmin, AuthorityAct.ForRoute("POST", route, null).OnHarbor("usr_owner")), "a server admin");
+        }
+
+        private static async Task HostCommandsAsync(AuthorityFixture fx)
+        {
+            AuthorityAct exec = AuthorityAct.ForRoute("POST", "/api/v1/workspace/vessels/{vesselId}/exec", "{\"Command\":\"id\"}");
+            AuthContext person = AuthorityFixture.AsPerson(AuthContext.Authenticated("ten_host", "usr_host", false, true, "Bearer"));
+            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.SignedInPerson, await fx.Authority.EvaluateAsync(person, exec), "the elevated person");
+
+            AuthContext relayed = AuthorityFixture.AsPerson(AuthContext.Authenticated("ten_host", "usr_host", false, true, "Bearer"));
+            relayed.IsRelayed = true;
+            AuthorityDecision through = await fx.Authority.EvaluateAsync(relayed, exec);
+            AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.Relayed, through, "through the Proxy");
+            AssertEqual(AuthorityDecisionTable.PersonOnlyCode, through.Code);
+            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.SignedInPerson, await fx.Authority.EvaluateAsync(relayed, AuthorityAct.ForRoute("POST", "/api/v1/credentials", null)), "an act that does not stay at the Admiral passes the relay rule");
+
+            await fx.Db.AccountNotices.CreateAsync(new AccountNotice { TenantId = "ten_host", UserId = "usr_host", Email = "host@x.test", HeldUntilUtc = DateTime.UtcNow.AddHours(1), CreatedUtc = DateTime.UtcNow });
+            AuthorityDecision held = await fx.Authority.EvaluateAsync(person, exec);
+            AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.AccountHeld, held, "an account changed from outside");
+            AssertEqual(AuthorityDecisionTable.AccountHeldCode, held.Code);
+            AssertContains("run commands on hosts", held.Message, "the hold says when");
+            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.CallerPermission, await fx.Authority.EvaluateAsync(person, AuthorityAct.ForRoute("POST", "/api/v1/check-runs", "{\"Type\":\"Build\"}")), "a check of the profile's command is no act of a person");
+            AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.AccountHeld, await fx.Authority.EvaluateAsync(person, AuthorityAct.ForTool("run_check", "{\"commandOverride\":\"id\"}")), "the tool with a command override");
         }
 
         private static TestCaseDescriptor Pure(string id, string name, string tag, Action body)

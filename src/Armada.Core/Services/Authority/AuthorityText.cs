@@ -29,6 +29,8 @@ namespace Armada.Core.Services.Authority
                 case AuthorityReasonEnum.Undeclared: return act.Name + " is not open to employees.";
                 case AuthorityReasonEnum.PersonOnly: return PersonOnlyText(act);
                 case AuthorityReasonEnum.ElevationRequired: return act.PersonOnly!.Description + " This needs fresh proof that you are present. Enter your password again and retry.";
+                case AuthorityReasonEnum.Relayed: return act.PersonOnly!.Description + " This is refused through the remote-access Proxy. Open the Admiral directly to do it.";
+                case AuthorityReasonEnum.AccountHeld: return act.PersonOnly!.Description + " Somebody outside this tenant changed your account, so it waits until the hold ends. Another administrator of the tenant can do it now.";
                 case AuthorityReasonEnum.RoleRequired: return "Your role does not allow " + act.Name + ".";
                 case AuthorityReasonEnum.ForeignHarbor: return "Only the person who owns this Harbor, or a server administrator, may run a command on it.";
                 case AuthorityReasonEnum.RunsOnly: return act.Name + " is for the runs of employees only.";

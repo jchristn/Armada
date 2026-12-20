@@ -135,8 +135,10 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Execute a check run synchronously and persist the result.
+        /// Execute a check run synchronously and persist the result. A command override is a command the caller chose, so it
+        /// takes what <see cref="HostCommandRule"/> asks (O-26), and so does a retry of a run that had one.
         /// </summary>
+        /// <exception cref="PersonOnlyException">Thrown when a command override is refused to the caller.</exception>
         public async Task<CheckRun> RunAsync(AuthContext auth, CheckRunRequest request, CancellationToken token = default)
         {
             if (auth == null) throw new ArgumentNullException(nameof(auth));
@@ -148,11 +150,16 @@ namespace Armada.Core.Services
 
             await RequireNotFrozenAsync(vessel.TenantId, request.MissionId, token).ConfigureAwait(false);
 
+            // A command the caller chose, here or again in a retry, is a person's act with an elevation (O-26).
+            bool chosen = !String.IsNullOrWhiteSpace(request.CommandOverride);
+            if (chosen) await HostCommandRule.RequireAsync(_Database, auth, token).ConfigureAwait(false);
+
             // Where the checkout is: the Admiral host, or a connected Harbor. Throws VesselCheckoutUnavailableException,
             // whose message says what to set, when there is none.
             VesselHost host = Hosts != null
                 ? await Hosts.ResolveAsync(vessel, auth.UserId, token).ConfigureAwait(false)
                 : VesselHostResolver.LocalOrThrow(vessel, _Logging);
+            if (chosen && !host.IsHarbor) await HostCommandRule.RequireAdmiralHostAsync(_Database, auth, token).ConfigureAwait(false);
 
             VesselReadinessResult readiness = await _Readiness.EvaluateAsync(
                 auth,

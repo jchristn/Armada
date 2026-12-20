@@ -128,12 +128,9 @@ namespace Armada.Core.Authorization
 
         #region Private-Methods
 
-        private static async Task RequireElevatedAsync(DatabaseDriver database, AuthContext caller, CancellationToken token)
+        private static Task RequireElevatedAsync(DatabaseDriver database, AuthContext caller, CancellationToken token)
         {
-            if (caller.IsRelayed) throw new PersonOnlyException("You cannot " + Act + " through the remote-access Proxy. Open the Admiral directly to do this.");
-            PersonProof.Require(caller, Act, true);
-            ActRefusal? held = await AccountChangeService.ReadHoldAsync(database, caller, DateTime.UtcNow, token).ConfigureAwait(false);
-            if (held != null) throw new PersonOnlyException(held.Message, held.Code);
+            return PersonProof.RequireAtAdmiralAsync(database, caller, Act, token);
         }
 
         private static async Task<bool> HasSecretAsync(DatabaseDriver database, string tenantId, SecretDestinationArguments named, CancellationToken token)

@@ -31,6 +31,7 @@ namespace Armada.Server.Mcp
         private const string _TurnId = "turnId";
         private const string _LineageId = "lineageId";
         private const string _ElevatedUntilUtc = "elevatedUntilUtc";
+        private const string _IsRelayed = "isRelayed";
 
         #endregion
 
@@ -64,6 +65,8 @@ namespace Armada.Server.Mcp
             Add(claims, _TurnId, auth.TurnId);
             Add(claims, _LineageId, auth.LineageId);
             Add(claims, _ElevatedUntilUtc, auth.ElevatedUntilUtc?.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture));
+            // A quick action or an approval sent through the remote-access Proxy stays relayed when its tool runs (O-26).
+            if (auth.IsRelayed) claims[_IsRelayed] = "true";
             return claims;
         }
 
@@ -114,6 +117,7 @@ namespace Armada.Server.Mcp
             auth.TurnId = Get(claims, _TurnId);
             auth.LineageId = Get(claims, _LineageId);
             if (DateTime.TryParse(Get(claims, _ElevatedUntilUtc), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime until)) auth.ElevatedUntilUtc = until;
+            auth.IsRelayed = IsTrue(claims, _IsRelayed);
             return auth;
         }
 

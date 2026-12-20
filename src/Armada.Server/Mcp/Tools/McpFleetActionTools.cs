@@ -214,7 +214,7 @@ namespace Armada.Server.Mcp.Tools
             }
             catch (UnauthorizedAccessException e)
             {
-                return new McpToolError(McpToolErrorCodeEnum.Forbidden, e.Message) { StatusCode = 403 };
+                return new McpToolError(McpToolErrorCodeEnum.Forbidden, e.Message, HoldErrorDetail.For(e)?.Code) { StatusCode = 403 };
             }
             catch (KeyNotFoundException e)
             {

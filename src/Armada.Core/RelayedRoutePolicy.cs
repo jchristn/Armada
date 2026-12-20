@@ -9,12 +9,14 @@ namespace Armada.Core
     /// refuses before it relays, and the Admiral refuses the same routes on traffic its relay marked, which also covers
     /// WebSocket commands, because the Proxy passes socket frames unread. A route is allowed unless it is listed here, so
     /// new routes pass unchanged; an act that must not cross the relay is added to this list. The path is canonicalized
-    /// once with <see cref="UrlPathCanonicalizer"/> and matched by its canonical segments. Pure and thread-safe.
+    /// once with <see cref="UrlPathCanonicalizer"/> and matched by its canonical segments; a template segment "*" matches any one
+    /// segment, such as an id. Pure and thread-safe.
     /// </summary>
     public static class RelayedRoutePolicy
     {
         #region Private-Members
 
+        private const string _AnySegment = "*";
         private static readonly string[] _ApiPrefix = new string[] { "api", "v1" };
 
         /// <summary>
@@ -32,7 +34,12 @@ namespace Armada.Core
             new string[] { "status", "factory-reset" },
             new string[] { "server", "reset" },
             new string[] { "restore" },
-            new string[] { "account", "password" }
+            new string[] { "account", "password" },
+
+            // Commands a person chooses on a host stay at the Admiral (O-26). A check with a command override, its retry and a
+            // fleet action that runs a command are told apart by their body or stored record, so the Admiral refuses those.
+            new string[] { "harbors", _AnySegment, "probe" },
+            new string[] { "workspace", "vessels", _AnySegment, "exec" }
         };
 
         /// <summary>
@@ -117,6 +124,7 @@ namespace Armada.Core
             if (route.Count != template.Length) return false;
             for (int i = 0; i < template.Length; i++)
             {
+                if (template[i] == _AnySegment) continue;
                 if (!String.Equals(route[i], template[i], StringComparison.OrdinalIgnoreCase)) return false;
             }
 

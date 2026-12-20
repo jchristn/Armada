@@ -8,6 +8,7 @@ namespace Armada.Server.Routes
     using WatsonWebserver;
     using WatsonWebserver.Core;
     using WatsonWebserver.Core.OpenApi;
+    using Armada.Core.Authorization;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
@@ -110,9 +111,10 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("FleetActions")
                 .WithSummary("Start an ad hoc fleet action run")
-                .WithDescription("Starts a run from an inline definition (no saved action). Returns 202 with the run id; poll the run endpoints for progress.")
+                .WithDescription("Starts a run from an inline definition (no saved action). Returns 202 with the run id; poll the run endpoints for progress. A run of a Command action, or of one with an applicability command, runs commands on hosts." + HostCommandRule.Note)
                 .WithRequestBody(OpenApiJson.BodyFor<FleetActionRunRequest>("Run request with definition", true))
-                .WithResponse(202, OpenApiJson.For<FleetActionRunStartResult>("Run accepted")));
+                .WithResponse(202, OpenApiJson.For<FleetActionRunStartResult>("Run accepted"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly, ElevationRequired, AccountHeld or AdmiralHostAdminOnly")));
 
             app.Get("/api/v1/fleet-actions/{id}", async (ApiRequest req) =>
             {
@@ -175,10 +177,11 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("FleetActions")
                 .WithSummary("Run a fleet action")
-                .WithDescription("Starts a run of a saved action over the given vessels. Every vessel must belong to the caller's tenant or the whole request is rejected with 404. Returns 202 with the run id.")
+                .WithDescription("Starts a run of a saved action over the given vessels. Every vessel must belong to the caller's tenant or the whole request is rejected with 404. Returns 202 with the run id. A run of a Command action, or of one with an applicability command, runs commands on hosts." + HostCommandRule.Note)
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Fleet action ID (fac_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<FleetActionRunRequest>("Run request", true))
                 .WithResponse(202, OpenApiJson.For<FleetActionRunStartResult>("Run accepted"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly, ElevationRequired, AccountHeld or AdmiralHostAdminOnly"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post<EnumerationQuery>("/api/v1/fleet-action-runs/enumerate", async (ApiRequest req) =>
@@ -307,7 +310,7 @@ namespace Armada.Server.Routes
             {
                 req.Http.Response.StatusCode = 403;
                 LogDenied(req, ctx, e.Message);
-                return new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = e.Message };
+                return new ApiErrorResponse { Error = ApiResultEnum.Forbidden, Message = e.Message, Data = HoldErrorDetail.For(e) };
             }
             catch (KeyNotFoundException e)
             {

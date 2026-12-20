@@ -123,6 +123,11 @@ namespace Armada.Core.Authorization
         public object? Permissions { get; set; } = null;
 
         /// <summary>
+        /// Command a check runs instead of the one its workflow profile names.
+        /// </summary>
+        public string? CommandOverride { get; set; } = null;
+
+        /// <summary>
         /// Read a body.
         /// </summary>
         /// <param name="json">JSON text, or null.</param>

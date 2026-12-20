@@ -96,7 +96,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Refuse a reveal or a loan to an account that is held back.
+        /// Refuse a reveal, a loan or a command on a host to an account that is held back.
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="token">Cancellation token.</param>
@@ -122,7 +122,7 @@ namespace Armada.Core.Services
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (String.IsNullOrEmpty(caller.UserId)) return null;
             AccountNotice? hold = await database.AccountNotices.ReadHoldAsync(caller.UserId, nowUtc, token).ConfigureAwait(false);
-            return hold == null ? null : new ActRefusal(ActRefusal.AccountHeld, "Somebody outside this tenant changed your account, so it can reveal tokens, lend approvals and choose where a secret is sent only from "
+            return hold == null ? null : new ActRefusal(ActRefusal.AccountHeld, "Somebody outside this tenant changed your account, so it can reveal tokens, lend approvals, choose where a secret is sent and run commands on hosts only from "
                 + hold.HeldUntilUtc!.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC. Another administrator of the tenant can do it now.");
         }
 

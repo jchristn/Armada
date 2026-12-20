@@ -6,6 +6,7 @@ namespace Armada.Server.Routes
     using WatsonWebserver.Core;
     using WatsonWebserver.Core.OpenApi;
     using Armada.Core;
+    using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -223,6 +224,8 @@ namespace Armada.Server.Routes
                 try
                 {
                     VesselHost host = await _hosts.ResolveAsync(vessel, ctx.UserId).ConfigureAwait(false);
+                    // The person, the elevation, the Proxy and the hold are checked in front (PersonOnlyActs RunHostCommand).
+                    if (!host.IsHarbor) await HostCommandRule.RequireAdmiralHostAsync(_database, ctx, req.Http.Token).ConfigureAwait(false);
                     await CommandAudit.RecordAsync(_database, new CommandAuditRecord
                     {
                         Source = "WorkspaceExec",
@@ -246,10 +249,11 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Workspace")
                 .WithSummary("Run a command in the vessel workspace")
-                .WithDescription("Executes a shell command in the vessel working tree (the in-browser dock terminal), bounded by a timeout. Tenant administrators only.")
+                .WithDescription("Executes a shell command in the vessel working tree (the in-browser dock terminal), bounded by a timeout. Tenant administrators only." + HostCommandRule.Note)
                 .WithParameter(OpenApiParameterMetadata.Path("vesselId", "Vessel ID (vsl_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<WorkspaceExecRequest>("Command to run", true))
                 .WithResponse(200, OpenApiJson.For<WorkspaceExecResult>("Command result"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly, ElevationRequired, AccountHeld or AdmiralHostAdminOnly"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/workspace/vessels/{vesselId}/open-terminal", async (ApiRequest req) =>
@@ -621,6 +625,11 @@ namespace Armada.Server.Routes
                 case WorkspaceConflictException:
                     req.Http.Response.StatusCode = 409;
                     error.Error = ApiResultEnum.Conflict;
+                    return true;
+                case PersonOnlyException refused:
+                    req.Http.Response.StatusCode = 403;
+                    error.Error = ApiResultEnum.Forbidden;
+                    error.Data = HoldErrorDetail.For(refused);
                     return true;
                 case UnauthorizedAccessException:
                     req.Http.Response.StatusCode = 400;

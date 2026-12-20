@@ -15,6 +15,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Settings;
     using Armada.Proxy.Services;
     using Armada.Server;
@@ -49,7 +50,9 @@ namespace Test.Shared.Suites.Services
             new string[] { "POST", "/api/v1/credentials" },
             new string[] { "POST", "/api/v1/credentials/harbor" },
             new string[] { "POST", "/api/v1/users" },
-            new string[] { "PUT", "/api/v1/account/password" }
+            new string[] { "PUT", "/api/v1/account/password" },
+            new string[] { "POST", "/api/v1/harbors/hbr_1/probe" },
+            new string[] { "POST", "/api/v1/workspace/vessels/vsl_1/exec" }
         };
 
         private static readonly string[][] _Allowed = new string[][]
@@ -78,7 +81,10 @@ namespace Test.Shared.Suites.Services
             new string[] { "POST", "/api/v1/conversations" },
             new string[] { "POST", "/api/v1/conversations/cnv_1/messages" },
             new string[] { "POST", "/api/v1/freezes" },
-            new string[] { "GET", "/api/v1/lineages/lin_1" }
+            new string[] { "GET", "/api/v1/lineages/lin_1" },
+            new string[] { "GET", "/api/v1/harbors/hbr_1" },
+            new string[] { "GET", "/api/v1/workspace/vessels/vsl_1/tree" },
+            new string[] { "POST", "/api/v1/check-runs" }
         };
 
         /// <inheritdoc />
@@ -193,6 +199,18 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(403, (await RelayAsync(relay, "POST", approve, adminToken).ConfigureAwait(false)).StatusCode, "approving " + tool);
                 }
                 AssertEqual(200, (await RelayAsync(relay, "GET", "/api/v1/fleets", adminToken).ConfigureAwait(false)).StatusCode, "the server still runs");
+
+                // A command a person chooses on a host stays at the Admiral (O-26), also for an elevated session: a check whose
+                // body overrides its command, and the same as a quick action, whose tool runs as a relayed caller.
+                Dictionary<string, string> person = new Dictionary<string, string> { { "X-Token", server.Admin.Session }, { ElevationService.HeaderName, server.Admin.Elevation } };
+                RemoteTunnelHttpRelayResponse check = await RelayAsync(relay, "POST", "/api/v1/check-runs", person, "{\"VesselId\":\"vsl_none\",\"Type\":\"Build\",\"CommandOverride\":\"id\"}").ConfigureAwait(false);
+                AssertEqual(403, check.StatusCode, "a relayed check with a command override: " + Text(check));
+                AssertContains("remote-access Proxy", Text(check));
+                RemoteTunnelHttpRelayResponse quickCheck = await RelayAsync(relay, "POST", actions, person,
+                    "{\"ToolName\":\"run_check\",\"Arguments\":{\"vesselId\":\"vsl_none\",\"type\":\"Build\",\"commandOverride\":\"id\"}}").ConfigureAwait(false);
+                Proposal ran = JsonHelper.Deserialize<Proposal>(Text(quickCheck));
+                AssertEqual(ProposalStatusEnum.Failed, ran.Status, "a relayed quick action with a command override: " + Text(quickCheck));
+                AssertContains("remote-access Proxy", ran.ErrorText ?? String.Empty);
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Relayed Traffic", cases: cases);
@@ -206,8 +224,14 @@ namespace Test.Shared.Suites.Services
             return headers;
         }
 
-        private static async Task<RemoteTunnelHttpRelayResponse> RelayAsync(RemoteDashboardRelayService relay, string method, string path, string adminToken, string body = "{}")
+        private static Task<RemoteTunnelHttpRelayResponse> RelayAsync(RemoteDashboardRelayService relay, string method, string path, string adminToken, string body = "{}")
         {
+            return RelayAsync(relay, method, path, new Dictionary<string, string> { { "Authorization", "Bearer " + adminToken } }, body);
+        }
+
+        private static async Task<RemoteTunnelHttpRelayResponse> RelayAsync(RemoteDashboardRelayService relay, string method, string path, Dictionary<string, string> credentials, string body = "{}")
+        {
+            Dictionary<string, string> headers = new Dictionary<string, string>(credentials) { { RelayedTrafficGuard.HeaderName, "forged" } };
             RemoteTunnelRequestResult result = await relay.HandleAsync(RemoteTunnelProtocol.CreateRequest("armada.http.request", new RemoteTunnelHttpRelayRequest
             {
                 Method = method,
@@ -215,7 +239,7 @@ namespace Test.Shared.Suites.Services
                 ContentType = "application/json",
                 BodyBase64 = method == "GET" ? null : Convert.ToBase64String(Encoding.UTF8.GetBytes(body)),
                 // A browser behind the Proxy cannot talk the relay out of its mark.
-                Headers = new Dictionary<string, string> { { "Authorization", "Bearer " + adminToken }, { RelayedTrafficGuard.HeaderName, "forged" } }
+                Headers = headers
             }), CancellationToken.None).ConfigureAwait(false);
             return (RemoteTunnelHttpRelayResponse)result.Payload!;
         }

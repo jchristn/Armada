@@ -46,7 +46,9 @@ namespace Test.Shared.Infrastructure
                         PersonBehindCan = (flags & 256) != 0,
                         Directs = (flags & 512) != 0,
                         AllowsProvisioning = (flags & 32) != 0,
-                        OnForeignHarbor = (flags & 1024) != 0
+                        OnForeignHarbor = (flags & 1024) != 0,
+                        IsRelayed = caller == AuthorityCallerEnum.Person && (flags & 128) != 0,
+                        IsAccountHeld = caller == AuthorityCallerEnum.Person && (flags & 256) != 0
                     };
                 }
             }

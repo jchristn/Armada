@@ -59,6 +59,12 @@ namespace Armada.Core.Authorization
         public string? CheckedIn { get; internal set; } = null;
 
         /// <summary>
+        /// Whether the act stays at the Admiral (O-26): it is refused through the remote-access Proxy, and while somebody
+        /// outside the tenant changed the account of the person who asks (AccountChangeService).
+        /// </summary>
+        public bool StaysAtAdmiral { get; internal set; } = false;
+
+        /// <summary>
         /// The operations that perform it.
         /// </summary>
         public IReadOnlyList<PersonOnlyOperation> Operations

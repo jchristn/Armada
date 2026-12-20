@@ -30,6 +30,9 @@ namespace Armada.Core.Enums
         Evaluation,
 
         /// <summary>What outsiders can reach.</summary>
-        Outside
+        Outside,
+
+        /// <summary>Commands a person chooses on a Harbor or the Admiral's host.</summary>
+        Hosts
     }
 }

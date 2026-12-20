@@ -97,5 +97,16 @@ namespace Armada.Core.Authorization
         /// server administrator.
         /// </summary>
         public bool OnForeignHarbor { get; set; } = false;
+
+        /// <summary>
+        /// Whether a person asks through the remote-access Proxy for an act that stays at the Admiral.
+        /// </summary>
+        public bool IsRelayed { get; set; } = false;
+
+        /// <summary>
+        /// Whether a person asks for an act that stays at the Admiral while somebody outside the tenant changed their account
+        /// and its hold has not ended.
+        /// </summary>
+        public bool IsAccountHeld { get; set; } = false;
     }
 }

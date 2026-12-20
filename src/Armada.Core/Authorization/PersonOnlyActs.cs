@@ -150,6 +150,11 @@ namespace Armada.Core.Authorization
             return !String.IsNullOrWhiteSpace(policy) && !Same(policy, nameof(CliPermissionPolicyEnum.Refuse)) && !Same(policy, nameof(CliPermissionPolicyEnum.ApproveInArmada));
         }
 
+        private static bool OverridesCommand(PersonOnlyArguments a)
+        {
+            return !String.IsNullOrWhiteSpace(a.CommandOverride);
+        }
+
         private static bool OpensConversation(PersonOnlyArguments a)
         {
             return RunsWithoutAsking(a.CliPermissionPolicy);
@@ -292,7 +297,19 @@ namespace Armada.Core.Authorization
                 // The outside
                 new PersonOnlyAct(outside, "RaiseExposure", "Raise the exposure of an employee.") { CheckedIn = nameof(EmployeeExposureService) + "." + nameof(EmployeeExposureService.SetAsync) },
                 Act(outside, "RegisterPeer", "Register a peer, or change one, which may widen it.").Route("POST /api/v1/a2a/peers").Route("PUT /api/v1/a2a/peers/{id}"),
-                Act(outside, "AcceptAgentCard", "Accept the changed Agent Card of a remote employee.").Route("POST /api/v1/remote-employees/{id}/accept-card")
+                Act(outside, "AcceptAgentCard", "Accept the changed Agent Card of a remote employee.").Route("POST /api/v1/remote-employees/{id}/accept-card"),
+
+                // Commands on hosts (O-26). A command reads what the account of its host can read: a Harbor's credential and the
+                // work sent to it, or on the Admiral host the database and the master key. Whether a retry or a fleet action
+                // runs a chosen command only the stored record says, so their services refuse it with HostCommandRule.
+                new PersonOnlyAct(PersonOnlyAreaEnum.Hosts, "RunHostCommand", "Run a command on a Harbor or on the Admiral's host: probe a Harbor, run a workspace command, run a check with a command override or run such a check again, or run a fleet action that runs a command.")
+                    {
+                        NeedsElevation = true,
+                        StaysAtAdmiral = true,
+                        CheckedIn = nameof(CheckRunService) + "." + nameof(CheckRunService.RunAsync) + ", " + nameof(FleetActionService) + "." + nameof(FleetActionService.StartRunAsync)
+                    }
+                    .Route("POST /api/v1/harbors/{id}/probe").Route("POST /api/v1/workspace/vessels/{vesselId}/exec")
+                    .Route("POST /api/v1/check-runs", OverridesCommand).Tool("run_check", OverridesCommand)
             }.AsReadOnly();
         }
 
