@@ -203,12 +203,12 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | DELETE | `/api/v1/conversations/{id}` | Authenticated |  | 204, 404 |  |
 | GET | `/api/v1/conversations/{id}` | Authenticated |  | 200 `ConversationDetail`, 404 |  |
 | PUT | `/api/v1/conversations/{id}` | Authenticated | `ConversationUpdateRequest` | 200 `Conversation`, 400, 403 `ApiErrorResponse`, 404 |  |
-| POST | `/api/v1/conversations/{id}/actions` | Authenticated | `ConversationActionRequest` | 200 `Proposal`, 400 |  |
+| POST | `/api/v1/conversations/{id}/actions` | Authenticated | `ConversationActionRequest` | 200 `Proposal`, 400, 403 `ApiErrorResponse` |  |
 | POST | `/api/v1/conversations/{id}/cancel` | Authenticated |  | 200 `TurnCancelResult`, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/conversations/{id}/messages` | Authenticated | `ConversationMessageSendRequest` | 202 `ConversationMessageSendResponse` |  |
 | POST | `/api/v1/conversations/{id}/messages/enumerate` | Authenticated | `ConversationMessageEnumerateRequest` (optional) | 200 `ConversationMessagePage`, 404 |  |
 | POST | `/api/v1/conversations/{id}/proposals/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Proposal>`, 400, 404 |  |
-| POST | `/api/v1/conversations/{id}/proposals/{pid}/approve` | Authenticated | `ProposalAnswerRequest` (optional) | 200 `Proposal` |  |
+| POST | `/api/v1/conversations/{id}/proposals/{pid}/approve` | Authenticated | `ProposalAnswerRequest` (optional) | 200 `Proposal`, 403 `ApiErrorResponse` |  |
 | POST | `/api/v1/conversations/{id}/proposals/{pid}/reject` | Authenticated | `ProposalAnswerRequest` (optional) | 200 `Proposal` |  |
 | POST | `/api/v1/conversations/{id}/read` | Authenticated |  | 200 `Conversation`, 404 |  |
 | POST | `/api/v1/conversations/{id}/summarize` | Authenticated |  | 202 `ConversationMessageSendResponse` |  |
@@ -366,12 +366,12 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/fleet-action-runs/{id}/cancel` | TenantAdmin |  | 200 `FleetActionRun`, 404 |  |
 | POST | `/api/v1/fleet-action-runs/{id}/targets/enumerate` | Authenticated | `FleetActionTargetEnumerateRequest` (optional) | 200 `EnumerationResult<FleetActionRunTargetSummary>`, 404 |  |
 | GET | `/api/v1/fleet-action-runs/{id}/targets/{targetId}` | Authenticated |  | 200 `FleetActionRunTarget`, 404 |  |
-| POST | `/api/v1/fleet-actions` | TenantAdmin | `FleetActionUpsertRequest` | 201 `FleetAction` |  |
+| POST | `/api/v1/fleet-actions` | TenantAdmin | `FleetActionUpsertRequest` | 201 `FleetAction`, 403 `ApiErrorResponse` |  |
 | POST | `/api/v1/fleet-actions/enumerate` | Authenticated | `FleetActionEnumerateRequest` (optional) | 200 `EnumerationResult<FleetAction>` |  |
 | POST | `/api/v1/fleet-actions/run` | TenantAdmin | `FleetActionRunRequest` | 202 `FleetActionRunStartResult`, 403 `ApiErrorResponse` |  |
 | DELETE | `/api/v1/fleet-actions/{id}` | TenantAdmin |  | 204, 404 |  |
 | GET | `/api/v1/fleet-actions/{id}` | Authenticated |  | 200 `FleetAction`, 404 |  |
-| PUT | `/api/v1/fleet-actions/{id}` | TenantAdmin | `FleetActionUpsertRequest` | 200 `FleetAction`, 404 |  |
+| PUT | `/api/v1/fleet-actions/{id}` | TenantAdmin | `FleetActionUpsertRequest` | 200 `FleetAction`, 403 `ApiErrorResponse`, 404 |  |
 | POST | `/api/v1/fleet-actions/{id}/run` | TenantAdmin | `FleetActionRunRequest` | 202 `FleetActionRunStartResult`, 403 `ApiErrorResponse`, 404 |  |
 | GET | `/api/v1/fleets` | Authenticated |  | 200 `EnumerationResult<Fleet>` |  |
 | POST | `/api/v1/fleets` | TenantAdmin | `Fleet` | 201 `Fleet`, 409 `ApiErrorResponse` |  |
@@ -417,7 +417,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/inbox/preferences` | Authenticated |  | 200 `DeliveryPreferences`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
 | PUT | `/api/v1/inbox/preferences` | Authenticated | `DeliveryPreferences` | 200 `DeliveryPreferences`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404 |  |
 | GET | `/api/v1/inbox/{id}` | Authenticated |  | 200 `InboxItemDetail`, 404 |  |
-| POST | `/api/v1/inbox/{id}/answer` | Authenticated | `InboxAnswerRequest` | 200 `InboxAnswer`, 400, 404 |  |
+| POST | `/api/v1/inbox/{id}/answer` | Authenticated | `InboxAnswerRequest` | 200 `InboxAnswer`, 400, 403 `ApiErrorResponse`, 404 |  |
 | POST | `/api/v1/inbox/{id}/snooze` | Authenticated | `InboxSnoozeRequest` (optional) | 200 `InboxSnooze`, 400, 404 |  |
 | GET | `/api/v1/incidents` | Authenticated |  | 200 `EnumerationResult<Incident>` |  |
 | POST | `/api/v1/incidents` | TenantAdmin | `IncidentUpsertRequest` | 201 `Incident` |  |
@@ -459,7 +459,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/memories/{id}` | Authenticated |  | 200 `Memory`, 404 |  |
 | PUT | `/api/v1/memories/{id}` | Authenticated | `Memory` | 200 `Memory`, 400, 404 |  |
 | GET | `/api/v1/merge-queue` | Authenticated |  | 200 `EnumerationResult<MergeEntry>` |  |
-| POST | `/api/v1/merge-queue` | TenantAdmin | `MergeEntry` | 201 `MergeEntry`, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/merge-queue` | TenantAdmin | `MergeEntry` | 201 `MergeEntry`, 403 `ApiErrorResponse`, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/merge-queue/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<MergeEntry>` |  |
 | POST | `/api/v1/merge-queue/process` | TenantAdmin |  | 200 `OperationStatus` |  |
 | POST | `/api/v1/merge-queue/purge` | TenantAdmin | `PurgeMergeEntriesRequest` | 200 `MergeQueuePurgeResult`, 400 |  |
@@ -837,7 +837,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/vessel-health/evaluate` | TenantAdmin | `VesselHealthEvaluateRequest` (optional) | 202 `VesselHealthEvaluationStart`, 400, 404, 409 `VesselHealthEvaluationStart` |  |
 | GET | `/api/v1/vessel-health/summary` | Authenticated |  | 200 `VesselHealthSummary` |  |
 | GET | `/api/v1/vessels` | Authenticated |  | 200 `EnumerationResult<Vessel>` |  |
-| POST | `/api/v1/vessels` | TenantAdmin | `Vessel` | 201 `Vessel`, 400, 409 `ApiErrorResponse` |  |
+| POST | `/api/v1/vessels` | TenantAdmin | `Vessel` | 201 `Vessel`, 400, 403 `ApiErrorResponse`, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/vessels/delete/multiple` | TenantAdmin | `DeleteMultipleRequest` | 200 `DeleteMultipleResult`, 400 |  |
 | POST | `/api/v1/vessels/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<Vessel>` |  |
 | POST | `/api/v1/vessels/import` | TenantAdmin | `VesselImportRequest` | 200 `VesselImportResponse`, 202 `VesselImportResponse`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
@@ -852,7 +852,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/vessels/scaffold/preview` | TenantAdmin | `VesselScaffoldRequest` | 200 `VesselScaffoldPreview`, 400 `ApiErrorResponse`, 401 `ApiErrorResponse`, 403 `ApiErrorResponse` |  |
 | DELETE | `/api/v1/vessels/{id}` | TenantAdmin |  | 204, 404 |  |
 | GET | `/api/v1/vessels/{id}` | Authenticated |  | 200 `Vessel`, 404 |  |
-| PUT | `/api/v1/vessels/{id}` | TenantAdmin | `Vessel` | 200 `Vessel`, 400, 404, 409 `ApiErrorResponse` |  |
+| PUT | `/api/v1/vessels/{id}` | TenantAdmin | `Vessel` | 200 `Vessel`, 400, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
 | GET | `/api/v1/vessels/{id}/blackbox-doctor` | Authenticated |  | 200 `BlackBoxDoctorPage`, 400, 404 |  |
 | POST | `/api/v1/vessels/{id}/blackbox-doctor/enumerate` | Authenticated | `BlackBoxDoctorRequest` (optional) | 200 `BlackBoxDoctorPage`, 400, 404 |  |
 | POST | `/api/v1/vessels/{id}/branches/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `BranchEnumerationResult`, 404 |  |

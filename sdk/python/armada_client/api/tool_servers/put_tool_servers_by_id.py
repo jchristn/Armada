@@ -49,9 +49,14 @@ def sync(
     """Change a tool server
 
      Tenant admins. A field left out is kept. A change of its command, address or transport sets its
-    health back to Unknown until the next probe. Naming a secret, or changing the address or a command
-    of a record that has one, takes a signed-in person with an elevation: a token is refused (403
-    PersonOnly, ElevationRequired or AccountHeld).
+    health back to Unknown until the next probe. The Command, Arguments and Hosts of a stdio server are
+    a stored command. Naming a secret, or changing the address or a command of a record that has one,
+    takes a signed-in person with an elevation: a token is refused (403 PersonOnly, ElevationRequired or
+    AccountHeld). Creating or changing a stored command takes a signed-in person with an elevation, at
+    the Admiral and not through the remote-access Proxy: a token is refused (403 PersonOnly,
+    ElevationRequired or AccountHeld). Where the command can run on the Admiral's own host, while it
+    holds more than one tenant, server admins only (403 AdmiralHostAdminOnly). A change that sets no new
+    command, and running a stored command later, are not held.
 
     Args:
         id (str): Tool server ID (tls_ prefix) or name
@@ -77,9 +82,14 @@ async def asyncio(
     """Change a tool server
 
      Tenant admins. A field left out is kept. A change of its command, address or transport sets its
-    health back to Unknown until the next probe. Naming a secret, or changing the address or a command
-    of a record that has one, takes a signed-in person with an elevation: a token is refused (403
-    PersonOnly, ElevationRequired or AccountHeld).
+    health back to Unknown until the next probe. The Command, Arguments and Hosts of a stdio server are
+    a stored command. Naming a secret, or changing the address or a command of a record that has one,
+    takes a signed-in person with an elevation: a token is refused (403 PersonOnly, ElevationRequired or
+    AccountHeld). Creating or changing a stored command takes a signed-in person with an elevation, at
+    the Admiral and not through the remote-access Proxy: a token is refused (403 PersonOnly,
+    ElevationRequired or AccountHeld). Where the command can run on the Admiral's own host, while it
+    holds more than one tenant, server admins only (403 AdmiralHostAdminOnly). A change that sets no new
+    command, and running a stored command later, are not held.
 
     Args:
         id (str): Tool server ID (tls_ prefix) or name

@@ -2936,7 +2936,8 @@
       "requestRequired": true,
       "responses": {
         "200": "Proposal",
-        "400": ""
+        "400": "",
+        "403": "ApiErrorResponse"
       },
       "tags": [
         "Conversations"
@@ -3021,7 +3022,8 @@
       "requestType": "ProposalAnswerRequest",
       "requestRequired": false,
       "responses": {
-        "200": "Proposal"
+        "200": "Proposal",
+        "403": "ApiErrorResponse"
       },
       "tags": [
         "Conversations"
@@ -6008,7 +6010,8 @@
       "requestType": "FleetActionUpsertRequest",
       "requestRequired": true,
       "responses": {
-        "201": "FleetAction"
+        "201": "FleetAction",
+        "403": "ApiErrorResponse"
       },
       "tags": [
         "FleetActions"
@@ -6092,6 +6095,7 @@
       "requestRequired": true,
       "responses": {
         "200": "FleetAction",
+        "403": "ApiErrorResponse",
         "404": ""
       },
       "tags": [
@@ -6941,6 +6945,7 @@
       "responses": {
         "200": "InboxAnswer",
         "400": "",
+        "403": "ApiErrorResponse",
         "404": ""
       },
       "tags": [
@@ -7722,6 +7727,7 @@
       "requestRequired": true,
       "responses": {
         "201": "MergeEntry",
+        "403": "ApiErrorResponse",
         "409": "ApiErrorResponse"
       },
       "tags": [
@@ -14547,6 +14553,7 @@
       "responses": {
         "201": "Vessel",
         "400": "",
+        "403": "ApiErrorResponse",
         "409": "ApiErrorResponse"
       },
       "tags": [
@@ -14821,6 +14828,7 @@
       "responses": {
         "200": "Vessel",
         "400": "",
+        "403": "ApiErrorResponse",
         "404": "",
         "409": "ApiErrorResponse"
       },

@@ -134,7 +134,7 @@ that is only ever a person's has no MCP tool.
 | Secrets and tokens | Reveal a token. Lend a token an approval |
 | Outside | Connect Slack or Teams, or change a connection. Link a chat channel, or change, test or remove a link. Link one's own chat account. Register or widen an A2A peer, accept the changed Agent Card of a remote employee, and raise an employee's exposure. MCP has no tool for the chat acts ([CHAT.md](CHAT.md#over-mcp)) |
 | Triggers | Create, change, test or delete a trigger. The MCP tools for them exist so that an employee's call becomes a proposal; a person's token is refused ([TRIGGERS.md](TRIGGERS.md)) |
-| Hosts | Run a command one chooses on a host: probe a Harbor, run a workspace command (the dashboard terminal), run a check with a command override or run such a check again, run a fleet action that runs a command (a `Command` action, or one with an applicability command). Also refused through the remote-access Proxy, and while somebody outside the tenant changed the account ([below](#commands-on-hosts)) |
+| Hosts | Run a command one chooses on a host: probe a Harbor, run a workspace command (the dashboard terminal), run a check with a command override or run such a check again, run a fleet action that runs a command (a `Command` action, or one with an applicability command). Create or change a command that a record stores and Armada runs later: a workflow profile's commands, a vessel's commands, a fleet action's command, a stdio tool server's command, a registry package's commands, a merge entry's test command. Also refused through the remote-access Proxy, and while somebody outside the tenant changed the account ([below](#commands-on-hosts)) |
 | Guards | Release a freeze that a guard placed, even for an admin. No run of an employee releases any freeze. Changing guard or budget settings and extending a lineage past a limit are a person's too, on the routes and commands in [GUARDS.md](GUARDS.md) and [BUDGETS.md](BUDGETS.md); no tool changes them |
 
 Turning something down is not on the list. A token that may see a request may deny it, and needs no loan to do so.
@@ -178,6 +178,32 @@ A check that runs its workflow profile's own command, and a `Mission` fleet acti
 no command the caller chose and stay with the role. The rule is `RunHostCommand` in `PersonOnlyActs` with two rows of
 `AuthorityDecisionTable`; a retry and a fleet action are told apart by their stored record, so `CheckRunService` and
 `FleetActionService` call `HostCommandRule`. `E2E.HostCommands` tests it.
+
+### Stored commands
+
+A command that a record stores runs later, often with nobody at the keyboard: a check of a workflow profile, a deploy step of
+one of its environments, a vessel's Definition of Done, a fleet action, a tool server a captain starts, a registry package's
+publish command, a merge entry's test command. So the edit is held, not the run (`StoreHostCommand` in `PersonOnlyActs`):
+
+- Creating a record with a command, or changing one so that it sets a command it did not have or another text, takes the
+  same person, elevation, Proxy refusal and hold as running a command now. On REST, the WebSocket commands (which run as
+  their routes) and the MCP tools alike.
+- A change that sets no new command (another name, a description, the same commands sent again) or takes a command away
+  stays with the role.
+- Where the command can run on the Admiral's own host while it holds more than one tenant, only a server administrator
+  stores it (`AdmiralHostAdminOnly`): a record of no single vessel (a fleet or tenant profile, a fleet action, a registry, a
+  tool server that may start on the Admiral), or one of a vessel with no preferred Harbor. A hosted Admiral runs none there.
+- Running a stored command later is not held, so pipelines and standing orders keep working unattended.
+
+`HostCommandRule.RequireStoreAsync` compares the record before and after the change (`StoredCommands`). `E2E.StoredCommands`
+tests it.
+
+### Approving a command in Needs You
+
+When an employee proposes an act that runs or stores a command on a host, approving it in Needs You (or in the
+conversation) is that act. Without a fresh elevation the answer is `403` `ElevationRequired` and the proposal stays
+pending; the dashboard, the phone, the CLI and the TUI ask for the password and send the answer again. A form in a
+conversation that runs such an act is asked the same way before anything is recorded (`HostCommandRule.CheckApprovalAsync`).
 
 ## Lending an approval to a harness token
 

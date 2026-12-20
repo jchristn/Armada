@@ -60,7 +60,9 @@ def sync(
     """Run an action
 
      Runs an MCP tool (same names and argument shapes as MCP) as an already-approved QuickAction proposal
-    and returns the executed proposal.
+    and returns the executed proposal. A tool call that runs or stores a command on a host takes a fresh
+    elevation first (403 ElevationRequired), and is refused through the remote-access Proxy or for a
+    held account, before anything is recorded.
 
     Args:
         id (str): Conversation ID (ath_ prefix)
@@ -91,7 +93,9 @@ async def asyncio(
     """Run an action
 
      Runs an MCP tool (same names and argument shapes as MCP) as an already-approved QuickAction proposal
-    and returns the executed proposal.
+    and returns the executed proposal. A tool call that runs or stores a command on a host takes a fresh
+    elevation first (403 ElevationRequired), and is refused through the remote-access Proxy or for a
+    held account, before anything is recorded.
 
     Args:
         id (str): Conversation ID (ath_ prefix)

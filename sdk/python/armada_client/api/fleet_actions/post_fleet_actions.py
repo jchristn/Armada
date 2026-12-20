@@ -56,7 +56,13 @@ def sync(
 
      Creates a Command or Mission fleet action. Command actions require tenant admin. Templates may use
     {{vessel.name}}, {{vessel.id}}, {{vessel.defaultBranch}}, {{vessel.workingDirectory}},
-    {{vessel.buildCommand}} and {{health.summary}}; any other variable is rejected with 400.
+    {{vessel.buildCommand}} and {{health.summary}}; any other variable is rejected with 400. The command
+    of a Command action and an applicability command are stored commands. Creating or changing a stored
+    command takes a signed-in person with an elevation, at the Admiral and not through the remote-access
+    Proxy: a token is refused (403 PersonOnly, ElevationRequired or AccountHeld). Where the command can
+    run on the Admiral's own host, while it holds more than one tenant, server admins only (403
+    AdmiralHostAdminOnly). A change that sets no new command, and running a stored command later, are
+    not held.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -85,7 +91,13 @@ async def asyncio(
 
      Creates a Command or Mission fleet action. Command actions require tenant admin. Templates may use
     {{vessel.name}}, {{vessel.id}}, {{vessel.defaultBranch}}, {{vessel.workingDirectory}},
-    {{vessel.buildCommand}} and {{health.summary}}; any other variable is rejected with 400.
+    {{vessel.buildCommand}} and {{health.summary}}; any other variable is rejected with 400. The command
+    of a Command action and an applicability command are stored commands. Creating or changing a stored
+    command takes a signed-in person with an elevation, at the Admiral and not through the remote-access
+    Proxy: a token is refused (403 PersonOnly, ElevationRequired or AccountHeld). Where the command can
+    run on the Admiral's own host, while it holds more than one tenant, server admins only (403
+    AdmiralHostAdminOnly). A change that sets no new command, and running a stored command later, are
+    not held.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

@@ -54,7 +54,13 @@ def sync(
 ) -> IdempotentReplayNotice | MergeEntry:
     """Enqueue a branch for merge
 
-     Adds a branch to the merge queue for testing and merging into the target branch.
+     Adds a branch to the merge queue for testing and merging into the target branch. A TestCommand is a
+    stored command, run when the entry is tested. Creating or changing a stored command takes a signed-
+    in person with an elevation, at the Admiral and not through the remote-access Proxy: a token is
+    refused (403 PersonOnly, ElevationRequired or AccountHeld). Where the command can run on the
+    Admiral's own host, while it holds more than one tenant, server admins only (403
+    AdmiralHostAdminOnly). A change that sets no new command, and running a stored command later, are
+    not held.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -81,7 +87,13 @@ async def asyncio(
 ) -> IdempotentReplayNotice | MergeEntry:
     """Enqueue a branch for merge
 
-     Adds a branch to the merge queue for testing and merging into the target branch.
+     Adds a branch to the merge queue for testing and merging into the target branch. A TestCommand is a
+    stored command, run when the entry is tested. Creating or changing a stored command takes a signed-
+    in person with an elevation, at the Admiral and not through the remote-access Proxy: a token is
+    refused (403 PersonOnly, ElevationRequired or AccountHeld). Where the command can run on the
+    Admiral's own host, while it holds more than one tenant, server admins only (403
+    AdmiralHostAdminOnly). A change that sets no new command, and running a stored command later, are
+    not held.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

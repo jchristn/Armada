@@ -54,7 +54,13 @@ def sync(
 ) -> IdempotentReplayNotice | Vessel:
     """Create a vessel
 
-     Registers a new vessel (git repository) and returns it with an assigned ID.
+     Registers a new vessel (git repository) and returns it with an assigned ID. Its Definition of Done
+    build and test commands and its Test, Lint and Audit commands are stored commands. Creating or
+    changing a stored command takes a signed-in person with an elevation, at the Admiral and not through
+    the remote-access Proxy: a token is refused (403 PersonOnly, ElevationRequired or AccountHeld).
+    Where the command can run on the Admiral's own host, while it holds more than one tenant, server
+    admins only (403 AdmiralHostAdminOnly). A change that sets no new command, and running a stored
+    command later, are not held.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -81,7 +87,13 @@ async def asyncio(
 ) -> IdempotentReplayNotice | Vessel:
     """Create a vessel
 
-     Registers a new vessel (git repository) and returns it with an assigned ID.
+     Registers a new vessel (git repository) and returns it with an assigned ID. Its Definition of Done
+    build and test commands and its Test, Lint and Audit commands are stored commands. Creating or
+    changing a stored command takes a signed-in person with an elevation, at the Admiral and not through
+    the remote-access Proxy: a token is refused (403 PersonOnly, ElevationRequired or AccountHeld).
+    Where the command can run on the Admiral's own host, while it holds more than one tenant, server
+    admins only (403 AdmiralHostAdminOnly). A change that sets no new command, and running a stored
+    command later, are not held.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

@@ -48,7 +48,13 @@ def sync(
 ) -> FleetAction:
     """Update a fleet action
 
-     Partially updates a fleet action: only supplied fields change. Built-in actions can be edited.
+     Partially updates a fleet action: only supplied fields change. Built-in actions can be edited. The
+    command of a Command action and an applicability command are stored commands. Creating or changing a
+    stored command takes a signed-in person with an elevation, at the Admiral and not through the
+    remote-access Proxy: a token is refused (403 PersonOnly, ElevationRequired or AccountHeld). Where
+    the command can run on the Admiral's own host, while it holds more than one tenant, server admins
+    only (403 AdmiralHostAdminOnly). A change that sets no new command, and running a stored command
+    later, are not held.
 
     Args:
         id (str): Fleet action ID (fac_ prefix)
@@ -73,7 +79,13 @@ async def asyncio(
 ) -> FleetAction:
     """Update a fleet action
 
-     Partially updates a fleet action: only supplied fields change. Built-in actions can be edited.
+     Partially updates a fleet action: only supplied fields change. Built-in actions can be edited. The
+    command of a Command action and an applicability command are stored commands. Creating or changing a
+    stored command takes a signed-in person with an elevation, at the Admiral and not through the
+    remote-access Proxy: a token is refused (403 PersonOnly, ElevationRequired or AccountHeld). Where
+    the command can run on the Admiral's own host, while it holds more than one tenant, server admins
+    only (403 AdmiralHostAdminOnly). A change that sets no new command, and running a stored command
+    later, are not held.
 
     Args:
         id (str): Fleet action ID (fac_ prefix)

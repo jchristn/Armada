@@ -67,7 +67,10 @@ def sync(
     returns the proposal (Executed or Failed). The caller must be one of its approvers: the executive's
     owner, an approver of its office, a tenant admin, or the person whose request raised it, and must
     hold the role the act needs. 404 for anybody else. 409 when it was answered, has lapsed, or is stale
-    (code Stale) because the branch, run or employee it was based on has changed.
+    (code Stale) because the branch, run or employee it was based on has changed. 403 with a code when
+    the act takes more than the caller's session holds: an act that runs or stores a command on a host,
+    or chooses where a secret goes, answers ElevationRequired without a fresh elevation and stays
+    pending, so the client asks for the password and approves again.
 
     Args:
         id (str): Conversation ID (ath_ prefix)
@@ -104,7 +107,10 @@ async def asyncio(
     returns the proposal (Executed or Failed). The caller must be one of its approvers: the executive's
     owner, an approver of its office, a tenant admin, or the person whose request raised it, and must
     hold the role the act needs. 404 for anybody else. 409 when it was answered, has lapsed, or is stale
-    (code Stale) because the branch, run or employee it was based on has changed.
+    (code Stale) because the branch, run or employee it was based on has changed. 403 with a code when
+    the act takes more than the caller's session holds: an act that runs or stores a command on a host,
+    or chooses where a secret goes, answers ElevationRequired without a fresh elevation and stays
+    pending, so the client asks for the password and approves again.
 
     Args:
         id (str): Conversation ID (ath_ prefix)

@@ -69,7 +69,9 @@ def sync(
     overrule, amend_plan and amend_specification with a Reason; guard_freeze and lineage_renewal take
     release. approve_and_allow also gives the employee the authority StandingAllow states: it needs an
     elevated session and Confirm true, and takes ExpiresUtc. 400 for an option the kind does not
-    declare, 409 when the item no longer waits.
+    declare, 409 when the item no longer waits. 403 with a code when the act takes more than the session
+    holds: approving a proposal that runs or stores a command on a host answers ElevationRequired
+    without a fresh elevation, and the item keeps waiting until it is answered again with one.
 
     Args:
         id (str): Item ID: the ID of the thing behind it
@@ -109,7 +111,9 @@ async def asyncio(
     overrule, amend_plan and amend_specification with a Reason; guard_freeze and lineage_renewal take
     release. approve_and_allow also gives the employee the authority StandingAllow states: it needs an
     elevated session and Confirm true, and takes ExpiresUtc. 400 for an option the kind does not
-    declare, 409 when the item no longer waits.
+    declare, 409 when the item no longer waits. 403 with a code when the act takes more than the session
+    holds: approving a proposal that runs or stores a command on a host answers ElevationRequired
+    without a fresh elevation, and the item keeps waiting until it is answered again with one.
 
     Args:
         id (str): Item ID: the ID of the thing behind it

@@ -1625,7 +1625,7 @@ What follows a release, and what it needs: see [PUBLISHING.md](PUBLISHING.md) fo
 | `GET /api/v1/vessels/{id}/remote-protection` | Authenticated | What GitHub protects on the release branch and tags. `200` also when it could not be read |
 | `POST /api/v1/propagations/{id}/settle` | A person who started it, or an admin | Takes it out of Needs You; `403` for a token |
 | `GET /api/v1/registries`, `POST /api/v1/registries/enumerate`, `GET /api/v1/registries/{id}` | Authenticated | Where packages go ([REGISTRIES.md](REGISTRIES.md)), with `Key`: its stage, never its value |
-| `POST /api/v1/registries`, `PUT` and `DELETE /api/v1/registries/{id}` | TenantAdmin | `Name`, `Kind`, `Url`, `PublishUrl`, `SecretId`, `Brokered`, `KeyReach`, `Packages: [{ "VesselId", "Package", "ArtifactPattern" }]`. `409` over `MaxRegistries` |
+| `POST /api/v1/registries`, `PUT` and `DELETE /api/v1/registries/{id}` | TenantAdmin | `Name`, `Kind`, `Url`, `PublishUrl`, `SecretId`, `Brokered`, `KeyReach`, `Packages: [{ "VesselId", "Package", "ArtifactPattern" }]`. `409` over `MaxRegistries`. A new package command is [a stored command](AUTHORITY.md#stored-commands) (`403` `PersonOnly`, `ElevationRequired`, `AccountHeld` or `AdmiralHostAdminOnly`) |
 | `POST /api/v1/registries/{id}/probe` | Authenticated | `{ "Package", "Version" }`. What the registry holds now: `State` and `Digest` |
 | `GET`, `PUT /api/v1/vessels/{id}/release-settings` | Authenticated, TenantAdmin | `TagPattern`, `SmokeCommand`, `GuardVersions` and `Locations` |
 | `GET`, `POST /api/v1/objectives/{id}/versions`, `DELETE .../versions/{version}` | Authenticated; a person to change | The versions the work of an objective may write outside a release |
@@ -1658,8 +1658,8 @@ MCP servers that employees may be given: see [TOOL_SERVERS.md](TOOL_SERVERS.md) 
 |---|---|---|
 | `GET /api/v1/tool-servers`, `POST /api/v1/tool-servers/enumerate` | Authenticated | One page; filters `status` (a health) and dates |
 | `GET /api/v1/tool-servers/{id}` | Authenticated | A `ToolServer`, with the names of its secrets and never a value |
-| `POST /api/v1/tool-servers` | TenantAdmin | `Name`, `Transport` and `EffectClass` are required, with a `Command` or a `Url`. `201`; `400` says what is wrong; `409` for a name in use |
-| `PUT /api/v1/tool-servers/{id}` | TenantAdmin | A field left out is kept. A new command or address sets the health back to `Unknown` |
+| `POST /api/v1/tool-servers` | TenantAdmin | `Name`, `Transport` and `EffectClass` are required, with a `Command` or a `Url`. `201`; `400` says what is wrong; `409` for a name in use. A new stdio `Command`, `Arguments` or `Hosts` is [a stored command](AUTHORITY.md#stored-commands) (`403` `PersonOnly`, `ElevationRequired`, `AccountHeld` or `AdmiralHostAdminOnly`) |
+| `PUT /api/v1/tool-servers/{id}` | TenantAdmin | A field left out is kept. A new command or address sets the health back to `Unknown`. A new stdio `Command`, `Arguments` or `Hosts` is [a stored command](AUTHORITY.md#stored-commands) (`403` `PersonOnly`, `ElevationRequired`, `AccountHeld` or `AdmiralHostAdminOnly`) |
 | `DELETE /api/v1/tool-servers/{id}` | TenantAdmin | Also removes every grant of it |
 | `POST /api/v1/tool-servers/{id}/probe` | TenantAdmin | `200` with `Health`, `Message`, `Tools` and `DurationMs`, also when the server does not answer |
 | `GET /api/v1/employees/{id}/tool-grants` | Authenticated | The servers granted to an employee |
@@ -2489,7 +2489,7 @@ curl -X POST http://localhost:7890/api/v1/vessels/enumerate \
 
 Register a new vessel (git repository).
 
-**Permission:** TenantAdmin
+**Permission:** TenantAdmin. A body that sets a new stored command (`TestCommand`, `LintCommand`, `AuditCommand`, `DefinitionOfDoneBuildCommand`, `DefinitionOfDoneTestCommand`) is [a stored command](AUTHORITY.md#stored-commands): a signed-in person with an elevation, refused through the Proxy and for a held account, and where it can run on the Admiral's own host of several tenants a server admin's (`403` with `Data.Code` `PersonOnly`, `ElevationRequired`, `AccountHeld` or `AdmiralHostAdminOnly`). A change that sets no new command stays with the role.
 
 **Request Body:** [Vessel](#vessel)
 
@@ -2561,7 +2561,7 @@ Get a single vessel by ID.
 
 Update an existing vessel.
 
-**Permission:** TenantAdmin
+**Permission:** TenantAdmin. A body that sets a new stored command (`TestCommand`, `LintCommand`, `AuditCommand`, `DefinitionOfDoneBuildCommand`, `DefinitionOfDoneTestCommand`) is [a stored command](AUTHORITY.md#stored-commands): a signed-in person with an elevation, refused through the Proxy and for a held account, and where it can run on the Admiral's own host of several tenants a server admin's (`403` with `Data.Code` `PersonOnly`, `ElevationRequired`, `AccountHeld` or `AdmiralHostAdminOnly`). A change that sets no new command stays with the role.
 
 **Path Parameters:**
 | Parameter | Description |
@@ -8432,7 +8432,7 @@ Paginated enumeration of merge queue entries with optional filtering and sorting
 
 Enqueue a branch for testing and merging. Returns `409 Conflict` for confirmed landed work (a Complete mission with a recorded commit, or a branch contained in the target). A Complete mission without landing evidence instead reports a status mismatch. An unavailable repository does not establish landing.
 
-**Permission:** TenantAdmin
+**Permission:** TenantAdmin. A body that sets a new stored command (`TestCommand`) is [a stored command](AUTHORITY.md#stored-commands): a signed-in person with an elevation, refused through the Proxy and for a held account, and where it can run on the Admiral's own host of several tenants a server admin's (`403` with `Data.Code` `PersonOnly`, `ElevationRequired`, `AccountHeld` or `AdmiralHostAdminOnly`). A change that sets no new command stays with the role.
 
 **Request Body:** [MergeEntry](#mergeentry)
 
@@ -8913,7 +8913,7 @@ Paged action definitions, newest first. Built-in actions are seeded into the cal
 
 Create an action. Command kind requires tenant admin.
 
-**Permission:** TenantAdmin
+**Permission:** TenantAdmin. A body that sets a new stored command (the command of a `Command` action, or an applicability command) is [a stored command](AUTHORITY.md#stored-commands): a signed-in person with an elevation, refused through the Proxy and for a held account, and where it can run on the Admiral's own host of several tenants a server admin's (`403` with `Data.Code` `PersonOnly`, `ElevationRequired`, `AccountHeld` or `AdmiralHostAdminOnly`). A change that sets no new command stays with the role.
 
 **Request Body** (`FleetActionUpsertRequest`):
 
@@ -8960,7 +8960,7 @@ Create an action. Command kind requires tenant admin.
 
 Partial update: only supplied (non-null) fields change. An empty string clears `Description`, `PipelineId` and `Employee`. Built-in actions can be edited.
 
-**Permission:** TenantAdmin
+**Permission:** TenantAdmin. A body that sets a new stored command (the command of a `Command` action, or an applicability command) is [a stored command](AUTHORITY.md#stored-commands): a signed-in person with an elevation, refused through the Proxy and for a held account, and where it can run on the Admiral's own host of several tenants a server admin's (`403` with `Data.Code` `PersonOnly`, `ElevationRequired`, `AccountHeld` or `AdmiralHostAdminOnly`). A change that sets no new command stays with the role.
 
 - Request Body: `FleetActionUpsertRequest`
 - Response: `200 OK` - `FleetAction`
@@ -11500,7 +11500,7 @@ Resolve the active workflow profile for one vessel.
 
 Create a workflow profile.
 
-**Permission:** TenantAdmin
+**Permission:** TenantAdmin. A body that sets a new stored command (any of its commands or its environments' commands) is [a stored command](AUTHORITY.md#stored-commands): a signed-in person with an elevation, refused through the Proxy and for a held account, and where it can run on the Admiral's own host of several tenants a server admin's (`403` with `Data.Code` `PersonOnly`, `ElevationRequired`, `AccountHeld` or `AdmiralHostAdminOnly`). A change that sets no new command stays with the role.
 
 - Request body: `WorkflowProfile`
 - Response: `201 Created` - `WorkflowProfile`
@@ -11519,7 +11519,7 @@ Read one workflow profile by ID.
 
 Update one workflow profile.
 
-**Permission:** TenantAdmin
+**Permission:** TenantAdmin. A body that sets a new stored command (any of its commands or its environments' commands) is [a stored command](AUTHORITY.md#stored-commands): a signed-in person with an elevation, refused through the Proxy and for a held account, and where it can run on the Admiral's own host of several tenants a server admin's (`403` with `Data.Code` `PersonOnly`, `ElevationRequired`, `AccountHeld` or `AdmiralHostAdminOnly`). A change that sets no new command stays with the role.
 
 - Request body: `WorkflowProfile`
 - Response: `200 OK` - `WorkflowProfile`
