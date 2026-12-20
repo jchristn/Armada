@@ -56,20 +56,20 @@ namespace Armada.Server
             ArgumentNullException.ThrowIfNull(chatEvent);
             if (speaker == null)
             {
-                await _Intake.RefuseAsync(connection, chatEvent, "The account is not linked.", ChatIntake.DailyKey("link", chatEvent), ChatIntake.LinkFirst, token).ConfigureAwait(false);
+                await _Intake.RefuseStrangerAsync(connection, chatEvent, "The account is not linked.", ChatIntake.DailyKey("link", chatEvent), ChatIntake.LinkFirst, token).ConfigureAwait(false);
                 return;
             }
 
             if (!ChatLinkService.MayPost(link, speaker.Person.UserId))
             {
-                await _Intake.RefuseAsync(connection, chatEvent, "The link does not name this person.", ChatIntake.DailyKey("named", chatEvent), ChatIntake.NotNamed, token).ConfigureAwait(false);
+                await _Intake.RefuseStrangerAsync(connection, chatEvent, "The link does not name this person.", ChatIntake.DailyKey("named", chatEvent), ChatIntake.NotNamed, token).ConfigureAwait(false);
                 return;
             }
 
             Employee? executive = await _Offices.ReadConversableAsync(speaker.Caller, link.EmployeeId, token).ConfigureAwait(false);
             if (executive == null)
             {
-                await _Intake.RefuseAsync(connection, chatEvent, "The person may not talk to this executive.", ChatIntake.DailyKey("office", chatEvent), "You are not a member of this office in Armada. Ask its owner or an admin to add you.", token).ConfigureAwait(false);
+                await _Intake.RefuseStrangerAsync(connection, chatEvent, "The person may not talk to this executive.", ChatIntake.DailyKey("office", chatEvent), "You are not a member of this office in Armada. Ask its owner or an admin to add you.", token).ConfigureAwait(false);
                 return;
             }
 

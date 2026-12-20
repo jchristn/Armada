@@ -33,7 +33,7 @@ namespace Test.Shared.Suites.Services
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
                 Case("a_thread_is_a_conversation", "A message starts a shared conversation as its writer, the answer comes to its thread under the executive's name, and a reply goes on in it", TestTags.Positive, ThreadAsync),
-                Case("strangers_start_nothing", "Somebody who is not linked, not named or not in the office starts no turn and is told once a day", TestTags.Negative, StrangersAsync),
+                Case("strangers_start_nothing", "Somebody who is not linked, not named or not in the office starts no turn, is told once a day, and what they write is not kept", TestTags.Negative, StrangersAsync),
                 Case("direct_messages_are_private", "Direct messages are one private conversation, which another person of the same chat never gets", TestTags.Positive, DirectAsync),
                 Case("somebody_elses_thread", "Who may not read the conversation of a thread is told so, and the conversation stays with the thread", TestTags.Negative, OthersThreadAsync),
                 Case("deleted_conversation", "A thread whose conversation was deleted begins a new one", TestTags.Positive, DeletedAsync),
@@ -89,6 +89,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(ChatEventStateEnum.Refused, stranger.State);
             AssertNull(stranger.ConversationId);
             AssertEqual(ChatIntake.LinkFirst, await rig.PostsAsync(connection), "said once");
+            AssertEqual("", stranger.Text, "what a stranger writes is not kept");
 
             rig.Fx.Vp.OwnerUserId = rig.Fx.Admin.UserId;
             await rig.Db.Employees.UpdateAsync(rig.Fx.Vp, null, null);
@@ -97,6 +98,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(ChatEventStateEnum.Refused, unnamed.State);
             ChatEvent outside = await office.SayAsync(connection, ChatRig.Says("4", "Start", "U2"));
             AssertEqual(ChatEventStateEnum.Refused, outside.State);
+            AssertEqual("|", unnamed.Text + "|" + outside.Text, "what a person the link does not let in writes is not kept");
             string posts = await rig.PostsAsync(connection);
             AssertContains(ChatIntake.NotNamed, posts);
             AssertContains("You are not a member of this office", posts);
