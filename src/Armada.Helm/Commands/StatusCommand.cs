@@ -78,6 +78,7 @@ namespace Armada.Helm.Commands
             {
                 AnsiConsole.MarkupLine("[dim]Multi-Agent Orchestration System[/]");
             }
+            await WriteAdmiralAsync().ConfigureAwait(false);
             AnsiConsole.WriteLine();
             await WriteFreezesAsync().ConfigureAwait(false);
 
@@ -236,6 +237,15 @@ namespace Armada.Helm.Commands
 
             if (page.TotalRecords > page.Objects.Count) AnsiConsole.MarkupLine("[dim]More freezes:[/] [green]armada freeze list[/]");
             AnsiConsole.WriteLine();
+        }
+
+        // Which Admiral answers: its release and the commit it was built from.
+        private async Task WriteAdmiralAsync()
+        {
+            Armada.Server.Responses.ServerHealth? health = await GetAsync<Armada.Server.Responses.ServerHealth>("/api/v1/status/health").ConfigureAwait(false);
+            if (health == null || String.IsNullOrEmpty(health.Version)) return;
+            string commit = String.IsNullOrEmpty(health.CommitHash) ? "" : ", commit " + (health.CommitHash.Length > 12 ? health.CommitHash.Substring(0, 12) : health.CommitHash);
+            AnsiConsole.MarkupLine("[dim]Admiral " + Markup.Escape(health.Version + commit) + "[/]");
         }
     }
 }

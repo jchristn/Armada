@@ -34,6 +34,7 @@ namespace Test.Shared.Suites.Client
                 Case("account", "A person gets a code for their own account and unlinks it by name", AccountAsync),
                 Case("grant", "Writing first in a channel is given by the channel's name, says where and how often, and where it does not count", GrantAsync),
                 Case("manifest", "The manifest is printed and the Teams package saved; an existing file is kept", ManifestAsync),
+                Case("admiral_version", "armada status names the Admiral's version and commit, which go into the evidence of the exit check", VersionAsync),
                 Case("public_address", "config set takes the public address that Teams calls, refuses one that is no address, and clears it when empty", PublicAddressAsync)
             });
         }
@@ -168,6 +169,20 @@ namespace Test.Shared.Suites.Client
             AssertEqual(1, again.ExitCode, "an existing file is kept");
             Directory.Delete(folder, true);
             await server.FitsAsync("chat-connection-teams", "chat", "connection", "show", TuiChatFixtures.Teams).ConfigureAwait(false);
+        }
+
+        private static async Task VersionAsync()
+        {
+            StubHttpHandler stub = TuiChatFixtures.Server();
+            stub.Json("GET", "/api/v1/status", ArmadaJson.Serialize(new ArmadaStatus()));
+            using HelmStubServer server = new HelmStubServer(stub);
+            stub.Json("GET", "/api/v1/status/health", "{\"Status\":\"healthy\",\"Version\":\"2.0.0\",\"ContractVersion\":\"2.0\",\"CommitHash\":\"4ee0749e5c70ada40cbd9623bc9a35eb068c3074\"}");
+            HelmCliRun run = await server.RunAsync("status-version", "status", "--all").ConfigureAwait(false);
+            AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
+            AssertContains("Admiral 2.0.0, commit 4ee0749e5c70", (run.Output + run.StandardOutput).Replace("\n", " "));
+            HelmCliRun admiral = await server.RunAsync("server-status-version", "server", "status").ConfigureAwait(false);
+            AssertEqual(0, admiral.ExitCode, admiral.StandardError + admiral.Output);
+            AssertContains("Version: 2.0.0, commit 4ee0749e5c70", (admiral.Output + admiral.StandardOutput).Replace("\n", " "));
         }
 
         private static async Task PublicAddressAsync()

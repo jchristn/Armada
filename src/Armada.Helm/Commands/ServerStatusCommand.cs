@@ -28,6 +28,9 @@ namespace Armada.Helm.Commands
                 {
                     AnsiConsole.MarkupLine("[green]Admiral server is running![/]");
                     AnsiConsole.MarkupLine("[dodgerblue1]Health:[/] healthy");
+                    Armada.Server.Responses.ServerHealth? health = ReadHealth(await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+                    if (!String.IsNullOrEmpty(health?.Version))
+                        AnsiConsole.MarkupLine("[dodgerblue1]Version:[/] " + Markup.Escape(health.Version + (String.IsNullOrEmpty(health.CommitHash) ? "" : ", commit " + (health.CommitHash.Length > 12 ? health.CommitHash.Substring(0, 12) : health.CommitHash))));
                     if (!target.IsLocal) AnsiConsole.MarkupLine("[dodgerblue1]Target:[/] " + Markup.Escape(target.Describe()));
                 }
                 else
@@ -50,6 +53,18 @@ namespace Armada.Helm.Commands
             }
 
             return 0;
+        }
+
+        private static Armada.Server.Responses.ServerHealth? ReadHealth(string json)
+        {
+            try
+            {
+                return System.Text.Json.JsonSerializer.Deserialize<Armada.Server.Responses.ServerHealth>(json, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                return null;
+            }
         }
     }
 }
