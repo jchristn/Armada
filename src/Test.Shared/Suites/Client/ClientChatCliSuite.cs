@@ -34,6 +34,7 @@ namespace Test.Shared.Suites.Client
                 Case("account", "A person gets a code for their own account and unlinks it by name", AccountAsync),
                 Case("grant", "Writing first in a channel is given by the channel's name, says where and how often, and where it does not count", GrantAsync),
                 Case("manifest", "The manifest is printed and the Teams package saved; an existing file is kept", ManifestAsync),
+                Case("teams_waits_for_microsoft", "A Teams connection over HTTPS that Microsoft never called says that it waits for Microsoft, and what to check", TeamsWaitsAsync),
                 Case("admiral_version", "armada status names the Admiral's version and commit, which go into the evidence of the exit check", VersionAsync),
                 Case("public_address", "config set takes the public address that Teams calls, refuses one that is no address, and clears it when empty", PublicAddressAsync)
             });
@@ -169,6 +170,21 @@ namespace Test.Shared.Suites.Client
             AssertEqual(1, again.ExitCode, "an existing file is kept");
             Directory.Delete(folder, true);
             await server.FitsAsync("chat-connection-teams", "chat", "connection", "show", TuiChatFixtures.Teams).ConfigureAwait(false);
+        }
+
+        private static async Task TeamsWaitsAsync()
+        {
+            StubHttpHandler stub = TuiChatFixtures.Server();
+            ChatConnection waiting = new ChatConnection { Id = "chc_waiting0000000000000000", Name = "contoso", Provider = ChatProviderEnum.Teams, Delivery = ChatDeliveryEnum.Https, State = ChatConnectionStateEnum.Connected, HasCredentials = true, InboundPath = "/api/v1/chat/teams/chc_waiting0000000000000000" };
+            stub.Json("GET", "/api/v1/chat/connections/" + waiting.Id, ArmadaJson.Serialize(waiting));
+            using HelmStubServer server = new HelmStubServer(stub);
+            string shown = System.Text.RegularExpressions.Regex.Replace(await server.FitsAsync("chat-connection-waiting", "chat", "connection", "show", waiting.Id).ConfigureAwait(false), "\\s+", " ");
+            AssertContains("Waiting for Microsoft", shown);
+            AssertContains("Microsoft has not called yet. Check the messaging endpoint and the public address.", shown);
+            waiting.LastEventUtc = DateTime.UtcNow;
+            stub.Json("GET", "/api/v1/chat/connections/" + waiting.Id, ArmadaJson.Serialize(waiting));
+            string called = await server.FitsAsync("chat-connection-called", "chat", "connection", "show", waiting.Id).ConfigureAwait(false);
+            AssertFalse(called.Contains("Waiting for Microsoft", StringComparison.Ordinal), called);
         }
 
         private static async Task VersionAsync()
