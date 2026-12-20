@@ -748,23 +748,23 @@ Dark, Light, High contrast, and Auto themes; Unicode or ASCII icons; works from 
 +----------------------++----------------------------------------------------------------------------------------------+
 |  Dashboard           || Release checklist [e]                                  Captain: claude-1 (ClaudeCode) [Esc c]|
 |> Executives          || CLI tools: Inherit [Esc p]                                                                   |
-|- OPERATIONS          |+----------------------------------------------------------------------------------------------+
-|   Needs You          ||  You                                                                                   1m ago|
-|   Dispatch           ||    What is left before we cut the 1.0 release?                                               |
-|   Fleet Actions      ||                                                                                              |
-|   Missions           ||  claude-1  3.8s                                                                        1m ago|
-|   Activity           ||  Two things are open:                                                                        |
-|- BUILD               ||                                                                                              |
-|   Organization       ||  1. Fix column widths is in progress on DemoRepo.                                            |
-|   Vessels            ||  2. Broken failed its tests; I can restart it.                                               |
+|  Needs You           |+----------------------------------------------------------------------------------------------+
+|- AGENTS              ||  You                                                                                   1m ago|
+|   Organization       ||    What is left before we cut the 1.0 release?                                               |
 |   Captains           ||                                                                                              |
-|   Delivery           ||  Want me to dispatch a voyage for the remaining docs work?                                   |
-|- CONFIGURATION       ||                                                                                              |
-|   Configuration      ||  You                                                                                   1m ago|
-|- SYSTEM              ||    Yes, one mission for the README.                                                          |
-|   API Explorer       ||                                                                                              |
+|- WORK                ||  claude-1  3.8s                                                                        1m ago|
+|   Dispatch           ||  Two things are open:                                                                        |
+|   Missions           ||                                                                                              |
+|   Fleet Actions      ||  1. Fix column widths is in progress on DemoRepo.                                            |
+|   Delivery           ||  2. Broken failed its tests; I can restart it.                                               |
+|   Vessels            ||                                                                                              |
+|- INSIGHTS            ||  Want me to dispatch a voyage for the remaining docs work?                                   |
+|   Insights           ||                                                                                              |
+|   Activity           ||  You                                                                                   1m ago|
+|- SETUP               ||    Yes, one mission for the README.                                                          |
+|   Configuration      ||                                                                                              |
 |   Settings           ||                                                                                              |
-|                      ||                                                                                              |
+|   API Explorer       ||                                                                                              |
 |                      ||                                                                                              |
 |                      ||                                                                                              |
 |                      ||                                                                                              |
