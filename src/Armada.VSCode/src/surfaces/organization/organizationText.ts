@@ -297,6 +297,7 @@ export const REQUEST_TEXT = keys({
   name: 'Name',
   title: 'Title',
   manager: 'Manager',
+  hirer: 'The employee that asks',
   approve: 'Approve',
   approveHint: 'Runs it as you.',
   edit: 'Edit, Then Approve...',

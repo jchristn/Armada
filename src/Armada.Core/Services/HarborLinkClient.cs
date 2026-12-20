@@ -149,6 +149,11 @@ namespace Armada.Core.Services
         public Func<HarborRegistryProbeRequest, CancellationToken, Task<HarborRegistryProbeResult>>? RegistryProbes { get; set; }
 
         /// <summary>
+        /// Looks through commits for the values that this host can read. Null answers that this build cannot.
+        /// </summary>
+        public Func<HarborCommitCheckRequest, CancellationToken, Task<HarborCommitCheckResult>>? CommitChecks { get; set; }
+
+        /// <summary>
         /// Carries out the steps of a release on this host. Null answers that this build cannot.
         /// </summary>
         public Func<HarborReleaseRequest, CancellationToken, Task<HarborReleaseResult>>? Releases { get; set; }
@@ -636,6 +641,12 @@ namespace Armada.Core.Services
                 return;
             }
 
+            if (message is HarborCommitCheckRequest commits)
+            {
+                _ = Task.Run(() => HandleCommitCheckAsync(commits, token));
+                return;
+            }
+
             if (message is HarborHeldSecretList heldList)
             {
                 _ = Task.Run(() => ApplyHeldSecretsAsync(heldList, token));
@@ -876,6 +887,22 @@ namespace Armada.Core.Services
             catch (OperationCanceledException) { return; }
             // The message of an unexpected failure could hold what was sent, so only its kind is passed on.
             catch (Exception ex) { result = new HarborReleaseResult { Error = "The Harbor could not do this step of the release (" + ex.GetType().Name + ")." }; }
+
+            result.RequestId = request.RequestId;
+            result.CorrelationId = request.CorrelationId;
+            Enqueue(result);
+        }
+
+        private async Task HandleCommitCheckAsync(HarborCommitCheckRequest request, CancellationToken token)
+        {
+            HarborCommitCheckResult result;
+            try
+            {
+                result = CommitChecks == null ? new HarborCommitCheckResult { Error = "This Harbor build cannot look through commits. Update it." } : await CommitChecks(request, token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { return; }
+            // The message of an unexpected failure could hold what was read, so only its kind is passed on.
+            catch (Exception ex) { result = new HarborCommitCheckResult { Error = "The Harbor could not look through the commits (" + ex.GetType().Name + ")." }; }
 
             result.RequestId = request.RequestId;
             result.CorrelationId = request.CorrelationId;

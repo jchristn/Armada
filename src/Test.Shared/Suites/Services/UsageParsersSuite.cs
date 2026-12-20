@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.Diagnostics;
     using System.IO;
+    using System.Linq;
     using System.Net;
     using System.Net.Http;
     using System.Text;
@@ -282,6 +283,11 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(UsageSnapshotStatusEnum.Ok, ok.Status, "the fixture contract succeeds: " + ok.ErrorCode + " " + ok.RawExcerpt);
                 AssertEqual(UsageCaptureSourceEnum.Custom, ok.Source, "the host owns the source");
                 AssertFalse(ok.AccountKey == "host-hmac-placeholder", "the host HMACs the claimed account key");
+                string offset = good.Replace("{{NOW}}", now.ToString("yyyy-MM-ddTHH:mm:ss") + "+00:00").Replace("{{RESET}}", new DateTimeOffset(now.AddHours(1)).ToOffset(TimeSpan.FromHours(9)).ToString("yyyy-MM-ddTHH:mm:sszzz"));
+                UsageProbeResult offsets = await probe.CaptureAsync(CustomHost(offset)).ConfigureAwait(false);
+                AssertEqual(UsageSnapshotStatusEnum.Ok, offsets.Status, "times with an offset are read: " + offsets.ErrorCode);
+                AssertTrue(Math.Abs((offsets.CapturedUtc - now).TotalMinutes) < 1 && offsets.CapturedUtc.Kind == DateTimeKind.Utc, "a capture time with an offset stays the same instant in UTC, not the host's local clock: " + offsets.CapturedUtc.ToString("o"));
+                AssertTrue(offsets.Windows.Any(w => w.ResetsUtc.HasValue && Math.Abs((w.ResetsUtc.Value - now.AddHours(1)).TotalMinutes) < 1), "a reset time with an offset is the same instant in UTC");
 
                 AssertEqual("UnsupportedSchemaVersion", (await probe.CaptureAsync(CustomHost(fresh.Replace("\"schemaVersion\": 1", "\"schemaVersion\": 2"))).ConfigureAwait(false)).ErrorCode, "an unknown schema version is refused");
                 AssertEqual("UnsupportedSchemaVersion", (await probe.CaptureAsync(CustomHost("{}")).ConfigureAwait(false)).ErrorCode, "an empty object deserializes and is refused without crashing");

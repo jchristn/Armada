@@ -7,6 +7,7 @@ namespace Armada.Tui.Screens.Entities
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Tui.Modals;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;

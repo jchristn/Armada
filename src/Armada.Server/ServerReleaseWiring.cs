@@ -55,7 +55,8 @@ namespace Armada.Server
                 Preconditions = preconditions, Gate = gate, Events = events, Keys = keys,
                 Publisher = new PackagePublisher(components.Database, preconditions, intents, registries, http, components.Artifacts, hosts, runner, keys)
             };
-            ReleaseConductor conductor = new ReleaseConductor(parts) { MergeQueue = components.MergeQueue, DependentUpdates = components.ReleaseService.DependentUpdates };
+            components.CommitSecrets = new Armada.Core.Services.Secrets.CommitSecretCheck(components.Database, components.Logging, components.SecretProviders, components.HarborConnectionManager);
+            ReleaseConductor conductor = new ReleaseConductor(parts) { CommitSecrets = components.CommitSecrets, MergeQueue = components.MergeQueue, DependentUpdates = components.ReleaseService.DependentUpdates };
             components.Releases = new ReleasePipelineService(parts, conductor, components.WorkflowProfileService, components.LineageContext!);
             components.ReleaseSecretGate = gate;
             if (components.MergeQueue is MergeQueueService queue) queue.ReleaseBranches = new ReleaseBranchHosts(components.Database, git);

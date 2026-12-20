@@ -54,7 +54,6 @@ Armada uses another name only for its employees, marked as agents, and never the
   message id.
 - The pages read do not say when Teams delivers an activity twice. Armada handles each message once, by its id.
 - Issue 14673 of `msteams-docs` could not be opened. The documentation itself now says that bots do not hear each other.
-- None of it was tried in a real workspace or tenant.
 
 ### Libraries
 
@@ -136,9 +135,10 @@ A channel is named by its id, by the link that Slack or Teams copies for it, or,
 in the workspace (`conversations.list`, which needs `channels:read` for public channels and `groups:read` for private ones) and stores the
 id, so a channel that is renamed later stays linked. It finds public channels and the private ones that the app is in; an archived channel
 is not found. When the name is not found, or the app lacks one of those permissions, the answer says to paste the channel's link. Teams
-tells a bot no names, so there it takes the link (the channel's menu, **Copy link**). `POST .../connections/{id}/check-channel` asks the
-service before the link is made: whether the channel exists, whether the app is in it, and its name. Teams tells a bot no name of a channel,
-and says only whether the app is installed there. `POST .../links/{id}/test` posts a test message.
+tells a bot no names, so there it takes the link (the channel's menu, **Copy link**).
+
+`POST .../connections/{id}/check-channel` asks the service before the link is made: whether the channel exists, whether the app is in
+it, and its name. From Teams it learns only whether the app is installed there. `POST .../links/{id}/test` posts a test message.
 
 ### In each client
 
@@ -151,7 +151,7 @@ and says only whether the app is installed there. `POST .../links/{id}/test` pos
 
 ### Over MCP
 
-MCP reads chat and writes in it, and sets nothing up. This is on purpose.
+MCP reads chat and writes in it, and sets nothing up.
 
 | Over MCP | What it does |
 |---|---|
@@ -169,7 +169,7 @@ the CLI or REST from a signed-in session.
 
 ### Addresses
 
-Both services are reached under the outbound address policy of the organization ([Outbound addresses](OPERATIONS.md)).
+Both services are reached under the outbound address policy of the organization ([Outbound addresses](VAULT.md#outbound-addresses)).
 
 ## Talking to an executive
 
@@ -265,7 +265,8 @@ waits. The card changes when the item does, and when somebody answers it, in any
 
 - A channel shows what the admin that linked it sees, to everybody who reads the channel. In direct messages each linked person sees only
   what waits for them, after they wrote to the app once.
-- Only what starts to wait after the link is posted, at most five new cards for a channel in 15 seconds. Notices get no card.
+- Only what starts to wait after the link is posted, at most five new cards for a channel in each pass, which runs about every five
+  seconds. Notices get no card.
 - The setting `Show` decides how much a card says. With summaries it has no details, and secrets are removed in both cases.
 - A channel that people from outside the organization read cannot have it.
 
@@ -325,7 +326,7 @@ learn that it exists. Teams calls the public address of the platform directly, s
 | `Chat Channels` | A linked channel is gone, is archived, or the app is not in it any more | Invite the app again, or delete the link. One run asks about at most 25 channels |
 
 [Telemetry](TELEMETRY.md) counts messages and posts with their delay, the turns that messages started, and failures by code, for each
-provider. The alert `ArmadaChatConnectionDown` fires when a connection does not come up for half an hour. The codes:
+provider. The alert `ArmadaChatConnectionDown` fires when connections to one provider failed more than three times in 30 minutes. The codes:
 
 | Code | Meaning |
 |---|---|

@@ -34,13 +34,15 @@ namespace Test.Shared.Suites.E2E
                 Case("nothing_to_release", "A release with nothing new ends as done, publishes nothing and leaves the vessel free for the next", TestTags.Positive, NothingAsync),
                 Case("built_in_pipeline", "The built-in Release pipeline is seeded, its stages set who verifies and the time limits of a release, and a dispatch with it is refused", TestTags.Positive, BuiltInPipelineAsync),
                 Case("hosted", "A hosted Admiral refuses a release before it begins, says why, and starts no build", TestTags.Negative, HostedAsync),
+                Case("workflow_dispatch_starts", "A vessel that a named workflow publishes starts a release, and one that names no workflow is refused and told to name it", TestTags.Positive, WorkflowStartsAsync),
+                Case("landed_during_prepare", "Changes that land while the release is prepared are in the notes of the version that is asked for", TestTags.Negative, LandedDuringPrepareAsync),
                 Case("stale", "An approval goes stale when more lands before it is answered, and a new one is asked", TestTags.Negative, StaleAsync),
                 Case("lost_answer", "A registry that takes a package and breaks the connection is asked, and not pushed to again", TestTags.Negative, LostAnswerAsync),
                 Case("taken", "A version that somebody else published stops the release before a push", TestTags.Negative, TakenAsync),
                 Case("withdraw", "A withdrawal happens after a person approves it and not before, and the version stays burned", TestTags.Negative, WithdrawAsync),
                 Case("propagates_back", "A person's release of a dependent carries the update that landed in it, and so leaves the repository that began the chain for a person", TestTags.Negative, PropagatesBackAsync)
             };
-            foreach (string point in new[] { CrashPointNames.PublishMissionRecorded, CrashPointNames.PublishPushStarted, CrashPointNames.PublishPushed, CrashPointNames.PublishPartPushed, CrashPointNames.ReleaseTagPushed })
+            foreach (string point in new[] { CrashPointNames.PublishMissionRecorded, CrashPointNames.PublishPushStarted, CrashPointNames.PublishPushed, CrashPointNames.PublishPartPushed, CrashPointNames.ReleaseTagPushed, CrashPointNames.ReleaseMergeQueued })
                 cases.Add(Case("crash_" + point.Replace('.', '_').Replace('-', '_'), "An Admiral that stops at " + point + " publishes every version once after it starts again", TestTags.Negative, rig => CrashAsync(rig, point)));
             cases.Add(Case("crash_agent", "An Admiral that stops while the agent may run its command, and one that stops after the push, publish once", TestTags.Negative, AgentCrashAsync));
             return new TestSuiteDescriptor(SuiteId, "The release pipeline", cases);
@@ -212,6 +214,46 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(0, (await rig.Server.Server!.Database.ReleaseRuns.EnumerateOpenForVesselAsync(rig.Repository.Vessel.Id).ConfigureAwait(false)).Count, "no release was begun");
         }
 
+        private static async Task WorkflowStartsAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            DatabaseDriver db = rig.Server.Server!.Database;
+            Vessel vessel = (await db.Vessels.ReadAsync(rig.Repository.Vessel.Id).ConfigureAwait(false))!;
+            vessel.ReleasePublisher = ReleasePublisherEnum.WorkflowDispatch;
+            vessel.ReleaseWorkflow = "release.yml";
+            await db.Vessels.UpdateAsync(vessel).ConfigureAwait(false);
+            ReleaseStartRequest request = new ReleaseStartRequest { VesselId = vessel.Id, EmployeeId = rig.Publisher.Id };
+            ReleaseRun run = (await rig.Admin.Releases.StartAsync(request).ConfigureAwait(false))!;
+            run = await rig.RestAsync(run.ReleaseId).ConfigureAwait(false);
+            AssertEqual("WaitingForPerson ApproveVersion", run.State + " " + run.Stage, Story(rig, run));
+            AssertEqual("", String.Join(", ", rig.Host.Taken), "nothing is pushed before a person approves");
+
+            vessel.ReleaseWorkflow = " ";
+            await db.Vessels.UpdateAsync(vessel).ConfigureAwait(false);
+            string refused = "";
+            try { await rig.Admin.Releases.StartAsync(request).ConfigureAwait(false); }
+            catch (ArmadaApiException e) { refused = e.Message; }
+            AssertContains("ReleaseWorkflow", refused, "a workflow release without a workflow is refused before anything else, and the field is named");
+        }
+
+        private static async Task LandedDuringPrepareAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            rig.BeforePrepare = _ =>
+            {
+                rig.BeforePrepare = null;
+                rig.Commit(new Dictionary<string, string> { ["late.txt"] = "late" }, "fix: mend what landed late");
+                return Task.CompletedTask;
+            };
+            ReleaseRun run = (await rig.Admin.Releases.StartAsync(new ReleaseStartRequest { VesselId = rig.Repository.Vessel.Id, EmployeeId = rig.Publisher.Id }).ConfigureAwait(false))!;
+            run = await rig.RestAsync(run.ReleaseId).ConfigureAwait(false);
+            AssertEqual("WaitingForPerson ApproveVersion", run.State + " " + run.Stage, Story(rig, run));
+            AssertEqual(rig.GitAtRemote("rev-parse", "main"), run.BaseCommit, "the change set that is asked for holds the late commit");
+            string notes = (await rig.Server.Server!.Database.Releases.ReadAsync(run.ReleaseId, null).ConfigureAwait(false))!.Notes ?? "";
+            AssertContains("mend what landed late", notes, "the notes are of the change set that is asked for");
+            AssertContains("add a feature", notes);
+        }
+
         private static async Task StaleAsync(ReleaseRig rig)
         {
             await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
@@ -347,6 +389,8 @@ namespace Test.Shared.Suites.E2E
             AssertEqual("Completed", ended.State.ToString(), Story(rig, ended));
             AssertOnce(rig);
             AssertEqual(ended.ReleaseCommit, rig.GitAtRemote("rev-parse", "v1.1.0^{commit}"));
+            int queued = (await rig.Server.Server!.Database.MergeEntries.EnumerateAsync(ended.TenantId).ConfigureAwait(false)).Count(e => e.BranchName == ended.BranchName);
+            AssertEqual(ended.ReleaseCommit == ended.BaseCommit ? 0 : 1, queued, "the branch of the release joins the merge queue once");
         }
 
         private static void AssertOnce(ReleaseRig rig)

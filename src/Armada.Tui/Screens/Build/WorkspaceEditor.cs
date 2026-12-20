@@ -1,6 +1,7 @@
 namespace Armada.Tui.Screens.Build
 {
     using System;
+    using Armada.Client.Localization;
     using Armada.Tui.Screens.Operations;
     using Armada.Tui.Text;
     using TUIKit;
@@ -33,9 +34,9 @@ namespace Armada.Tui.Screens.Build
         /// </summary>
         /// <param name="loc">Localizer.</param>
         /// <returns>Position text.</returns>
-        public string Position(Services.ITextLocalizer loc)
+        public string Position(ITextLocalizer loc)
         {
-            return loc.T("Ln {{line}}, Col {{column}}", Services.LocalizationArgs.Of("line", Editor.CaretRow + 1, "column", Editor.CaretColumn + 1));
+            return loc.T("Ln {{line}}, Col {{column}}", LocalizationArgs.Of("line", Editor.CaretRow + 1, "column", Editor.CaretColumn + 1));
         }
 
         /// <inheritdoc />

@@ -173,6 +173,12 @@ namespace Armada.Core.Services
                     await _Queue.Hosts.HostGit(host).ValidatePublishedAncestryAsync(integrationPath, host.RepoPath, first.TargetBranch, verifiedCommit, token).ConfigureAwait(false);
                     foreach (MergeEntry entry in merged)
                     {
+                        // On its own each entry is held or lands.
+                        if (await _Queue.FindSecretAsync(entry, host, verifiedCommit, targetCommit, token).ConfigureAwait(false) != null)
+                            throw new InvalidOperationException("the commits of the batch did not pass the look for secrets");
+                    }
+                    foreach (MergeEntry entry in merged)
+                    {
                         if (!await _Queue.PrepareLandingAsync(entry, verifiedCommit, token).ConfigureAwait(false))
                             throw new InvalidOperationException("merge entry " + entry.Id + " changed before the batch was published");
                     }

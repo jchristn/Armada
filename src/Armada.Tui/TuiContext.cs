@@ -2,6 +2,7 @@ namespace Armada.Tui
 {
     using System;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Tui.Input;
     using Armada.Tui.Modals;
     using Armada.Tui.Routing;

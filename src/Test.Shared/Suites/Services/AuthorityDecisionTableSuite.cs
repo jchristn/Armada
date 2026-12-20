@@ -46,7 +46,8 @@ namespace Test.Shared.Suites.Services
                 Case("stage_work_keeps_to_its_duty", "A run that directs nobody calls the tools of its duty and reads nothing else", TestTags.Negative, StageWorkAsync),
                 Case("grants_are_checked", "A grant needs a person who could do the act, a known scope and a kind that is in use", TestTags.Negative, GrantsAreCheckedAsync),
                 Case("preview_says_it_plainly", "The preview lists every kind, judges drafts and writes nothing", TestTags.Positive, PreviewAsync),
-                Case("other_tenant_sees_nothing", "Another tenant cannot read, grant, preview or revoke", TestTags.Negative, OtherTenantAsync)
+                Case("other_tenant_sees_nothing", "Another tenant cannot read, grant, preview or revoke", TestTags.Negative, OtherTenantAsync),
+                Case("harbor_probe_owner_or_server_admin", "A command on a Harbor runs only for its owner or a server admin, never for a colleague tenant admin", TestTags.Negative, HarborProbeAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Authority decision table (AG-2.2, AG-2.3)", cases);
         }
@@ -392,6 +393,19 @@ namespace Test.Shared.Suites.Services
         private static void AssertDecision(AuthorityOutcomeEnum outcome, AuthorityReasonEnum reason, AuthorityDecision decision, string context = "")
         {
             AssertEqual(outcome + " " + reason, decision.Outcome + " " + decision.Reason, context + " " + decision.Act + ": " + decision.Message);
+        }
+
+        private static async Task HarborProbeAsync(AuthorityFixture fx)
+        {
+            const string route = "/api/v1/harbors/{id}/probe";
+            AuthContext owner = AuthorityFixture.AsPerson(AuthContext.Authenticated("ten_probe", "usr_owner", false, true, "Bearer"));
+            AuthContext colleague = AuthorityFixture.AsPerson(AuthContext.Authenticated("ten_probe", "usr_colleague", false, true, "Bearer"));
+            AuthContext serverAdmin = AuthorityFixture.AsPerson(AuthContext.Authenticated("ten_other", "usr_root", true, true, "Bearer"));
+
+            AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.ForeignHarbor, await fx.Authority.EvaluateAsync(colleague, AuthorityAct.ForRoute("POST", route, null).OnHarbor("usr_owner")), "a colleague tenant admin");
+            AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.ForeignHarbor, await fx.Authority.EvaluateAsync(owner, AuthorityAct.ForRoute("POST", route, null).OnHarbor(null)), "a Harbor with no owner");
+            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.CallerPermission, await fx.Authority.EvaluateAsync(owner, AuthorityAct.ForRoute("POST", route, null).OnHarbor("usr_owner")), "its owner");
+            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.CallerPermission, await fx.Authority.EvaluateAsync(serverAdmin, AuthorityAct.ForRoute("POST", route, null).OnHarbor("usr_owner")), "a server admin");
         }
 
         private static TestCaseDescriptor Pure(string id, string name, string tag, Action body)

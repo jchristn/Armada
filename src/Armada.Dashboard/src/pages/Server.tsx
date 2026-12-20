@@ -15,6 +15,7 @@ import {
   restoreBackup,
   getProxySessionContext,
   isApiStatus,
+  apiErrorCode,
   type ProxySessionContext,
   type RebuildStatus,
   type BranchInfo,
@@ -468,10 +469,15 @@ export default function Server() {
       onConfirm: async () => {
         try {
           await resetServer();
-          showToast('success', t('Factory reset complete'));
+          showToast('success', t('Factory reset complete. Restart Armada to create the default administrator again.'));
         } catch (e: unknown) {
-          const msg = e instanceof Error ? e.message : t('Unknown error');
-          showToast('error', t('Factory reset failed: {{message}}', { message: msg }));
+          const code = apiErrorCode(e);
+          if (code === 'FactoryResetSqliteOnly') showToast('error', t('Factory reset works on a SQLite database only. Nothing was deleted. Stop Armada, drop and create the database with its own tools, then start Armada.'));
+          else if (code === 'FactoryResetWorkRunning') showToast('error', t('Captains are working, so nothing was deleted. Stop all captains, then reset again.'));
+          else {
+            const msg = e instanceof Error ? e.message : t('Unknown error');
+            showToast('error', t('Factory reset failed: {{message}}', { message: msg }));
+          }
         }
         closeConfirmDialog();
       },

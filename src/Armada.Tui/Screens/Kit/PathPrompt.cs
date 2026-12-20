@@ -2,6 +2,7 @@ namespace Armada.Tui.Screens.Kit
 {
     using System;
     using System.IO;
+    using Armada.Client.Localization;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 

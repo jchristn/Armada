@@ -2,6 +2,7 @@ namespace Armada.Tui.Modals
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Client.Localization;
     using Armada.Tui.Services;
     using Armada.Tui.Text;
     using Armada.Tui.Theming;

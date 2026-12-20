@@ -32,6 +32,7 @@ namespace Armada.Core.Harbor
             { HarborCapabilityFlags.ToolServers, "starting a run with its tool servers" },
             { HarborCapabilityFlags.RegistryProbe, "asking a registry with a key kept on this computer" },
             { HarborCapabilityFlags.ReleasePublish, "building and publishing a release on this computer" },
+            { HarborCapabilityFlags.CommitCheck, "looking for secrets in commits before they are pushed" },
             { HarborCapabilityFlags.HeldSecrets, "keeping secrets on this computer only" }
         };
 

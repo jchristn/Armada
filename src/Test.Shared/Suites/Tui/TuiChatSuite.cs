@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Tui
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -207,6 +208,40 @@ namespace Test.Shared.Suites.Tui
                 SelectField<string> employee = TuiOutsideFixtures.Field<SelectField<string>>(form, "Executive or manager");
                 AssertTrue(host.PumpUntil(() => employee.Options.Count > 1), "employees");
                 AssertEqual("emp_reviewer", employee.Value, "the stored executive");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "edit_opens_clean", "Changing a linked channel opens without unsaved changes after the employees arrive, and a change made while they load stays a change", () =>
+            {
+                StubHttpHandler stub = TuiChatFixtures.Server();
+                stub.Page("/api/v1/employees/enumerate", TuiStandingFixtures.List(new Employee { Id = "emp_ada", Name = "Ada" }, new Employee { Id = "emp_reviewer", Name = "Reviewer" }));
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/chat/connections/" + TuiChatFixtures.Slack);
+                AssertTrue(host.WaitForText("Acme Corporation"), "page\n" + host.Screen());
+                ((ChatConnectionScreen)host.Tui.Shell.Screen!).ShowPanel("channels");
+                AssertTrue(host.WaitForText("#builds"), "channels\n" + host.Screen());
+                host.Press("w");
+                FormModal form = TuiOutsideFixtures.Form(host);
+                SelectField<string> employee = TuiOutsideFixtures.Field<SelectField<string>>(form, "Executive or manager");
+                AssertTrue(host.PumpUntil(() => employee.Options.Count > 1), "employees");
+                AssertEqual("emp_reviewer", employee.Value, "the stored executive");
+                AssertFalse(form.Form.IsDirty, "nothing was changed");
+                TuiCase.NotContains(host.Screen(), "Unsaved changes", "no mark");
+                employee.Choose(employee.Options.First(o => o.Value == "emp_ada"));
+                AssertTrue(form.Form.IsDirty, "a real change shows");
+
+                FormView alone = new FormView();
+                SelectField<string> late = alone.AddField("Late", new SelectField<string> { Options = new List<SelectOption<string>> { new SelectOption<string>("", "None") } });
+                SelectField<string> touched = alone.AddField("Touched", new SelectField<string> { Options = new List<SelectOption<string>> { new SelectOption<string>("a", "A"), new SelectOption<string>("b", "B") } });
+                touched.SetValue("a");
+                alone.MarkClean();
+                touched.Choose(touched.Options[1]);
+                alone.Fill(() =>
+                {
+                    late.Options = new List<SelectOption<string>> { new SelectOption<string>("x", "X") };
+                    late.SetValue("x");
+                });
+                AssertTrue(alone.IsDirty, "the change made before the fill stays");
+                touched.Choose(touched.Options[0]);
+                AssertFalse(alone.IsDirty, "the filled field is clean with its new value");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "own_account", "A person links their own account with a code and unlinks it after a question; only an admin sets up", () =>

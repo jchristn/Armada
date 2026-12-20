@@ -1,6 +1,7 @@
 namespace Armada.Tui.Approvals
 {
     using System;
+    using Armada.Client.Localization;
     using Armada.Core.Models;
     using Armada.Tui.Services;
 

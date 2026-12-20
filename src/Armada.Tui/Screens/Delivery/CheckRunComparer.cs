@@ -4,6 +4,7 @@ namespace Armada.Tui.Screens.Delivery
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Services;

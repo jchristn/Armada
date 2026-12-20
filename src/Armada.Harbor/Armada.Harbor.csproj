@@ -12,6 +12,8 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets/**" />
+    <!-- The catalog every client shares; HarborText reads the chosen language from it. -->
+    <EmbeddedResource Include="..\Armada.Core\Resources\i18n\armada.json" LogicalName="Armada.Harbor.i18n.armada.json" />
   </ItemGroup>
 
   <ItemGroup>

@@ -79,6 +79,7 @@ namespace Armada.Harbor
         private readonly HarborAppSettings _Settings;
         private Armada.Runtimes.Logins.RuntimeLoginHostOperations? _RuntimeLoginHandler = null;
         private Armada.Core.Services.Releases.HarborRegistryProbeHandler? _RegistryProbes = null;
+        private Armada.Core.Services.Secrets.HarborCommitCheckHandler? _CommitChecks = null;
         private Armada.Core.Services.Releases.HarborReleaseHandler? _Releases = null;
         private readonly LoggingModule _Logging;
         private readonly HarborRuntimeDetector _RuntimeDetector = new HarborRuntimeDetector();
@@ -131,6 +132,7 @@ namespace Armada.Harbor
                 Armada.Core.Services.Secrets.SecretProviderSet providers = Armada.Core.Services.Secrets.HeldSecretProvider.ForHarbor(_Settings.HarborId, HeldSecrets, new[] { HarborAppSettings.SettingsDirectory() }, SendToVaultAsync);
                 Armada.Core.Services.Secrets.SecretMaterialBuilder secrets = new Armada.Core.Services.Secrets.SecretMaterialBuilder(providers);
                 _RegistryProbes = new Armada.Core.Services.Releases.HarborRegistryProbeHandler(providers, new Armada.Core.Settings.ArmadaSettings());
+                _CommitChecks = new Armada.Core.Services.Secrets.HarborCommitCheckHandler(providers);
                 secrets.Sweep();
                 _Executor.Secrets = secrets;
 
@@ -212,6 +214,7 @@ namespace Armada.Harbor
                     client.RuntimeLoginHandler = runtimeLoginHandler;
                     client.HeldSecrets = HeldSecrets;
                     client.RegistryProbes = _RegistryProbes!.HandleAsync;
+                    client.CommitChecks = _CommitChecks!.HandleAsync;
                     _Releases!.StopMission = client.StopMissionAsync;
                     client.Releases = _Releases.HandleAsync;
                     client.StorageCollector = async storageToken =>
@@ -237,14 +240,14 @@ namespace Armada.Harbor
                     try
                     {
                         OnLinkState?.Invoke(HarborLinkStateEnum.Connecting);
-                        OnDetail?.Invoke("Reaching the Admiral at " + _Settings.ServerLinkUrl + "...");
+                        OnDetail?.Invoke(HarborText.T("Reaching the Admiral at {{address}}...", "address", _Settings.ServerLinkUrl));
                         await client.RunSessionAsync(transport, token, () =>
                         {
                             OnRefusal?.Invoke(null);
                             OnLinkState?.Invoke(HarborLinkStateEnum.Connected);
                             OnDetail?.Invoke(client.UpdateRecommended
-                                ? "Ready. Harbor update recommended: the Admiral expects " + String.Join(", ", client.MissingCapabilities) + ", which this Harbor does not have, and runs the earlier behavior for them."
-                                : "Ready. Work the Admiral sends to this computer runs here.");
+                                ? HarborText.T("Ready. Harbor update recommended: the Admiral expects {{capabilities}}, which this Harbor does not have, and runs the earlier behavior for them.", "capabilities", String.Join(", ", client.MissingCapabilities))
+                                : HarborText.T("Ready. Work the Admiral sends to this computer runs here."));
                             OnCapabilities?.Invoke(HarborCapabilityReport.Build(client.AdvertisedCapabilities, client.MissingCapabilities));
                             if (client.UpdateRecommended)
                                 Info("Harbor update recommended; missing " + String.Join(", ", client.MissingCapabilities), HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.None);
@@ -258,14 +261,14 @@ namespace Armada.Harbor
                             delay = reconnect.AfterRefusal();
                             OnRefusal?.Invoke(client.RefusalReason);
                             OnLinkState?.Invoke(HarborLinkStateEnum.Refused);
-                            OnDetail?.Invoke(HarborRefusalText.Detail(client.RefusalReason, delay));
+                            OnDetail?.Invoke(HarborText.Say(HarborRefusalText.DetailMessage(client.RefusalReason, delay), "delay", HarborText.Say(HarborReconnectPolicy.DescribeMessage(delay))));
                             Info("Link refused; retrying in " + HarborReconnectPolicy.Describe(delay), HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
                         }
                         else
                         {
                             delay = reconnect.AfterDrop();
                             OnLinkState?.Invoke(HarborLinkStateEnum.Disconnected);
-                            OnDetail?.Invoke("The connection to the Admiral closed. Trying again in " + HarborReconnectPolicy.Describe(delay) + ".");
+                            OnDetail?.Invoke(HarborText.T("The connection to the Admiral closed. Trying again in {{delay}}.", "delay", HarborText.Say(HarborReconnectPolicy.DescribeMessage(delay))));
                             Info("Link closed; retrying in " + HarborReconnectPolicy.Describe(delay), HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
                         }
                     }
@@ -365,20 +368,20 @@ namespace Armada.Harbor
 
         private string DescribeConnectError(Exception ex, TimeSpan delay)
         {
-            string retry = " Trying again in " + HarborReconnectPolicy.Describe(delay) + ".";
+            string wait = HarborText.Say(HarborReconnectPolicy.DescribeMessage(delay));
             if (ex is WebSocketException || ex.InnerException is WebSocketException)
             {
-                return "Could not connect to the Admiral at " + _Settings.ServerLinkUrl + ": " + Sentence(ex.Message)
-                    + " Check that the Admiral is running, and the Admiral address and access key in Settings." + retry;
+                return HarborText.T("Could not connect to the Admiral at {{address}}: {{error}} Check that the Admiral is running, and the Admiral address and access key in Settings. Trying again in {{delay}}.",
+                    "address", _Settings.ServerLinkUrl, "error", Sentence(ex.Message), "delay", wait);
             }
 
-            return "Could not connect to the Admiral: " + Sentence(ex.Message) + retry;
+            return HarborText.T("Could not connect to the Admiral: {{error}} Trying again in {{delay}}.", "error", Sentence(ex.Message), "delay", wait);
         }
 
         private static string Sentence(string message)
         {
             string trimmed = (message ?? String.Empty).Trim();
-            if (trimmed.Length == 0) return "unknown error.";
+            if (trimmed.Length == 0) return HarborText.T("Unknown error.");
             char last = trimmed[trimmed.Length - 1];
             return last == '.' || last == '!' || last == '?' ? trimmed : trimmed + ".";
         }

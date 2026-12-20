@@ -76,7 +76,7 @@ namespace Armada.Harbor
             Rect bounds = new Rect(Bounds.Size);
             if (model == null || model.BucketCount == 0 || !model.HasData)
             {
-                FormattedText empty = Label(EmptyText);
+                FormattedText empty = Label(HarborText.T(EmptyText));
                 context.DrawText(empty, new Point(Math.Max(0, (bounds.Width - empty.Width) / 2), Math.Max(0, (bounds.Height - empty.Height) / 2)));
                 return;
             }

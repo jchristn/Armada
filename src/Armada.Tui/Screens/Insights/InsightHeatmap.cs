@@ -4,6 +4,7 @@ namespace Armada.Tui.Screens.Insights
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Core.Models;
     using Armada.Tui.Text;
     using Armada.Tui.Widgets;
@@ -69,7 +70,7 @@ namespace Armada.Tui.Screens.Insights
             int width = surface.Size.Width;
             int height = surface.Size.Height;
             SurfaceText.FillRect(surface, new Rect(0, 0, width, height), Theme.Text);
-            CultureInfo culture = Localizer is Armada.Tui.Services.LocalizationService loc ? loc.Culture : CultureInfo.InvariantCulture;
+            CultureInfo culture = Localizer is Armada.Client.Localization.LocalizationService loc ? loc.Culture : CultureInfo.InvariantCulture;
             List<string> names = Enumerable.Range(0, 7).Select(d => culture.DateTimeFormat.GetAbbreviatedDayName((DayOfWeek)((d + 1) % 7))).ToList();
             int label = names.Max(TextCells.Width) + 1;
             int cells = Math.Min(4, (width - label) / 24);

@@ -7,6 +7,7 @@ namespace Armada.Tui.Services
     using System.Linq;
     using System.Text.Json;
     using System.Text.Json.Serialization;
+    using Armada.Client.Localization;
     using Armada.Client.Socket;
     using Armada.Core.Enums;
     using Armada.Core.Models;

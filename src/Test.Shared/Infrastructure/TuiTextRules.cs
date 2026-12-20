@@ -23,6 +23,7 @@ namespace Test.Shared.Infrastructure
         private static readonly Regex _Letters = new Regex("[A-Za-z]{2,}", RegexOptions.CultureInvariant, _Limit);
         private static readonly HashSet<string> _Translate = new HashSet<string>(StringComparer.Ordinal) { "T", "Tr", "L", "Say", "tr", "translate", "Translate" };
         private readonly I18nCatalog _Catalog;
+        private readonly TextAllowlist _Allow;
         private readonly HashSet<string> _Used = new HashSet<string>(StringComparer.Ordinal);
 
         #endregion
@@ -33,10 +34,12 @@ namespace Test.Shared.Infrastructure
         /// Instantiate.
         /// </summary>
         /// <param name="catalog">Catalog the client ships.</param>
+        /// <param name="allow">What may stay English; the TUI's when null.</param>
         /// <exception cref="ArgumentNullException">The catalog is null.</exception>
-        public TuiTextRules(I18nCatalog catalog)
+        public TuiTextRules(I18nCatalog catalog, TextAllowlist? allow = null)
         {
             _Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            _Allow = allow ?? TextAllowlist.Tui;
         }
 
         #endregion
@@ -96,7 +99,7 @@ namespace Test.Shared.Infrastructure
         /// <returns>One line per entry.</returns>
         public List<string> UnusedAllowances()
         {
-            return TuiTextAllowlist.Files.Keys.Concat(TuiTextAllowlist.Members.Keys).Concat(TuiTextAllowlist.Texts.Keys).Concat(TuiTextAllowlist.Calls.Keys).Where(k => !_Used.Contains(k)).ToList();
+            return _Allow.Files.Keys.Concat(_Allow.Members.Keys).Concat(_Allow.Texts.Keys).Concat(_Allow.Calls.Keys).Where(k => !_Used.Contains(k)).ToList();
         }
 
         #endregion
@@ -111,7 +114,7 @@ namespace Test.Shared.Infrastructure
             string text = _Keys.Replace(_Hole.Replace(literal.Text, " "), " ").Trim();
             if (!_Letters.IsMatch(text)) return false;
             // T("Saved {{name}}", "name", value): a name of a value.
-            if (translated && literal.Argument >= 2 && _Translate.Contains(literal.Calls[0]) && text.All(Char.IsLetterOrDigit) && Char.IsLower(text[0])) return false;
+            if (translated && literal.Argument >= 1 && _Translate.Contains(literal.Calls[0]) && text.All(Char.IsLetterOrDigit) && Char.IsLower(text[0])) return false;
             if (translated || _Sentence.IsMatch(text)) return true;
             return _Word.IsMatch(text) && text.IndexOfAny(new[] { '_', '/', '<', '>', '\\', '=', '`' }) < 0;
         }
@@ -119,13 +122,13 @@ namespace Test.Shared.Infrastructure
         private bool Allowed(TuiTextLiteral literal)
         {
             string call = literal.Calls.Count > 0 ? literal.Calls[0] : "";
-            string? byCall = TuiTextAllowlist.Calls.Keys.FirstOrDefault(k => k[0] == '*' ? call.EndsWith(k.Substring(1), StringComparison.Ordinal) : call == k);
+            string? byCall = _Allow.Calls.Keys.FirstOrDefault(k => k[0] == '*' ? call.EndsWith(k.Substring(1), StringComparison.Ordinal) : call == k);
             if (byCall != null) return Use(byCall);
-            if (TuiTextAllowlist.Files.ContainsKey(literal.File)) return Use(literal.File);
+            if (_Allow.Files.ContainsKey(literal.File)) return Use(literal.File);
             string member = literal.File + "#" + literal.Member;
-            if (TuiTextAllowlist.Members.ContainsKey(member)) return Use(member);
+            if (_Allow.Members.ContainsKey(member)) return Use(member);
             string text = _Keys.Replace(_Hole.Replace(literal.Text, " "), " ").Trim(' ', '\n', '(', ')', '[', ']', '{', '}', '`', ':', '-', '+', '"', '.');
-            return TuiTextAllowlist.Texts.ContainsKey(text) ? Use(text) : TuiTextAllowlist.Texts.ContainsKey(literal.Text.Trim()) && Use(literal.Text.Trim());
+            return _Allow.Texts.ContainsKey(text) ? Use(text) : _Allow.Texts.ContainsKey(literal.Text.Trim()) && Use(literal.Text.Trim());
         }
 
         private bool Use(string entry)

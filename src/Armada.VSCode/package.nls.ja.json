@@ -31,7 +31,7 @@
   "command.armada.mission.viewLog": "ミッションのログを表示",
   "command.armada.mission.viewDiff": "ミッションの変更を表示",
   "command.armada.mission.cancel": "ミッションをキャンセル",
-  "command.armada.mission.restart": "ミッションを再開",
+  "command.armada.mission.restart": "ミッションを再起動",
   "command.armada.mission.approve": "レビューを承認",
   "command.armada.mission.deny": "レビューを却下...",
   "command.armada.mission.copyId": "ミッション ID をコピー",

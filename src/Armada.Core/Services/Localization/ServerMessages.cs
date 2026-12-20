@@ -205,6 +205,21 @@ namespace Armada.Core.Services.Localization
         /// <summary>Inbox title.</summary>
         public const string InboxLandingFailed = "Landing failed: {{mission}}";
 
+        /// <summary>Why nothing was pushed or merged: a file of a commit holds the value of a secret.</summary>
+        public const string CommitHoldsSecret = "Nothing was pushed or merged. The value of the secret {{secret}} is in {{file}}, in commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.";
+
+        /// <summary>Why nothing was pushed or merged: the message of a commit holds the value of a secret.</summary>
+        public const string CommitMessageHoldsSecret = "Nothing was pushed or merged. The value of the secret {{secret}} is in the message of commit {{commit}}. Replace the key, have the commit rewritten so that no commit holds the value, and then ask again.";
+
+        /// <summary>Why nothing was pushed or merged: the commits could not be searched for a secret.</summary>
+        public const string CommitSecretUnreadable = "Nothing was pushed or merged. Armada could not look for the value of the secret {{secret}} in the commits, because the value or the commits cannot be read where the value is kept. Make sure that its computer is connected and up to date, and then ask again.";
+
+        /// <summary>Why nothing was pushed or merged: the time or the size ran out before every commit was searched for secrets.</summary>
+        public const string CommitsTooLarge = "Nothing was pushed or merged. The commits are too large to look through for secrets in the time allowed. Ask again, have large files taken out of the commits, or look through them yourself and push the branch by hand.";
+
+        /// <summary>Inbox title of a release whose tag was not pushed.</summary>
+        public const string InboxReleaseHeld = "Release stopped: {{vessel}} {{version}}";
+
         /// <summary>Inbox detail, when no reason is stored.</summary>
         public const string InboxLandingFailedDetail = "The work could not be landed.";
 
@@ -821,7 +836,7 @@ namespace Armada.Core.Services.Localization
                 [DeploymentApprovalLabel.TitleOnlyTemplate] = DeploymentApprovalLabel.TitleOnlyTemplate,
                 [DeploymentApprovalLabel.UnnamedText] = DeploymentApprovalLabel.UnnamedText
             };
-            foreach (Type list in new[] { typeof(ServerMessages), typeof(UpgradeMessages) })
+            foreach (Type list in new[] { typeof(ServerMessages), typeof(UpgradeMessages), typeof(HarborMessages) })
                 foreach (FieldInfo field in list.GetFields(BindingFlags.Public | BindingFlags.Static))
                     if (field.IsLiteral && field.GetRawConstantValue() is string template) templates[template] = template;
             foreach (string key in UsageSelectionText.Keys)

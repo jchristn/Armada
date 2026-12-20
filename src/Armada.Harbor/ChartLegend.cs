@@ -42,8 +42,8 @@ namespace Armada.Harbor
             {
                 string value = series.TotalText ?? (model.Kind == BucketChartKindEnum.StackedBar
                     ? ChartFormat.Value(series.Total(), model.Format)
-                    : "highest " + ChartFormat.Value(series.Max(), model.Format));
-                Add(series.Color, series.Dashed, model.Kind == BucketChartKindEnum.Line, series.Name + "  " + value);
+                    : HarborText.T("highest {{value}}", "value", ChartFormat.Value(series.Max(), model.Format)));
+                Add(series.Color, series.Dashed, model.Kind == BucketChartKindEnum.Line, HarborText.T(series.Name) + "  " + value);
             }
 
             if (model.Reference != null) Add(model.Reference.Color, true, true, model.Reference.Label);

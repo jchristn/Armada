@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Ask
     using System.Text.Json.Nodes;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Client.Models;
     using Armada.Core.Models;
     using Armada.Tui.Ask;
@@ -107,7 +108,7 @@ namespace Armada.Tui.Screens.Ask
             Label(surface, 1, y, "Action", 10);
             Scope.RenderChild(surface, ActionPicker, new Rect(11, y++, Math.Max(10, width - 12), 1));
             if (DrawError(surface, "action", 11, y, width)) y++;
-            string count = T("Vessels") + " (" + Context.Loc.T("{{count}} selected", Services.LocalizationArgs.Of("count", Vessels.Selected.Count)) + ")";
+            string count = T("Vessels") + " (" + Context.Loc.T("{{count}} selected", LocalizationArgs.Of("count", Vessels.Selected.Count)) + ")";
             SurfaceText.Draw(surface, 1, y++, count, Theme.Muted, width - 1);
             int listRows = Math.Max(2, Math.Min(7, height - y - 2 - (Errors.ContainsKey("vessels") ? 1 : 0)));
             Scope.RenderChild(surface, Vessels, new Rect(1, y, width - 2, listRows));

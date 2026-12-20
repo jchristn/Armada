@@ -2,6 +2,7 @@ namespace Armada.Tui.Approvals
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Client.Localization;
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
