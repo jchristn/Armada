@@ -88,6 +88,8 @@ namespace Test.Shared.Suites.Services
             Reply(stub, "guards/events", trip);
             Reply(stub, "budgets", budget);
             Reply(stub, "employees", new Employee("Lead", "employee.worker") { Id = "emp_lead" }, new Employee("Builder", "employee.worker") { Id = "emp_builder" }, new Employee("Reviewer", "employee.worker") { Id = "emp_reviewer" });
+            // The person who runs the list may release the budget's freeze, so the hint names the command (AG-13.1).
+            stub.Replies["GET /api/v1/freezes/frz" + Tail] = StubAdmiralReply.Json(ArmadaJson.Serialize(new FreezeDetail { Freeze = new Freeze { Id = "frz" + Tail, Scope = FreezeScopeEnum.Subtree, PlacedBy = FreezePlacerEnum.Guard, MayRelease = true } }));
             stub.Replies["GET /api/v1/guards/effective"] = StubAdmiralReply.Json(ArmadaJson.Serialize(TuiFeedbackFixtures.Guards(5, 42)));
             return stub;
         }
