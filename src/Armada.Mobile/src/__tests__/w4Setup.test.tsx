@@ -122,6 +122,34 @@ describe('setup wizard', () => {
     expect(api.createVessel).not.toHaveBeenCalled();
   });
 
+  it('goes on without a repository and asks something that needs none', async () => {
+    api.listVessels.mockResolvedValue(page([]) as never);
+    api.enumerateConversationMessages.mockResolvedValue({ hasMore: false, messages: [
+      { id: 'cmsg_1', sequence: 1, role: 'User', kind: 'Text', contentText: 'q' },
+      { id: 'cmsg_2', sequence: 2, role: 'Assistant', kind: 'Text', contentText: 'Add a vessel first.' },
+    ] } as never);
+    const h = await renderW4Routes(ROUTES, '/setup');
+    expect(screen.getByText('No repository yet? Choose No Repository Yet there, and add one later.')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('setup-next').props.accessibilityState.disabled).toBe(false));
+    await fireEvent.press(screen.getByTestId('setup-next'));
+    await act(async () => { await fireEvent.press(screen.getByTestId('setup-fleet-submit')); });
+    expect(screen.getByText('No repository yet? Choose No Repository Yet: setup goes on, and you can add one later under Vessels.')).toBeTruthy();
+    await act(async () => { await fireEvent.press(screen.getByTestId('setup-no-repository')); });
+    expect(screen.getByTestId('setup-step-count')).toHaveTextContent('Step 4 of 5');
+    expect(api.createVessel).not.toHaveBeenCalled();
+    expect(screen.getByText('No repository yet')).toBeTruthy();
+    await act(async () => { await fireEvent.press(screen.getByTestId('setup-captain-submit')); });
+    expect(screen.getByTestId('setup-question').props.value).toContain('I have no repository in Armada yet.');
+    await act(async () => { await fireEvent.press(screen.getByTestId('setup-ask')); });
+    expect(api.createConversation).toHaveBeenCalledWith({ captainId: 'cpt_1' });
+    expect(screen.getByText('Grace is thinking about your question. The first answer can take a minute or two.')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Add a vessel first.')).toBeTruthy(), { timeout: 4000 });
+    expect(screen.getByText('Setup is done. You can keep talking, and add a repository under Vessels when you have one.')).toBeTruthy();
+    expect(screen.queryByText('Prepare Repository')).toBeNull();
+    await fireEvent.press(screen.getByTestId('setup-finish'));
+    await waitFor(() => expect(h.getPathname()).toBe('/executives'));
+  });
+
   it('Skip Setup opens the executives', async () => {
     const h = await renderW4Routes(ROUTES, '/setup');
     await fireEvent.press(screen.getByTestId('setup-skip'));

@@ -16,7 +16,7 @@ import { listAll } from 'armada-ai-client/paging';
 import type { Captain, Fleet, ModelEndpoint, MuxEndpointInfo, Vessel } from 'armada-ai-client/types/models';
 import { buildMuxRuntimeOptionsJson, EMPTY_MUX_CAPTAIN_FORM, isMuxRuntime, type MuxCaptainFormFields } from '@dashboard/lib/mux';
 import { SETUP_LANDING_MODES, setupLandingModeHint, setupLandingWorkingDirectoryError } from '@dashboard/lib/setupLanding';
-import { canHostExecutive, cannotHostText, firstQuestion, setupCaptainLabel, setupCaptains } from '@dashboard/lib/firstAnswer';
+import { canHostExecutive, cannotHostText, firstQuestion, firstQuestionWithoutRepository, setupCaptainLabel, setupCaptains } from '@dashboard/lib/firstAnswer';
 import { isMultiSlotRuntime, MAX_SETUP_PARALLELISM, planSetupCaptains, SETUP_FIRST_ANSWER_STEP, SETUP_PARTS, SETUP_STEPS, SETUP_TOOLTIPS, upsertById } from '@dashboard/lib/setupWizard';
 import { useFirstAnswer } from '@dashboard/lib/useFirstAnswer';
 import { Field, FieldCard } from '../../components/resource/DetailParts';
@@ -105,6 +105,8 @@ export function SetupWizard() {
   const [activeFleetId, setActiveFleetId] = useState('');
   const [activeVesselId, setActiveVesselId] = useState('');
   const [activeCaptainId, setActiveCaptainId] = useState('');
+  /** The person chose No Repository Yet: setup goes on without a vessel, and the executive is asked without one. */
+  const [noRepository, setNoRepository] = useState(false);
   const [muxEndpoints, setMuxEndpoints] = useState<MuxEndpointInfo[]>([]);
   const [muxHint, setMuxHint] = useState('');
   const [endpoints, setEndpoints] = useState<ModelEndpoint[] | null>(null);
@@ -112,6 +114,7 @@ export function SetupWizard() {
   const activeFleet = fleets.find((f) => f.id === activeFleetId) ?? null;
   const activeVessel = vessels.find((v) => v.id === activeVesselId) ?? null;
   const activeCaptain = captains.find((c) => c.id === activeCaptainId) ?? null;
+  const withoutRepository = noRepository && !activeVessel;
   const idleCaptains = useMemo(() => setupCaptains(captains), [captains]);
   const selectedCaptain = idleCaptains.find((c) => c.id === selectedCaptainId) ?? null;
 
@@ -178,7 +181,8 @@ export function SetupWizard() {
     reset();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (activeVessel) setQuestion(firstQuestion(activeVessel, t));
-  }, [activeVessel, reset, t]);
+    else if (withoutRepository) setQuestion(firstQuestionWithoutRepository(t));
+  }, [activeVessel, withoutRepository, reset, t]);
 
   const goTo = (index: number) => { setCurrent(index); setResult(null); };
   const finishAt = (path: string) => router.replace(path as Href);
@@ -217,6 +221,7 @@ export function SetupWizard() {
       const v = vessels.find((x) => x.id === selectedVesselId);
       if (!v) { setResult({ kind: 'error', message: t('Choose a vessel before continuing.') }); return; }
       setActiveVesselId(v.id);
+      setNoRepository(false);
       if (v.fleetId) setActiveFleetId(v.fleetId);
       setResult({ kind: 'success', message: t('Using {{entity}} "{{name}}".', { entity: t('Vessel').toLowerCase(), name: v.name }) });
       setCurrent(3);
@@ -245,6 +250,7 @@ export function SetupWizard() {
       setVessels((items) => upsertById(items, vessel));
       setSelectedVesselId(vessel.id);
       setActiveVesselId(vessel.id);
+      setNoRepository(false);
       setVesselMode('existing');
       setResult({ kind: 'success', message: t('Registered vessel "{{name}}".', { name: vessel.name }) });
       setCurrent(3);
@@ -253,6 +259,14 @@ export function SetupWizard() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Vessel step: go on without a repository. Nothing is registered; one can be added later under Vessels. */
+  function skipRepository() {
+    setNoRepository(true);
+    setActiveVesselId('');
+    setResult({ kind: 'info', message: t('No repository for now. You can add one later under Vessels.') });
+    setCurrent(3);
   }
 
   async function submitCaptain() {
@@ -305,14 +319,14 @@ export function SetupWizard() {
 
   function submitQuestion() {
     setResult(null);
-    if (!activeVessel || !activeCaptain) { setResult({ kind: 'error', message: t('Choose a vessel and a captain first.') }); return; }
+    if ((!activeVessel && !withoutRepository) || !activeCaptain) { setResult({ kind: 'error', message: t('Choose a vessel and a captain first.') }); return; }
     if (!question.trim()) { setResult({ kind: 'error', message: t('Write a question first.') }); return; }
-    void ask(activeVessel.id, activeCaptain.id, question.trim());
+    void ask(activeVessel?.id ?? null, activeCaptain.id, question.trim());
   }
 
   const canAdvance = current === 0 ? !loading
     : current === 1 ? !!activeFleet
-      : current === 2 ? !!activeVessel
+      : current === 2 ? !!activeVessel || withoutRepository
         : !!activeCaptain;
 
   const tip = (key: keyof typeof SETUP_TOOLTIPS) => t(SETUP_TOOLTIPS[key]);
@@ -322,7 +336,12 @@ export function SetupWizard() {
       <>
         <AppText variant="heading" accessibilityRole="header">{t('From zero to your first answer')}</AppText>
         <FieldCard title={t('What you will do')}>
-          {SETUP_PARTS.map((part) => <Field key={part.title} label={t(part.title)} value={t(part.summary)} />)}
+          {SETUP_PARTS.map((part) => (
+            <View key={part.title}>
+              <Field label={t(part.title)} value={t(part.summary)} />
+              {part === SETUP_PARTS[1] ? <AppText variant="caption" muted>{t('No repository yet? Choose No Repository Yet there, and add one later.')}</AppText> : null}
+            </View>
+          ))}
         </FieldCard>
         <AppText muted>{t('Each step saves as you go. You can leave at any time and come back later: what you created stays.')}</AppText>
       </>
@@ -349,6 +368,7 @@ export function SetupWizard() {
       <>
         <AppText variant="heading" accessibilityRole="header">{t('Add your repository')}</AppText>
         <AppText muted>{t('A vessel is a git repository. Your first question will be about the one you choose here.')}</AppText>
+        <AppText muted>{t('No repository yet? Choose No Repository Yet: setup goes on, and you can add one later under Vessels.')}</AppText>
         <Context label={t('Fleet')} value={activeFleet?.name ?? t('No fleet selected')} />
         <ModeToggle value={vesselMode} onChange={setVesselMode} existingLabel={t('Use Existing')} existingDisabled={vessels.length === 0} testID="setup-vessel-mode" />
         {vesselMode === 'existing' ? (
@@ -368,6 +388,7 @@ export function SetupWizard() {
           </>
         )}
         <Button label={busy ? t('Saving...') : vesselMode === 'existing' ? t('Use Vessel') : t('Register Vessel')} busy={busy} disabled={loading} onPress={() => void submitVessel()} testID="setup-vessel-submit" />
+        <Button label={t('No Repository Yet')} variant="secondary" disabled={busy || loading} onPress={skipRepository} accessibilityHint={t('Go on to the captain step without a repository. Nothing is registered, and you can add one later under Vessels.')} testID="setup-no-repository" />
       </>
     );
   } else if (current === 3) {
@@ -385,7 +406,7 @@ export function SetupWizard() {
       <>
         <AppText variant="heading" accessibilityRole="header">{t('Choose who answers you')}</AppText>
         <AppText muted>{t('A captain is an AI coding agent. The one you choose here answers your first question. It must be installed and signed in on the computer that runs it.')}</AppText>
-        <Context label={t('Vessel')} value={activeVessel?.name ?? t('No vessel selected')} />
+        <Context label={t('Vessel')} value={activeVessel?.name ?? t(withoutRepository ? 'No repository yet' : 'No vessel selected')} />
         <ModeToggle value={captainMode} onChange={setCaptainMode} existingLabel={t('Use Existing Idle')} existingDisabled={idleCaptains.length === 0} testID="setup-captain-mode" />
         {captainMode === 'existing' ? (
           <>
@@ -461,11 +482,12 @@ export function SetupWizard() {
     content = (
       <FirstAnswerStep
         executive={executive}
-        vesselName={activeVessel?.name ?? '-'}
+        vesselName={activeVessel?.name ?? (withoutRepository ? t('No repository yet') : '-')}
+        withoutRepository={withoutRepository}
         question={question}
         onQuestionChange={setQuestion}
         answer={answer}
-        ready={Boolean(activeVessel && activeCaptain)}
+        ready={Boolean((activeVessel || withoutRepository) && activeCaptain)}
         onAsk={submitQuestion}
         onChooseCaptain={() => goTo(3)}
         onOpenConversation={() => finishAt(`/conversations/${answer.conversationId}`)}
