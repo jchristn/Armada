@@ -1,6 +1,6 @@
 # Fast-Track Setup
 
-This guide walks through onboarding a coding agent (Claude Code or Codex) to your local code library and using it to bootstrap Armada with fleets, vessels, default context, and playbooks. Everything below is something the agent can do for you in one session if you have it talking to Armada over MCP.
+This guide walks through onboarding a coding agent (Claude Code or Codex) to your local code library and using it to bootstrap Armada with fleets, vessels, default context, and playbooks. Everything below is something the agent can do for you in one session if you have it talking to Armada over MCP. At the end you talk to an executive instead of your coding agent ([Step 8](#step-8-talk-to-an-executive)). What 2.0 adds is in [docs/WHATS_NEW_2.0.md](docs/WHATS_NEW_2.0.md).
 
 The instructions below are agent-agnostic: every prompt works against either harness. The only step that differs is **how you wire the MCP server into the agent's config**, covered in Step 1.
 
@@ -16,7 +16,7 @@ By the end of the guide:
 
 ## Prerequisites
 
-1. **Armada is running locally** and the MCP HTTP server is reachable at `http://localhost:7891/mcp` (the default `McpPort`). All examples below assume this URL.
+1. **Armada is running locally** (`armada server start`) and the MCP HTTP server is reachable at `http://localhost:7891/mcp` (the default `McpPort`). All examples below assume this URL. You can sign in: on a new installation the password of `admin@armada` is in `first-sign-in.txt` in the data directory (`~/.armada` by default) until the first sign-in.
 2. **A coding agent is installed**, either:
    - **Claude Code** (`claude`) with the model of your choice, or
    - **Codex CLI** (`codex`) wired to your OpenAI account
@@ -89,7 +89,7 @@ In whichever agent you're using, ask:
 
 > Do you have access to Armada via MCP?
 
-Expected: the agent confirms a long list of Armada tools (fleets, vessels, captains, missions, voyages, merge queue, employees, executives, playbooks, status, backup, restore). If it can't see them, confirm Armada is running locally (`armada status` or check `http://localhost:7891/mcp` returns a JSON-RPC error rather than a connection refused) and that the URL in your agent config matches. A `401` means that the entry has no token or that its token was revoked: run `armada mcp install` again.
+Expected: the agent confirms a long list of Armada tools (fleets, vessels, captains, missions, voyages, merge queue, employees, executives, playbooks, status, backup). If it can't see them, confirm Armada is running locally (`armada status` or check `http://localhost:7891/mcp` returns a JSON-RPC error rather than a connection refused) and that the URL in your agent config matches. A `401` means that the entry has no token or that its token was revoked: run `armada mcp install` again.
 
 ## Step 2: Point the agent at your code
 
