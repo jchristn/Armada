@@ -507,7 +507,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
             <div key={part.title}>
               <strong>{t(part.title)}</strong>
               <span>{t(part.summary)}</span>
-              {part === SETUP_PARTS[1] && <span>{t('No repository yet? Choose No Repository Yet there, and add one later.')}</span>}
+              {part === SETUP_PARTS[1] && <span className="wizard-start-hint">{t('No repository yet? Choose No Repository Yet there, and add one later.')}</span>}
             </div>
           ))}
         </div>
