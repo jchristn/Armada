@@ -337,10 +337,16 @@ export function SetupWizard() {
         <AppText variant="heading" accessibilityRole="header">{t('From zero to your first answer')}</AppText>
         <FieldCard title={t('What you will do')}>
           {SETUP_PARTS.map((part) => (
-            <View key={part.title}>
-              <Field label={t(part.title)} value={t(part.summary)} />
-              {part === SETUP_PARTS[1] ? <AppText variant="caption" muted>{t('No repository yet? Choose No Repository Yet there, and add one later.')}</AppText> : null}
-            </View>
+            <Field
+              key={part.title}
+              label={t(part.title)}
+              value={part === SETUP_PARTS[1] ? (
+                <View style={styles.partText}>
+                  <AppText>{t(part.summary)}</AppText>
+                  <AppText variant="caption" muted>{t('No repository yet? Choose No Repository Yet there, and add one later.')}</AppText>
+                </View>
+              ) : t(part.summary)}
+            />
           ))}
         </FieldCard>
         <AppText muted>{t('Each step saves as you go. You can leave at any time and come back later: what you created stays.')}</AppText>
@@ -540,6 +546,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg },
   column: { width: '100%', maxWidth: 820, alignSelf: 'center', gap: spacing.md },
   progress: { flexDirection: 'row', gap: spacing.sm },
+  partText: { gap: spacing.xs },
   dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
   inline: { marginBottom: 0 },
