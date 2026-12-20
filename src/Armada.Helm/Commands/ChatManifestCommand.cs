@@ -60,10 +60,15 @@ namespace Armada.Helm.Commands
 
             if (slack)
             {
-                HelmConsole.Error.MarkupLine("On Slack's page for apps (https://api.slack.com/apps), choose Create New App, From a manifest, and paste this. Then make its two tokens:");
-                HelmConsole.Error.MarkupLine("  1. App-level token (xapp-): Basic Information, App-Level Tokens, Generate Token and Scopes, add the scope connections:write, Generate. The manifest cannot make this one.");
-                HelmConsole.Error.MarkupLine("  2. Bot token (xoxb-): Install App, Install to Workspace, Allow, then copy the Bot User OAuth Token.");
-                HelmConsole.Error.MarkupLine("Then run [green]armada chat connection add <name> --provider Slack[/], which asks for both without echo.");
+                HelmConsole.Error.MarkupLine("On https://api.slack.com/apps choose Create New App, From a manifest, and");
+                HelmConsole.Error.MarkupLine("paste this. Then make the app's two tokens:");
+                HelmConsole.Error.MarkupLine("  1. App-level token (xapp-), which the manifest cannot make: Basic");
+                HelmConsole.Error.MarkupLine("     Information, App-Level Tokens, Generate Token and Scopes, add the scope");
+                HelmConsole.Error.MarkupLine("     connections:write, Generate.");
+                HelmConsole.Error.MarkupLine("  2. Bot token (xoxb-): Install App, Install to Workspace, Allow, then copy");
+                HelmConsole.Error.MarkupLine("     the Bot User OAuth Token.");
+                HelmConsole.Error.MarkupLine("Then run [green]armada chat connection add <name> --provider Slack[/], which asks");
+                HelmConsole.Error.MarkupLine("for both without echo.");
             }
             else HelmConsole.Error.MarkupLine("Import the app package into the Teams Developer Portal (" + Markup.Escape(manifest.CreateUrl) + "), or upload it in Teams." + (settings.Output?.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) == true ? "" : " Save it with --output " + Markup.Escape(manifest.PackageFileName ?? "armada-teams.zip") + "."));
             if (manifest.MessagingEndpoint != null) HelmConsole.Error.MarkupLine("Enter this as the messaging endpoint of the bot: " + Markup.Escape(manifest.MessagingEndpoint));
