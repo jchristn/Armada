@@ -31,7 +31,7 @@ namespace Armada.Helm.Commands
         {
             switch (act)
             {
-                case HostCommandActKindEnum.StoreCommand: return "store commands that Armada runs later on your hosts";
+                case HostCommandActKindEnum.StoreCommand: return "store commands to run later on your hosts";
                 case HostCommandActKindEnum.CheckCommand: return "run checks with a command of their own";
                 default: return "run fleet actions that run a command";
             }

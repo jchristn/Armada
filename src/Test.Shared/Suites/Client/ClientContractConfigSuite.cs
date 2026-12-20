@@ -282,6 +282,35 @@ namespace Test.Shared.Suites.Client
                 await c.Tenants.DeleteAsync(tenant.Id);
             }));
 
+            cases.Add(Case("standing_approvals", "An elevated session turns auto-approve on, lists it and revokes it; a token and a session without an elevation are refused", async (c, fx) =>
+            {
+                using ArmadaClient person = new ArmadaClient(fx.BaseUrl);
+                AuthenticateResult? signedIn = await person.Auth.AuthenticateAsync(new AuthenticateRequest { Email = "admin@armada", Password = TestAdmin.Password, TenantId = "default" });
+                person.SetToken(signedIn!.Token);
+                StandingApprovalRequest wanted = new StandingApprovalRequest { Scope = StandingApprovalScopeEnum.Tenant, Acts = new List<HostCommandActKindEnum> { HostCommandActKindEnum.CheckCommand }, Reason = "contract" };
+                ArmadaApiException refused = await ClientContract.ExpectErrorAsync(() => person.Authority.CreateStandingApprovalAsync(wanted), "a session that is not elevated", 403, 403);
+                AssertEqual(Armada.Core.Models.ActRefusal.ElevationRequired, refused.Code);
+                using ArmadaClient token = new ArmadaClient(new ArmadaClientOptions(fx.BaseUrl) { BearerToken = fx.AdminToken });
+                refused = await ClientContract.ExpectErrorAsync(() => token.Authority.CreateStandingApprovalAsync(wanted), "a token", 403, 403);
+                AssertEqual(Armada.Core.Models.ActRefusal.PersonOnly, refused.Code);
+
+                ElevationResult? elevated = await person.Auth.ElevateAsync(new ElevateRequest { Password = TestAdmin.Password });
+                person.Options.Elevation = elevated!.Elevation;
+                StandingApproval created = (await person.Authority.CreateStandingApprovalAsync(wanted))!;
+                try
+                {
+                    AssertTrue(created.Id.StartsWith("sap_", StringComparison.Ordinal), "an sap_ id");
+                    AssertTrue(created.Active, "on");
+                    EnumerationResult<StandingApproval> page = (await token.Authority.EnumerateStandingApprovalsAsync(new EnumerationQuery { MaxResults = 100 }))!;
+                    AssertTrue(page.Objects.Any(a => a.Id == created.Id), "listed for the token too");
+                }
+                finally
+                {
+                    StandingApproval revoked = (await token.Authority.RevokeStandingApprovalAsync(created.Id))!;
+                    AssertFalse(revoked.Active, "revoked without an elevation");
+                }
+            }));
+
             cases.Add(Case("credentials_lifecycle", "An elevated session makes every kind of credential, replaces, reveals and deletes one, and signs out", async (c, fx) =>
             {
                 using ArmadaClient person = new ArmadaClient(fx.BaseUrl);

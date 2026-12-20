@@ -67,10 +67,10 @@ describe('Settings > Auto-approve', () => {
     expect(submit).toBeDisabled();
     await within(dialog).findByRole('option', { name: 'Builder' });
     fireEvent.change(within(dialog).getByLabelText('Employee'), { target: { value: 'emp_b' } });
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Store commands that Armada runs later on your hosts' }));
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Store commands to run later on your hosts' }));
     fireEvent.click(submit);
     const confirm = await screen.findByRole('alertdialog', { name: 'Turn on auto-approve?' });
-    expect(confirm).toHaveTextContent('From now on, when Builder asks to do this, it is approved at once in your name and nobody is asked: Store commands that Armada runs later on your hosts.');
+    expect(confirm).toHaveTextContent('From now on, when Builder asks to do this, it is approved at once in your name and nobody is asked: Store commands to run later on your hosts.');
     expect(createStandingApproval).not.toHaveBeenCalled();
     fireEvent.click(within(confirm).getByRole('button', { name: 'Turn on' }));
     await waitFor(() => expect(createStandingApproval).toHaveBeenCalledWith({ scope: 'Employee', employeeId: 'emp_b', acts: ['StoreCommand'], reason: null }));

@@ -2,7 +2,7 @@ import type { HostCommandActKind, StandingApprovalScope } from 'armada-ai-client
 
 /** What each kind of act lets the employees do without asking. The English text is the translation key. */
 export const STANDING_ACT_TEXT: Record<HostCommandActKind, string> = {
-  StoreCommand: 'Store commands that Armada runs later on your hosts',
+  StoreCommand: 'Store commands to run later on your hosts',
   CheckCommand: 'Run checks with a command of their own',
   FleetActionCommand: 'Run fleet actions that run a command',
 };

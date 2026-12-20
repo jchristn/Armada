@@ -40,7 +40,7 @@ namespace Armada.Tui.Screens.Admin
         {
             Dialogs = new StandingApprovalDialogs(context);
             Header.AddButton("Turn On Auto-Approve", () => Dialogs.Open(Refresh), "n");
-            Header.AddButton("What It Allows", ExplainAll, "?");
+            Header.AddButton("What It Allows", ExplainAll, "w");
             Header.AddButton("Refresh", Refresh, "F5");
             AddFixed(Header, w => Header.HeightFor(w));
             Grid.AddColumn(new GridColumn<StandingApproval>("scope", "Whose requests", Dialogs.Name) { Weight = 2, MinWidth = 16, Primary = true });
@@ -132,7 +132,7 @@ namespace Armada.Tui.Screens.Admin
             return new List<ArmadaCommand>
             {
                 Command(ScreenKey + ".turn-on", "Turn On Auto-Approve", () => Dialogs.Open(Refresh), () => true, "n"),
-                Command(ScreenKey + ".explain", "What It Allows", ExplainAll, () => true, "?"),
+                Command(ScreenKey + ".explain", "What It Allows", ExplainAll, () => true, "w"),
                 Command(ScreenKey + ".revoke", "Revoke", () => { if (Grid.Current != null && Grid.Current.Active) Dialogs.Revoke(Grid.Current, Refresh); }, () => Grid.Current != null && Grid.Current.Active, "x")
             };
         }

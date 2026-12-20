@@ -20953,7 +20953,6 @@
         "Run checks with a command of their own": "Ejecutar comprobaciones con un comando propio",
         "Run fleet actions that run a command": "Ejecutar acciones de flota que ejecutan un comando",
         "See auto-approve": "Ver la aprobación automática",
-        "Store commands that Armada runs later on your hosts": "Guardar comandos que Armada ejecuta más tarde en tus hosts",
         "The employees you choose may store commands that Armada runs later on your hosts: in workflow profiles, vessels, fleet actions, tool servers, registries and merge entries.": "Los empleados que elijas pueden guardar comandos que Armada ejecuta más tarde en tus hosts: en perfiles de flujo de trabajo, embarcaciones, acciones de flota, servidores de herramientas, registros y entradas de fusión.",
         "The standing approvals could not be read.": "No se pudieron leer las aprobaciones automáticas.",
         "They may run checks with a command of their own, and run fleet actions that run a command.": "Pueden ejecutar comprobaciones con un comando propio y ejecutar acciones de flota que ejecutan un comando.",
@@ -20970,7 +20969,8 @@
         "Turn On": "Activar",
         "Turn On Auto-Approve": "Activar la aprobación automática",
         "Choose what is approved at once.": "Elige qué se aprueba al instante.",
-        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "Activa la aprobación automática en el panel. Aquí puedes verla y revocarla."
+        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "Activa la aprobación automática en el panel. Aquí puedes verla y revocarla.",
+        "Store commands to run later on your hosts": "Guardar comandos que se ejecutan más tarde en tus hosts"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41466,7 +41466,6 @@
         "Run checks with a command of their own": "用自己的命令运行检查",
         "Run fleet actions that run a command": "运行会执行命令的舰队操作",
         "See auto-approve": "查看自动批准",
-        "Store commands that Armada runs later on your hosts": "保存 Armada 稍后在你的主机上运行的命令",
         "The employees you choose may store commands that Armada runs later on your hosts: in workflow profiles, vessels, fleet actions, tool servers, registries and merge entries.": "你选择的员工可以保存 Armada 稍后在你的主机上运行的命令：在工作流配置、船只、舰队操作、工具服务器、注册表和合并条目中。",
         "The standing approvals could not be read.": "无法读取自动批准。",
         "They may run checks with a command of their own, and run fleet actions that run a command.": "他们可以用自己的命令运行检查，并运行会执行命令的舰队操作。",
@@ -41483,7 +41482,8 @@
         "Turn On": "开启",
         "Turn On Auto-Approve": "开启自动批准",
         "Choose what is approved at once.": "请选择立即批准的内容。",
-        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "请在仪表板中开启自动批准。在这里可以查看和撤销。"
+        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "请在仪表板中开启自动批准。在这里可以查看和撤销。",
+        "Store commands to run later on your hosts": "保存稍后在你的主机上运行的命令"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -61957,7 +61957,6 @@
         "Run checks with a command of their own": "用自己的指令執行檢查",
         "Run fleet actions that run a command": "執行會執行指令的艦隊操作",
         "See auto-approve": "查看自動核准",
-        "Store commands that Armada runs later on your hosts": "儲存 Armada 稍後在你的主機上執行的指令",
         "The employees you choose may store commands that Armada runs later on your hosts: in workflow profiles, vessels, fleet actions, tool servers, registries and merge entries.": "你選擇的員工可以儲存 Armada 稍後在你的主機上執行的指令：在工作流程設定、船隻、艦隊操作、工具伺服器、登錄庫和合併項目中。",
         "The standing approvals could not be read.": "無法讀取自動核准。",
         "They may run checks with a command of their own, and run fleet actions that run a command.": "他們可以用自己的指令執行檢查，並執行會執行指令的艦隊操作。",
@@ -61974,7 +61973,8 @@
         "Turn On": "開啟",
         "Turn On Auto-Approve": "開啟自動核准",
         "Choose what is approved at once.": "請選擇立即核准的內容。",
-        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "請在儀表板中開啟自動核准。在這裡可以查看和撤銷。"
+        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "請在儀表板中開啟自動核准。在這裡可以查看和撤銷。",
+        "Store commands to run later on your hosts": "儲存稍後在你的主機上執行的指令"
       },
       "sections": {}
     },
@@ -82432,7 +82432,6 @@
         "Run checks with a command of their own": "用自己嘅指令執行檢查",
         "Run fleet actions that run a command": "執行會行指令嘅艦隊操作",
         "See auto-approve": "睇自動批准",
-        "Store commands that Armada runs later on your hosts": "儲存 Armada 遲啲喺你部主機度執行嘅指令",
         "The employees you choose may store commands that Armada runs later on your hosts: in workflow profiles, vessels, fleet actions, tool servers, registries and merge entries.": "你揀嘅員工可以儲存 Armada 遲啲喺你部主機度執行嘅指令：喺工作流程設定、船隻、艦隊操作、工具伺服器、登錄庫同合併項目入面。",
         "The standing approvals could not be read.": "讀唔到自動批准。",
         "They may run checks with a command of their own, and run fleet actions that run a command.": "佢哋可以用自己嘅指令執行檢查，同埋執行會行指令嘅艦隊操作。",
@@ -82449,7 +82448,8 @@
         "Turn On": "開返佢",
         "Turn On Auto-Approve": "開自動批准",
         "Choose what is approved at once.": "請揀即刻批准嘅嘢。",
-        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "請喺儀表板度開自動批准。喺呢度可以睇同撤銷。"
+        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "請喺儀表板度開自動批准。喺呢度可以睇同撤銷。",
+        "Store commands to run later on your hosts": "儲存遲啲喺你部主機度執行嘅指令"
       },
       "sections": {}
     },
@@ -102914,7 +102914,6 @@
         "Run checks with a command of their own": "独自のコマンドでチェックを実行する",
         "Run fleet actions that run a command": "コマンドを実行するフリートアクションを実行する",
         "See auto-approve": "自動承認を見る",
-        "Store commands that Armada runs later on your hosts": "Armada が後でホストで実行するコマンドを保存する",
         "The employees you choose may store commands that Armada runs later on your hosts: in workflow profiles, vessels, fleet actions, tool servers, registries and merge entries.": "選んだ従業員は、Armada が後でホストで実行するコマンドを保存できます: ワークフロープロファイル、船、フリートアクション、ツールサーバー、レジストリ、マージ項目に。",
         "The standing approvals could not be read.": "自動承認を読み込めませんでした。",
         "They may run checks with a command of their own, and run fleet actions that run a command.": "独自のコマンドでチェックを実行し、コマンドを実行するフリートアクションを実行できます。",
@@ -102931,7 +102930,8 @@
         "Turn On": "オンにする",
         "Turn On Auto-Approve": "自動承認をオンにする",
         "Choose what is approved at once.": "即時に承認するものを選んでください。",
-        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "自動承認はダッシュボードでオンにします。ここでは確認と取り消しができます。"
+        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "自動承認はダッシュボードでオンにします。ここでは確認と取り消しができます。",
+        "Store commands to run later on your hosts": "後でホストで実行するコマンドを保存する"
       },
       "sections": {}
     },
@@ -123389,9 +123389,8 @@
         "Revoke auto-approve?": "Automatische Genehmigung widerrufen?",
         "Revoked {{time}}": "Widerrufen {{time}}",
         "Run checks with a command of their own": "Prüfungen mit einem eigenen Befehl ausführen",
-        "Run fleet actions that run a command": "Flottenaktionen ausführen, die einen Befehl ausführen",
+        "Run fleet actions that run a command": "Flottenaktionen mit einem Befehl ausführen",
         "See auto-approve": "Automatische Genehmigung ansehen",
-        "Store commands that Armada runs later on your hosts": "Befehle speichern, die Armada später auf Ihren Hosts ausführt",
         "The employees you choose may store commands that Armada runs later on your hosts: in workflow profiles, vessels, fleet actions, tool servers, registries and merge entries.": "Die Mitarbeiter, die Sie wählen, dürfen Befehle speichern, die Armada später auf Ihren Hosts ausführt: in Workflow-Profilen, Schiffen, Flottenaktionen, Tool-Servern, Registern und Merge-Einträgen.",
         "The standing approvals could not be read.": "Die automatischen Genehmigungen konnten nicht gelesen werden.",
         "They may run checks with a command of their own, and run fleet actions that run a command.": "Sie dürfen Prüfungen mit einem eigenen Befehl und Flottenaktionen ausführen, die einen Befehl ausführen.",
@@ -123408,7 +123407,8 @@
         "Turn On": "Einschalten",
         "Turn On Auto-Approve": "Automatische Genehmigung einschalten",
         "Choose what is approved at once.": "Wählen Sie, was sofort genehmigt wird.",
-        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "Schalten Sie die automatische Genehmigung im Dashboard ein. Hier können Sie sie sehen und widerrufen."
+        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "Schalten Sie die automatische Genehmigung im Dashboard ein. Hier können Sie sie sehen und widerrufen.",
+        "Store commands to run later on your hosts": "Befehle speichern, die später auf Ihren Hosts laufen"
       },
       "sections": {}
     },
@@ -143866,7 +143866,6 @@
         "Run checks with a command of their own": "Lancer des vérifications avec leur propre commande",
         "Run fleet actions that run a command": "Lancer des actions de flotte qui exécutent une commande",
         "See auto-approve": "Voir l'approbation automatique",
-        "Store commands that Armada runs later on your hosts": "Enregistrer des commandes qu'Armada exécute plus tard sur vos hôtes",
         "The employees you choose may store commands that Armada runs later on your hosts: in workflow profiles, vessels, fleet actions, tool servers, registries and merge entries.": "Les employés que vous choisissez peuvent enregistrer des commandes qu'Armada exécute plus tard sur vos hôtes : dans les profils de workflow, les navires, les actions de flotte, les serveurs d'outils, les registres et les entrées de fusion.",
         "The standing approvals could not be read.": "Les approbations automatiques n'ont pas pu être lues.",
         "They may run checks with a command of their own, and run fleet actions that run a command.": "Ils peuvent lancer des vérifications avec leur propre commande, et des actions de flotte qui exécutent une commande.",
@@ -143883,7 +143882,8 @@
         "Turn On": "Activer",
         "Turn On Auto-Approve": "Activer l'approbation automatique",
         "Choose what is approved at once.": "Choisissez ce qui est approuvé immédiatement.",
-        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "Activez l'approbation automatique dans le tableau de bord. Ici, vous pouvez la voir et la révoquer."
+        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "Activez l'approbation automatique dans le tableau de bord. Ici, vous pouvez la voir et la révoquer.",
+        "Store commands to run later on your hosts": "Enregistrer des commandes exécutées plus tard sur vos hôtes"
       },
       "sections": {}
     },
@@ -164341,7 +164341,6 @@
         "Run checks with a command of their own": "Eseguire controlli con un proprio comando",
         "Run fleet actions that run a command": "Eseguire azioni di flotta che eseguono un comando",
         "See auto-approve": "Vedi l'approvazione automatica",
-        "Store commands that Armada runs later on your hosts": "Salvare comandi che Armada esegue più tardi sui tuoi host",
         "The employees you choose may store commands that Armada runs later on your hosts: in workflow profiles, vessels, fleet actions, tool servers, registries and merge entries.": "I dipendenti che scegli possono salvare comandi che Armada esegue più tardi sui tuoi host: nei profili di workflow, nelle navi, nelle azioni di flotta, nei server di strumenti, nei registri e nelle voci di merge.",
         "The standing approvals could not be read.": "Non è stato possibile leggere le approvazioni automatiche.",
         "They may run checks with a command of their own, and run fleet actions that run a command.": "Possono eseguire controlli con un proprio comando, e azioni di flotta che eseguono un comando.",
@@ -164358,7 +164357,8 @@
         "Turn On": "Attiva",
         "Turn On Auto-Approve": "Attiva l'approvazione automatica",
         "Choose what is approved at once.": "Scegli cosa viene approvato subito.",
-        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "Attiva l'approvazione automatica nella dashboard. Qui puoi vederla e revocarla."
+        "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "Attiva l'approvazione automatica nella dashboard. Qui puoi vederla e revocarla.",
+        "Store commands to run later on your hosts": "Salvare comandi da eseguire più tardi sui tuoi host"
       },
       "sections": {}
     }

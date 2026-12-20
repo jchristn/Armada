@@ -69,14 +69,17 @@ namespace Armada.Tui.Screens.Admin
             employee.Options = employees.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => new SelectOption<string>(e.Id, e.Name)).ToList();
             Dictionary<HostCommandActKindEnum, CheckField> acts = new Dictionary<HostCommandActKindEnum, CheckField>();
             foreach (HostCommandActKindEnum act in Enum.GetValues<HostCommandActKindEnum>())
-                acts[act] = form.AddField(act == HostCommandActKindEnum.StoreCommand ? "What is approved at once" : "", new CheckField(StandingApprovalWords.Act(act)));
+                acts[act] = form.AddField("", new CheckField(StandingApprovalWords.Act(act)));
             InputField reason = form.AddField("Note (optional)", new InputField());
             scope.ValueChanged += (s, e) => employee.Visible = scope.Value != StandingApprovalScopeEnum.Tenant;
             form.MarkClean();
             form.Scope.FocusFirst();
             FormModal modal = new FormModal("Turn on auto-approve", form, _Context, "Turn On")
             {
+                ContentWidth = 100,
+                // The kinds of act carry no label, so their long names keep the width of the form.
                 Intro = _Context.Loc.T(StandingApprovalWords.InYourName) + "\n" + _Context.Loc.T("You will be asked for your password. You can revoke it at any time, without a password.")
+                    + "\n\n" + _Context.Loc.T("Choose whose requests are approved at once, and for what.")
             };
             modal.Submit = () =>
             {

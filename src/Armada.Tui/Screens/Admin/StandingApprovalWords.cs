@@ -31,7 +31,7 @@ namespace Armada.Tui.Screens.Admin
         {
             switch (act)
             {
-                case HostCommandActKindEnum.StoreCommand: return "Store commands that Armada runs later on your hosts";
+                case HostCommandActKindEnum.StoreCommand: return "Store commands to run later on your hosts";
                 case HostCommandActKindEnum.CheckCommand: return "Run checks with a command of their own";
                 default: return "Run fleet actions that run a command";
             }
