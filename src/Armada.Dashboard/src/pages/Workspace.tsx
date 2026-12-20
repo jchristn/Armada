@@ -902,10 +902,10 @@ export default function Workspace() {
 
         <section className="workspace-pane workspace-pane-center">
           {tabs.length > 0 && (
-            <div className="workspace-tabs">
+            <div className="workspace-tabs" role="group" aria-label={t('Files')}>
               {tabs.map((path) => (
                 <div key={path} className={`workspace-tab${activePath === path ? ' active' : ''}`}>
-                  <button type="button" onClick={() => setActivePath(path)} title={isDirty(path) ? t('{{path}} (unsaved changes)', { path }) : path}>
+                  <button type="button" aria-pressed={activePath === path} onClick={() => setActivePath(path)} title={isDirty(path) ? t('{{path}} (unsaved changes)', { path }) : path}>
                     {getWorkspaceName(path)}
                     {isDirty(path) && <span className="workspace-tab-dirty">*</span>}
                   </button>

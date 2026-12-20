@@ -60,7 +60,13 @@ def sync(
     Value, and enter it on that computer. Provider and ReferenceKey point to a value that is somewhere
     else: a variable or file of the host, an outside secret manager, or a credential minted for each
     run. A hosted Admiral keeps no registry key, file or key pair itself. Refused through the remote-
-    access Proxy.
+    access Proxy. The program of a LeaseCommand secret and the revoke command of a lease are stored
+    commands, run on the host that holds the secret. Creating or changing a stored command takes a
+    signed-in person with an elevation, at the Admiral and not through the remote-access Proxy: a token
+    is refused (403 PersonOnly, ElevationRequired or AccountHeld). Where the command can run on the
+    Admiral's own host, while it holds more than one tenant, server admins only (403
+    AdmiralHostAdminOnly). A change that sets no new command, and running a stored command later, are
+    not held.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -93,7 +99,13 @@ async def asyncio(
     Value, and enter it on that computer. Provider and ReferenceKey point to a value that is somewhere
     else: a variable or file of the host, an outside secret manager, or a credential minted for each
     run. A hosted Admiral keeps no registry key, file or key pair itself. Refused through the remote-
-    access Proxy.
+    access Proxy. The program of a LeaseCommand secret and the revoke command of a lease are stored
+    commands, run on the host that holds the secret. Creating or changing a stored command takes a
+    signed-in person with an elevation, at the Admiral and not through the remote-access Proxy: a token
+    is refused (403 PersonOnly, ElevationRequired or AccountHeld). Where the command can run on the
+    Admiral's own host, while it holds more than one tenant, server admins only (403
+    AdmiralHostAdminOnly). A change that sets no new command, and running a stored command later, are
+    not held.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

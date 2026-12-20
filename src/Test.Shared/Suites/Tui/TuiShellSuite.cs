@@ -44,13 +44,13 @@ namespace Test.Shared.Suites.Tui
                         AssertEqual(expected, layout.Mode, "mode");
                         if (expected == LayoutModeEnum.Wide)
                         {
-                            TuiCase.Contains(frame, "OPERATIONS", "sidebar section");
+                            TuiCase.Contains(frame, "AGENTS", "sidebar section");
                             TuiCase.Contains(frame, "Needs You", "sidebar item");
-                            TuiCase.Contains(frame, "CONFIGURATION", "sidebar section");
+                            TuiCase.Contains(frame, "SETUP", "sidebar section");
                         }
                         else
                         {
-                            TuiCase.NotContains(frame, "OPERATIONS", "sidebar hidden");
+                            TuiCase.NotContains(frame, "AGENTS", "sidebar hidden");
                         }
                     }
                 }));
@@ -81,7 +81,7 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual(LayoutModeEnum.Narrow, host.Tui.Shell.LastLayout!.Mode, "narrow");
                     host.Press("ctrl+b");
                     frame = host.Screen();
-                    TuiCase.Contains(frame, "OPERATIONS", "ctrl+b opens the sidebar when narrow");
+                    TuiCase.Contains(frame, "AGENTS", "ctrl+b opens the sidebar when narrow");
                 }
             }));
 
@@ -89,9 +89,9 @@ namespace Test.Shared.Suites.Tui
             {
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40))
                 {
-                    TuiCase.Contains(host.Screen(), "OPERATIONS", "sidebar shown");
+                    TuiCase.Contains(host.Screen(), "AGENTS", "sidebar shown");
                     host.Press("ctrl+b");
-                    TuiCase.NotContains(host.Screen(), "OPERATIONS", "sidebar hidden");
+                    TuiCase.NotContains(host.Screen(), "AGENTS", "sidebar hidden");
                     host.Press("ctrl+j");
                     TuiCase.Contains(host.Screen(), "Executive: New conversation", "dock");
                     AssertTrue(host.Tui.Context.Prefs.Current.AskDockVisible, "dock persisted");

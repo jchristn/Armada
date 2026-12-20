@@ -109,6 +109,7 @@ export const dashboardHubs = [
       { key: 'a2a', label: 'Outside Agents' },
       { key: 'chat', label: 'Chat' },
       { key: 'guards', label: 'Guards' },
+      { key: 'auto-approve', label: 'Auto-approve' },
       { key: 'notifications', label: 'Notifications' },
       { key: 'what-changed', label: 'What Changed' },
     ],

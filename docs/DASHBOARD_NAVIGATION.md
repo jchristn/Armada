@@ -1,5 +1,29 @@
 # Dashboard navigation and breadcrumbs
 
+## The sidebar
+
+The sidebar starts with the agents, because in 2.0 people run an organization of them:
+
+| Entry | What it holds |
+|---|---|
+| Dashboard | The overview |
+| Executives | The agents people talk to, in conversations |
+| Needs You | Everything that waits for a person: proposals, escalations, reviews, failures |
+| **AGENTS** | Organization (org chart, employees, directory, templates, standing orders, peers), Captains (logins, model profiles, reliability, docks, battery packs) |
+| **WORK** | Dispatch (with the Backlog), Missions (voyages, merge queue, feedback, black box), Fleet Actions, Delivery, Vessels (fleets, health, workspace) |
+| **INSIGHTS** | Insights, Activity (requests, events, usage, agent acts, tasks, lineages) |
+| **SETUP** | Configuration (pipelines, skills, prompts, playbooks, profiles, endpoints, harbors, memory, tool servers), Settings (server, storage, CLI tool permissions, diagnostics, tenants, users, access, vault, outside agents, chat, guards and freezes, auto-approve, notifications), API Explorer |
+
+Every page is reached from exactly one entry, as the entry itself or as a tab of its hub. The command palette (Cmd-K or
+Ctrl-K) also finds the tabs people look for by name, such as Freezes, Standing Orders, Lineages, Auto-approve, Pipelines and
+Fleets. `lib/navModel.ts` holds this model once; the phone app, the TUI and the VS Code Manage view show the same entries
+in the same order, and their tests compare them with it.
+
+A tab strip shows peer views of one thing, and the open tab is in the address (`?tab=`, or `?source=` on Activity and
+`&view=` for a strip inside a tab), so back, refresh and links keep it. Clicking through the sidebar and the tabs moves
+nothing around: the content pane keeps room for its scrollbar, the active entry is marked without changing its size, and
+a line or a tab that loads late keeps its place until it arrives.
+
 The dashboard layout owns one breadcrumb position above the routed page. Every signed-in route uses it, including loading, error, and not-found views. The shared renderer owns the HTML, accessibility attributes, separators, and CSS. Pages supply labels and links; they do not render or style their own breadcrumb navigation.
 
 ## Components
@@ -15,7 +39,7 @@ For example, a captain evaluation uses `Dashboard > Captains > {captain name} > 
 
 ## The Organization hub
 
-Organization is the first entry of the BUILD section, above Vessels. It is where the employees live: who they are, whom
+Organization is the first entry of the AGENTS section, above Captains. It is where the employees live: who they are, whom
 they report to, and what each may be asked to do. Its tabs are Org Chart (`/organization?tab=chart`, the default),
 Employees (`/organization?tab=employees`), Directory (`/organization?tab=directory`), Templates
 (`/organization?tab=templates`), Standing Orders (`/organization?tab=orders`, see below) and Peers
@@ -47,7 +71,7 @@ screen names an employee that did some work it links to this page and shows the 
 
 ## Executives, freezes and lineages
 
-Executives sits where Ask Armada was, outside every section. `/executives` opens the executive the person opened last
+Executives sits where Ask Armada was, outside every section, and Needs You follows it. `/executives` opens the executive the person opened last
 in this browser, or the built-in one, and keeps the query, so `/executives?prompt=...` still fills in a first message.
 An executive is `/executives/{id}` with the tabs Conversations (the default), Desk, Standing Orders, Reports and Members
 (`?tab=desk`, `orders`, `reports`, `members`), a switcher for the executive, and links to its employee page and to `/executives/new`. A conversation is
@@ -67,7 +91,7 @@ Settings is Access (`/server?tab=access`); `?tab=credentials` still opens it.
 
 ## Insights
 
-Insights (`/insights`, under Activity) says how the organization does and what it takes from a person. Its tabs are Overview,
+Insights (`/insights`, the first entry of INSIGHTS, above Activity) says how the organization does and what it takes from a person. Its tabs are Overview,
 Attention, Organization, People, Feedback, Guards, Wakes, A2A, Publishing and Capacity (`?tab=`). Feedback, Guards, Wakes, A2A
 and Publishing stay hidden until they have data; an address that names one opens it anyway. The range and the filters are in the
 address too, so a link opens the same numbers. [INSIGHTS.md](INSIGHTS.md#in-the-dashboard) describes the page.
@@ -196,8 +220,9 @@ The Logins tab is `/captains?tab=logins`, and a login's page is
 
 ## What 2.0.0 moves
 
-2.0.0 adds two sidebar entries, Organization and Insights, and Executives takes the place of Ask Armada. Every other new
-page is a tab of a hub that exists.
+2.0.0 adds two sidebar entries, Organization and Insights, and Executives takes the place of Ask Armada. Needs You moves
+out of a section to stand under Executives, and the sections of 1.x (OPERATIONS, BUILD, CONFIGURATION, SYSTEM) become
+AGENTS, WORK, INSIGHTS and SETUP. Every other new page is a tab of a hub that exists.
 
 | Retired in 2.0.0 | Redirects to |
 |---|---|

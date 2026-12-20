@@ -12,6 +12,11 @@ export interface TabDef {
   /** Rendered only while this tab is active (lazy-mounted). */
   render: () => ReactNode;
   hidden?: boolean;
+  /**
+   * Not known yet whether the tab is shown (its data is still being read). It keeps its room in the strip, invisible and
+   * out of the keyboard order, so the tabs after it do not move along when it appears.
+   */
+  pending?: boolean;
   /** English hover text saying what the tab holds (translated through `t`). */
   tooltip?: string;
 }
@@ -38,7 +43,8 @@ export default function Tabs({ tabs, param = 'tab', defaultTabKey, actions, aria
   const { t } = useLocale();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const visibleTabs = useMemo(() => tabs.filter((tab) => !tab.hidden), [tabs]);
+  const visibleTabs = useMemo(() => tabs.filter((tab) => !tab.hidden && !tab.pending), [tabs]);
+  const stripTabs = useMemo(() => tabs.filter((tab) => !tab.hidden), [tabs]);
 
   const fallbackKey = defaultTabKey && visibleTabs.some((tab) => tab.key === defaultTabKey)
     ? defaultTabKey
@@ -100,7 +106,8 @@ export default function Tabs({ tabs, param = 'tab', defaultTabKey, actions, aria
           aria-label={ariaLabel ? t(ariaLabel) : undefined}
           onKeyDown={onKeyDown}
         >
-          {visibleTabs.map((tab) => {
+          {stripTabs.map((tab) => {
+            if (tab.pending) return <span key={tab.key} className="page-tab page-tab-pending" aria-hidden="true">{t(tab.label)}</span>;
             const selected = tab.key === activeKey;
             return (
               <button

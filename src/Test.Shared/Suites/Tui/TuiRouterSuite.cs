@@ -162,10 +162,12 @@ namespace Test.Shared.Suites.Tui
                 }
 
                 AssertEqual(String.Join("\n", dashboard), String.Join("\n", tui), "sidebar");
-                AssertFalse(NavCatalog.Sections.Any(sec => sec.Label == "ACTIVITY" || sec.Label == "DELIVERY"), "ACTIVITY and DELIVERY sections removed");
-                List<string> ops = NavCatalog.Sections.First(sec => sec.Label == "OPERATIONS").Items.Select(i => i.To).ToList();
-                AssertEqual(ops.IndexOf("/missions") + 1, ops.IndexOf("/activity"), "Activity directly under Missions");
-                AssertTrue(NavCatalog.Sections.First(sec => sec.Label == "BUILD").Items.Any(i => i.To == "/delivery"), "Delivery in BUILD");
+                AssertEqual("AGENTS,WORK,INSIGHTS,SETUP", String.Join(",", NavCatalog.Sections.Select(sec => sec.Label)), "sections in order");
+                AssertEqual("/,/executives,/inbox", String.Join(",", NavCatalog.AllItems().Take(3).Select(i => i.To)), "Dashboard, Executives and Needs You lead, outside every section");
+                AssertFalse(NavCatalog.Sections.Any(sec => sec.Items.Any(i => i.To == "/inbox")), "Needs You is no section item");
+                AssertEqual("/inbox", NavCatalog.ItemForPath("/inbox")?.To, "Needs You owns its page");
+                AssertTrue(NavCatalog.Sections.First(sec => sec.Label == "WORK").Items.Any(i => i.To == "/delivery"), "Delivery in WORK");
+                AssertTrue(NavCatalog.Sections.First(sec => sec.Label == "INSIGHTS").Items.Any(i => i.To == "/activity"), "Activity in INSIGHTS");
                 foreach (string gone in new[] { "/jobs", "/planning", "/storage", "/cli-permissions", "/blackbox" })
                     AssertFalse(NavCatalog.AllItems().Any(i => i.To == gone), gone + " is no sidebar item");
                 AssertEqual("/activity", NavCatalog.ItemForPath("/events/evt_1")?.To, "activity owns its detail pages");

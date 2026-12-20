@@ -14,5 +14,12 @@ namespace Armada.Helm.Commands
         [Description("The one-time wake (wak_...)")]
         [CommandArgument(0, "<wake>")]
         public string Id { get; set; } = "";
+
+        /// <summary>
+        /// Go ahead without asking.
+        /// </summary>
+        [Description("Do not ask (required without a terminal, and with --json)")]
+        [CommandOption("--yes|-y")]
+        public bool Yes { get; set; } = false;
     }
 }

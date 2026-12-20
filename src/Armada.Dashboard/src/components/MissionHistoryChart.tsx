@@ -104,10 +104,12 @@ export default function MissionHistoryChart({ vessels, fleets, onRefresh, refres
             <option value="">{t('All Vessels')}</option>
             {filteredVessels.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
           </select>
-          <div className="mission-history-time-tabs">
+          <div className="mission-history-time-tabs" role="group" aria-label={t('Time range')}>
             {TIME_RANGES.map(r => (
               <button
                 key={r.value}
+                type="button"
+                aria-pressed={timeRange === r.value}
                 className={'mission-history-time-tab' + (timeRange === r.value ? ' active' : '')}
                 onClick={() => setTimeRange(r.value)}
                 title={t('Show the {{range}}. Each bar covers a shorter slot for short ranges and a longer one for long ranges.', { range: t(r.label).toLowerCase() })}

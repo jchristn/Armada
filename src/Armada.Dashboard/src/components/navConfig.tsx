@@ -4,6 +4,7 @@ import {
   askArmadaModelItem,
   dashboardModelItem,
   navModelSections,
+  needsYouModelItem,
   type NavModelItem,
 } from '../lib/navModel';
 
@@ -33,6 +34,8 @@ function withIcon(item: NavModelItem): NavItem {
 export const dashboardItem: NavItem = withIcon(dashboardModelItem);
 
 export const askArmadaItem: NavItem = withIcon(askArmadaModelItem);
+
+export const needsYouItem: NavItem = withIcon(needsYouModelItem);
 
 // Battery packs are a Captains hub tab (/captains?tab=battery), not a sidebar item; /battery redirects there.
 export const navSections: NavSection[] = navModelSections.map((section) => ({

@@ -120,7 +120,7 @@ namespace Test.Shared.Suites.Client
             AssertEqual(120, stub.LastBody<ScheduleWakeRequest>("POST", "/api/v1/wakes").AfterMinutes);
             AssertContains("Waiting", await bridge.FitsAsync("wake-waiting", "wake", "list").ConfigureAwait(false));
             AssertContains("Check release 4.", Flat(await bridge.FitsAsync("wake-once", "wake", "show", "wak_once").ConfigureAwait(false)));
-            await bridge.FitsAsync("wake-cancel", "wake", "cancel", "wak_once").ConfigureAwait(false);
+            await bridge.FitsAsync("wake-cancel", "wake", "cancel", "wak_once", "--yes").ConfigureAwait(false);
             AssertEqual(1, stub.CountFor("POST", "/api/v1/wakes/wak_once/cancel"));
             string shown = Flat(await bridge.FitsAsync("employee-wakes", "employee", "show", "emp_ada").ConfigureAwait(false));
             AssertContains("Nothing wakes it. It works only when somebody asks.", shown);

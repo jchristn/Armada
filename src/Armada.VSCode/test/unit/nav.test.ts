@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { beforeEach, describe, it } from 'node:test';
 import { INSIGHTS_TABS } from '@dashboard/lib/insights';
-import { navModelSections } from '@dashboard/lib/navModel';
+import { navModelSections, needsYouModelItem } from '@dashboard/lib/navModel';
 import type { Conversation } from 'armada-ai-client/types/models';
 import { conversationItem } from '../../src/surfaces/ask/conversationsTree';
 import { dashboardHubs, LEGACY_TAB_TARGETS } from '../../src/surfaces/nav/navLayout';
@@ -32,10 +32,12 @@ function dashboardRegistry(): Array<{ path: string; param: string; tabs: string[
 describe('the Manage tree', () => {
   beforeEach(() => fake.reset());
 
-  it('lists the dashboard navigation in its order: Overview, then the Operations, Build, Configuration and System hubs', () => {
+  it('lists the dashboard navigation in its order: Overview and Needs You, then the Agents, Work, Insights and Setup hubs', () => {
     const hubs = dashboardHubs();
     const dashboard = navModelSections.flatMap((section) => section.items.map((item) => item.label));
-    assert.deepStrictEqual(hubs.slice(1).map((h) => h.label), dashboard);
+    assert.strictEqual(hubs[1].label, needsYouModelItem.label);
+    assert.deepStrictEqual(hubs.slice(2).map((h) => h.label), dashboard);
+    for (const hub of hubs.slice(2)) assert.strictEqual(hub.section?.toUpperCase(), navModelSections.find((section) => section.items.some((item) => item.to === hub.route))?.label, hub.key);
     assert.strictEqual(hubs[0].label, 'Armada Overview');
   });
 
@@ -60,14 +62,14 @@ describe('the Manage tree', () => {
   it('opens a hub\'s page on click and lists its tabs, which open theirs; nothing expands into records', () => {
     const nav = new NavTreeProvider(dashboardHubs(), () => true, { counts: { needsYou: () => 3 } });
     const roots = items(nav);
-    assert.deepStrictEqual(roots.map((r) => r.item.label), ['Armada Overview', 'Needs You', 'Dispatch', 'Fleet Actions', 'Missions', 'Activity', 'Insights', 'Organization', 'Vessels', 'Captains', 'Delivery', 'Configuration', 'API Explorer', 'Settings']);
-    assert.deepStrictEqual(roots.map((r) => r.item.command?.arguments?.[0]), ['/', '/inbox', '/dispatch', '/fleet-actions', '/missions', '/activity', '/insights', '/organization', '/vessels', '/captains', '/delivery', '/configuration', '/api-explorer', '/server']);
+    assert.deepStrictEqual(roots.map((r) => r.item.label), ['Armada Overview', 'Needs You', 'Organization', 'Captains', 'Dispatch', 'Missions', 'Fleet Actions', 'Delivery', 'Vessels', 'Insights', 'Activity', 'Configuration', 'Settings', 'API Explorer']);
+    assert.deepStrictEqual(roots.map((r) => r.item.command?.arguments?.[0]), ['/', '/inbox', '/organization', '/captains', '/dispatch', '/missions', '/fleet-actions', '/delivery', '/vessels', '/insights', '/activity', '/configuration', '/server', '/api-explorer']);
     assert.ok(roots.every((r) => r.item.command?.command === 'armada.page.open'));
     const needsYou = roots[1].item;
     assert.strictEqual(needsYou.collapsibleState, TreeItemCollapsibleState.None, 'Needs You opens its page; it does not expand');
     assert.strictEqual(needsYou.description, '3');
     assert.match(String(needsYou.contextValue), /armadaNav\.hub\.needsYou\b/);
-    const activity = items(nav, roots[5].el);
+    const activity = items(nav, roots[10].el);
     assert.deepStrictEqual(activity.map((r) => r.item.label), ['All Activity', 'API Requests', 'Events', 'Token Usage', 'Captain Usage', 'Concurrency', 'Agent Acts', 'Tasks', 'Lineages']);
     assert.deepStrictEqual(activity.map((r) => r.item.command?.arguments?.[0]), ['/activity?source=history', '/activity?source=requests', '/activity?source=events', '/activity?source=tokens', '/activity?source=usage-overview', '/activity?source=concurrency', '/activity?source=agent-acts', '/activity?source=tasks', '/activity?source=lineages']);
     for (const row of activity) {
@@ -75,13 +77,13 @@ describe('the Manage tree', () => {
       assert.ok(row.item.iconPath instanceof ThemeIcon);
       assert.deepStrictEqual(items(nav, row.el), []);
     }
-    const organization = items(nav, roots[7].el);
+    const organization = items(nav, roots[2].el);
     assert.deepStrictEqual(organization.map((r) => [r.item.label, r.item.command?.arguments?.[0]]), [['Org Chart', '/organization?tab=chart'], ['Employees', '/organization?tab=employees'], ['Directory', '/organization?tab=directory'], ['Templates', '/organization?tab=templates'], ['Standing Orders', '/organization?tab=orders'], ['Peers', '/organization?tab=peers']]);
     const configuration = items(nav, roots[11].el);
     assert.strictEqual(configuration[0].item.label, 'Workflow Profiles');
     assert.ok(!configuration.some((r) => r.item.label === 'Personas'), 'employees live under Organization');
     assert.ok(configuration.every((r) => r.item.iconPath instanceof ThemeIcon), 'every Configuration entry has an icon');
-    assert.strictEqual(nav.getParent(activity[0].el), roots[5].el, 'tabs reveal under their hub');
+    assert.strictEqual(nav.getParent(activity[0].el), roots[10].el, 'tabs reveal under their hub');
   });
 
   it('is empty while disconnected (the welcome shows) and lists every page for Open Page', () => {

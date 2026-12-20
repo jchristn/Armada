@@ -17746,7 +17746,7 @@
           "required": true
         }
       ],
-      "description": "Create battery pack. Writes require a global admin; paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
+      "description": "Create battery pack. Writes require a global admin; a manifest that sets a new command, or a file of a pack that runs commands, is a stored command, which takes a signed-in person with an elevation (an employee's call becomes a proposal); paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
       "experimental": false
     },
     {
@@ -27903,7 +27903,7 @@
           "required": true
         }
       ],
-      "description": "Update battery pack manifest. Writes require a global admin; paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
+      "description": "Update battery pack manifest. Writes require a global admin; a manifest that sets a new command, or a file of a pack that runs commands, is a stored command, which takes a signed-in person with an elevation (an employee's call becomes a proposal); paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
       "experimental": false
     },
     {
@@ -30305,7 +30305,7 @@
           "required": true
         }
       ],
-      "description": "Write battery pack text file. Writes require a global admin; paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
+      "description": "Write battery pack text file. Writes require a global admin; a manifest that sets a new command, or a file of a pack that runs commands, is a stored command, which takes a signed-in person with an elevation (an employee's call becomes a proposal); paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
       "experimental": false
     }
   ],
@@ -62207,6 +62207,14 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false

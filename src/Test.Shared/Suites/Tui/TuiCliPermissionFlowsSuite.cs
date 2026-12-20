@@ -246,7 +246,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "nav_and_palette", "CLI Tool Permissions is a Settings tab (not a sidebar item), keeps its Go command, and the old route redirects", () =>
             {
                 AssertFalse(Armada.Tui.Routing.NavCatalog.AllItems().Any(i => i.To.StartsWith("/cli-permissions", StringComparison.Ordinal)), "no sidebar item");
-                Armada.Tui.Routing.NavItem settings = Armada.Tui.Routing.NavCatalog.Sections.First(s => s.Label == "SYSTEM").Items.First(i => i.To == "/server");
+                Armada.Tui.Routing.NavItem settings = Armada.Tui.Routing.NavCatalog.Sections.First(s => s.Label == "SETUP").Items.First(i => i.To == "/server");
                 AssertTrue(settings.Tooltip.Contains("CLI Tool Permissions", StringComparison.Ordinal), "Settings tooltip names the tab");
                 Armada.Tui.Routing.RouteMatch match = Armada.Tui.Routing.Router.Resolve("/cli-permissions?tab=rules");
                 AssertEqual("/server", match.Path, "redirected to Settings");
