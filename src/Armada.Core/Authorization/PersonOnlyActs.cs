@@ -320,14 +320,15 @@ namespace Armada.Core.Authorization
                     .Route("POST /api/v1/check-runs", OverridesCommand).Tool("run_check", OverridesCommand),
                 // A command that a record stores runs later, unattended, so the edit is held and the run is not. Whether an edit
                 // sets a new command only the stored record says, so the services and handlers that write it refuse it.
-                new PersonOnlyAct(PersonOnlyAreaEnum.Hosts, "StoreHostCommand", "Create or change a command that a record stores and Armada runs later on a host: a workflow profile's commands and those of its environments, a vessel's Definition of Done, Test, Lint and Audit commands, a fleet action's command or applicability check, a stdio tool server's command, a registry package's commands, or a merge entry's test command.")
+                new PersonOnlyAct(PersonOnlyAreaEnum.Hosts, "StoreHostCommand", "Create or change a command that a record stores and Armada runs later on a host: a workflow profile's commands and those of its environments, a vessel's Definition of Done, Test, Lint and Audit commands, a fleet action's command or applicability check, a stdio tool server's command, a registry package's commands, a merge entry's test command, a battery pack's commands and the files of a pack that runs commands, or the programs that mint and revoke a leased secret.")
                     {
                         NeedsElevation = true,
                         StaysAtAdmiral = true,
                         CheckedIn = "WorkflowProfileAccessService.CreateAsync, WorkflowProfileAccessService.UpdateAsync, VesselRoutes and McpVesselTools, "
                             + nameof(FleetActionService) + "." + nameof(FleetActionService.CreateActionAsync) + ", " + nameof(FleetActionService) + "." + nameof(FleetActionService.UpdateActionAsync) + ", "
                             + nameof(ToolServerService) + "." + nameof(ToolServerService.CreateAsync) + ", " + nameof(ToolServerService) + "." + nameof(ToolServerService.UpdateAsync) + ", "
-                            + "RegistryService.CreateAsync, RegistryService.UpdateAsync, MergeQueueRoutes and McpMergeQueueTools"
+                            + "RegistryService.CreateAsync, RegistryService.UpdateAsync, MergeQueueRoutes and McpMergeQueueTools, "
+                            + "BatteryPackAccessService.CreatePackAsync, BatteryPackAccessService.UpdatePackManifestAsync, BatteryPackAccessService.WritePackFileAsync, SecretRoutes"
                     }
             }.AsReadOnly();
         }

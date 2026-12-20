@@ -7,105 +7,165 @@ namespace Armada.Server
     using System.Text;
     using System.Text.Json;
     using System.Text.RegularExpressions;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Armada.Core.Authorization;
+    using Armada.Core.Database;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Server.Responses;
 
     /// <summary>
     /// Battery pack authoring for administrators: read, create, edit, validate, and delete packs on disk. Packs a run
-    /// is using cannot change.
+    /// is using cannot change. A pack's commands (toolchain probes, stage checks and grader commands) are stored commands
+    /// (O-26): a change that sets a new one, and a file written into a pack that runs commands, are held by
+    /// <see cref="HostCommandRule.RequireStoreAsync"/>. Taking a command or a file away is not held.
     /// </summary>
     public sealed class BatteryPackAccessService
     {
         private const int MaxPackTextBytes = 1024 * 1024;
-        private readonly object _PackLock = new object();
+        private readonly SemaphoreSlim _PackGate = new SemaphoreSlim(1, 1);
         private static readonly UTF8Encoding _PackUtf8 = new UTF8Encoding(false, true);
         private readonly BatteryRunService _Service;
+        private readonly DatabaseDriver _Database;
 
         /// <summary>
         /// Instantiate.
         /// </summary>
         /// <param name="service">Battery run service.</param>
-        /// <exception cref="ArgumentNullException">Thrown when service is null.</exception>
-        public BatteryPackAccessService(BatteryRunService service)
+        /// <param name="database">Database, which holds the accounts that are held back and the tenants.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public BatteryPackAccessService(BatteryRunService service, DatabaseDriver database)
         {
             _Service = service ?? throw new ArgumentNullException(nameof(service));
+            _Database = database ?? throw new ArgumentNullException(nameof(database));
         }
 
         /// <summary>Read a pack and validate its current on-disk manifest.</summary>
         public BatteryPackDetail GetPack(AuthContext caller, string? packId)
         {
             BatteryAccessService.RequirePerson(caller);
-            lock (_PackLock) return ReadPack(PackDirectory(packId));
+            _PackGate.Wait();
+            try { return ReadPack(PackDirectory(packId)); }
+            finally { _PackGate.Release(); }
         }
 
         /// <summary>Read a regular UTF-8 text file, refusing binary and oversized content.</summary>
         public BatteryPackTextFile ReadPackFile(AuthContext caller, string? packId, string? path)
         {
             BatteryAccessService.RequirePerson(caller);
-            lock (_PackLock)
+            _PackGate.Wait();
+            try
             {
                 string file = PackPath(PackDirectory(packId), path);
                 return new BatteryPackTextFile { Path = path!, Content = ReadText(file) };
             }
+            finally { _PackGate.Release(); }
         }
 
-        /// <summary>Create a server-wide pack. Only global admins may mutate packs.</summary>
-        public BatteryPackDetail CreatePack(AuthContext caller, BatteryPackEditRequest? request)
+        /// <summary>
+        /// Create a server-wide pack. Only global admins may mutate packs, and a manifest that names a command takes a signed-in
+        /// person with an elevation.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="request">Pack identifier and manifest JSON.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The pack.</returns>
+        /// <exception cref="ArgumentException">Thrown when the request or the manifest is invalid.</exception>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the caller is no global admin.</exception>
+        /// <exception cref="PersonOnlyException">Thrown when the manifest names a command and the caller may not store one.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when the pack exists.</exception>
+        public async Task<BatteryPackDetail> CreatePackAsync(AuthContext caller, BatteryPackEditRequest? request, CancellationToken token = default)
         {
             RequirePackAdmin(caller);
             if (request == null) throw new ArgumentException("A request body is required.");
             CheckManifestJson(request.ManifestJson);
-            lock (_PackLock)
+            await _PackGate.WaitAsync(token).ConfigureAwait(false);
+            try
             {
                 string directory = PackDirectory(request.PackId, false);
                 if (Directory.Exists(directory) || File.Exists(directory)) throw new InvalidOperationException("Pack already exists.");
+                await RequireStoreAsync(caller, null, StoredCommands.OfBatteryManifest(request.ManifestJson), token).ConfigureAwait(false);
                 Directory.CreateDirectory(directory);
                 Directory.CreateDirectory(Path.Combine(directory, "fixture"));
                 Directory.CreateDirectory(Path.Combine(directory, "tasks"));
                 File.WriteAllText(Path.Combine(directory, BatteryPackLoader.ManifestFileName), request.ManifestJson, _PackUtf8);
                 return ReadPack(directory);
             }
+            finally { _PackGate.Release(); }
         }
 
-        /// <summary>Save parseable JSON even when the manifest has validation errors.</summary>
-        public BatteryPackDetail UpdatePackManifest(AuthContext caller, string? packId, string? json)
+        /// <summary>
+        /// Save parseable JSON even when the manifest has validation errors. A manifest that sets a new command takes a signed-in
+        /// person with an elevation.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="packId">Pack identifier.</param>
+        /// <param name="json">Manifest JSON.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The pack.</returns>
+        /// <exception cref="ArgumentException">Thrown when the identifier or the manifest is invalid.</exception>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the caller is no global admin.</exception>
+        /// <exception cref="PersonOnlyException">Thrown when the manifest sets a new command and the caller may not store one.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when a run uses the pack.</exception>
+        public async Task<BatteryPackDetail> UpdatePackManifestAsync(AuthContext caller, string? packId, string? json, CancellationToken token = default)
         {
             RequirePackAdmin(caller);
             CheckManifestJson(json);
-            lock (_PackLock)
+            await _PackGate.WaitAsync(token).ConfigureAwait(false);
+            try
             {
                 string directory = PackDirectory(packId);
                 RequireIdlePack(directory);
                 // Check the whole tree before the validator recursively visits fixture files.
                 Tree(directory);
-                File.WriteAllText(PackPath(directory, BatteryPackLoader.ManifestFileName), json, _PackUtf8);
+                string manifest = PackPath(directory, BatteryPackLoader.ManifestFileName);
+                await RequireStoreAsync(caller, StoredCommands.OfBatteryManifest(StoredManifest(manifest)), StoredCommands.OfBatteryManifest(json), token).ConfigureAwait(false);
+                File.WriteAllText(manifest, json, _PackUtf8);
                 return ReadPack(directory);
             }
+            finally { _PackGate.Release(); }
         }
 
-        /// <summary>Create or replace a text file; manifests must use the dedicated endpoint.</summary>
-        public BatteryPackDetail WritePackFile(AuthContext caller, string? packId, string? path, string? content)
+        /// <summary>
+        /// Create or replace a text file; manifests must use the dedicated endpoint. In a pack whose manifest names a command the
+        /// file may be what that command runs, so writing it takes a signed-in person with an elevation.
+        /// </summary>
+        /// <param name="caller">Caller.</param>
+        /// <param name="packId">Pack identifier.</param>
+        /// <param name="path">Path inside the pack, under fixture/ or tasks/.</param>
+        /// <param name="content">UTF-8 text.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The pack.</returns>
+        /// <exception cref="ArgumentException">Thrown when the identifier, the path or the text is invalid.</exception>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the caller is no global admin.</exception>
+        /// <exception cref="PersonOnlyException">Thrown when the pack names a command and the caller may not store one.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when a run uses the pack.</exception>
+        public async Task<BatteryPackDetail> WritePackFileAsync(AuthContext caller, string? packId, string? path, string? content, CancellationToken token = default)
         {
             RequirePackAdmin(caller);
             CheckText(content);
-            lock (_PackLock)
+            await _PackGate.WaitAsync(token).ConfigureAwait(false);
+            try
             {
                 string directory = PackDirectory(packId);
                 RequireIdlePack(directory);
                 string file = EditableFile(directory, path);
                 Tree(directory);
+                await RequireStoreAsync(caller, null, StoredCommands.OfBatteryManifest(StoredManifest(PackPath(directory, BatteryPackLoader.ManifestFileName))), token).ConfigureAwait(false);
                 Directory.CreateDirectory(Path.GetDirectoryName(file)!);
                 File.WriteAllText(file, content, _PackUtf8);
                 return ReadPack(directory);
             }
+            finally { _PackGate.Release(); }
         }
 
         /// <summary>Delete one file, preserving the manifest.</summary>
         public BatteryPackDetail DeletePackFile(AuthContext caller, string? packId, string? path)
         {
             RequirePackAdmin(caller);
-            lock (_PackLock)
+            _PackGate.Wait();
+            try
             {
                 string directory = PackDirectory(packId);
                 RequireIdlePack(directory);
@@ -115,13 +175,15 @@ namespace Armada.Server
                 File.Delete(file);
                 return ReadPack(directory);
             }
+            finally { _PackGate.Release(); }
         }
 
         /// <summary>Delete the entire pack after checking for symlinks.</summary>
         public BatteryPackDeleteResult DeletePack(AuthContext caller, string? packId)
         {
             RequirePackAdmin(caller);
-            lock (_PackLock)
+            _PackGate.Wait();
+            try
             {
                 string directory = PackDirectory(packId);
                 RequireIdlePack(directory);
@@ -129,10 +191,22 @@ namespace Armada.Server
                 Directory.Delete(directory, true);
                 return new BatteryPackDeleteResult { Deleted = true };
             }
+            finally { _PackGate.Release(); }
         }
 
         /// <summary>Validate without writing.</summary>
         public BatteryPackInfo ValidatePack(AuthContext caller, string? packId) => GetPack(caller, packId).Info;
+
+        // Packs are server-wide, and a pack's commands run wherever the captain under test runs, the Admiral host among them.
+        private Task RequireStoreAsync(AuthContext caller, StoredCommands? before, StoredCommands after, CancellationToken token)
+        {
+            return HostCommandRule.RequireStoreAsync(_Database, caller, before, after, true, token);
+        }
+
+        private static string? StoredManifest(string file)
+        {
+            return File.Exists(file) ? File.ReadAllText(file) : null;
+        }
 
         private void RequireIdlePack(string directory)
         {

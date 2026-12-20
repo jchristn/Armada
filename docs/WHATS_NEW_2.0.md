@@ -288,8 +288,8 @@ What is not done, not measured or limited in this release. [READINESS_2.0.md](RE
   account and Separate host were not tested live. See [CONTAINMENT.md](CONTAINMENT.md).
 - **No review by an outside party** has been done.
 - **Stored commands run unattended.** Storing or changing a command needs a signed-in person with a fresh elevation, but the
-  stored command then runs without one, so pipelines keep working. Battery pack commands and the secret lease revoke command
-  are not yet covered by the store check.
+  stored command then runs without one, so pipelines keep working. A file written into a battery pack that names no command
+  yet is not checked again when a command is added later; adding the command itself needs the elevation.
 - **Slack and Teams were not tried in a real workspace or tenant.** They were tested end to end against a scripted stand-in.
   Teams over a socket is a Microsoft preview, and Teams bots do not hear each other. Through the Proxy, whoever can see a
   Teams call's token can reuse it for about an hour (inherent to Bot Framework); deliver Teams directly when the relay is not

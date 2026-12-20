@@ -34,7 +34,7 @@ namespace Test.Shared.Suites.Services
             "org disconnect tcn_1", "org revert mfa_1", "action cancel far_1", "playbook remove pbk_1", "backlog delete obj_1", "vessel remove vsl_1", "captain stop cpt_1",
             "captain remove cpt_1", "freeze tenant --cancel", "budget clear bdg_1", "trial stop trl_1", "fleet remove flt_1", "server stop", "server restart",
             "token revoke crd_1", "token rotate crd_1", "token rotate --issued-before-upgrade", "scratch clean swk_1", "toolserver remove tls_1", "toolserver revoke tls_1 Worker",
-            "release cancel rel_1", "registry remove npm", "notify remove nep_1", "secret revoke sgr_1", "secret remove key", "trigger delete nightly"
+            "release cancel rel_1", "registry remove npm", "notify remove nep_1", "secret revoke sgr_1", "secret remove key", "trigger delete nightly", "wake cancel wak_1"
         };
 
         #endregion

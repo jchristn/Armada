@@ -477,6 +477,10 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
   with a fresh elevation and revoked by anyone who may; each approval it gives is recorded. A tenant admin approving a
   proposal whose command runs on the Admiral's own host of several tenants now gets `AdmiralHostAdminOnly` and the proposal
   stays pending.
+- Security (O-26): battery pack commands (and the files of a pack that runs commands) and the programs that mint and revoke
+  a leased secret are stored commands: storing or changing one takes a signed-in person with a fresh elevation, and an
+  employee's battery pack call is a StoreCommand proposal that a standing approval covers.
+- `armada wake cancel` asks before cancelling and takes `--yes`.
 
 ## v1.7.0 (2026-12-03)
 

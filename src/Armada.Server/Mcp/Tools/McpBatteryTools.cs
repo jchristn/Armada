@@ -86,7 +86,7 @@ namespace Armada.Server.Mcp.Tools
                     return Task.FromResult((object)service.Packs.ReadPackFile(caller, id, path));
                 });
 
-            register("write_battery_pack_file", "Write battery pack text file. Writes require a global admin; paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
+            register("write_battery_pack_file", "Write battery pack text file. Writes require a global admin; a manifest that sets a new command, or a file of a pack that runs commands, is a stored command, which takes a signed-in person with an elevation (an employee's call becomes a proposal); paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
                 new { type = "object", properties = new { packId = new { type = "string" }, path = new { type = "string" }, content = new { type = "string" } }, required = new[] { "packId", "path", "content" } },
                 args =>
                 {
@@ -96,7 +96,7 @@ namespace Armada.Server.Mcp.Tools
                     string? path = PackArgument(args, "path");
                     string? content = PackArgument(args, "content");
                     string? manifest = PackArgument(args, "manifestJson");
-                    return Task.FromResult((object)service.Packs.WritePackFile(caller, id, path, content));
+                    return WrapAsync(service.Packs.WritePackFileAsync(caller, id, path, content));
                 });
 
             register("delete_battery_pack_file", "Delete battery pack text file. Writes require a global admin; paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
@@ -112,7 +112,7 @@ namespace Armada.Server.Mcp.Tools
                     return Task.FromResult((object)service.Packs.DeletePackFile(caller, id, path));
                 });
 
-            register("create_battery_pack", "Create battery pack. Writes require a global admin; paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
+            register("create_battery_pack", "Create battery pack. Writes require a global admin; a manifest that sets a new command, or a file of a pack that runs commands, is a stored command, which takes a signed-in person with an elevation (an employee's call becomes a proposal); paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
                 new { type = "object", properties = new { packId = new { type = "string" }, manifestJson = new { type = "string" } }, required = new[] { "packId", "manifestJson" } },
                 args =>
                 {
@@ -122,10 +122,10 @@ namespace Armada.Server.Mcp.Tools
                     string? path = PackArgument(args, "path");
                     string? content = PackArgument(args, "content");
                     string? manifest = PackArgument(args, "manifestJson");
-                    return Task.FromResult((object)service.Packs.CreatePack(caller, new BatteryPackEditRequest { PackId = id ?? String.Empty, ManifestJson = manifest ?? String.Empty }));
+                    return WrapAsync(service.Packs.CreatePackAsync(caller, new BatteryPackEditRequest { PackId = id ?? String.Empty, ManifestJson = manifest ?? String.Empty }));
                 });
 
-            register("update_battery_pack_manifest", "Update battery pack manifest. Writes require a global admin; paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
+            register("update_battery_pack_manifest", "Update battery pack manifest. Writes require a global admin; a manifest that sets a new command, or a file of a pack that runs commands, is a stored command, which takes a signed-in person with an elevation (an employee's call becomes a proposal); paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
                 new { type = "object", properties = new { packId = new { type = "string" }, manifestJson = new { type = "string" } }, required = new[] { "packId", "manifestJson" } },
                 args =>
                 {
@@ -135,7 +135,7 @@ namespace Armada.Server.Mcp.Tools
                     string? path = PackArgument(args, "path");
                     string? content = PackArgument(args, "content");
                     string? manifest = PackArgument(args, "manifestJson");
-                    return Task.FromResult((object)service.Packs.UpdatePackManifest(caller, id, manifest));
+                    return WrapAsync(service.Packs.UpdatePackManifestAsync(caller, id, manifest));
                 });
 
             register("delete_battery_pack", "Delete battery pack. Writes require a global admin; paths cannot traverse or follow symlinks; text is limited to 1 MiB.",
@@ -347,6 +347,11 @@ namespace Armada.Server.Mcp.Tools
         #endregion
 
         #region Private-Methods
+
+        private static async Task<object> WrapAsync<T>(Task<T> task) where T : class
+        {
+            return await task.ConfigureAwait(false);
+        }
 
         private static string? PackArgument(JsonElement? args, string name)
         {

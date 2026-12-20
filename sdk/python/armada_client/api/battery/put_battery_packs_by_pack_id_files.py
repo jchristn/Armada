@@ -58,6 +58,14 @@ def sync(
 ) -> BatteryPackDetail:
     """Write battery pack file
 
+     Creates or replaces a text file under fixture/ or tasks/. Global admins. In a pack whose manifest
+    names a command, a file is held like a stored command, since that command may run it. Creating or
+    changing a stored command takes a signed-in person with an elevation, at the Admiral and not through
+    the remote-access Proxy: a token is refused (403 PersonOnly, ElevationRequired or AccountHeld).
+    Where the command can run on the Admiral's own host, while it holds more than one tenant, server
+    admins only (403 AdmiralHostAdminOnly). A change that sets no new command, and running a stored
+    command later, are not held.
+
     Args:
         pack_id (str): Pack directory slug
         path (str): Relative path inside the pack
@@ -83,6 +91,14 @@ async def asyncio(
     path: str,
 ) -> BatteryPackDetail:
     """Write battery pack file
+
+     Creates or replaces a text file under fixture/ or tasks/. Global admins. In a pack whose manifest
+    names a command, a file is held like a stored command, since that command may run it. Creating or
+    changing a stored command takes a signed-in person with an elevation, at the Admiral and not through
+    the remote-access Proxy: a token is refused (403 PersonOnly, ElevationRequired or AccountHeld).
+    Where the command can run on the Admiral's own host, while it holds more than one tenant, server
+    admins only (403 AdmiralHostAdminOnly). A change that sets no new command, and running a stored
+    command later, are not held.
 
     Args:
         pack_id (str): Pack directory slug

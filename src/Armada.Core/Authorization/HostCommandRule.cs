@@ -20,7 +20,7 @@ namespace Armada.Core.Authorization
     /// <see cref="AuthorityDecisionTable"/>; a service where only the stored record says so calls <see cref="RequireAsync"/>.
     /// On the Admiral host, while it holds more than one tenant, only a server administrator runs one. A command that a record
     /// stores and Armada runs later (a workflow profile's, a vessel's, a fleet action's, a tool server's, a registry package's,
-    /// a merge test command) is held the same way when it is created or changed (<see cref="RequireStoreAsync"/>); running it
+    /// a merge test command, a battery pack's, and the programs that mint and revoke a leased secret) is held the same way when it is created or changed (<see cref="RequireStoreAsync"/>); running it
     /// later is not held, so unattended pipelines and standing orders keep working.
     /// </summary>
     public static class HostCommandRule
@@ -59,8 +59,11 @@ namespace Armada.Core.Authorization
         private static readonly HashSet<string> _StoreTools = new HashSet<string>(StringComparer.Ordinal)
         {
             "create_workflow_profile", "update_workflow_profile", "add_vessel", "update_vessel", "create_fleet_action", "update_fleet_action",
-            "register_tool_server", "update_tool_server", "add_registry", "update_registry", "enqueue_merge"
+            "register_tool_server", "update_tool_server", "add_registry", "update_registry", "enqueue_merge", "create_battery_pack", "update_battery_pack_manifest"
         };
+
+        // A file of a battery pack may be what the pack's commands run, and which pack it lands in only the disk says.
+        private const string PackFileTool = "write_battery_pack_file";
 
         private static readonly JsonSerializerOptions _Json = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, Converters = { new JsonStringEnumConverter() } };
 
@@ -209,6 +212,7 @@ namespace Armada.Core.Authorization
             string tool = proposal.ToolName ?? String.Empty;
             PersonOnlyAct? declared = PersonOnlyActs.Match(PersonOnlyActs.ForTool(tool), proposal.ArgumentsText);
             if (declared != null && declared.Area == PersonOnlyAreaEnum.Hosts) return HostCommandActKindEnum.CheckCommand;
+            if (String.Equals(tool, PackFileTool, StringComparison.Ordinal)) return HostCommandActKindEnum.StoreCommand;
             bool stores = _StoreTools.Contains(tool);
             bool runsAction = String.Equals(tool, "run_fleet_action", StringComparison.Ordinal);
             bool retries = String.Equals(tool, "retry_check_run", StringComparison.Ordinal);
@@ -296,7 +300,7 @@ namespace Armada.Core.Authorization
                         return false;
                     }
                 default:
-                    // A new vessel, a fleet action and a registry can reach the Admiral host.
+                    // A new vessel, a fleet action, a registry and a battery pack can reach the Admiral host.
                     return true;
             }
         }
