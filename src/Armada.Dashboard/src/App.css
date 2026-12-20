@@ -7263,11 +7263,11 @@ thead tr.column-filter-row td input.col-filter::placeholder {
 }
 
 /* ── Nav: Ask Armada standalone primary item ── */
+/* Only the icon carries the accent: an accent-colored label read as a second selected item. */
 .sidebar-nav-item.sidebar-nav-primary {
-    color: var(--accent);
     font-weight: 600;
 }
-.sidebar-nav-item.sidebar-nav-primary svg {
+.sidebar-nav-item.sidebar-nav-primary:not(.active) svg {
     color: var(--accent);
 }
 
