@@ -333,7 +333,7 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
             key={m.id}
             testID={`voyage-mission-row-${m.id}`}
             title={m.title}
-            subtitle={[m.id, m.vesselId ? `${t('Vessel')}: ${lookups.vesselName(m.vesselId)}` : t('No repository'), `${t('Captain')}: ${lookups.captainName(m.captainId)}`, m.branchName ? `${t('Branch')}: ${m.branchName}` : null].filter(Boolean).join('\n')}
+            subtitle={[m.id, m.vesselId ? `${t('Vessel')}: ${lookups.vesselName(m.vesselId)}` : t('No repository'), m.employeeName ? `${t('Employee')}: ${m.employeeName}` : null, `${t('Captain')}: ${lookups.captainName(m.captainId)}`, m.branchName ? `${t('Branch')}: ${m.branchName}` : null].filter(Boolean).join('\n')}
             accessory={blockerMap.has(m.id) ? (
               <View style={styles.badges}>
                 <EntityStatusBadge status={m.status} />

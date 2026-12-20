@@ -279,6 +279,15 @@ describe('VoyageDetail', () => {
     expect(screen.queryByTestId('voyage-delete')).toBeNull();
   });
 
+  it('names the employee that does each slice, with the captain that runs it', async () => {
+    api.listCaptains.mockResolvedValue(page([{ id: 'cpt_1', name: 'claude-1' }]) as never);
+    serveVoyage(voyage('vyg_1', 'Gateway hardening'), [mission('msn_1', 'InProgress', { employeeName: 'Backend Engineer', captainId: 'cpt_1' }), mission('msn_2', 'Pending', { employeeName: null })]);
+    await renderScreen(<VoyageDetail id="vyg_1" />);
+    const row = await screen.findByTestId('voyage-mission-row-msn_1');
+    await waitFor(() => expect(row).toHaveTextContent(/Employee: Backend Engineer\s+Captain: claude-1/));
+    expect(screen.getByTestId('voyage-mission-row-msn_2')).not.toHaveTextContent(/Employee:/);
+  });
+
   it('says why the voyage is not finished and marks the blocking mission', async () => {
     serveVoyage(voyage('vyg_1', 'Gateway hardening'), [mission('msn_1', 'WorkProduced'), mission('msn_2', 'InProgress')]);
     api.getVoyageBlockers.mockResolvedValue({ voyageId: 'vyg_1', voyageStatus: 'InProgress', finished: false, summary: '', mainReason: 'LandingFailed',
