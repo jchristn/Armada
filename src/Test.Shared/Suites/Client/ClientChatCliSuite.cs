@@ -155,6 +155,8 @@ namespace Test.Shared.Suites.Client
             HelmCliRun printed = await server.RunAsync("chat-manifest", "chat", "manifest", "slack").ConfigureAwait(false);
             AssertEqual(0, printed.ExitCode, printed.StandardError + printed.Output);
             AssertContains("display_information", printed.Output + printed.StandardOutput);
+            string hint = (printed.StandardError + printed.Output).Replace("\n", " ");
+            foreach (string step in new[] { "App-Level Tokens", "connections:write", "xapp-", "Install to Workspace", "xoxb-" }) AssertContains(step, hint, "the hint says how to get both tokens");
             string folder = Directory.CreateTempSubdirectory("armada-chat-").FullName;
             string path = Path.Combine(folder, "armada-teams.zip");
             HelmCliRun saved = await server.RunAsync("chat-manifest-teams", "chat", "manifest", "Teams", "--connection", TuiChatFixtures.Teams, "--output", path).ConfigureAwait(false);
