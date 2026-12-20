@@ -4,6 +4,7 @@ namespace Armada.Server.Routes
     using System.Collections.Generic;
     using System.Text.Json;
     using System.Threading.Tasks;
+    using Armada.Core.Authorization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Security;
@@ -108,6 +109,8 @@ namespace Armada.Server.Routes
                         TenantId = caller.TenantId!, Name = body.Name ?? "", Kind = body.Kind ?? SecretKindEnum.Token, Description = body.Description, Provider = body.Provider ?? SecretProviderEnum.Stored,
                         HarborId = String.IsNullOrWhiteSpace(body.HarborId) ? null : body.HarborId.Trim(), ReferenceKey = body.ReferenceKey, ReferenceField = body.ReferenceField, Lease = body.Lease, ExpiresUtc = body.ExpiresUtc?.ToUniversalTime()
                     };
+                    ApiErrorResponse? held = await RefuseCommandsAsync(req, caller, null, secret).ConfigureAwait(false);
+                    if (held != null) return held;
                     string? refusal = SecretPlacementPolicy.Refuse(secret, _Settings.HostedMode, caller.IsAdmin);
                     if (refusal != null) return Error(req, 403, ApiResultEnum.Forbidden, refusal);
                     if (secret.HarborId != null && await _Database.Harbors.ReadAsync(secret.TenantId, secret.HarborId, req.Http.Token).ConfigureAwait(false) == null)
@@ -121,7 +124,7 @@ namespace Armada.Server.Routes
                         return created;
                     }).ConfigureAwait(false);
                 }),
-                api => api.WithTag(_Tag).WithSummary("Create a secret").WithDescription("Tenant admins, from an elevated session: no token writes a secret. The value is encrypted under the master key and never returned by this route, a list or a read. Name: letters, digits, dot, dash and underscore, unique in the tenant. HarborId makes it a secret that only that Harbor holds: send no Value, and enter it on that computer. Provider and ReferenceKey point to a value that is somewhere else: a variable or file of the host, an outside secret manager, or a credential minted for each run. A hosted Admiral keeps no registry key, file or key pair itself. Refused through the remote-access Proxy.").WithRequestBody(OpenApiJson.BodyFor<SecretWriteRequest>("Name, kind, description and value", true)).WithResponse(201, OpenApiJson.For<Secret>("The secret, without its value")).WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly or ElevationRequired")).WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A secret of that name exists")));
+                api => api.WithTag(_Tag).WithSummary("Create a secret").WithDescription("Tenant admins, from an elevated session: no token writes a secret. The value is encrypted under the master key and never returned by this route, a list or a read. Name: letters, digits, dot, dash and underscore, unique in the tenant. HarborId makes it a secret that only that Harbor holds: send no Value, and enter it on that computer. Provider and ReferenceKey point to a value that is somewhere else: a variable or file of the host, an outside secret manager, or a credential minted for each run. A hosted Admiral keeps no registry key, file or key pair itself. Refused through the remote-access Proxy. The program of a LeaseCommand secret and the revoke command of a lease are stored commands, run on the host that holds the secret." + HostCommandRule.StoreNote).WithRequestBody(OpenApiJson.BodyFor<SecretWriteRequest>("Name, kind, description and value", true)).WithResponse(201, OpenApiJson.For<Secret>("The secret, without its value")).WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly, ElevationRequired, AccountHeld or AdmiralHostAdminOnly")).WithResponse(409, OpenApiJson.For<ApiErrorResponse>("A secret of that name exists")));
 
             app.Get("/api/v1/secrets/{id}", req => authorized(req, async caller =>
                 {
@@ -147,6 +150,9 @@ namespace Armada.Server.Routes
                     if (body.Kind.HasValue && body.Kind.Value != secret.Kind) return Error(req, 400, ApiResultEnum.BadRequest, "The kind of a secret does not change. Create another secret");
                     if ((body.Provider.HasValue && body.Provider.Value != secret.Provider) || (!String.IsNullOrWhiteSpace(body.HarborId) && body.HarborId.Trim() != secret.HarborId))
                         return Error(req, 400, ApiResultEnum.BadRequest, "Where a secret lives does not change. Create another secret");
+                    Secret changed = new Secret { Provider = secret.Provider, HarborId = secret.HarborId, ReferenceKey = body.ReferenceKey ?? secret.ReferenceKey, Lease = body.Lease ?? secret.Lease };
+                    ApiErrorResponse? held = await RefuseCommandsAsync(req, caller, secret, changed).ConfigureAwait(false);
+                    if (held != null) return held;
                     if ((body.ReferenceKey != null || body.Lease != null) && SecretPlacementPolicy.Refuse(secret, _Settings.HostedMode, caller.IsAdmin) is string refusal) return Error(req, 403, ApiResultEnum.Forbidden, refusal);
                     string? owner = await _Store.FindOwnerAsync(secret, req.Http.Token).ConfigureAwait(false);
                     if (body.Name != null && body.Name.Trim() != secret.Name && SecretRules.IsRecordName(body.Name)) return Error(req, 400, ApiResultEnum.BadRequest, _RecordName);
@@ -158,7 +164,7 @@ namespace Armada.Server.Routes
                         return _Store.UpdateAsync(secret, change, caller.UserId, req.Http.Token);
                     }).ConfigureAwait(false);
                 }),
-                api => api.WithTag(_Tag).WithSummary("Change a secret").WithDescription("Renames a secret, describes it, changes its reference or expiry, or replaces its value; a field left out is kept. Kind, Provider and HarborId do not change. Replacing the value forgets the old expiry and keeps who did it and when, never the old value. The value of a secret that a Harbor holds is replaced on that computer. Tenant admins, from an elevated session. Refused through the remote-access Proxy.").WithParameter(OpenApiParameterMetadata.Path("id", "Secret ID (sec_ prefix) or name")).WithRequestBody(OpenApiJson.BodyFor<SecretWriteRequest>("What changes", true)).WithResponse(200, OpenApiJson.For<Secret>("The secret, without its value")).WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly or ElevationRequired")).WithResponse(404, OpenApiResponseMetadata.NotFound()));
+                api => api.WithTag(_Tag).WithSummary("Change a secret").WithDescription("Renames a secret, describes it, changes its reference or expiry, or replaces its value; a field left out is kept. Kind, Provider and HarborId do not change. Replacing the value forgets the old expiry and keeps who did it and when, never the old value. The value of a secret that a Harbor holds is replaced on that computer. Tenant admins, from an elevated session. Refused through the remote-access Proxy. The program of a LeaseCommand secret and the revoke command of a lease are stored commands, run on the host that holds the secret." + HostCommandRule.StoreNote).WithParameter(OpenApiParameterMetadata.Path("id", "Secret ID (sec_ prefix) or name")).WithRequestBody(OpenApiJson.BodyFor<SecretWriteRequest>("What changes", true)).WithResponse(200, OpenApiJson.For<Secret>("The secret, without its value")).WithResponse(400, OpenApiResponseMetadata.BadRequest()).WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly, ElevationRequired, AccountHeld or AdmiralHostAdminOnly")).WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Delete("/api/v1/secrets/{id}", req => authorized(req, async caller =>
                 {
@@ -259,6 +265,22 @@ namespace Armada.Server.Routes
             if (caller.IsAdmin && !_Settings.HostedMode && idOrName.StartsWith(Armada.Core.Constants.SecretIdPrefix, StringComparison.Ordinal))
                 return await _Database.VaultSecrets.ReadByIdAsync(idOrName.Trim()).ConfigureAwait(false);
             return String.IsNullOrEmpty(caller.TenantId) ? null : await _Store.ReadAsync(caller.TenantId, idOrName).ConfigureAwait(false);
+        }
+
+        // The programs a leased secret runs on its host are stored commands (O-26): one the Admiral host runs, while it holds more
+        // than one tenant, is a server admin's.
+        private async Task<ApiErrorResponse?> RefuseCommandsAsync(ApiRequest req, AuthContext caller, Secret? before, Secret after)
+        {
+            try
+            {
+                StoredCommands? was = before == null ? null : StoredCommands.Of(before);
+                await HostCommandRule.RequireStoreAsync(_Database, caller, was, StoredCommands.Of(after), !_Settings.HostedMode && after.HarborId == null, req.Http.Token).ConfigureAwait(false);
+                return null;
+            }
+            catch (PersonOnlyException ex)
+            {
+                return ActRefusalResponse.For(req.Http, new ActRefusal(ex.Code, ex.Message));
+            }
         }
 
         private static async Task<object> WriteAsync(ApiRequest req, Func<Task<Secret>> write)

@@ -119,6 +119,11 @@ namespace Armada.Core.Authorization
         public List<string>? Hosts { get; set; } = null;
 
         /// <summary>
+        /// Manifest JSON of a battery pack (create_battery_pack, update_battery_pack_manifest), whose commands are stored commands.
+        /// </summary>
+        public string? ManifestJson { get; set; } = null;
+
+        /// <summary>
         /// Whether the arguments name a command to store: a fleet action's command counts only for an action that runs one.
         /// </summary>
         public bool NamesCommand
@@ -137,7 +142,7 @@ namespace Armada.Core.Authorization
                     named.AddRange(new[] { e.DeployCommand, e.RollbackCommand, e.SmokeTestCommand, e.HealthCheckCommand, e.DeploymentVerificationCommand, e.RollbackVerificationCommand });
                 foreach (RegistryPackage p in Packages ?? new List<RegistryPackage>())
                     named.AddRange(new[] { p.PublishCommand, p.InstallCommand, p.WithdrawCommand });
-                return named.Any(c => !String.IsNullOrWhiteSpace(c));
+                return named.Any(c => !String.IsNullOrWhiteSpace(c)) || StoredCommands.OfBatteryManifest(ManifestJson).Commands.Count > 0;
             }
         }
 

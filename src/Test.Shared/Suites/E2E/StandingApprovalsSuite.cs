@@ -55,6 +55,7 @@ namespace Test.Shared.Suites.E2E
                 Case("not_while_frozen_held_or_relayed", "A freeze, a held account of its person, and a proposal raised through the Proxy keep the proposal waiting", HeldBackAsync),
                 Case("revoke", "Revoking needs no elevation, a token of a tenant admin may, and afterwards the proposal waits again", RevokeAsync),
                 Case("admiral_host_needs_server_admin", "On the Admiral host of several tenants a tenant admin's standing approval answers nothing there; a server admin's does", AdmiralHostAsync),
+                Case("battery_pack", "An employee's call that stores a battery pack's commands waits in Needs You, asks the approver for the password, and a server admin's standing approval of StoreCommand answers it", BatteryPackAsync),
                 Case("approval_time_check", "On the Admiral host of several tenants a tenant admin's approval is refused with AdmiralHostAdminOnly and the proposal stays pending; on a Harbor, or a server admin's, it runs", ApprovalTimeCheckAsync)
             });
         }
@@ -274,6 +275,34 @@ namespace Test.Shared.Suites.E2E
 
             CredentialApi.AssertStatus(200, await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/inbox/" + shared.Id + "/answer", new { Option = "approve" }, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false), "a server admin approves it");
             AssertEqual(ProposalStatusEnum.Executed, (await db.Proposals.ReadAsync(Constants.DefaultTenantId, shared.Id, ct).ConfigureAwait(false))!.Status, "and it runs");
+        }
+
+        private static async Task BatteryPackAsync(CancellationToken ct)
+        {
+            using InProcessArmadaServer server = await StartAsync().ConfigureAwait(false);
+            using HttpClient client = Anonymous(server);
+            DatabaseDriver db = server.Server!.Components.Database;
+            server.Settings.Evaluation.BatteryDirectory = TestTemp.NewDirectory("standing-battery");
+            StandingApprovalRun run = await RunAsync(server).ConfigureAwait(false);
+
+            await run.CallAsync("create_battery_pack", new { packId = "waits", manifestJson = PackManifest("waits") }).ConfigureAwait(false);
+            Proposal waits = await run.LastProposalAsync("create_battery_pack").ConfigureAwait(false);
+            AssertEqual(ProposalStatusEnum.Pending, waits.Status, "without a standing approval it waits");
+            await CredentialApi.AssertRefusedAsync(ActRefusal.ElevationRequired, 403, await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/inbox/" + waits.Id + "/answer", new { Option = "approve" }, server.Admin.Session).ConfigureAwait(false), "answering it without an elevation").ConfigureAwait(false);
+            CredentialApi.AssertStatus(200, await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/inbox/" + waits.Id + "/answer", new { Option = "approve" }, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false), "answering it with one");
+            AssertEqual(ProposalStatusEnum.Executed, (await db.Proposals.ReadAsync(Constants.DefaultTenantId, waits.Id, ct).ConfigureAwait(false))!.Status, "the pack was stored");
+
+            StandingApproval approval = await TurnOnAsync(server, server.Admin, new { Scope = "Tenant", Acts = new[] { "StoreCommand" } }).ConfigureAwait(false);
+            string text = await run.CallAsync("create_battery_pack", new { packId = "auto", manifestJson = PackManifest("auto") }).ConfigureAwait(false);
+            Proposal approved = await run.LastProposalAsync("create_battery_pack").ConfigureAwait(false);
+            AssertEqual(ProposalStatusEnum.Executed, approved.Status, "a server admin's standing approval answers it: " + text + " " + approved.ErrorText);
+            AssertEqual(approval.Id, approved.StandingApprovalId);
+            AssertTrue(File.Exists(Path.Combine(server.Settings.Evaluation.BatteryDirectory!, "auto", "battery-pack.json")), "and the pack is on disk");
+        }
+
+        private static string PackManifest(string id)
+        {
+            return "{ \"id\": \"" + id + "\", \"tasks\": [ { \"id\": \"t1\", \"grader\": { \"type\": \"command\", \"commands\": [ { \"executable\": \"dotnet\", \"arguments\": [ \"test\" ] } ] } } ] }";
         }
 
         // A proposal filed as an employee's call files it, then answered at once if a standing approval reaches it.
