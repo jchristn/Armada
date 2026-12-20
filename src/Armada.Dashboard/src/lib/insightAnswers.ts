@@ -116,6 +116,11 @@ export function effectSentence(t: Translate, effect: RevisionEffect, measureName
 
 /** Before and after of one measure. */
 export function beforeAfterText(t: Translate, comparison: InsightComparison, measureName: (id: string) => string): string {
+  const before = comparison.before;
+  // "0 of 0 before" reads as a measurement; say that there was nothing to compare with.
+  if (!before || before.unavailable || before.denominator === 0 || (before.value == null && before.numerator == null)) {
+    return t('{{measure}}: {{after}} after, nothing to compare with before.', { measure: measureName(comparison.definitionId), after: insightText(t, comparison.after) });
+  }
   return t('{{measure}}: {{before}} before, {{after}} after.', { measure: measureName(comparison.definitionId), before: insightText(t, comparison.before), after: insightText(t, comparison.after) });
 }
 

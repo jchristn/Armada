@@ -113,7 +113,7 @@ namespace Armada.Tui.Screens.Insights
             List<InsightComparison> shown = better.Concat(worse).ToList();
             if (shown.Count == 0) shown = effect.Measures.Take(1).ToList();
             Say(answer, RevisionEffects.Sentence(context, effect), when);
-            answer.Lines.AddRange(shown.Take(2).Select(m => loc.T("{{measure}}: {{before}} before, {{after}} after.", LocalizationArgs.Of("measure", InsightText.Name(loc, m.DefinitionId), "before", InsightText.Value(loc, m.Before), "after", InsightText.Value(loc, m.After)))));
+            answer.Lines.AddRange(shown.Take(2).Select(m => InsightText.BeforeAfter(loc, m)));
             answer.Sign = better.Count > 0 && worse.Count == 0 ? _Good : worse.Count > 0 && better.Count == 0 ? _Bad : "";
             return answer;
         }

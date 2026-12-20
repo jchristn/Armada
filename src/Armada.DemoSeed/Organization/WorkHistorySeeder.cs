@@ -81,10 +81,13 @@ namespace Armada.DemoSeed.Organization
             string vessel = _Story.Vessels[task.Vessel].Id;
             DateTime begun = done.AddMilliseconds(-worked - (sentBack ? 3600000 : 900000));
             Row by = _Story.By(who, DutyEnum.Build, lineage, trigger);
+            // A third of the history came through the built-in executive, so that the logins are shared by more than one.
+            string executive = number % 3 == 2 ? _Story.IdOf("Ask Armada") : _Story.IdOf(DemoStory.Executive);
+            by["executive_id"] = executive;
 
             await _Story.Rows.AddAsync("lineages", new Row
             {
-                ["id"] = lineage, ["root_kind"] = trigger == WorkTriggerKindEnum.Person ? LineageRootKindEnum.Person : trigger == WorkTriggerKindEnum.Event ? LineageRootKindEnum.Trigger : LineageRootKindEnum.Schedule, ["root_employee_id"] = _Story.IdOf(DemoStory.Executive),
+                ["id"] = lineage, ["root_kind"] = trigger == WorkTriggerKindEnum.Person ? LineageRootKindEnum.Person : trigger == WorkTriggerKindEnum.Event ? LineageRootKindEnum.Trigger : LineageRootKindEnum.Schedule, ["root_employee_id"] = executive,
                 ["root_lineage_id"] = lineage, ["state"] = LineageStateEnum.Closed, ["turn_count"] = 2, ["mission_count"] = failed ? 1 : 2, ["highest_hop"] = 3, ["greatest_depth"] = 2, ["created_utc"] = begun.AddMinutes(-20), ["last_activity_utc"] = done, ["closed_utc"] = done.AddMinutes(12)
             }).ConfigureAwait(false);
             await MissionAsync(mission, title, "Build", by, captain, vessel, failed ? MissionStatusEnum.Failed : MissionStatusEnum.Complete, begun, done, worked, sentBack ? 1 : 0, lineage, null,
@@ -96,6 +99,7 @@ namespace Armada.DemoSeed.Organization
             {
                 string review = _Story.Id("msn_");
                 Row judge = _Story.By("Quality Judge", DutyEnum.Judge, lineage, trigger);
+                judge["executive_id"] = executive;
                 await MissionAsync(review, "Review: " + title, "Judge", judge, "judge-1", vessel, MissionStatusEnum.Complete, done, done.AddMinutes(8), 480000, 0, lineage, mission, "Read the diff and ran the check. It does what was asked.\n[ARMADA:VERDICT] PASS").ConfigureAwait(false);
                 if (sentBack) await OutcomeAsync(review, judge, "judge-1", vessel, done.AddMinutes(-45), 420000, StageDispositionEnum.Completed, "NeedsRevision", mission, 0).ConfigureAwait(false);
                 await OutcomeAsync(review, judge, "judge-1", vessel, done.AddMinutes(8), 480000, StageDispositionEnum.Completed, "Pass", mission, sentBack ? 1 : 0).ConfigureAwait(false);

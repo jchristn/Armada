@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { InboxItem, RevisionEffect } from 'armada-ai-client/types/models';
 import { translateTemplate } from '../i18n/runtime';
 import { comparison, countValue, insightRow, insightsReport, insightTableOf, rateValue, ratioValue, unavailableValue } from '../test/insightFixtures';
-import { allowanceAnswer, attentionAnswer, retuneAnswer, strugglingAnswer, waitingAnswer } from './insightAnswers';
+import { allowanceAnswer, attentionAnswer, beforeAfterText, retuneAnswer, strugglingAnswer, waitingAnswer } from './insightAnswers';
 import { hasData, insightPart, insightRowName, insightShort, insightText, insightsHref, readInsightsQuery, retuneOf } from './insights';
 
 const t = (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params);
@@ -45,6 +45,12 @@ describe('values in words', () => {
 });
 
 describe('the five questions', () => {
+  it('says there was nothing to compare with when nothing was measured before a retune', () => {
+    const name = (id: string) => id === 'firstPassRate' ? 'First-pass rate' : id;
+    expect(beforeAfterText(t, comparison('firstPassRate', rateValue(0, 0, 0, 0), rateValue(6, 12, 0.25, 0.75), 'NotCompared'), name)).toBe('First-pass rate: 6 of 12 (50%, 25 to 75) after, nothing to compare with before.');
+    expect(beforeAfterText(t, comparison('firstPassRate', rateValue(3, 6, 0.2, 0.8), rateValue(6, 12, 0.25, 0.75), 'NotCompared'), name)).toContain('before, 6 of 12');
+  });
+
   it('attention: says less or more only with the verdict of the API, beside the backlog', () => {
     const report = (verdict: 'Better' | 'NoMeasurableChange') => insightsReport('Attention', { attentionActs: countValue(12), attentionBacklog: countValue(3) }, [], [
       comparison('attentionActs', countValue(20), countValue(12), 'NotCompared'), comparison('attentionPerChange', ratioValue(20, 8, 1.53, 3.86), ratioValue(12, 9, 0.69, 2.33), verdict),
