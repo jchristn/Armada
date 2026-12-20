@@ -3,8 +3,11 @@ namespace Armada.Core.Authorization
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Text;
+    using System.Text.Json;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// The commands a record stores that Armada later runs as shell commands on a host, each under a name that stays the same
@@ -155,6 +158,68 @@ namespace Armada.Core.Authorization
         }
 
         /// <summary>
+        /// The commands of a battery pack: each toolchain probe, the stage checks, and the commands of each task's grader. A
+        /// command is its program and its arguments.
+        /// </summary>
+        /// <param name="manifest">Manifest, or null for one that is empty.</param>
+        /// <returns>The commands.</returns>
+        public static StoredCommands Of(BatteryPackManifest? manifest)
+        {
+            StoredCommands commands = new StoredCommands();
+            if (manifest == null) return commands;
+            foreach (BatteryToolchainRequirement tool in manifest.Toolchain.Where(t => t != null))
+                commands.Add("Toolchain[" + tool.Name + "]", Line(tool.Executable, tool.Arguments));
+            commands.Add("StageChecks.BuildCommand", manifest.StageChecks?.BuildCommand);
+            commands.Add("StageChecks.TestCommand", manifest.StageChecks?.TestCommand);
+            foreach (BatteryTaskDefinition task in manifest.Tasks.Where(t => t?.Grader != null))
+            {
+                int index = 0;
+                foreach (BatteryCommand command in task.Grader!.Commands)
+                {
+                    if (command != null) commands.Add("Tasks[" + task.Id + "].Grader.Commands[" + index + "]", Line(command.Executable, command.Arguments));
+                    index++;
+                }
+            }
+
+            return commands;
+        }
+
+        /// <summary>
+        /// The commands of a battery pack manifest as it is written. A manifest that cannot be read as one is taken as a command
+        /// itself, since what it runs cannot be told.
+        /// </summary>
+        /// <param name="json">Manifest JSON, or null.</param>
+        /// <returns>The commands.</returns>
+        public static StoredCommands OfBatteryManifest(string? json)
+        {
+            if (String.IsNullOrWhiteSpace(json)) return new StoredCommands();
+            try
+            {
+                return Of(BatteryPackLoader.Parse(Encoding.UTF8.GetBytes(json)));
+            }
+            catch (Exception ex) when (ex is JsonException || ex is NotSupportedException || ex is ArgumentException || ex is InvalidOperationException)
+            {
+                return Named("Manifest", json);
+            }
+        }
+
+        /// <summary>
+        /// The programs of a leased secret that its host runs: the one that mints the credential (provider LeaseCommand) and the
+        /// one that gives it back, each with its arguments.
+        /// </summary>
+        /// <param name="secret">Secret.</param>
+        /// <returns>The commands.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the secret is null.</exception>
+        public static StoredCommands Of(Secret secret)
+        {
+            ArgumentNullException.ThrowIfNull(secret);
+            StoredCommands commands = new StoredCommands();
+            if (secret.Provider == SecretProviderEnum.LeaseCommand) commands.Add("Lease.Command", Line(secret.ReferenceKey, secret.Lease?.Arguments));
+            if (secret.Lease != null) commands.Add("Lease.RevokeCommand", Line(secret.Lease.RevokeCommand, secret.Lease.RevokeArguments));
+            return commands;
+        }
+
+        /// <summary>
         /// One command under a name, such as the test command of a merge entry or of the merge queue.
         /// </summary>
         /// <param name="name">Name.</param>
@@ -188,6 +253,12 @@ namespace Armada.Core.Authorization
         #endregion
 
         #region Private-Methods
+
+        private static string? Line(string? program, IEnumerable<string>? arguments)
+        {
+            if (String.IsNullOrWhiteSpace(program)) return null;
+            return program.Trim() + "\u001f" + String.Join('\u001f', arguments ?? new List<string>());
+        }
 
         private void Add(string name, string? command)
         {
