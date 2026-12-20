@@ -44,6 +44,11 @@ export function firstQuestion(vessel: Pick<Vessel, 'name' | 'repoUrl'>, t: Trans
   return t('Look at the vessel {{vessel}}. What is it, and what would you improve first? Answer in a few short sentences and do not change anything.', { vessel: name });
 }
 
+/** The suggested question when the person chose No Repository Yet: one the executive can answer without a repository. */
+export function firstQuestionWithoutRepository(t: Translate): string {
+  return t('I have no repository in Armada yet. What can you do for me, and what should I set up first? Answer in a few short sentences and do not change anything.');
+}
+
 export type FirstReply = { state: 'answered' | 'failed'; text: string } | null;
 
 /** The reply to the message `messageId`, or null while there is none. Cards and progress notes are no reply. */
