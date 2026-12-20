@@ -275,6 +275,11 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   at the top, then AGENTS (Organization, Captains), WORK, INSIGHTS and SETUP replace OPERATIONS, BUILD, CONFIGURATION and
   SYSTEM. Clicking through the dashboard's sidebar and tabs no longer moves the top bar, the content width, the active item or
   the tab strip (`scripts/dashboard/layout-stability.mjs`), and Settings > Storage keeps its section in the address.
+- **Chat answers come back to the thread.** The answer of a wake that an executive asked for from a Slack or Teams thread is
+  posted back to that thread, and an order an employee sets for itself in a conversation runs its wakes there (migration
+  321). A Judge that passes work with no finding posts "Review passed" in the work's team feed thread, and a team feed's
+  thread is named after the work. `armada config set a2a.publicBaseUrl` works, `armada status` shows the Admiral's version
+  and commit, and the Slack manifest hint explains both tokens.
 - **TUI screenshots** are retaken from the 2.0 demo Admiral by `scripts/tui/capture-screenshots.sh`, with new ones of
   employees, a lineage, a standing order and a proposal in a conversation.
 
