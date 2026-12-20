@@ -43,6 +43,7 @@ namespace Armada.Core.Services.Secrets
         // The Admiral reads what only it can look for over the link as one text.
         private const long _MaxOverLink = 32L * 1024 * 1024;
         private const int _MaxParents = 20;
+        private const int _MaxVesselHolds = 1000;
 
         private readonly DatabaseDriver _Database;
         private readonly LoggingModule _Logging;
@@ -95,10 +96,11 @@ namespace Armada.Core.Services.Secrets
             if (String.IsNullOrEmpty(head)) throw new ArgumentNullException(nameof(head));
             if (String.IsNullOrEmpty(targetBranch)) throw new ArgumentNullException(nameof(targetBranch));
             List<SecretUse> uses = await UsesAsync(work, token).ConfigureAwait(false);
-            if (uses.Count == 0) return null;
+            List<CommitSecretFinding> known = await KnownAsync(work, token).ConfigureAwait(false);
+            if (uses.Count == 0 && known.Count == 0) return null;
             string tip = await git.ResolveBranchTipAsync(repository, head, token).ConfigureAwait(false) ?? throw new InvalidOperationException("Commit " + head + " is not in " + repository + ".");
             string? there = await git.ResolveBranchTipAsync(repository, "refs/remotes/origin/" + targetBranch, token).ConfigureAwait(false) ?? await git.ResolveBranchTipAsync(repository, "refs/heads/" + targetBranch, token).ConfigureAwait(false);
-            return await LookAsync(work, uses, harborId, repository, tip, (alsoThere ?? Array.Empty<string?>()).Append(there), token).ConfigureAwait(false);
+            return await LookAsync(work, uses, known, harborId, repository, tip, (alsoThere ?? Array.Empty<string?>()).Append(there), token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -120,8 +122,9 @@ namespace Armada.Core.Services.Secrets
             if (String.IsNullOrEmpty(head)) throw new ArgumentNullException(nameof(head));
             ArgumentNullException.ThrowIfNull(there);
             List<SecretUse> uses = await UsesAsync(work, token).ConfigureAwait(false);
-            if (uses.Count == 0) return null;
-            return await LookAsync(work, uses, harborId, repository, head, there, token).ConfigureAwait(false);
+            List<CommitSecretFinding> known = await KnownAsync(work, token).ConfigureAwait(false);
+            if (uses.Count == 0 && known.Count == 0) return null;
+            return await LookAsync(work, uses, known, harborId, repository, head, there, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -145,12 +148,11 @@ namespace Armada.Core.Services.Secrets
 
         #region Private-Methods
 
-        private async Task<CommitSecretHold?> LookAsync(CommitSecretWork work, List<SecretUse> uses, string? harborId, string repository, string head, IEnumerable<string?> there, CancellationToken token)
+        private async Task<CommitSecretHold?> LookAsync(CommitSecretWork work, List<SecretUse> uses, List<CommitSecretFinding> known, string? harborId, string repository, string head, IEnumerable<string?> there, CancellationToken token)
         {
             CommitSecretRange range = new CommitSecretRange { Repository = repository, Head = head, Seconds = Seconds, MaxCharacters = MaxCharacters };
             range.There = there.Where(c => !String.IsNullOrEmpty(c)).Select(c => c!).Distinct(StringComparer.Ordinal).ToList();
-            range.Known = (await ReadHoldsAsync(work, token).ConfigureAwait(false)).Where(h => h.Commit != null && h.SecretId != null)
-                .Select(h => new CommitSecretFinding { SecretId = h.SecretId!, Commit = h.Commit!, File = h.File }).ToList();
+            range.Known = known;
 
             Dictionary<string, Secret?> secrets = new Dictionary<string, Secret?>(StringComparer.Ordinal);
             foreach (SecretUse use in uses) secrets[use.SecretId] = await _Database.VaultSecrets.ReadAsync(work.TenantId, use.SecretId, token).ConfigureAwait(false);
@@ -158,7 +160,9 @@ namespace Armada.Core.Services.Secrets
             string? secretId = result.Finding?.SecretId ?? result.Unreadable;
             if (secretId == null && !result.Stopped) return null;
             CommitSecretHold hold = new CommitSecretHold { SecretId = secretId, Commit = result.Finding?.Commit, File = result.Finding?.File };
-            if (secretId != null) hold.SecretName = secrets.GetValueOrDefault(secretId)?.Name ?? uses.FirstOrDefault(u => u.SecretId == secretId)?.SecretName ?? secretId;
+            if (secretId != null)
+                hold.SecretName = secrets.GetValueOrDefault(secretId)?.Name ?? uses.FirstOrDefault(u => u.SecretId == secretId)?.SecretName
+                    ?? (await _Database.VaultSecrets.ReadAsync(work.TenantId, secretId, token).ConfigureAwait(false))?.Name ?? secretId;
             await RecordAsync(work, hold, token).ConfigureAwait(false);
             return hold;
         }
@@ -224,7 +228,7 @@ namespace Armada.Core.Services.Secrets
             }
 
             _Logging.Warn(_Header + "the commits of " + work.EntityId + " could not be looked through: " + problem);
-            return new CommitSecretSearchResult { Unreadable = secrets[0].SecretId };
+            return new CommitSecretSearchResult { Unreadable = secrets.Count > 0 ? secrets[0].SecretId : range.Known.Select(k => k.SecretId).FirstOrDefault() ?? "" };
         }
 
         // A value that no Harbor holds is the Admiral's to look for.
@@ -259,9 +263,20 @@ namespace Armada.Core.Services.Secrets
             return await _Database.SecretUses.ListOfWorkAsync(work.TenantId, null, missions, lineages, token).ConfigureAwait(false);
         }
 
-        private Task<List<CommitSecretHold>> ReadHoldsAsync(CommitSecretWork work, CancellationToken token)
+        // The commits found before that stay refused: those of this work, and those that any route of its vessel found (O-32), so
+        // that another route of the same vessel cannot push a commit after the value itself is no longer known.
+        private async Task<List<CommitSecretFinding>> KnownAsync(CommitSecretWork work, CancellationToken token)
         {
-            return ReadHoldsAsync(_Database, work, token);
+            List<CommitSecretHold> holds = await ReadHoldsAsync(_Database, work, token).ConfigureAwait(false);
+            if (!String.IsNullOrEmpty(work.VesselId))
+            {
+                EnumerationQuery query = new EnumerationQuery { EventType = CommitSecretHold.EventType, VesselId = work.VesselId, MaxResults = _MaxVesselHolds, Order = EnumerationOrderEnum.CreatedDescending };
+                EnumerationResult<ArmadaEvent> events = await _Database.Events.EnumerateAsync(work.TenantId, query, token).ConfigureAwait(false);
+                holds.AddRange(events.Objects.Where(e => e.Payload != null).Select(e => JsonSerializer.Deserialize<CommitSecretHold>(e.Payload!)!));
+            }
+
+            return holds.Where(h => h.Commit != null && h.SecretId != null).GroupBy(h => h.Commit!, StringComparer.Ordinal)
+                .Select(g => new CommitSecretFinding { SecretId = g.First().SecretId!, Commit = g.Key, File = g.First().File }).ToList();
         }
 
         // Newest first.

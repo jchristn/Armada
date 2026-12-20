@@ -40,6 +40,8 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("queue_batch", "One bad entry does not stop the others of its batch", QueueBatchAsync));
             cases.Add(Case("encodings", "The value is found in each usual encoding, in a commit message, in a file name and in a merge", EncodingsAsync));
             cases.Add(Case("no_false_alarm", "A part of a value, a short value, a moved line, the value of other work and a value that is public already stop nothing", NoFalseAlarmAsync));
+            cases.Add(Case("short_value", "A value as short as a Harbor or a run may be given (8 characters) is found in a commit (O-33)", ShortValueAsync));
+            cases.Add(Case("other_route", "A commit that one route of a vessel was refused for stays refused for every other route of that vessel (O-32)", OtherRouteAsync));
             cases.Add(Case("replaced", "Replacing the key alone does not free a commit that was found", ReplacedAsync));
             cases.Add(Case("stopped_mission", "The work that a stop commits is kept and not pushed when it holds a value, and pushed when it does not", StoppedMissionAsync));
             cases.Add(Case("bound", "When the size or the time runs out, or a value cannot be read, nothing is pushed and the reason is told", BoundAsync));
@@ -209,6 +211,39 @@ namespace Test.Shared.Suites.Services
             string head = await HarborDockGitFixture.CommitFileAsync(repo, "public.txt", "two\none\n" + known + "\n", "Move lines").ConfigureAwait(false);
             CommitSecretHold? hold = await Check(db).FindAsync(CommitSecretWork.Of(mission), null, repo, head, new[] { start }).ConfigureAwait(false);
             AssertNull(hold, hold?.ToMessage().Text);
+        }
+
+        private async Task ShortValueAsync(TestDatabase db)
+        {
+            string value = "Kq7#mZ2!";
+            AssertEqual(DeliveredSecretForms.MinLength, value.Length, "the shortest value that is delivered");
+            Mission mission = await GivenAsync(db, "short", value).ConfigureAwait(false);
+            string repo = await RepositoryAsync().ConfigureAwait(false);
+            string start = await HarborDockGitFixture.GitAsync(repo, "rev-parse", "HEAD").ConfigureAwait(false);
+            string head = await HarborDockGitFixture.CommitFileAsync(repo, "a.txt", "token = " + value + "\n", "Work").ConfigureAwait(false);
+            CommitSecretHold? hold = await Check(db).FindAsync(CommitSecretWork.Of(mission), null, repo, head, new[] { start }).ConfigureAwait(false);
+            AssertNotNull(hold, "a value of " + value.Length + " characters in a commit");
+            AssertEqual(head, hold!.Commit);
+        }
+
+        private async Task OtherRouteAsync(TestDatabase db)
+        {
+            Vessel vessel = await db.Driver.Vessels.CreateAsync(new Vessel("route-" + Guid.NewGuid().ToString("N"), "https://example.invalid/r.git") { TenantId = _Tenant, DefaultBranch = "main" }).ConfigureAwait(false);
+            Mission found = await db.Driver.Missions.CreateAsync(new Mission("Found") { TenantId = _Tenant, VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+            string value = SecretGrantFixture.Canary();
+            await GiveAsync(db, "route", value, found).ConfigureAwait(false);
+            string repo = await RepositoryAsync().ConfigureAwait(false);
+            string start = await HarborDockGitFixture.GitAsync(repo, "rev-parse", "HEAD").ConfigureAwait(false);
+            string head = await HarborDockGitFixture.CommitFileAsync(repo, "a.txt", value, "Work").ConfigureAwait(false);
+            AssertEqual(head, (await Check(db).FindAsync(CommitSecretWork.Of(found), null, repo, head, new[] { start }).ConfigureAwait(false))?.Commit, "the route that was given the value");
+
+            Mission other = await db.Driver.Missions.CreateAsync(new Mission("Other") { TenantId = _Tenant, VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+            CommitSecretHold? hold = await Check(db).FindAsync(CommitSecretWork.Of(other), null, repo, head, new[] { start }).ConfigureAwait(false);
+            AssertEqual(head, hold?.Commit, "another mission of the vessel, which was given nothing, pushing the same commit");
+            AssertEqual("route", hold!.SecretName);
+            Vessel second = await db.Driver.Vessels.CreateAsync(new Vessel("route-" + Guid.NewGuid().ToString("N"), "https://example.invalid/s.git") { TenantId = _Tenant, DefaultBranch = "main" }).ConfigureAwait(false);
+            Mission elsewhere = await db.Driver.Missions.CreateAsync(new Mission("Elsewhere") { TenantId = _Tenant, VesselId = second.Id, Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+            AssertNull(await Check(db).FindAsync(CommitSecretWork.Of(elsewhere), null, repo, head, new[] { start }).ConfigureAwait(false), "a mission of another vessel is not held by it");
         }
 
         private async Task ReplacedAsync(TestDatabase db)

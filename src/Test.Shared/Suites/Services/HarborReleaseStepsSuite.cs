@@ -11,6 +11,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Security;
     using Armada.Core.Services;
+    using Armada.Core.Services.Interfaces;
     using Armada.Core.Services.Releases;
     using Armada.Core.Services.Secrets;
     using Armada.Core.Settings;
@@ -35,6 +36,7 @@ namespace Test.Shared.Suites.Services
                 Case("ledger_unreadable", "A record of pushes that cannot be read or written lets nothing begin", TestTags.Negative, Unreadable),
                 Case("ledger_parallel", "One of many that begin the same push at once gets it", TestTags.Reliability, ParallelAsync),
                 Case("confined", "A step reads, writes and runs inside the release folder only", TestTags.Negative, ConfinedAsync),
+                Case("push_lease_end_fails", "A push that ran answers as a push when ending its key's lease then fails, so it is not pushed again (O-31)", TestTags.Negative, LeaseEndFailsAsync),
                 Case("push_refused", "A push of a changed file, with an unreadable key, into a folder or under a used id never begins", TestTags.Negative, PushRefusedAsync)
             });
         }
@@ -155,6 +157,46 @@ namespace Test.Shared.Suites.Services
             HarborReleaseResult late = await handler.HandleAsync(Request("http://127.0.0.1:1", script, good), ct).ConfigureAwait(false);
             AssertEqual(HarborPushStateEnum.Closed, late.Pushes.Single().State, "a request that arrives after the push was given up");
             AssertTrue(late.Outputs.Count == 0 && !File.Exists(ran));
+        }
+
+        private static async Task LeaseEndFailsAsync(CancellationToken ct)
+        {
+            string root = TestTemp.NewDirectory("steps");
+            LeaseEndFailingSecretProvider secrets = new LeaseEndFailingSecretProvider();
+            using HarborReleaseHandler handler = Handler(root, secrets);
+            string made = (await handler.HandleAsync(new HarborReleaseRequest { Operation = HarborReleaseOperationEnum.CreateDirectory, ReleaseId = "rel_a", Folder = "push" }, ct).ConfigureAwait(false)).Path!;
+            File.WriteAllText(Path.Combine(made, "a.tgz"), "package");
+            string ran = Path.Combine(root, "ran");
+            string script = OperatingSystem.IsWindows() ? "publish-1.cmd" : "publish-1.sh";
+            HarborReleaseRequest request = new HarborReleaseRequest
+            {
+                Operation = HarborReleaseOperationEnum.Push, ReleaseId = "rel_a", Directory = made, PushId = "p_lease", TimeoutMs = 10000, Secret = new SecretReference { SecretId = "sec_key", HarborId = "hbr_steps" },
+                Registry = new PackageRegistry { Name = "r", Kind = RegistryKindEnum.Npm, Url = "http://127.0.0.1:1" },
+                Steps = new List<PublishStep> { new PublishStep { FileName = "a.tgz", Script = script, Sha256 = ReleaseArtifactDigests.Sha256(File.ReadAllBytes(Path.Combine(made, "a.tgz"))), Command = "publish", Content = OperatingSystem.IsWindows() ? "@echo off\r\ntype nul > \"" + ran + "\"\r\n" : "#!/bin/sh\ntouch '" + ran + "'\n" } }
+            };
+
+            HarborReleaseResult pushed = await handler.HandleAsync(request, ct).ConfigureAwait(false);
+            string seen = (pushed.Error ?? "no error") + " | " + String.Join(" | ", pushed.Outputs.Select(o => o.ExitCode + " " + o.StandardOutput + " " + o.StandardError)) + " | pushes " + pushed.Pushes.Count;
+            AssertEqual(1, secrets.Releases, "the lease end was asked for: " + seen);
+            AssertNull(pushed.Error, "the answer is the push's, not the failed lease end: " + seen);
+            AssertTrue(File.Exists(ran), "the push ran: " + String.Join(" | ", pushed.Outputs.Select(o => o.ExitCode + " " + o.StandardOutput + " " + o.StandardError)));
+            AssertEqual(1, pushed.Pushes.Count, seen);
+            AssertEqual(HarborPushStateEnum.Succeeded, pushed.Pushes[0].State);
+            File.Delete(ran);
+            AssertEqual(made, (await handler.HandleAsync(new HarborReleaseRequest { Operation = HarborReleaseOperationEnum.CreateDirectory, ReleaseId = "rel_a", Folder = "push" }, ct).ConfigureAwait(false)).Path);
+            File.WriteAllText(Path.Combine(made, "a.tgz"), "package");
+            HarborReleaseResult again = await handler.HandleAsync(request, ct).ConfigureAwait(false);
+            AssertEqual(1, again.Pushes.Count, "the same push asked again: " + (again.Error ?? "no error"));
+            AssertEqual(HarborPushStateEnum.Succeeded, again.Pushes[0].State, "the same push asked again is answered from the ledger");
+            AssertFalse(File.Exists(ran), "and does not run again");
+        }
+
+        private static HarborReleaseHandler Handler(string root, ISecretProvider secrets)
+        {
+            LoggingModule logging = new LoggingModule();
+            logging.Settings.EnableConsole = false;
+            HarborDockSettings docks = new HarborDockSettings { DocksDirectory = Path.Combine(root, "docks"), ReposDirectory = Path.Combine(root, "repos") };
+            return new HarborReleaseHandler(secrets, new ArmadaSettings(), new HarborDockManager(() => docks, logging), new HarborPushLedger(Path.Combine(root, "pushes.json")));
         }
 
         private static HarborReleaseHandler Handler(string root)

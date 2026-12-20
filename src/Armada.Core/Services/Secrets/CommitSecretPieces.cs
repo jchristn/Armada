@@ -13,9 +13,10 @@ namespace Armada.Core.Services.Secrets
     internal sealed class CommitSecretPieces
     {
         /// <summary>
-        /// A value with fewer characters is not looked for: ordinary text can contain it.
+        /// A value with fewer characters is not looked for: ordinary text can contain it. The same minimum as a value that may be
+        /// delivered at all (<see cref="DeliveredSecretForms.MinLength"/>), so every key a run or a Harbor is given is looked for (O-33).
         /// </summary>
-        internal const int MinLength = 12;
+        internal const int MinLength = DeliveredSecretForms.MinLength;
 
         private const int _MinLineLength = 4;
         private const int _MinKeyLineLength = 40;

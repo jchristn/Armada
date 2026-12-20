@@ -373,7 +373,22 @@ namespace Armada.Core.Services.Releases
             {
                 _Work.TryRemove(directory, out _);
                 work.Ended();
+                await ReleaseAfterPushAsync(request, key).ConfigureAwait(false);
+            }
+        }
+
+        // A key whose lease cannot be ended does not change the answer of the push (O-31): once the ledger has the push, an
+        // error here would read as a push that failed, and the Admiral could push the same files again. The lease runs out
+        // at its own end.
+        private async Task ReleaseAfterPushAsync(HarborReleaseRequest request, SecretResolution? key)
+        {
+            try
+            {
                 await ReleaseAsync(request, key).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // The handler has no log of its own; the provider's lease ends when its time is up.
             }
         }
 

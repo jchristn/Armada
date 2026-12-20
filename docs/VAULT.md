@@ -255,7 +255,7 @@ Needs You says which secret could not be looked for.
 enough, nothing is pushed and Needs You says so. Ask again, have large files taken out of the commits, or look yourself and push the
 branch by hand.
 
-**What it does not find:** a value shorter than 12 characters; a value in a compressed file; one line of a value with several lines,
+**What it does not find:** a value shorter than 8 characters (Armada delivers none); a value in a compressed file; one line of a value with several lines,
 unless it is a line of a private key; and a value that was leased for a run or replaced more than a day ago, or before the Admiral or
 the Harbor last started. A push that a person or a run makes with git itself is not looked at.
 
