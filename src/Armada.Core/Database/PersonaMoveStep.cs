@@ -165,17 +165,7 @@ namespace Armada.Core.Database
         {
             string? column = await LegacyPersonaReference.Stages.NameColumnAsync(context, token).ConfigureAwait(false);
             if (column == null) return 0;
-            long filled = 0;
-            foreach (string name in await context.ReadColumnAsync("SELECT DISTINCT " + column + " FROM pipeline_stages WHERE duty IS NULL", token).ConfigureAwait(false))
-            {
-                filled += await context.ExecuteAsync("UPDATE pipeline_stages SET duty = @duty WHERE duty IS NULL AND " + column + " = @name", (DbCommand command) =>
-                {
-                    SchemaStepContext.Add(command, "@duty", LegacyPersonaDuties.DutyFor(name).ToString());
-                    SchemaStepContext.Add(command, "@name", name);
-                }, token).ConfigureAwait(false);
-            }
-
-            return filled;
+            return await LegacyDutyFill.FillAsync(context, "pipeline_stages", column, token).ConfigureAwait(false);
         }
 
         private static async Task<long> FillCaptainDutiesAsync(SchemaStepContext context, List<CaptainDutyPlan> captains, CancellationToken token)
