@@ -11,6 +11,7 @@ import { FreezesTab } from './FreezesTab';
 import { DiagnosticsTab } from './DiagnosticsTab';
 import { ServerSettingsTab } from './ServerSettingsTab';
 import { TenantsTab } from './TenantsTab';
+import { StandingApprovalsTab } from './StandingApprovalsTab';
 import { StorageTab } from './StorageTab';
 import { UsersTab } from './UsersTab';
 import { VaultTab } from './VaultTab';
@@ -19,7 +20,7 @@ import { WhatChangedTab } from './WhatChangedTab';
 /**
  * The Settings hub (/server): Server, Storage (admins), CLI Tool Permissions, Diagnostics, Tenants (admins), Users
  * (admins and tenant admins), Access (the person's sign-ins and tokens, ?tab=credentials before 2.0.0), Vault (the
- * secrets by name), Chat (Slack and Teams) and Guards (the freezes), as on the dashboard. What Changed is there only on a server that was
+ * secrets by name), Chat (Slack and Teams), Guards (the freezes) and Auto-approve (admins and tenant admins: standing approvals, listed and revoked), as on the dashboard. What Changed is there only on a server that was
  * upgraded. Hidden tabs cannot be opened by ?tab= either; the server still enforces authorization.
  */
 export function ServerHub() {
@@ -44,6 +45,7 @@ export function ServerHub() {
     { key: 'vault', label: 'Vault', render: () => <VaultTab /> },
     { key: 'chat', label: 'Chat', render: () => <ChatTab /> },
     { key: 'guards', label: 'Guards', render: () => <FreezesTab /> },
+    { key: 'auto-approve', label: 'Auto-approve', hidden: !admin, render: () => <StandingApprovalsTab /> },
     { key: 'what-changed', label: 'What Changed', hidden: !upgraded && tab !== 'what-changed', render: () => <WhatChangedTab /> },
   ];
   // What is sent to a person stands with the switches of this phone, in its own preferences.

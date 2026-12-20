@@ -33,7 +33,7 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 733 | 0 |
 | WebSocket event types | 114 | 0 |
-| CLI commands | 341 | 0 |
+| CLI commands | 344 | 0 |
 | Settings keys | 566 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
@@ -1503,6 +1503,9 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada authority grant` | `<kind>*` `<name>*` | `--after-untrusted`, `--days`, `--delegable`, `--depth`, `--dry-run`, `--headcount`, `--json`, `--parallel`, `--profile`, `--rate`, `--reason`, `--retune-hours`, `--retunes`, `--scope`, `--server`, `--token`, `--trial-required`, `--verbose` |
 | `armada authority revoke` | `<id>*` `<name>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada authority show` | `<name>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada auto-approve list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada auto-approve on` |  | `--check-commands`, `--employee`, `--everyone`, `--fleet-action-commands`, `--json`, `--profile`, `--reason`, `--server`, `--store-commands`, `--team`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada auto-approve revoke` | `<id>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada backlog create` |  | `--acceptance`, `--backlog-state`, `--blocked-by`, `--category`, `--constraint`, `--description\|-d`, `--due-utc`, `--effort`, `--evidence`, `--fleet`, `--json`, `--kind`, `--non-goal`, `--owner`, `--parent`, `--pipeline`, `--priority`, `--profile`, `--rank`, `--server`, `--status`, `--summary`, `--tag`, `--target-version`, `--title\|-t`, `--token`, `--verbose`, `--vessel` |
 | `armada backlog delete` | `<backlog>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada backlog list` |  | `--backlog-state`, `--continuation-token`, `--effort`, `--fleet`, `--json`, `--kind`, `--max-results`, `--owner`, `--priority`, `--profile`, `--search\|-s`, `--server`, `--skip`, `--status`, `--target-version`, `--token`, `--verbose`, `--vessel` |

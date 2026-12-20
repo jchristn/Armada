@@ -191,6 +191,7 @@ namespace Armada.Tui.Routing
                 new HubTab("a2a", "Outside Agents", "A2AScreen", "AG-4.27", false, true),
                 new HubTab("chat", "Chat", "ChatConnectionsScreen", "AG-16.17"),
                 new HubTab("guards", "Guards", "GuardSectionsScreen", "AG-7.24"),
+                new HubTab("auto-approve", "Auto-approve", "StandingApprovalsScreen", "AG-11.1", false, true),
                 new HubTab("notifications", "Notifications", "NotificationsScreen", "AG-5.23"),
                 new HubTab("what-changed", "What Changed", "WhatChangedScreen", "AG-2.31") { UpgradedOnly = true });
 

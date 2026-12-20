@@ -33,6 +33,7 @@ takes them says so. A list without them prints every record.
 | [`artifact`](#armada-artifact) | Manage artifacts: files that are not commits |
 | [`audit`](#armada-audit) | Records of what was done |
 | [`authority`](#armada-authority) | What employees may do without asking |
+| [`auto-approve`](#armada-auto-approve) | Whether employees' requests to run or store commands on your hosts are approved at once (off unless you turn it on) |
 | [`backlog`](#armada-backlog) | Manage backlog items |
 | [`battery`](#armada-battery) | Fixture battery runs |
 | [`blackbox`](#armada-blackbox) | Mission and voyage black box: failure records, briefs, evidence, and recovery |
@@ -426,6 +427,54 @@ armada authority show <name>
 | Argument or option | What it does |
 |---|---|
 | `name` | Employee ID or name (for example Worker or Judge) |
+
+## armada auto-approve
+
+Whether employees' requests to run or store commands on your hosts are approved at once (off unless you turn it on)
+
+### armada auto-approve list
+
+Show whether it is on, for whom, and what it approved
+
+```
+armada auto-approve list
+```
+
+### armada auto-approve on
+
+Approve at once, in your name, an employee's requests to run or store commands (asks for your password)
+
+```
+armada auto-approve on [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `--check-commands` | Run checks with a command of their own |
+| `--employee <VALUE>` | Approve the requests of this employee (name or emp_ id) |
+| `--everyone` | Approve the requests of every employee of this tenant |
+| `--fleet-action-commands` | Run fleet actions that run a command |
+| `--reason <VALUE>` | A note on why, kept with it |
+| `--store-commands` | Store commands that Armada runs later on your hosts (workflow profiles, vessels, fleet actions, tool servers, registries, merge entries) |
+| `--team <VALUE>` | Approve the requests of this employee and everyone below it (name or emp_ id) |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
+
+```bash
+armada auto-approve on --employee Builder --store-commands --reason "Build scripts change often"
+```
+
+### armada auto-approve revoke
+
+Stop approving them at once; they wait for a person again
+
+```
+armada auto-approve revoke <id> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `id` | Standing approval (sap_ prefix), as armada auto-approve list shows it |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
 ## armada backlog
 
