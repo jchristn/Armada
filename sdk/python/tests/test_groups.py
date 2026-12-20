@@ -487,6 +487,7 @@ def test_secrets(client: ArmadaClient) -> None:
 
 
 def test_tool_servers(client: ArmadaClient) -> None:
+    client.elevate(PASSWORD)
     server = post_tool_servers.sync(
         client=client,
         body=ToolServerRequest(

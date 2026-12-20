@@ -15,7 +15,16 @@ stand-in agents that answer ([REVIEW_2.0.md](REVIEW_2.0.md)). This page is about
   history: the VP of Product with its conversations, proposals, briefs and standing orders; 16 employees with revisions, a
   trial and a track record; triggers and wakes; a request with findings, a dispute and a question that went up; a freeze; a
   release that waits for approval and a finished one; a package feed; artifacts, notes, Vault secrets and their uses; a peer
-  and a remote employee; a budget; and the figures of Insights. Four more vessels are `storefront`,
+  and a remote employee; a budget; and the figures of Insights. The executives belong to the owner of the history (see
+  `--owner`), so the reviewer opens the VP of Product from **Executives** and answers what it asks.
+- An open proposal in **Needs You**: the VP of Product asks to hire a Support Analyst for research, which its Hire authority
+  does not cover. It takes **Approve**, **Deny** and **Approve and allow** (which grants the VP Hire for the Research duty and
+  asks for the password), and its conversation, "Questions about partial refunds", says why.
+- The merge queue: two branches that landed this morning, one being tested, one that passed and waits to land, one that waits
+  its turn, and one whose tests failed (the LandingFailed mission of the other fleet). The open branches were made on the
+  **Demo workstation** Harbor, which is never connected, so the Admiral leaves them where they are: the queued one says it
+  waits for that Harbor, and the one under test goes back to waiting the same way once the queue's lease (15 minutes) has
+  passed. Four more vessels are `storefront`,
   `checkout-api`, `help-center` and `design-kit`; with captains they are real git repositories in the data directory.
 
 - Fleets **Platform** and **Apps**, five vessels with repository health.
@@ -72,6 +81,12 @@ The seeder refuses a directory that already has a database. It prints `MISSION_I
 `--captains` says who works. `none` (the default) is the store demo: nothing starts and standing orders are paused.
 `scripted` lets stand-in programs play every role without spending tokens. `real` uses the agent CLIs of this computer and
 spends tokens. `--owner` says who owns the seeded work: `reviewer` (the default) or `admin`.
+
+`--freeze` says whether the guard's freeze holds. `active` (the default) keeps it: one request caused 201 missions and
+answers, so a line "Work is frozen" stands above every page until somebody clicks **Release Freeze**, as a store reviewer and
+the tour of [REVIEW_2.0.md](REVIEW_2.0.md) do. Every active freeze shows that line, whatever it holds, so a narrower scope
+would not remove it. `released` seeds it as released an hour ago by the owner: **Freezes**, **Limits reached** and the
+lineage still show the freeze and the guard that placed it, but no page carries the line. Use it for marketing screenshots.
 
 Options: `--hostname` (default `127.0.0.1`; `0.0.0.0` in a container), `--settings-data-dir` (the data path the Admiral
 sees, for example `/app/data`), `--reviewer-email`, `--tunnel-url` and `--instance-id` for remote control, with the

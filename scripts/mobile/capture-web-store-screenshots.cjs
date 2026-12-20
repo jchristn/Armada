@@ -69,7 +69,7 @@ function shotList(db) {
   const release = one("select id from releases where status='Draft' order by created_utc desc limit 1", 'a draft release');
   const order = one("select id from standing_orders where title='Issues and pull requests'", 'standing order');
   const conversation = one("select id from conversations where title='Partial refunds'", 'conversation');
-  const lineage = one("select id from lineages where id='lin_demo000904'", 'the lineage of the partial refunds');
+  const lineage = one("select lineage_id from turns where conversation_id='" + conversation + "' and lineage_id is not null order by created_utc limit 1", 'the lineage of the partial refunds');
   const report = one("select id from reports where employee_id='" + vp + "' order by created_utc desc limit 1", 'weekly brief');
   return [
     { name: '01-needs-you', route: '/inbox' },
@@ -88,7 +88,7 @@ function shotList(db) {
 // The tour's first step in Needs You (docs/REVIEW_2.0.md): the seeded guard freeze is released, so the line "Work is
 // frozen" does not cover the top of every screen. FREEZE=keep leaves it.
 async function releaseSeededFreeze(port, password, db) {
-  const open = sql(db, "select id from freezes where id='frz_demo000969' and released_utc is null");
+  const open = sql(db, "select id from freezes where placed_by_kind='Guard' and released_utc is null limit 1");
   if (!open) return;
   const call = async (route, body, token) => {
     const res = await fetch(`http://127.0.0.1:${port}/api/v1${route}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body) });

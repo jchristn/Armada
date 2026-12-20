@@ -95,6 +95,7 @@ namespace Armada.DemoSeed.Organization
                 new Row { ["at"] = started }).ConfigureAwait(false);
             await delivery.SeedAsync(story).ConfigureAwait(false);
             await new OversightSeeder(story).SeedAsync().ConfigureAwait(false);
+            await new ShowcaseSeeder(story, _Options.FreezeReleased).SeedAsync().ConfigureAwait(false);
             await rows.CommitAsync().ConfigureAwait(false);
         }
 
@@ -117,6 +118,10 @@ namespace Armada.DemoSeed.Organization
             await story.Rows.ExecuteAsync("UPDATE captains SET created_utc = @at WHERE name = 'claude-1'", new Row { ["at"] = started.AddHours(1) }).ConfigureAwait(false);
             await story.Rows.ExecuteAsync("UPDATE employee_revisions SET created_utc = @at WHERE employee_id = @id AND revision_number > 1", new Row { ["at"] = story.Ago(14), ["id"] = story.IdOf("Local Engineer") }).ConfigureAwait(false);
             await story.Rows.ExecuteAsync("UPDATE employees SET created_utc = @at WHERE id = @id", new Row { ["at"] = story.Ago(19), ["id"] = story.IdOf("Translator") }).ConfigureAwait(false);
+            // The administrator applied the manifest, but the executives are the owner's: the owner talks to them, answers what
+            // they ask and opens their office. Without this a reviewer who owns the history reads its conversations with the VP
+            // of Product and is then told that the executive does not exist.
+            await story.Rows.ExecuteAsync("UPDATE employees SET owner_user_id = @owner WHERE has_office = 1 AND is_built_in = 0", new Row { ["owner"] = story.People.OwnerId }).ConfigureAwait(false);
         }
     }
 }
