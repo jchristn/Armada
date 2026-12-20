@@ -280,6 +280,14 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   321). A Judge that passes work with no finding posts "Review passed" in the work's team feed thread, and a team feed's
   thread is named after the work. `armada config set a2a.publicBaseUrl` works, `armada status` shows the Admiral's version
   and commit, and the Slack manifest hint explains both tokens.
+- **Each tenant connects its own Slack app and Teams bot.** `docs/SETUP_SLACK.md` and `docs/SETUP_TEAMS.md` give the first-time
+  setup step by step, with where each value goes in Armada; tests prove that two tenants work side by side, that incoming
+  messages reach only their own tenant, and that one tenant cannot reach another's connections, links, package or grants.
+  Connect Microsoft Teams asks for the day the client secret ends.
+- **Clearer TUI and phone screens.** The org chart and employee pickers no longer repeat a title that equals the name, the
+  Employees list sizes Title, Duties and Manager to their content, conversation replies are labelled with the executive
+  (captain beside it), a proposal in Needs You says who asks, and Insights says "nothing to compare with before" instead of
+  "0 of 0". The demo seed's counts match its missions, and `--orders active` keeps standing orders active for screenshots.
 - **TUI screenshots** are retaken from the 2.0 demo Admiral by `scripts/tui/capture-screenshots.sh`, with new ones of
   employees, a lineage, a standing order and a proposal in a conversation.
 
