@@ -33,7 +33,8 @@ namespace Test.Shared.Suites.Client
                 Case("link", "A channel is linked from its copied link; what is in the way is said; a test that did not arrive fails", LinkAsync),
                 Case("account", "A person gets a code for their own account and unlinks it by name", AccountAsync),
                 Case("grant", "Writing first in a channel is given by the channel's name, says where and how often, and where it does not count", GrantAsync),
-                Case("manifest", "The manifest is printed and the Teams package saved; an existing file is kept", ManifestAsync)
+                Case("manifest", "The manifest is printed and the Teams package saved; an existing file is kept", ManifestAsync),
+                Case("public_address", "config set takes the public address that Teams calls, refuses one that is no address, and clears it when empty", PublicAddressAsync)
             });
         }
 
@@ -167,6 +168,31 @@ namespace Test.Shared.Suites.Client
             AssertEqual(1, again.ExitCode, "an existing file is kept");
             Directory.Delete(folder, true);
             await server.FitsAsync("chat-connection-teams", "chat", "connection", "show", TuiChatFixtures.Teams).ConfigureAwait(false);
+        }
+
+        private static async Task PublicAddressAsync()
+        {
+            string path = Armada.Core.Settings.ArmadaSettings.DefaultSettingsPath;
+            string? before = File.Exists(path) ? await File.ReadAllTextAsync(path).ConfigureAwait(false) : null;
+            try
+            {
+                HelmCliRun set = await HelmCliHarness.RunHandledAsync(new[] { "config", "set", "a2a.publicBaseUrl", "https://armada.example.com/" }).ConfigureAwait(false);
+                AssertEqual(0, set.ExitCode, set.StandardError + set.Output);
+                AssertEqual("https://armada.example.com", (await Armada.Core.Settings.ArmadaSettings.LoadAsync().ConfigureAwait(false)).A2A.PublicBaseUrl);
+                AssertContains("restart", (set.Output + set.StandardOutput + set.StandardError).ToLowerInvariant(), "the Admiral reads it when it starts");
+                HelmCliRun wrong = await HelmCliHarness.RunHandledAsync(new[] { "config", "set", "a2a.publicBaseUrl", "armada.example.com" }).ConfigureAwait(false);
+                AssertEqual(1, wrong.ExitCode, "no address");
+                AssertContains("absolute http or https URL", wrong.StandardError + wrong.Output);
+                AssertEqual("https://armada.example.com", (await Armada.Core.Settings.ArmadaSettings.LoadAsync().ConfigureAwait(false)).A2A.PublicBaseUrl, "kept");
+                HelmCliRun cleared = await HelmCliHarness.RunHandledAsync(new[] { "config", "set", "a2a.publicBaseUrl", "" }).ConfigureAwait(false);
+                AssertEqual(0, cleared.ExitCode, cleared.StandardError + cleared.Output);
+                AssertNull((await Armada.Core.Settings.ArmadaSettings.LoadAsync().ConfigureAwait(false)).A2A.PublicBaseUrl);
+            }
+            finally
+            {
+                if (before == null) File.Delete(path);
+                else await File.WriteAllTextAsync(path, before).ConfigureAwait(false);
+            }
         }
 
         private static TestCaseDescriptor Case(string id, string name, Func<Task> body)

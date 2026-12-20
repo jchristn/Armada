@@ -105,6 +105,11 @@ open before the old one ends.
    The connection needs the tenant id (`WorkspaceId`), the app id, which the portal calls the bot id (`AppId`), and a client
    secret (`ClientSecret`). Enter the day Microsoft shows for the secret as `SecretExpiresUtc`: Armada then warns in Needs You
    before that day, as it does for the key of a registry. Microsoft does not tell Armada the day.
+
+   **The bot must be single tenant.** Microsoft no longer accepts new multi-tenant bots (since 2025-07-31). When the portal
+   registers the app as multi tenant, set **Supported account types** to this directory only in Microsoft Entra ID, or create
+   an **Azure Bot** resource of the type single tenant in the Azure portal and turn on its Microsoft Teams channel. The tenant id
+   of the connection is that directory's.
 2. Create the connection, and enter its messaging endpoint at the bot. `GET /api/v1/chat/manifests/Teams?connectionId=` answers it:
    the public address of the Admiral (`a2a.publicBaseUrl`, or the query `address`) and the connection's `InboundPath`.
 3. The same answer holds the app package, a zip to import in the Teams Developer Portal (Apps, Import app).

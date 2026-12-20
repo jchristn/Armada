@@ -32,6 +32,7 @@ namespace Armada.Helm.Commands
 
             string key = settings.Key.ToLowerInvariant();
             string value = settings.Value;
+            string? restart = null;
 
             switch (key)
             {
@@ -159,6 +160,20 @@ namespace Armada.Helm.Commands
                 case "messagetemplates.mergecommittemplate":
                     armadaSettings.MessageTemplates.MergeCommitTemplate = value;
                     break;
+                case "a2a.publicbaseurl":
+                    try
+                    {
+                        armadaSettings.A2A.PublicBaseUrl = value;
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        HelmConsole.Error.MarkupLine("[red]" + Markup.Escape(ex.Message.Split(" (Parameter", 2)[0]) + "[/]");
+                        return 1;
+                    }
+
+                    value = armadaSettings.A2A.PublicBaseUrl ?? "";
+                    restart = "The Admiral reads settings.json when it starts: restart it to use the new address.";
+                    break;
                 default:
                     Armada.Core.ApiSurface.RetiredSurfaceEntry? removed = Armada.Core.ApiSurface.RetiredSurface.FindSetting(settings.Key);
                     if (removed != null)
@@ -167,12 +182,13 @@ namespace Armada.Helm.Commands
                         return 1;
                     }
                     HelmConsole.Error.MarkupLine($"[red]Unknown configuration key:[/] [bold]{Markup.Escape(settings.Key)}[/]");
-                    AnsiConsole.MarkupLine("[dim]Valid keys: dataDirectory, databasePath, logDirectory, docksDirectory, reposDirectory, admiralPort, mcpPort, heartbeatIntervalSeconds, stallThresholdMinutes, stageCheckTimeoutMinutes, landingMode, apiKey, defaultRuntime, notifications, terminalBell, maxCaptains, messageTemplates.enableCommitMetadata, messageTemplates.enablePrMetadata, messageTemplates.commitMessageTemplate, messageTemplates.prDescriptionTemplate, messageTemplates.mergeCommitTemplate[/]");
+                    AnsiConsole.MarkupLine("[dim]Valid keys: dataDirectory, databasePath, logDirectory, docksDirectory, reposDirectory, admiralPort, mcpPort, heartbeatIntervalSeconds, stallThresholdMinutes, stageCheckTimeoutMinutes, landingMode, apiKey, defaultRuntime, notifications, terminalBell, maxCaptains, messageTemplates.enableCommitMetadata, messageTemplates.enablePrMetadata, messageTemplates.commitMessageTemplate, messageTemplates.prDescriptionTemplate, messageTemplates.mergeCommitTemplate, a2a.publicBaseUrl[/]");
                     return 1;
             }
 
             await armadaSettings.SaveAsync().ConfigureAwait(false);
             AnsiConsole.MarkupLine($"[green]Set[/] [bold]{Markup.Escape(settings.Key)}[/] = [bold]{Markup.Escape(value)}[/]");
+            if (restart != null) AnsiConsole.MarkupLine("[dim]" + Markup.Escape(restart) + "[/]");
 
             return 0;
         }

@@ -41,6 +41,7 @@ namespace Armada.Helm.Commands
             table.AddRow("messageTemplates.commitMessageTemplate", Markup.Escape(armadaSettings.MessageTemplates.CommitMessageTemplate));
             table.AddRow("messageTemplates.prDescriptionTemplate", Markup.Escape(armadaSettings.MessageTemplates.PrDescriptionTemplate));
             table.AddRow("messageTemplates.mergeCommitTemplate", Markup.Escape(armadaSettings.MessageTemplates.MergeCommitTemplate));
+            table.AddRow("a2a.publicBaseUrl", Markup.Escape(armadaSettings.A2A.PublicBaseUrl ?? "(the Admiral's own address)"));
 
             AnsiConsole.Write(table);
 
