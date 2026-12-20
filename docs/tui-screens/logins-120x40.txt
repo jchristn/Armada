@@ -3,23 +3,23 @@
 +----------------------++----------------------------------------------------------------------------------------------+
 |  Dashboard           || Captains  [Logins]  Model Profiles   Reliability   Docks   Battery Runs                      |
 |  Executives          |+----------------------------------------------------------------------------------------------+
-|- OPERATIONS          ||Search name, account, or ID...  All harnesses  v  All statuses   v                            |
-|   Needs You          |#==============================================================================================#
-|   Dispatch           |#Account                Harness     Status                5h left  Week left Captains Host     #
-|   Fleet Actions      |#codex-a@example.com    Codex       ! Inactive                  -          -        0 Admiral  #
-|   Missions           |#foundation@example.org Claude Code + Signed in        ####-  19% ###--  36%        2 Admiral  #
-|   Activity           |#personal@example.com   Claude Code + Signed in        ##---  62% #----  88%        1 Admiral  #
-|- BUILD               |#work@example.net       Claude Code ! Signed out                -          -        0 studio...#
-|   Organization       |#                                                                                              #
-|   Vessels            |#                                                                                              #
-|>  Captains           |#                                                                                              #
+|  Needs You           ||Search name, account, or ID...  All harnesses  v  All statuses   v                            |
+|- AGENTS              |#==============================================================================================#
+|   Organization       |#Account                Harness     Status                5h left  Week left Captains Host     #
+|>  Captains           |#codex-a@example.com    Codex       ! Inactive                  -          -        0 Admiral  #
+|- WORK                |#foundation@example.org Claude Code + Signed in        ####-  19% ###--  36%        2 Admiral  #
+|   Dispatch           |#personal@example.com   Claude Code + Signed in        ##---  62% #----  88%        1 Admiral  #
+|   Missions           |#work@example.net       Claude Code ! Signed out                -          -        0 studio...#
+|   Fleet Actions      |#                                                                                              #
 |   Delivery           |#                                                                                              #
-|- CONFIGURATION       |#                                                                                              #
+|   Vessels            |#                                                                                              #
+|- INSIGHTS            |#                                                                                              #
+|   Insights           |#                                                                                              #
+|   Activity           |#                                                                                              #
+|- SETUP               |#                                                                                              #
 |   Configuration      |#                                                                                              #
-|- SYSTEM              |#                                                                                              #
-|   API Explorer       |#                                                                                              #
 |   Settings           |#                                                                                              #
-|                      |#                                                                                              #
+|   API Explorer       |#                                                                                              #
 |                      |#                                                                                              #
 |                      |#                                                                                              #
 |                      |#                                                                                              #

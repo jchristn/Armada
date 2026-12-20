@@ -20970,7 +20970,13 @@
         "Turn On Auto-Approve": "Activar la aprobación automática",
         "Choose what is approved at once.": "Elige qué se aprueba al instante.",
         "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "Activa la aprobación automática en el panel. Aquí puedes verla y revocarla.",
-        "Store commands to run later on your hosts": "Guardar comandos que se ejecutan más tarde en tus hosts"
+        "Store commands to run later on your hosts": "Guardar comandos que se ejecutan más tarde en tus hosts",
+        "AGENTS": "AGENTES",
+        "WORK": "TRABAJO",
+        "INSIGHTS": "INSIGHTS",
+        "SETUP": "PUESTA A PUNTO",
+        "Agents": "Agentes",
+        "Setup": "Puesta a punto"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41483,7 +41489,13 @@
         "Turn On Auto-Approve": "开启自动批准",
         "Choose what is approved at once.": "请选择立即批准的内容。",
         "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "请在仪表板中开启自动批准。在这里可以查看和撤销。",
-        "Store commands to run later on your hosts": "保存稍后在你的主机上运行的命令"
+        "Store commands to run later on your hosts": "保存稍后在你的主机上运行的命令",
+        "AGENTS": "智能体",
+        "WORK": "工作",
+        "INSIGHTS": "INSIGHTS",
+        "SETUP": "设定",
+        "Agents": "智能体",
+        "Setup": "设定"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -61974,7 +61986,13 @@
         "Turn On Auto-Approve": "開啟自動核准",
         "Choose what is approved at once.": "請選擇立即核准的內容。",
         "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "請在儀表板中開啟自動核准。在這裡可以查看和撤銷。",
-        "Store commands to run later on your hosts": "儲存稍後在你的主機上執行的指令"
+        "Store commands to run later on your hosts": "儲存稍後在你的主機上執行的指令",
+        "AGENTS": "代理",
+        "WORK": "工作",
+        "INSIGHTS": "INSIGHTS",
+        "SETUP": "設置",
+        "Agents": "代理",
+        "Setup": "設置"
       },
       "sections": {}
     },
@@ -82449,7 +82467,13 @@
         "Turn On Auto-Approve": "開自動批准",
         "Choose what is approved at once.": "請揀即刻批准嘅嘢。",
         "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "請喺儀表板度開自動批准。喺呢度可以睇同撤銷。",
-        "Store commands to run later on your hosts": "儲存遲啲喺你部主機度執行嘅指令"
+        "Store commands to run later on your hosts": "儲存遲啲喺你部主機度執行嘅指令",
+        "AGENTS": "代理",
+        "WORK": "工作",
+        "INSIGHTS": "INSIGHTS",
+        "SETUP": "設置",
+        "Agents": "代理",
+        "Setup": "設置"
       },
       "sections": {}
     },
@@ -102931,7 +102955,13 @@
         "Turn On Auto-Approve": "自動承認をオンにする",
         "Choose what is approved at once.": "即時に承認するものを選んでください。",
         "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "自動承認はダッシュボードでオンにします。ここでは確認と取り消しができます。",
-        "Store commands to run later on your hosts": "後でホストで実行するコマンドを保存する"
+        "Store commands to run later on your hosts": "後でホストで実行するコマンドを保存する",
+        "AGENTS": "エージェント",
+        "WORK": "作業",
+        "INSIGHTS": "INSIGHTS",
+        "SETUP": "セットアップ",
+        "Agents": "エージェント",
+        "Setup": "セットアップ"
       },
       "sections": {}
     },
@@ -123408,7 +123438,13 @@
         "Turn On Auto-Approve": "Automatische Genehmigung einschalten",
         "Choose what is approved at once.": "Wählen Sie, was sofort genehmigt wird.",
         "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "Schalten Sie die automatische Genehmigung im Dashboard ein. Hier können Sie sie sehen und widerrufen.",
-        "Store commands to run later on your hosts": "Befehle speichern, die später auf Ihren Hosts laufen"
+        "Store commands to run later on your hosts": "Befehle speichern, die später auf Ihren Hosts laufen",
+        "AGENTS": "AGENTEN",
+        "WORK": "ARBEIT",
+        "INSIGHTS": "INSIGHTS",
+        "SETUP": "EINRICHTUNG",
+        "Agents": "Agenten",
+        "Setup": "Einrichtung"
       },
       "sections": {}
     },
@@ -143883,7 +143919,13 @@
         "Turn On Auto-Approve": "Activer l'approbation automatique",
         "Choose what is approved at once.": "Choisissez ce qui est approuvé immédiatement.",
         "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "Activez l'approbation automatique dans le tableau de bord. Ici, vous pouvez la voir et la révoquer.",
-        "Store commands to run later on your hosts": "Enregistrer des commandes exécutées plus tard sur vos hôtes"
+        "Store commands to run later on your hosts": "Enregistrer des commandes exécutées plus tard sur vos hôtes",
+        "AGENTS": "AGENTS",
+        "WORK": "TRAVAIL",
+        "INSIGHTS": "INSIGHTS",
+        "SETUP": "PARAMÉTRAGE",
+        "Agents": "Agents",
+        "Setup": "Paramétrage"
       },
       "sections": {}
     },
@@ -164358,7 +164400,13 @@
         "Turn On Auto-Approve": "Attiva l'approvazione automatica",
         "Choose what is approved at once.": "Scegli cosa viene approvato subito.",
         "Turn auto-approve on in the dashboard. Here you can see it and revoke it.": "Attiva l'approvazione automatica nella dashboard. Qui puoi vederla e revocarla.",
-        "Store commands to run later on your hosts": "Salvare comandi da eseguire più tardi sui tuoi host"
+        "Store commands to run later on your hosts": "Salvare comandi da eseguire più tardi sui tuoi host",
+        "AGENTS": "AGENTI",
+        "WORK": "LAVORO",
+        "INSIGHTS": "INSIGHTS",
+        "SETUP": "IMPOSTAZIONE",
+        "Agents": "Agenti",
+        "Setup": "Impostazione"
       },
       "sections": {}
     }

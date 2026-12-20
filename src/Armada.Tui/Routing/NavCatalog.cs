@@ -5,8 +5,8 @@ namespace Armada.Tui.Routing
     using System.Linq;
 
     /// <summary>
-    /// The sidebar navigation, mirroring the dashboard's <c>lib/navModel.ts</c> exactly (Dashboard, Executives, then the
-    /// grouped sections with the same labels and matchers). Thread-safe (immutable).
+    /// The sidebar navigation, mirroring the dashboard's <c>lib/navModel.ts</c> exactly (Dashboard, Executives, Needs You,
+    /// then the grouped sections AGENTS, WORK, INSIGHTS and SETUP with the same labels and matchers). Thread-safe (immutable).
     /// </summary>
     public static class NavCatalog
     {
@@ -21,6 +21,11 @@ namespace Armada.Tui.Routing
         /// The Executives item (top level, never nested).
         /// </summary>
         public static NavItem Executives { get; } = new NavItem(TabLinks.ExecutivesPath, "Executives", "Ask about fleet state in plain language and drive work from the conversation", "?", "a");
+
+        /// <summary>
+        /// The Needs You item (top level, directly under Executives, with the attention badge).
+        /// </summary>
+        public static NavItem NeedsYou { get; } = new NavItem("/inbox", "Needs You", "Reviews, failures, and stalls awaiting your attention", "!", "i");
 
         /// <summary>
         /// The grouped sections. Never null.
@@ -39,12 +44,12 @@ namespace Armada.Tui.Routing
         #region Public-Methods
 
         /// <summary>
-        /// Every destination in sidebar order (Dashboard, Executives, then section items).
+        /// Every destination in sidebar order (Dashboard, Executives, Needs You, then section items).
         /// </summary>
         /// <returns>Items.</returns>
         public static IReadOnlyList<NavItem> AllItems()
         {
-            List<NavItem> items = new List<NavItem> { Dashboard, Executives };
+            List<NavItem> items = new List<NavItem> { Dashboard, Executives, NeedsYou };
             foreach (NavSection section in Sections) items.AddRange(section.Items);
             return items;
         }
@@ -60,6 +65,7 @@ namespace Armada.Tui.Routing
             if (String.IsNullOrEmpty(path)) return null;
             if (path == "/") return Dashboard;
             if (path!.StartsWith("/executives", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/conversations", StringComparison.OrdinalIgnoreCase)) return Executives;
+            if (path.Equals("/inbox", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/inbox/", StringComparison.OrdinalIgnoreCase)) return NeedsYou;
             foreach (NavSection section in Sections)
             {
                 NavItem? exact = section.Items.FirstOrDefault(i => path.Equals(i.To, StringComparison.OrdinalIgnoreCase) || path.StartsWith(i.To + "/", StringComparison.OrdinalIgnoreCase));
@@ -94,43 +100,50 @@ namespace Armada.Tui.Routing
         private static IReadOnlyList<NavSection> BuildSections()
         {
             List<NavSection> sections = new List<NavSection>();
-            sections.Add(new NavSection("operations", "OPERATIONS",
+            sections.Add(new NavSection("agents", "AGENTS",
                 new[]
                 {
-                    "/inbox", "/dispatch", "/fleet-actions", "/planning", "/backlog", "/objectives", "/voyages", "/missions", "/merge-queue",
-                    "/activity", "/history", "/requests", "/events", "/jobs", "/lineages", "/agent-tasks", "/blackbox", "/plans", "/artifacts",
-                    "/findings", "/disputes", "/escalations", "/consults", "/message-threads", "/insights",
+                    "/organization", "/employees", "/employee-templates", "/peers", "/standing-orders", "/wakes", "/triggers", "/reports",
+                    "/captains", "/evaluations", "/docks", "/logins", "/model-profiles", "/battery",
                 },
                 new[]
                 {
-                    new NavItem("/inbox", "Needs You", "Reviews, failures, and stalls awaiting your attention", "!", "i"),
-                    new NavItem("/dispatch", "Dispatch", "Send work to vessels, and capture and order backlog on the Backlog tab", ">"),
-                    new NavItem("/fleet-actions", "Fleet Actions", "Run a command or mission across many vessels and watch each run", "F", "f"),
-                    new NavItem("/missions", "Missions", "Work units, plus Voyages, the full Merge Queue, Feedback, and the Black Box of failures as tabs", "M", "m"),
-                    new NavItem("/activity", "Activity", "One log across requests, events, history, usage, what employees did on their own, their tasks, and lineages.", "~", "y"),
-                    new NavItem("/insights", "Insights", "How your organization does, and what it takes from you.", "%", "n"),
+                    new NavItem("/organization", "Organization", "Who reports to whom, and the employees that do the work, as tabs", "O", "r"),
+                    new NavItem("/captains", "Captains", "AI coding agents that execute missions", "C", "c"),
                 }));
-            sections.Add(new NavSection("fleet", "BUILD",
-                new[] { "/organization", "/employees", "/peers", "/standing-orders", "/wakes", "/triggers", "/reports", "/fleets", "/vessels", "/workspace", "/captains", "/docks", "/delivery", "/checks", "/environments", "/deployments", "/releases", "/registries", "/incidents", "/runbooks" },
+            sections.Add(new NavSection("work", "WORK",
                 new[]
                 {
-                    new NavItem("/organization", "Organization", "Who reports to whom, and the employees that do the work, as tabs", "O", "r"),
-                    new NavItem("/vessels", "Vessels", "Repositories grouped by fleet, plus the vessel workspace, on one surface", "V", "v"),
-                    new NavItem("/captains", "Captains", "AI coding agents that execute missions", "C", "c"),
+                    "/dispatch", "/planning", "/backlog", "/objectives", "/plans", "/fleet-actions", "/missions", "/voyages", "/merge-queue", "/blackbox", "/artifacts",
+                    "/findings", "/disputes", "/escalations", "/consults", "/message-threads", "/delivery", "/checks", "/environments", "/deployments", "/releases",
+                    "/registries", "/incidents", "/runbooks", "/vessels", "/fleets", "/workspace",
+                },
+                new[]
+                {
+                    new NavItem("/dispatch", "Dispatch", "Send work to vessels, and capture and order backlog on the Backlog tab", ">"),
+                    new NavItem("/missions", "Missions", "Work units, plus Voyages, the full Merge Queue, Feedback, and the Black Box of failures as tabs", "M", "m"),
+                    new NavItem("/fleet-actions", "Fleet Actions", "Run a command or mission across many vessels and watch each run", "F", "f"),
                     new NavItem("/delivery", "Delivery", "Deployments, Environments, Releases, Registries, Incidents, Checks, and Runbooks as tabs", "D", "d"),
+                    new NavItem("/vessels", "Vessels", "Repositories grouped by fleet, plus the vessel workspace, on one surface", "V", "v"),
                 }));
-            sections.Add(new NavSection("configuration", "CONFIGURATION",
-                new[] { "/configuration", "/workflow-profiles", "/project-profiles", "/skills", "/pipelines", "/prompt-templates", "/playbooks", "/tool-servers" },
+            sections.Add(new NavSection("insights", "INSIGHTS",
+                new[] { "/insights", "/activity", "/history", "/requests", "/events", "/jobs", "/lineages", "/agent-tasks" },
+                new[]
+                {
+                    new NavItem("/insights", "Insights", "How your organization does, and what it takes from you.", "%", "n"),
+                    new NavItem("/activity", "Activity", "One log across requests, events, history, usage, what employees did on their own, their tasks, and lineages.", "~", "y"),
+                }));
+            sections.Add(new NavSection("setup", "SETUP",
+                new[]
+                {
+                    "/configuration", "/workflow-profiles", "/project-profiles", "/skills", "/pipelines", "/prompt-templates", "/playbooks", "/tool-servers",
+                    "/storage", "/server", "/doctor", "/settings", "/admin", "/api-explorer", "/cli-permissions", "/chat",
+                },
                 new[]
                 {
                     new NavItem("/configuration", "Configuration", "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, and Tool Servers as tabs", "=", "o"),
-                }));
-            sections.Add(new NavSection("system", "SYSTEM",
-                new[] { "/storage", "/server", "/doctor", "/settings", "/admin", "/api-explorer", "/cli-permissions" },
-                new[]
-                {
+                    new NavItem("/server", "Settings", "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents and guards as tabs", "S", "s"),
                     new NavItem("/api-explorer", "API Explorer", "Browse the live OpenAPI document, execute requests, and inspect responses", "A", "x"),
-                    new NavItem("/server", "Settings", "Server settings, Storage, CLI Tool Permissions, Diagnostics, tenants, users, access tokens, the vault, outside agents, chat and guards as tabs", "S", "s"),
                 }));
             return sections.AsReadOnly();
         }
@@ -139,9 +152,9 @@ namespace Armada.Tui.Routing
         {
             return new List<NavShortcut>
             {
-                new NavShortcut("blackbox", "OPERATIONS", new NavItem(TabLinks.BlackBoxPath, "Black Box", "Failure records for missions and voyages: where, how and why each failed, and how to recover", "B", "b")),
-                new NavShortcut("storage", "SYSTEM", new NavItem(TabLinks.StoragePath, "Storage", "Inspect managed files, database allocation, host capacity and record counts", "S")),
-                new NavShortcut("clipermissions", "SYSTEM", new NavItem(TabLinks.CliPermissionsPath, "CLI Tool Permissions", "Approve CLI tool requests from captains and manage allow and deny rules", "K", "k")),
+                new NavShortcut("blackbox", "WORK", new NavItem(TabLinks.BlackBoxPath, "Black Box", "Failure records for missions and voyages: where, how and why each failed, and how to recover", "B", "b")),
+                new NavShortcut("storage", "SETUP", new NavItem(TabLinks.StoragePath, "Storage", "Inspect managed files, database allocation, host capacity and record counts", "S")),
+                new NavShortcut("clipermissions", "SETUP", new NavItem(TabLinks.CliPermissionsPath, "CLI Tool Permissions", "Approve CLI tool requests from captains and manage allow and deny rules", "K", "k")),
             }.AsReadOnly();
         }
 

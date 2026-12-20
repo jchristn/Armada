@@ -49,7 +49,7 @@ namespace Armada.Server
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Service = service ?? throw new ArgumentNullException(nameof(service));
-            Packs = new BatteryPackAccessService(_Service);
+            Packs = new BatteryPackAccessService(_Service, _Database);
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
         }
 

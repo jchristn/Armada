@@ -271,6 +271,12 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   such as "Every Monday at 06:00 (UTC)".
 - **New directories and addresses.** The dashboard's Settings > Credentials is Settings > Access, `/ask` opens Executives, and
   the addresses that 1.x only redirected, such as `/fleets`, are gone. See `docs/DASHBOARD_NAVIGATION.md`.
+- **The navigation leads with the agents.** In the dashboard, the phone, the TUI and VS Code, Executives and Needs You stand
+  at the top, then AGENTS (Organization, Captains), WORK, INSIGHTS and SETUP replace OPERATIONS, BUILD, CONFIGURATION and
+  SYSTEM. Clicking through the dashboard's sidebar and tabs no longer moves the top bar, the content width, the active item or
+  the tab strip (`scripts/dashboard/layout-stability.mjs`), and Settings > Storage keeps its section in the address.
+- **TUI screenshots** are retaken from the 2.0 demo Admiral by `scripts/tui/capture-screenshots.sh`, with new ones of
+  employees, a lineage, a standing order and a proposal in a conversation.
 
 ### Removed
 
@@ -477,6 +483,10 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
   with a fresh elevation and revoked by anyone who may; each approval it gives is recorded. A tenant admin approving a
   proposal whose command runs on the Admiral's own host of several tenants now gets `AdmiralHostAdminOnly` and the proposal
   stays pending.
+- Security (O-26): battery pack commands (and the files of a pack that runs commands) and the programs that mint and revoke
+  a leased secret are stored commands: storing or changing one takes a signed-in person with a fresh elevation, and an
+  employee's battery pack call is a StoreCommand proposal that a standing approval covers.
+- `armada wake cancel` asks before cancelling and takes `--yes`.
 
 ## v1.7.0 (2026-12-03)
 

@@ -25,8 +25,7 @@
 /* Sidebar section headers were 0.6 opacity (3.0:1); 0.9 keeps the hierarchy and passes 4.5:1. */
 .sidebar-section-header { opacity: 0.9; }
 .sidebar-section.section-active .sidebar-section-header,
-.sidebar-nav-item.sidebar-nav-primary,
-.sidebar-nav-item.sidebar-nav-primary svg {
+.sidebar-nav-item.sidebar-nav-primary:not(.active) svg {
     color: var(--sidebar-accent);
 }
 

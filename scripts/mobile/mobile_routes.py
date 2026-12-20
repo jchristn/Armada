@@ -47,22 +47,21 @@ WORKSTREAMS = {
 # Workstream that ships the redirects and the navigation shell.
 NAV_WORKSTREAM = "W0.5"
 
-# Nav section key (lib/navModel.ts) -> bottom tab. Since the v1.2.0 nav consolidation Activity (and its family of
-# detail pages) sits in OPERATIONS and Delivery in BUILD, so those screens live in the
-# Work tab's stack; the More tab keeps CONFIGURATION and SYSTEM.
+# Nav section key (lib/navModel.ts) -> bottom tab. The screens of AGENTS, WORK and INSIGHTS (the Activity family of
+# detail pages included) live in the Work tab's stack; the More tab keeps SETUP (configuration and settings).
 SECTION_TABS = {
-    "operations": "work", "fleet": "work",
-    "configuration": "more", "system": "more",
+    "agents": "work", "work": "work", "insights": "work",
+    "setup": "more",
 }
 
-# Checked before the nav sections (Needs You lives in OPERATIONS on the dashboard, but has its own tab on mobile).
+# Checked before the nav sections (Needs You is a top-level item on the dashboard, and has its own tab on mobile).
 # The stacks keep their first names: (ask) holds the executives, (approvals) Needs You.
 TAB_OVERRIDES = {"/battery": "work", "/signals": "work", "/model-profiles": "work", "/ask": "ask", "/executives": "ask", "/conversations": "ask", "/lineages": "work", "/standing-orders": "work", "/wakes": "work", "/inbox": "approvals", "/": "work"}
 
 # Mobile-only routes (status "extension" in the manifest): pattern -> (tab, file, note).
 EXTENSION_ROUTES = {
     "/approvals": ("approvals", "approvals.tsx", "The address the approvals center had before 2.0.0; it opens Needs You with the decisions (the TUI has the same redirect)"),
-    "/more": ("more", "more.tsx", "More tab root: CONFIGURATION, SYSTEM, and app settings (phone navigation)"),
+    "/more": ("more", "more.tsx", "More tab root: SETUP and app settings (phone navigation)"),
     "/preferences": ("more", "preferences.tsx", "App preferences: theme, language, push notifications for the connected server (device settings, not server settings)"),
     "/profiles": ("more", "profiles.tsx", "Server profiles: saved Admirals, one active (TUI-style connections)"),
     "/setup": ("more", "setup.tsx", "Setup wizard (the dashboard shows it as a modal over every page; mobile opens it from Settings > Server)"),

@@ -7,6 +7,7 @@ namespace Armada.Server.Routes
     using WatsonWebserver.Core;
     using WatsonWebserver.Core.OpenApi;
     using Armada.Core;
+    using Armada.Core.Authorization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
@@ -154,17 +155,17 @@ namespace Armada.Server.Routes
                 if (denied != null) return denied;
                 try
                 {
-                    return (object)_Service.Packs.CreatePack(ctx, ReadPackBody<BatteryPackEditRequest>(req));
+                    return (object)await _Service.Packs.CreatePackAsync(ctx, ReadPackBody<BatteryPackEditRequest>(req), req.Http.Token).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
                 {
                     return RouteErrorMapper.ToResponse(req, ex, 409);
                 }
-            }, api => api.WithTag("Battery").WithSummary("Create battery pack")
+            }, api => api.WithTag("Battery").WithSummary("Create battery pack").WithDescription("Creates a server-wide pack with its manifest. Global admins. The toolchain probes, stage checks and grader commands of a manifest are stored commands." + HostCommandRule.StoreNote)
                 .WithRequestBody(OpenApiJson.BodyFor<BatteryPackEditRequest>("Pack edit", true))
                 .WithResponse(200, OpenApiJson.For<BatteryPackDetail>("Result"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes, PersonOnly, ElevationRequired or AccountHeld"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict")));
 
@@ -175,18 +176,18 @@ namespace Armada.Server.Routes
                 if (denied != null) return denied;
                 try
                 {
-                    return (object)_Service.Packs.UpdatePackManifest(ctx, req.Parameters["packId"], ReadPackBody<BatteryPackEditRequest>(req).ManifestJson);
+                    return (object)await _Service.Packs.UpdatePackManifestAsync(ctx, req.Parameters["packId"], ReadPackBody<BatteryPackEditRequest>(req).ManifestJson, req.Http.Token).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
                 {
                     return RouteErrorMapper.ToResponse(req, ex, 409);
                 }
-            }, api => api.WithTag("Battery").WithSummary("Update battery pack manifest")
+            }, api => api.WithTag("Battery").WithSummary("Update battery pack manifest").WithDescription("Saves the manifest, even with validation errors. Global admins. The toolchain probes, stage checks and grader commands of a manifest are stored commands." + HostCommandRule.StoreNote)
                 .WithParameter(OpenApiParameterMetadata.Path("packId", "Pack directory slug"))
                 .WithRequestBody(OpenApiJson.BodyFor<BatteryPackEditRequest>("Pack edit", true))
                 .WithResponse(200, OpenApiJson.For<BatteryPackDetail>("Result"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes, PersonOnly, ElevationRequired or AccountHeld"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict")));
 
@@ -197,19 +198,19 @@ namespace Armada.Server.Routes
                 if (denied != null) return denied;
                 try
                 {
-                    return (object)_Service.Packs.WritePackFile(ctx, req.Parameters["packId"], ReadPackPath(req), ReadPackBody<BatteryPackTextFile>(req).Content);
+                    return (object)await _Service.Packs.WritePackFileAsync(ctx, req.Parameters["packId"], ReadPackPath(req), ReadPackBody<BatteryPackTextFile>(req).Content, req.Http.Token).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
                 {
                     return RouteErrorMapper.ToResponse(req, ex, 409);
                 }
-            }, api => api.WithTag("Battery").WithSummary("Write battery pack file")
+            }, api => api.WithTag("Battery").WithSummary("Write battery pack file").WithDescription("Creates or replaces a text file under fixture/ or tasks/. Global admins. In a pack whose manifest names a command, a file is held like a stored command, since that command may run it." + HostCommandRule.StoreNote)
                 .WithParameter(OpenApiParameterMetadata.Path("packId", "Pack directory slug"))
                 .WithParameter(OpenApiParameterMetadata.Query("path", "Relative path inside the pack", true, OpenApiSchemaMetadata.String()))
                 .WithRequestBody(OpenApiJson.BodyFor<BatteryPackTextFile>("Pack edit", true))
                 .WithResponse(200, OpenApiJson.For<BatteryPackDetail>("Result"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
-                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes"))
+                .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("Global admin required for writes, PersonOnly, ElevationRequired or AccountHeld"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Pack conflict")));
 

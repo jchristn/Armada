@@ -183,7 +183,9 @@ no command the caller chose and stay with the role. The rule is `RunHostCommand`
 
 A command that a record stores runs later, often with nobody at the keyboard: a check of a workflow profile, a deploy step of
 one of its environments, a vessel's Definition of Done, a fleet action, a tool server a captain starts, a registry package's
-publish command, a merge entry's test command. So the edit is held, not the run (`StoreHostCommand` in `PersonOnlyActs`):
+publish command, a merge entry's test command, a battery pack's toolchain probes, stage checks and grader commands, the
+program that mints a leased secret and the one that revokes it. So the edit is held, not the run (`StoreHostCommand` in
+`PersonOnlyActs`):
 
 - Creating a record with a command, or changing one so that it sets a command it did not have or another text, takes the
   same person, elevation, Proxy refusal and hold as running a command now. On REST, the WebSocket commands (which run as
@@ -193,6 +195,10 @@ publish command, a merge entry's test command. So the edit is held, not the run 
 - Where the command can run on the Admiral's own host while it holds more than one tenant, only a server administrator
   stores it (`AdmiralHostAdminOnly`): a record of no single vessel (a fleet or tenant profile, a fleet action, a registry, a
   tool server that may start on the Admiral), or one of a vessel with no preferred Harbor. A hosted Admiral runs none there.
+- A file written into a battery pack whose manifest names a command is held the same way, since that command may run it.
+  Deleting a file or a pack is not held.
+- An employee asks through a proposal. Approving one asks the person for the password, and a standing approval of
+  `StoreCommand` covers it (a battery pack is a server admin's, so only a server admin's standing approval answers one).
 - Running a stored command later is not held, so pipelines and standing orders keep working unattended.
 
 `HostCommandRule.RequireStoreAsync` compares the record before and after the change (`StoredCommands`). `E2E.StoredCommands`

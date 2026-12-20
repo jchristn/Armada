@@ -748,23 +748,23 @@ Dark, Light, High contrast, and Auto themes; Unicode or ASCII icons; works from 
 +----------------------++----------------------------------------------------------------------------------------------+
 |  Dashboard           || Release checklist [e]                                  Captain: claude-1 (ClaudeCode) [Esc c]|
 |> Executives          || CLI tools: Inherit [Esc p]                                                                   |
-|- OPERATIONS          |+----------------------------------------------------------------------------------------------+
-|   Needs You          ||  You                                                                                   1m ago|
-|   Dispatch           ||    What is left before we cut the 1.0 release?                                               |
-|   Fleet Actions      ||                                                                                              |
-|   Missions           ||  claude-1  3.8s                                                                        1m ago|
-|   Activity           ||  Two things are open:                                                                        |
-|- BUILD               ||                                                                                              |
-|   Organization       ||  1. Fix column widths is in progress on DemoRepo.                                            |
-|   Vessels            ||  2. Broken failed its tests; I can restart it.                                               |
+|  Needs You           |+----------------------------------------------------------------------------------------------+
+|- AGENTS              ||  You                                                                                   1m ago|
+|   Organization       ||    What is left before we cut the 1.0 release?                                               |
 |   Captains           ||                                                                                              |
-|   Delivery           ||  Want me to dispatch a voyage for the remaining docs work?                                   |
-|- CONFIGURATION       ||                                                                                              |
-|   Configuration      ||  You                                                                                   1m ago|
-|- SYSTEM              ||    Yes, one mission for the README.                                                          |
-|   API Explorer       ||                                                                                              |
+|- WORK                ||  claude-1  3.8s                                                                        1m ago|
+|   Dispatch           ||  Two things are open:                                                                        |
+|   Missions           ||                                                                                              |
+|   Fleet Actions      ||  1. Fix column widths is in progress on DemoRepo.                                            |
+|   Delivery           ||  2. Broken failed its tests; I can restart it.                                               |
+|   Vessels            ||                                                                                              |
+|- INSIGHTS            ||  Want me to dispatch a voyage for the remaining docs work?                                   |
+|   Insights           ||                                                                                              |
+|   Activity           ||  You                                                                                   1m ago|
+|- SETUP               ||    Yes, one mission for the README.                                                          |
+|   Configuration      ||                                                                                              |
 |   Settings           ||                                                                                              |
-|                      ||                                                                                              |
+|   API Explorer       ||                                                                                              |
 |                      ||                                                                                              |
 |                      ||                                                                                              |
 |                      ||                                                                                              |
@@ -919,7 +919,7 @@ Browse the dashboard, Harbor desktop app, and terminal UI. Expand a section to v
 </details>
 
 <details>
-<summary>Terminal UI (TUI) (4 screenshots)</summary>
+<summary>Terminal UI (TUI) (8 screenshots)</summary>
 
 ### The same conversation in the terminal
 
@@ -936,6 +936,24 @@ Browse the dashboard, Harbor desktop app, and terminal UI. Expand a section to v
 ### Insights in the terminal
 
 ![Insights in the terminal](assets/screenshot-tui-4.png)
+
+### Employees in the terminal
+
+![Employees in the terminal](assets/screenshot-tui-5.png)
+
+### A lineage in the terminal
+
+![A lineage in the terminal](assets/screenshot-tui-6.png)
+
+### A standing order in the terminal
+
+![A standing order in the terminal](assets/screenshot-tui-7.png)
+
+### An executive asks for approval
+
+![An executive asks for approval](assets/screenshot-tui-8.png)
+
+These are rendered at 120x40 from the demo Admiral by `scripts/tui/capture-screenshots.sh`.
 
 </details>
 

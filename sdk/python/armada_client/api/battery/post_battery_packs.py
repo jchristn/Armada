@@ -54,6 +54,14 @@ def sync(
 ) -> BatteryPackDetail | IdempotentReplayNotice:
     """Create battery pack
 
+     Creates a server-wide pack with its manifest. Global admins. The toolchain probes, stage checks and
+    grader commands of a manifest are stored commands. Creating or changing a stored command takes a
+    signed-in person with an elevation, at the Admiral and not through the remote-access Proxy: a token
+    is refused (403 PersonOnly, ElevationRequired or AccountHeld). Where the command can run on the
+    Admiral's own host, while it holds more than one tenant, server admins only (403
+    AdmiralHostAdminOnly). A change that sets no new command, and running a stored command later, are
+    not held.
+
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
             same key and request gets the first answer and runs nothing; another request under the key
@@ -78,6 +86,14 @@ async def asyncio(
     idempotency_key: str | Unset = UNSET,
 ) -> BatteryPackDetail | IdempotentReplayNotice:
     """Create battery pack
+
+     Creates a server-wide pack with its manifest. Global admins. The toolchain probes, stage checks and
+    grader commands of a manifest are stored commands. Creating or changing a stored command takes a
+    signed-in person with an elevation, at the Admiral and not through the remote-access Proxy: a token
+    is refused (403 PersonOnly, ElevationRequired or AccountHeld). Where the command can run on the
+    Admiral's own host, while it holds more than one tenant, server admins only (403
+    AdmiralHostAdminOnly). A change that sets no new command, and running a stored command later, are
+    not held.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

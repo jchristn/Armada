@@ -131,7 +131,10 @@ def labels(terms):
     names = list(words)
     known = {}
     for key in next(iter(words.values())):
-        known.setdefault(key.lower(), key)
+        # A word as it stands in a sentence wins over its upper-case form, which is a heading of the sidebar.
+        held = known.get(key.lower())
+        if held is None or (held.isupper() and not key.isupper()):
+            known[key.lower()] = key
     rows = []
     for single in sorted({part.strip() for term in terms if term not in OTHER_SENSE for part in re.split(r", | and ", term)}, key=str.lower):
         key = known.get(single.lower()) or known.get(single.lower() + "s") or known.get(re.sub("y$", "ies", single.lower()))

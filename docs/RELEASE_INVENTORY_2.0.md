@@ -130,7 +130,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | What | Where | Updated by, or why not |
 |---|---|---|
 | Logos | `assets/logo-black.png`, `assets/logo-dark-grey.png`, `assets/logo-light-grey.png`, `assets/logo-mono-dark.png` and 5 more | No change. The brand does not change. |
-| Screenshots of the clients and both stores | `assets/screenshot-dashboard-1-dark.png`, `assets/screenshot-dashboard-1.png`, `assets/screenshot-dashboard-10-dark.png`, `assets/screenshot-dashboard-10.png` and 28 more | AG-12.9 |
+| Screenshots of the clients and both stores | `assets/screenshot-dashboard-1-dark.png`, `assets/screenshot-dashboard-1.png`, `assets/screenshot-dashboard-10-dark.png`, `assets/screenshot-dashboard-10.png` and 32 more | AG-12.9 |
 
 ## Repository files
 

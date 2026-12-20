@@ -1823,7 +1823,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada voyage show` | `<voyage>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada voyage tree` | `<voyage>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada voyage why` | `<voyage>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
-| `armada wake cancel` | `<wake>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
+| `armada wake cancel` | `<wake>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada wake list` | `<wake>` | `--continuation-token`, `--employee`, `--json`, `--max-results`, `--order`, `--outcome`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
 | `armada wake schedule` | `<employee>*` `<note>*` | `--after`, `--at`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada wake show` | `<wake>` | `--continuation-token`, `--employee`, `--json`, `--max-results`, `--order`, `--outcome`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |

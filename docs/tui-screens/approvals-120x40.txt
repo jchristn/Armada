@@ -3,23 +3,23 @@
 +----------------------+#==============================================================================================#
 |  Dashboard           |# Needs You  (2 waiting)  Decisions only                                F5 Refresh  Enter Open #
 |  Executives          |#                                                                                              #
-|- OPERATIONS          |#>   Mission review       Review: Add retry to webhook sender                         just now #
-|>  Needs You       !4 |#    Waiting 12m   [Approve] a  [Conditionally Approve] c  [More Work Required] m  [Deny] d  + #
-|   Dispatch           |#    Deployment approval  Deploy to Staging: Release v1.0.0-rc1                       just now #
-|   Fleet Actions      |#    v1.0.0-rc1   [Approve] a  [Deny] d  [Snooze] z                                            #
+|> Needs You        !4 |#>   Mission review       Review: Add retry to webhook sender                         just now #
+|- AGENTS              |#    Waiting 12m   [Approve] a  [Conditionally Approve] c  [More Work Required] m  [Deny] d  + #
+|   Organization       |#    Deployment approval  Deploy to Staging: Release v1.0.0-rc1                       just now #
+|   Captains           |#    v1.0.0-rc1   [Approve] a  [Deny] d  [Snooze] z                                            #
+|- WORK                |#                                                                                              #
+|   Dispatch           |#                                                                                              #
 |   Missions           |#                                                                                              #
-|   Activity           |#                                                                                              #
-|- BUILD               |#                                                                                              #
-|   Organization       |#                                                                                              #
-|   Vessels            |#                                                                                              #
-|   Captains           |#                                                                                              #
+|   Fleet Actions      |#                                                                                              #
 |   Delivery           |#                                                                                              #
-|- CONFIGURATION       |#                                                                                              #
+|   Vessels            |#                                                                                              #
+|- INSIGHTS            |#                                                                                              #
+|   Insights           |#                                                                                              #
+|   Activity           |#                                                                                              #
+|- SETUP               |#                                                                                              #
 |   Configuration      |#                                                                                              #
-|- SYSTEM              |#                                                                                              #
-|   API Explorer       |#                                                                                              #
 |   Settings           |#                                                                                              #
-|                      |#                                                                                              #
+|   API Explorer       |#                                                                                              #
 |                      |#                                                                                              #
 |                      |#                                                                                              #
 |                      |#----------------------------------------------------------------------------------------------#

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { getStorage, listAllStorageHosts, refreshStorage } from 'armada-ai-client';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
@@ -11,6 +11,8 @@ import { formatStorageBytes } from '../lib/storageFormatting';
 import './Storage.css';
 import { percentOf } from '../lib/numbers';
 
+const STORAGE_VIEWS = ['locations', 'database', 'hosts', 'volumes', 'files', 'history', 'retention'];
+
 export default function Storage() {
   const { isAdmin } = useAuth();
   const { t, locale, formatDateTime } = useLocale();
@@ -19,7 +21,11 @@ export default function Storage() {
   const [hostReports, setHostReports] = useState<StorageHostReport[]>([]);
   const [error, setError] = useState(false);
   const [requesting, setRequesting] = useState(false);
-  const [tab, setTab] = useState('locations');
+  // The open section lives in the address (`view`, beside the Settings tab), so back, refresh and links keep it.
+  const [params, setParams] = useSearchParams();
+  const requestedView = params.get('view');
+  const tab = requestedView && STORAGE_VIEWS.includes(requestedView) ? requestedView : 'locations';
+  const setTab = (name: string) => { const next = new URLSearchParams(params); next.set('view', name); setParams(next); };
   const [trendScope, setTrendScope] = useState<'categories' | 'hosts' | 'tables'>('categories');
   const load = useCallback(async () => {
     try {
@@ -88,8 +94,8 @@ export default function Storage() {
           <div className="stat-card" key={key}><div className="stat-label">{t(`storage.${key}`)}</div><div className="stat-value">{value}</div></div>)}
       </div>
       <p className="text-dim">{t('storage.accounting')}</p>
-      <div className="storage-tabs" role="tablist" aria-label={t('storage.sections')} onKeyDown={e => {
-        const names = ['locations', 'database', 'hosts', 'volumes', 'files', 'history', 'retention'];
+      <div className="page-tabs-bar storage-tabs"><div className="page-tabs-list" role="tablist" aria-label={t('storage.sections')} onKeyDown={e => {
+        const names = STORAGE_VIEWS;
         let index = names.indexOf(tab);
         if (e.key === 'ArrowRight') index = (index + 1) % names.length;
         else if (e.key === 'ArrowLeft') index = (index - 1 + names.length) % names.length;
@@ -98,8 +104,8 @@ export default function Storage() {
         else return;
         e.preventDefault(); setTab(names[index]); document.getElementById(`storage-tab-${names[index]}`)?.focus();
       }}>
-        {['locations', 'database', 'hosts', 'volumes', 'files', 'history', 'retention'].map(name => <button key={name} role="tab" id={`storage-tab-${name}`} aria-controls="storage-panel" aria-selected={tab === name} tabIndex={tab === name ? 0 : -1} className={`btn btn-sm ${tab === name ? 'btn-primary' : ''}`} onClick={() => setTab(name)}>{t(`storage.${name}`)}</button>)}
-      </div>
+        {STORAGE_VIEWS.map(name => <button key={name} type="button" role="tab" id={`storage-tab-${name}`} aria-controls="storage-panel" aria-selected={tab === name} tabIndex={tab === name ? 0 : -1} className={`page-tab${tab === name ? ' active' : ''}`} onClick={() => setTab(name)}>{t(`storage.${name}`)}</button>)}
+      </div></div>
       <section role="tabpanel" id="storage-panel" aria-labelledby={`storage-tab-${tab}`}>
         {tab === 'locations' && <><p className="text-dim">{t('storage.filterHelp')}</p><StorageTable name="locations" rows={locations} columns={[
           { key: 'host', label: t('storage.host'), render: l => l.host, required: true },

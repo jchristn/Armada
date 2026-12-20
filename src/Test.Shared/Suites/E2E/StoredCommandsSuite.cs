@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.E2E
     using System.Threading.Tasks;
     using Armada.Core;
     using Armada.Core.Authorization;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -60,6 +61,9 @@ namespace Test.Shared.Suites.E2E
                 Case("registry", "A registry package's commands", ct => WalkAsync("/api/v1/registries", "vessel",
                     v => Registry(v, "feed", "echo publish"), v => Registry(v, "renamed-feed", "echo publish"), v => Registry(v, "renamed-feed", "echo publish again"), v => Registry(v, "renamed-feed", null))),
                 Case("merge_entry", "A merge entry's own test command, and an entry without one", MergeEntryAsync),
+                Case("battery_pack", "A battery pack's commands, and the files of a pack that runs commands, over REST and MCP", BatteryPackAsync),
+                Case("secret_lease", "The program that mints a leased secret and the one that revokes it: a held account, and the Admiral host of several tenants", SecretLeaseAsync),
+                Case("proposal_kinds", "An employee's proposal to store a battery pack's commands or write a file of a pack is a stored command, which a standing approval of StoreCommand covers", ProposalKindsAsync),
                 Case("running_is_not_held", "A token still runs the check of a stored command", RunningAsync),
                 Case("mcp_and_socket", "The MCP tools and the WebSocket commands that store a command hold it the same way", McpAndSocketAsync),
                 Case("admiral_host", "On the Admiral host of several tenants a tenant admin stores no command that can run there; one for a vessel on a Harbor, or a server admin's, is stored", AdmiralHostAsync),
@@ -145,6 +149,99 @@ namespace Test.Shared.Suites.E2E
             AssertFalse(IsHeld(await elevated.Content.ReadAsStringAsync().ConfigureAwait(false)), "an elevated session sends it: " + (int)elevated.StatusCode);
             HttpResponseMessage plain = await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/merge-queue", new { VesselId = vesselId, BranchName = "feature/y" }, server.AdminToken).ConfigureAwait(false);
             AssertFalse(IsHeld(await plain.Content.ReadAsStringAsync().ConfigureAwait(false)), "an entry without a test command is not held: " + (int)plain.StatusCode);
+        }
+
+        private static async Task BatteryPackAsync(CancellationToken ct)
+        {
+            using InProcessArmadaServer server = await StartAsync().ConfigureAwait(false);
+            using HttpClient client = Anonymous(server);
+            server.Settings.Evaluation.BatteryDirectory = TestTemp.NewDirectory("stored-battery");
+            string session = server.Admin.Session;
+            object create = new { PackId = "held", ManifestJson = Manifest("Held", "dotnet") };
+
+            await CredentialApi.AssertRefusedAsync(ActRefusal.PersonOnly, 403, await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/battery/packs", create, server.AdminToken).ConfigureAwait(false), "a token stores a pack's command").ConfigureAwait(false);
+            await CredentialApi.AssertRefusedAsync(ActRefusal.ElevationRequired, 403, await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/battery/packs", create, session).ConfigureAwait(false), "a session without an elevation").ConfigureAwait(false);
+            CredentialApi.AssertStatus(200, await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/battery/packs", create, session, server.Admin.Elevation).ConfigureAwait(false), "an elevated session");
+
+            const string root = "/api/v1/battery/packs/held";
+            CredentialApi.AssertStatus(200, await CredentialApi.SendAsync(client, HttpMethod.Put, root + "/manifest", new { ManifestJson = Manifest("Renamed", "dotnet") }, server.AdminToken).ConfigureAwait(false), "a token changes what sets no new command");
+            await CredentialApi.AssertRefusedAsync(ActRefusal.PersonOnly, 403, await CredentialApi.SendAsync(client, HttpMethod.Put, root + "/manifest", new { ManifestJson = Manifest("Renamed", "make") }, server.AdminToken).ConfigureAwait(false), "a token sets a new command").ConfigureAwait(false);
+            await CredentialApi.AssertRefusedAsync(ActRefusal.PersonOnly, 403, await CredentialApi.SendAsync(client, HttpMethod.Put, root + "/manifest", new { ManifestJson = "{ \"tasks\": \"not a list\" }" }, server.AdminToken).ConfigureAwait(false), "a manifest that cannot be read counts as a command").ConfigureAwait(false);
+            await CredentialApi.AssertRefusedAsync(ActRefusal.PersonOnly, 403, await CredentialApi.SendAsync(client, HttpMethod.Put, root + "/files?path=fixture/run.sh", new { Content = "echo run" }, server.AdminToken).ConfigureAwait(false), "a token writes a file of a pack that runs commands").ConfigureAwait(false);
+            CredentialApi.AssertStatus(200, await CredentialApi.SendAsync(client, HttpMethod.Put, root + "/files?path=fixture/run.sh", new { Content = "echo run" }, session, server.Admin.Elevation).ConfigureAwait(false), "an elevated session writes it");
+            CredentialApi.AssertStatus(200, await CredentialApi.SendAsync(client, HttpMethod.Delete, root + "/files?path=fixture/run.sh", null, server.AdminToken).ConfigureAwait(false), "a token deletes a file");
+            CredentialApi.AssertStatus(200, await CredentialApi.SendAsync(client, HttpMethod.Put, root + "/manifest", new { ManifestJson = "{ \"id\": \"held\" }" }, server.AdminToken).ConfigureAwait(false), "a token takes the commands away");
+            CredentialApi.AssertStatus(200, await CredentialApi.SendAsync(client, HttpMethod.Put, root + "/files?path=fixture/notes.txt", new { Content = "notes" }, server.AdminToken).ConfigureAwait(false), "a token writes a file of a pack that runs no command");
+
+            using HttpClient mcp = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:" + server.Settings.McpPort), Timeout = TimeSpan.FromSeconds(60) };
+            mcp.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", server.AdminToken);
+            AssertContains(ActRefusal.PersonOnly, await McpTestCalls.CallToolAsync(mcp, "create_battery_pack", new { packId = "mcp-held", manifestJson = Manifest("Mcp", "dotnet") }).ConfigureAwait(false), "create_battery_pack");
+            AssertContains(ActRefusal.PersonOnly, await McpTestCalls.CallToolAsync(mcp, "update_battery_pack_manifest", new { packId = "held", manifestJson = Manifest("Mcp", "make") }).ConfigureAwait(false), "update_battery_pack_manifest");
+            string plain = await McpTestCalls.CallToolAsync(mcp, "create_battery_pack", new { packId = "mcp-plain", manifestJson = "{}" }).ConfigureAwait(false);
+            AssertFalse(IsHeld(plain), "a pack without a command over MCP: " + plain);
+        }
+
+        private static async Task SecretLeaseAsync(CancellationToken ct)
+        {
+            using InProcessArmadaServer server = await StartAsync().ConfigureAwait(false);
+            using HttpClient client = Anonymous(server);
+            DatabaseDriver db = server.Server!.Database;
+            HttpResponseMessage harbor = await server.Client.PostAsync("/api/v1/harbors", JsonHelper.ToJsonContent(new { Name = "Rig", MaxConcurrentJobs = 1 }), ct).ConfigureAwait(false);
+            CredentialApi.AssertStatus(201, harbor, "Harbor");
+            string harborId = (await JsonHelper.DeserializeAsync<Harbor>(harbor).ConfigureAwait(false)).Id;
+            E2ETenantUser tenantAdmin = await E2ETenantUser.CreateAsync(server.Client, "lease", true, Constants.DefaultTenantId).ConfigureAwait(false);
+            TestAdmin person = await TestAdmin.SignInAsync(server.Server!, Constants.DefaultTenantId, tenantAdmin.UserId).ConfigureAwait(false);
+
+            AssertEqual(2, StoredCommands.Of(Leased(null, "/bin/echo", "/bin/true")).Commands.Count, "the program that mints and the one that revokes");
+            AssertEqual(1, StoredCommands.Of(Leased(null, "/bin/echo", "/bin/false")).NewSince(StoredCommands.Of(Leased(null, "/bin/echo", "/bin/true"))).Count, "another revoke command");
+            AssertEqual(0, StoredCommands.Of(new Secret { Provider = SecretProviderEnum.EnvironmentVariable, ReferenceKey = "/bin/echo" }).Commands.Count, "a variable runs nothing");
+
+            CredentialApi.AssertStatus(201, await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/secrets", LeaseBody("one-tenant", harborId, "/bin/true"), person.Session, person.Elevation).ConfigureAwait(false), "one tenant: its admin stores a lease on a Harbor");
+            CredentialApi.AssertStatus(201, await server.Client.PostAsync("/api/v1/tenants", JsonHelper.ToJsonContent(new { Name = "second-" + Guid.NewGuid().ToString("N").Substring(0, 8) }), ct).ConfigureAwait(false), "a second tenant");
+            await CredentialApi.AssertRefusedAsync(AdminHostCode, 403, await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/secrets", LeaseBody("admiral-host", null, "/bin/true"), person.Session, person.Elevation).ConfigureAwait(false), "a tenant admin, a lease the Admiral host mints").ConfigureAwait(false);
+            CredentialApi.AssertStatus(201, await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/secrets", LeaseBody("on-harbor", harborId, "/bin/true"), person.Session, person.Elevation).ConfigureAwait(false), "a lease a Harbor mints");
+            HttpResponseMessage adminLease = await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/secrets", LeaseBody("admin-host", null, "/bin/true"), server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false);
+            CredentialApi.AssertStatus(201, adminLease, "a server admin stores one on the Admiral host");
+            string adminLeaseId = (await JsonHelper.DeserializeAsync<Secret>(adminLease).ConfigureAwait(false)).Id;
+
+            await db.AccountNotices.CreateAsync(new AccountNotice { TenantId = Constants.DefaultTenantId, UserId = tenantAdmin.UserId, Email = "held@example.invalid", HeldUntilUtc = DateTime.UtcNow.AddHours(3) }, ct).ConfigureAwait(false);
+            await CredentialApi.AssertRefusedAsync(ActRefusal.AccountHeld, 403, await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/secrets", LeaseBody("held", harborId, "/bin/true"), person.Session, person.Elevation).ConfigureAwait(false), "an account somebody outside the tenant just changed").ConfigureAwait(false);
+            string onHarbor = "/api/v1/secrets/on-harbor";
+            await CredentialApi.AssertRefusedAsync(ActRefusal.AccountHeld, 403, await CredentialApi.SendAsync(client, HttpMethod.Put, onHarbor, new { Lease = new { RevokeCommand = "/bin/false" } }, person.Session, person.Elevation).ConfigureAwait(false), "a held account changes the revoke command").ConfigureAwait(false);
+            CredentialApi.AssertStatus(200, await CredentialApi.SendAsync(client, HttpMethod.Put, onHarbor, new { Description = "Minted on the rig" }, person.Session, person.Elevation).ConfigureAwait(false), "a change that sets no new command");
+            CredentialApi.AssertStatus(200, await CredentialApi.SendAsync(client, HttpMethod.Put, "/api/v1/secrets/" + adminLeaseId, new { Lease = new { RevokeCommand = "/bin/false" } }, server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false), "a server admin changes it");
+        }
+
+        private static async Task ProposalKindsAsync(CancellationToken ct)
+        {
+            using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+            AssertEqual(HostCommandActKindEnum.StoreCommand, await KindAsync(db, "create_battery_pack", new { packId = "p", manifestJson = Manifest("P", "dotnet") }).ConfigureAwait(false), "create_battery_pack with a command");
+            AssertEqual(HostCommandActKindEnum.StoreCommand, await KindAsync(db, "update_battery_pack_manifest", new { packId = "p", manifestJson = "{ \"stageChecks\": { \"buildCommand\": \"make\" } }" }).ConfigureAwait(false), "a stage check");
+            AssertEqual(HostCommandActKindEnum.StoreCommand, await KindAsync(db, "update_battery_pack_manifest", new { packId = "p", manifestJson = "{ \"tasks\": 5 }" }).ConfigureAwait(false), "a manifest that cannot be read");
+            AssertNull(await KindAsync(db, "create_battery_pack", new { packId = "p", manifestJson = "{}" }).ConfigureAwait(false), "a pack without a command");
+            AssertEqual(HostCommandActKindEnum.StoreCommand, await KindAsync(db, "write_battery_pack_file", new { packId = "p", path = "fixture/run.sh", content = "echo" }).ConfigureAwait(false), "a file of a pack, which its commands may run");
+            AssertNull(await KindAsync(db, "delete_battery_pack_file", new { packId = "p", path = "fixture/run.sh" }).ConfigureAwait(false), "deleting a file runs nothing new");
+        }
+
+        private static async Task<HostCommandActKindEnum?> KindAsync(TestDatabase db, string tool, object arguments)
+        {
+            Proposal proposal = new Proposal { TenantId = Constants.DefaultTenantId, ToolName = tool, ArgumentsText = JsonHelper.Serialize(arguments) };
+            return await HostCommandRule.KindOfAsync(db.Driver, proposal).ConfigureAwait(false);
+        }
+
+        private static string Manifest(string name, string executable)
+        {
+            return "{ \"id\": \"held\", \"name\": \"" + name + "\", \"tasks\": [ { \"id\": \"t1\", \"grader\": { \"type\": \"command\", \"commands\": [ { \"executable\": \"" + executable + "\", \"arguments\": [ \"test\" ] } ] } } ] }";
+        }
+
+        private static Secret Leased(string? harborId, string program, string revoke)
+        {
+            return new Secret { Provider = SecretProviderEnum.LeaseCommand, HarborId = harborId, ReferenceKey = program, Lease = new SecretLeaseOptions { RevokeCommand = revoke } };
+        }
+
+        private static object LeaseBody(string name, string? harborId, string revoke)
+        {
+            return new { Name = name, Kind = "Token", Provider = "LeaseCommand", HarborId = harborId, ReferenceKey = "/bin/echo", Lease = new { RevokeCommand = revoke } };
         }
 
         private static async Task RunningAsync(CancellationToken ct)

@@ -4,7 +4,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/typography';
 import { AppText } from './AppText';
 
-/** A titled group of rows (the dashboard's nav section labels: OPERATIONS, BUILD, ...). */
+/** A titled group of rows (the dashboard's nav section labels: AGENTS, WORK, ...). */
 export function Section({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
   const { colors } = useTheme();
   return (

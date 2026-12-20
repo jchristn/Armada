@@ -405,7 +405,7 @@
       "status": "extension",
       "mobile": "src/app/(app)/(more)/more.tsx",
       "workstream": "W0.5",
-      "notes": "More tab root: CONFIGURATION, SYSTEM, and app settings (phone navigation)"
+      "notes": "More tab root: SETUP and app settings (phone navigation)"
     },
     {
       "kind": "route",

@@ -140,9 +140,9 @@ export default function LoginFlow() {
         <h1>Armada</h1>
         <LanguageSelector className="login-language-select" showLabel />
 
-        <div className="login-mode-tabs">
+        <div className="login-mode-tabs" role="group" aria-label={t('Sign-in method')}>
           <button
-            className={`login-mode-tab${mode === 'email' ? ' active' : ''}`}
+            className={`login-mode-tab${mode === 'email' ? ' active' : ''}`} aria-pressed={mode === 'email'}
             onClick={() => { setMode('email'); setError(''); }}
             type="button"
             title={t('Sign in with your email address and password. You pick the tenant if the email belongs to more than one.')}
@@ -150,7 +150,7 @@ export default function LoginFlow() {
             {t('Email Login')}
           </button>
           <button
-            className={`login-mode-tab${mode === 'code' ? ' active' : ''}`}
+            className={`login-mode-tab${mode === 'code' ? ' active' : ''}`} aria-pressed={mode === 'code'}
             onClick={() => { setMode('code'); setError(''); }}
             type="button"
             title={t('Sign in with a code that works once, such as the one a new Admiral prints at its first start.')}
@@ -158,7 +158,7 @@ export default function LoginFlow() {
             {t('One-time code')}
           </button>
           <button
-            className={`login-mode-tab${mode === 'token' ? ' active' : ''}`}
+            className={`login-mode-tab${mode === 'token' ? ' active' : ''}`} aria-pressed={mode === 'token'}
             onClick={() => { setMode('token'); setError(''); }}
             type="button"
             title={t('Sign in with a personal token instead of a password. Acts that only a signed-in person may do stay closed.')}

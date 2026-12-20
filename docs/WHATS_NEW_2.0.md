@@ -71,6 +71,8 @@ Try it:
 
 More: [EXECUTIVES.md](EXECUTIVES.md), [ORGANIZATIONS.md](ORGANIZATIONS.md).
 
+![A conversation with the VP of Product in armada tui](../assets/screenshot-tui-1.png)
+
 ## Employees with roles
 
 Personas became employees. An employee has a prompt, one or more duties, a manager and authority. Duties say what a stage
@@ -89,6 +91,8 @@ Try it:
 4. In the dashboard, open **Organization** (`/organization?tab=chart`) for the org chart.
 
 More: [EMPLOYEES.md](EMPLOYEES.md), [DUTIES.md](DUTIES.md), [HIRING.md](HIRING.md), [ORG_MANIFESTS.md](ORG_MANIFESTS.md).
+
+![The org chart in armada tui](../assets/screenshot-tui-3.png)
 
 ## Authority, proposals and Needs You
 
@@ -113,6 +117,10 @@ Try it:
 4. The same list is **Needs You** in the dashboard (`/inbox`), the TUI (`g i`), the phone and VS Code.
 
 More: [AUTHORITY.md](AUTHORITY.md).
+
+![An executive that asks for an approval, in armada tui](../assets/screenshot-tui-8.png)
+
+![Needs You in armada tui](../assets/screenshot-tui-2.png)
 
 ## Acts that stay with a person
 
@@ -159,6 +167,8 @@ Try it:
 
 More: [STANDING_ORDERS.md](STANDING_ORDERS.md), [TRIGGERS.md](TRIGGERS.md).
 
+![A standing order in armada tui](../assets/screenshot-tui-7.png)
+
 ## Employees work with each other
 
 Employees ask and answer each other inside the organization:
@@ -177,6 +187,8 @@ Try it:
 
 More: [FEEDBACK.md](FEEDBACK.md), [ESCALATIONS.md](ESCALATIONS.md), [CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md),
 [AGENT_TASKS.md](AGENT_TASKS.md).
+
+![A lineage in armada tui](../assets/screenshot-tui-6.png)
 
 ## Slack and Microsoft Teams
 
@@ -288,8 +300,8 @@ What is not done, not measured or limited in this release. [READINESS_2.0.md](RE
   account and Separate host were not tested live. See [CONTAINMENT.md](CONTAINMENT.md).
 - **No review by an outside party** has been done.
 - **Stored commands run unattended.** Storing or changing a command needs a signed-in person with a fresh elevation, but the
-  stored command then runs without one, so pipelines keep working. Battery pack commands and the secret lease revoke command
-  are not yet covered by the store check.
+  stored command then runs without one, so pipelines keep working. A file written into a battery pack that names no command
+  yet is not checked again when a command is added later; adding the command itself needs the elevation.
 - **Slack and Teams were not tried in a real workspace or tenant.** They were tested end to end against a scripted stand-in.
   Teams over a socket is a Microsoft preview, and Teams bots do not hear each other. Through the Proxy, whoever can see a
   Teams call's token can reuse it for about an hour (inherent to Bot Framework); deliver Teams directly when the relay is not
