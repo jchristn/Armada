@@ -39,6 +39,21 @@ namespace Armada.Core.Metrics.Charts
         public string? TotalText { get; set; } = null;
 
         /// <summary>
+        /// The number <see cref="TotalText"/> was written from, so a client can write it in its own language, or null.
+        /// </summary>
+        public double? TotalValue { get; set; } = null;
+
+        /// <summary>
+        /// How <see cref="TotalValue"/> is written.
+        /// </summary>
+        public ChartValueFormatEnum TotalFormat { get; set; } = ChartValueFormatEnum.Count;
+
+        /// <summary>
+        /// For a series that combines the employees not shown apart ("Others (3)"), how many it combines; otherwise null.
+        /// </summary>
+        public int? CombinedCount { get; set; } = null;
+
+        /// <summary>
         /// One value per bucket, oldest first. Never null.
         /// </summary>
         public List<double?> Values

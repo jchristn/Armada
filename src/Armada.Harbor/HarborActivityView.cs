@@ -206,7 +206,7 @@ namespace Armada.Harbor
                 return;
             }
 
-            _MessageText.Text = result.Message;
+            _MessageText.Text = HarborText.Say(result.MessageWords);
             _Message.IsVisible = true;
             if (_Shown != null && String.Equals(_Shown.Range, result.Range, StringComparison.Ordinal))
             {
@@ -256,8 +256,8 @@ namespace Armada.Harbor
             AddStat(_Stats, Number(jobs.MissionsFailed + jobs.InteractiveFailed), "Failed", "HarborDangerBrush");
             AddStat(_Stats, Number(jobs.Running), "Running", null);
             AddStat(_Stats, Number(metrics.Slots.Peak) + "/" + Number(metrics.Slots.MaxConcurrentJobs), "Peak slots", null);
-            AddStat(_Stats, metrics.Link.ConnectedPercent.HasValue ? Math.Round(metrics.Link.ConnectedPercent.Value, 1).ToString("0.#", CultureInfo.InvariantCulture) + "%" : "-", "Connected", null);
-            AddStat(_Stats, ChartFormat.Duration(metrics.Link.RoundTripMedianMs), "Median round trip", null);
+            AddStat(_Stats, metrics.Link.ConnectedPercent.HasValue ? HarborChartText.Percent(metrics.Link.ConnectedPercent.Value) : "-", "Connected", null);
+            AddStat(_Stats, HarborChartText.Duration(metrics.Link.RoundTripMedianMs), "Median round trip", null);
 
             BucketChartModel jobsModel = HarborChartMapper.Jobs(metrics);
             JobsChart.Model = jobsModel;
@@ -280,10 +280,10 @@ namespace Armada.Harbor
             _TokenStats.Children.Clear();
             HarborTokenMetrics tokens = metrics.Tokens;
             TokenTypeSplit split = TokenTypeSplit.From(tokens.InputTokens, tokens.OutputTokens, tokens.CachedTokens);
-            AddStat(_TokenStats, ChartFormat.Tokens(split.Total), "Total", null);
-            AddStat(_TokenStats, ChartFormat.Tokens(split.UncachedInput), "Uncached input", null);
-            AddStat(_TokenStats, ChartFormat.Tokens(split.CachedInput), "Cached input", null);
-            AddStat(_TokenStats, ChartFormat.Tokens(split.Output), "Output", null);
+            AddStat(_TokenStats, HarborChartText.Tokens(split.Total), "Total", null);
+            AddStat(_TokenStats, HarborChartText.Tokens(split.UncachedInput), "Uncached input", null);
+            AddStat(_TokenStats, HarborChartText.Tokens(split.CachedInput), "Cached input", null);
+            AddStat(_TokenStats, HarborChartText.Tokens(split.Output), "Output", null);
             if (tokens.EstimatedCount > 0) AddStat(_TokenStats, HarborText.T("{{count}} of {{total}}", "count", Number(tokens.EstimatedCount), "total", Number(tokens.RecordCount)), "records estimated", "HarborWarningBrush");
             BucketChartModel tokenModel = HarborChartMapper.Tokens(metrics);
             bool hasTokens = tokenModel.Series.Count > 0 && tokenModel.HasData;
@@ -310,15 +310,15 @@ namespace Armada.Harbor
                 AddRow(grid, new string[]
                 {
                     Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(row.Runtime) + " / " + row.Model,
-                    ChartFormat.Tokens(split.UncachedInput),
-                    ChartFormat.Tokens(split.CachedInput),
-                    ChartFormat.Tokens(split.Output),
-                    ChartFormat.Tokens(split.Total)
+                    HarborChartText.Tokens(split.UncachedInput),
+                    HarborChartText.Tokens(split.CachedInput),
+                    HarborChartText.Tokens(split.Output),
+                    HarborChartText.Tokens(split.Total)
                 }, false);
             }
 
             AutomationProperties.SetName(grid, "Tokens per runtime and model");
-            _TokenRows.Children.Add(grid);
+            _TokenRows.Children.Add(HarborUi.WideTable(grid));
         }
 
         private void ShowLaunchSpeed(HarborMetrics metrics)
@@ -340,10 +340,10 @@ namespace Armada.Harbor
                 {
                     Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(speed.Runtime),
                     Number(speed.JobCount),
-                    ChartFormat.Duration(speed.FirstOutputMedianMs),
-                    ChartFormat.Duration(speed.FirstOutputP95Ms),
-                    ChartFormat.Duration(speed.DurationMedianMs),
-                    ChartFormat.Duration(speed.DurationP95Ms)
+                    HarborChartText.Duration(speed.FirstOutputMedianMs),
+                    HarborChartText.Duration(speed.FirstOutputP95Ms),
+                    HarborChartText.Duration(speed.DurationMedianMs),
+                    HarborChartText.Duration(speed.DurationP95Ms)
                 }, false);
                 SparklineModel model = HarborChartMapper.LaunchTrend(speed);
                 model.Name = HarborText.T("First output trend for {{runtime}}", "runtime", Armada.Runtimes.Logins.RuntimeLoginLocalInventory.RuntimeNameOf(speed.Runtime));

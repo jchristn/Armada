@@ -158,7 +158,7 @@ namespace Armada.Harbor
                 return;
             }
 
-            _MessageText.Text = result.Message;
+            _MessageText.Text = HarborText.Say(result.MessageWords);
             _Message.IsVisible = true;
             if (_Shown != null && String.Equals(_Shown.Range, result.Range, StringComparison.Ordinal))
             {
@@ -192,8 +192,9 @@ namespace Armada.Harbor
             bool any = metrics.Employees.Count > 0;
             _Charts.IsVisible = any;
             _Empty.IsVisible = !any;
-            _Empty.Text = metrics.EmployeesWithheld
-                ?? (metrics.Slots.Peak > 0 || metrics.Tokens.TotalTokens > 0
+            // The Admiral words its reason in English; a fixed reason is in the catalog, an error is quoted as it comes.
+            _Empty.Text = metrics.EmployeesWithheld != null ? HarborText.T(metrics.EmployeesWithheld)
+                : (metrics.Slots.Peak > 0 || metrics.Tokens.TotalTokens > 0
                     ? "The Admiral does not send these numbers by employee. Update it to see them."
                     : "No job ran on this Harbor in this time range.");
             if (!any) return;
@@ -216,8 +217,10 @@ namespace Armada.Harbor
             List<DateTime> starts = HarborChartMapper.BucketStarts(metrics);
             foreach (HarborEmployeeMetrics employee in metrics.Employees)
             {
-                int row = HarborActivityView.AddRow(grid, HarborEmployeeCharts.Cells(employee).ToArray(), false);
-                Sparkline trend = new Sparkline { Model = HarborEmployeeCharts.LaunchTrend(employee), BucketStartsUtc = starts, BucketMinutes = metrics.BucketMinutes, VerticalAlignment = VerticalAlignment.Center };
+                int row = HarborActivityView.AddRow(grid, HarborChartText.EmployeeCells(employee), false);
+                SparklineModel model = HarborEmployeeCharts.LaunchTrend(employee);
+                model.Name = HarborText.T("First output trend for {{runtime}}", "runtime", HarborChartText.EmployeeName(employee));
+                Sparkline trend = new Sparkline { Model = model, BucketStartsUtc = starts, BucketMinutes = metrics.BucketMinutes, VerticalAlignment = VerticalAlignment.Center };
                 Grid.SetRow(trend, row);
                 Grid.SetColumn(trend, HarborEmployeeCharts.Columns.Count);
                 grid.Children.Add(trend);

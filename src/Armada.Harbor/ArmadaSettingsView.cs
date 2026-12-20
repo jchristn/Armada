@@ -297,7 +297,7 @@ namespace Armada.Harbor
 
             if (!admiral.IsLocal)
             {
-                _FileTab.Content = HarborUi.Page(HarborUi.Note(HarborText.T("{{reason}} Change live works over the network.", "reason", admiral.Reason)));
+                _FileTab.Content = HarborUi.Page(HarborUi.Note(HarborText.T("{{reason}} Change live works over the network.", "reason", HarborText.Say(admiral.ReasonMessage))));
                 _FileEditor = null;
                 _FileEditorPath = null;
                 return;

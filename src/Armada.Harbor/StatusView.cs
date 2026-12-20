@@ -188,7 +188,7 @@ namespace Armada.Harbor
             // Measuring and opening the folder apply only to an Admiral whose data is on this computer.
             _UsageButtons.IsVisible = _Session.IsAdmiralLocal;
             if (_Session.Admiral == null) _UsageNote.Text = HarborText.T("Looking for the Armada data directory...");
-            else if (!_Session.Admiral.IsLocal) _UsageNote.Text = _Session.Admiral.Reason;
+            else if (!_Session.Admiral.IsLocal) _UsageNote.Text = HarborText.Say(_Session.Admiral.ReasonMessage);
             else _UsageNote.Text = _Session.Admiral.DataDirectory;
         }
 

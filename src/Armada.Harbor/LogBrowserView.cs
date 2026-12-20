@@ -121,7 +121,7 @@ namespace Armada.Harbor
                 if (_Files.SelectedItem is LogFileEntry entry && !String.Equals(entry.Path, _CurrentPath, StringComparison.Ordinal)) Open(entry.Path, entry.EntityId);
             };
 
-            Button openMission = HarborUi.Button("Open", () => _ = OpenMissionAsync(), "Open the log of a mission (msn_) or captain (cpt_)");
+            Button openMission = HarborUi.Button("Open|verb", () => _ = OpenMissionAsync(), "Open the log of a mission (msn_) or captain (cpt_)");
             _MissionId.KeyDown += (sender, args) =>
             {
                 if (args.Key == Avalonia.Input.Key.Enter) _ = OpenMissionAsync();

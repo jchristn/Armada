@@ -2,6 +2,7 @@ namespace Armada.Core.Connectivity
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// What a <see cref="UrlProbe"/> found: whether the URL is reachable, each stage it ran, and, on failure, why.
@@ -45,6 +46,12 @@ namespace Armada.Core.Connectivity
             get { return _Summary; }
             set { _Summary = value ?? String.Empty; }
         }
+
+        /// <summary>
+        /// <see cref="Summary"/> as a message a client words in its language, or null when the summary is only
+        /// technical text.
+        /// </summary>
+        public ServerMessage? SummaryMessage { get; set; } = null;
 
         /// <summary>
         /// Total time, in milliseconds.

@@ -13,6 +13,7 @@ namespace Armada.Harbor
     using Armada.Core.Hosting;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Localization;
     using Armada.Core.Settings;
     using Armada.Core.Storage;
     using Avalonia;
@@ -473,6 +474,13 @@ namespace Armada.Harbor
             }, token);
         }
 
+        private static string RuntimeDetail(HarborCapability capability)
+        {
+            if (HarborRuntimeDetector.DetailMessage(capability) is ServerMessage message) return HarborText.Say(message);
+            // A found CLI's detail is its path, which reads the same in every language.
+            return !String.IsNullOrEmpty(capability.Detail) ? capability.Detail : capability.Available ? HarborText.T("found") : HarborText.T("not found");
+        }
+
         private void ShowRuntimes(List<HarborCapability> runtimes)
         {
             _LastRuntimes = runtimes;
@@ -492,7 +500,7 @@ namespace Armada.Harbor
                     missingEnglish.Add(HarborText.English("{{name}} ({{command}})", "name", name, "command", command));
                 }
 
-                details.Add(HarborText.T("{{name}}: {{detail}}", "name", name, "detail", runtime.Detail ?? (runtime.Available ? HarborText.T("found") : HarborText.T("not found"))));
+                details.Add(HarborText.T("{{name}}: {{detail}}", "name", name, "detail", RuntimeDetail(runtime)));
             }
 
             string summary = HarborText.T("Agents this computer can run: {{agents}}.", "agents", available.Count > 0 ? String.Join(", ", available) : HarborText.T("none"));

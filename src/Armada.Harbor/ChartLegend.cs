@@ -40,13 +40,10 @@ namespace Armada.Harbor
             if (model == null) return;
             foreach (ChartSeriesData series in model.Series)
             {
-                string value = series.TotalText ?? (model.Kind == BucketChartKindEnum.StackedBar
-                    ? ChartFormat.Value(series.Total(), model.Format)
-                    : HarborText.T("highest {{value}}", "value", ChartFormat.Value(series.Max(), model.Format)));
-                Add(series.Color, series.Dashed, model.Kind == BucketChartKindEnum.Line, HarborText.T(series.Name) + "  " + value);
+                Add(series.Color, series.Dashed, model.Kind == BucketChartKindEnum.Line, HarborChartText.SeriesName(series) + "  " + HarborChartText.SeriesTotal(model, series));
             }
 
-            if (model.Reference != null) Add(model.Reference.Color, true, true, model.Reference.Label);
+            if (model.Reference != null) Add(model.Reference.Color, true, true, HarborChartText.ReferenceLabel(model.Reference));
         }
 
         /// <summary>

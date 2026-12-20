@@ -24,7 +24,7 @@ namespace Armada.Harbor
             set
             {
                 _Model = value;
-                SetSummary(value?.Summary() ?? String.Empty);
+                SetSummary(value != null ? HarborChartText.StripSummary(value) : String.Empty);
                 InvalidateVisual();
             }
         }
@@ -82,8 +82,8 @@ namespace Armada.Harbor
             StatusStripModel? model = _Model;
             if (model == null || Bounds.Width <= 0) return null;
             StatusStripPart? part = model.PartAt(point.X / Bounds.Width);
-            if (part == null) return StatusStripModel.StateLabel(HarborLinkSegmentStateEnum.Unknown);
-            return StatusStripModel.Tooltip(part, TimeZoneInfo.Local);
+            if (part == null) return HarborText.T(StatusStripModel.StateLabel(HarborLinkSegmentStateEnum.Unknown));
+            return HarborChartText.StripTooltip(part);
         }
 
         #endregion

@@ -6,6 +6,7 @@ namespace Armada.Core.Harbor
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// Decides which agent runtimes a Harbor can launch, so it advertises a runtime as available only when that runtime's
@@ -62,6 +63,31 @@ namespace Armada.Core.Harbor
         #region Public-Methods
 
         /// <summary>
+        /// The detail of a capability this detector reported, as a message a client words in its language: null when the
+        /// detail is the path of the CLI that was found (or empty), which reads the same in every language.
+        /// </summary>
+        /// <param name="capability">Capability from <see cref="Detect"/>.</param>
+        /// <returns>The message, or null.</returns>
+        /// <exception cref="ArgumentNullException">capability is null.</exception>
+        public static ServerMessage? DetailMessage(HarborCapability capability)
+        {
+            ArgumentNullException.ThrowIfNull(capability);
+            if (capability.Available || String.IsNullOrEmpty(capability.Detail) || !Enum.TryParse(capability.Name, out AgentRuntimeEnum runtime)) return null;
+            string? command = CommandFor(runtime);
+            if (command != null)
+            {
+                ServerMessage notFound = new ServerMessage(HarborMessages.RuntimeNotFound, "command", command);
+                if (String.Equals(capability.Detail, notFound.Text, StringComparison.Ordinal)) return notFound;
+            }
+
+            string ending = new ServerMessage(HarborMessages.RuntimeNotTheCli, "path", String.Empty, "runtime", runtime.ToString()).Text.Substring(1);
+            string detail = capability.Detail;
+            if (detail.Length > ending.Length + 1 && detail[0] == '\'' && detail.EndsWith(ending, StringComparison.Ordinal))
+                return new ServerMessage(HarborMessages.RuntimeNotTheCli, "path", detail.Substring(1, detail.Length - ending.Length - 1), "runtime", runtime.ToString());
+            return null;
+        }
+
+        /// <summary>
         /// The CLI command a runtime launches (as each runtime class names it), or null for a runtime without one.
         /// </summary>
         /// <param name="runtime">The runtime.</param>
@@ -114,7 +140,7 @@ namespace Armada.Core.Harbor
                         {
                             Name = runtime.ToString(),
                             Available = false,
-                            Detail = "'" + resolved + "' is not the " + runtime + " CLI"
+                            Detail = new ServerMessage(HarborMessages.RuntimeNotTheCli, "path", resolved, "runtime", runtime.ToString()).Text
                         });
                         continue;
                     }
@@ -124,7 +150,7 @@ namespace Armada.Core.Harbor
                 {
                     Name = runtime.ToString(),
                     Available = !String.IsNullOrEmpty(resolved),
-                    Detail = !String.IsNullOrEmpty(resolved) ? resolved : "'" + command + "' was not found on PATH"
+                    Detail = !String.IsNullOrEmpty(resolved) ? resolved : new ServerMessage(HarborMessages.RuntimeNotFound, "command", command).Text
                 });
             }
 

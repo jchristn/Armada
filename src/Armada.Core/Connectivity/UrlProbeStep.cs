@@ -1,6 +1,7 @@
 namespace Armada.Core.Connectivity
 {
     using System;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// The outcome of one stage of a <see cref="UrlProbe"/>.
@@ -27,6 +28,12 @@ namespace Armada.Core.Connectivity
             get { return _Detail; }
             set { _Detail = value ?? String.Empty; }
         }
+
+        /// <summary>
+        /// <see cref="Detail"/> as a message a client words in its language (<see cref="UrlProbeMessages"/>), or null when
+        /// the detail is only technical text (a TLS protocol, an HTTP status line) that reads the same in every language.
+        /// </summary>
+        public ServerMessage? DetailMessage { get; set; } = null;
 
         /// <summary>
         /// Time the stage took, in milliseconds.
@@ -63,6 +70,20 @@ namespace Armada.Core.Connectivity
             Status = status;
             Detail = detail;
             ElapsedMs = elapsedMs;
+        }
+
+        /// <summary>
+        /// Instantiate with a worded detail; <see cref="Detail"/> is its English text.
+        /// </summary>
+        /// <param name="step">Stage.</param>
+        /// <param name="status">Outcome.</param>
+        /// <param name="detail">Detail.</param>
+        /// <param name="elapsedMs">Time taken.</param>
+        /// <exception cref="ArgumentNullException">detail is null.</exception>
+        public UrlProbeStep(UrlProbeStepEnum step, UrlProbeStepStatusEnum status, ServerMessage detail, long elapsedMs)
+            : this(step, status, (detail ?? throw new ArgumentNullException(nameof(detail))).Text, elapsedMs)
+        {
+            DetailMessage = detail;
         }
 
         #endregion

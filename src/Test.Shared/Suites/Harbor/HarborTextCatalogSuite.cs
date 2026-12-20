@@ -12,6 +12,7 @@ namespace Test.Shared.Suites.Harbor
     using Armada.Core.Harbor;
     using Armada.Core.Hosting;
     using Armada.Core.Metrics.Charts;
+    using Armada.Core.Models;
     using Test.Shared.Infrastructure;
     using Test.Shared.Suites.Tui;
     using Touchstone.Core;
@@ -134,7 +135,7 @@ namespace Test.Shared.Suites.Harbor
                 AssertEqual("Einstellungen", Translate(loc, "de", "Settings"), "a label in German");
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "core_text_is_in_the_catalog", "The phrases Core gives the Harbor app to show (feature names, log groups, link states, chart series) are in the catalog of every locale", () =>
+            cases.Add(TuiCase.Sync(Suite, "core_text_is_in_the_catalog", "The phrases Core gives the Harbor app to show (feature names, log groups, link states, chart titles, series and table columns) are in the catalog of every locale", () =>
             {
                 TuiTextRules rules = new TuiTextRules(Catalog(), TextAllowlist.Harbor);
                 List<string> phrases = new List<string>();
@@ -142,6 +143,18 @@ namespace Test.Shared.Suites.Harbor
                 foreach (LogSource source in LogSourceCatalog.Discover(new HarborLogPaths(Path.GetTempPath()), null)) phrases.Add(source.Label);
                 foreach (LogCategoryEnum category in Enum.GetValues<LogCategoryEnum>()) phrases.Add(LogSourceCatalog.CategoryLabel(category));
                 foreach (HarborLinkSegmentStateEnum state in StatusStripModel.LegendStates) phrases.Add(StatusStripModel.StateLabel(state));
+                HarborMetrics empty = new HarborMetrics();
+                foreach (BucketChartModel chart in new[] { HarborChartMapper.Jobs(empty), HarborChartMapper.Slots(empty), HarborChartMapper.RoundTrip(empty), HarborChartMapper.Tokens(empty), HarborEmployeeCharts.Seats(empty), HarborEmployeeCharts.Tokens(empty) })
+                {
+                    phrases.Add(chart.Title);
+                    phrases.Add(chart.RangeName);
+                    phrases.AddRange(chart.Series.Select(series => series.Name));
+                }
+
+                phrases.Add(new StatusStripModel().Title);
+                phrases.Add(HarborChartMapper.SlotTrend(empty).Name);
+                phrases.AddRange(HarborEmployeeCharts.Columns);
+                phrases.Add("No employee");
                 List<string> problems = new List<string>();
                 foreach (string phrase in phrases)
                 {
@@ -151,6 +164,55 @@ namespace Test.Shared.Suites.Harbor
 
                 AssertTrue(phrases.Count > 30, "read " + phrases.Count + " phrases");
                 None(problems, "Add the phrase to every locale of armada.json; the Harbor app shows it through HarborText.T");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "open_action_is_the_verb", "A button that opens something says Open|verb, so German reads \"Öffnen\" and not the state \"Offen\"", () =>
+            {
+                List<string> problems = new List<string>();
+                foreach (TuiTextLiteral literal in Sources())
+                {
+                    bool label = literal.Target == "Content" || (literal.Calls.Count > 0 && literal.Calls[0] == "Button" && literal.Argument == 0);
+                    if (label && literal.Text.Trim() == "Open") problems.Add(literal.Location + " labels a button \"Open\"");
+                }
+
+                None(problems, "Label the button \"Open|verb\"; plain \"Open\" is the state of an open item");
+                LocalizationService loc = new LocalizationService();
+                loc.SetCatalog(Catalog());
+                AssertEqual("Öffnen", Translate(loc, "de", "Open|verb"), "the action in German");
+                AssertEqual("Offen", Translate(loc, "de", "Open"), "the state in German");
+                AssertEqual("Open", Translate(loc, "en", "Open|verb"), "English shows the word alone");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "core_english_is_not_shown", "The Harbor app words chart hover text, probe steps, metrics notices and runtime details itself instead of showing the English that Core and the client build", () =>
+            {
+                List<string> problems = new List<string>();
+                foreach (string path in Directory.EnumerateFiles(Folder(), "*.cs"))
+                {
+                    string file = Path.GetFileName(path);
+                    if (HarborTextAllowlist.Files.ContainsKey(file)) continue;
+                    string[] lines = File.ReadAllLines(path);
+                    for (int i = 0; i < lines.Length; i++)
+                    {
+                        string line = lines[i].TrimStart();
+                        if (line.StartsWith("//", StringComparison.Ordinal)) continue;
+                        foreach (KeyValuePair<string, string> rule in _CoreEnglish)
+                            if (Regex.IsMatch(line, rule.Key, RegexOptions.CultureInvariant, _Limit)) problems.Add(file + ":" + (i + 1) + " " + rule.Value);
+                    }
+                }
+
+                None(problems, "Word it with HarborChartText, HarborText.Say or HarborText.T");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "core_text_harbor_shows_has_words", "The Core and client files that build sentences the Harbor app shows (URL probe, metrics notices, local Admiral, runtime detection) use catalog templates, not joined English", () =>
+            {
+                List<TuiTextLiteral> literals = new List<TuiTextLiteral>();
+                foreach (string file in _CoreSources) literals.AddRange(TuiTextScanner.Source(file, File.ReadAllText(Path.Combine(DashboardSource.RepoRoot(), "src", file))));
+                AssertTrue(literals.Count > 50, "read " + literals.Count + " literals");
+                TuiTextRules rules = new TuiTextRules(Catalog(), _CoreAllow);
+                List<string> problems = rules.DrawnRaw(literals);
+                problems.AddRange(rules.NotInCatalog(literals));
+                None(problems, "Declare the sentence as a template (UrlProbeMessages, HarborMessages) and build a ServerMessage, so the Harbor app words it with HarborText.Say");
+                None(rules.UnusedAllowances(), "Remove the entry from the allowlist of this case");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "app_ships_the_catalog", "The Harbor app embeds the shared catalog and passes its language to the Admiral", () =>
@@ -165,6 +227,42 @@ namespace Test.Shared.Suites.Harbor
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Harbor app: text in the catalog and the language setting", cases: cases);
         }
+
+        // Calls in the Harbor sources that would put Core's or the client's English on screen.
+        private static readonly IReadOnlyDictionary<string, string> _CoreEnglish = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { @"\.Summary\(\)", "shows a chart model's English summary" },
+            { @"\.Tooltip\(", "shows a chart model's English hover text" },
+            { @"ChartFormat\.(Value|Duration|Tokens|Span|BucketSpan)\(", "shows an English number, duration or date" },
+            { @"HarborEmployeeCharts\.(Cells|NameOf)\(", "shows the employee table's English cells" },
+            { @"Reference\.Label", "shows a reference line's English label" },
+            { @"^(?!.*(DetailMessage|SummaryMessage)).*\b(result|step)\.(Summary|Detail)\b", "shows the URL probe's English text without its message" },
+            { @"[Aa]dmiral\.Reason\b", "shows the local Admiral's English reason" },
+            { @"\bresult\.Message\b", "shows the metrics feed's English notice" },
+            { @"^(?!.*DetailMessage\().*\bruntime\.Detail\b", "shows the runtime detector's English detail without its message" },
+            { @"=\s*metrics\.EmployeesWithheld\s*(\?\?|;)", "shows the Admiral's reason without asking the catalog" },
+            { @"InvariantCulture\)\s*\+\s*""\s*(%|ms)""", "writes a number in the invariant culture with a unit" }
+        };
+
+        private static readonly string[] _CoreSources = new[]
+        {
+            "Armada.Core/Connectivity/UrlProbe.cs",
+            "Armada.Client/Metrics/HarborMetricsFeed.cs",
+            "Armada.Core/Hosting/LocalAdmiralInfo.cs",
+            "Armada.Core/Harbor/HarborRuntimeDetector.cs"
+        };
+
+        private static readonly TextAllowlist _CoreAllow = new TextAllowlist(
+            new Dictionary<string, string>(StringComparer.Ordinal),
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                { "Armada.Core/Connectivity/UrlProbe.cs#BuildRequest", "the HTTP request the probe sends" }
+            },
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                { "Sec-WebSocket-Accept", "name of an HTTP header" }
+            },
+            new Dictionary<string, string>(StringComparer.Ordinal));
 
         private static string Folder()
         {

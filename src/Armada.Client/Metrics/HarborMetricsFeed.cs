@@ -7,6 +7,7 @@ namespace Armada.Client.Metrics
     using System.Threading.Tasks;
     using Armada.Core.Metrics;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// Asks the Admiral for one Harbor's own metrics (GET /api/v1/harbors/{id}/metrics) with the Harbor's credential and
@@ -72,7 +73,7 @@ namespace Armada.Client.Metrics
                 {
                     HarborMetrics? metrics = await client.Harbors.GetMetricsAsync(harborId, wire, token).ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
-                    if (metrics == null) return Fail(result, HarborMetricsLoadStateEnum.Failed, 200, "The Admiral returned an empty response");
+                    if (metrics == null) return Fail(result, HarborMetricsLoadStateEnum.Failed, 200, HarborMessages.MetricsEmpty);
                     result.State = HarborMetricsLoadStateEnum.Loaded;
                     result.Metrics = metrics;
                     result.ReceivedUtc = DateTime.UtcNow;
@@ -101,30 +102,41 @@ namespace Armada.Client.Metrics
         /// <returns>Message; empty for Loaded.</returns>
         public static string MessageFor(HarborMetricsLoadStateEnum state, string harborId, int statusCode, bool admiralLocal)
         {
+            return WordsFor(state, harborId, statusCode, admiralLocal)?.Text ?? String.Empty;
+        }
+
+        /// <summary>
+        /// <see cref="MessageFor"/> as a message the Harbor app words in its language, or null when loaded.
+        /// </summary>
+        /// <param name="state">State.</param>
+        /// <param name="harborId">This Harbor's ID.</param>
+        /// <param name="statusCode">HTTP status, or 0.</param>
+        /// <param name="admiralLocal">Whether the Admiral runs on this machine.</param>
+        /// <returns>The message, or null.</returns>
+        public static ServerMessage? WordsFor(HarborMetricsLoadStateEnum state, string harborId, int statusCode, bool admiralLocal)
+        {
             switch (state)
             {
                 case HarborMetricsLoadStateEnum.Loaded:
-                    return String.Empty;
+                    return null;
                 case HarborMetricsLoadStateEnum.NoAddress:
-                    return "The Admiral address is not a ws:// or wss:// address, so Harbor cannot ask the Admiral for its charts.";
+                    return new ServerMessage(HarborMessages.MetricsNoAddress);
                 case HarborMetricsLoadStateEnum.NoHarborId:
-                    return "This Harbor has no ID yet. Save its settings once to create one.";
+                    return new ServerMessage(HarborMessages.MetricsNoHarborId);
                 case HarborMetricsLoadStateEnum.Unauthorized:
-                    return admiralLocal
-                        ? "The Admiral needs this Harbor's own sign-in. Choose Pair This Harbor in Settings > General, or set its credential there as the access key."
-                        : "The Admiral needs this Harbor's own sign-in. Choose Pair This Harbor in Settings > General.";
+                    return new ServerMessage(admiralLocal ? HarborMessages.MetricsUnauthorizedLocal : HarborMessages.MetricsUnauthorized);
                 case HarborMetricsLoadStateEnum.Forbidden:
-                    return "Harbor's credential may not read this Harbor's charts. Use an access key of the user who owns this Harbor, or of a tenant administrator.";
+                    return new ServerMessage(HarborMessages.MetricsForbidden);
                 case HarborMetricsLoadStateEnum.NotRegistered:
-                    return "The Admiral has no Harbor with ID " + harborId + " yet. Charts appear once this Harbor has connected to the Admiral.";
+                    return new ServerMessage(HarborMessages.MetricsNotRegistered, "id", harborId);
                 case HarborMetricsLoadStateEnum.AdmiralOutdated:
-                    return "The Admiral needs updating: it is older than this Harbor and does not have Harbor charts. Update the Admiral to see them.";
+                    return new ServerMessage(HarborMessages.MetricsOutdated);
                 case HarborMetricsLoadStateEnum.Offline:
-                    return "Cannot reach the Admiral. The charts load again when it is back.";
+                    return new ServerMessage(HarborMessages.MetricsOffline);
                 default:
                     return statusCode > 0
-                        ? "The Admiral could not return the charts (HTTP " + statusCode.ToString(CultureInfo.InvariantCulture) + ")."
-                        : "The Admiral could not return the charts.";
+                        ? new ServerMessage(HarborMessages.MetricsHttp, "status", statusCode.ToString(CultureInfo.InvariantCulture))
+                        : new ServerMessage(HarborMessages.MetricsFailed);
             }
         }
 
@@ -163,7 +175,8 @@ namespace Armada.Client.Metrics
             result.State = state;
             result.StatusCode = statusCode;
             result.Detail = detail ?? String.Empty;
-            result.Message = MessageFor(state, result.HarborId, statusCode, _IsAdmiralLocal());
+            result.MessageWords = WordsFor(state, result.HarborId, statusCode, _IsAdmiralLocal());
+            result.Message = result.MessageWords?.Text ?? String.Empty;
             result.ReceivedUtc = DateTime.UtcNow;
             return result;
         }

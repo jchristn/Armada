@@ -116,7 +116,7 @@ namespace Armada.Harbor
             _LastResult = result;
             if (!result.IsLoaded)
             {
-                _MessageText.Text = result.Message;
+                _MessageText.Text = HarborText.Say(result.MessageWords);
                 _Message.IsVisible = true;
                 _Charts.IsVisible = JobsChart.Model != null;
                 return;
@@ -133,7 +133,7 @@ namespace Armada.Harbor
             _JobsCaption.Text = HarborText.T("{{finished}} finished, {{failed}} failed, {{running}} running", "finished", Number(jobs.MissionsFinished + jobs.InteractiveFinished), "failed", Number(jobs.MissionsFailed + jobs.InteractiveFailed), "running", Number(jobs.Running));
             _SlotsCaption.Text = HarborText.T("Peak {{peak}} of {{max}}, average {{average}}", "peak", Number(metrics.Slots.Peak), "max", Number(metrics.Slots.MaxConcurrentJobs), "average", metrics.Slots.Average.ToString("0.##", HarborText.Culture));
             string disconnects = HarborText.T("{count, plural, one {# disconnect} other {# disconnects}}", "count", metrics.Link.Disconnects);
-            string roundTrip = ChartFormat.Duration(metrics.Link.RoundTripMedianMs);
+            string roundTrip = HarborChartText.Duration(metrics.Link.RoundTripMedianMs);
             _LinkCaption.Text = metrics.Link.ConnectedPercent.HasValue
                 ? HarborText.T("{{percent}}% connected, {{disconnects}}, round trip {{duration}}", "percent", Math.Round(metrics.Link.ConnectedPercent.Value, 1).ToString("0.#", HarborText.Culture), "disconnects", disconnects, "duration", roundTrip)
                 : HarborText.T("No link data, {{disconnects}}, round trip {{duration}}", "disconnects", disconnects, "duration", roundTrip);

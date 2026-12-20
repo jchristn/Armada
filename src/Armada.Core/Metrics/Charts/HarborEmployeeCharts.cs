@@ -44,7 +44,7 @@ namespace Armada.Core.Metrics.Charts
         public static BucketChartModel Seats(HarborMetrics metrics)
         {
             BucketChartModel model = HarborChartMapper.Base(metrics, "Seats in use by employee", BucketChartKindEnum.StackedBar, ChartValueFormatEnum.Decimal);
-            Add(model, metrics, e => e.AverageSeatsByBucket.Select(v => (double?)v), e => e.Sum(x => x.SeatMs), v => ChartFormat.Duration(v));
+            Add(model, metrics, e => e.AverageSeatsByBucket.Select(v => (double?)v), e => e.Sum(x => x.SeatMs), ChartValueFormatEnum.DurationMs);
             model.AxisCeiling = Math.Max(1, Math.Ceiling(model.DataMax()));
             return model;
         }
@@ -58,7 +58,7 @@ namespace Armada.Core.Metrics.Charts
         public static BucketChartModel Tokens(HarborMetrics metrics)
         {
             BucketChartModel model = HarborChartMapper.Base(metrics, "Tokens by employee", BucketChartKindEnum.StackedBar, ChartValueFormatEnum.Tokens);
-            Add(model, metrics, e => e.TotalTokensByBucket.Select(v => (double?)v), e => e.Sum(x => x.TotalTokens), v => ChartFormat.Tokens(v));
+            Add(model, metrics, e => e.TotalTokensByBucket.Select(v => (double?)v), e => e.Sum(x => x.TotalTokens), ChartValueFormatEnum.Tokens);
             return model;
         }
 
@@ -118,16 +118,22 @@ namespace Armada.Core.Metrics.Charts
 
         #region Private-Methods
 
-        private static void Add(BucketChartModel model, HarborMetrics metrics, Func<HarborEmployeeMetrics, IEnumerable<double?>> values, Func<List<HarborEmployeeMetrics>, long> total, Func<double, string> text)
+        private static void Add(BucketChartModel model, HarborMetrics metrics, Func<HarborEmployeeMetrics, IEnumerable<double?>> values, Func<List<HarborEmployeeMetrics>, long> total, ChartValueFormatEnum format)
         {
             List<HarborEmployeeMetrics> apart = metrics.Employees.Where(e => !e.IsOther).Take(MaxSeries).ToList();
             List<HarborEmployeeMetrics> rest = metrics.Employees.Except(apart).ToList();
             for (int i = 0; i < apart.Count; i++)
-                model.Series.Add(new ChartSeriesData(apart[i].EmployeeId ?? "none", apart[i].EmployeeName, _Colors[i], values(apart[i])) { TotalText = text(total(new List<HarborEmployeeMetrics> { apart[i] })) });
+            {
+                long sum = total(new List<HarborEmployeeMetrics> { apart[i] });
+                model.Series.Add(new ChartSeriesData(apart[i].EmployeeId ?? "none", apart[i].EmployeeName, _Colors[i], values(apart[i])) { TotalText = ChartFormat.Value(sum, format), TotalValue = sum, TotalFormat = format });
+            }
+
             if (rest.Count == 0) return;
 
             List<double?> sums = Enumerable.Range(0, model.BucketCount).Select(i => rest.Sum(e => values(e).ElementAtOrDefault(i) ?? 0)).Select(v => (double?)v).ToList();
-            model.Series.Add(new ChartSeriesData("others", "Others (" + Number(rest.Sum(e => e.EmployeeCount)) + ")", ChartColorEnum.Idle, sums) { TotalText = text(total(rest)) });
+            long rested = total(rest);
+            int combined = rest.Sum(e => e.EmployeeCount);
+            model.Series.Add(new ChartSeriesData("others", "Others (" + Number(combined) + ")", ChartColorEnum.Idle, sums) { TotalText = ChartFormat.Value(rested, format), TotalValue = rested, TotalFormat = format, CombinedCount = combined });
         }
 
         private static string Number(int value)

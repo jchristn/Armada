@@ -13,6 +13,7 @@ namespace Armada.Core.Connectivity
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// Tests whether a URL is reachable, one stage at a time, so a failure says where it failed: DNS, TCP connect, TLS
@@ -53,9 +54,9 @@ namespace Armada.Core.Connectivity
             Stopwatch total = Stopwatch.StartNew();
             Stopwatch stage = Stopwatch.StartNew();
 
-            if (!TryParse(url, out Uri? uri, out UrlProbeFailureEnum parseFailure, out string parseDetail))
+            if (!TryParse(url, out Uri? uri, out UrlProbeFailureEnum parseFailure, out ServerMessage? parseDetail))
             {
-                Fail(result, UrlProbeStepEnum.Parse, parseFailure, parseDetail, stage);
+                Fail(result, UrlProbeStepEnum.Parse, parseFailure, parseDetail!, stage);
                 return Finish(result, total);
             }
 
@@ -64,7 +65,7 @@ namespace Armada.Core.Connectivity
             bool webSocket = IsWebSocket(target);
             int port = PortOf(target);
             result.CredentialsInUrlIgnored = target.UserInfo.Length > 0;
-            Pass(result, UrlProbeStepEnum.Parse, Describe(target, port) + (result.CredentialsInUrlIgnored ? "; the user name and password in the URL are not sent" : ""), stage);
+            Pass(result, UrlProbeStepEnum.Parse, Describe(target, port, result.CredentialsInUrlIgnored), stage);
 
             UrlProbeStepEnum current = UrlProbeStepEnum.Dns;
             Socket? socket = null;
@@ -82,7 +83,7 @@ namespace Armada.Core.Connectivity
                     if (IPAddress.TryParse(host, out IPAddress? literal))
                     {
                         addresses = new IPAddress[] { literal };
-                        result.Steps.Add(new UrlProbeStep(UrlProbeStepEnum.Dns, UrlProbeStepStatusEnum.Skipped, host + " is an IP address; no lookup needed", stage.ElapsedMilliseconds));
+                        result.Steps.Add(new UrlProbeStep(UrlProbeStepEnum.Dns, UrlProbeStepStatusEnum.Skipped, new ServerMessage(UrlProbeMessages.IpAddress, "host", host), stage.ElapsedMilliseconds));
                     }
                     else
                     {
@@ -91,11 +92,11 @@ namespace Armada.Core.Connectivity
                             : await Dns.GetHostAddressesAsync(host, probeToken).ConfigureAwait(false);
                         if (addresses == null || addresses.Length == 0)
                         {
-                            Fail(result, UrlProbeStepEnum.Dns, UrlProbeFailureEnum.DnsFailed, "The host name " + host + " did not resolve to any address", stage);
+                            Fail(result, UrlProbeStepEnum.Dns, UrlProbeFailureEnum.DnsFailed, new ServerMessage(UrlProbeMessages.NoAddresses, "host", host), stage);
                             return Finish(result, total);
                         }
 
-                        Pass(result, UrlProbeStepEnum.Dns, host + " resolved to " + JoinAddresses(addresses), stage);
+                        Pass(result, UrlProbeStepEnum.Dns, Resolved(host, addresses), stage);
                     }
 
                     // TCP: each address in turn until one connects.
@@ -134,7 +135,7 @@ namespace Armada.Core.Connectivity
                     }
 
                     result.RemoteEndPoint = connectedTo.ToString();
-                    Pass(result, UrlProbeStepEnum.Tcp, "Connected to " + connectedTo, stage);
+                    Pass(result, UrlProbeStepEnum.Tcp, new ServerMessage(UrlProbeMessages.Connected, "endpoint", connectedTo.ToString()), stage);
                     stream = new NetworkStream(socket, true);
                     socket = null;
 
@@ -167,15 +168,15 @@ namespace Armada.Core.Connectivity
                         }
                         catch (IOException ex)
                         {
-                            Fail(result, UrlProbeStepEnum.Tls, UrlProbeFailureEnum.TlsFailed, "TLS negotiation failed: " + Trim(ex.Message) + ". Is this a TLS port? Try http:// or ws:// if the server does not use TLS", stage);
+                            Fail(result, UrlProbeStepEnum.Tls, UrlProbeFailureEnum.TlsFailed, new ServerMessage(UrlProbeMessages.NotTlsPort, "error", Trim(ex.Message)), stage);
                             return Finish(result, total);
                         }
 
-                        Pass(result, UrlProbeStepEnum.Tls, DescribeTls(ssl), stage);
+                        PassTls(result, ssl, stage);
                     }
                     else
                     {
-                        result.Steps.Add(new UrlProbeStep(UrlProbeStepEnum.Tls, UrlProbeStepStatusEnum.Skipped, "Not used for " + target.Scheme + "://", 0));
+                        result.Steps.Add(new UrlProbeStep(UrlProbeStepEnum.Tls, UrlProbeStepStatusEnum.Skipped, new ServerMessage(UrlProbeMessages.TlsNotUsed, "scheme", target.Scheme), 0));
                     }
 
                     // HTTP or WebSocket.
@@ -190,15 +191,13 @@ namespace Armada.Core.Connectivity
                     int count = await ReadHeadAsync(stream, buffer, probeToken).ConfigureAwait(false);
                     if (count == 0)
                     {
-                        Fail(result, current, UrlProbeFailureEnum.ConnectionClosed, "The server accepted the connection but closed it without answering"
-                            + (secure ? "" : ". If it expects TLS, use https:// or wss://"), stage);
+                        Fail(result, current, UrlProbeFailureEnum.ConnectionClosed, new ServerMessage(secure ? UrlProbeMessages.NoAnswer : UrlProbeMessages.NoAnswerPlain), stage);
                         return Finish(result, total);
                     }
 
                     if (!UrlProbeHttpResponse.TryParse(buffer, count, out UrlProbeHttpResponse? response))
                     {
-                        Fail(result, current, UrlProbeFailureEnum.NotHttp, "The server answered, but not with HTTP"
-                            + (secure ? "" : ". If it expects TLS, use https:// or wss://"), stage);
+                        Fail(result, current, UrlProbeFailureEnum.NotHttp, new ServerMessage(secure ? UrlProbeMessages.NotHttp : UrlProbeMessages.NotHttpPlain), stage);
                         return Finish(result, total);
                     }
 
@@ -209,21 +208,21 @@ namespace Armada.Core.Connectivity
                 catch (OperationCanceledException)
                 {
                     if (token.IsCancellationRequested)
-                        Fail(result, current, UrlProbeFailureEnum.Cancelled, "Cancelled", stage);
+                        Fail(result, current, UrlProbeFailureEnum.Cancelled, new ServerMessage(UrlProbeMessages.Cancelled), stage);
                     else
-                        Fail(result, current, UrlProbeFailureEnum.Timeout, "No answer within " + settings.TimeoutMs.ToString(CultureInfo.InvariantCulture) + " ms (" + Waiting(current) + ")", stage);
+                        Fail(result, current, UrlProbeFailureEnum.Timeout, new ServerMessage(TimedOut(current), "ms", settings.TimeoutMs.ToString(CultureInfo.InvariantCulture)), stage);
                 }
                 catch (SocketException ex)
                 {
                     UrlProbeFailureEnum failure = current == UrlProbeStepEnum.Dns ? UrlProbeFailureEnum.DnsFailed : Classify(ex);
                     Fail(result, current, failure, current == UrlProbeStepEnum.Dns
-                        ? "The host name " + target.IdnHost + " did not resolve: " + Trim(ex.Message)
+                        ? new ServerMessage(UrlProbeMessages.NotResolved, "host", target.IdnHost, "error", Trim(ex.Message))
                         : DescribeNetworkFailure(failure, ex), stage);
                 }
                 catch (IOException ex)
                 {
                     UrlProbeFailureEnum failure = ex.InnerException is SocketException inner ? Classify(inner) : UrlProbeFailureEnum.ConnectionClosed;
-                    Fail(result, current, failure, "The connection failed: " + Trim(ex.Message), stage);
+                    Fail(result, current, failure, new ServerMessage(UrlProbeMessages.ConnectionFailed, "error", Trim(ex.Message)), stage);
                 }
                 finally
                 {
@@ -245,21 +244,32 @@ namespace Armada.Core.Connectivity
         /// <returns>True when valid.</returns>
         public static bool TryParse(string? url, out Uri? uri, out UrlProbeFailureEnum failure, out string detail)
         {
+            bool parsed = TryParse(url, out uri, out failure, out ServerMessage? message);
+            detail = message?.Text ?? String.Empty;
+            return parsed;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static bool TryParse(string? url, out Uri? uri, out UrlProbeFailureEnum failure, out ServerMessage? detail)
+        {
             uri = null;
             failure = UrlProbeFailureEnum.None;
-            detail = String.Empty;
+            detail = null;
             string text = (url ?? String.Empty).Trim();
             if (text.Length == 0)
             {
                 failure = UrlProbeFailureEnum.InvalidUrl;
-                detail = "No URL was entered";
+                detail = new ServerMessage(UrlProbeMessages.NoUrl);
                 return false;
             }
 
             if (!Uri.TryCreate(text, UriKind.Absolute, out Uri? parsed) || String.IsNullOrEmpty(parsed.Host))
             {
                 failure = UrlProbeFailureEnum.InvalidUrl;
-                detail = "\"" + text + "\" is not a complete URL; it needs a scheme and a host, for example http://host:7890";
+                detail = new ServerMessage(UrlProbeMessages.Incomplete, "url", text);
                 return false;
             }
 
@@ -267,17 +277,13 @@ namespace Armada.Core.Connectivity
             if (scheme != "http" && scheme != "https" && scheme != "ws" && scheme != "wss")
             {
                 failure = UrlProbeFailureEnum.UnsupportedScheme;
-                detail = parsed.Scheme + " URLs cannot be tested; use http, https, ws, or wss";
+                detail = new ServerMessage(UrlProbeMessages.UnsupportedScheme, "scheme", parsed.Scheme);
                 return false;
             }
 
             uri = parsed;
             return true;
         }
-
-        #endregion
-
-        #region Private-Methods
 
         private static bool IsSecure(Uri uri)
         {
@@ -302,10 +308,12 @@ namespace Armada.Core.Connectivity
             return defaultPort ? host : host + ":" + port.ToString(CultureInfo.InvariantCulture);
         }
 
-        private static string Describe(Uri uri, int port)
+        private static ServerMessage Describe(Uri uri, int port, bool credentialsIgnored)
         {
-            string kind = IsWebSocket(uri) ? "WebSocket" : "HTTP";
-            return kind + (IsSecure(uri) ? " over TLS" : "") + " to " + uri.IdnHost + " port " + port.ToString(CultureInfo.InvariantCulture) + ", path " + uri.PathAndQuery;
+            string key = IsSecure(uri)
+                ? (credentialsIgnored ? UrlProbeMessages.TargetTlsNoCredentials : UrlProbeMessages.TargetTls)
+                : (credentialsIgnored ? UrlProbeMessages.TargetNoCredentials : UrlProbeMessages.Target);
+            return new ServerMessage(key, "kind", IsWebSocket(uri) ? "WebSocket" : "HTTP", "host", uri.IdnHost, "port", port.ToString(CultureInfo.InvariantCulture), "path", uri.PathAndQuery);
         }
 
         private static string BuildRequest(Uri uri, int port, bool webSocket, string key, string userAgent)
@@ -352,19 +360,20 @@ namespace Armada.Core.Connectivity
             if (code == 401 || code == 403)
             {
                 result.CredentialsRequired = true;
-                Pass(result, UrlProbeStepEnum.Http, "HTTP " + response.DescribeStatus() + ": the server is reachable and asks for credentials; none were sent", stage);
+                Pass(result, UrlProbeStepEnum.Http, new ServerMessage(UrlProbeMessages.HttpCredentials, "status", response.DescribeStatus()), stage);
                 return;
             }
 
             if (code < 400)
             {
-                string location = code >= 300 && response.Headers.TryGetValue("Location", out string? to) ? " (redirects to " + to + ", not followed)" : "";
-                Pass(result, UrlProbeStepEnum.Http, "HTTP " + response.DescribeStatus() + location, stage);
+                if (code >= 300 && response.Headers.TryGetValue("Location", out string? to))
+                    Pass(result, UrlProbeStepEnum.Http, new ServerMessage(UrlProbeMessages.HttpRedirect, "status", response.DescribeStatus(), "location", to), stage);
+                else
+                    PassTechnical(result, UrlProbeStepEnum.Http, "HTTP " + response.DescribeStatus(), stage);
                 return;
             }
 
-            Fail(result, UrlProbeStepEnum.Http, UrlProbeFailureEnum.HttpError, "The server is reachable but answered HTTP " + response.DescribeStatus()
-                + (code == 404 ? "; check the path" : ""), stage);
+            Fail(result, UrlProbeStepEnum.Http, UrlProbeFailureEnum.HttpError, new ServerMessage(code == 404 ? UrlProbeMessages.HttpNotFound : UrlProbeMessages.HttpError, "status", response.DescribeStatus()), stage);
         }
 
         private static async Task JudgeWebSocketAnswerAsync(UrlProbeResult result, UrlProbeHttpResponse response, string key, Stream stream, Stopwatch stage, CancellationToken token)
@@ -375,11 +384,11 @@ namespace Armada.Core.Connectivity
                 string expected = Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(key + WebSocketAcceptGuid)));
                 if (!response.Headers.TryGetValue("Sec-WebSocket-Accept", out string? accept) || !String.Equals(accept, expected, StringComparison.Ordinal))
                 {
-                    Fail(result, UrlProbeStepEnum.WebSocket, UrlProbeFailureEnum.UpgradeRejected, "The server answered 101 but its Sec-WebSocket-Accept is wrong, so this is not a working WebSocket endpoint", stage);
+                    Fail(result, UrlProbeStepEnum.WebSocket, UrlProbeFailureEnum.UpgradeRejected, new ServerMessage(UrlProbeMessages.BadAccept), stage);
                     return;
                 }
 
-                Pass(result, UrlProbeStepEnum.WebSocket, "WebSocket upgrade accepted (HTTP " + response.DescribeStatus() + "); the probe then closed the connection", stage);
+                Pass(result, UrlProbeStepEnum.WebSocket, new ServerMessage(UrlProbeMessages.Upgraded, "status", response.DescribeStatus()), stage);
                 await SendCloseFrameAsync(stream, token).ConfigureAwait(false);
                 return;
             }
@@ -387,12 +396,11 @@ namespace Armada.Core.Connectivity
             if (code == 401 || code == 403)
             {
                 result.CredentialsRequired = true;
-                Pass(result, UrlProbeStepEnum.WebSocket, "HTTP " + response.DescribeStatus() + ": the WebSocket endpoint is reachable and asks for credentials before upgrading; none were sent", stage);
+                Pass(result, UrlProbeStepEnum.WebSocket, new ServerMessage(UrlProbeMessages.WebSocketCredentials, "status", response.DescribeStatus()), stage);
                 return;
             }
 
-            Fail(result, UrlProbeStepEnum.WebSocket, UrlProbeFailureEnum.UpgradeRejected, "The server is reachable but answered HTTP " + response.DescribeStatus()
-                + " instead of upgrading to a WebSocket" + (code == 404 ? "; check the path" : ""), stage);
+            Fail(result, UrlProbeStepEnum.WebSocket, UrlProbeFailureEnum.UpgradeRejected, new ServerMessage(code == 404 ? UrlProbeMessages.NotUpgradedNotFound : UrlProbeMessages.NotUpgraded, "status", response.DescribeStatus()), stage);
         }
 
         private static async Task SendCloseFrameAsync(Stream stream, CancellationToken token)
@@ -442,39 +450,41 @@ namespace Armada.Core.Connectivity
             }
         }
 
-        private static string DescribeConnectFailure(UrlProbeFailureEnum failure, string host, int port, SocketException? ex)
+        private static ServerMessage DescribeConnectFailure(UrlProbeFailureEnum failure, string host, int port, SocketException? ex)
         {
-            string where = host + " port " + port.ToString(CultureInfo.InvariantCulture);
+            string number = port.ToString(CultureInfo.InvariantCulture);
             switch (failure)
             {
                 case UrlProbeFailureEnum.ConnectionRefused:
-                    return "Connection refused by " + where + ": the host is up, but nothing is listening on that port";
+                    return new ServerMessage(UrlProbeMessages.Refused, "host", host, "port", number);
                 case UrlProbeFailureEnum.Timeout:
-                    return "Connecting to " + where + " timed out: a firewall may be dropping the connection, or the host is down";
+                    return new ServerMessage(UrlProbeMessages.ConnectTimedOut, "host", host, "port", number);
                 case UrlProbeFailureEnum.Unreachable:
-                    return where + " cannot be reached from this computer (" + Trim(ex?.Message) + ")";
+                    return new ServerMessage(UrlProbeMessages.Unreachable, "host", host, "port", number, "error", Trim(ex?.Message));
                 default:
-                    return "Could not connect to " + where + ": " + Trim(ex?.Message);
+                    return new ServerMessage(UrlProbeMessages.ConnectFailed, "host", host, "port", number, "error", Trim(ex?.Message));
             }
         }
 
-        private static string DescribeNetworkFailure(UrlProbeFailureEnum failure, SocketException ex)
+        private static ServerMessage DescribeNetworkFailure(UrlProbeFailureEnum failure, SocketException ex)
         {
-            if (failure == UrlProbeFailureEnum.ConnectionClosed) return "The server closed the connection: " + Trim(ex.Message);
-            return "Network error: " + Trim(ex.Message);
+            if (failure == UrlProbeFailureEnum.ConnectionClosed) return new ServerMessage(UrlProbeMessages.ServerClosed, "error", Trim(ex.Message));
+            return new ServerMessage(UrlProbeMessages.NetworkError, "error", Trim(ex.Message));
         }
 
-        private static string DescribeTls(SslStream ssl)
+        private static void PassTls(UrlProbeResult result, SslStream ssl, Stopwatch stage)
         {
             string protocol = DescribeProtocol(ssl.SslProtocol);
             if (ssl.RemoteCertificate is X509Certificate2 certificate)
             {
-                return protocol + "; certificate for " + certificate.GetNameInfo(X509NameType.DnsName, false)
-                    + ", issued by " + certificate.GetNameInfo(X509NameType.SimpleName, true)
-                    + ", valid until " + certificate.NotAfter.ToUniversalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                Pass(result, UrlProbeStepEnum.Tls, new ServerMessage(UrlProbeMessages.TlsCertificate, "protocol", protocol,
+                    "name", certificate.GetNameInfo(X509NameType.DnsName, false),
+                    "issuer", certificate.GetNameInfo(X509NameType.SimpleName, true),
+                    "date", certificate.NotAfter.ToUniversalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), stage);
+                return;
             }
 
-            return protocol;
+            PassTechnical(result, UrlProbeStepEnum.Tls, protocol, stage);
         }
 
         private static string DescribeProtocol(SslProtocols protocol)
@@ -487,27 +497,27 @@ namespace Armada.Core.Connectivity
             }
         }
 
-        private static string DescribeTlsFailure(SslPolicyErrors errors, string host, AuthenticationException ex)
+        private static ServerMessage DescribeTlsFailure(SslPolicyErrors errors, string host, AuthenticationException ex)
         {
-            if ((errors & SslPolicyErrors.RemoteCertificateNotAvailable) != 0) return "The server sent no TLS certificate";
-            if ((errors & SslPolicyErrors.RemoteCertificateNameMismatch) != 0) return "The server's certificate is not for " + host;
-            if ((errors & SslPolicyErrors.RemoteCertificateChainErrors) != 0) return "The server's certificate is not trusted by this computer (self-signed, expired, or from an unknown issuer)";
-            return "TLS negotiation failed: " + Trim(ex.Message);
+            if ((errors & SslPolicyErrors.RemoteCertificateNotAvailable) != 0) return new ServerMessage(UrlProbeMessages.NoCertificate);
+            if ((errors & SslPolicyErrors.RemoteCertificateNameMismatch) != 0) return new ServerMessage(UrlProbeMessages.NameMismatch, "host", host);
+            if ((errors & SslPolicyErrors.RemoteCertificateChainErrors) != 0) return new ServerMessage(UrlProbeMessages.Untrusted);
+            return new ServerMessage(UrlProbeMessages.TlsFailed, "error", Trim(ex.Message));
         }
 
-        private static string Waiting(UrlProbeStepEnum step)
+        private static string TimedOut(UrlProbeStepEnum step)
         {
             switch (step)
             {
-                case UrlProbeStepEnum.Dns: return "resolving the host name";
-                case UrlProbeStepEnum.Tcp: return "connecting";
-                case UrlProbeStepEnum.Tls: return "negotiating TLS";
-                case UrlProbeStepEnum.WebSocket: return "waiting for the WebSocket upgrade";
-                default: return "waiting for the HTTP response";
+                case UrlProbeStepEnum.Dns: return UrlProbeMessages.TimedOutResolving;
+                case UrlProbeStepEnum.Tcp: return UrlProbeMessages.TimedOutConnecting;
+                case UrlProbeStepEnum.Tls: return UrlProbeMessages.TimedOutTls;
+                case UrlProbeStepEnum.WebSocket: return UrlProbeMessages.TimedOutUpgrade;
+                default: return UrlProbeMessages.TimedOutHttp;
             }
         }
 
-        private static string JoinAddresses(IPAddress[] addresses)
+        private static ServerMessage Resolved(string host, IPAddress[] addresses)
         {
             StringBuilder text = new StringBuilder();
             for (int i = 0; i < addresses.Length && i < 4; i++)
@@ -516,8 +526,9 @@ namespace Armada.Core.Connectivity
                 text.Append(addresses[i]);
             }
 
-            if (addresses.Length > 4) text.Append(" and ").Append(addresses.Length - 4).Append(" more");
-            return text.ToString();
+            return addresses.Length > 4
+                ? new ServerMessage(UrlProbeMessages.ResolvedMore, "host", host, "addresses", text.ToString(), "more", (addresses.Length - 4).ToString(CultureInfo.InvariantCulture))
+                : new ServerMessage(UrlProbeMessages.Resolved, "host", host, "addresses", text.ToString());
         }
 
         private static string Trim(string? message)
@@ -525,17 +536,24 @@ namespace Armada.Core.Connectivity
             return (message ?? String.Empty).Trim().TrimEnd('.');
         }
 
-        private static void Pass(UrlProbeResult result, UrlProbeStepEnum step, string detail, Stopwatch stage)
+        private static void Pass(UrlProbeResult result, UrlProbeStepEnum step, ServerMessage detail, Stopwatch stage)
         {
             result.Steps.Add(new UrlProbeStep(step, UrlProbeStepStatusEnum.Passed, detail, stage.ElapsedMilliseconds));
         }
 
-        private static void Fail(UrlProbeResult result, UrlProbeStepEnum step, UrlProbeFailureEnum failure, string detail, Stopwatch stage)
+        // A detail that is only technical text (a TLS protocol, an HTTP status line) and reads the same in every language.
+        private static void PassTechnical(UrlProbeResult result, UrlProbeStepEnum step, string detail, Stopwatch stage)
+        {
+            result.Steps.Add(new UrlProbeStep(step, UrlProbeStepStatusEnum.Passed, detail, stage.ElapsedMilliseconds));
+        }
+
+        private static void Fail(UrlProbeResult result, UrlProbeStepEnum step, UrlProbeFailureEnum failure, ServerMessage detail, Stopwatch stage)
         {
             result.Steps.Add(new UrlProbeStep(step, UrlProbeStepStatusEnum.Failed, detail, stage.ElapsedMilliseconds));
             result.Failure = failure;
             result.FailedStep = step;
-            result.Summary = detail;
+            result.Summary = detail.Text;
+            result.SummaryMessage = detail;
         }
 
         private static UrlProbeResult Finish(UrlProbeResult result, Stopwatch total)
@@ -544,8 +562,11 @@ namespace Armada.Core.Connectivity
             if (result.Succeeded)
             {
                 UrlProbeStep? last = result.Steps.Count > 0 ? result.Steps[result.Steps.Count - 1] : null;
-                result.Summary = "Reachable in " + result.ElapsedMs.ToString(CultureInfo.InvariantCulture) + " ms"
-                    + (last != null ? ": " + last.Detail : "");
+                string ms = result.ElapsedMs.ToString(CultureInfo.InvariantCulture);
+                result.SummaryMessage = last != null
+                    ? new ServerMessage(UrlProbeMessages.ReachableDetail, "ms", ms, "detail", last.Detail)
+                    : new ServerMessage(UrlProbeMessages.Reachable, "ms", ms);
+                result.Summary = result.SummaryMessage.Text;
             }
 
             return result;

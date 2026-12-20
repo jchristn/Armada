@@ -142,6 +142,51 @@ namespace Armada.Core.Services.Localization
         /// <summary>Log source: an Admiral log group.</summary>
         public const string AdmiralLogs = "Admiral: {{category}}";
 
+        /// <summary>The Admiral is not on this machine.</summary>
+        public const string AdmiralRemote = "The Admiral is on another machine; use the dashboard for its settings and logs.";
+
+        /// <summary>The Admiral's data directory is missing.</summary>
+        public const string AdmiralNoData = "No Armada data directory at {{folder}}.";
+
+        /// <summary>A runtime command is not on PATH.</summary>
+        public const string RuntimeNotFound = "'{{command}}' was not found on PATH";
+
+        /// <summary>The command on PATH is another program.</summary>
+        public const string RuntimeNotTheCli = "'{{path}}' is not the {{runtime}} CLI";
+
+        /// <summary>Charts: the metrics answer was empty.</summary>
+        public const string MetricsEmpty = "The Admiral returned an empty response";
+
+        /// <summary>Charts: no WebSocket address.</summary>
+        public const string MetricsNoAddress = "The Admiral address is not a ws:// or wss:// address, so Harbor cannot ask the Admiral for its charts.";
+
+        /// <summary>Charts: no Harbor ID.</summary>
+        public const string MetricsNoHarborId = "This Harbor has no ID yet. Save its settings once to create one.";
+
+        /// <summary>Charts: not signed in, local Admiral.</summary>
+        public const string MetricsUnauthorizedLocal = "The Admiral needs this Harbor's own sign-in. Choose Pair This Harbor in Settings > General, or set its credential there as the access key.";
+
+        /// <summary>Charts: not signed in.</summary>
+        public const string MetricsUnauthorized = "The Admiral needs this Harbor's own sign-in. Choose Pair This Harbor in Settings > General.";
+
+        /// <summary>Charts: forbidden.</summary>
+        public const string MetricsForbidden = "Harbor's credential may not read this Harbor's charts. Use an access key of the user who owns this Harbor, or of a tenant administrator.";
+
+        /// <summary>Charts: the Admiral does not know this Harbor.</summary>
+        public const string MetricsNotRegistered = "The Admiral has no Harbor with ID {{id}} yet. Charts appear once this Harbor has connected to the Admiral.";
+
+        /// <summary>Charts: the Admiral is older than the Harbor.</summary>
+        public const string MetricsOutdated = "The Admiral needs updating: it is older than this Harbor and does not have Harbor charts. Update the Admiral to see them.";
+
+        /// <summary>Charts: the Admiral cannot be reached.</summary>
+        public const string MetricsOffline = "Cannot reach the Admiral. The charts load again when it is back.";
+
+        /// <summary>Charts: an HTTP error.</summary>
+        public const string MetricsHttp = "The Admiral could not return the charts (HTTP {{status}}).";
+
+        /// <summary>Charts: another failure.</summary>
+        public const string MetricsFailed = "The Admiral could not return the charts.";
+
         #endregion
     }
 }

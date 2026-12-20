@@ -25,7 +25,7 @@ namespace Armada.Harbor
             {
                 _Model = value;
                 _HoverIndex = -1;
-                SetSummary(value?.Summary() ?? String.Empty);
+                SetSummary(value != null ? HarborChartText.BucketSummary(value) : String.Empty);
                 InvalidateVisual();
             }
         }
@@ -118,7 +118,7 @@ namespace Armada.Harbor
             Rect plot = PlotRect(model, model.AxisMax());
             if (point.Y < plot.Top || point.Y > plot.Bottom) return null;
             int index = ChartGeometry.BucketAt(point.X - plot.X, plot.Width, model.BucketCount);
-            return index < 0 ? null : model.Tooltip(index, TimeZoneInfo.Local);
+            return index < 0 ? null : HarborChartText.BucketTooltip(model, index);
         }
 
         /// <inheritdoc />
@@ -142,7 +142,7 @@ namespace Armada.Harbor
         private Rect PlotRect(BucketChartModel model, double axisMax)
         {
             double gutter = 0;
-            foreach (double value in AxisValues(model)) gutter = Math.Max(gutter, Label(ChartFormat.Value(value, model.Format)).Width);
+            foreach (double value in AxisValues(model)) gutter = Math.Max(gutter, Label(HarborChartText.Value(value, model.Format)).Width);
             double left = Math.Ceiling(gutter) + 6;
             return new Rect(left, PlotTop, Math.Max(0, Bounds.Width - left - 4), PlotHeight);
         }
@@ -171,18 +171,19 @@ namespace Armada.Harbor
             {
                 double y = Math.Round(plot.Y + ChartGeometry.ValueToY(value, plot.Height, axisMax)) + 0.5;
                 context.DrawLine(grid, new Point(plot.X, y), new Point(plot.Right, y));
-                FormattedText label = Label(ChartFormat.Value(value, model.Format));
+                FormattedText label = Label(HarborChartText.Value(value, model.Format));
                 context.DrawText(label, new Point(plot.X - 4 - label.Width, y - label.Height / 2));
             }
 
             double slot = ChartGeometry.SlotWidth(plot.Width, model.BucketCount);
-            FormattedText sample = Label("Wed 00:00");
-            int maxLabels = Math.Max(1, (int)Math.Floor(plot.Width / (sample.Width + 14)));
+            double widest = 0;
+            for (int i = 0; i < model.BucketCount; i++) widest = Math.Max(widest, Label(HarborChartText.BucketLabel(model.BucketStartsUtc[i], model.BucketMinutes)).Width);
+            int maxLabels = Math.Max(1, (int)Math.Floor(plot.Width / (widest + 14)));
             int step = Math.Max(1, (int)Math.Ceiling(model.BucketCount / (double)maxLabels));
             double lastRight = Double.NegativeInfinity;
             for (int i = 0; i < model.BucketCount; i += step)
             {
-                FormattedText label = Label(model.BucketLabel(i, TimeZoneInfo.Local));
+                FormattedText label = Label(HarborChartText.BucketLabel(model.BucketStartsUtc[i], model.BucketMinutes));
                 double x = plot.X + (i + 0.5) * slot - label.Width / 2;
                 x = Math.Clamp(x, plot.X, Math.Max(plot.X, Bounds.Width - label.Width));
                 if (x < lastRight + 6) continue;

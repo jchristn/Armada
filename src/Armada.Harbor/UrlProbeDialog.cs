@@ -180,9 +180,52 @@ namespace Armada.Harbor
             }
         }
 
+        /// <summary>
+        /// What a step found, in the app's language: its message worded, or its technical text (a TLS protocol, an HTTP
+        /// status line) as it is.
+        /// </summary>
+        /// <param name="step">Step.</param>
+        /// <returns>Text.</returns>
+        /// <exception cref="ArgumentNullException">step is null.</exception>
+        public static string StepDetail(UrlProbeStep step)
+        {
+            ArgumentNullException.ThrowIfNull(step);
+            return step.DetailMessage != null ? HarborText.Say(step.DetailMessage) : step.Detail;
+        }
+
+        /// <summary>
+        /// The result in one or two sentences in the app's language: what was reached, or why it failed.
+        /// </summary>
+        /// <param name="result">Result.</param>
+        /// <returns>Text.</returns>
+        /// <exception cref="ArgumentNullException">result is null.</exception>
+        public static string SummaryText(UrlProbeResult result)
+        {
+            ArgumentNullException.ThrowIfNull(result);
+            UrlProbeStep? last = result.Steps.Count > 0 ? result.Steps[result.Steps.Count - 1] : null;
+            string summary = result.SummaryMessage == null ? result.Summary
+                : result.Succeeded
+                    ? HarborText.Say(result.SummaryMessage, "ms", HarborText.Number(result.ElapsedMs), "detail", last != null ? StepDetail(last) : String.Empty)
+                    : HarborText.Say(result.SummaryMessage);
+            if (!result.Succeeded) return Sentence(HarborText.T("Failed: {{summary}}", "summary", summary));
+            return result.CredentialsRequired
+                ? HarborText.T("{{summary}} The server asks for credentials, which a validation never sends.", "summary", Sentence(summary))
+                : Sentence(summary);
+        }
+
         #endregion
 
         #region Private-Methods
+
+        private static string StatusName(UrlProbeStepStatusEnum status)
+        {
+            switch (status)
+            {
+                case UrlProbeStepStatusEnum.Passed: return HarborText.T("Passed");
+                case UrlProbeStepStatusEnum.Failed: return HarborText.T("Failed");
+                default: return HarborText.T("Skipped");
+            }
+        }
 
         private void ShowRunning()
         {
@@ -201,11 +244,11 @@ namespace Armada.Harbor
 
             string elapsed = HarborText.T("Total time: {{ms}} ms", "ms", HarborText.Number(result.ElapsedMs));
             if (result.Failure == UrlProbeFailureEnum.Cancelled)
-                SetSummary("Cancelled.", elapsed, "HarborSecondaryTextBrush", "HarborHoverBrush", "HarborBorderBrush");
+                SetSummary(HarborText.T("Cancelled."), elapsed, "HarborSecondaryTextBrush", "HarborHoverBrush", "HarborBorderBrush");
             else if (result.Succeeded)
-                SetSummary(result.CredentialsRequired ? HarborText.T("{{summary}} The server asks for credentials, which a validation never sends.", "summary", Sentence(result.Summary)) : Sentence(result.Summary), elapsed, "HarborSuccessBrush", "HarborCardBrush", "HarborSuccessBrush");
+                SetSummary(SummaryText(result), elapsed, "HarborSuccessBrush", "HarborCardBrush", "HarborSuccessBrush");
             else
-                SetSummary(Sentence(HarborText.T("Failed: {{summary}}", "summary", result.Summary)), elapsed, "HarborDangerBrush", "HarborCardBrush", "HarborDangerBrush");
+                SetSummary(SummaryText(result), elapsed, "HarborDangerBrush", "HarborCardBrush", "HarborDangerBrush");
         }
 
         private static Control BuildStep(UrlProbeStep step)
@@ -232,20 +275,20 @@ namespace Armada.Harbor
 
             TextBlock icon = new TextBlock { Text = glyph, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Top };
             icon.Bind(TextBlock.ForegroundProperty, icon.GetResourceObservable(brush));
-            Avalonia.Automation.AutomationProperties.SetName(icon, step.Status.ToString());
+            Avalonia.Automation.AutomationProperties.SetName(icon, StatusName(step.Status));
             row.Children.Add(icon);
 
             TextBlock name = new TextBlock { Text = StepName(step.Step), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Top };
             Grid.SetColumn(name, 1);
             row.Children.Add(name);
 
-            SelectableTextBlock detail = HarborUi.Secondary(new SelectableTextBlock { Text = step.Detail, TextWrapping = TextWrapping.Wrap, FontSize = 12.5 });
+            SelectableTextBlock detail = HarborUi.Secondary(new SelectableTextBlock { Text = StepDetail(step), TextWrapping = TextWrapping.Wrap, FontSize = 12.5 });
             Grid.SetColumn(detail, 2);
             row.Children.Add(detail);
 
             TextBlock ms = HarborUi.Secondary(new TextBlock
             {
-                Text = step.Status == UrlProbeStepStatusEnum.Skipped ? "" : step.ElapsedMs.ToString(CultureInfo.InvariantCulture) + " ms",
+                Text = step.Status == UrlProbeStepStatusEnum.Skipped ? "" : HarborText.T("{{value}} ms", "value", HarborText.Number(step.ElapsedMs)),
                 FontFamily = new FontFamily(HarborUi.MonospaceFonts),
                 FontSize = 12,
                 VerticalAlignment = VerticalAlignment.Top
@@ -286,7 +329,8 @@ namespace Armada.Harbor
             string trimmed = text.Trim();
             if (trimmed.Length == 0) return trimmed;
             char last = trimmed[trimmed.Length - 1];
-            return last == '.' || last == '!' || last == '?' ? trimmed : trimmed + ".";
+            if (last == '.' || last == '!' || last == '?' || last == '\u3002' || last == '\uff01' || last == '\uff1f') return trimmed;
+            return trimmed + (HarborText.Locale.StartsWith("zh", StringComparison.Ordinal) || HarborText.Locale.StartsWith("yue", StringComparison.Ordinal) || HarborText.Locale == "ja" ? "\u3002" : ".");
         }
 
         #endregion

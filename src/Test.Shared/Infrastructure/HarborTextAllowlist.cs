@@ -39,7 +39,7 @@ namespace Test.Shared.Infrastructure
             { "Armada Harbor", "product name" },
             { "Cascadia Code, SF Mono, Menlo, Consolas, monospace", "font names" },
             { "Menlo, Consolas, monospace", "font names" },
-            { "Wed 00:00", "sample that measures the width of a time label" },
+            { "ddd MMM d", "a date format" },
             { "msn_... or cpt_...", "example value (ID prefixes)" }
         };
 

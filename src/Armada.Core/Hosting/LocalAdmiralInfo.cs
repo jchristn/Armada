@@ -5,6 +5,7 @@ namespace Armada.Core.Hosting
     using System.Net;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Services.Localization;
     using Armada.Core.Settings;
 
     /// <summary>
@@ -70,7 +71,15 @@ namespace Armada.Core.Hosting
         /// <summary>
         /// Why <see cref="IsLocal"/> is false, for a tooltip or disabled-item hint. Empty when local.
         /// </summary>
-        public string Reason { get; private set; } = String.Empty;
+        public string Reason
+        {
+            get { return ReasonMessage?.Text ?? String.Empty; }
+        }
+
+        /// <summary>
+        /// <see cref="Reason"/> as a message the Harbor app words in its language, or null when local.
+        /// </summary>
+        public ServerMessage? ReasonMessage { get; private set; } = null;
 
         #endregion
 
@@ -112,11 +121,11 @@ namespace Armada.Core.Hosting
 
             if (!IsLoopbackUrl(admiralUrl))
             {
-                info.Reason = "The Admiral is on another machine; use the dashboard for its settings and logs.";
+                info.ReasonMessage = new ServerMessage(HarborMessages.AdmiralRemote);
             }
             else if (!Directory.Exists(info.DataDirectory))
             {
-                info.Reason = "No Armada data directory at " + info.DataDirectory + ".";
+                info.ReasonMessage = new ServerMessage(HarborMessages.AdmiralNoData, "folder", info.DataDirectory);
             }
             else
             {

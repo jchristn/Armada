@@ -24,7 +24,7 @@ namespace Armada.Harbor
             set
             {
                 _Model = value;
-                SetSummary(value?.Summary() ?? String.Empty);
+                SetSummary(value != null ? HarborChartText.SparkSummary(value) : String.Empty);
                 InvalidateVisual();
             }
         }
@@ -114,9 +114,7 @@ namespace Armada.Harbor
             double width = Math.Max(1, Bounds.Width - 2 * _Pad);
             int index = count > 1 ? (int)Math.Round((point.X - _Pad) / (width / (count - 1))) : 0;
             index = Math.Clamp(index, 0, count - 1);
-            string value = ChartFormat.Value(model.Values[index], model.Format);
-            string time = index < BucketStartsUtc.Count ? ChartFormat.BucketSpan(BucketStartsUtc[index], BucketMinutes, TimeZoneInfo.Local) + "\n" : String.Empty;
-            return time + model.Name + ": " + value;
+            return HarborChartText.SparkTooltip(model, index, BucketStartsUtc, BucketMinutes);
         }
 
         #endregion

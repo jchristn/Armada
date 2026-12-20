@@ -48,7 +48,7 @@ namespace Armada.Harbor
 
             AddText(EnvironmentGrid, "Harbor settings", HarborAppSettings.DefaultPath());
             AddText(EnvironmentGrid, "Armada data", admiral == null ? "-" : admiral.IsLocal ? admiral.DataDirectory
-                : HarborText.T("{{folder}} (not available: {{reason}})", "folder", admiral.DataDirectory, "reason", admiral.Reason.TrimEnd('.')));
+                : HarborText.T("{{folder}} (not available: {{reason}})", "folder", admiral.DataDirectory, "reason", HarborText.Say(admiral.ReasonMessage).TrimEnd('.', '\u3002')));
         }
 
         #endregion

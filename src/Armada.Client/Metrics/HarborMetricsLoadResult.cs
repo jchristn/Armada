@@ -2,6 +2,7 @@ namespace Armada.Client.Metrics
 {
     using System;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// One answer from <see cref="HarborMetricsFeed"/>: the metrics, or why there are none, in plain language.
@@ -39,6 +40,11 @@ namespace Armada.Client.Metrics
         /// What happened, in plain language, for the user; empty when loaded.
         /// </summary>
         public string Message { get; set; } = String.Empty;
+
+        /// <summary>
+        /// <see cref="Message"/> as a message the Harbor app words in its language, or null.
+        /// </summary>
+        public ServerMessage? MessageWords { get; set; } = null;
 
         /// <summary>
         /// The server's or transport's own error text, for logs and details; empty when none.
