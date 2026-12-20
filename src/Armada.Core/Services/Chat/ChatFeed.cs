@@ -117,6 +117,19 @@ namespace Armada.Core.Services.Chat
         }
 
         /// <summary>
+        /// Show a review that passed the work with no finding in the feeds of its team.
+        /// </summary>
+        /// <param name="change">The change.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>How many posts were queued.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when change is null.</exception>
+        public async Task<int> OnReviewPassedAsync(ReviewPassedChange change, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(change);
+            return await ShowAsync(await _Reader.ReviewPassedAsync(change, token).ConfigureAwait(false), null, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Show what was said lately and is not shown, such as while the Admiral was down.
         /// </summary>
         /// <param name="token">Cancellation token.</param>

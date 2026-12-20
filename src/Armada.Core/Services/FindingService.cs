@@ -68,6 +68,11 @@ namespace Armada.Core.Services
         /// </summary>
         public Action<FindingChange>? OnChanged { get; set; } = null;
 
+        /// <summary>
+        /// Called after a Judge passed the work of a voyage in which nobody raised a finding, or null.
+        /// </summary>
+        public Action<ReviewPassedChange>? OnReviewPassed { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -522,7 +527,13 @@ namespace Armada.Core.Services
                 }
 
                 if (submissionId != null && ids.Count > 0) await _Database.StageSubmissions.SetFindingIdsAsync(submissionId, ids, token).ConfigureAwait(false);
-                if (duty == DutyEnum.Judge && Passed(stage)) FindingTelemetry.Passed((work?.ReworkRound ?? 0) + 1);
+                if (duty == DutyEnum.Judge && Passed(stage))
+                {
+                    FindingTelemetry.Passed((work?.ReworkRound ?? 0) + 1);
+                    // Where a finding was raised, its closing says that the work passed.
+                    if (ids.Count == 0 && OnReviewPassed != null && !String.IsNullOrEmpty(stage.VoyageId) && (await _Database.Findings.EnumerateByVoyageAsync(stage.VoyageId, false, 1, token).ConfigureAwait(false)).Count == 0)
+                        OnReviewPassed(new ReviewPassedChange { Id = stage.Id, TenantId = stage.TenantId, WorkMissionId = work?.Id });
+                }
             }
             catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))
             {

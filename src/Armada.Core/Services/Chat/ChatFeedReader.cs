@@ -128,6 +128,21 @@ namespace Armada.Core.Services.Chat
             return items;
         }
 
+        internal async Task<List<ChatFeedItem>> ReviewPassedAsync(ReviewPassedChange change, CancellationToken token)
+        {
+            List<ChatFeedItem> items = new List<ChatFeedItem>();
+            Mission? review = await _Database.Missions.ReadAsync(change.Id, token).ConfigureAwait(false);
+            if (review?.TenantId == null) return items;
+            Mission? work = change.WorkMissionId == null ? null : await _Database.Missions.ReadAsync(change.WorkMissionId, token).ConfigureAwait(false);
+            string author = work?.EmployeeId == null ? "its author" : await NamesAsync(new[] { work.EmployeeId }, token).ConfigureAwait(false);
+            items.Add(new ChatFeedItem
+            {
+                TenantId = review.TenantId, Key = "review:" + review.Id, LineageId = review.LineageId, EmployeeId = review.EmployeeId, Concerns = new List<string?> { review.EmployeeId, work?.EmployeeId },
+                Subject = work?.Title ?? review.Title, Text = "**Review passed:** nothing to fix in the work of " + author + ".", CreatedUtc = review.CompletedUtc ?? review.LastUpdateUtc
+            });
+            return items;
+        }
+
         // What was made lately, for what the events missed while the Admiral was down.
         internal async Task<List<ChatFeedItem>> RecentAsync(string tenantId, DateTime sinceUtc, int limit, CancellationToken token)
         {
