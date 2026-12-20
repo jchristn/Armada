@@ -24,6 +24,7 @@ namespace Armada.Server.Routes
         private const string _Tag = "Employee authority";
         private readonly AuthorityGrantService _Grants;
         private readonly ApprovalLendingService _Lending;
+        private readonly StandingApprovalService _Standing;
         private readonly JsonSerializerOptions _JsonOptions;
 
         #endregion
@@ -35,12 +36,14 @@ namespace Armada.Server.Routes
         /// </summary>
         /// <param name="grants">Authority grants.</param>
         /// <param name="lending">Lent approvals.</param>
+        /// <param name="standing">Standing approvals of commands on hosts.</param>
         /// <param name="jsonOptions">Request body serializer options.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public AuthorityRoutes(AuthorityGrantService grants, ApprovalLendingService lending, JsonSerializerOptions jsonOptions)
+        public AuthorityRoutes(AuthorityGrantService grants, ApprovalLendingService lending, StandingApprovalService standing, JsonSerializerOptions jsonOptions)
         {
             _Grants = grants ?? throw new ArgumentNullException(nameof(grants));
             _Lending = lending ?? throw new ArgumentNullException(nameof(lending));
+            _Standing = standing ?? throw new ArgumentNullException(nameof(standing));
             _JsonOptions = jsonOptions ?? throw new ArgumentNullException(nameof(jsonOptions));
         }
 
@@ -123,6 +126,31 @@ namespace Armada.Server.Routes
                 .WithDescription("Replaces the kinds of approval the token may give for its owner: Proposal, Deployment, MissionReview and CommandRequest, each for any vessel or for the one it names, until its expiry. Only the owner of the token may, in a signed-in session, and not while the account waits because somebody outside its tenant changed it (AccountHeld). An empty list takes every kind back. A lent approval never covers a version, a standing rule, a whole conversation or a new authority.")
                 .WithRequestBody(OpenApiJson.BodyFor<LentApprovals>("The kinds to lend", true))))
                 .WithResponse(200, OpenApiJson.For<LentApprovals>("Lent approvals")));
+
+            app.Post("/api/v1/standing-approvals/enumerate", req => HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                EnumerationQuery query = EnumerationRequestReader.Read(req, _JsonOptions);
+                return await _Standing.EnumerateAsync(ctx, query, req.Http.Token).ConfigureAwait(false);
+            }), api => Errors(api.WithTag(_Tag).WithSummary("Enumerate the standing approvals")
+                .WithDescription("One page of the tenant's standing approvals of commands on hosts, newest first, revoked ones included, with who turned each on, when it was last used and how often. A standing approval that is on approves at once, in the name of the person who turned it on, an employee's proposal to store a command (StoreCommand), to run a check with a command of its own (CheckCommand) or to run a fleet action that runs a command (FleetActionCommand). The proposals it approved name it in StandingApprovalId.")
+                .WithRequestBody(OpenApiJson.BodyFor<EnumerationQuery>("Paging", false)))
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<StandingApproval>>("One page of standing approvals")));
+
+            app.Post("/api/v1/standing-approvals", req => HandleAsync(req, authenticate, authz, async ctx =>
+            {
+                StandingApprovalRequest body = ReadBody<StandingApprovalRequest>(req) ?? throw new ArgumentException("A JSON body with Scope and Acts is required.");
+                return Answer(req, await _Standing.CreateAsync(ctx, body, req.Http.Token).ConfigureAwait(false), 201);
+            }), api => Errors(api.WithTag(_Tag).WithSummary("Turn on a standing approval")
+                .WithDescription("From now on, approves at once the proposals of employees in the scope (Tenant, Team with EmployeeId, or Employee with EmployeeId) for the kinds of act in Acts, in the caller's name. Off by default. The act of a tenant admin signed in with a fresh elevation, at the Admiral and not through the remote-access Proxy, whose account nobody outside the tenant just changed: a token is refused (403 PersonOnly, ElevationRequired or AccountHeld). It answers nothing while a freeze holds the employee, its team, its lineage, the tenant or the server, while the person's account is held, for a proposal raised through the Proxy, or once the person is no longer an admin of the tenant; and on the Admiral's own host of more than one tenant only if the person is a server admin. Every proposal it approves names it and the person, with an approval.standing.used event.")
+                .WithRequestBody(OpenApiJson.BodyFor<StandingApprovalRequest>("Scope, employee, kinds of act and why", true)))
+                .WithResponse(201, OpenApiJson.For<StandingApproval>("The standing approval")));
+
+            app.Delete("/api/v1/standing-approvals/{id}", req => HandleAsync(req, authenticate, authz, async ctx =>
+                Answer(req, await _Standing.RevokeAsync(ctx, RouteParameters.Get(req, "id"), req.Http.Token).ConfigureAwait(false), 200)),
+                api => Errors(api.WithTag(_Tag).WithSummary("Revoke a standing approval")
+                .WithDescription("Stops the standing approval at once. A tenant admin, or the person who turned it on, may, without an elevation. It stays in the list as a record.")
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Standing approval ID (sap_ prefix)")))
+                .WithResponse(200, OpenApiJson.For<StandingApproval>("The revoked standing approval")));
         }
 
         #endregion

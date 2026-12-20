@@ -8,6 +8,7 @@ namespace Armada.Core.Authorization
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
 
@@ -161,29 +162,142 @@ namespace Armada.Core.Authorization
         /// <summary>
         /// Refuse the approval of a proposal that runs a command on a host or stores one, before the approval is used up, when
         /// the person who approves may not do that act: the person is then asked for their password and approves again
-        /// (ElevationRequired), or told why not. Arguments that cannot be read count as such a call.
+        /// (ElevationRequired), or told why not. Where the command would run or be stored on the Admiral's own host while it
+        /// holds more than one tenant, only a server administrator approves it (AdmiralHostAdminOnly), and the proposal stays
+        /// pending for one. Arguments that cannot be read count as such a call, on the Admiral host.
         /// </summary>
         /// <param name="database">Database, which holds the records a proposal names.</param>
         /// <param name="caller">Who approves.</param>
         /// <param name="proposal">Proposal.</param>
+        /// <param name="hostedMode">Whether the Admiral runs in hosted mode, where it runs no command on its own host.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The refusal, or null.</returns>
         /// <exception cref="ArgumentNullException">Thrown when the database, the caller or the proposal is null.</exception>
-        public static async Task<ActRefusal?> CheckApprovalAsync(DatabaseDriver database, AuthContext caller, Proposal proposal, CancellationToken token = default)
+        public static async Task<ActRefusal?> CheckApprovalAsync(DatabaseDriver database, AuthContext caller, Proposal proposal, bool hostedMode = false, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(database);
             ArgumentNullException.ThrowIfNull(caller);
             ArgumentNullException.ThrowIfNull(proposal);
-            string? act = await ActOfAsync(database, proposal, token).ConfigureAwait(false);
-            if (act == null) return null;
+            HostCommandActKindEnum? kind = await KindOfAsync(database, proposal, token).ConfigureAwait(false);
+            if (kind == null) return null;
             try
             {
-                await PersonProof.RequireAtAdmiralAsync(database, caller, act, token).ConfigureAwait(false);
+                await PersonProof.RequireAtAdmiralAsync(database, caller, kind == HostCommandActKindEnum.StoreCommand ? StoreAct : Act, token).ConfigureAwait(false);
+                if (!caller.IsAdmin && await MayRunOnAdmiralHostAsync(database, proposal, kind.Value, hostedMode, token).ConfigureAwait(false))
+                    await RequireAdmiralHostAsync(database, caller, token).ConfigureAwait(false);
                 return null;
             }
             catch (PersonOnlyException ex)
             {
                 return new ActRefusal(ex.Code, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// The kind of act on a host a proposed call performs: storing a command, running a check with a command of its own, or
+        /// running a fleet action that runs a command. Null for a call that does none of these.
+        /// </summary>
+        /// <param name="database">Database, which holds the check runs and fleet actions a proposal names.</param>
+        /// <param name="proposal">Proposal.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The kind, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the database or the proposal is null.</exception>
+        public static async Task<HostCommandActKindEnum?> KindOfAsync(DatabaseDriver database, Proposal proposal, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(database);
+            ArgumentNullException.ThrowIfNull(proposal);
+            string tool = proposal.ToolName ?? String.Empty;
+            PersonOnlyAct? declared = PersonOnlyActs.Match(PersonOnlyActs.ForTool(tool), proposal.ArgumentsText);
+            if (declared != null && declared.Area == PersonOnlyAreaEnum.Hosts) return HostCommandActKindEnum.CheckCommand;
+            bool stores = _StoreTools.Contains(tool);
+            bool runsAction = String.Equals(tool, "run_fleet_action", StringComparison.Ordinal);
+            bool retries = String.Equals(tool, "retry_check_run", StringComparison.Ordinal);
+            if (!stores && !runsAction && !retries) return null;
+
+            HostCommandArguments? named = Read(proposal.ArgumentsText);
+            string tenantId = proposal.TenantId ?? Constants.DefaultTenantId;
+            if (stores) return named == null || named.NamesCommand ? HostCommandActKindEnum.StoreCommand : null;
+            if (retries)
+            {
+                if (named == null) return HostCommandActKindEnum.CheckCommand;
+                if (String.IsNullOrWhiteSpace(named.CheckRunId)) return null;
+                CheckRun? prior = await database.CheckRuns.ReadAsync(named.CheckRunId.Trim(), new CheckRunQuery { TenantId = tenantId }, token).ConfigureAwait(false);
+                return prior != null && prior.CommandOverridden != false ? HostCommandActKindEnum.CheckCommand : null;
+            }
+
+            if (named == null) return HostCommandActKindEnum.FleetActionCommand;
+            if (String.IsNullOrWhiteSpace(named.ActionId))
+                return named.IsMission && String.IsNullOrWhiteSpace(named.ApplicabilityCommand) && String.IsNullOrWhiteSpace(named.ApplicabilityCommandWindows) ? null : HostCommandActKindEnum.FleetActionCommand;
+            FleetAction? action = await database.FleetActions.ReadAsync(tenantId, named.ActionId.Trim(), token).ConfigureAwait(false);
+            return action != null && StoredCommands.Of(action).Commands.Count > 0 ? HostCommandActKindEnum.FleetActionCommand : null;
+        }
+
+        /// <summary>
+        /// Whether the command of a proposed call can run, or be stored to run, on the Admiral's own host, read the way the service
+        /// that carries the call out reads it: a record of one vessel that names a preferred Harbor runs there, a record of no
+        /// single vessel can reach the Admiral host, and a hosted Admiral runs none there. Arguments that cannot be read, or a
+        /// record that is not found, count as the Admiral host.
+        /// </summary>
+        /// <param name="database">Database, which holds the records a proposal names.</param>
+        /// <param name="proposal">Proposal.</param>
+        /// <param name="kind">The kind of act, from <see cref="KindOfAsync"/>.</param>
+        /// <param name="hostedMode">Whether the Admiral runs in hosted mode.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when it can.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the database or the proposal is null.</exception>
+        public static async Task<bool> MayRunOnAdmiralHostAsync(DatabaseDriver database, Proposal proposal, HostCommandActKindEnum kind, bool hostedMode, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(database);
+            ArgumentNullException.ThrowIfNull(proposal);
+            if (hostedMode) return false;
+            HostCommandArguments? named = Read(proposal.ArgumentsText);
+            if (named == null) return true;
+            string tenantId = proposal.TenantId ?? Constants.DefaultTenantId;
+            string tool = proposal.ToolName ?? String.Empty;
+
+            switch (tool)
+            {
+                case "create_workflow_profile":
+                case "update_workflow_profile":
+                    {
+                        WorkflowProfile? stored = String.IsNullOrWhiteSpace(named.Id) ? null : await database.WorkflowProfiles.ReadAsync(named.Id.Trim(), new WorkflowProfileQuery { TenantId = tenantId }, token).ConfigureAwait(false);
+                        if (!String.IsNullOrWhiteSpace(named.Id) && stored == null) return true;
+                        string? scope = named.Scope ?? stored?.Scope.ToString();
+                        string? vesselId = named.VesselId ?? stored?.VesselId;
+                        bool oneVessel = String.Equals(scope?.Trim(), nameof(WorkflowProfileScopeEnum.Vessel), StringComparison.OrdinalIgnoreCase) && !String.IsNullOrWhiteSpace(vesselId);
+                        return !oneVessel || await OnAdmiralHostAsync(database, tenantId, vesselId, token).ConfigureAwait(false);
+                    }
+                case "update_vessel":
+                case "enqueue_merge":
+                case "run_check":
+                    return await OnAdmiralHostAsync(database, tenantId, named.VesselId, token).ConfigureAwait(false);
+                case "register_tool_server":
+                case "update_tool_server":
+                    {
+                        List<string>? hosts = named.Hosts;
+                        if (hosts == null && !String.IsNullOrWhiteSpace(named.ToolServerId))
+                            hosts = (await database.ToolServers.ReadAsync(tenantId, named.ToolServerId.Trim(), token).ConfigureAwait(false))?.Hosts;
+                        return hosts == null || hosts.Contains(ToolServer.AdmiralHost, StringComparer.OrdinalIgnoreCase);
+                    }
+                case "retry_check_run":
+                    {
+                        CheckRun? prior = String.IsNullOrWhiteSpace(named.CheckRunId) ? null : await database.CheckRuns.ReadAsync(named.CheckRunId.Trim(), new CheckRunQuery { TenantId = tenantId }, token).ConfigureAwait(false);
+                        return prior == null || await OnAdmiralHostAsync(database, tenantId, prior.VesselId, token).ConfigureAwait(false);
+                    }
+                case "run_fleet_action":
+                    {
+                        if (named.VesselIds == null || named.VesselIds.Count == 0) return true;
+                        foreach (string vesselId in named.VesselIds)
+                        {
+                            Vessel? vessel = String.IsNullOrWhiteSpace(vesselId) ? null : await database.Vessels.ReadAsync(tenantId, vesselId.Trim(), token).ConfigureAwait(false);
+                            if (vessel == null || String.IsNullOrWhiteSpace(vessel.PreferredHarborId) && !String.IsNullOrWhiteSpace(vessel.WorkingDirectory)) return true;
+                        }
+
+                        return false;
+                    }
+                default:
+                    // A new vessel, a fleet action and a registry can reach the Admiral host.
+                    return true;
             }
         }
 
@@ -205,31 +319,12 @@ namespace Armada.Core.Authorization
 
         #region Private-Methods
 
-        // The act a proposed call performs: running a command on a host, storing one, or neither (null).
-        private static async Task<string?> ActOfAsync(DatabaseDriver database, Proposal proposal, CancellationToken token)
+        // A vessel the caller cannot name, or one that names no preferred Harbor, runs its commands on the Admiral host.
+        private static async Task<bool> OnAdmiralHostAsync(DatabaseDriver database, string tenantId, string? vesselId, CancellationToken token)
         {
-            string tool = proposal.ToolName ?? String.Empty;
-            PersonOnlyAct? declared = PersonOnlyActs.Match(PersonOnlyActs.ForTool(tool), proposal.ArgumentsText);
-            if (declared != null && declared.Area == Enums.PersonOnlyAreaEnum.Hosts) return Act;
-            bool stores = _StoreTools.Contains(tool);
-            bool runsAction = String.Equals(tool, "run_fleet_action", StringComparison.Ordinal);
-            bool retries = String.Equals(tool, "retry_check_run", StringComparison.Ordinal);
-            if (!stores && !runsAction && !retries) return null;
-
-            HostCommandArguments? named = Read(proposal.ArgumentsText);
-            string tenantId = proposal.TenantId ?? Constants.DefaultTenantId;
-            if (stores) return named == null || named.NamesCommand ? StoreAct : null;
-            if (named == null) return Act;
-            if (retries)
-            {
-                if (String.IsNullOrWhiteSpace(named.CheckRunId)) return null;
-                CheckRun? prior = await database.CheckRuns.ReadAsync(named.CheckRunId.Trim(), new CheckRunQuery { TenantId = tenantId }, token).ConfigureAwait(false);
-                return prior != null && prior.CommandOverridden != false ? Act : null;
-            }
-
-            if (String.IsNullOrWhiteSpace(named.ActionId)) return named.IsMission && String.IsNullOrWhiteSpace(named.ApplicabilityCommand) && String.IsNullOrWhiteSpace(named.ApplicabilityCommandWindows) ? null : Act;
-            FleetAction? action = await database.FleetActions.ReadAsync(tenantId, named.ActionId.Trim(), token).ConfigureAwait(false);
-            return action != null && StoredCommands.Of(action).Commands.Count > 0 ? Act : null;
+            if (String.IsNullOrWhiteSpace(vesselId)) return true;
+            Vessel? vessel = await database.Vessels.ReadAsync(tenantId, vesselId.Trim(), token).ConfigureAwait(false);
+            return MayRunOnAdmiralHost(false, vessel);
         }
 
         private static HostCommandArguments? Read(string? arguments)

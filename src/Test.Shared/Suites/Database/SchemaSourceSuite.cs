@@ -166,7 +166,8 @@ namespace Test.Shared.Suites.Database
             ChatThreadsSchema.Definition,
             ChatEventsSchema.Definition,
             ChatPostsSchema.Definition,
-            ChatListeningSchema.Definition
+            ChatListeningSchema.Definition,
+            StandingApprovalsSchema.Definition
         };
 
         /// <summary>

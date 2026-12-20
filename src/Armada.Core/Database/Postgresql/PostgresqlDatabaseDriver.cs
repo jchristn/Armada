@@ -443,6 +443,7 @@ namespace Armada.Core.Database.Postgresql
             RetuneTrials = new RetuneTrialMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeLocks = new EmployeeLockMethods(new PostgresqlBlackBoxSqlDialect(this));
             CredentialApprovals = new CredentialApprovalMethods(new PostgresqlBlackBoxSqlDialect(this));
+            StandingApprovals = new StandingApprovalMethods(new PostgresqlBlackBoxSqlDialect(this));
             OfficeMembers = new OfficeMemberMethods(new PostgresqlBlackBoxSqlDialect(this));
             EmployeeTrackRecords = new EmployeeTrackRecordMethods(new PostgresqlBlackBoxSqlDialect(this));
             AgentActs = new AgentActMethods(new PostgresqlBlackBoxSqlDialect(this));

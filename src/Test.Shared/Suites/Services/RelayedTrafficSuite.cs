@@ -52,7 +52,8 @@ namespace Test.Shared.Suites.Services
             new string[] { "POST", "/api/v1/users" },
             new string[] { "PUT", "/api/v1/account/password" },
             new string[] { "POST", "/api/v1/harbors/hbr_1/probe" },
-            new string[] { "POST", "/api/v1/workspace/vessels/vsl_1/exec" }
+            new string[] { "POST", "/api/v1/workspace/vessels/vsl_1/exec" },
+            new string[] { "POST", "/api/v1/standing-approvals" }
         };
 
         private static readonly string[][] _Allowed = new string[][]
@@ -84,7 +85,9 @@ namespace Test.Shared.Suites.Services
             new string[] { "GET", "/api/v1/lineages/lin_1" },
             new string[] { "GET", "/api/v1/harbors/hbr_1" },
             new string[] { "GET", "/api/v1/workspace/vessels/vsl_1/tree" },
-            new string[] { "POST", "/api/v1/check-runs" }
+            new string[] { "POST", "/api/v1/check-runs" },
+            new string[] { "POST", "/api/v1/standing-approvals/enumerate" },
+            new string[] { "DELETE", "/api/v1/standing-approvals/sap_1" }
         };
 
         /// <inheritdoc />

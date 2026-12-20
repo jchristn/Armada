@@ -597,6 +597,9 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/employees/{id}/authority/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/employees/{id}/authority", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("DELETE", "/api/v1/employees/{id}/authority/{itemId}", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/standing-approvals/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/standing-approvals", "Employee", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
+            Add("DELETE", "/api/v1/standing-approvals/{id}", "Employee", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/employees/{id}/move/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/employees/{id}/move", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/employees/{id}/retire/preview", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

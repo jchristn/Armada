@@ -91,6 +91,7 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/findings/{id}/verify");
             Stores("POST /api/v1/findings/{id}/reopen");
             Stores("POST /api/v1/employees/{id}/authority");
+            Stores("POST /api/v1/standing-approvals");
             Stores("POST /api/v1/employees/{id}/retune");
             Stores("POST /api/v1/employees/{id}/trials");
             Stores("POST /api/v1/agent-tasks");

@@ -39,7 +39,10 @@ namespace Armada.Core
             // Commands a person chooses on a host stay at the Admiral (O-26). A check with a command override, its retry and a
             // fleet action that runs a command are told apart by their body or stored record, so the Admiral refuses those.
             new string[] { "harbors", _AnySegment, "probe" },
-            new string[] { "workspace", "vessels", _AnySegment, "exec" }
+            new string[] { "workspace", "vessels", _AnySegment, "exec" },
+
+            // Turning on a standing approval of such commands is held the same way. Listing and revoking one are not.
+            new string[] { "standing-approvals" }
         };
 
         /// <summary>

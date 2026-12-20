@@ -220,6 +220,12 @@ namespace Armada.Core.Models
         public string? GrantedItemId { get; set; } = null;
 
         /// <summary>
+        /// The standing approval (sap_ prefix) that approved it at once in the name of the person who turned it on
+        /// (DecidedByUserId), or null when somebody answered it.
+        /// </summary>
+        public string? StandingApprovalId { get; set; } = null;
+
+        /// <summary>
         /// What keeps the same request from being filed twice, or null.
         /// </summary>
         [JsonIgnore]

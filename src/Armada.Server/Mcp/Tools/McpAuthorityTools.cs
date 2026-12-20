@@ -25,12 +25,14 @@ namespace Armada.Server.Mcp.Tools
         /// <param name="grants">Authority grants.</param>
         /// <param name="executives">Previews an executive that does not exist yet.</param>
         /// <param name="decisions">Proposals, or null when this connection has none.</param>
+        /// <param name="standing">Standing approvals, which the tools only read.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public static void Register(RegisterToolDelegate register, AuthorityGrantService grants, ExecutiveCreationService executives, ProposalDecisions? decisions)
+        public static void Register(RegisterToolDelegate register, AuthorityGrantService grants, ExecutiveCreationService executives, ProposalDecisions? decisions, StandingApprovalService standing)
         {
             ArgumentNullException.ThrowIfNull(register);
             ArgumentNullException.ThrowIfNull(grants);
             ArgumentNullException.ThrowIfNull(executives);
+            ArgumentNullException.ThrowIfNull(standing);
             object employeeId = new { type = "string", description = "Employee ID (emp_ prefix)" };
             string[] kinds = AuthorityKindCatalog.Rows.Where(r => r.ArrivesWith == null && r.HeldThrough == null).Select(r => r.Kind.ToString()).ToArray();
 
@@ -91,6 +93,24 @@ namespace Armada.Server.Mcp.Tools
                 {
                     AuthorityToolArgs request = Read(args);
                     return Result(await grants.RevokeAsync(McpToolHelpers.ResolveCallerContext(), request.EmployeeId ?? "", request.ItemId ?? "", McpToolHelpers.CallToken).ConfigureAwait(false));
+                });
+
+            register("list_standing_approvals",
+                "List the standing approvals of your tenant, newest first, revoked ones included. A standing approval that is on approves at once, in the name of the person who turned it on, an employee's proposal to store a command, to run a check with a command of its own, or to run a fleet action that runs a command. Only a signed-in person turns one on, in Armada; no tool does. Changes nothing.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        maxResults = new { type = "integer", description = "Page size (default 25)" },
+                        skip = McpPagingSchema.Skip,
+                        continuationToken = McpPagingSchema.ContinuationToken
+                    }
+                },
+                async args =>
+                {
+                    EnumerationQuery query = args.HasValue ? JsonSerializer.Deserialize<EnumerationQuery>(args.Value, _JsonOptions) ?? new EnumerationQuery() : new EnumerationQuery();
+                    return await standing.EnumerateAsync(McpToolHelpers.ResolveCallerContext(), query, McpToolHelpers.CallToken).ConfigureAwait(false);
                 });
 
             register("whoami",
