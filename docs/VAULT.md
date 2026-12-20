@@ -70,7 +70,9 @@ what it printed.
 
 **Leased.** A `LeaseCommand` runs a program of yours that prints the credential and its lifetime as JSON; a
 `LeaseTokenExchange` exchanges another credential at a token endpoint (RFC 8693). A lease over an hour is given back and
-refused. It is revoked when its run ends, with the revoke command or the revocation address (RFC 7009).
+refused. It is revoked when its run ends, with the revoke command or the revocation address (RFC 7009). The program and the
+revoke command are [stored commands](AUTHORITY.md#stored-commands): setting a new one takes a signed-in person with a fresh
+elevation, and one that the Admiral host runs, while it holds more than one tenant, a server admin.
 
 A reference that the Admiral's own host reads takes a global admin to create, because that host serves every tenant. A file in
 the Admiral's data directory is never read. On a hosted Admiral all of these live on the tenant's own Harbor, and the Admiral
