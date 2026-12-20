@@ -465,6 +465,13 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
   for an account changed from outside the tenant, and on the Admiral's own host of several tenants it is for server admins only
   (`AdmiralHostAdminOnly`). Before, the second run of the threat model found that a tenant admin's token or a relayed session
   could run such a command. A runbook execution runs no command and stays with the role.
+- Security (O-26): creating or changing a stored command (a workflow profile's and its environments' commands, a vessel's
+  commands, a fleet action's command, a stdio tool server's command, a registry package's commands, a merge entry's test
+  command) needs a signed-in person with a fresh elevation. It is refused through the remote-access Proxy and for an account
+  changed from outside, and where the command can run on the Admiral's own host of several tenants it is for server admins.
+  Running a stored command later is not held. Approving a Needs You proposal that runs or stores a command without a fresh
+  elevation now asks for the password (`ElevationRequired`) and keeps the proposal pending. Over MCP, a token can no longer
+  store a command directly: `create_workflow_profile` goes through a proposal a person approves.
 
 ## v1.7.0 (2026-12-03)
 

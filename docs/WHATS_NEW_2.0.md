@@ -283,8 +283,9 @@ What is not done, not measured or limited in this release. [READINESS_2.0.md](RE
   not hold it. A hostile captain at that level can approve its own proposal by going around the API. The levels Separate
   account and Separate host were not tested live. See [CONTAINMENT.md](CONTAINMENT.md).
 - **No review by an outside party** has been done.
-- **Commands stored rather than sent.** The commands of a workflow profile, a deployment environment or a merge test run with
-  the role of the person who stored them, not as a person's act with an elevation.
+- **Stored commands run unattended.** Storing or changing a command needs a signed-in person with a fresh elevation, but the
+  stored command then runs without one, so pipelines keep working. Battery pack commands and the secret lease revoke command
+  are not yet covered by the store check.
 - **Slack and Teams were not tried in a real workspace or tenant.** They were tested end to end against a scripted stand-in.
   Teams over a socket is a Microsoft preview, and Teams bots do not hear each other. Through the Proxy, whoever can see a
   Teams call's token can reuse it for about an hour (inherent to Bot Framework); deliver Teams directly when the relay is not
