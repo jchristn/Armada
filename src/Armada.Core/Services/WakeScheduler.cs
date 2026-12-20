@@ -752,7 +752,7 @@ namespace Armada.Core.Services
             if (filed == null)
             {
                 string? body = wake.IsListening ? await _Chat.TakeAsync(wake, Now(), token).ConfigureAwait(false)
-                    : wake.IsOnce ? WakePrompt.BuildOnce(wake) : await BodyAsync(order, employee, wake, token).ConfigureAwait(false);
+                    : wake.IsOnce ? WakePrompt.BuildOnce(wake, await AskedInChatAsync(wake, token).ConfigureAwait(false)) : await BodyAsync(order, employee, wake, token).ConfigureAwait(false);
                 if (body == null)
                 {
                     await SkipAsync(wake, "There was nothing left to read in the channel.", pass, token).ConfigureAwait(false);
@@ -790,6 +790,13 @@ namespace Armada.Core.Services
             WakeTelemetry.Started(wake);
             await MarkWokenAsync(order.Id, wake.StartedUtc.Value, token).ConfigureAwait(false);
             _Outcomes.Changed(wake, order);
+        }
+
+        // ChatAnswers posts the answer of a turn in a conversation that came from a chat thread back to that thread.
+        private async Task<bool> AskedInChatAsync(Wake wake, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(wake.ConversationId)) return false;
+            return (await _Database.ChatThreads.EnumerateByConversationAsync(wake.ConversationId, token).ConfigureAwait(false)).Count > 0;
         }
 
         // A one-time wake runs where it was asked for, so that the person who reads there gets the answer.

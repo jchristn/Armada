@@ -103,9 +103,10 @@ namespace Armada.Core.Services
         /// Build the text of a one-time wake: when and by whom it was asked for, the note, and how to end it.
         /// </summary>
         /// <param name="wake">The wake.</param>
+        /// <param name="inChat">Whether the conversation it was asked from came from a chat thread, where its answer is posted.</param>
         /// <returns>The text.</returns>
         /// <exception cref="ArgumentNullException">Thrown when wake is null.</exception>
-        public static string BuildOnce(Wake wake)
+        public static string BuildOnce(Wake wake, bool inChat = false)
         {
             ArgumentNullException.ThrowIfNull(wake);
             // The employee's own note is its own words. A person's is shown as what they say, as a manual wake's is.
@@ -118,7 +119,7 @@ namespace Armada.Core.Services
                 .Append(own ? UntrustedContent.KeepBoundaries(wake.Note ?? "") : UntrustedContent.Wrap(UntrustedSourceEnum.CommandOutput, wake.Note ?? "", wake.SourceReference)).Append('\n');
             text.Append("\nDo what it says now. Act only within your authority; what it does not cover becomes a proposal. ")
                 .Append(!String.IsNullOrEmpty(wake.ConversationId)
-                    ? "Your reply goes to the conversation you asked from, so tell the person there what you found and did. "
+                    ? "Your reply goes to the conversation you asked from" + (inChat ? " and is posted in the chat thread it came from" : "") + ", so tell the person there what you found and did" + (inChat ? ", and do not post it again with post_to_chat" : "") + ". "
                     : "Nobody reads your reply as you write it, so report what a person has to know with file_report or the outcome Attention. ")
                 .Append("To look again later, call ").Append(OneTimeWakeService.ScheduleTool).Append(": this wake does not come back by itself.\n")
                 .Append("\nThen call armada_submit_wake_outcome once, with wakeId \"").Append(wake.Id).Append("\", an outcome and a short summary:\n")

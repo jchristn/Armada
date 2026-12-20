@@ -40,7 +40,8 @@ namespace Test.Shared.Suites.Services
                 Case("answers_stay_where_asked", "A message written in Armada is answered in Armada only, and a failed turn says so in the thread without its reason", TestTags.Negative, AnswersAsync),
                 Case("answered_once", "An answer that nobody saw is posted later, and only once", TestTags.Positive, CatchUpAsync),
                 Case("files_and_empty_messages", "A message with files says that they were not read, and one without text starts no turn", TestTags.Negative, FilesAsync),
-                Case("said_before_the_stop", "A message that was said before the Admiral stopped is not called lost", TestTags.Positive, SaidAsync)
+                Case("said_before_the_stop", "A message that was said before the Admiral stopped is not called lost", TestTags.Positive, SaidAsync),
+                Case("a_wake_answers_in_its_thread", "A wake the executive asked for from a chat thread runs in its conversation, and its answer comes back to that thread without post_to_chat", TestTags.Positive, WakeInThreadAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Offices in a chat", cases);
         }
@@ -216,6 +217,36 @@ namespace Test.Shared.Suites.Services
             AssertEqual(1, await rig.Intake.RecoverAsync(connection));
             AssertEqual(ChatEventStateEnum.Handled, (await rig.Db.ChatEvents.ReadMessageAsync(connection.Id, "C1", "1"))!.State);
             AssertEqual("", await rig.PostsAsync(connection));
+        }
+
+        private static async Task WakeInThreadAsync(Office office)
+        {
+            ChatRig rig = office.Rig;
+            ChatConnection connection = await office.OpenAsync();
+            office.Runner.Reply = "I will look again in five minutes.";
+            ChatEvent said = await office.SayAsync(connection, ChatRig.Says("1", "Check the build again in 5 minutes"));
+            await office.AnswersAsync(connection, 1);
+
+            WakeRig wakes = new WakeRig(rig.Fx);
+            wakes.Scheduler.Turns = new ManagementTurns(rig.Db, office.Turns);
+            AuthContext run = rig.Fx.RunOf(rig.Fx.Vp);
+            run.ConversationId = said.ConversationId;
+            LineageOpening opening = new LineageOpening { TenantId = rig.Fx.Admin.TenantId, RootKind = LineageRootKindEnum.Person, RootReference = said.ConversationId!, RootEmployeeId = rig.Fx.Vp.Id };
+            opening.UserIds.Add(rig.Fx.Admin.UserId!);
+            run.LineageId = (await wakes.Lineages.OpenAsync(opening)).Id;
+            Wake asked = await wakes.Orders.Once.ScheduleAsync(run, new ScheduleWakeRequest { Note = "Check the build and tell the thread", AfterMinutes = 5 });
+            AssertEqual(said.ConversationId, asked.ConversationId, "asked from the chat conversation");
+
+            office.Runner.Reply = "The build is green again.";
+            wakes.Clock.Advance(TimeSpan.FromMinutes(6));
+            AssertEqual(1, (await wakes.Scheduler.TickAsync()).Started);
+            List<ChatPost> answers = await office.AnswersAsync(connection, 2);
+            ChatPost woke = answers.Single(p => p.Text == "The build is green again.");
+            AssertEqual("1", woke.ThreadId, "the thread it was asked in");
+            AssertEqual("C1", woke.ChannelId);
+            AssertEqual(rig.Fx.Vp.Name, woke.AuthorName);
+            EmployeeInboxItem note = (await rig.Db.EmployeeInbox.ReadAsync((await rig.Db.Wakes.ReadAsync(asked.Id))!.InboxItemId!))!;
+            AssertContains("posted in the chat thread", note.Body, "the executive knows where its answer goes, so it does not post it twice");
         }
 
         private static ChatIncoming Direct(string id, string text, string account)
