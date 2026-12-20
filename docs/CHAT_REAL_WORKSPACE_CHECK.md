@@ -2,7 +2,9 @@
 
 A step-by-step guide to connect a real Slack app and a real Microsoft Teams bot to your Admiral, run the exit check of chat,
 and remove everything again. Every command here is typed by you, and every token or secret is typed by you at a prompt that
-does not echo. What each feature does is in [CHAT.md](CHAT.md); this page only says what to do, in order.
+does not echo. What each feature does is in [CHAT.md](CHAT.md); this page only says what to do, in order. For a first setup
+with every portal step explained (where to click in Slack, Azure, the Teams Developer Portal and the Teams admin center, and where
+each value goes in Armada), follow [SETUP_SLACK.md](SETUP_SLACK.md) and [SETUP_TEAMS.md](SETUP_TEAMS.md) first.
 
 The examples use these names. Change them to yours.
 

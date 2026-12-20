@@ -71,6 +71,7 @@ export default function ChatConnectionCreate() {
                 <a className="btn" href={DEVELOPER_PORTAL} target="_blank" rel="noopener noreferrer">{t('Open the Teams Developer Portal')}</a>
                 <ChatCredentialField name="appId" {...field} help={t('The portal shows it at the bot.')} />
                 <ChatCredentialField name="clientSecret" {...field} help={t('Under Client secrets, add one and copy it. Microsoft shows it only once.')} />
+                <label className="form-field"><span>{t('The secret ends on (optional)')}</span><input type="date" value={draft.secretExpires} onChange={(event) => change({ secretExpires: event.target.value })} disabled={busy} /></label>
               </ChatStep>
               <ChatStep level={3} title={t('Say which organization it is in')} state="open">
                 <ChatCredentialField name="workspaceId" {...field} help={t('In Microsoft Entra, on the page Overview.')} />

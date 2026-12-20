@@ -4,8 +4,9 @@ Added in 2.0.0. People talk to an executive from the chat service they already u
 it: a conversation in a Slack thread is the same conversation that the dashboard, the phone and the TUI show, and work does
 not stop when a chat service is down.
 
-To connect a real workspace and tenant step by step and run the exit check, see
-[CHAT_REAL_WORKSPACE_CHECK.md](CHAT_REAL_WORKSPACE_CHECK.md).
+To set up a service for the first time, step by step, with every portal, menu and field, see
+[SETUP_SLACK.md](SETUP_SLACK.md) and [SETUP_TEAMS.md](SETUP_TEAMS.md). Each tenant connects its own app or bot there. To run the
+exit check of chat in a real workspace and tenant, see [CHAT_REAL_WORKSPACE_CHECK.md](CHAT_REAL_WORKSPACE_CHECK.md).
 
 When to use chat, when A2A and when an MCP tool, with an example of each, is in [A2A_MCP_AND_CHAT.md](A2A_MCP_AND_CHAT.md). A vendor's own
 Slack or Teams MCP server gives an employee tools, and does not make it listen.
@@ -324,7 +325,9 @@ when a chat service is down.
 
 ## Hosted Admirals
 
-On a [hosted Admiral](HOSTED_MODE.md) a connection belongs to one tenant. Another tenant, and the operator, cannot see it, use it or
+On a [hosted Admiral](HOSTED_MODE.md), as on any Admiral with several tenants, a connection belongs to one tenant, and each tenant
+connects its own Slack app and Teams bot ([SETUP_SLACK.md](SETUP_SLACK.md#each-tenant-connects-its-own),
+[SETUP_TEAMS.md](SETUP_TEAMS.md#each-tenant-connects-its-own)). Another tenant, and the operator, cannot see it, use it or
 learn that it exists. Teams calls the public address of the platform directly, so no Proxy is needed.
 
 ## When a connection does not work
