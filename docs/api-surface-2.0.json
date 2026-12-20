@@ -3033,7 +3033,7 @@
     },
     {
       "method": "POST",
-      "route": "/api/v1/conversations/{id}/proposals/{pid}/reject",
+      "route": "/api/v1/conversations/{id}/proposals/{pid}/deny",
       "auth": "Authenticated",
       "resource": "Conversation:Execute",
       "requestType": "ProposalAnswerRequest",
@@ -3044,7 +3044,7 @@
       "tags": [
         "Conversations"
       ],
-      "summary": "Reject a proposal",
+      "summary": "Deny a proposal",
       "experimental": false
     },
     {
@@ -10878,7 +10878,7 @@
     },
     {
       "method": "POST",
-      "route": "/api/v1/release-approvals/{id}/reject",
+      "route": "/api/v1/release-approvals/{id}/deny",
       "auth": "Authenticated",
       "resource": "Release:Execute",
       "requestType": "ReleaseAnswerRequest",
@@ -10891,7 +10891,7 @@
       "tags": [
         "Releases"
       ],
-      "summary": "Reject a release",
+      "summary": "Deny a release",
       "experimental": false
     },
     {
@@ -20166,6 +20166,35 @@
       "experimental": false
     },
     {
+      "name": "deny_proposal",
+      "auth": "Authenticated",
+      "resource": "Conversation:Execute",
+      "arguments": [
+        {
+          "name": "conversationId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "proposalId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Deny an action that Armada or an executive proposed. It does not run, and your reason goes back to the one that asked.",
+      "experimental": false
+    },
+    {
       "name": "diff_blackbox_entries",
       "auth": "Authenticated",
       "resource": "BlackBox:Read",
@@ -25886,35 +25915,6 @@
       "experimental": false
     },
     {
-      "name": "reject_proposal",
-      "auth": "Authenticated",
-      "resource": "Conversation:Execute",
-      "arguments": [
-        {
-          "name": "conversationId",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "idempotencyKey",
-          "type": "string",
-          "required": false
-        },
-        {
-          "name": "proposalId",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "reason",
-          "type": "string",
-          "required": false
-        }
-      ],
-      "description": "Deny an action that Armada or an executive proposed. It does not run, and your reason goes back to the one that asked.",
-      "experimental": false
-    },
-    {
       "name": "release_captain",
       "auth": "TenantAdmin",
       "resource": "Captain:Execute",
@@ -30522,6 +30522,8 @@
       "deny_deployment",
       "deny_hire_request",
       "deny_mission_review",
+      "deny_proposal",
+      "deny_release",
       "diff_blackbox_entries",
       "disable_harbor",
       "disconnect_teams",
@@ -30922,8 +30924,6 @@
       "register_peer",
       "register_push_device",
       "register_tool_server",
-      "reject_proposal",
-      "reject_release",
       "release_captain",
       "remove_office_member",
       "remove_peer",
@@ -31256,6 +31256,8 @@
       "deny_deployment": "POST /api/v1/deployments/{id}/deny",
       "deny_hire_request": "POST /api/v1/hire-requests/{id}/deny",
       "deny_mission_review": "POST /api/v1/missions/{id}/review/deny",
+      "deny_proposal": "POST /api/v1/conversations/{id}/proposals/{pid}/deny",
+      "deny_release": "POST /api/v1/release-approvals/{id}/deny",
       "diff_blackbox_entries": "GET /api/v1/blackbox/{id}/diff/{otherId}",
       "disable_harbor": "POST /api/v1/harbors/{id}/disable",
       "disconnect_teams": "DELETE /api/v1/team-connections/{id}",
@@ -31655,8 +31657,6 @@
       "register_peer": "POST /api/v1/a2a/peers",
       "register_push_device": "POST /api/v1/push/devices",
       "register_tool_server": "POST /api/v1/tool-servers",
-      "reject_proposal": "POST /api/v1/conversations/{id}/proposals/{pid}/reject",
-      "reject_release": "POST /api/v1/release-approvals/{id}/reject",
       "release_captain": "POST /api/v1/captains/{id}/unquarantine",
       "remove_office_member": "DELETE /api/v1/executives/{id}/members/{userId}",
       "remove_peer": "DELETE /api/v1/a2a/peers/{id}",
@@ -54741,7 +54741,7 @@
     },
     {
       "command": "release approve",
-      "description": "Approve the version or the withdrawal of a release (--reject says no)",
+      "description": "Approve the version or the withdrawal of a release (--deny says no)",
       "parameters": [
         {
           "kind": "argument",
@@ -54761,6 +54761,14 @@
         },
         {
           "kind": "option",
+          "name": "deny",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
           "name": "json",
           "short": null,
           "valueKind": "flag",
@@ -54773,14 +54781,6 @@
           "short": null,
           "valueKind": "scalar",
           "type": "String",
-          "required": false
-        },
-        {
-          "kind": "option",
-          "name": "reject",
-          "short": null,
-          "valueKind": "flag",
-          "type": "Boolean",
           "required": false
         },
         {

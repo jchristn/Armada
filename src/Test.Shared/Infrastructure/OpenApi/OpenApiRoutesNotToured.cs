@@ -38,7 +38,7 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "POST releases/{id}/withdraw",
                 "GET release-approvals/{id}",
                 "POST release-approvals/{id}/approve",
-                "POST release-approvals/{id}/reject",
+                "POST release-approvals/{id}/deny",
                 "GET publish-intents/{id}",
                 "POST publish-intents/{id}/abandon"
             } },
@@ -214,7 +214,7 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "POST conversations/{id}/messages",
                 "POST conversations/{id}/tool-calls/enumerate",
                 "POST conversations/{id}/proposals/{pid}/approve",
-                "POST conversations/{id}/proposals/{pid}/reject",
+                "POST conversations/{id}/proposals/{pid}/deny",
                 "GET inbox/{id}",
                 "POST inbox/{id}/answer",
                 "POST inbox/{id}/snooze",

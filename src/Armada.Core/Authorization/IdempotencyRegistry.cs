@@ -33,7 +33,7 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/conversations/{id}/unread");
             Stores("POST /api/v1/conversations/{id}/actions");
             Stores("POST /api/v1/conversations/{id}/proposals/{pid}/approve");
-            Stores("POST /api/v1/conversations/{id}/proposals/{pid}/reject");
+            Stores("POST /api/v1/conversations/{id}/proposals/{pid}/deny");
             Stores("POST /api/v1/messages");
             Stores("POST /api/v1/inbox/{id}/answer");
             Stores("POST /api/v1/inbox/dismiss");
@@ -212,7 +212,7 @@ namespace Armada.Core.Authorization
             None("POST /api/v1/releases/{id}/withdraw", "A release has one open question for its withdrawal: a repeat returns it.");
             None("POST /api/v1/vault/rotate-key", "Rotating again makes one more key and loses nothing.");
             None("POST /api/v1/release-approvals/{id}/approve", "A question is answered once: a repeat is refused.");
-            None("POST /api/v1/release-approvals/{id}/reject", "A question is answered once: a repeat is refused.");
+            None("POST /api/v1/release-approvals/{id}/deny", "A question is answered once: a repeat is refused.");
             None("POST /api/v1/objectives/{id}/versions", "An approval is keyed by the objective and the version: a repeat changes nothing.");
             Stores("POST /api/v1/tool-servers");
             None("POST /api/v1/employees/{id}/tool-grants", "A grant is keyed by the employee and the server: a repeat changes nothing.");
@@ -257,7 +257,7 @@ namespace Armada.Core.Authorization
             Stores("summarize_conversation");
             Stores("run_conversation_action");
             Stores("approve_proposal");
-            Stores("reject_proposal");
+            Stores("deny_proposal");
             Stores("answer_inbox_item");
             Stores("file_report");
             Credential("create_notification_endpoint");

@@ -246,7 +246,7 @@
   "command.armada.release.open": "開啟發佈...",
   "command.armada.release.review": "睇吓發佈版本號...",
   "command.armada.release.approve": "批准發佈",
-  "command.armada.release.reject": "拒絕發佈",
+  "command.armada.release.deny": "拒絕發佈",
   "command.armada.release.retry": "再試發佈...",
   "command.armada.release.accept": "照樣繼續發佈...",
   "command.armada.release.cancel": "停止發佈...",

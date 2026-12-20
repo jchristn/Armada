@@ -519,7 +519,7 @@ The black box read tools (`get_blackbox`, `read_blackbox_section`, `list_blackbo
 `list_blackbox_fingerprints`, `get_blackbox_fingerprint_trend`, `get_blackbox_retention`, `get_blackbox_storage`) are on
 the list of tools that executives call without approval. The write tools
 (`run_blackbox_recovery`, `apply_blackbox_recommendation`, `resolve_blackbox`, `annotate_blackbox` and the rest) stay
-behind the approval gate: a conversation turns them into proposals you approve or reject.
+behind the approval gate: a conversation turns them into proposals you approve or deny.
 
 Ask it:
 

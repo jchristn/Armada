@@ -38,7 +38,7 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// Conversation (ath_ prefix) for Ask proposals and thread CLI permission requests, so the app can call the
-        /// conversation-scoped approve and reject routes; null otherwise.
+        /// conversation-scoped approve and deny routes; null otherwise.
         /// </summary>
         [JsonPropertyName("conversationId")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

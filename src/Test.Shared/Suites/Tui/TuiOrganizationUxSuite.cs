@@ -165,7 +165,7 @@ namespace Test.Shared.Suites.Tui
                 {
                     StubHttpHandler stub = Server();
                     Proposal proposal = new Proposal { Id = "aap_1", ToolName = "hire_employee", EmployeeId = "emp_lead", SummaryText = "Hire Scribe", ArgumentsText = "{}" };
-                    stub.Page("/api/v1/inbox/enumerate", "[{\"Id\":\"inb_1\",\"Kind\":\"proposal\",\"Severity\":\"Warning\",\"Title\":\"Waiting for your approval: Hire Scribe\",\"Detail\":\"An executive proposed an action in a conversation and is waiting for you to approve or reject it.\",\"EntityName\":\"Hire Scribe\",\"EntityType\":\"proposal\",\"EntityId\":\"aap_1\",\"EmployeeId\":\"emp_lead\",\"Href\":\"/inbox\"}]");
+                    stub.Page("/api/v1/inbox/enumerate", "[{\"Id\":\"inb_1\",\"Kind\":\"proposal\",\"Severity\":\"Warning\",\"Title\":\"Waiting for your approval: Hire Scribe\",\"Detail\":\"An executive proposed an action in a conversation and is waiting for you to approve or deny it.\",\"EntityName\":\"Hire Scribe\",\"EntityType\":\"proposal\",\"EntityId\":\"aap_1\",\"EmployeeId\":\"emp_lead\",\"Href\":\"/inbox\"}]");
                     stub.Json("GET", "/api/v1/inbox/inb_1", ArmadaJson.Serialize(new InboxItemDetail { Id = "inb_1", Kind = "proposal", Proposal = proposal }));
                     using TuiTestHost host = TuiCase.SignedIn(width, height, "/inbox", stub);
                     AssertTrue(host.WaitForText("Who asks: Lead"), "who asks, on the row\n" + host.Screen());

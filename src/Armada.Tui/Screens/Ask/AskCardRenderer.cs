@@ -32,7 +32,7 @@ namespace Armada.Tui.Screens.Ask
         /// <param name="proposal">Proposal.</param>
         /// <param name="compact">Compact (on an ActionResult): "Action" label only.</param>
         /// <param name="expanded">Arguments and result expanded.</param>
-        /// <param name="busy">An approve or reject call is in flight.</param>
+        /// <param name="busy">An approve or deny call is in flight.</param>
         /// <param name="theme">Theme.</param>
         /// <param name="loc">Localization.</param>
         /// <param name="nowUtc">Now.</param>
@@ -49,7 +49,7 @@ namespace Armada.Tui.Screens.Ask
         /// <param name="proposal">Proposal.</param>
         /// <param name="compact">Compact (on an ActionResult): "Action" label only.</param>
         /// <param name="expanded">Arguments and result expanded.</param>
-        /// <param name="busy">An approve or reject call is in flight.</param>
+        /// <param name="busy">An approve or deny call is in flight.</param>
         /// <param name="theme">Theme.</param>
         /// <param name="loc">Localization.</param>
         /// <param name="nowUtc">Now.</param>
@@ -63,12 +63,12 @@ namespace Armada.Tui.Screens.Ask
 
         /// <summary>
         /// Lines of a confirm card; a pending card the focused transcript has selected also spells out its keys under the
-        /// buttons ("&gt; a Approve   r Reject   x Arguments").
+        /// buttons ("&gt; a Approve   r Deny   x Arguments").
         /// </summary>
         /// <param name="proposal">Proposal.</param>
         /// <param name="compact">Compact (on an ActionResult): "Action" label only.</param>
         /// <param name="expanded">Arguments and result expanded.</param>
-        /// <param name="busy">An approve or reject call is in flight.</param>
+        /// <param name="busy">An approve or deny call is in flight.</param>
         /// <param name="focused">The card is selected in the focused transcript.</param>
         /// <param name="theme">Theme.</param>
         /// <param name="loc">Localization.</param>
@@ -114,19 +114,19 @@ namespace Armada.Tui.Screens.Ask
                     // Buttons work with the mouse whatever has keyboard focus; the key in parentheses works once the
                     // card has focus.
                     string approve = "[" + loc.T("Approve") + "]";
-                    string reject = "[" + loc.T("Reject") + "]";
+                    string deny = "[" + loc.T("Deny") + "]";
                     string arguments = "[" + loc.T("Arguments") + "]";
                     StyledText line = StyledText.From(approve, theme.Success.WithAttribute(CellAttributes.Bold, true))
                         .Append(StyledText.From(" (a)   ", theme.Muted))
-                        .Append(StyledText.From(reject, theme.Error.WithAttribute(CellAttributes.Bold, true)))
+                        .Append(StyledText.From(deny, theme.Error.WithAttribute(CellAttributes.Bold, true)))
                         .Append(StyledText.From(" (r)   ", theme.Muted))
                         .Append(StyledText.From(arguments, theme.Muted))
                         .Append(StyledText.From(" (x)", theme.Muted));
                     decisionIndex = body.Count;
-                    decisionStarts = new int[] { 0, TextCells.Width(approve) + 7, TextCells.Width(approve) + 7 + TextCells.Width(reject) + 7 };
-                    decisionWidths = new int[] { TextCells.Width(approve), TextCells.Width(reject), TextCells.Width(arguments) };
+                    decisionStarts = new int[] { 0, TextCells.Width(approve) + 7, TextCells.Width(approve) + 7 + TextCells.Width(deny) + 7 };
+                    decisionWidths = new int[] { TextCells.Width(approve), TextCells.Width(deny), TextCells.Width(arguments) };
                     body.Add(line);
-                    if (focused) body.Add(StyledText.From("> a " + loc.T("Approve") + "   r " + loc.T("Reject") + "   x " + loc.T("Arguments"), theme.Accent.WithAttribute(CellAttributes.Bold, true)));
+                    if (focused) body.Add(StyledText.From("> a " + loc.T("Approve") + "   r " + loc.T("Deny") + "   x " + loc.T("Arguments"), theme.Accent.WithAttribute(CellAttributes.Bold, true)));
                 }
             }
             else if (proposal.Status == ProposalStatusEnum.Approved)
@@ -135,7 +135,7 @@ namespace Armada.Tui.Screens.Ask
             }
             else if (proposal.Status == ProposalStatusEnum.Rejected)
             {
-                body.Add(StyledText.From(loc.T("Rejected. Nothing was run."), theme.Muted));
+                body.Add(StyledText.From(loc.T("Denied. Nothing was run."), theme.Muted));
             }
             else if (proposal.Status == ProposalStatusEnum.Expired)
             {
@@ -164,7 +164,7 @@ namespace Armada.Tui.Screens.Ask
                 // The box draws a top edge, then each body line (wrapped when wider than the box), each prefixed "| ".
                 int line = 1;
                 for (int i = 0; i < decisionIndex; i++) line += body[i].Width <= inner ? 1 : TextWrapper.Wrap(body[i], inner).Count;
-                AskCardActionEnum[] actions = new AskCardActionEnum[] { AskCardActionEnum.Approve, AskCardActionEnum.Reject, AskCardActionEnum.Arguments };
+                AskCardActionEnum[] actions = new AskCardActionEnum[] { AskCardActionEnum.Approve, AskCardActionEnum.DenyProposal, AskCardActionEnum.Arguments };
                 for (int b = 0; b < actions.Length; b++)
                 {
                     buttons.Add(new AskCardButton { Line = line, X = 2 + decisionStarts[b], Width = decisionWidths[b], Action = actions[b], ProposalId = proposal.Id });

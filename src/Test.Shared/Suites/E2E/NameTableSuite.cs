@@ -574,8 +574,8 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Release approval")
             {
                 Word = "release-approval",
-                Routes = new List<string> { "GET /api/v1/release-approvals", "POST /api/v1/release-approvals/enumerate", "GET /api/v1/release-approvals/{id}", "POST /api/v1/release-approvals/{id}/approve", "POST /api/v1/release-approvals/{id}/reject" },
-                SocketCommands = new List<string> { "list_release_approvals", "get_release_approval", "approve_release", "reject_release" },
+                Routes = new List<string> { "GET /api/v1/release-approvals", "POST /api/v1/release-approvals/enumerate", "GET /api/v1/release-approvals/{id}", "POST /api/v1/release-approvals/{id}/approve", "POST /api/v1/release-approvals/{id}/deny" },
+                SocketCommands = new List<string> { "list_release_approvals", "get_release_approval", "approve_release", "deny_release" },
                 Commands = new List<string> { "release approve" },
                 Client = "ReleaseApprovalsClient",
                 IdPrefix = "rap_"

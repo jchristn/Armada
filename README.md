@@ -543,7 +543,7 @@ An [executive](docs/EXECUTIVES.md) is an employee you talk to. Ask Armada is the
 
 - **Ask about fleet state.** "What is running?", "Any failures since yesterday?", "Which vessels fail health?" Read-only tools run without asking.
 - **Propose work.** Dispatch a voyage, restart a mission, run a fleet action, evaluate health, import repositories. Anything that changes state and that the executive holds no [authority](docs/AUTHORITY.md) for becomes a **proposal** with the tool, a summary, and the exact arguments. It waits until somebody answers it.
-- **Approve or reject.** Approve runs the stored call as you, through the same handler and permission checks as a direct call. In the TUI, `a` approves and `r` rejects; `Ctrl+A` opens the **Approvals center** (proposals, CLI permission requests, mission reviews, deployment approvals, failed landings, stalled captains).
+- **Approve or deny.** Approve runs the stored call as you, through the same handler and permission checks as a direct call. In the TUI, `a` approves and `r` denies; `Ctrl+A` opens the **Approvals center** (proposals, CLI permission requests, mission reviews, deployment approvals, failed landings, stalled captains).
 - **Quick actions.** Type `/`: `/dispatch`, `/fleet-action`, `/status`, `/health`, and `/import`. Submitting the form is the confirmation. They work without a captain.
 - **Let the executive act by itself.** Give it an authority, such as dispatching to one vessel, on its page or with **approve and allow from now on**. What its authority covers runs without a proposal.
 - **Track work to landing.** Whatever a conversation starts appears as a live **work card** through captain assignment, pipeline stage, checks, merge queue, pull request, and landing, with progress updates at each milestone.
@@ -554,8 +554,8 @@ claude-1: One mission failed: "Add request logging" (msn_...) on my-api. The Jud
           returned FAIL: the new middleware is not registered in Program.cs.
 You:      Restart it, and also dispatch a voyage to add rate limiting to the
           public endpoints.
-          [Confirm] restart_mission  { "missionId": "msn_..." }        Approve | Reject
-          [Confirm] dispatch  "Rate limiting" on my-api, 1 mission     Approve | Reject
+          [Confirm] restart_mission  { "missionId": "msn_..." }        Approve | Deny
+          [Confirm] dispatch  "Rate limiting" on my-api, 1 mission     Approve | Deny
 You:      (approves both)
 Armada:   Started: "Rate limiting" (vyg_...) - mission assigned to claude-2.
           [Work card] Rate limiting  InProgress  Worker -> Judge  ....

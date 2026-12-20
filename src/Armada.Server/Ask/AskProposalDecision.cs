@@ -4,7 +4,7 @@ namespace Armada.Server.Ask
     using Armada.Core.Models;
 
     /// <summary>
-    /// Outcome of an approve, reject, or quick-action request: the proposal (when found) plus the HTTP status the route
+    /// Outcome of an approve, deny, or quick-action request: the proposal (when found) plus the HTTP status the route
     /// should return (200, 400, 404, or 409) and an explanatory message for non-success statuses.
     /// </summary>
     public class AskProposalDecision

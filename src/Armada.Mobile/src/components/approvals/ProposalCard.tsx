@@ -153,7 +153,7 @@ export function ProposalCard({ proposal, onDecided, compact, argumentsOpen, deta
           <DecisionStatus decision={decision} />
           <View style={styles.actions}>
             {!legacy ? <SnoozeButton kind={INBOX_KINDS.askProposal} itemId={proposal.id} title={title} disabled={busy} /> : null}
-            <Button label={t('Deny')} variant="secondary" onPress={() => (legacy ? void answer(false) : setDenying(true))} disabled={busy} accessibilityHint={title} testID={`proposal-reject-${proposal.id}`} style={styles.action} />
+            <Button label={t('Deny')} variant="secondary" onPress={() => (legacy ? void answer(false) : setDenying(true))} disabled={busy} accessibilityHint={title} testID={`proposal-deny-${proposal.id}`} style={styles.action} />
             <Button label={t('Approve')} onPress={() => void answer(true)} disabled={busy} busy={busy} accessibilityHint={title} testID={`proposal-approve-${proposal.id}`} style={styles.action} />
           </View>
           {allow ? <Button label={t('Approve and allow from now on')} variant="ghost" onPress={() => setAllowing(true)} disabled={busy} accessibilityHint={title} testID={`proposal-allow-${proposal.id}`} style={styles.action} /> : null}

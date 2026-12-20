@@ -1890,7 +1890,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_release_approvals` | `POST /api/v1/release-approvals/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `get_release_approval` | `GET /api/v1/release-approvals/{id}` | `id` |  | Authenticated |
 | `approve_release` | `POST /api/v1/release-approvals/{id}/approve` | `id` | `ReleaseAnswerRequest` | Authenticated |
-| `reject_release` | `POST /api/v1/release-approvals/{id}/reject` | `id` | `ReleaseAnswerRequest` | Authenticated |
+| `deny_release` | `POST /api/v1/release-approvals/{id}/deny` | `id` | `ReleaseAnswerRequest` | Authenticated |
 | `get_vessel_release_settings` | `GET /api/v1/vessels/{id}/release-settings` | `id` |  | Authenticated |
 | `update_vessel_release_settings` | `PUT /api/v1/vessels/{id}/release-settings` | `id` | `VesselReleaseSettings` | TenantAdmin |
 | `list_objective_versions` | `GET /api/v1/objectives/{id}/versions` | `id` |  | Authenticated |
@@ -2178,7 +2178,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `run_conversation_action` | `POST /api/v1/conversations/{id}/actions` | `id` | `ConversationActionRequest` | Authenticated |
 | `list_proposals` | `POST /api/v1/conversations/{id}/proposals/enumerate` | `id` | `EnumerationQuery` | Authenticated |
 | `approve_proposal` | `POST /api/v1/conversations/{id}/proposals/{pid}/approve` | `id`, `path.pid` | `ProposalAnswerRequest` | Authenticated |
-| `reject_proposal` | `POST /api/v1/conversations/{id}/proposals/{pid}/reject` | `id`, `path.pid` | `ProposalAnswerRequest` | Authenticated |
+| `deny_proposal` | `POST /api/v1/conversations/{id}/proposals/{pid}/deny` | `id`, `path.pid` | `ProposalAnswerRequest` | Authenticated |
 | `list_conversation_work` | `POST /api/v1/conversations/{id}/work/enumerate` | `id` | `EnumerationQuery` | Authenticated |
 | `get_conversation_work` | `GET /api/v1/conversations/{id}/work/{workId}` | `id`, `path.workId` |  | Authenticated |
 | `list_conversation_work_missions` | `POST /api/v1/conversations/{id}/work/{workId}/missions/enumerate` | `id`, `path.workId` | `EnumerationQuery` | Authenticated |

@@ -44,7 +44,7 @@ namespace Test.Shared.Suites.E2E
 
             AssertEqual(409, await StatusAsync(() => rig.Admin.Releases.CancelAsync(release)).ConfigureAwait(false), "a release with an unknown push is not cancelled");
             AssertEqual(400, await StatusAsync(() => rig.Admin.ReleaseApprovals.ApproveAsync(card.Id)).ConfigureAwait(false), "a reason is needed");
-            AssertEqual(409, await StatusAsync(() => rig.Admin.ReleaseApprovals.RejectAsync(card.Id)).ConfigureAwait(false), "waiting is what it does anyway");
+            AssertEqual(409, await StatusAsync(() => rig.Admin.ReleaseApprovals.DenyAsync(card.Id)).ConfigureAwait(false), "waiting is what it does anyway");
             AuthContext admin = AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, true, true, "Test");
             InboxItem item = (await new InboxService(rig.Server.Server!.Database, new SyslogLogging.LoggingModule()).EnumerateAsync(admin, new EnumerationQuery()).ConfigureAwait(false)).Objects.Single(i => i.EntityId == card.Id);
             AssertContains("Was the push lost?", item.Title);

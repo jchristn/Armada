@@ -500,7 +500,7 @@ export default function DeploymentDetail() {
                 <button className="btn btn-sm btn-primary" onClick={() => handleAction('approve', deployment)} title={t('Approve this deployment and run its deploy command now against the target environment.')}>
                   {t('Approve')}
                 </button>
-                <button className="btn btn-sm" onClick={() => handleAction('deny', deployment)} title={t('Reject this deployment. Nothing is deployed and the record ends as Denied.')}>
+                <button className="btn btn-sm" onClick={() => handleAction('deny', deployment)} title={t('Deny this deployment. Nothing is deployed and the record ends as Denied.')}>
                   {t('Deny')}
                 </button>
               </>

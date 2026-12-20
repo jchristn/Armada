@@ -2727,6 +2727,22 @@
     },
     {
       "kind": "api",
+      "key": "denyProposal",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.DenyProposalAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
+    },
+    {
+      "kind": "api",
+      "key": "denyRelease",
+      "status": "implemented",
+      "tui": "ArmadaClient.ReleaseApprovals.DenyAsync",
+      "workstream": "W0.2",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "diffBlackBoxEntries",
       "status": "implemented",
       "tui": "ArmadaClient.BlackBoxInsights.DiffEntriesAsync",
@@ -6588,22 +6604,6 @@
       "tui": "ArmadaClient.ToolServers.RegisterAsync",
       "workstream": "W0.2",
       "notes": "Tool servers (2.0.0)"
-    },
-    {
-      "kind": "api",
-      "key": "rejectProposal",
-      "status": "implemented",
-      "tui": "ArmadaClient.Conversations.RejectProposalAsync",
-      "workstream": "W0.2",
-      "notes": "Conversations (docs/EXECUTIVES.md)"
-    },
-    {
-      "kind": "api",
-      "key": "rejectRelease",
-      "status": "implemented",
-      "tui": "ArmadaClient.ReleaseApprovals.RejectAsync",
-      "workstream": "W0.2",
-      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",

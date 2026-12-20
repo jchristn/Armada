@@ -33,8 +33,8 @@ namespace Armada.Helm.Commands
         /// Say no instead
         /// </summary>
         [Description("Say no instead")]
-        [CommandOption("--reject")]
-        public bool Reject { get; set; } = false;
+        [CommandOption("--deny")]
+        public bool Deny { get; set; } = false;
 
         /// <summary>
         /// Do not ask again

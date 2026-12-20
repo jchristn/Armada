@@ -10,7 +10,7 @@ export const STATUS_DESCRIPTIONS: Record<string, string> = {
   workproduced: 'Code was produced on a branch but has not landed yet. Next: retry landing, or manually merge the branch if retry fails.',
   verifying: 'Mission work is being tested or validated. Next: wait for tests to complete, then review results.',
   testing: 'Mission work is being tested or validated. Next: wait for tests to complete, then review results.',
-  review: 'Mission work is ready for review. Next: approve (transitions to WorkProduced for landing) or reject (restart or cancel).',
+  review: 'Mission work is ready for review. Next: approve (transitions to WorkProduced for landing) or deny (restart or cancel).',
   complete: 'Mission completed and work has been merged. No action needed.',
   completed: 'Completed successfully. No action needed.',
   pendingapproval: 'Waiting for an explicit approval before execution. Next: approve to begin deployment or deny to stop it.',

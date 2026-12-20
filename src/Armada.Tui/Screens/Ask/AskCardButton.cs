@@ -1,7 +1,7 @@
 namespace Armada.Tui.Screens.Ask
 {
     /// <summary>
-    /// A clickable button drawn on an Ask confirm card (<c>[Approve]</c>, <c>[Reject]</c>, <c>[Arguments]</c>): where
+    /// A clickable button drawn on an Ask confirm card (<c>[Approve]</c>, <c>[Deny]</c>, <c>[Arguments]</c>): where
     /// it sits in its block's lines and what it does, so a mouse press works whatever has keyboard focus.
     /// </summary>
     public class AskCardButton

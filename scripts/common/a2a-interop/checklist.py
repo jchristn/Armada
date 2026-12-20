@@ -324,7 +324,7 @@ class Checklist:
         record = next(row for row in rows["Objects"] if row["State"] == "AuthRequired")
         waiting = await self.manage("POST", "/api/v1/conversations/" + record["ConversationId"] + "/proposals/enumerate", {})
         proposal = next(row for row in waiting["Objects"] if row["Status"] == "Pending")
-        await self.manage("POST", "/api/v1/conversations/" + record["ConversationId"] + "/proposals/" + proposal["Id"] + "/reject", {})
+        await self.manage("POST", "/api/v1/conversations/" + record["ConversationId"] + "/proposals/" + proposal["Id"] + "/deny", {})
         await self.wait(client, task.id, a2a.TASK_STATE_COMPLETED)
 
     async def check_errors(self):

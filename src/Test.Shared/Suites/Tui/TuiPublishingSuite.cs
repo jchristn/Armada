@@ -190,9 +190,9 @@ namespace Test.Shared.Suites.Tui
                 host.Press("esc");
                 host.Press("d");
                 TuiOutsideFixtures.Form(host);
-                AssertEqual(0, stub.CountFor("POST", "/api/v1/release-approvals/" + TuiPublishingFixtures.ApprovalId + "/reject"), "asked");
+                AssertEqual(0, stub.CountFor("POST", "/api/v1/release-approvals/" + TuiPublishingFixtures.ApprovalId + "/deny"), "asked");
                 host.Press("ctrl+s");
-                TuiEntityFixtures.WaitFor(host, () => stub.CountFor("POST", "/api/v1/release-approvals/" + TuiPublishingFixtures.ApprovalId + "/reject") == 1, "rejected");
+                TuiEntityFixtures.WaitFor(host, () => stub.CountFor("POST", "/api/v1/release-approvals/" + TuiPublishingFixtures.ApprovalId + "/deny") == 1, "rejected");
                 host.SettleRequests();
                 Choose(host, "The key nuget-push-key ends in 6 days");
                 host.Press("e");

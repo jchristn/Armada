@@ -83,7 +83,7 @@ namespace Test.Shared.Suites.Client
                     return "Proposed.";
                 };
                 Proposal toReject = await ProposeAsync(c, thread.Id);
-                AssertEqual(ProposalStatusEnum.Rejected, (await c.Conversations.RejectProposalAsync(thread.Id, toReject.Id))?.Status, "captain proposal rejected");
+                AssertEqual(ProposalStatusEnum.Rejected, (await c.Conversations.DenyProposalAsync(thread.Id, toReject.Id))?.Status, "captain proposal rejected");
                 Proposal toDeny = await ProposeAsync(c, thread.Id);
                 InboxItemDetail? item = await c.Inbox.GetItemAsync(toDeny.Id);
                 AssertEqual(toDeny.Id, item?.Proposal?.Id, "the inbox item is the proposal");

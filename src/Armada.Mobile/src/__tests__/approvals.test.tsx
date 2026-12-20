@@ -381,7 +381,7 @@ describe('approvals center', () => {
     expect(card).toHaveTextContent(/Judge/);
     expect(card).toHaveTextContent(/Reviews keep missing tests\./);
     expect(screen.getByTestId('retune-request-evidence-prp_r')).toHaveTextContent(/fnd_1: has happened again since.*fnd_2: has not happened again since/);
-    await fireEvent.press(screen.getByTestId('proposal-reject-prp_r'));
+    await fireEvent.press(screen.getByTestId('proposal-deny-prp_r'));
     await act(async () => { await fireEvent.press(await screen.findByTestId('deny-confirm')); });
     expect(api.answerInboxItem).toHaveBeenCalledWith('prp_r', expect.objectContaining({ option: 'deny' }));
   });

@@ -37,7 +37,7 @@ This page is generated from `src/Armada.Core/ApiSurface/RetiredSurface.cs` by `s
 | `POST /api/v1/ask/threads/{id}/messages/{messageId}/tool-calls/enumerate` | POST /api/v1/conversations/{id}/tool-calls/enumerate with messageId |
 | `POST /api/v1/ask/threads/{id}/proposals/enumerate` | POST /api/v1/conversations/{id}/proposals/enumerate |
 | `POST /api/v1/ask/threads/{id}/proposals/{pid}/approve` | POST /api/v1/conversations/{id}/proposals/{pid}/approve |
-| `POST /api/v1/ask/threads/{id}/proposals/{pid}/reject` | POST /api/v1/conversations/{id}/proposals/{pid}/reject |
+| `POST /api/v1/ask/threads/{id}/proposals/{pid}/reject` | POST /api/v1/conversations/{id}/proposals/{pid}/deny |
 | `POST /api/v1/ask/threads/{id}/read` | POST /api/v1/conversations/{id}/read |
 | `POST /api/v1/ask/threads/{id}/summarize` | POST /api/v1/conversations/{id}/summarize |
 | `POST /api/v1/ask/threads/{id}/turn/tool-calls/enumerate` | POST /api/v1/conversations/{id}/tool-calls/enumerate with the running turnId |
@@ -224,7 +224,7 @@ This page is generated from `src/Armada.Core/ApiSurface/RetiredSurface.cs` by `s
 | `list_cli_permission_rules` | enumerate with entityType cli_permission_rules (removed in 1.3.0) |
 | `mark_ask_thread_read` | mark_conversation_read |
 | `preview_persona_priorities` | preview_employee_priorities |
-| `reject_ask_proposal` | reject_proposal |
+| `reject_ask_proposal` | deny_proposal |
 | `reorder_backlog_items` | reorder_objectives |
 | `restore` | POST /api/v1/restore from a signed-in session |
 | `run_ask_quick_action` | run_conversation_action |

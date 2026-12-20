@@ -31,11 +31,11 @@ namespace Armada.Helm.Commands
             ReleaseApproval? card = await GetAsync<ReleaseApproval>("/api/v1/release-approvals/" + Uri.EscapeDataString(id)).ConfigureAwait(false);
             if (card == null) return 1;
             if (!IsJsonMode(settings)) ReleaseRendering.Write(card);
-            if (card.Kind == ReleaseApprovalKindEnum.LostPush && !settings.Reject && String.IsNullOrWhiteSpace(settings.Comment)) throw new ArgumentException("Say why the push is lost with --comment.");
-            if (!settings.Yes && !ConfirmOrExplain(settings.Reject ? "Reject it?" : card.Kind == ReleaseApprovalKindEnum.LostPush ? "Declare the push lost and end the release?" : card.Kind == ReleaseApprovalKindEnum.Withdrawal ? "Withdraw it?" : "Release " + (settings.Version ?? card.ProposedVersion) + "?", "answer the release approval")) return 1;
+            if (card.Kind == ReleaseApprovalKindEnum.LostPush && !settings.Deny && String.IsNullOrWhiteSpace(settings.Comment)) throw new ArgumentException("Say why the push is lost with --comment.");
+            if (!settings.Yes && !ConfirmOrExplain(settings.Deny ? "Deny it?" : card.Kind == ReleaseApprovalKindEnum.LostPush ? "Declare the push lost and end the release?" : card.Kind == ReleaseApprovalKindEnum.Withdrawal ? "Withdraw it?" : "Release " + (settings.Version ?? card.ProposedVersion) + "?", "answer the release approval")) return 1;
             ReleaseAnswerRequest answer = new ReleaseAnswerRequest { Version = settings.Version, Comment = settings.Comment };
-            ReleaseApproval? answered = settings.Reject
-                ? await PostAsync<ReleaseApproval>("/api/v1/release-approvals/" + Uri.EscapeDataString(id) + "/reject", answer).ConfigureAwait(false)
+            ReleaseApproval? answered = settings.Deny
+                ? await PostAsync<ReleaseApproval>("/api/v1/release-approvals/" + Uri.EscapeDataString(id) + "/deny", answer).ConfigureAwait(false)
                 : await PostAsync<ReleaseApproval>("/api/v1/release-approvals/" + Uri.EscapeDataString(id) + "/approve", answer).ConfigureAwait(false);
             if (answered == null) return 1;
             if (IsJsonMode(settings)) WriteResponseJson(answered);

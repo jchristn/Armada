@@ -5,7 +5,7 @@
  */
 
 import * as vscode from 'vscode';
-import { approveRelease, cancelRelease, getRelease, getReleaseApproval, getReleaseRun, getReleaseWorkflow, isApiStatus, listPropagations, listPublishIntents, listRegistries, listReleases, rejectRelease, retryRelease, settlePropagation, withdrawRelease } from 'armada-ai-client';
+import { approveRelease, cancelRelease, getRelease, getReleaseApproval, getReleaseRun, getReleaseWorkflow, isApiStatus, listPropagations, listPublishIntents, listRegistries, listReleases, denyRelease, retryRelease, settlePropagation, withdrawRelease } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { EnumerationResult, PackageRegistry, PageParams, Propagation, PublishIntent, Release, ReleaseRun, ReleaseStage } from 'armada-ai-client/types/models';
 import type { BadgeTone } from '@dashboard/lib/badgeTypes';
@@ -247,11 +247,11 @@ export function registerReleases(tree: ReleasesTreeProvider, hooks: ReleaseHooks
       await approveRelease(arg, withdrawal ? {} : { version });
       await changed(withdrawal ? tf('Approved. Armada takes {{version}} back.', { version }) : tf('Approved. Armada publishes {{version}}.', { version }));
     }),
-    register('armada.release.reject', async (arg) => {
+    register('armada.release.deny', async (arg) => {
       if (typeof arg !== 'string' || !arg) return;
       const comment = await vscode.window.showInputBox({ title: t('Deny this request?'), placeHolder: t('Reason (optional)') });
       if (comment === undefined) return;
-      await rejectRelease(arg, comment.trim() ? { comment: comment.trim() } : {});
+      await denyRelease(arg, comment.trim() ? { comment: comment.trim() } : {});
       await changed(t('Denied.'));
     }),
     act('armada.release.retry', 'Try which release again?', (run) => releaseActions(run).retry, async (run) => {

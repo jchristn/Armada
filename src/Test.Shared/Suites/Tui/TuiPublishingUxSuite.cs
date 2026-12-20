@@ -162,7 +162,7 @@ namespace Test.Shared.Suites.Tui
             {
                 { "approve", () => approvals.Approve(TuiPublishingFixtures.Approval()) },
                 { "withdrawal", () => approvals.Approve(TuiPublishingFixtures.Approval(true)) },
-                { "reject", () => approvals.Reject(TuiPublishingFixtures.Approval()) },
+                { "deny", () => approvals.Deny(TuiPublishingFixtures.Approval()) },
                 { "card", () => approvals.Show(TuiPublishingFixtures.Approval()) },
                 { "plan", () => context.Modals.Show(new ReleasePlanModal(context, "Billing.Core", TuiPublishingFixtures.Preview(), () => { })) },
                 { "start", () => runs.Start("vsl_lib", "Billing.Core", TuiPublishingFixtures.Preview()) },

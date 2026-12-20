@@ -302,7 +302,7 @@ namespace Test.Shared.Suites.Tui
                 LandingAndCaptains(400);
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "ask_proposals", "Ask proposals approve, reject, and show arguments from the center", () =>
+            cases.Add(TuiCase.Sync(Suite, "ask_proposals", "Ask proposals approve, deny, and show arguments from the center", () =>
             {
                 AskFixtures fx = new AskFixtures();
                 fx.AddThread(AskFixtures.Thread("ath_2", "Greeting rollout"));
@@ -326,7 +326,7 @@ namespace Test.Shared.Suites.Tui
                     host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_2", Proposal = q }));
                     host.Pump();
                     host.Press("r");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_2/proposals/aap_8/reject") == 1), "reject call");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_2/proposals/aap_8/deny") == 1), "reject call");
                     host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_2", Proposal = AskFixtures.Proposal("aap_9", "ath_2", "dispatch", ProposalStatusEnum.Pending) }));
                     host.Pump();
                     host.Press("enter");
@@ -389,7 +389,7 @@ namespace Test.Shared.Suites.Tui
 
                         SelectProposal(host, "aap_j");
                         host.Press("r");
-                        AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_4/proposals/aap_j/reject") == 1, 10000), "reject call sent while the approve is in flight");
+                        AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_4/proposals/aap_j/deny") == 1, 10000), "reject call sent while the approve is in flight");
                         AssertTrue(host.Tui.Ask.IsProposalBusy("aap_h"), "the approve is still in flight");
 
                         releaseApprove.Set();
@@ -456,7 +456,7 @@ namespace Test.Shared.Suites.Tui
                     host.Pump();
                     ClickButton(host, screen, proposal.Key, 'a');
                     AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_2/proposals/aap_7/approve") == 1), "Approve sends the approve call");
-                    AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/conversations/ath_2/proposals/aap_7/reject"), "no reject");
+                    AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/conversations/ath_2/proposals/aap_7/deny"), "no reject");
                 }
             }));
 

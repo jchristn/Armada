@@ -176,7 +176,7 @@ namespace Armada.Core.Services
                     {
                         new InboxOption { Name = "approve", PersonOnly = true, LendableKind = LendableApprovalEnum.Proposal, Tool = "approve_proposal", ItemArgument = "proposalId", ReasonArgument = "reason" },
                         new InboxOption { Name = ApproveAndAllow, PersonOnly = true, NeedsElevation = true, NeedsConfirmation = true, Tool = "approve_proposal", ItemArgument = "proposalId", ReasonArgument = "reason" },
-                        new InboxOption { Name = "deny", Tool = "reject_proposal", ItemArgument = "proposalId", ReasonArgument = "reason" }
+                        new InboxOption { Name = "deny", Tool = "deny_proposal", ItemArgument = "proposalId", ReasonArgument = "reason" }
                     }
                 },
                 new InboxKind

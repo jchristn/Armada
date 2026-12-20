@@ -111,7 +111,7 @@ namespace Armada.Core.Models
         public string? ErrorText { get; set; } = null;
 
         /// <summary>
-        /// User that approved or rejected the proposal, or null.
+        /// User that approved or denied the proposal, or null.
         /// </summary>
         public string? DecidedByUserId { get; set; } = null;
 

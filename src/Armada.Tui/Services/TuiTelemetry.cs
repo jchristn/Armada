@@ -257,7 +257,7 @@ namespace Armada.Tui.Services
         /// Count an approval decision and record its latency.
         /// </summary>
         /// <param name="kind">Approval kind.</param>
-        /// <param name="decision">Decision (approve, reject, deny, conditional, more_work, retry, stop, recall, restart).</param>
+        /// <param name="decision">Decision (approve, deny, conditional, more_work, retry, stop, recall, restart).</param>
         /// <param name="arrivedUtc">When the item first reached the TUI, or null when unknown (no latency recorded).</param>
         /// <param name="nowUtc">Decision time.</param>
         public static void RecordApproval(ApprovalKindEnum kind, string decision, DateTime? arrivedUtc, DateTime nowUtc)

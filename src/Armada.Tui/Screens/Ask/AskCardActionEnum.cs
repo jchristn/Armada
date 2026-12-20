@@ -14,9 +14,9 @@ namespace Armada.Tui.Screens.Ask
         Approve = 0,
 
         /// <summary>
-        /// Reject the proposal (the same call as <c>r</c>).
+        /// Deny the proposal (the same call as <c>r</c>).
         /// </summary>
-        Reject = 1,
+        DenyProposal = 1,
 
         /// <summary>
         /// Show or hide the exact arguments (the same as <c>x</c>).

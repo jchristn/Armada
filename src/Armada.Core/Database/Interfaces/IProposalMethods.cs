@@ -39,7 +39,7 @@ namespace Armada.Core.Database.Interfaces
 
         /// <summary>
         /// Atomically move a proposal from one status to another (compare-and-set), recording the decision. Exactly one
-        /// of several concurrent callers succeeds, which makes approve, reject, and expire mutually exclusive.
+        /// of several concurrent callers succeeds, which makes approve, deny, and expire mutually exclusive.
         /// </summary>
         /// <param name="tenantId">Tenant identifier.</param>
         /// <param name="id">Proposal identifier.</param>

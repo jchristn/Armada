@@ -9,7 +9,7 @@ namespace Armada.Tui.Screens.Ask
     public enum AskPendingDecisionKindEnum
     {
         /// <summary>
-        /// An action the captain (or a quick action) proposed: a approves, r rejects.
+        /// An action the captain (or a quick action) proposed: a approves, r denies.
         /// </summary>
         Proposal = 0,
 

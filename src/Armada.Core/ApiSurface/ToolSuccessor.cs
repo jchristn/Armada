@@ -34,7 +34,7 @@ namespace Armada.Core.ApiSurface
             new ToolSuccessor("summarize_ask_thread", false, "summarize_conversation"),
             new ToolSuccessor("mark_ask_thread_read", false, "mark_conversation_read"),
             new ToolSuccessor("approve_ask_proposal", false, "approve_proposal", "answer_inbox_item"),
-            new ToolSuccessor("reject_ask_proposal", false, "reject_proposal", "answer_inbox_item"),
+            new ToolSuccessor("reject_ask_proposal", false, "deny_proposal", "answer_inbox_item"),
             new ToolSuccessor("run_ask_quick_action", false, "run_conversation_action"),
             new ToolSuccessor("get_ask_work", false, "get_lineage"),
             new ToolSuccessor("list_ask_work", false, "enumerate"),

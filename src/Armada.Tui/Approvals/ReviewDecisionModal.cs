@@ -188,7 +188,7 @@ namespace Armada.Tui.Approvals
                 T("Approve") + " " + T("- accept this stage and continue."),
                 T("Conditionally Approve") + " " + T("- continue, but the next step must consider your feedback."),
                 T("More Work Required") + " " + T("- redo this same step with your feedback."),
-                T("Deny") + " " + T("- reject this stage and fail the pipeline.")
+                T("Deny") + " " + T("- fail this stage and the pipeline.")
             };
             foreach (string h in help) SurfaceText.Draw(content, 0, y++, h, Dim(), width);
             if (Error != null) SurfaceText.Draw(content, 0, y, "! " + T(Error), On(Theme.Error), width);

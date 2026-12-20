@@ -1358,7 +1358,7 @@ namespace Armada.Helm
                 releases.AddCommand<ReleaseStatusCommand>("status")
                     .WithDescription("Show the stage of a release and what it waits for");
                 releases.AddCommand<ReleaseApproveCommand>("approve")
-                    .WithDescription("Approve the version or the withdrawal of a release (--reject says no)");
+                    .WithDescription("Approve the version or the withdrawal of a release (--deny says no)");
                 releases.AddCommand<ReleaseRetryCommand>("retry")
                     .WithDescription("Try the stage again that a release stopped in; nothing is pushed twice");
                 releases.AddCommand<ReleaseCancelCommand>("cancel")

@@ -592,8 +592,8 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual("amg_1", screen.Transcript.SelectedKey, "the user message");
                     host.Press("down").Press("down");
                     AssertEqual("amg_r", screen.Transcript.SelectedKey, "the captain's reply that proposed it");
-                    AssertTrue(Status(host).StartsWith(" a Approve  r Reject", StringComparison.Ordinal), "the reply shows the decision keys: " + Status(host));
-                    TuiCase.Contains(Flat(host.Screen()), "1 action waiting for approval: a to approve or r to reject", "strip says a works here");
+                    AssertTrue(Status(host).StartsWith(" a Approve  r Deny", StringComparison.Ordinal), "the reply shows the decision keys: " + Status(host));
+                    TuiCase.Contains(Flat(host.Screen()), "1 action waiting for approval: a to approve or r to deny", "strip says a works here");
                     host.Press("a");
                     AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_1/approve") == 1), "approve call from the reply");
                     AssertEqual("amg_r", screen.Transcript.SelectedKey, "selection kept");
@@ -643,7 +643,7 @@ namespace Test.Shared.Suites.Tui
                     screen.FocusOldestPending();
                     host.Pump();
                     AssertEqual("amg_p1", screen.Transcript.SelectedKey, "Alt+Down: the oldest pending card");
-                    TuiCase.Contains(Flat(host.Screen()), "> a Approve r Reject x Arguments", "inline keys on the selected proposal card");
+                    TuiCase.Contains(Flat(host.Screen()), "> a Approve r Deny x Arguments", "inline keys on the selected proposal card");
                     List<string> stops = new List<string>();
                     for (int i = 0; i < 4; i++)
                     {

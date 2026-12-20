@@ -2641,6 +2641,22 @@
     },
     {
       "kind": "api",
+      "key": "denyProposal",
+      "status": "implemented",
+      "mobile": "useAskConversation",
+      "workstream": "W1.1",
+      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
+      "key": "denyRelease",
+      "status": "implemented",
+      "mobile": "src/components/approvals/ReleaseApprovalCard.tsx",
+      "workstream": "AG-8.31",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "diffBlackBoxEntries",
       "status": "not-applicable",
       "mobile": "",
@@ -6534,22 +6550,6 @@
       "mobile": "",
       "workstream": "AG-6.26",
       "notes": "Tool servers are registered and granted at a desk, where their address, their secret and their tools are checked together: the dashboard, the TUI and the CLI (armada tool-server). Nothing is configured on a phone"
-    },
-    {
-      "kind": "api",
-      "key": "rejectProposal",
-      "status": "implemented",
-      "mobile": "useAskConversation",
-      "workstream": "W1.1",
-      "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
-    },
-    {
-      "kind": "api",
-      "key": "rejectRelease",
-      "status": "implemented",
-      "mobile": "src/components/approvals/ReleaseApprovalCard.tsx",
-      "workstream": "AG-8.31",
-      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",

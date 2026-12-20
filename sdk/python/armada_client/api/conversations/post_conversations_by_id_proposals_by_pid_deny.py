@@ -24,7 +24,7 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "post",
-        "url": "/api/v1/conversations/{id}/proposals/{pid}/reject".format(
+        "url": "/api/v1/conversations/{id}/proposals/{pid}/deny".format(
             id=quote(str(id), safe=""),
             pid=quote(str(pid), safe=""),
         ),
@@ -61,7 +61,7 @@ def sync(
     body: ProposalAnswerRequest | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> IdempotentReplayNotice | Proposal:
-    """Reject a proposal
+    """Deny a proposal
 
      Denies the proposal; it never runs. Reason goes back to the executive. 409 when it is no longer
     pending.
@@ -95,7 +95,7 @@ async def asyncio(
     body: ProposalAnswerRequest | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> IdempotentReplayNotice | Proposal:
-    """Reject a proposal
+    """Deny a proposal
 
      Denies the proposal; it never runs. Reason goes back to the executive. 409 when it is no longer
     pending.

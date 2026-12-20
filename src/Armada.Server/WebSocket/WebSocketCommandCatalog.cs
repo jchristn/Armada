@@ -205,7 +205,7 @@ namespace Armada.Server.WebSocket
             list.Add(List("Publishing", "list_release_approvals", "/release-approvals/enumerate"));
             list.Add(Call("Publishing", "get_release_approval", "GET", "/release-approvals/{id}"));
             list.Add(Call("Publishing", "approve_release", "POST", "/release-approvals/{id}/approve"));
-            list.Add(Call("Publishing", "reject_release", "POST", "/release-approvals/{id}/reject"));
+            list.Add(Call("Publishing", "deny_release", "POST", "/release-approvals/{id}/deny"));
             list.Add(Call("Publishing", "get_vessel_release_settings", "GET", "/vessels/{id}/release-settings"));
             list.Add(Call("Publishing", "update_vessel_release_settings", "PUT", "/vessels/{id}/release-settings"));
             list.Add(Call("Publishing", "list_objective_versions", "GET", "/objectives/{id}/versions"));
@@ -441,7 +441,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Executives and conversations", "run_conversation_action", "POST", "/conversations/{id}/actions"));
             list.Add(List("Executives and conversations", "list_proposals", "/conversations/{id}/proposals/enumerate"));
             list.Add(Call("Executives and conversations", "approve_proposal", "POST", "/conversations/{id}/proposals/{pid}/approve"));
-            list.Add(Call("Executives and conversations", "reject_proposal", "POST", "/conversations/{id}/proposals/{pid}/reject"));
+            list.Add(Call("Executives and conversations", "deny_proposal", "POST", "/conversations/{id}/proposals/{pid}/deny"));
             list.Add(Call("Inbox", "get_inbox_item", "GET", "/inbox/{id}"));
             list.Add(Call("Inbox", "answer_inbox_item", "POST", "/inbox/{id}/answer"));
             list.Add(Call("Inbox", "snooze_inbox_item", "POST", "/inbox/{id}/snooze"));

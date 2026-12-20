@@ -11,7 +11,7 @@ namespace Armada.Core.Enums
         /// <summary>Allowed what was asked.</summary>
         Approved,
 
-        /// <summary>Said no to what was asked.</summary>
+        /// <summary>Denied what was asked (the stored value stays Rejected).</summary>
         Rejected,
 
         /// <summary>Applied a suggested action.</summary>

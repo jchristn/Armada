@@ -19,7 +19,7 @@ namespace Armada.Core.Enums
         Approved,
 
         /// <summary>
-        /// A person refused it.
+        /// A person denied it (the stored value stays Rejected).
         /// </summary>
         Rejected,
 

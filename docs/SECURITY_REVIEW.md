@@ -645,7 +645,7 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | POST | `/api/v1/conversations/{id}/read` | ConversationRoutes | Conversation:Execute | Authenticated | caller tenant/user (handler) | no body / path | - |
 | POST | `/api/v1/conversations/{id}/actions` | ConversationRoutes | Conversation:Execute | Authenticated | caller tenant/user (handler) | no body / path | - |
 | POST | `/api/v1/conversations/{id}/proposals/{pid}/approve` | ConversationRoutes | Conversation:Execute | Authenticated | `ProposalRules`: the approver set, a role that covers the act, never a run (handler) | typed JSON body | - |
-| POST | `/api/v1/conversations/{id}/proposals/{pid}/reject` | ConversationRoutes | Conversation:Execute | Authenticated | `ProposalRules`: the approver set, and never a run (handler) | typed JSON body | - |
+| POST | `/api/v1/conversations/{id}/proposals/{pid}/deny` | ConversationRoutes | Conversation:Execute | Authenticated | `ProposalRules`: the approver set, and never a run (handler) | typed JSON body | - |
 | GET | `/api/v1/conversations/{id}/work/{workId}` | ConversationRoutes | Conversation:Read | Authenticated | caller tenant/user (handler) | path | - |
 | GET | `/api/v1/conversations/actions` | ConversationRoutes | Conversation:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | POST | `/api/v1/cli-permissions/requests/enumerate` | CliPermissionRoutes | CliPermission:Read | Authenticated | `CliPermissionAccess`: global admin all, tenant admin own tenant, user own threads and missions (handler) | typed JSON body | - |

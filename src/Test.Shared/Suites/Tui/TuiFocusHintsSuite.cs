@@ -46,7 +46,7 @@ namespace Test.Shared.Suites.Tui
                     AskScreen screen = Loaded(host, 1);
                     AssertTrue(ReferenceEquals(screen.Scope.Focused, screen.Composer), "composer focused on open");
                     string status = Status(host);
-                    AssertTrue(status.StartsWith(" Esc Leave the message box (then a approve, r reject)", StringComparison.Ordinal), "composer: the first hint is how to leave it and what that unlocks: " + status);
+                    AssertTrue(status.StartsWith(" Esc Leave the message box (then a approve, r deny)", StringComparison.Ordinal), "composer: the first hint is how to leave it and what that unlocks: " + status);
                     TuiCase.Contains(status, "Alt+Down Go to approval", "composer: jump to the card");
                     TuiCase.Contains(status, "Enter Send", "composer: send");
                     TuiCase.Contains(status, "F1 Help", "help while typing is F1 (? would type)");
@@ -58,7 +58,7 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(ReferenceEquals(screen.Scope.Focused, screen.Transcript), "Esc moves to the transcript");
                     AssertEqual("amg_p1", screen.Transcript.SelectedKey, "pending card selected");
                     status = Status(host);
-                    AssertTrue(status.StartsWith(" a Approve  r Reject  x Arguments", StringComparison.Ordinal), "card: its keys first: " + status);
+                    AssertTrue(status.StartsWith(" a Approve  r Deny  x Arguments", StringComparison.Ordinal), "card: its keys first: " + status);
                     TuiCase.Contains(status, "Esc Back to the message box", "card: the way back");
                     TuiCase.Contains(status, "? Help", "? help outside text");
                     TuiCase.NotContains(Composer(host, screen), "[typing]", "no typing marker once focus left the composer");
@@ -79,7 +79,7 @@ namespace Test.Shared.Suites.Tui
                 {
                     AskScreen screen = Loaded(host, 2);
                     string frame = host.Screen();
-                    string strip = "! 2 actions waiting for approval: Esc, then a to approve or r to reject";
+                    string strip = "! 2 actions waiting for approval: Esc, then a to approve or r to deny";
                     TuiCase.Contains(frame, strip, "plural strip from the composer");
                     string[] lines = frame.Split('\n');
                     int stripRow = Array.FindIndex(lines, l => l.Contains(strip, StringComparison.Ordinal));
@@ -93,7 +93,7 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual(strip + " (Ctrl+A for all)", stripText, "the whole strip is shown");
 
                     host.Press("esc");
-                    TuiCase.Contains(host.Screen(), "! 2 actions waiting for approval: a to approve or r to reject (Ctrl+A for all)", "on a pending card: no \"Esc, then\"");
+                    TuiCase.Contains(host.Screen(), "! 2 actions waiting for approval: a to approve or r to deny (Ctrl+A for all)", "on a pending card: no \"Esc, then\"");
                     host.Press("a");
                     AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_2/approve") == 1), "newest approved");
                     AssertTrue(host.WaitForText("! 1 action waiting for approval:"), "singular after one decision:\n" + host.Screen());
@@ -102,7 +102,7 @@ namespace Test.Shared.Suites.Tui
                     host.Press("esc").Press("alt+down");
                     AssertEqual("amg_p1", screen.Transcript.SelectedKey, "Alt+Down reaches the remaining card");
                     host.Press("r");
-                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_1/reject") == 1), "oldest rejected");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_1/deny") == 1), "oldest rejected");
                     AssertTrue(host.PumpUntil(() => !host.Screen().Contains("waiting for approval", StringComparison.Ordinal)), "strip gone after the last decision:\n" + host.Screen());
                 }
             }));
@@ -141,7 +141,7 @@ namespace Test.Shared.Suites.Tui
                     AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_1/approve"), "nothing sent yet");
                     host.Click(x + 3, y);
                     AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_1/approve") == 1), "approve call");
-                    AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_1/reject"), "no reject");
+                    AssertEqual(0, fx.Stub.CountFor("POST", "/api/v1/conversations/ath_1/proposals/aap_1/deny"), "no reject");
                     AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.Proposals["aap_1"].Status == ProposalStatusEnum.Executed), "executed");
                 }
             }));
@@ -271,15 +271,15 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(catalog.Locales.Count >= 8, "every maintained locale is present");
                 string[] strips = new string[]
                 {
-                    "{count, plural, one {# action waiting for approval: Esc, then a to approve or r to reject (Ctrl+A for all)} other {# actions waiting for approval: Esc, then a to approve or r to reject (Ctrl+A for all)}}",
-                    "{count, plural, one {# action waiting for approval: a to approve or r to reject (Ctrl+A for all)} other {# actions waiting for approval: a to approve or r to reject (Ctrl+A for all)}}",
+                    "{count, plural, one {# action waiting for approval: Esc, then a to approve or r to deny (Ctrl+A for all)} other {# actions waiting for approval: Esc, then a to approve or r to deny (Ctrl+A for all)}}",
+                    "{count, plural, one {# action waiting for approval: a to approve or r to deny (Ctrl+A for all)} other {# actions waiting for approval: a to approve or r to deny (Ctrl+A for all)}}",
                     "{count, plural, one {# action waiting for approval: Alt+Down to review it (Ctrl+A for all)} other {# actions waiting for approval: Alt+Down to review the oldest (Ctrl+A for all)}}"
                 };
-                string[] phrases = new string[] { "typing", "Leave the message box (then a approve, r reject)", "Leave the message box", "Back to the message box", "Go to approval", "Back to the list", "Next filter", "Leave the dock" };
+                string[] phrases = new string[] { "typing", "Leave the message box (then a approve, r deny)", "Leave the message box", "Back to the message box", "Go to approval", "Back to the list", "Next filter", "Leave the dock" };
                 LocalizationService loc = new LocalizationService();
                 loc.SetCatalog(catalog);
-                AssertEqual("1 action waiting for approval: Esc, then a to approve or r to reject (Ctrl+A for all)", loc.T(strips[0], LocalizationArgs.Of("count", 1)), "English singular");
-                AssertEqual("3 actions waiting for approval: Esc, then a to approve or r to reject (Ctrl+A for all)", loc.T(strips[0], LocalizationArgs.Of("count", 3)), "English plural");
+                AssertEqual("1 action waiting for approval: Esc, then a to approve or r to deny (Ctrl+A for all)", loc.T(strips[0], LocalizationArgs.Of("count", 1)), "English singular");
+                AssertEqual("3 actions waiting for approval: Esc, then a to approve or r to deny (Ctrl+A for all)", loc.T(strips[0], LocalizationArgs.Of("count", 3)), "English plural");
                 foreach (string locale in catalog.Locales.Keys)
                 {
                     loc.SetLocale(locale);

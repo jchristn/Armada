@@ -44,7 +44,7 @@ export function ReviewSheet({ open, title, onSubmit, onClose }: ReviewSheetProps
         <AppText variant="caption" muted><AppText variant="caption" style={styles.bold}>{t('Approve')}</AppText> {t('- accept this stage and continue.')}</AppText>
         <AppText variant="caption" muted><AppText variant="caption" style={styles.bold}>{t('Conditionally Approve')}</AppText> {t('- continue, but the next step must consider your feedback.')}</AppText>
         <AppText variant="caption" muted><AppText variant="caption" style={styles.bold}>{t('More Work Required')}</AppText> {t('- redo this same step with your feedback.')}</AppText>
-        <AppText variant="caption" muted><AppText variant="caption" style={styles.bold}>{t('Deny')}</AppText> {t('- reject this stage and fail the pipeline.')}</AppText>
+        <AppText variant="caption" muted><AppText variant="caption" style={styles.bold}>{t('Deny')}</AppText> {t('- fail this stage and the pipeline.')}</AppText>
       </View>
       <Button label={t('Approve')} onPress={() => onSubmit({ decision: 'approve', options: { comment } })} testID="review-approve" />
       <Button

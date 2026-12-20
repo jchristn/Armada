@@ -22,7 +22,7 @@ namespace Armada.Core.Enums
         Approved,
 
         /// <summary>
-        /// Rejected by the user; never executed.
+        /// Denied by the user; never executed. The stored value stays Rejected.
         /// </summary>
         [EnumMember(Value = "Rejected")]
         Rejected,

@@ -80,6 +80,7 @@ describe('what a contract means for the app', () => {
     expect(legacyRequest('/api/v1/missions?maxResults=50&continuationToken=2', undefined).path).toBe('/api/v1/missions?pageNumber=2&pageSize=50');
     expect(legacyRequest('/api/v1/x/enumerate', { Status: 'Failed', MaxResults: 10, ContinuationToken: '4' }).body).toEqual({ Status: 'Failed', PageNumber: 4, PageSize: 10 });
     expect(legacyRequest('/api/v1/conversations/ath_1/proposals/aap_1/approve', {}).path).toBe('/api/v1/ask/threads/ath_1/proposals/aap_1/approve');
+    expect(legacyRequest('/api/v1/conversations/ath_1/proposals/aap_1/deny', {}).path).toBe('/api/v1/ask/threads/ath_1/proposals/aap_1/reject');
     expect(legacyRequest('/api/v1/missions/msn_1', { title: 't' })).toEqual({ path: '/api/v1/missions/msn_1', body: { title: 't' } });
     expect(modernRecord({ objects: [], pageNumber: 1, totalPages: 3 })).toMatchObject({ continuationToken: '2' });
     expect(modernRecord({ objects: [], pageNumber: 3, totalPages: 3 })).not.toHaveProperty('continuationToken');
@@ -135,9 +136,9 @@ describe('where the bridge to 1.x ends', () => {
 
 describe('requests of a 1.x Admiral', () => {
   it('are answered in their conversation, without a reason', async () => {
-    api.rejectProposal.mockResolvedValue({ id: 'aap_1' } as never);
+    api.denyProposal.mockResolvedValue({ id: 'aap_1' } as never);
     await answerLegacyProposal('ath_1', 'aap_1', false);
-    expect(api.rejectProposal).toHaveBeenCalledWith('ath_1', 'aap_1');
+    expect(api.denyProposal).toHaveBeenCalledWith('ath_1', 'aap_1');
     expect(api.answerInboxItem).not.toHaveBeenCalled();
   });
 

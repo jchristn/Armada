@@ -19,7 +19,7 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "post",
-        "url": "/api/v1/release-approvals/{id}/reject".format(
+        "url": "/api/v1/release-approvals/{id}/deny".format(
             id=quote(str(id), safe=""),
         ),
     }
@@ -48,10 +48,10 @@ def sync(
     client: ArmadaClient,
     body: ReleaseAnswerRequest | Unset = UNSET,
 ) -> ReleaseApproval:
-    """Reject a release
+    """Deny a release
 
-     Says no in the person's own session. The release of a rejected version ends and nothing was
-    published; a rejected withdrawal changes nothing.
+     Says no in the person's own session. The release of a denied version ends and nothing was published;
+    a denied withdrawal changes nothing.
 
     Args:
         id (str): Release approval ID (rap_ prefix)
@@ -74,10 +74,10 @@ async def asyncio(
     client: ArmadaClient,
     body: ReleaseAnswerRequest | Unset = UNSET,
 ) -> ReleaseApproval:
-    """Reject a release
+    """Deny a release
 
-     Says no in the person's own session. The release of a rejected version ends and nothing was
-    published; a rejected withdrawal changes nothing.
+     Says no in the person's own session. The release of a denied version ends and nothing was published;
+    a denied withdrawal changes nothing.
 
     Args:
         id (str): Release approval ID (rap_ prefix)

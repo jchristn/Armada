@@ -243,7 +243,7 @@ itself; see [REMOTE_SERVER.md](REMOTE_SERVER.md).
     - [mark_conversation_read](#mark_conversation_read)
     - [run_conversation_action](#run_conversation_action)
     - [approve_proposal](#approve_proposal)
-    - [reject_proposal](#reject_proposal)
+    - [deny_proposal](#deny_proposal)
     - [answer_inbox_item](#answer_inbox_item)
     - [snooze_inbox_item](#snooze_inbox_item)
     - [explain_proposal](#explain_proposal)
@@ -645,7 +645,7 @@ handler is registered through the approval gate, which checks that claim:
 - **CLI permission decisions, rules, and policies** (`decide_cli_permission_request`, `create_cli_permission_rule`,
   `update_cli_permission_rule`, `delete_cli_permission_rule`, `set_captain_cli_permission_policy`, `set_employee_cli_permission_policy`) are refused with
   `ErrorCode` `Forbidden` and the code `PersonOnly`, and never proposed, so a captain cannot get its own prompts approved. The state-changing
-  [Conversation tools](#conversations) are refused the same way, so a captain cannot approve or reject its own proposals,
+  [Conversation tools](#conversations) are refused the same way, so a captain cannot approve or deny its own proposals,
   start turns, or change or delete conversations.
 - **Any other tool** is checked against the authority of the employee behind the run. A covered act runs at
   once, as the employee, and in a conversation it posts an `ActionResult` message. An act outside the authority is **not
@@ -1124,7 +1124,7 @@ work?"*. It replaces the removed `inbox` tool (D-012), which returned every item
 
 **What qualifies.** Two kinds of item appear:
 
-- **Awaiting your decision (human-in-the-loop):** a mission in `Review` (approve or reject), a deployment in `PendingApproval`, a pending proposal you may approve, or a pending CLI permission request (a captain waiting to run one of its own tools, such as a shell command).
+- **Awaiting your decision (human-in-the-loop):** a mission in `Review` (approve or deny), a deployment in `PendingApproval`, a pending proposal you may approve, or a pending CLI permission request (a captain waiting to run one of its own tools, such as a shell command).
 - **Failed and needs intervention (human-out-of-the-loop):** a failed mission, a mission whose work could not be merged (landing failed), a failed merge, a failed or verification-failed deployment, a stalled captain, or the latest actionable background task failure.
 
 Purely informational events (completions, normal progress) are deliberately excluded - the inbox answers *"what needs me?"*, not *"what happened?"* (use `enumerate` or the Activity log for history). An empty page (`TotalRecords` 0) means nothing currently needs the operator. Operational items are scoped like other reads (global admin: everything; tenant admin: the tenant; regular user: own items); a proposal is listed for the people who may approve it, and one whose deadline has passed is left out. `Id` is what `answer_inbox_item` takes, and `Options` names the answers. Every item is returned (no category is capped), so `count` is the true number of items needing attention; only pending CLI permission requests stop at 1000, since they expire within minutes. Items are ordered by severity (`Critical` first), then title.
@@ -3552,7 +3552,7 @@ tool descriptions and both prompts carry this guidance (`McpBlackBoxTools.Safety
 
 These tools manage conversations with executives (`ath_`) over MCP, the same operations the dashboard, TUI, and mobile app
 offer through [the REST API](REST_API.md#conversations): list, read, start, rename, pin, archive, and delete
-conversations, send messages and wait for the reply, stop or summarize a turn, run quick actions, and approve or reject
+conversations, send messages and wait for the reply, stop or summarize a turn, run quick actions, and approve or deny
 the actions Armada proposes. Every tool acts as the calling user on that user's own conversations; another user's
 private conversation answers `NotFound`, exactly as if it did not exist.
 Errors are `McpToolError`s: `InvalidArgument` (a required field is missing), `NotFound`, `Forbidden`, `Conflict` (a
@@ -3691,7 +3691,7 @@ proposal.
 A person's act: a token needs a lent `Proposal` approval. Runs the proposed tool now, as the approving user. **Response:** the proposal with its outcome. `Conflict` when it was
 already decided, when its deadline has passed, or with the code `Stale` when what it was based on has moved.
 
-### reject_proposal
+### deny_proposal
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -3699,7 +3699,7 @@ already decided, when its deadline has passed, or with the code `Stale` when wha
 | `proposalId` | string | Yes | Proposal ID (`aap_`) |
 | `reason` | string | No | Why, for the employee to read (2000 characters) |
 
-The proposed tool never runs. **Response:** the rejected proposal.
+The proposed tool never runs. **Response:** the denied proposal (its stored status is `Rejected`).
 
 ### answer_inbox_item
 
@@ -8049,6 +8049,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `delete_workflow_profiles` | Permanently delete multiple workflow profiles by ID. | `ids`* | TenantAdmin |
 | `deny_deployment` | Deny a pending deployment, so it never runs. | `deploymentId`*, `comment`, `idempotencyKey` | TenantAdmin |
 | `deny_mission_review` | Deny a mission waiting at a pipeline review gate (status Review). | `missionId`*, `action`, `comment`, `seenReviewUtc` | TenantAdmin |
+| `deny_proposal` | Deny an action that Armada or an executive proposed. | `proposalId`*, `conversationId`, `idempotencyKey`, `reason` | Authenticated |
 | `diff_blackbox_entries` | Compare two black box entries (two attempts of a mission, or any two you can see): what differs in captain, runtime, model, employee, status, phase and step, Armada version, failure kind and fingerprint, base commit and target tips, every effective configuration value, and the files each mission changed. | `entryId`*, `otherEntryId`* | Authenticated |
 | `disconnect_teams` | Remove a team connection. | `teamConnectionId`* | Authenticated |
 | `discover_runtime_logins` | List login locations on the Admiral host (or a Harbor) that Armada does not track yet, ready to adopt. | `harborId`, `idempotencyKey` | TenantAdmin |
@@ -8233,7 +8234,6 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `reclassify_stage_outcomes` | Re-apply the enabled failure-cause rules to every stage outcome matching the filter (paging is ignored), so a new or edited rule takes effect on past attempts; outcomes classified by hand are left alone. | `captainId`, `causeSource`, `continuationToken`, `disposition`, `duty`, `employee`, `fromUtc`, `idempotencyKey`, `isEvaluation`, `maxResults`, `missionId`, `model`, `skip`, `suspectedCause`, `tenantId`, `toUtc`, `vesselId`, `voyageId` | TenantAdmin |
 | `refresh_remote_agent_card` | Fetch a remote employee's Agent Card now. | `employeeId`* | Authenticated |
 | `register_tool_server` | Register an MCP tool server for employees of this tenant. | `effectClass`*, `name`*, `transport`*, `allowedTools`, `arguments`, `command`, `description`, `environment`, `headers`, `hosts`, `idempotencyKey`, `url` | TenantAdmin |
-| `reject_proposal` | Deny an action that Armada or an executive proposed. | `proposalId`*, `conversationId`, `idempotencyKey`, `reason` | Authenticated |
 | `release_captain` | Lift a captain's quarantine, returning it to the Idle pool so tier selection can hand it work again. | `captainId`*, `idempotencyKey` | TenantAdmin |
 | `remove_peer` | Remove a peer: its credential stops working at once, and the tasks it sent stay in the audit trail. | `peerId`* | TenantAdmin |
 | `remove_registry` | Remove a package registry from Armada. | `registryId`* | TenantAdmin |

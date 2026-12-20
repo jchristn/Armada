@@ -13,7 +13,7 @@ export function askClientMockFactory(): Record<string, unknown> {
   const names = [
     'listCaptains', 'getCaptainTools', 'getConversationActions', 'enumerateConversations', 'createConversation', 'getConversation',
     'updateConversation', 'deleteConversation', 'enumerateConversationMessages', 'sendConversationMessage', 'cancelTurn', 'summarizeConversation',
-    'markConversationRead', 'runConversationAction', 'approveProposal', 'rejectProposal', 'getTrackedWork',
+    'markConversationRead', 'runConversationAction', 'approveProposal', 'denyProposal', 'getTrackedWork',
     'setConversationCommandPolicy', 'decideCliPermissionRequest', 'getCliPermissionRequest', 'listVessels', 'listPipelines',
     'enumerateFleetActions', 'approveMissionReview', 'denyMissionReview', 'approveDeployment', 'denyDeployment',
     'retryMissionLanding', 'restartMission', 'stopCaptain',

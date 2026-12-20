@@ -95,7 +95,7 @@ export function approvalRegistryIds(approval: Pick<ReleaseApproval, 'lines'>): s
 }
 
 export const APPROVAL_STATE_BADGE: Record<ReleaseApproval['state'], Badge> = {
-  Open: { text: 'Waits for you', tone: 'pending', icon: 'clock' }, Approved: { text: 'Approved', tone: 'success', icon: 'check' }, Rejected: { text: 'Rejected', tone: 'failed', icon: 'x' },
+  Open: { text: 'Waits for you', tone: 'pending', icon: 'clock' }, Approved: { text: 'Approved', tone: 'success', icon: 'check' }, Rejected: { text: 'Denied', tone: 'failed', icon: 'x' },
   Stale: { text: 'Out of date', tone: 'cancelled', icon: 'alert' }, Closed: { text: 'Closed', tone: 'cancelled', icon: 'stop' },
 };
 

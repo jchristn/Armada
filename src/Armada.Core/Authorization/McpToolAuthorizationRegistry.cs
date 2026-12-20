@@ -91,7 +91,7 @@ namespace Armada.Core.Authorization
             Add("mark_conversation_read", "Conversation", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);
             Add("run_conversation_action", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);
             Add("approve_proposal", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Approve, ToolAudienceEnum.PeopleOnly);
-            Add("reject_proposal", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Approve, ToolAudienceEnum.PeopleOnly);
+            Add("deny_proposal", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Approve, ToolAudienceEnum.PeopleOnly);
             Add("explain_proposal", "Proposal", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.RunsOnly);
             Add("answer_inbox_item", "Inbox", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Approve, ToolAudienceEnum.PeopleOnly);
             Add("snooze_inbox_item", "Inbox", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);

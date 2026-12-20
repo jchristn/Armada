@@ -154,7 +154,7 @@ namespace Test.Shared.Suites.E2E
             ["delete_conversation"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",
             ["get_conversation"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",
             ["mark_conversation_read"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",
-            ["reject_proposal"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",
+            ["deny_proposal"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",
             ["answer_inbox_item"] = "inbox item (InboxAnswers reads the item in the caller's tenant; covered by E2E.ActingFor)",
             ["snooze_inbox_item"] = "inbox item (InboxAnswers reads the item in the caller's tenant; covered by E2E.ActingFor)",
             ["run_conversation_action"] = "conversation (ConversationService scopes by owning user; covered by E2E.Conversations)",

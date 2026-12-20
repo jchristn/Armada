@@ -70,17 +70,17 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// POST /api/v1/release-approvals/{id}/reject: Say no to a version or a withdrawal.
+        /// POST /api/v1/release-approvals/{id}/deny: Say no to a version or a withdrawal.
         /// </summary>
         /// <param name="id">Id.</param>
         /// <param name="answer">The request, or null.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The response.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
-        [DashboardExport("rejectRelease")]
-        public Task<ReleaseApproval?> RejectAsync(string id, ReleaseAnswerRequest? answer = null, CancellationToken token = default)
+        [DashboardExport("denyRelease")]
+        public Task<ReleaseApproval?> DenyAsync(string id, ReleaseAnswerRequest? answer = null, CancellationToken token = default)
         {
-            return _Transport.PostAsync<ReleaseApproval>($"/api/v1/release-approvals/{ArmadaQueryString.Escape(id)}/reject", answer ?? new ReleaseAnswerRequest(), null, token);
+            return _Transport.PostAsync<ReleaseApproval>($"/api/v1/release-approvals/{ArmadaQueryString.Escape(id)}/deny", answer ?? new ReleaseAnswerRequest(), null, token);
         }
 
         #endregion

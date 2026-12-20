@@ -97,7 +97,7 @@ namespace Test.Shared.Suites.Client
             AssertNotNull(await c.ReleaseApprovals.EnumerateAsync().ConfigureAwait(false));
             await UnknownAsync(() => c.ReleaseApprovals.GetAsync("rap_none")).ConfigureAwait(false);
             await UnknownAsync(() => c.ReleaseApprovals.ApproveAsync("rap_none")).ConfigureAwait(false);
-            await UnknownAsync(() => c.ReleaseApprovals.RejectAsync("rap_none")).ConfigureAwait(false);
+            await UnknownAsync(() => c.ReleaseApprovals.DenyAsync("rap_none")).ConfigureAwait(false);
         }
 
         private static async Task FollowUpAsync(ArmadaClient c, E2EServerFixture fx)

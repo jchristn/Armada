@@ -1377,8 +1377,8 @@
         "category": "Armada"
       },
       {
-        "command": "armada.release.reject",
-        "title": "%command.armada.release.reject%",
+        "command": "armada.release.deny",
+        "title": "%command.armada.release.deny%",
         "category": "Armada"
       },
       {
@@ -2126,7 +2126,7 @@
           "when": "false"
         },
         {
-          "command": "armada.release.reject",
+          "command": "armada.release.deny",
           "when": "false"
         },
         {

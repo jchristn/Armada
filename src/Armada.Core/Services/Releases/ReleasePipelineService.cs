@@ -209,7 +209,7 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <summary>
-        /// Answer a card: approve or reject a version, or a withdrawal.
+        /// Answer a card: approve or deny a version, or a withdrawal.
         /// </summary>
         /// <param name="caller">A person who was asked, or an administrator.</param>
         /// <param name="approvalId">Card.</param>
@@ -760,10 +760,10 @@ namespace Armada.Core.Services.Releases
         {
             if (!answer.Approve)
             {
-                if (!await Parts.Approvals.TryCloseAsync(card, ReleaseApprovalStateEnum.Rejected, caller, null, answer.Comment, "The release was rejected.", token).ConfigureAwait(false)) throw new OrganizationRefusedException("Conflict", "This was answered already.");
+                if (!await Parts.Approvals.TryCloseAsync(card, ReleaseApprovalStateEnum.Rejected, caller, null, answer.Comment, "The release was denied.", token).ConfigureAwait(false)) throw new OrganizationRefusedException("Conflict", "This was answered already.");
                 // The answer is stored and cannot be given again, so a caller that leaves does not keep the release waiting for it.
                 token = CancellationToken.None;
-                await Conductor.EndAsync(run, ReleaseRunStateEnum.Cancelled, "A person rejected the release." + (String.IsNullOrWhiteSpace(answer.Comment) ? "" : " " + answer.Comment.Trim()), token).ConfigureAwait(false);
+                await Conductor.EndAsync(run, ReleaseRunStateEnum.Cancelled, "A person denied the release." + (String.IsNullOrWhiteSpace(answer.Comment) ? "" : " " + answer.Comment.Trim()), token).ConfigureAwait(false);
                 await SetStatusAsync(run, ReleaseStatusEnum.Failed, token).ConfigureAwait(false);
                 return card;
             }
@@ -805,7 +805,7 @@ namespace Armada.Core.Services.Releases
 
         private async Task<ReleaseApproval> AnswerLostPushAsync(AuthContext caller, ReleaseApproval card, ReleaseRun run, ReleaseAnswerRequest answer, CancellationToken token)
         {
-            if (!answer.Approve) throw new OrganizationRefusedException("Conflict", "Armada waits for the Harbor as long as this is open, so there is nothing to reject. Snooze it to see it later.");
+            if (!answer.Approve) throw new OrganizationRefusedException("Conflict", "Armada waits for the Harbor as long as this is open, so there is nothing to deny. Snooze it to see it later.");
             if (String.IsNullOrWhiteSpace(answer.Comment)) throw new ArgumentException("Say why the push is lost.", nameof(answer));
             string reason = answer.Comment.Trim();
             if (await Conductor.LostPushes.WhyAsync(run, token).ConfigureAwait(false) == null)

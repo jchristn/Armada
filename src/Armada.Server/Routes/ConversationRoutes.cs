@@ -428,7 +428,7 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<Proposal>("The decided proposal"))
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly, ElevationRequired or AccountHeld")));
 
-            app.Post("/api/v1/conversations/{id}/proposals/{pid}/reject", async (ApiRequest req) =>
+            app.Post("/api/v1/conversations/{id}/proposals/{pid}/deny", async (ApiRequest req) =>
             {
                 AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
                 ApiErrorResponse? denied = Deny(req, ctx, authz);
@@ -440,12 +440,12 @@ namespace Armada.Server.Routes
             },
             api => api
                 .WithTag("Conversations")
-                .WithSummary("Reject a proposal")
+                .WithSummary("Deny a proposal")
                 .WithDescription("Denies the proposal; it never runs. Reason goes back to the executive. 409 when it is no longer pending.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Conversation ID (ath_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Path("pid", "Proposal ID (aap_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<ProposalAnswerRequest>("Optional reason", false))
-                .WithResponse(200, OpenApiJson.For<Proposal>("The rejected proposal")));
+                .WithResponse(200, OpenApiJson.For<Proposal>("The denied proposal")));
 
             app.Get("/api/v1/conversations/{id}/work/{workId}", async (ApiRequest req) =>
             {

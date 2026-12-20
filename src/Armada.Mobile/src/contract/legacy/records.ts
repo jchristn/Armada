@@ -62,7 +62,8 @@ function legacyPage(maxResults: unknown, skip: unknown, token: unknown): { numbe
 
 /** Pure: a request in the words of 2.0 as a 1.x Admiral reads it. It knows page numbers, and ignores the names it does not know. */
 export function legacyRequest(path: string, body: unknown): { path: string; body: unknown } {
-  const renamed = path.replace(/^\/api\/v1\/conversations(?=\/|$)/, '/api/v1/ask/threads');
+  // 1.x says reject where 2.0 says deny (AG-13.3).
+  const renamed = path.replace(/^(\/api\/v1\/conversations\/[^/?]+\/proposals\/[^/?]+)\/deny(?=\?|$)/, '$1/reject').replace(/^\/api\/v1\/conversations(?=\/|$)/, '/api/v1/ask/threads');
   const [pathname, query] = renamed.split('?');
   let sentPath = renamed;
   if (query) {

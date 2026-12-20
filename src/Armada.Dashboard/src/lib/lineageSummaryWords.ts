@@ -52,7 +52,7 @@ const TURN_KIND_TEXT: Record<string, string> = {
   Message: 'Answer to a message', FollowUp: 'Follow-up', Summary: 'Summary', Report: 'Report', Narration: 'Progress note', Consult: 'Answer to a question',
 };
 const ACT_TEXT: Record<string, string> = {
-  Approved: 'Approved', Rejected: 'Rejected', Applied: 'Applied', Dismissed: 'Dismissed', Retried: 'Retried', Cancelled: 'Cancelled', Edited: 'Edited', Messaged: 'Wrote a message', RolledBack: 'Rolled back', Released: 'Released', Closed: 'Closed', Answered: 'Answered',
+  Approved: 'Approved', Rejected: 'Denied', Applied: 'Applied', Dismissed: 'Dismissed', Retried: 'Retried', Cancelled: 'Cancelled', Edited: 'Edited', Messaged: 'Wrote a message', RolledBack: 'Rolled back', Released: 'Released', Closed: 'Closed', Answered: 'Answered',
 };
 const ENTRY_TEXT: Record<LineageTimelineKind, { label: Record<string, string>; state: Record<string, string> }> = {
   Turn: { label: TURN_KIND_TEXT, state: {} },

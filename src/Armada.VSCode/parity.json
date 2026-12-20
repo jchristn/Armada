@@ -2569,6 +2569,22 @@
     },
     {
       "kind": "api",
+      "key": "denyProposal",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
+    },
+    {
+      "kind": "api",
+      "key": "denyRelease",
+      "status": "implemented",
+      "surface": "command:armada.release.deny",
+      "milestone": "V5",
+      "notes": "Publishing (2.0.0)"
+    },
+    {
+      "kind": "api",
       "key": "diffBlackBoxEntries",
       "status": "implemented",
       "surface": "command:armada.compareBlackBoxAttempts",
@@ -6430,22 +6446,6 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Tool servers (2.0.0)"
-    },
-    {
-      "kind": "api",
-      "key": "rejectProposal",
-      "status": "implemented",
-      "surface": "view:armadaConversations",
-      "milestone": "",
-      "notes": "Conversations (docs/EXECUTIVES.md)"
-    },
-    {
-      "kind": "api",
-      "key": "rejectRelease",
-      "status": "implemented",
-      "surface": "command:armada.release.reject",
-      "milestone": "V5",
-      "notes": "Publishing (2.0.0)"
     },
     {
       "kind": "api",

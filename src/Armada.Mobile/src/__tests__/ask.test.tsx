@@ -546,8 +546,8 @@ describe('Ask Armada', () => {
     api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ id: 'msg_2', sequence: 2, role: 'Assistant', kind: 'ActionProposal', proposalId: 'prp_2' })], hasMore: false });
     api.answerInboxItem.mockResolvedValue({ proposal: proposal({ id: 'prp_2', status: 'Rejected' }) } as never);
     await renderAsk('/conversations/thr_1');
-    await waitFor(() => expect(screen.getByTestId('proposal-reject-prp_2')).toBeTruthy());
-    await fireEvent.press(screen.getByTestId('proposal-reject-prp_2'));
+    await waitFor(() => expect(screen.getByTestId('proposal-deny-prp_2')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('proposal-deny-prp_2'));
     expect(api.answerInboxItem).not.toHaveBeenCalled();
     await fireEvent.changeText(screen.getByTestId('deny-reason'), 'Use staging');
     await act(async () => { await fireEvent.press(screen.getByTestId('deny-confirm')); });

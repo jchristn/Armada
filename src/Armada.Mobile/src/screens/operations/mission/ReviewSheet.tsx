@@ -31,7 +31,7 @@ function ReviewForm({ initialComment, onSubmit }: { initialComment: string; onSu
     { verdict: 'approve', label: t('Approve'), help: t('- accept this stage and continue.'), variant: 'primary' },
     { verdict: 'conditional', label: t('Conditionally Approve'), help: t('- continue, but the next step must consider your feedback.'), variant: 'secondary' },
     { verdict: 'morework', label: t('More Work Required'), help: t('- redo this same step with your feedback.'), variant: 'secondary' },
-    { verdict: 'deny', label: t('Deny'), help: t('- reject this stage and fail the pipeline.'), variant: 'danger' },
+    { verdict: 'deny', label: t('Deny'), help: t('- fail this stage and the pipeline.'), variant: 'danger' },
   ];
   return (
     <View>

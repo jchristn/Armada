@@ -73,7 +73,7 @@ namespace Test.Shared.Suites.Tui
             stub.Json("POST", "/api/v1/releases/start", ArmadaJson.Serialize(Waiting()));
             stub.Json("GET", "/api/v1/release-approvals/" + ApprovalId, ArmadaJson.Serialize(Approval()));
             stub.Json("POST", "/api/v1/release-approvals/" + ApprovalId + "/approve", ArmadaJson.Serialize(Approval()));
-            stub.Json("POST", "/api/v1/release-approvals/" + ApprovalId + "/reject", ArmadaJson.Serialize(Approval()));
+            stub.Json("POST", "/api/v1/release-approvals/" + ApprovalId + "/deny", ArmadaJson.Serialize(Approval()));
             stub.Page("/api/v1/inbox/enumerate", Pages(Inbox()));
             VesselReleaseSettings settings = new VesselReleaseSettings { VesselId = "vsl_lib", TenantId = "ten_default", TagPattern = "v{version}", ChangelogPath = "CHANGELOG.md", GuardVersions = true, Locations = new List<VersionLocation> { new VersionLocation { VesselId = "vsl_lib", Path = "src/Billing.Core.csproj", Pattern = "<Version>(.*)</Version>" } } };
             stub.Json("GET", "/api/v1/vessels/vsl_lib/release-settings", ArmadaJson.Serialize(settings));

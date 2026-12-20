@@ -45,7 +45,7 @@ export const INBOX_KINDS = {
 /** Inbox kind of a pending CLI tool permission request (InboxItemKinds.CliPermission). */
 export const CLI_PERMISSION_KIND = INBOX_KINDS.cliPermission;
 
-/** Inbox kinds that wait on a decision from the user (approve or reject), as opposed to failures to fix. */
+/** Inbox kinds that wait on a decision from the user (approve or deny), as opposed to failures to fix. */
 export const APPROVAL_KINDS: ReadonlySet<string> = new Set([
   INBOX_KINDS.review, INBOX_KINDS.deploymentApproval, INBOX_KINDS.askProposal, CLI_PERMISSION_KIND,
   INBOX_KINDS.escalation, INBOX_KINDS.dispute, INBOX_KINDS.guardFreeze, INBOX_KINDS.lineageRenewal,

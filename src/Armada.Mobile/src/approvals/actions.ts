@@ -23,7 +23,7 @@ import {
   decideCliPermissionRequest,
   denyDeployment,
   denyMissionReview,
-  rejectRelease,
+  denyRelease,
   restartMission,
   retryMissionLanding,
   stopCaptain,
@@ -35,7 +35,7 @@ import { isLegacyServer } from '../contract/legacy/server';
 
 /** Something that waits on an approve / deny decision. */
 export type ApprovalTarget =
-  /** Something an employee proposed (InboxItemKinds.Proposal): approve runs it, deny rejects it. A run's has no conversation. */
+  /** Something an employee proposed (InboxItemKinds.Proposal): approve runs it, deny refuses it. A run's has no conversation. */
   | { kind: 'proposal'; conversationId: string | null; proposalId: string }
   /** A CLI captain's permission prompt (InboxItemKinds.CliPermission): approve is "Allow once". */
   | { kind: 'cli_permission'; requestId: string }
@@ -145,11 +145,11 @@ function statusOf(value: unknown): string | null {
 
 /**
  * Approve or deny a target through the same endpoints the dashboard uses:
- *   proposal             POST /inbox/{id}/answer (a 1.x Admiral: the conversation's approve | reject routes)
+ *   proposal             POST /inbox/{id}/answer (a 1.x Admiral: its approve | reject routes; the bridge sends deny as reject)
  *   cli_permission       POST /cli-permissions/requests/{id}/decide  (AllowOnce | AllowAndRemember | AllowForConversation | Deny)
  *   review               POST /missions/{id}/review/approve | deny
  *   deployment_approval  POST /deployments/{id}/approve | deny
- *   release_approval     POST /release-approvals/{id}/approve | reject  (the proposed version)
+ *   release_approval     POST /release-approvals/{id}/approve | deny  (the proposed version)
  */
 export async function decideApproval(target: ApprovalTarget, decision: ApprovalDecision, options: ApprovalOptions = {}): Promise<ApprovalResult> {
   const approve = decision === 'approve';
@@ -196,7 +196,7 @@ export async function decideApproval(target: ApprovalTarget, decision: ApprovalD
       result = approve ? await approveDeployment(target.deploymentId, comment) : await denyDeployment(target.deploymentId, comment);
       break;
     case 'release_approval':
-      result = approve ? await approveRelease(target.approvalId, { comment }) : await rejectRelease(target.approvalId, { comment });
+      result = approve ? await approveRelease(target.approvalId, { comment }) : await denyRelease(target.approvalId, { comment });
       break;
   }
   const outcome: ApprovalResult = { target, decision, status: statusOf(result) };

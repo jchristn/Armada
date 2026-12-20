@@ -246,7 +246,7 @@
   "command.armada.release.open": "リリースを開く...",
   "command.armada.release.review": "リリースのバージョンを確認...",
   "command.armada.release.approve": "リリースを承認",
-  "command.armada.release.reject": "リリースを拒否",
+  "command.armada.release.deny": "リリースを拒否",
   "command.armada.release.retry": "リリースを再試行...",
   "command.armada.release.accept": "それでもリリースを続行...",
   "command.armada.release.cancel": "リリースを中止...",

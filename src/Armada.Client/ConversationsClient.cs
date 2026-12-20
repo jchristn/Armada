@@ -273,7 +273,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// Dashboard <c>rejectProposal</c>: POST `/api/v1/conversations/${id}/proposals/${encodeURIComponent(proposalId)}/reject`.
+        /// Dashboard <c>denyProposal</c>: POST `/api/v1/conversations/${id}/proposals/${encodeURIComponent(proposalId)}/deny`.
         /// </summary>
         /// <param name="id">id.</param>
         /// <param name="proposalId">proposalId.</param>
@@ -281,10 +281,10 @@ namespace Armada.Client
         /// <param name="token">Cancellation token.</param>
         /// <returns>The response.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
-        [DashboardExport("rejectProposal")]
-        public Task<Proposal?> RejectProposalAsync(string id, string proposalId, string? reason = null, CancellationToken token = default)
+        [DashboardExport("denyProposal")]
+        public Task<Proposal?> DenyProposalAsync(string id, string proposalId, string? reason = null, CancellationToken token = default)
         {
-            return _Transport.PostAsync<Proposal>($"/api/v1/conversations/{ArmadaQueryString.Escape(id)}/proposals/{ArmadaQueryString.Escape(proposalId)}/reject", new { Reason = reason }, null, token);
+            return _Transport.PostAsync<Proposal>($"/api/v1/conversations/{ArmadaQueryString.Escape(id)}/proposals/{ArmadaQueryString.Escape(proposalId)}/deny", new { Reason = reason }, null, token);
         }
 
         /// <summary>

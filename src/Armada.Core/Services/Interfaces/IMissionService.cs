@@ -365,7 +365,7 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="reviewedByUserId">Reviewer user identifier, if known.</param>
         /// <param name="comment">Optional review comment.</param>
         /// <param name="actionOverride">Overrides the mission's configured deny action. RetryStage revisits the
-        /// same stage with the feedback ("More Work Required"); FailPipeline rejects the stage ("Deny"). When
+        /// same stage with the feedback ("More Work Required"); FailPipeline fails the stage ("Deny"). When
         /// null the mission's configured deny action is used.</param>
         /// <param name="seenReviewUtc">When the review that was read was asked for, or null to skip the check.</param>
         /// <param name="token">Cancellation token.</param>

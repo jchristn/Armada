@@ -28,11 +28,11 @@ namespace Armada.Tui.Screens.Ask
     /// does not detach, only scrolling the viewport up does (PgUp, Home, the wheel, search, or a selection that moves
     /// the viewport); while detached it shows "N new below"; End, a decision on a card, and a sent message return to
     /// the tail (keeping the selection only while it is still on screen). Confirm cards carry clickable [Approve],
-    /// [Reject], and [Arguments] buttons and CLI permission cards [Allow once], [Allow and remember], and [Deny], which
+    /// [Deny], and [Arguments] buttons and CLI permission cards [Allow once], [Allow and remember], and [Deny], which
     /// work whatever has keyboard focus; a selected pending card also spells out its keys. Keys: <c>Up</c>/<c>Down</c>
     /// focus messages and card rows (every pending card is its own stop), <c>PgUp</c>/<c>PgDn</c> scroll,
     /// <c>Home</c> top (loads earlier messages), <c>End</c> live tail, <c>Enter</c> acts on the focused item,
-    /// <c>a</c>/<c>r</c> approve or reject the pending decision the highlighted block belongs to (its confirm card, the
+    /// <c>a</c>/<c>r</c> approve or deny the pending decision the highlighted block belongs to (its confirm card, the
     /// captain reply of the turn that proposed it, a CLI permission card, or a work card row of a mission waiting on a
     /// permission or a review; a chooser opens when there are several), <c>A</c> allow and remember and <c>d</c> deny a
     /// CLI permission request, and on anything else a hint says nothing waits there, <c>x</c> arguments, <c>t</c> thinking,
@@ -291,11 +291,11 @@ namespace Armada.Tui.Screens.Ask
         }
 
         /// <summary>
-        /// Approve or reject a pending proposal (the <c>a</c> and <c>r</c> keys and the card buttons), then return to
+        /// Approve or deny a pending proposal (the <c>a</c> and <c>r</c> keys and the card buttons), then return to
         /// the live tail so the outcome and anything that follows stay in view.
         /// </summary>
         /// <param name="proposal">Proposal.</param>
-        /// <param name="approve">Approve (true) or reject (false).</param>
+        /// <param name="approve">Approve (true) or deny (false).</param>
         /// <returns>True when the decision was sent.</returns>
         public bool Decide(Proposal proposal, bool approve)
         {
@@ -426,7 +426,7 @@ namespace Armada.Tui.Screens.Ask
 
         /// <summary>
         /// Act on the pending decision the selection belongs to: approve (<c>a</c>; allow once for a CLI permission
-        /// request), reject (<c>r</c>; deny), remember (<c>A</c>, CLI permission requests only), or deny (<c>d</c>, CLI
+        /// request), deny (<c>r</c>), remember (<c>A</c>, CLI permission requests only), or deny (<c>d</c>, CLI
         /// permission requests only). Several decisions open a chooser; none shows a hint and leaves the selection as is.
         /// </summary>
         /// <param name="key">a, r, A, or d.</param>
@@ -989,7 +989,7 @@ namespace Armada.Tui.Screens.Ask
         {
             if (decision.Kind == AskPendingDecisionKindEnum.CliPermission)
                 return T(key == 'a' ? "Allow once" : key == 'A' ? "Allow and remember" : key == 'b' ? "Allow for this conversation" : "Deny");
-            return T(key == 'a' ? "Approve" : decision.Kind == AskPendingDecisionKindEnum.MissionReview ? "Deny" : "Reject");
+            return T(key == 'a' ? "Approve" : "Deny");
         }
 
         private string DecisionLabel(AskPendingDecision decision)

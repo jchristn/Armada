@@ -126,7 +126,7 @@ export function releaseApprovalPage(approval: ReleaseApproval, registries: reado
   const actions: DetailAction[] = waits
     ? [
         { label: lost ? 'Declare the push lost' : withdrawal ? 'Withdraw' : 'Approve', command: 'armada.release.approve', args: [approval.id], primary: true },
-        ...(lost ? [] : [{ label: 'Deny', command: 'armada.release.reject', args: [approval.id] }]),
+        ...(lost ? [] : [{ label: 'Deny', command: 'armada.release.deny', args: [approval.id] }]),
       ]
     : [];
   return {

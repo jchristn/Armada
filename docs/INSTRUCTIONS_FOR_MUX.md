@@ -244,7 +244,7 @@ enumerate({ entityType: "missions", voyageId: "vyg_...", maxResults: 25 })
 | `AwaitingAnswer` | The employee asked its manager or a person a question; the answer starts the mission again |
 | `AwaitingAmendment` | The mission waits for a change of its plan to be accepted or refused |
 | `Testing` | Informational in-flight phase reported by the captain |
-| `Review` | Awaiting human review (approve or reject) |
+| `Review` | Awaiting human review (approve or deny) |
 | `Complete` | Done (work landed, or no landing needed) |
 | `Failed` | Captain encountered an error |
 | `LandingFailed` | Work was produced but could not land (merge conflict, push or PR failure) |
@@ -320,7 +320,7 @@ send_conversation_message({ conversationId: "ath_...", content: "...", waitSecon
 enumerate({ entityType: "conversation_messages", conversationId: "ath_..." })  -> the answer, when the wait ran out first
 ```
 
-What an executive may not do by itself becomes a proposal (`aap_`). Tell the person what it asks for and that it waits in Needs You. Approve it with `approve_proposal` only when the person told you to. If the answer is `PersonOnly`, their token was not lent that approval: they decide it in Armada, or lend it with `armada token update <token id> --approve Proposal`. `reject_proposal` needs no loan.
+What an executive may not do by itself becomes a proposal (`aap_`). Tell the person what it asks for and that it waits in Needs You. Approve it with `approve_proposal` only when the person told you to. If the answer is `PersonOnly`, their token was not lent that approval: they decide it in Armada, or lend it with `armada token update <token id> --approve Proposal`. `deny_proposal` needs no loan.
 
 **Ask an employee as a tool.** Tools that are not in the reference below, usually named `employee_<handle>`, are employees that the person offers to you. Pass `text` with your question. A long answer comes back as a task: read it with `get_agent_task({ taskId })`.
 
@@ -333,7 +333,7 @@ What an executive may not do by itself becomes a proposal (`aap_`). Tell the per
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `status` | none | Aggregate status: captain counts, mission counts by status, active voyages |
-| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now - missions in Review to approve or reject, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains - most-urgent first. Use this to answer "is anything waiting on me?" |
+| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now - missions in Review to approve or deny, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains - most-urgent first. Use this to answer "is anything waiting on me?" |
 | `stop_server` | none | Graceful shutdown of the Admiral server |
 
 ### Enumeration

@@ -9797,7 +9797,7 @@
                     }
                 },
                 {
-                    "name": "Reject Proposal",
+                    "name": "Deny Proposal",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -9807,7 +9807,7 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/proposals/{{proposalId}}/reject",
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/proposals/{{proposalId}}/deny",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -9818,10 +9818,10 @@
                                 "{{conversationId}}",
                                 "proposals",
                                 "{{proposalId}}",
-                                "reject"
+                                "deny"
                             ]
                         },
-                        "description": "Marks a pending proposal Rejected; it never executes."
+                        "description": "Denies a pending proposal (stored status Rejected); it never executes."
                     }
                 },
                 {
@@ -20917,7 +20917,7 @@
                     }
                 },
                 {
-                    "name": "Reject a release",
+                    "name": "Deny a release",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -20927,7 +20927,7 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/v1/release-approvals/{{releaseApprovalId}}/reject",
+                            "raw": "{{baseUrl}}/api/v1/release-approvals/{{releaseApprovalId}}/deny",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -20936,10 +20936,10 @@
                                 "v1",
                                 "release-approvals",
                                 "{{releaseApprovalId}}",
-                                "reject"
+                                "deny"
                             ]
                         },
-                        "description": "Says no in the person's own session. The release of a rejected version ends and nothing was published; a rejected withdrawal changes nothing.",
+                        "description": "Says no in the person's own session. The release of a denied version ends and nothing was published; a denied withdrawal changes nothing.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"Comment\": \"The changelog misses the breaking change.\"\n}"

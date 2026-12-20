@@ -14,7 +14,7 @@ namespace Armada.Tui.Approvals
 
     /// <summary>
     /// Decisions on approval items with the same API calls, confirmations, and toasts as the dashboard screen each
-    /// item comes from: Ask proposals (approve, reject), mission reviews (the Resolve Review dialog), deployments
+    /// item comes from: Ask proposals (approve, deny), mission reviews (the Resolve Review dialog), deployments
     /// (approve, deny with confirm), failed landings (retry landing), stalled captains (stop, recall, restart with
     /// confirm), and CLI permission requests (allow once, allow and remember through a rule dialog, deny with an
     /// optional message). A decided item leaves the queue and the inbox is re-polled. Call on the UI loop.
@@ -44,7 +44,7 @@ namespace Armada.Tui.Approvals
         #region Public-Methods
 
         /// <summary>
-        /// Approve (true) or reject (false) an Ask proposal.
+        /// Approve (true) or deny (false) an Ask proposal.
         /// </summary>
         /// <param name="item">Item.</param>
         /// <param name="approve">Approve.</param>

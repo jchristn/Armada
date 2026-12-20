@@ -42,7 +42,7 @@ namespace Armada.Tui.Screens.Publishing
             {
                 case InboxItemKinds.ReleaseApproval:
                     keys.Add(new KeyValuePair<string, string>("a", "Approve..."));
-                    keys.Add(new KeyValuePair<string, string>("d", "Reject"));
+                    keys.Add(new KeyValuePair<string, string>("d", "Deny"));
                     keys.Add(new KeyValuePair<string, string>("x", "Read all of it"));
                     break;
                 case InboxItemKinds.KeyExpiry:
@@ -78,7 +78,7 @@ namespace Armada.Tui.Screens.Publishing
                 case InboxItemKinds.ReleaseApproval:
                     ReleaseApprovalDialogs approvals = new ReleaseApprovalDialogs(context);
                     if (key == 'a') approvals.Ask(inbox.EntityId, refresh);
-                    else if (key == 'd') approvals.AskReject(inbox.EntityId, refresh);
+                    else if (key == 'd') approvals.AskDeny(inbox.EntityId, refresh);
                     else approvals.Open(inbox.EntityId);
                     return true;
                 case InboxItemKinds.KeyExpiry:

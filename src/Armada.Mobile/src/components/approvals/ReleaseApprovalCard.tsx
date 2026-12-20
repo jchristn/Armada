@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { approveRelease, clearElevation, getReleaseApproval, listRegistries, rejectRelease } from 'armada-ai-client';
+import { approveRelease, clearElevation, getReleaseApproval, listRegistries, denyRelease } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { PackageRegistry, ReleaseApproval, ReleaseApprovalLine } from 'armada-ai-client/types/models';
 import { INBOX_KINDS } from '@dashboard/lib/inboxKinds';
@@ -202,7 +202,7 @@ export function ReleaseApprovalBody({ approvalId, title, path, onChanged }: Rele
         onCancel={() => setConfirming(false)}
         testID="release-confirm-approval"
       />
-      <DenySheet open={denying} onClose={() => setDenying(false)} onDeny={(comment) => void answer(t('Denied "{{title}}".', { title }), () => rejectRelease(approvalId, comment ? { comment } : {}))} />
+      <DenySheet open={denying} onClose={() => setDenying(false)} onDeny={(comment) => void answer(t('Denied "{{title}}".', { title }), () => denyRelease(approvalId, comment ? { comment } : {}))} />
     </View>
   );
 }

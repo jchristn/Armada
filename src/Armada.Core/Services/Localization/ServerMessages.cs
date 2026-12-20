@@ -350,7 +350,7 @@ namespace Armada.Core.Services.Localization
         public const string InboxAskProposal = "Waiting for your approval: {{summary}}";
 
         /// <summary>Inbox detail.</summary>
-        public const string InboxAskProposalDetail = "An executive proposed an action in a conversation and is waiting for you to approve or reject it.";
+        public const string InboxAskProposalDetail = "An executive proposed an action in a conversation and is waiting for you to approve or deny it.";
 
         /// <summary>Inbox title.</summary>
         public const string InboxPermission = "CLI permission: {{tool}} {{summary}}";

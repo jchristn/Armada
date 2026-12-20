@@ -15,7 +15,7 @@ namespace Armada.Server.Mcp.Tools
     /// <summary>
     /// MCP tools for conversations with executives, matching the REST <c>/api/v1/conversations</c> routes: create, read,
     /// change and delete a conversation; send a message (optionally waiting for the reply); cancel or summarize a turn; mark
-    /// read; run an action; approve or reject a proposal. The enumerate tool lists conversations, messages, tool calls and
+    /// read; run an action; approve or deny a proposal. The enumerate tool lists conversations, messages, tool calls and
     /// proposals. Every tool acts as the caller, who reads their own conversations and those shared in their offices.
     /// </summary>
     public static class McpConversationTools
@@ -310,7 +310,7 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register(
-                "reject_proposal",
+                "deny_proposal",
                 "Deny an action that Armada or an executive proposed. It does not run, and your reason goes back to the one that asked.",
                 new
                 {

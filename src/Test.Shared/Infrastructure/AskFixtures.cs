@@ -215,7 +215,7 @@ namespace Test.Shared.Infrastructure
                 p.ExecutedUtc = DateTime.UtcNow;
                 return Ok(ArmadaJson.Serialize(p));
             });
-            Stub.On("POST", path + "/reject", body => Ok(ArmadaJson.Serialize(Proposal(proposal.Id, proposal.ConversationId, proposal.ToolName, ProposalStatusEnum.Rejected))));
+            Stub.On("POST", path + "/deny", body => Ok(ArmadaJson.Serialize(Proposal(proposal.Id, proposal.ConversationId, proposal.ToolName, ProposalStatusEnum.Rejected))));
             return this;
         }
 

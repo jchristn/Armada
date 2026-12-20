@@ -349,7 +349,7 @@ Stop all answered `409` when a captain did not confirm its stop. A freeze answer
 | `Vessel.AutoApprove`, `autoApprove` in `Captain.RuntimeOptionsJson` | `client.CliPermissions.SetEmployeePolicyAsync` or `SetCaptainPolicyAsync`, or a `CliPermissionRule` with scope `Vessel` and pattern `*` |
 | `Conversation.AutoApprove`, and the same field of the create and update requests | An authority of the executive (`client.Authority`) |
 | `ExecutiveSettings.ProposalExpiryMinutes` | Nothing. `Proposal.ExpiresUtc` is set only when the employee chose a deadline |
-| `Conversations.ApproveProposalAsync(id, proposalId, token)`, `RejectProposalAsync(id, proposalId, token)` | An optional `reason` comes before the token: name the argument (`token: token`) |
+| `Conversations.ApproveProposalAsync(id, proposalId, token)`, `DenyProposalAsync(id, proposalId, token)` | An optional `reason` comes before the token: name the argument (`token: token`) |
 | Nothing | `client.Inbox.GetItemAsync`, `AnswerAsync`, `SnoozeAsync` |
 | `CliPermissionSettings.AskDefaultPolicy`, `PromptTimeoutSeconds`, `TimeoutDecision` | `TurnDefaultPolicy`, `PromptParkSeconds`; nothing replaces `TimeoutDecision` |
 | `CliPermissionRequest.TimeoutDecision` | Nullable: `Approve` or null. `ParkedUtc` says when the run was stopped to wait for the answer |

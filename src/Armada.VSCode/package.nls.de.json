@@ -246,7 +246,7 @@
   "command.armada.release.open": "Release öffnen...",
   "command.armada.release.review": "Release-Version prüfen...",
   "command.armada.release.approve": "Release freigeben",
-  "command.armada.release.reject": "Release ablehnen",
+  "command.armada.release.deny": "Release ablehnen",
   "command.armada.release.retry": "Release erneut versuchen...",
   "command.armada.release.accept": "Release trotzdem fortsetzen...",
   "command.armada.release.cancel": "Release stoppen...",

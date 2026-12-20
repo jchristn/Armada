@@ -61,7 +61,7 @@ namespace Test.Shared.Suites.Services
                     AssertFalse(AskToolPolicy.IsThreadForbidden(tool), tool + " is allowed");
                 }
 
-                foreach (string tool in new[] { "approve_proposal", "reject_proposal", "send_conversation_message", "cancel_turn", "run_conversation_action", "create_conversation", "update_conversation", "delete_conversation", "summarize_conversation", "mark_conversation_read" })
+                foreach (string tool in new[] { "approve_proposal", "deny_proposal", "send_conversation_message", "cancel_turn", "run_conversation_action", "create_conversation", "update_conversation", "delete_conversation", "summarize_conversation", "mark_conversation_read" })
                 {
                     AssertFalse(AskToolPolicy.IsReadOnly(tool), tool + " is not read-only");
                     AssertTrue(AskToolPolicy.IsThreadForbidden("mcp__armada__" + tool), tool + " is refused in a conversation");
@@ -216,8 +216,8 @@ namespace Test.Shared.Suites.Services
                 await h.CallAsync("dispatch", DispatchArgs, owner, thread.Id).ConfigureAwait(false);
                 Proposal pending = (await h.Db.Driver.Proposals.EnumerateByConversationAsync(Constants.DefaultTenantId, thread.Id, null).ConfigureAwait(false)).Single();
 
-                AssertEqual(404, (await h.Actions.RejectAsync(AskTestHarness.User("usr_intruder"), thread.Id, pending.Id).ConfigureAwait(false)).StatusCode, "another user cannot reject");
-                AskProposalDecision decision = await h.Actions.RejectAsync(owner, thread.Id, pending.Id).ConfigureAwait(false);
+                AssertEqual(404, (await h.Actions.DenyAsync(AskTestHarness.User("usr_intruder"), thread.Id, pending.Id).ConfigureAwait(false)).StatusCode, "another user cannot reject");
+                AskProposalDecision decision = await h.Actions.DenyAsync(owner, thread.Id, pending.Id).ConfigureAwait(false);
                 AssertEqual(200, decision.StatusCode);
                 AssertEqual(ProposalStatusEnum.Rejected, decision.Proposal!.Status);
                 AssertNull(decision.Proposal.ExpiresUtc, "decided proposals do not expire");

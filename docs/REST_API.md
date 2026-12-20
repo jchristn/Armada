@@ -1635,7 +1635,7 @@ What follows a release, and what it needs: see [PUBLISHING.md](PUBLISHING.md) fo
 | `POST /api/v1/releases/{id}/retry`, `/cancel`, `/withdraw` | Whoever started it, or an admin | Go on after it waited for a person; stop it; ask for a withdrawal, with `Reason` |
 | `POST /api/v1/releases/{id}/version` | The release's employee | Proposes another version while it is prepared |
 | `GET /api/v1/release-approvals`, `POST .../enumerate`, `GET /api/v1/release-approvals/{id}` | Authenticated | Versions and withdrawals that people were asked for |
-| `POST /api/v1/release-approvals/{id}/approve`, `/reject` | A person, elevated session | `Version` (to approve another number) and `Comment`. `409` when the commit moved on; a new one is asked |
+| `POST /api/v1/release-approvals/{id}/approve`, `/deny` | A person, elevated session | `Version` (to approve another number) and `Comment`. `409` when the commit moved on; a new one is asked |
 | `GET /api/v1/publish-intents`, `POST .../enumerate`, `GET /api/v1/publish-intents/{id}` | Authenticated | The claim of one release on one version, its state and digests |
 | `POST /api/v1/publish-intents/{id}/abandon` | Whoever started the release, or an admin | `Reason` is required. Frees the version; `409` after a push began |
 | `GET /api/v1/releases/{id}/workflow` | Authenticated | The workflow that publishes the release; `404` when none was started |
@@ -5962,7 +5962,7 @@ Retention: see `ConversationArchiveAfterDays` and `ConversationDeleteAfterDays`.
 | POST | `/api/v1/conversations/{id}/unread` | | `200` `Conversation` with `UnreadCount = 1` when it was 0 (a non-zero count is kept) |
 | POST | `/api/v1/conversations/{id}/actions` | `ConversationActionRequest` | `200` `Proposal` (executed or failed); `400` unknown tool |
 | POST | `/api/v1/conversations/{id}/proposals/{pid}/approve` | `{ Reason? }` | `200` `Proposal` (`Executed` or `Failed`); `403` when your role does not cover the act; `409` when not pending, lapsed, or `Stale` |
-| POST | `/api/v1/conversations/{id}/proposals/{pid}/reject` | `{ Reason? }` | `200` `Proposal` (`Rejected`); `409` when not pending |
+| POST | `/api/v1/conversations/{id}/proposals/{pid}/deny` | `{ Reason? }` | `200` `Proposal` (`Rejected`); `409` when not pending |
 | GET | `/api/v1/conversations/{id}/work/{workId}` | | `200` `TrackedWorkSnapshot` (counts; rows are paged below) |
 | POST | `/api/v1/conversations/{id}/work/enumerate` | `EnumerationQuery` (`Status`, compared with the `State` of an item: `Active`, `Succeeded`, `Failed`, `Cancelled`; its own `Status` is that of the voyage or mission, such as `Complete`) | `200` `EnumerationResult<TrackedWork>`, newest first by default; `400` for an unknown `Status` |
 | POST | `/api/v1/conversations/{id}/work/{workId}/missions/enumerate` | `EnumerationQuery` | `200` `EnumerationResult<TrackedWorkMissionSnapshot>`: a voyage's missions paged in the database, or the one row of tracked Mission work; `400` for other work types (fleet action runs use `targets`) |
@@ -8037,7 +8037,7 @@ than one Admiral can tell which server a notification came from. `url` is a dash
 `/ask/{conversationId}`, `/server?tab=cli-permissions&request={id}`; before v1.2.0 this was `/cli-permissions?request={id}`, which still redirects). `badge` is the recipient's pending approvals (mission reviews,
 deployment approvals, proposals, and CLI permission requests in their inbox), `sound` is `default`, and recipients
 who may approve or deny a proposal or CLI permission request get the iOS `categoryId` `armada_approve_deny`; the
-app performs the action through the existing approve, reject, and decide routes. Because the text is a truncated
+app performs the action through the existing approve, deny, and decide routes. Because the text is a truncated
 summary, a client must not approve from the notification itself: the Armada app's **Approve** action opens the full
 request (from `POST /api/v1/inbox/enumerate`) and the user approves there, while **Deny** is sent directly. A client acts only on
 a push whose `deviceId` names a device it registered with that Admiral; anything else may only open `url` (anyone
@@ -14662,7 +14662,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | POST | `/api/v1/conversations/{id}/messages/enumerate` | Enumerate conversation messages | `ConversationMessageEnumerateRequest` | Authenticated |
 | POST | `/api/v1/conversations/{id}/proposals/enumerate` | Enumerate a conversation's proposals | `EnumerationQuery` | Authenticated |
 | POST | `/api/v1/conversations/{id}/proposals/{pid}/approve` | Approve a proposal | `ProposalAnswerRequest` | Authenticated |
-| POST | `/api/v1/conversations/{id}/proposals/{pid}/reject` | Reject a proposal | `ProposalAnswerRequest` | Authenticated |
+| POST | `/api/v1/conversations/{id}/proposals/{pid}/deny` | Deny a proposal | `ProposalAnswerRequest` | Authenticated |
 | POST | `/api/v1/conversations/{id}/read` | Mark a conversation read |  | Authenticated |
 | POST | `/api/v1/conversations/{id}/summarize` | Summarize a conversation |  | Authenticated |
 | POST | `/api/v1/conversations/{id}/tool-calls/enumerate` | Enumerate tool calls | `ConversationToolCallQuery` | Authenticated |
@@ -15089,7 +15089,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | POST | `/api/v1/release-approvals/enumerate` | Enumerate release approvals | `EnumerationQuery` | Authenticated |
 | GET | `/api/v1/release-approvals/{id}` | Get a release approval |  | Authenticated |
 | POST | `/api/v1/release-approvals/{id}/approve` | Approve a release | `ReleaseAnswerRequest` | Authenticated |
-| POST | `/api/v1/release-approvals/{id}/reject` | Reject a release | `ReleaseAnswerRequest` | Authenticated |
+| POST | `/api/v1/release-approvals/{id}/deny` | Deny a release | `ReleaseAnswerRequest` | Authenticated |
 | GET | `/api/v1/releases` | List releases |  | Authenticated |
 | POST | `/api/v1/releases` | Create a release | `ReleaseUpsertRequest` | TenantAdmin |
 | POST | `/api/v1/releases/enumerate` | Enumerate releases | `ReleaseQuery` | Authenticated |

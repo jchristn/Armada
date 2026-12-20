@@ -1475,7 +1475,7 @@ export const getReleaseApproval = (id: string) => get<ReleaseApproval>(`/api/v1/
 /** Approve a version or a withdrawal. A person's act from an elevated session; 409 when more landed since. */
 export const approveRelease = (id: string, answer: Partial<ReleaseAnswerRequest> = {}) => post<ReleaseApproval>(`/api/v1/release-approvals/${encodeURIComponent(id)}/approve`, answer);
 /** Say no to a version or a withdrawal. */
-export const rejectRelease = (id: string, answer: Partial<ReleaseAnswerRequest> = {}) => post<ReleaseApproval>(`/api/v1/release-approvals/${encodeURIComponent(id)}/reject`, answer);
+export const denyRelease = (id: string, answer: Partial<ReleaseAnswerRequest> = {}) => post<ReleaseApproval>(`/api/v1/release-approvals/${encodeURIComponent(id)}/deny`, answer);
 /** The workflow that publishes a release. */
 export const getReleaseWorkflow = (id: string) => get<ReleaseWorkflow>(`/api/v1/releases/${encodeURIComponent(id)}/workflow`);
 /** Start the workflow that publishes an approved release. Tenant admins. */
@@ -2690,8 +2690,8 @@ export const approveProposal = (id: string, proposalId: string, reason?: string 
   post<Proposal>(`${conversationPath(id)}/proposals/${encodeURIComponent(proposalId)}/approve`, reason ? { Reason: reason } : {}, { timeout: 120000 });
 
 /** Deny a proposal; `reason` is for the executive to read. */
-export const rejectProposal = (id: string, proposalId: string, reason?: string | null) =>
-  post<Proposal>(`${conversationPath(id)}/proposals/${encodeURIComponent(proposalId)}/reject`, reason ? { Reason: reason } : {});
+export const denyProposal = (id: string, proposalId: string, reason?: string | null) =>
+  post<Proposal>(`${conversationPath(id)}/proposals/${encodeURIComponent(proposalId)}/deny`, reason ? { Reason: reason } : {});
 
 export const getTrackedWork = (id: string, workId: string) =>
   get<TrackedWorkSnapshot>(`${conversationPath(id)}/work/${encodeURIComponent(workId)}`);

@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, approveRelease, getReleaseApproval, getReleaseRun, listRegistries, rejectRelease } from 'armada-ai-client';
+import { ApiError, approveRelease, getReleaseApproval, getReleaseRun, listRegistries, denyRelease } from 'armada-ai-client';
 import type { PackageRegistry, ReleaseApproval } from 'armada-ai-client/types/models';
 import { translateTemplate } from '../../i18n/runtime';
 import ReleaseApprovalCard from './ReleaseApprovalCard';
 
-vi.mock('armada-ai-client', async (importOriginal) => ({ ...await importOriginal<typeof import('armada-ai-client')>(), approveRelease: vi.fn(), getReleaseApproval: vi.fn(), getReleaseRun: vi.fn(), listRegistries: vi.fn(), rejectRelease: vi.fn() }));
+vi.mock('armada-ai-client', async (importOriginal) => ({ ...await importOriginal<typeof import('armada-ai-client')>(), approveRelease: vi.fn(), getReleaseApproval: vi.fn(), getReleaseRun: vi.fn(), listRegistries: vi.fn(), denyRelease: vi.fn() }));
 const localeValue = {
   t: (text: string, params?: Record<string, string | number | null | undefined>) => translateTemplate('en', text, null, params), locale: 'en',
   formatDateTime: (v: string | null | undefined) => v ?? '', formatRelativeTime: (v: string | null | undefined) => v ?? '',
@@ -88,13 +88,13 @@ describe('ReleaseApprovalCard', () => {
   });
 
   it('ends the release with a reason', async () => {
-    vi.mocked(rejectRelease).mockResolvedValue(approval({ state: 'Rejected' }));
+    vi.mocked(denyRelease).mockResolvedValue(approval({ state: 'Rejected' }));
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Do not release' }));
     const ask = await screen.findByRole('dialog', { name: 'Do not release this?' });
     fireEvent.change(within(ask).getByRole('textbox'), { target: { value: ' Not before March ' } });
     fireEvent.click(within(ask).getByRole('button', { name: 'End the release' }));
-    await waitFor(() => expect(rejectRelease).toHaveBeenCalledWith('rap_1', { comment: 'Not before March' }));
+    await waitFor(() => expect(denyRelease).toHaveBeenCalledWith('rap_1', { comment: 'Not before March' }));
   });
 
   it('asks about a withdrawal without a number, and says who keeps the version', async () => {
@@ -107,7 +107,7 @@ describe('ReleaseApprovalCard', () => {
     await waitFor(() => expect(approveRelease).toHaveBeenCalledWith('rap_1', {}));
   });
 
-  it('declares a push lost only with a reason, and offers no rejection', async () => {
+  it('declares a push lost only with a reason, and offers no denial', async () => {
     vi.mocked(getReleaseApproval).mockResolvedValue(approval({ kind: 'LostPush', currentVersion: '2.0.0' }));
     show();
     expect(await screen.findByText('Was the push of shared-lib 2.0.0 lost?')).toBeInTheDocument();

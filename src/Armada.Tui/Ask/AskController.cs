@@ -140,7 +140,7 @@ namespace Armada.Tui.Ask
         public bool LoadingOlder { get; private set; } = false;
 
         /// <summary>
-        /// Changes whenever a proposal's approve or reject call starts or finishes (render cache key).
+        /// Changes whenever a proposal's approve or deny call starts or finishes (render cache key).
         /// </summary>
         public int BusyProposalsVersion { get; private set; } = 0;
 
@@ -895,18 +895,18 @@ namespace Armada.Tui.Ask
         }
 
         /// <summary>
-        /// Approve or reject a proposal in any thread (confirm cards and the Approvals center).
+        /// Approve or deny a proposal in any thread (confirm cards and the Approvals center).
         /// </summary>
         /// <param name="conversationId">Thread id.</param>
         /// <param name="proposalId">Proposal id.</param>
-        /// <param name="approve">Approve (true) or reject (false).</param>
+        /// <param name="approve">Approve (true) or deny (false).</param>
         /// <param name="done">Called on the UI loop with the updated proposal (null on failure), or null.</param>
         public void Decide(string conversationId, string proposalId, bool approve, Action<Proposal?>? done = null)
         {
             if (String.IsNullOrEmpty(conversationId) || String.IsNullOrEmpty(proposalId) || !_BusyProposals.Add(proposalId)) return;
             BusyProposalsVersion++;
             ApprovalItem? pending = Context.Approvals.Find(ApprovalKindEnum.Proposal, proposalId);
-            TuiTelemetry.RecordApproval(ApprovalKindEnum.Proposal, approve ? "approve" : "reject", pending?.CreatedUtc, Context.Clock.UtcNow);
+            TuiTelemetry.RecordApproval(ApprovalKindEnum.Proposal, approve ? "approve" : "deny", pending?.CreatedUtc, Context.Clock.UtcNow);
             ArmadaClient client = Context.Client;
             _ = Task.Run(async () =>
             {
@@ -914,7 +914,7 @@ namespace Armada.Tui.Ask
                 {
                     Proposal? updated = approve
                         ? await client.Conversations.ApproveProposalAsync(conversationId, proposalId).ConfigureAwait(false)
-                        : await client.Conversations.RejectProposalAsync(conversationId, proposalId).ConfigureAwait(false);
+                        : await client.Conversations.DenyProposalAsync(conversationId, proposalId).ConfigureAwait(false);
                     Context.Dispatcher.Post(() =>
                     {
                         ReleaseProposal(proposalId);
@@ -938,7 +938,7 @@ namespace Armada.Tui.Ask
                     Context.Dispatcher.Post(() =>
                     {
                         ReleaseProposal(proposalId);
-                        Fail(approve ? "The action could not be approved." : "The action could not be rejected.", ex);
+                        Fail(approve ? "The action could not be approved." : "The action could not be denied.", ex);
                         done?.Invoke(null);
                     });
                 }
@@ -947,7 +947,7 @@ namespace Armada.Tui.Ask
                     Context.Dispatcher.Post(() =>
                     {
                         ReleaseProposal(proposalId);
-                        Context.Notifications.Toast(NotificationSeverityEnum.Error, approve ? Context.Loc.T("The action could not be approved.") : Context.Loc.T("The action could not be rejected."));
+                        Context.Notifications.Toast(NotificationSeverityEnum.Error, approve ? Context.Loc.T("The action could not be approved.") : Context.Loc.T("The action could not be denied."));
                         done?.Invoke(null);
                     });
                 }
@@ -1049,7 +1049,7 @@ namespace Armada.Tui.Ask
         }
 
         /// <summary>
-        /// Whether an approve or reject call for this proposal is in flight. Decisions on other proposals are not
+        /// Whether an approve or deny call for this proposal is in flight. Decisions on other proposals are not
         /// blocked by it.
         /// </summary>
         /// <param name="proposalId">Proposal id.</param>

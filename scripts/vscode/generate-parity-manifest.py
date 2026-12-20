@@ -210,7 +210,7 @@ IMPLEMENTED_API = {
     "settlePropagation": "command:armada.release.settle",
     "getReleaseApproval": "command:armada.release.review",
     "approveRelease": "command:armada.release.approve",
-    "rejectRelease": "command:armada.release.reject",
+    "denyRelease": "command:armada.release.deny",
     "retryRelease": "command:armada.release.retry",
     "cancelRelease": "command:armada.release.cancel",
     "withdrawRelease": "command:armada.release.withdraw",

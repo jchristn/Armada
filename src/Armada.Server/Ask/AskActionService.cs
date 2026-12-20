@@ -291,7 +291,7 @@ namespace Armada.Server.Ask
         }
 
         /// <summary>
-        /// Reject a pending proposal of a conversation (it never executes).
+        /// Deny a pending proposal of a conversation (it never executes).
         /// </summary>
         /// <param name="auth">Caller, one of the people who may answer it.</param>
         /// <param name="conversationId">Conversation identifier.</param>
@@ -299,7 +299,7 @@ namespace Armada.Server.Ask
         /// <param name="reason">Why, for the executive to read, or null.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The decision of <see cref="ProposalDecisions"/>.</returns>
-        public Task<AskProposalDecision> RejectAsync(AuthContext auth, string conversationId, string proposalId, string? reason = null, CancellationToken token = default)
+        public Task<AskProposalDecision> DenyAsync(AuthContext auth, string conversationId, string proposalId, string? reason = null, CancellationToken token = default)
         {
             return Decisions.DenyAsync(auth, conversationId ?? String.Empty, proposalId, reason, token);
         }

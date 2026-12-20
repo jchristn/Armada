@@ -71,9 +71,9 @@ namespace Armada.Tui.Screens.Publishing
         /// </summary>
         /// <param name="approvalId">Approval.</param>
         /// <param name="answered">Called after an answer, or null.</param>
-        public void AskReject(string approvalId, Action? answered = null)
+        public void AskDeny(string approvalId, Action? answered = null)
         {
-            Read(approvalId, (card, dryRun) => Reject(card, answered), answered);
+            Read(approvalId, (card, dryRun) => Deny(card, answered), answered);
         }
 
         /// <summary>
@@ -180,13 +180,13 @@ namespace Armada.Tui.Screens.Publishing
         }
 
         /// <summary>
-        /// Reject: an optional reason, and nothing is published or withdrawn.
+        /// Deny: an optional reason, and nothing is published or withdrawn.
         /// </summary>
         /// <param name="card">Question.</param>
         /// <param name="answered">Called after an answer, or null.</param>
         /// <returns>The form.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="card"/> is null.</exception>
-        public FormModal Reject(ReleaseApproval card, Action? answered = null)
+        public FormModal Deny(ReleaseApproval card, Action? answered = null)
         {
             ArgumentNullException.ThrowIfNull(card);
             bool withdraw = card.Kind == ReleaseApprovalKindEnum.Withdrawal;
@@ -196,7 +196,7 @@ namespace Armada.Tui.Screens.Publishing
             modal.SubmitOnEnter = true;
             modal.SubmitAsync = async () =>
             {
-                await _Context.Client.ReleaseApprovals.RejectAsync(card.Id, new ReleaseAnswerRequest { Approve = false, Comment = EntityUi.Blank(comment.Value) }).ConfigureAwait(false);
+                await _Context.Client.ReleaseApprovals.DenyAsync(card.Id, new ReleaseAnswerRequest { Approve = false, Comment = EntityUi.Blank(comment.Value) }).ConfigureAwait(false);
                 return null;
             };
             _Context.Modals.Show(modal, result =>
@@ -254,7 +254,7 @@ namespace Armada.Tui.Screens.Publishing
             switch (state)
             {
                 case ReleaseApprovalStateEnum.Approved: return "Approved";
-                case ReleaseApprovalStateEnum.Rejected: return "Rejected";
+                case ReleaseApprovalStateEnum.Rejected: return "Denied";
                 case ReleaseApprovalStateEnum.Stale: return "Out of date";
                 case ReleaseApprovalStateEnum.Closed: return "Closed";
                 default: return "Waits for you";

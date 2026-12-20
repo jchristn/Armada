@@ -28,7 +28,7 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// Deny only: overrides the mission's configured deny action. Accepts "RetryStage" (revisit the same
-        /// stage with the reviewer feedback -- "More Work Required") or "FailPipeline" (reject the stage and
+        /// stage with the reviewer feedback -- "More Work Required") or "FailPipeline" (fail the stage and
         /// cancel dependents -- "Deny"). When null the mission's configured deny action is used.
         /// </summary>
         public string? Action { get; set; } = null;

@@ -278,7 +278,7 @@ namespace Test.Shared.Suites.E2E
                 foreach (string option in new[] { "approve", "approve_and_allow", "deny" })
                     AssertForbidden(await turn.CallToolResultAsync("answer_inbox_item", JsonHelper.Serialize(new { itemId = pending.Id, option = option })), option);
                 AssertForbidden(await turn.CallToolResultAsync("approve_proposal", JsonHelper.Serialize(new { proposalId = pending.Id })), "approve_proposal");
-                AssertForbidden(await turn.CallToolResultAsync("reject_proposal", JsonHelper.Serialize(new { proposalId = pending.Id })), "reject_proposal");
+                AssertForbidden(await turn.CallToolResultAsync("deny_proposal", JsonHelper.Serialize(new { proposalId = pending.Id })), "deny_proposal");
                 AssertForbidden(await turn.CallToolResultAsync("snooze_inbox_item", JsonHelper.Serialize(new { itemId = pending.Id, minutes = 5 })), "snooze");
                 McpToolCallResult explained = await turn.CallToolResultAsync("explain_proposal", JsonHelper.Serialize(new { proposalId = pending.Id, reason = "So the next run knows" }));
                 AssertFalse(explained.IsError, explained.Text);

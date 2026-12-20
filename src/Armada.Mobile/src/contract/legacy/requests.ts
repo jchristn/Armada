@@ -1,4 +1,4 @@
-import { approveProposal, enumerateProposals, getInbox, rejectProposal } from 'armada-ai-client';
+import { approveProposal, enumerateProposals, getInbox, denyProposal } from 'armada-ai-client';
 import type { Proposal } from 'armada-ai-client/types/models';
 import { readAllPages } from '@dashboard/lib/askPaging';
 
@@ -15,7 +15,7 @@ export async function legacyPendingProposal(conversationId: string, proposalId: 
 
 /** Approve or deny a proposal. A 1.x Admiral takes no reason. */
 export function answerLegacyProposal(conversationId: string, proposalId: string, approve: boolean): Promise<Proposal> {
-  return approve ? approveProposal(conversationId, proposalId) : rejectProposal(conversationId, proposalId);
+  return approve ? approveProposal(conversationId, proposalId) : denyProposal(conversationId, proposalId);
 }
 
 /** Whether an item is still listed. Throws while the Admiral cannot be reached, so nobody is told that an answer arrived. */

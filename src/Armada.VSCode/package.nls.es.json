@@ -246,7 +246,7 @@
   "command.armada.release.open": "Abrir versión...",
   "command.armada.release.review": "Revisar número de versión...",
   "command.armada.release.approve": "Aprobar versión",
-  "command.armada.release.reject": "Denegar versión",
+  "command.armada.release.deny": "Denegar versión",
   "command.armada.release.retry": "Reintentar versión...",
   "command.armada.release.accept": "Continuar la versión de todos modos...",
   "command.armada.release.cancel": "Detener versión...",

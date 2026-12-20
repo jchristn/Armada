@@ -220,7 +220,7 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(text, "Approval needed  dispatch  Proposed by the captain", "pending card heading");
                     TuiCase.Contains(text, "Dispatch voyage \"Fix tables\" to Alpha (1 mission)", "summary");
                     TuiCase.Contains(text, "Nothing runs until you approve. Expires", "expiry");
-                    TuiCase.Contains(text, "[Approve] (a)   [Reject] (r)   [Arguments] (x)", "decision buttons and keys");
+                    TuiCase.Contains(text, "[Approve] (a)   [Deny] (r)   [Arguments] (x)", "decision buttons and keys");
                     TuiCase.Contains(text, "* Action result", "action result");
                     TuiCase.Contains(text, "Quick action", "quick action source");
                     TuiCase.Contains(text, "Ran successfully.", "executed outcome");
@@ -398,7 +398,7 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "confirm_decisions", "Confirm cards approve and reject with a and r; a decided status never regresses", () =>
+            cases.Add(TuiCase.Sync(Suite, "confirm_decisions", "Confirm cards approve and deny with a and r; a decided status never regresses", () =>
             {
                 AskFixtures fx = new AskFixtures();
                 Proposal pending = AskFixtures.Proposal("aap_1", "ath_1", "dispatch", ProposalStatusEnum.Pending);
@@ -442,7 +442,7 @@ namespace Test.Shared.Suites.Tui
                     screen.Transcript.SelectNewestPending();
                     host.Press("r");
                     AssertTrue(host.PumpUntil(() => ask.Conversation.Proposals["aap_2"].Status == ProposalStatusEnum.Rejected), "rejected");
-                    AssertTrue(host.WaitForText("Rejected. Nothing was run."), "reject outcome");
+                    AssertTrue(host.WaitForText("Denied. Nothing was run."), "deny outcome");
                     foreach (ProposalStatusEnum s in new[] { ProposalStatusEnum.Approved, ProposalStatusEnum.Expired, ProposalStatusEnum.Failed })
                     {
                         Proposal p = AskFixtures.Proposal("aap_s", "ath_1", "dispatch", s);

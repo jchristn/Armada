@@ -4638,7 +4638,7 @@ Work with releases
 
 ### armada release approve
 
-Approve the version or the withdrawal of a release (--reject says no)
+Approve the version or the withdrawal of a release (--deny says no)
 
 ```
 armada release approve <RELEASE> [options]
@@ -4648,7 +4648,7 @@ armada release approve <RELEASE> [options]
 |---|---|
 | `RELEASE` | Release ID (rel_ prefix) or release approval ID (rap_ prefix) |
 | `--comment <TEXT>` | Comment |
-| `--reject` | Say no instead |
+| `--deny` | Say no instead |
 | `--version <VERSION>` | Another version than the proposed one |
 | `-y, --yes` | Do not ask again |
 

@@ -718,13 +718,13 @@ export default function MissionDetail() {
               <li><strong>{t('Approve')}</strong> {t('- accept this stage and continue.')}</li>
               <li><strong>{t('Conditionally Approve')}</strong> {t('- continue, but the next step must consider your feedback.')}</li>
               <li><strong>{t('More Work Required')}</strong> {t('- redo this same step with your feedback.')}</li>
-              <li><strong>{t('Deny')}</strong> {t('- reject this stage and fail the pipeline.')}</li>
+              <li><strong>{t('Deny')}</strong> {t('- fail this stage and the pipeline.')}</li>
             </ul>
             <div className="modal-actions review-verdict-actions">
               <Button className="btn btn-primary" onClick={() => submitReview('approve')} title={t('Accept this stage. The pipeline moves to its next stage, or to landing if this is the last one.')}>{t('Approve')}</Button>
               <Button className="btn" onClick={() => submitReview('conditional')} disabled={!reviewDecision.comment.trim()} title={!reviewDecision.comment.trim() ? t('Write feedback first. Conditionally Approve continues the pipeline and hands your feedback to the next step.') : t('Continue the pipeline; the next step receives your feedback and must take it into account.')}>{t('Conditionally Approve')}</Button>
               <Button className="btn" onClick={() => submitReview('morework')} disabled={!reviewDecision.comment.trim()} title={!reviewDecision.comment.trim() ? t('Write feedback first. More Work Required re-runs this same step with your feedback.') : t('Send this step back to Pending to be redone with your feedback.')}>{t('More Work Required')}</Button>
-              <Button className="btn btn-danger" onClick={() => submitReview('deny')} title={t('Reject this stage and fail the pipeline. Later stages do not run.')}>{t('Deny')}</Button>
+              <Button className="btn btn-danger" onClick={() => submitReview('deny')} title={t('Deny this stage and fail the pipeline. Later stages do not run.')}>{t('Deny')}</Button>
               <button className="btn" onClick={() => setReviewDecision(null)} title={t('Close without deciding. The mission stays in Review.')}>{t('Cancel')}</button>
             </div>
           </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError, apiErrorMessage, approveRelease, getReleaseApproval, getReleaseRun, rejectRelease } from 'armada-ai-client';
+import { ApiError, apiErrorMessage, approveRelease, getReleaseApproval, getReleaseRun, denyRelease } from 'armada-ai-client';
 import type { ReleaseApproval, ReleaseRun } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { useNotifications } from '../../context/NotificationContext';
@@ -45,7 +45,7 @@ export default function ReleaseApprovalCard({ approvalId, vesselName, showReleas
   const [choice, setChoice] = useState('');
   const [own, setOwn] = useState('');
   const [understood, setUnderstood] = useState(false);
-  const [rejecting, setRejecting] = useState(false);
+  const [denying, setDenying] = useState(false);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -85,13 +85,13 @@ export default function ReleaseApprovalCard({ approvalId, vesselName, showReleas
       setError('');
       const closed = await act();
       setApproval({ ...closed, lines: closed.lines.length > 0 ? closed.lines : approval!.lines });
-      setRejecting(false);
+      setDenying(false);
       onAnswered?.();
     } catch (err: unknown) {
       setError(apiErrorMessage(err, t('The answer was not saved. Try again.')));
       // More landed, or somebody else was faster: show how it stands now. The new question has its own card.
       if (err instanceof ApiError && err.status === 409) {
-        setRejecting(false);
+        setDenying(false);
         void read();
         // This card can give way to the new one at once, so the words stand apart from it.
         if (isOutOfDate(err)) { pushToast('warning', t('More changes landed, so this question is out of date. Nothing was released. Read the new question.')); (onMoved ?? onAnswered)?.(); }
@@ -159,15 +159,15 @@ export default function ReleaseApprovalCard({ approvalId, vesselName, showReleas
           <button type="button" className={`btn btn-sm ${asksVersion ? 'btn-primary' : 'btn-danger'}`} aria-describedby={`${id}-summary`} disabled={busy || !!versionProblem || (mustConfirm && !understood) || (lost && !comment.trim())}
             onClick={() => void answer(() => approveRelease(approval.id, lost ? { comment: comment.trim() } : withdrawal ? {} : { version }))}
             title={!asksVersion ? undefined : rehearsal ? t('The dry run goes on with this number.') : t('Armada builds this version, another employee checks it, and then it is published. Nobody asks you again.')}>
-            {busy && !rejecting ? t('Working...') : lost ? t('Declare the push lost') : withdrawal ? t('Take it back') : rehearsal ? t('Go on with {{version}}', { version: version || '...' }) : t('Approve {{version}} and publish', { version: version || '...' })}
+            {busy && !denying ? t('Working...') : lost ? t('Declare the push lost') : withdrawal ? t('Take it back') : rehearsal ? t('Go on with {{version}}', { version: version || '...' }) : t('Approve {{version}} and publish', { version: version || '...' })}
           </button>
-          {!lost && <button type="button" className="btn btn-sm" aria-describedby={`${id}-summary`} disabled={busy} onClick={() => setRejecting(true)}>{withdrawal ? t('Leave it published') : t('Do not release')}</button>}
+          {!lost && <button type="button" className="btn btn-sm" aria-describedby={`${id}-summary`} disabled={busy} onClick={() => setDenying(true)}>{withdrawal ? t('Leave it published') : t('Do not release')}</button>}
           <SnoozeButton itemId={approval.id} describedBy={`${id}-summary`} disabled={busy} onSnoozed={onSnoozed ? () => onSnoozed() : undefined} />
         </div>
       )}
       {!open && approval.answeredUtc && <p className="ask-confirm-outcome text-dim">{[approval.approvedVersion && t('Version {{version}}', { version: approval.approvedVersion }), userName(approval.answeredByUserId) ?? approval.answeredByUserId, formatDateTime(approval.answeredUtc), approval.comment].filter(Boolean).join(', ')}</p>}
-      <DialogShell open={rejecting} title={withdrawal ? t('Leave it published?') : t('Do not release this?')} subtitle={withdrawal ? t('The version stays where it is.') : t('The release ends and nothing is published. You can start another one later.')} onClose={() => setRejecting(false)} dismissible={!busy}
-        footer={<><button type="button" className="btn" onClick={() => setRejecting(false)} disabled={busy}>{t('Cancel')}</button><button type="button" className="btn btn-danger" disabled={busy} onClick={() => void answer(() => rejectRelease(approval.id, { comment: comment.trim() || null }))}>{busy ? t('Working...') : withdrawal ? t('Leave it published') : t('End the release')}</button></>}>
+      <DialogShell open={denying} title={withdrawal ? t('Leave it published?') : t('Do not release this?')} subtitle={withdrawal ? t('The version stays where it is.') : t('The release ends and nothing is published. You can start another one later.')} onClose={() => setDenying(false)} dismissible={!busy}
+        footer={<><button type="button" className="btn" onClick={() => setDenying(false)} disabled={busy}>{t('Cancel')}</button><button type="button" className="btn btn-danger" disabled={busy} onClick={() => void answer(() => denyRelease(approval.id, { comment: comment.trim() || null }))}>{busy ? t('Working...') : withdrawal ? t('Leave it published') : t('End the release')}</button></>}>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
         <label className="form-field"><span>{t('Reason (optional)')}</span><textarea rows={3} value={comment} onChange={(event) => setComment(event.target.value)} /></label>
       </DialogShell>

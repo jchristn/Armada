@@ -699,7 +699,7 @@ proposals and tracked work are kept. Links to `/ask/{id}` still open it.
 | `ThreadId` in bodies and events | `ConversationId`. A request that still sends `threadId` answers `400` with the removal notice |
 | Events `ask.chunk`, `ask.message`, `ask.thinking`, `ask.tool`, `ask.work`, `ask.thread` | `conversation.chunk`, `.message`, `.thinking`, `.tool`, `.work`, `conversation.changed` |
 | Events `ask.turn`, `ask.proposal` | `turn.changed`, `proposal.changed` |
-| MCP tools named `*_ask_*` | `create_conversation`, `get_conversation`, `update_conversation`, `delete_conversation`, `send_conversation_message`, `cancel_turn`, `summarize_conversation`, `mark_conversation_read`, `run_conversation_action`, `approve_proposal`, `reject_proposal`, and `enumerate` for every list |
+| MCP tools named `*_ask_*` | `create_conversation`, `get_conversation`, `update_conversation`, `delete_conversation`, `send_conversation_message`, `cancel_turn`, `summarize_conversation`, `mark_conversation_read`, `run_conversation_action`, `approve_proposal`, `deny_proposal`, and `enumerate` for every list |
 | Settings `ask.*` | `executives.*` |
 | Settings `retention.askThreadArchiveAfterDays`, `retention.askThreadDeleteAfterDays` | `retention.conversationArchiveAfterDays`, `retention.conversationDeleteAfterDays` |
 | Inbox kind `ask_proposal`, push category `AskProposal` | `proposal`, `Proposal` |
@@ -894,7 +894,7 @@ every name that answers with a notice and what replaced it.
 | `POST /api/v1/ask/threads/{id}/messages/{messageId}/tool-calls/enumerate` | POST /api/v1/conversations/{id}/tool-calls/enumerate with messageId | 2.0.0 |
 | `POST /api/v1/ask/threads/{id}/proposals/enumerate` | POST /api/v1/conversations/{id}/proposals/enumerate | 2.0.0 |
 | `POST /api/v1/ask/threads/{id}/proposals/{pid}/approve` | POST /api/v1/conversations/{id}/proposals/{pid}/approve | 2.0.0 |
-| `POST /api/v1/ask/threads/{id}/proposals/{pid}/reject` | POST /api/v1/conversations/{id}/proposals/{pid}/reject | 2.0.0 |
+| `POST /api/v1/ask/threads/{id}/proposals/{pid}/reject` | POST /api/v1/conversations/{id}/proposals/{pid}/deny | 2.0.0 |
 | `POST /api/v1/ask/threads/{id}/read` | POST /api/v1/conversations/{id}/read | 2.0.0 |
 | `POST /api/v1/ask/threads/{id}/summarize` | POST /api/v1/conversations/{id}/summarize | 2.0.0 |
 | `POST /api/v1/ask/threads/{id}/turn/tool-calls/enumerate` | POST /api/v1/conversations/{id}/tool-calls/enumerate with the running turnId | 2.0.0 |
@@ -976,7 +976,7 @@ every name that answers with a notice and what replaced it.
 | `list_cli_permission_rules` | enumerate with entityType cli_permission_rules | 1.3.0 |
 | `mark_ask_thread_read` | mark_conversation_read | 2.0.0 |
 | `preview_persona_priorities` | preview_employee_priorities | 2.0.0 |
-| `reject_ask_proposal` | reject_proposal | 2.0.0 |
+| `reject_ask_proposal` | deny_proposal | 2.0.0 |
 | `reorder_backlog_items` | reorder_objectives | 2.0.0 |
 | `restore` | POST /api/v1/restore from a signed-in session | 2.0.0 |
 | `run_ask_quick_action` | run_conversation_action | 2.0.0 |

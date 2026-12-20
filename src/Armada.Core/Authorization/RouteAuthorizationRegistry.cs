@@ -55,7 +55,7 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/conversations/{id}/unread", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/conversations/{id}/actions", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/conversations/{id}/proposals/{pid}/approve", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/conversations/{id}/proposals/{pid}/reject", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/proposals/{pid}/deny", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/conversations/{id}/work/{workId}", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/conversations/{id}/work/enumerate", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/conversations/{id}/work/{workId}/missions/enumerate", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
@@ -871,7 +871,7 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/release-approvals/enumerate", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/release-approvals/{id}", "Release", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/release-approvals/{id}/approve", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
-            Add("POST", "/api/v1/release-approvals/{id}/reject", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/release-approvals/{id}/deny", "Release", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/vessels/{id}/release-settings", "Vessel", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("PUT", "/api/v1/vessels/{id}/release-settings", "Vessel", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/objectives/{id}/versions", "Objective", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

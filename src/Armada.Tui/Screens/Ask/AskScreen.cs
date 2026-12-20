@@ -97,7 +97,7 @@ namespace Armada.Tui.Screens.Ask
         }
 
         /// <summary>
-        /// Proposals in the open conversation waiting for a decision (not counting one whose approve or reject call
+        /// Proposals in the open conversation waiting for a decision (not counting one whose approve or deny call
         /// is already in flight).
         /// </summary>
         public int PendingApprovals
@@ -342,7 +342,7 @@ namespace Armada.Tui.Screens.Ask
 
             if (ReferenceEquals(focused, Composer))
             {
-                string leave = pending > 0 && requests == 0 ? "Leave the message box (then a approve, r reject)"
+                string leave = pending > 0 && requests == 0 ? "Leave the message box (then a approve, r deny)"
                     : requests > 0 && pending == 0 ? "Leave the message box (then a allow, d deny)"
                     : "Leave the message box";
                 HintList hints = HintList.Of("Esc", leave);
@@ -368,7 +368,7 @@ namespace Armada.Tui.Screens.Ask
                     bool remember = decisions.Any(d => d.CliRequest != null && d.CliRequest.CanRemember);
                     bool conversation = decisions.Any(d => d.CliRequest != null && d.CliRequest.CanAllowForConversation);
                     if (onlyCli) hints.Add("a", "Allow once");
-                    else hints.Add("a", "Approve").Add("r", "Reject");
+                    else hints.Add("a", "Approve").Add("r", "Deny");
                     if (anyCli && remember) hints.Add("A", "Allow and remember");
                     if (anyCli && conversation) hints.Add("b", "Allow for this conversation");
                     if (anyCli) hints.Add("d", "Deny");
@@ -476,12 +476,12 @@ namespace Armada.Tui.Screens.Ask
             IWidget? focused = Scope.Focused;
             if (ReferenceEquals(focused, Composer) && !EditingTitle && !both)
             {
-                return Context.Loc.T("{count, plural, one {# action waiting for approval: Esc, then a to approve or r to reject (Ctrl+A for all)} other {# actions waiting for approval: Esc, then a to approve or r to reject (Ctrl+A for all)}}", args);
+                return Context.Loc.T("{count, plural, one {# action waiting for approval: Esc, then a to approve or r to deny (Ctrl+A for all)} other {# actions waiting for approval: Esc, then a to approve or r to deny (Ctrl+A for all)}}", args);
             }
 
             if (selectedProposal)
             {
-                return Context.Loc.T("{count, plural, one {# action waiting for approval: a to approve or r to reject (Ctrl+A for all)} other {# actions waiting for approval: a to approve or r to reject (Ctrl+A for all)}}", args);
+                return Context.Loc.T("{count, plural, one {# action waiting for approval: a to approve or r to deny (Ctrl+A for all)} other {# actions waiting for approval: a to approve or r to deny (Ctrl+A for all)}}", args);
             }
 
             return Context.Loc.T("{count, plural, one {# action waiting for approval: Alt+Down to review it (Ctrl+A for all)} other {# actions waiting for approval: Alt+Down to review the oldest (Ctrl+A for all)}}", args);

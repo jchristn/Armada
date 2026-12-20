@@ -24,7 +24,7 @@ namespace Armada.Tui.Approvals
         MoreWork = 2,
 
         /// <summary>
-        /// Reject this stage and fail the pipeline (feedback optional).
+        /// Deny this stage and fail the pipeline (feedback optional).
         /// </summary>
         Deny = 3
     }

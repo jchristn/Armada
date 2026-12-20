@@ -55,7 +55,7 @@ beforeEach(async () => {
   api.getReleaseWorkflow.mockRejectedValue(new client.ApiError('none', 404, null));
   api.getReleaseApproval.mockResolvedValue(approval());
   api.approveRelease.mockResolvedValue(approval({ state: 'Approved' }));
-  api.rejectRelease.mockResolvedValue(approval({ state: 'Rejected' }));
+  api.denyRelease.mockResolvedValue(approval({ state: 'Rejected' }));
 });
 
 const show = async (onChanged = jest.fn()) => {
@@ -129,14 +129,14 @@ describe('release approval card', () => {
     await act(async () => { fireEvent.press(screen.getByTestId('release-deny-rap_1')); });
     await act(async () => { fireEvent.changeText(screen.getByTestId('deny-reason'), 'Fix it forward'); });
     await act(async () => { fireEvent.press(screen.getByTestId('deny-confirm')); });
-    await waitFor(() => expect(api.rejectRelease).toHaveBeenCalledWith('rap_1', { comment: 'Fix it forward' }));
+    await waitFor(() => expect(api.denyRelease).toHaveBeenCalledWith('rap_1', { comment: 'Fix it forward' }));
     expect(api.clearElevation).not.toHaveBeenCalled();
   });
 
   it('is read and decided through its own routes', async () => {
     await expect(readItemState('release_approval', 'rap_1')).resolves.toMatchObject({ waiting: true });
     await decideApproval({ kind: 'release_approval', approvalId: 'rap_1' }, 'deny', { comment: 'no' });
-    expect(api.rejectRelease).toHaveBeenCalledWith('rap_1', { comment: 'no' });
+    expect(api.denyRelease).toHaveBeenCalledWith('rap_1', { comment: 'no' });
   });
 });
 

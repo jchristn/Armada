@@ -20,7 +20,7 @@ namespace Armada.Core.Services
         {
             // Answers to an item that waited
             Rule("POST", "/api/v1/conversations/{id}/proposals/{pid}/approve", "pid", "approve_proposal", "proposalId", AttentionItemKindEnum.Proposal, AttentionActEnum.Approved),
-            Rule("POST", "/api/v1/conversations/{id}/proposals/{pid}/reject", "pid", "reject_proposal", "proposalId", AttentionItemKindEnum.Proposal, AttentionActEnum.Rejected),
+            Rule("POST", "/api/v1/conversations/{id}/proposals/{pid}/deny", "pid", "deny_proposal", "proposalId", AttentionItemKindEnum.Proposal, AttentionActEnum.Rejected),
             Rule("POST", "/api/v1/hire-requests/{id}/approve", "id", null, null, AttentionItemKindEnum.Proposal, AttentionActEnum.Approved),
             Rule("POST", "/api/v1/hire-requests/{id}/deny", "id", null, null, AttentionItemKindEnum.Proposal, AttentionActEnum.Rejected),
             Rule("POST", "/api/v1/cli-permissions/requests/{id}/decide", "id", "decide_cli_permission_request", "requestId", AttentionItemKindEnum.CliPermission, AttentionActEnum.Approved),
@@ -29,7 +29,7 @@ namespace Armada.Core.Services
             Rule("POST", "/api/v1/deployments/{id}/approve", "id", "approve_deployment", "deploymentId", AttentionItemKindEnum.Deployment, AttentionActEnum.Approved),
             Rule("POST", "/api/v1/deployments/{id}/deny", "id", "deny_deployment", "deploymentId", AttentionItemKindEnum.Deployment, AttentionActEnum.Rejected),
             Rule("POST", "/api/v1/release-approvals/{id}/approve", "id", null, null, AttentionItemKindEnum.ReleaseApproval, AttentionActEnum.Approved),
-            Rule("POST", "/api/v1/release-approvals/{id}/reject", "id", null, null, AttentionItemKindEnum.ReleaseApproval, AttentionActEnum.Rejected),
+            Rule("POST", "/api/v1/release-approvals/{id}/deny", "id", null, null, AttentionItemKindEnum.ReleaseApproval, AttentionActEnum.Rejected),
             Rule("POST", "/api/v1/propagations/{id}/settle", "id", null, null, AttentionItemKindEnum.Propagation, AttentionActEnum.Closed),
             Rule("POST", "/api/v1/model-alerts/{id}/apply", "id", "apply_model_alert_action", "id", AttentionItemKindEnum.ModelAlert, AttentionActEnum.Applied),
             Rule("POST", "/api/v1/model-alerts/{id}/ignore", "id", "ignore_model_alert", "id", AttentionItemKindEnum.ModelAlert, AttentionActEnum.Dismissed),

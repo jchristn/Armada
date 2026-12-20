@@ -1451,8 +1451,8 @@
   },
   {
    "method": "post",
-   "path": "/api/v1/conversations/{id}/proposals/{pid}/reject",
-   "summary": "Reject a proposal",
+   "path": "/api/v1/conversations/{id}/proposals/{pid}/deny",
+   "summary": "Deny a proposal",
    "tag": "Conversations",
    "requestType": "ProposalAnswerRequest",
    "auth": "Authenticated"
@@ -4795,8 +4795,8 @@
   },
   {
    "method": "post",
-   "path": "/api/v1/release-approvals/{id}/reject",
-   "summary": "Reject a release",
+   "path": "/api/v1/release-approvals/{id}/deny",
+   "summary": "Deny a release",
    "tag": "Releases",
    "requestType": "ReleaseAnswerRequest",
    "auth": "Authenticated"
