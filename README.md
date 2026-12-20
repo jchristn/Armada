@@ -919,7 +919,7 @@ Browse the dashboard, Harbor desktop app, and terminal UI. Expand a section to v
 </details>
 
 <details>
-<summary>Terminal UI (TUI) (4 screenshots)</summary>
+<summary>Terminal UI (TUI) (8 screenshots)</summary>
 
 ### The same conversation in the terminal
 
@@ -936,6 +936,24 @@ Browse the dashboard, Harbor desktop app, and terminal UI. Expand a section to v
 ### Insights in the terminal
 
 ![Insights in the terminal](assets/screenshot-tui-4.png)
+
+### Employees in the terminal
+
+![Employees in the terminal](assets/screenshot-tui-5.png)
+
+### A lineage in the terminal
+
+![A lineage in the terminal](assets/screenshot-tui-6.png)
+
+### A standing order in the terminal
+
+![A standing order in the terminal](assets/screenshot-tui-7.png)
+
+### An executive asks for approval
+
+![An executive asks for approval](assets/screenshot-tui-8.png)
+
+These are rendered at 120x40 from the demo Admiral by `scripts/tui/capture-screenshots.sh`.
 
 </details>
 
