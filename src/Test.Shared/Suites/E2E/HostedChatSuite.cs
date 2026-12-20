@@ -25,6 +25,8 @@ namespace Test.Shared.Suites.E2E
     public sealed class HostedChatSuite : IArmadaTestSuite
     {
         private const string SuiteId = "E2E.HostedChat";
+        private const string _OtherTenant = "33333333-3333-3333-3333-333333333333";
+        private const string _OtherBot = "44444444-4444-4444-4444-444444444444";
 
         /// <summary>
         /// Build the suite descriptor.
@@ -34,7 +36,7 @@ namespace Test.Shared.Suites.E2E
         {
             return new TestSuiteDescriptor(SuiteId, "Chat connections of a hosted Admiral", new List<TestCaseDescriptor>
             {
-                new TestCaseDescriptor(SuiteId, "belongs_to_one_tenant", "Another tenant, its admin and the operator can neither see nor use a connection, and hear nothing of it", RunAsync, tags: new[] { TestTags.Negative, TestTags.EndToEnd })
+                new TestCaseDescriptor(SuiteId, "belongs_to_one_tenant", "Another tenant, its admin and the operator can neither see nor use a connection, nor get its app package, and hear nothing of it; the other tenant connects its own bot under the same name", RunAsync, tags: new[] { TestTags.Negative, TestTags.EndToEnd })
             });
         }
 
@@ -82,6 +84,8 @@ namespace Test.Shared.Suites.E2E
                 await NotFoundAsync(() => other.Chat.GetConnectionAsync(connection.Name, token), who + " reads by name").ConfigureAwait(false);
                 await NotFoundAsync(() => other.Chat.UpdateConnectionAsync(connection.Id, new ChatConnectionRequest { Name = "taken" }, token), who + " changes").ConfigureAwait(false);
                 await NotFoundAsync(() => other.Chat.CreateLinkCodeAsync(connection.Id, token), who + " links an account").ConfigureAwait(false);
+                await NotFoundAsync(() => other.Chat.GetManifestAsync(ChatProviderEnum.Teams, null, connection.Id, null, null, token), who + " gets the app package and the endpoint").ConfigureAwait(false);
+                await NotFoundAsync(() => other.Chat.CheckChannelAsync(connection.Id, "19:a@thread.tacv2", token), who + " checks a channel").ConfigureAwait(false);
                 await NotFoundAsync(() => other.Chat.GetLinkAsync(link.Id, token), who + " reads a link").ConfigureAwait(false);
                 await NotFoundAsync(() => other.Chat.UpdateLinkAsync(link.Id, new ChatLinkRequest { Enabled = false }, token), who + " changes a link").ConfigureAwait(false);
                 await NotFoundAsync(() => other.Chat.TestLinkAsync(link.Id, token), who + " posts").ConfigureAwait(false);
@@ -96,6 +100,13 @@ namespace Test.Shared.Suites.E2E
             AssertFalse((await DoctorAsync(server, outsider, token).ConfigureAwait(false)).Contains("acme", StringComparison.Ordinal), "the doctor of another tenant");
             AssertFalse((await DoctorAsync(server, server.Admin, token).ConfigureAwait(false)).Contains("acme", StringComparison.Ordinal), "the doctor of the operator");
             AssertNull(await socket.WaitForAsync(m => E2eWebSocketFrame.IsType(m, "chat.changed"), 1000).ConfigureAwait(false), "the live socket of another tenant");
+
+            // The other tenant connects a bot of its own under the same name, beside the first one.
+            ChatConnection theirsToo = (await theirs.Chat.CreateConnectionAsync(new ChatConnectionRequest { Name = "acme-teams", Provider = ChatProviderEnum.Teams, WorkspaceId = _OtherTenant, AppId = _OtherBot, ClientSecret = "their-own-secret" }, token).ConfigureAwait(false))!;
+            AssertEqual(stranger.TenantId + "," + _OtherTenant + "," + _OtherBot, theirsToo.TenantId + "," + theirsToo.WorkspaceId + "," + theirsToo.AppId);
+            AssertEqual(FakeTeams.Tenant + "," + FakeTeams.App, (await mine.Chat.GetConnectionAsync("acme-teams", token).ConfigureAwait(false))!.WorkspaceId + "," + connection.AppId, "the name means its own in each tenant");
+            AssertEqual(theirsToo.Id, (await theirs.Chat.GetConnectionAsync("acme-teams", token).ConfigureAwait(false))!.Id, "and the other's in the other");
+            AssertEqual("1,1,1,1", await CountsAsync(mine, token).ConfigureAwait(false), "the first tenant sees none of it");
         }
 
         private static ArmadaClient Client(InProcessArmadaServer server, TestAdmin person)
