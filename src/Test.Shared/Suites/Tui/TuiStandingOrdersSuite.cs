@@ -260,6 +260,23 @@ namespace Test.Shared.Suites.Tui
                 paused.State = StandingOrderStateEnum.Paused;
                 FormModal resume = new StandingOrderDialogs(host.Tui.Context).Resume(paused);
                 AssertEqual("It wakes again soon, and as often as it may, until things are quiet.", resume.Intro, "letting it go on");
+
+                using (TuiTestHost narrow = TuiEntityFixtures.Open(stub, "/organization?tab=orders", 80, 24))
+                {
+                    TuiPlanningFixtures.InGerman(narrow);
+                    narrow.Tui.Context.Navigate("/");
+                    narrow.Tui.Context.Navigate("/organization?tab=orders");
+                    AssertTrue(narrow.WaitForText("Nightly build"), "listed in German\n" + narrow.Screen());
+                    TuiUxCaptureSuite.Save(narrow, "standing-orders-list-de-80x24");
+                    narrow.Press("n");
+                    TuiOutsideFixtures.Form(narrow);
+                    narrow.Pump();
+                    string frame = TuiUxCaptureSuite.Save(narrow, "standing-order-form-de-80x24");
+                    TuiCase.Contains(frame, "verbraucht Ihr Kontingent", "the form says what a wake costs, in German at 80 columns\n" + frame);
+                    for (int i = 0; i < 7; i++) narrow.Press("tab");
+                    narrow.Pump();
+                    TuiUxCaptureSuite.Save(narrow, "standing-order-form-de-80x24-schedule");
+                }
             }));
 
             cases.Add(TuiCase.Sync(Suite, "dashboard_words", "The order page and list use the dashboard's words: Next wake, Last wake, and a cron schedule in words", () =>
