@@ -288,6 +288,10 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   Employees list sizes Title, Duties and Manager to their content, conversation replies are labelled with the executive
   (captain beside it), a proposal in Needs You says who asks, and Insights says "nothing to compare with before" instead of
   "0 of 0". The demo seed's counts match its missions, and `--orders active` keeps standing orders active for screenshots.
+- **A person denies, everywhere.** Refusing a proposal or a release is "deny" on every surface: `.../proposals/{pid}/deny`,
+  `.../release-approvals/{id}/deny`, MCP and WebSocket `deny_proposal`/`deny_release`, `armada release approve --deny`,
+  `DenyProposalAsync`/`DenyAsync`, `denyProposal`/`denyRelease` and VS Code `armada.release.deny`. The `reject` names are
+  removed; stored values stay `Rejected`, and a reviewer's verdict on work keeps its own words.
 - **TUI screenshots** are retaken from the 2.0 demo Admiral by `scripts/tui/capture-screenshots.sh`, with new ones of
   employees, a lineage, a standing order and a proposal in a conversation.
 
