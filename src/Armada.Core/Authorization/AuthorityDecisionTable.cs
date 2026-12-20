@@ -34,6 +34,11 @@ namespace Armada.Core.Authorization
         public const string FrozenCode = "Frozen";
 
         /// <summary>
+        /// Code of a command on a Harbor that the caller does not own.
+        /// </summary>
+        public const string HarborOwnerOnlyCode = "HarborOwnerOnly";
+
+        /// <summary>
         /// The rows, in the order they are tried.
         /// </summary>
         public static IReadOnlyList<AuthorityDecisionRow> Rows
@@ -84,6 +89,7 @@ namespace Armada.Core.Authorization
 
                 // People and their credentials: the role, then the person-only rule.
                 new AuthorityDecisionRow("The caller's role does not cover the act", f => !IsEmployee(f) && !f.HasRole, refused, AuthorityReasonEnum.RoleRequired),
+                new AuthorityDecisionRow("The act runs a command on a Harbor the caller does not own, and the caller is no server admin", f => f.OnForeignHarbor, refused, AuthorityReasonEnum.ForeignHarbor, HarborOwnerOnlyCode),
                 new AuthorityDecisionRow("A harness token does what its owner lent it", f => f.IsPersonOnly && f.Caller == AuthorityCallerEnum.Harness && f.IsLent, allowed, AuthorityReasonEnum.LentApproval),
                 new AuthorityDecisionRow("The onboarding service does what it exists for", f => f.IsPersonOnly && f.Caller == AuthorityCallerEnum.Provisioning && f.AllowsProvisioning, allowed, AuthorityReasonEnum.ProvisioningCredential),
                 new AuthorityDecisionRow("A credential asks for a person's act", f => f.IsPersonOnly && f.Caller != AuthorityCallerEnum.Person, refused, AuthorityReasonEnum.PersonOnly, PersonOnlyCode),

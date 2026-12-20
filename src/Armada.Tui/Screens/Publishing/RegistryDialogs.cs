@@ -93,8 +93,11 @@ namespace Armada.Tui.Screens.Publishing
             {
                 if (!open) return;
                 string? chosen = secret.Value;
-                secret.Options = KeyOptions(secrets, now);
-                secret.SetValue(chosen ?? "");
+                modal.Form.Fill(() =>
+                {
+                    secret.Options = KeyOptions(secrets, now);
+                    secret.SetValue(chosen ?? "");
+                });
             });
             return modal;
         }

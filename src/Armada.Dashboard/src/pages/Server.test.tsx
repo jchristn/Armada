@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Server from './Server';
-import { getHealth, getSettings, updateSettings } from 'armada-ai-client';
+import { getHealth, getSettings, resetServer, updateSettings } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import { getDefaultRemoteControlSettings, REDACTED_SECRET } from '../lib/serverSettings';
 import { onlyCallArgs } from '../test/mockCalls';
@@ -24,6 +24,7 @@ vi.mock('armada-ai-client', () => ({
   restoreBackup: vi.fn(),
   getProxySessionContext: vi.fn(() => Promise.resolve(null)),
   isApiStatus: (error: { status?: number }, status: number) => error?.status === status,
+  apiErrorCode: (error: { data?: { code?: string } }) => error?.data?.code ?? null,
 }));
 
 const localeValue = {
@@ -33,7 +34,8 @@ const localeValue = {
   formatRelativeTime: (v: string | null | undefined) => v ?? '',
 };
 vi.mock('../context/LocaleContext', () => ({ useLocale: () => localeValue }));
-vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: vi.fn() }) }));
+const toasts = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: toasts.push }) }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isAdmin: true, isTenantAdmin: true }) }));
 vi.mock('../context/WebSocketContext', () => ({ useWebSocket: () => ({ connected: true, reconnectCount: 0, send: vi.fn(), subscribe: () => () => {} }) }));
 vi.mock('../components/settings/ImportFleetActionSettings', () => ({ default: () => null }));
@@ -318,5 +320,38 @@ describe('Server settings permission boundary', () => {
     renderServer();
     expect(await screen.findByText(/Failed to load server settings/)).toBeInTheDocument();
     expect(screen.queryByText(/require a global administrator/)).toBeNull();
+  });
+});
+
+describe('Server factory reset', () => {
+  beforeEach(() => {
+    vi.mocked(getHealth).mockResolvedValue({ status: 'Healthy', uptime: '1m', version: '1.0.0' } as never);
+    vi.mocked(getSettings).mockResolvedValue(baseSettings as never);
+    toasts.push.mockReset();
+  });
+
+  async function confirmReset() {
+    renderServer();
+    fireEvent.click(await screen.findByRole('button', { name: 'Factory Reset' }));
+    const confirm = await screen.findByRole('button', { name: 'Yes' });
+    await act(async () => { fireEvent.click(confirm); });
+  }
+
+  it('says in words that a PostgreSQL Admiral is not reset and nothing was deleted', async () => {
+    vi.mocked(resetServer).mockRejectedValue(Object.assign(new Error('server words'), { status: 400, data: { code: 'FactoryResetSqliteOnly' } }));
+    await confirmReset();
+    await waitFor(() => expect(toasts.push).toHaveBeenCalledWith('error', 'Factory reset works on a SQLite database only. Nothing was deleted. Stop Armada, drop and create the database with its own tools, then start Armada.'));
+  });
+
+  it('says in words that working captains stopped the reset', async () => {
+    vi.mocked(resetServer).mockRejectedValue(Object.assign(new Error('server words'), { status: 409, data: { code: 'FactoryResetWorkRunning' } }));
+    await confirmReset();
+    await waitFor(() => expect(toasts.push).toHaveBeenCalledWith('error', 'Captains are working, so nothing was deleted. Stop all captains, then reset again.'));
+  });
+
+  it('tells the operator to restart after a reset', async () => {
+    vi.mocked(resetServer).mockResolvedValue(undefined as never);
+    await confirmReset();
+    await waitFor(() => expect(toasts.push).toHaveBeenCalledWith('success', 'Factory reset complete. Restart Armada to create the default administrator again.'));
   });
 });

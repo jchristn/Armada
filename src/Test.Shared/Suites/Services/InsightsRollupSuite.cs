@@ -32,6 +32,7 @@ namespace Test.Shared.Suites.Services
                 Case("idempotent", "Rolling a day up again changes no row", TestTags.Positive, IdempotentAsync),
                 Case("organizations_agree", "Employee rows add up to the organization rows", TestTags.Positive, AgreeAsync),
                 Case("backfill_and_late", "The first pass fills in the days since the tenant began, and a finding answered later corrects its day", TestTags.Positive, BackfillAsync),
+                Case("price_outage", "Counting a day again while the prices are not loaded does not lose its cost", TestTags.Reliability, PriceOutageAsync),
                 Case("range", "A range can be rolled up again; a bad one is refused", TestTags.Negative, RangeAsync),
                 Case("time_zone", "A day begins at midnight where the tenant lives, and a new time zone counts the days again", TestTags.Positive, TimeZoneAsync),
                 Case("chain_of_the_day", "A past day keeps the managers it had when an employee moves", TestTags.Positive, ChainAsync),
@@ -167,6 +168,26 @@ namespace Test.Shared.Suites.Services
             foreach (InsightRow organization in capacity.Tables.Single(t => t.Id == "by_executive").Rows.Where(r => r.Values["tokens"].Numerator > 0))
                 AssertEqual(organization.Values["tokens"].Numerator, days.Rows.Where(r => r.Group == organization.Key).Sum(r => r.Values["tokens"].Numerator ?? 0), "the days of " + organization.Name + " add up");
             AssertTrue(days.Rows.Count > 0 && days.Rows.All(r => r.Bucket != null && r.Name != null), "each point names its organization");
+        }
+
+        private static async Task PriceOutageAsync(InsightsFixture fx)
+        {
+            FixedUsageCostEstimator prices = new FixedUsageCostEstimator { Price = 2m };
+            fx.Rollup.Pricing = () => prices;
+            TokenUsageRecord old = await fx.SpendAsync(fx.Org.Report, 1000);
+            TokenUsageRecord recent = await fx.SpendAsync(fx.Org.Report, 1000);
+            await fx.StampAsync("token_usage", "created_utc", old.Id, fx.Noon.AddDays(-20));
+            await fx.RollAsync();
+            InsightsQuery month = new InsightsQuery { Range = "30d" };
+            AssertEqual(4000000L, (await fx.Insights.ReadAsync(fx.Org.Admin, InsightViewEnum.Cost, month)).Values["cost"].Numerator);
+
+            prices.Price = null;
+            TenantMetadata tenant = await fx.TenantAsync();
+            foreach (DateTime day in new[] { fx.Noon.AddDays(-20), fx.Noon })
+                await fx.Rollup.RollRangeAsync(tenant, DateOnly.FromDateTime(day), DateOnly.FromDateTime(day));
+            prices.Price = 2m;
+            await fx.RollAsync();
+            AssertEqual(4000000L, (await fx.Insights.ReadAsync(fx.Org.Admin, InsightViewEnum.Cost, month)).Values["cost"].Numerator, "the cost is back when the prices are");
         }
 
         private static async Task BackfillAsync(InsightsFixture fx)

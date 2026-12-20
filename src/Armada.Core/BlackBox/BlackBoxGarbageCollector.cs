@@ -76,6 +76,7 @@ namespace Armada.Core.BlackBox
         private const string ReasonEvicted = "Evicted";
         private const string ReasonCascade = "Cascade";
         private const string ReasonRetry = "Retry";
+        private const string ReasonPurge = "Purge";
         private const string ReasonTenant = "TenantDeleted";
         private const int MaxRounds = 1000;
 
@@ -176,6 +177,8 @@ namespace Armada.Core.BlackBox
             using (await _EntryLocks.AcquireAsync(entry.Id, token).ConfigureAwait(false))
             {
                 BlackBoxEntry current = await _Database.BlackBoxEntries.ReadAsync(entry.Id, null, true, token).ConfigureAwait(false) ?? entry;
+                // Pinned since the caller read it: only a person who names the entry, or the end of its tenant, deletes it.
+                if (current.Pinned && !entry.Pinned && (reason == ReasonExpired || reason == ReasonEvicted || reason == ReasonCascade || reason == ReasonPurge)) return new BlackBoxEntryDeleteResult();
                 return await DeleteLockedAsync(current, reason, token).ConfigureAwait(false);
             }
         }
@@ -470,6 +473,7 @@ namespace Armada.Core.BlackBox
             // Global bytes: oldest unpinned resolved entries first, then the oldest unpinned.
             long total = await _Database.BlackBoxEntries.SumBytesAsync(null, null, token).ConfigureAwait(false);
             if (dryRun) total -= report.BytesFreed;
+            total -= await DeletingBytesAsync(token).ConfigureAwait(false);
             long overBytes = total - policy.MaxTotalBytes;
             foreach (bool resolvedOnly in new[] { true, false })
             {
@@ -501,6 +505,19 @@ namespace Armada.Core.BlackBox
                     if (dryRun) skip += batch;
                     else if (progressed == 0) break;
                 }
+            }
+        }
+
+        // Bytes of the entries whose store delete still waits, which the sum counts until it succeeds.
+        private async Task<long> DeletingBytesAsync(CancellationToken token)
+        {
+            long bytes = 0;
+            EnumerationQuery query = new EnumerationQuery { MaxResults = 200 };
+            while (true)
+            {
+                EnumerationResult<BlackBoxEntry> deleting = await _Database.BlackBoxEntries.EnumerateDeletingAsync(query, token).ConfigureAwait(false);
+                foreach (BlackBoxEntry entry in deleting.Objects) bytes += entry.TotalBytes;
+                if (!query.MoveNext(deleting)) return bytes;
             }
         }
 
@@ -714,7 +731,8 @@ namespace Armada.Core.BlackBox
             }
             BlackBoxEntryDeleteResult result = await DeleteEntryAsync(entry, reason, token).ConfigureAwait(false);
             Count(report, entry, result, reason);
-            return result.Deleted;
+            // An entry left Deleting is condemned: it goes when its store answers, so nothing else has to go in its place.
+            return result.Deleted || result.Pending;
         }
 
         private async Task RefreshBytesMetricAsync(CancellationToken token)
@@ -737,7 +755,7 @@ namespace Armada.Core.BlackBox
                 report.BytesFreed += result.BytesFreed;
                 Sample(report, entry.Id);
             }
-            else
+            else if (result.Pending)
             {
                 Fail(report, entry.Id + ": " + (result.Error ?? "not deleted"));
             }

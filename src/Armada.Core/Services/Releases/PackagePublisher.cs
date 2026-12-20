@@ -21,7 +21,7 @@ namespace Armada.Core.Services.Releases
     {
         #region Private-Members
 
-        private static readonly Regex _Refused = new Regex(@"\b(401|403|ENEEDAUTH|E401|E403|unauthori[sz]ed|forbidden|authentication (?:required|failed)|invalid (?:api key|token|credentials))\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex _Refused = new Regex(@"(?<!\w|\d\.)(?:401|403)(?!\w|\.\d)|\b(?:ENEEDAUTH|E401|E403|unauthori[sz]ed|forbidden|authentication (?:required|failed)|invalid (?:api key|token|credentials))\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         private readonly DatabaseDriver _Database;
         private readonly ReleasePreconditions _Preconditions;
         private readonly PublishIntentService _Intents;
@@ -73,6 +73,17 @@ namespace Armada.Core.Services.Releases
         public static bool SaysRefused(string? output)
         {
             return !String.IsNullOrEmpty(output) && _Refused.IsMatch(output);
+        }
+
+        /// <summary>
+        /// Whether what a Publish mission wrote says that a registry refused its key. A mission that finished pushed with it, so
+        /// whatever its text mentions does not count against the key.
+        /// </summary>
+        /// <param name="mission">The mission, or null.</param>
+        /// <returns>True when it does.</returns>
+        public static bool MissionSaysRefused(Mission? mission)
+        {
+            return mission != null && mission.Status != MissionStatusEnum.Complete && SaysRefused(mission.AgentOutput);
         }
 
         /// <summary>

@@ -96,7 +96,7 @@ namespace Armada.Core.Services.Secrets
             if (!resolution.IsAvailable || resolution.Value == null) return resolution;
             if (resolution.Value.Trim().Length < DeliveredSecretForms.MinLength)
                 return SecretResolution.Unavailable(delivery.Reference, SecretResolutionStateEnum.Invalid, "The value has fewer than " + DeliveredSecretForms.MinLength + " characters.");
-            DeliveredSecrets.Register(plan.Run.RunId, resolution.Value);
+            DeliveredSecrets.Register(plan.Run.RunId, resolution.Value, delivery.Reference.SecretId);
             await RecordAsync(plan, new List<SecretDelivery> { delivery }, token).ConfigureAwait(false);
             return resolution;
         }
@@ -134,7 +134,7 @@ namespace Armada.Core.Services.Secrets
                 if (reference == null || reference.Source == SecretSourceEnum.Leased || !_Provider.Handles(reference)) continue;
                 SecretResolution resolution = await _Provider.ResolveAsync(reference, new SecretResolutionContext { TenantId = use.TenantId, RunId = use.RunId }, token).ConfigureAwait(false);
                 if (!resolution.IsAvailable || resolution.Value == null || resolution.Value.Trim().Length < DeliveredSecretForms.MinLength) continue;
-                DeliveredSecrets.Register(use.RunId, resolution.Value);
+                DeliveredSecrets.Register(use.RunId, resolution.Value, use.SecretId);
                 DeliveredSecrets.EndRun(use.RunId, use.EndedUtc ?? now);
                 restored++;
             }

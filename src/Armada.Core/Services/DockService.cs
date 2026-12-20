@@ -77,7 +77,7 @@ namespace Armada.Core.Services
             if (captain == null) throw new ArgumentNullException(nameof(captain));
             if (String.IsNullOrEmpty(branchName)) throw new ArgumentNullException(nameof(branchName));
 
-            string repoPath = vessel.LocalPath ?? Path.Combine(_Settings.ReposDirectory, vessel.Name + ".git");
+            string repoPath = vessel.LocalPath ?? await NewClonePathAsync(vessel, token).ConfigureAwait(false);
 
             // Every provisioning attempt owns a distinct path, including redispatches of the same mission.
             // A delayed finalizer for an old dock must never remove a replacement attempt's worktree.
@@ -190,6 +190,11 @@ namespace Armada.Core.Services
                             _Logging.Info(_Header + "skipping cleanup of " + existingDir + ": still in use by an active dock");
                             continue;
                         }
+
+                        // A vessel that had this name before, or another tenant's of the same name, keeps its docks here too.
+                        int idAt = dirName.LastIndexOf("_" + Constants.DockIdPrefix, StringComparison.Ordinal);
+                        Dock? owner = idAt < 0 ? null : await _Database.Docks.ReadAsync(dirName.Substring(idAt + 1), token).ConfigureAwait(false);
+                        if (owner != null && owner.Active) continue;
 
                         // Only clean up directories that look like git worktrees or repos
                         // and are not associated with any active dock.
@@ -702,6 +707,20 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        // Where a vessel that was never cloned gets its clone. The folder of its name belongs to another vessel when that
+        // one was cloned there before it was renamed, or has the same name in another tenant; two repositories never share
+        // a clone.
+        private async Task<string> NewClonePathAsync(Vessel vessel, CancellationToken token)
+        {
+            string byName = Path.Combine(_Settings.ReposDirectory, vessel.Name + ".git");
+            string fullPath = Path.GetFullPath(byName);
+            List<Vessel> vessels = await _Database.Vessels.EnumerateAsync(token).ConfigureAwait(false);
+            bool taken = vessels.Any(v => v.Id != vessel.Id
+                && (String.Equals(v.Name, vessel.Name, StringComparison.OrdinalIgnoreCase)
+                    || (!String.IsNullOrEmpty(v.LocalPath) && String.Equals(Path.GetFullPath(v.LocalPath), fullPath, StringComparison.OrdinalIgnoreCase))));
+            return taken ? Path.Combine(_Settings.ReposDirectory, vessel.Name + "-" + vessel.Id + ".git") : byName;
+        }
 
         private static bool RecentlyPrepared(string key)
             => _RecentPreparations.TryGetValue(key, out DateTime prepared) && DateTime.UtcNow - prepared < _PreparationReuse;

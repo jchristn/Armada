@@ -402,6 +402,42 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(Encoding.UTF8.GetString(tail).All(ch => ch == 'é'), "no split multibyte character");
             }));
 
+            cases.Add(Case("interrupted_rewrite_keeps_the_captured_record", "A record whose rewrite stopped before its bytes were stored keeps what was captured, and a run waits for a rewrite in progress", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                ArmadaSettings settings = BlackBoxTestKit.Settings();
+                settings.BlackBox.Storage.Target = BlackBoxStorageTargetEnum.S3;
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver, settings);
+                ScriptedBlackBoxStore store = new ScriptedBlackBoxStore(BlackBoxStorageTargetEnum.S3);
+                bb.Stores.Register(BlackBoxStorageTargetEnum.S3, _ => store);
+                Mission mission = await BlackBoxTestKit.FailedMissionAsync(t.Driver).ConfigureAwait(false);
+                string id = (await bb.Capture.RecordMissionFailureAsync(mission, MissionStatusEnum.InProgress, BlackBoxStepEnum.ScopeViolation).ConfigureAwait(false))!;
+                string key = store.Objects.Keys.Single(k => k.EndsWith(BlackBoxObjectNames.Record, StringComparison.Ordinal) || k.Contains(BlackBoxObjectNames.Record, StringComparison.Ordinal));
+                byte[] captured = store.Objects[key];
+                await bb.Pipeline.ProcessAsync(id).ConfigureAwait(false);
+
+                // The row already names the new bytes; the store still has the old ones.
+                store.Objects[key] = captured;
+                await bb.Pipeline.ProcessAsync(id).ConfigureAwait(false);
+                BlackBoxEntry entry = (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!;
+                BlackBoxRecord record = await bb.Pipeline.LoadRecordAsync(entry).ConfigureAwait(false);
+                AssertFalse(BlackBoxJson.SerializeRecord(record).AsSpan().IndexOf("rebuilt from the index row"u8) >= 0, "the captured record is not replaced by an empty one");
+
+                // Another run is replacing the record: its bytes are half written until it lets go of the entry.
+                byte[] whole = store.Objects[key];
+                Task<BlackBoxEntry?> run;
+                using (await BlackBoxEntryLocks.Default.AcquireAsync(id).ConfigureAwait(false))
+                {
+                    store.Objects[key] = whole.Take(whole.Length / 2).ToArray();
+                    run = bb.Pipeline.ProcessAsync(id);
+                    await Task.Delay(300).ConfigureAwait(false);
+                    store.Objects[key] = whole;
+                }
+                await run.ConfigureAwait(false);
+                record = await bb.Pipeline.LoadRecordAsync((await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!).ConfigureAwait(false);
+                AssertFalse(BlackBoxJson.SerializeRecord(record).AsSpan().IndexOf("rebuilt from the index row"u8) >= 0, "a run waits for the write to finish");
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Black box enrichment (git forensics, attribution, evidence)", cases: cases);
         }
 

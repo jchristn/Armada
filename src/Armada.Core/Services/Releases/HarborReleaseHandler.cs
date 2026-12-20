@@ -277,8 +277,14 @@ namespace Armada.Core.Services.Releases
             if (!_Secrets.Handles(reference)) return SecretResolution.Unavailable(reference, SecretResolutionStateEnum.WrongHost, "The key is not one this Harbor reads.");
             SecretResolution key = await _Secrets.ResolveAsync(reference, new SecretResolutionContext { TenantId = request.TenantId, RunId = RunOf(request) }, token).ConfigureAwait(false);
             if (!key.IsAvailable || key.Value == null) return SecretResolution.Unavailable(reference, SecretResolutionStateEnum.Failed, key.Message ?? "The key could not be read.");
-            if (key.Value.Trim().Length < DeliveredSecretForms.MinLength) return SecretResolution.Unavailable(reference, SecretResolutionStateEnum.Invalid, "The key is too short to be kept out of an answer, so it is not used.");
-            DeliveredSecrets.Register(RunOf(request), key.Value);
+            if (key.Value.Trim().Length < DeliveredSecretForms.MinLength)
+            {
+                // A leased key ends here, since nobody gets it.
+                await _Secrets.ReleaseAsync(key, CancellationToken.None).ConfigureAwait(false);
+                return SecretResolution.Unavailable(reference, SecretResolutionStateEnum.Invalid, "The key is too short to be kept out of an answer, so it is not used.");
+            }
+
+            DeliveredSecrets.Register(RunOf(request), key.Value, reference.SecretId);
             return key;
         }
 

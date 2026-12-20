@@ -83,9 +83,12 @@ namespace Armada.Tui.Screens.Organization
             ScreenOps.Quiet(_Context, () => ArmadaPaging.ReadAllAsync(new EnumerationQuery(), (q, ct) => _Context.Client.Secrets.EnumerateAsync(q, ct)), rows =>
             {
                 string? kept = secret.Value;
-                secret.Options = new List<SelectOption<string>> { secret.Options[0] }
-                    .Concat(rows.Where(Sendable).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Select(s => new SelectOption<string>(s.Id, s.Name, s.Description ?? ""))).ToList();
-                secret.SetValue(kept);
+                form.Fill(() =>
+                {
+                    secret.Options = new List<SelectOption<string>> { secret.Options[0] }
+                        .Concat(rows.Where(Sendable).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Select(s => new SelectOption<string>(s.Id, s.Name, s.Description ?? ""))).ToList();
+                    secret.SetValue(kept);
+                });
             });
             form.MarkClean();
             form.Scope.FocusFirst();

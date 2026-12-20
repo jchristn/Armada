@@ -78,6 +78,44 @@ namespace Test.Shared.Suites.Models
                 AssertEqual(0, noArgs.Arguments.Count, "an explicit empty list stays empty");
             }));
 
+            cases.Add(Case("timeout_is_bounded", "A probe's timeout must be from 1 to 60000 milliseconds; zero, negative and longer are refused", TestTags.Negative, () =>
+            {
+                foreach (int timeout in new[] { 0, -1, 60001, Int32.MaxValue })
+                {
+                    string? reason = HarborProbeCommands.Refuse(Parse("{\"timeoutMs\":" + timeout + "}"));
+                    AssertNotNull(reason, "timeout " + timeout);
+                    AssertContains("60000", reason!);
+                }
+            }));
+
+            cases.Add(Case("only_listed_commands_run", "A probe refuses a command off the list, a path to a listed executable, extra arguments and a working directory", TestTags.Negative, () =>
+            {
+                string[] bodies =
+                {
+                    "{\"executable\":\"sh\",\"arguments\":[\"-c\",\"id\"]}",
+                    "{\"executable\":\"git\",\"arguments\":[\"status\"]}",
+                    "{\"executable\":\"/usr/bin/git\",\"arguments\":[\"--version\"]}",
+                    "{\"executable\":\"git\",\"arguments\":[\"--version\",\"-c\"]}",
+                    "{\"executable\":\"gh\",\"arguments\":[\"auth status\"]}",
+                    "{\"executable\":\"hostname\",\"arguments\":[]}",
+                    "{\"workingDirectory\":\"/repo\"}"
+                };
+                foreach (string body in bodies) AssertNotNull(HarborProbeCommands.Refuse(Parse(body)), body);
+            }));
+
+            cases.Add(Case("listed_commands_run", "The default probe, each listed command and the longest timeout are accepted", TestTags.Positive, () =>
+            {
+                AssertNull(HarborProbeCommands.Refuse(Parse("{}")), "git --version");
+                AssertNull(HarborProbeCommands.Refuse(Parse("{\"timeoutMs\":60000}")), "the longest timeout");
+                AssertNull(HarborProbeCommands.Refuse(Parse("{\"executable\":null,\"arguments\":null,\"workingDirectory\":null}")), "JSON nulls mean the default");
+                foreach (string line in HarborProbeCommands.Allowed)
+                {
+                    List<string> words = new List<string>(line.Split(' '));
+                    HarborProbeRequest probe = new HarborProbeRequest { Executable = words[0], Arguments = words.GetRange(1, words.Count - 1), TimeoutMs = 1 };
+                    AssertNull(HarborProbeCommands.Refuse(probe), line);
+                }
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Harbor Probe Request",

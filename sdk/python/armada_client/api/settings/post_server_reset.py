@@ -32,7 +32,12 @@ def sync(
 ) -> ServerResetResult:
     """Factory reset
 
-    Deletes database, logs, docks, and repos directories. Preserves settings file.
+     Resets the SQLite database to a new one (copied over the open database, never deleted under it) and
+    deletes the docks, repos and logs directories, in that order. Preserves the settings file. Restart
+    Armada afterwards to create the default administrator again. Refused with 400 (Data.Code
+    FactoryResetSqliteOnly) on PostgreSQL, where nothing is deleted, and with 409
+    (FactoryResetWorkRunning) while a captain is working. A step that fails answers 500
+    (FactoryResetIncomplete) with what was already reset in Data.Deleted.
 
     """
 
@@ -45,7 +50,12 @@ async def asyncio(
 ) -> ServerResetResult:
     """Factory reset
 
-    Deletes database, logs, docks, and repos directories. Preserves settings file.
+     Resets the SQLite database to a new one (copied over the open database, never deleted under it) and
+    deletes the docks, repos and logs directories, in that order. Preserves the settings file. Restart
+    Armada afterwards to create the default administrator again. Refused with 400 (Data.Code
+    FactoryResetSqliteOnly) on PostgreSQL, where nothing is deleted, and with 409
+    (FactoryResetWorkRunning) while a captain is working. A step that fails answers 500
+    (FactoryResetIncomplete) with what was already reset in Data.Deleted.
 
     """
 

@@ -187,7 +187,8 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <summary>
-        /// Ask a registry whether it holds a version. It is asked without its key first, and with it only when it answers nobody else.
+        /// Ask a registry whether it holds a version. It is asked without its key first, and with it when it answers nobody
+        /// else, or says the version is absent: a private package can answer 404 to whoever has no key.
         /// </summary>
         /// <param name="registry">Registry.</param>
         /// <param name="package">Package.</param>
@@ -203,6 +204,14 @@ namespace Armada.Core.Services.Releases
             if (result.State == RegistryVersionStateEnum.NeedsCredential && registry.SecretId != null && Keys != null)
             {
                 result = await WithKeyAsync(registry, result, runId, token).ConfigureAwait(false);
+            }
+            else if (result.State == RegistryVersionStateEnum.Absent && registry.SecretId != null && Keys != null)
+            {
+                // A private package can answer 404 to whoever has no key. Only a clear answer with the key replaces the absence.
+                string? said = result.Message;
+                RegistryProbeResult keyed = await WithKeyAsync(registry, result, runId, token).ConfigureAwait(false);
+                if (keyed.State == RegistryVersionStateEnum.Present || keyed.State == RegistryVersionStateEnum.Withdrawn) result = keyed;
+                else result.Message = said;
             }
 
             PublishTelemetry.Probed(registry.Kind, result.State);

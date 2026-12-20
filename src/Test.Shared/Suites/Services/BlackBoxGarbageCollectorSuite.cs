@@ -16,6 +16,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Settings;
+    using Microsoft.Data.Sqlite;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -89,6 +90,58 @@ namespace Test.Shared.Suites.Services
                 BlackBoxGcReport retried = await bb.GarbageCollector.RunAsync().ConfigureAwait(false);
                 AssertEqual(1, retried.RetriedDeletes, "finished on the next run");
                 AssertNull(await t.Driver.BlackBoxEntries.ReadAsync(old, null, true).ConfigureAwait(false), "gone");
+            }));
+
+            cases.Add(Case("failing_store_condemns_no_more_than_the_quota", "Entries whose store delete waits count as freed, so a failing store never condemns more than the quota asks for", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                ArmadaSettings settings = BlackBoxTestKit.Settings();
+                settings.BlackBox.Storage.Target = BlackBoxStorageTargetEnum.S3;
+                settings.BlackBox.Retention.KeepLatestPerMission = false;
+                settings.BlackBox.Retention.MaxTotalBytes = 30L * 1024 * 1024;
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver, settings);
+                ScriptedBlackBoxStore store = new ScriptedBlackBoxStore(BlackBoxStorageTargetEnum.S3);
+                bb.Stores.Register(BlackBoxStorageTargetEnum.S3, _ => store);
+                List<string> ids = new List<string>();
+                for (int i = 0; i < 4; i++)
+                {
+                    Mission mission = await BlackBoxTestKit.FailedMissionAsync(t.Driver).ConfigureAwait(false);
+                    ids.Add((await bb.Capture.RecordMissionFailureAsync(mission, MissionStatusEnum.InProgress, BlackBoxStepEnum.ScopeViolation).ConfigureAwait(false))!);
+                }
+                using (SqliteConnection connection = new SqliteConnection(t.ConnectionString))
+                {
+                    await connection.OpenAsync().ConfigureAwait(false);
+                    using SqliteCommand command = connection.CreateCommand();
+                    command.CommandText = "UPDATE blackbox_entries SET total_bytes = 10485760;";
+                    await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+                }
+
+                store.FailDeletes = true;
+                for (int run = 1; run <= 2; run++)
+                {
+                    await bb.GarbageCollector.RunAsync().ConfigureAwait(false);
+                    int kept = 0;
+                    foreach (string id in ids)
+                        if (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false) != null) kept++;
+                    AssertEqual(3, kept, "run " + run + ": 40 MB against 30 MB needs one entry of 10 MB");
+                }
+            }));
+
+            cases.Add(Case("entry_pinned_during_the_run_stays", "An entry that was pinned after the run read it is not deleted", TestTags.Negative, async () =>
+            {
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                Mission mission = await BlackBoxTestKit.FailedMissionAsync(t.Driver).ConfigureAwait(false);
+                string id = (await bb.Capture.RecordMissionFailureAsync(mission, MissionStatusEnum.InProgress, BlackBoxStepEnum.ScopeViolation).ConfigureAwait(false))!;
+                BlackBoxEntry read = (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!;
+                await bb.Service.PinAsync(BlackBoxTestKit.Admin(), id, true).ConfigureAwait(false);
+                foreach (string reason in new[] { "Expired", "Evicted", "Cascade", "Purge" })
+                {
+                    BlackBoxEntryDeleteResult result = await bb.GarbageCollector.DeleteEntryAsync(read, reason).ConfigureAwait(false);
+                    AssertFalse(result.Deleted || result.Pending, reason + " leaves it");
+                }
+                AssertTrue((await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!.Pinned, "it is there, pinned");
+                AssertTrue((await bb.GarbageCollector.DeleteEntryAsync(read, "Manual").ConfigureAwait(false)).Deleted, "a person who deletes this entry deletes it");
             }));
 
             cases.Add(Case("retention_policy", "Expiry: pinned never, vessel override, 0 keeps forever, resolution shortens", TestTags.Positive, () =>

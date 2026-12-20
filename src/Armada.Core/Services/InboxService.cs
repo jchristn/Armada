@@ -13,6 +13,7 @@ namespace Armada.Core.Services
     using Armada.Core.Services.Authority;
     using Armada.Core.Services.Localization;
     using Armada.Core.Services.Releases;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -223,7 +224,7 @@ namespace Armada.Core.Services
                         sections.Add(MissionSection(auth, snoozed, kind, MissionStatusEnum.Review, ReviewItemAsync));
                         break;
                     case InboxItemKinds.LandingFailed:
-                        sections.Add(MissionSection(auth, snoozed, kind, MissionStatusEnum.LandingFailed, (m, t) => Task.FromResult(LandingFailedItem(m))));
+                        sections.Add(MissionSection(auth, snoozed, kind, MissionStatusEnum.LandingFailed, LandingFailedItemAsync));
                         break;
                     case InboxItemKinds.Failed:
                         // An operator's own stop needs no attention (older stops were recorded as Failed); left out in
@@ -234,6 +235,7 @@ namespace Armada.Core.Services
                     case InboxItemKinds.MergeFailed:
                         sections.Add(MergeFailedSection(auth, snoozed));
                         sections.Add(MemorySection(snoozed, kind, t => RemoteOutageItemsAsync(auth, t)));
+                        sections.Add(MemorySection(snoozed, kind, t => HeldTagItemsAsync(auth, t)));
                         break;
                     case InboxItemKinds.DeploymentFailed:
                         sections.Add(DeploymentSection(auth, snoozed, kind, DeploymentStatusEnum.Failed));
@@ -346,6 +348,34 @@ namespace Armada.Core.Services
             return items;
         }
 
+        private async Task<CommitSecretHold?> EntryHoldAsync(MergeEntry entry, CancellationToken token)
+        {
+            if (String.IsNullOrEmpty(entry.TenantId)) return null;
+            CommitSecretWork work = new CommitSecretWork { TenantId = entry.TenantId, VesselId = entry.VesselId, EntityType = "merge_entry", EntityId = entry.Id };
+            return await CommitSecretCheck.FindHoldAsync(_Database, work, entry.TestOutput, token).ConfigureAwait(false);
+        }
+
+        // A release whose tag was not pushed, because a commit of it holds the value of a secret.
+        private async Task<List<InboxItem>> HeldTagItemsAsync(AuthContext auth, CancellationToken token)
+        {
+            List<InboxItem> items = new List<InboxItem>();
+            foreach (ReleaseRun run in await _Database.ReleaseRuns.EnumerateWaitingAsync(auth.IsAdmin ? null : auth.TenantId ?? "", 500, token).ConfigureAwait(false))
+            {
+                if (!auth.IsAdmin && !auth.IsTenantAdmin && run.UserId != auth.UserId) continue;
+                CommitSecretWork work = new CommitSecretWork { TenantId = run.TenantId, VesselId = run.VesselId, EntityType = "release", EntityId = run.ReleaseId };
+                CommitSecretHold? hold = await CommitSecretCheck.FindHoldAsync(_Database, work, run.Message, token).ConfigureAwait(false);
+                if (hold == null) continue;
+                string name = (await _Database.Vessels.ReadAsync(run.VesselId, token).ConfigureAwait(false))?.Name ?? run.VesselId;
+                items.Add(new InboxItem
+                {
+                    WaitingSinceUtc = run.LastUpdateUtc, Kind = InboxItemKinds.MergeFailed, Severity = InboxSeverityEnum.Critical, EntityName = name, EntityType = "release", EntityId = run.ReleaseId,
+                    EmployeeId = run.EmployeeId, LineageId = run.LineageId, Href = "/releases/" + run.ReleaseId
+                }.Say(new ServerMessage(ServerMessages.InboxReleaseHeld, "vessel", name, "version", run.ApprovedVersion ?? ""), hold.ToMessage()));
+            }
+
+            return items;
+        }
+
         private PagedSection<InboxItem> MergeFailedSection(AuthContext auth, HashSet<string> snoozed)
         {
             return Guarded(InboxItemKinds.MergeFailed, async (window, token) =>
@@ -370,7 +400,7 @@ namespace Armada.Core.Services
                         EntityId = entry.Id,
                         Href = "/merge-queue/" + entry.Id
                     }.Say(new ServerMessage(ServerMessages.InboxMergeFailed, "subject", missionTitle ?? entry.BranchName, "target", entry.TargetBranch),
-                        MergeFailedDetail(entry, missionTitle)));
+                        (await EntryHoldAsync(entry, token).ConfigureAwait(false))?.ToMessage() ?? MergeFailedDetail(entry, missionTitle)));
                 }
 
                 return EnumerationResult<InboxItem>.Create(query, items, page.TotalRecords);
@@ -834,7 +864,7 @@ namespace Armada.Core.Services
                 new ServerMessage(overdue ? ServerMessages.InboxReviewOverdueDetail : ServerMessages.InboxReviewDetail));
         }
 
-        private static InboxItem LandingFailedItem(Mission mission)
+        private async Task<InboxItem> LandingFailedItemAsync(Mission mission, CancellationToken token)
         {
             InboxItem item = new InboxItem
             {
@@ -855,6 +885,8 @@ namespace Armada.Core.Services
                 return item.Say(title, !String.IsNullOrEmpty(mission.PrUrl)
                     ? new ServerMessage(ServerMessages.InboxPullRequestClosedDetail, "url", mission.PrUrl)
                     : new ServerMessage(ServerMessages.InboxMergeCancelledDetail, "branch", mission.BranchName ?? ""));
+            if (mission.FailureKind == MissionFailureKindEnum.Boundary && await CommitSecretCheck.FindHoldAsync(_Database, CommitSecretWork.Of(mission), mission.FailureReason, token).ConfigureAwait(false) is CommitSecretHold hold)
+                return item.Say(title, hold.ToMessage());
             return item.SayOrQuote(title, mission.FailureReason, new ServerMessage(ServerMessages.InboxLandingFailedDetail));
         }
 

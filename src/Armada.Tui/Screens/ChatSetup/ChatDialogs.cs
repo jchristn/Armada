@@ -354,15 +354,22 @@ namespace Armada.Tui.Screens.ChatSetup
                 if (!open) return;
                 // Before the list arrives the stored employee is not a choice yet, so the field may have let it go.
                 string? chosen = String.IsNullOrEmpty(employee.Value) ? now.EmployeeId : employee.Value;
-                employee.Options = everyone.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => new SelectOption<string>(e.Id, e.Name)).ToList();
-                employee.SetValue(chosen ?? "");
+                // The stored employee arriving is not an edit: the form opens without unsaved changes.
+                modal.Form.Fill(() =>
+                {
+                    employee.Options = everyone.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => new SelectOption<string>(e.Id, e.Name)).ToList();
+                    employee.SetValue(chosen ?? "");
+                });
             });
             ScreenOps.Quiet(_Context, () => ArmadaPaging.ReadWholeAsync(new PagedQuery(), _Context.Client.Users.ListAsync), page =>
             {
                 if (!open || page == null) return;
                 List<string> chosen = people.Values.ToList();
-                people.Options = page.Objects.OrderBy(u => u.Email, StringComparer.OrdinalIgnoreCase).Select(u => new SelectOption<string>(u.Id, u.Email)).ToList();
-                people.SetValues(chosen, false);
+                modal.Form.Fill(() =>
+                {
+                    people.Options = page.Objects.OrderBy(u => u.Email, StringComparer.OrdinalIgnoreCase).Select(u => new SelectOption<string>(u.Id, u.Email)).ToList();
+                    people.SetValues(chosen, false);
+                });
             });
             return modal;
         }

@@ -51,7 +51,7 @@ namespace Armada.Core.Services.Releases
             try
             {
                 if (key.Value.Trim().Length < DeliveredSecretForms.MinLength) return Refuse(request, "The key is too short to be kept out of an answer, so it is not used.");
-                DeliveredSecrets.Register(runId, key.Value);
+                DeliveredSecrets.Register(runId, key.Value, request.Secret?.SecretId);
                 PackageRegistry registry = new PackageRegistry { Id = request.RegistryId, TenantId = request.TenantId, Kind = request.Kind, Url = request.Url };
                 RegistryProbeResult result = await _Probe.CheckAsync(registry, request.Package, request.Version, key.Value, token).ConfigureAwait(false);
                 // The answer holds text of the registry, and a registry can repeat what it was sent.

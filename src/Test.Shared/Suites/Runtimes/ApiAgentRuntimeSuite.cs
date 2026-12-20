@@ -1280,6 +1280,34 @@ namespace Test.Shared.Suites.Runtimes
                 }));
             }
 
+            cases.Add(CaseAsync("harbor_run_outlives_the_link_that_launched_it", "Ending the link session that launched an API endpoint job does not cancel the job", TestTags.Reliability, async () =>
+            {
+                string dir = NewTempDir();
+                System.Net.Sockets.TcpListener silent = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+                silent.Start();
+                try
+                {
+                    // It accepts connections and never answers, so the run waits for its model.
+                    ModelEndpoint endpoint = new ModelEndpoint { Name = "Silent", Provider = ModelProviderEnum.Ollama, Kind = ModelEndpointKindEnum.Inference, Model = "silent",
+                        BaseUrl = "http://127.0.0.1:" + ((System.Net.IPEndPoint)silent.LocalEndpoint).Port, InferenceOptions = new InferenceOptions { StreamingMode = InferenceStreamingModeEnum.Off, McpToolsEnabled = false, ContextLength = 8192 } };
+                    LocalHarborJobRunner runner = new LocalHarborJobRunner(CreateLogging(), new AgentRuntimeFactory(CreateLogging()), Path.Combine(dir, "scratch"));
+                    Armada.Core.Harbor.HarborLaunchRequest request = new Armada.Core.Harbor.HarborLaunchRequest { JobId = "outlives", Runtime = "ApiEndpoint", WorkingDirectory = dir, Prompt = "Wait.",
+                        InferenceEndpoint = Armada.Core.Harbor.HarborInferenceEndpoint.FromEndpoint(endpoint) };
+                    using ManualResetEventSlim exited = new ManualResetEventSlim(false);
+                    using CancellationTokenSource session = new CancellationTokenSource();
+                    await runner.StartAsync(request, null, _ => { }, (_, _) => { }, _ => exited.Set(), session.Token).ConfigureAwait(false);
+                    session.Cancel();
+                    AssertFalse(exited.Wait(TimeSpan.FromSeconds(2)), "the job keeps running");
+                    await runner.StopAsync("outlives", 1000, CancellationToken.None).ConfigureAwait(false);
+                    AssertTrue(exited.Wait(TimeSpan.FromSeconds(15)), "a stop still ends it");
+                }
+                finally
+                {
+                    silent.Stop();
+                    Cleanup(dir);
+                }
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: "Runtimes.ApiAgentRuntime",
                 displayName: "API Agent Runtime",

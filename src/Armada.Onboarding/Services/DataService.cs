@@ -18,6 +18,7 @@ namespace Armada.Onboarding.Services
         #region Private-Members
 
         private readonly string _Header = "[DataService] ";
+        private const string _DeletionReason = "Deletion requested";
         private readonly OnboardingContext _Context;
         private readonly SessionService _Sessions;
         private readonly AccountService _Accounts;
@@ -175,16 +176,30 @@ namespace Armada.Onboarding.Services
             };
             // The request first: an account that waits for a deletion nobody recorded could be neither purged nor kept.
             await _Context.Database.DeletionRequests.CreateAsync(deletion, token).ConfigureAwait(false);
+            AccountStateEnum stateBefore = account.State;
+            string? reasonBefore = account.StateReason;
             try
             {
-                await _States.SetAsync(account, AccountStateEnum.PendingDeletion, "Deletion requested", purgeAfter, actor, token).ConfigureAwait(false);
+                await _States.SetAsync(account, AccountStateEnum.PendingDeletion, _DeletionReason, purgeAfter, actor, token).ConfigureAwait(false);
             }
-            catch
+            catch (Exception e)
             {
-                deletion.Cancelled = true;
-                deletion.CancelledUtc = _Context.Now;
-                await _Context.Database.DeletionRequests.UpdateAsync(deletion, CancellationToken.None).ConfigureAwait(false);
-                throw;
+                // The Admiral may have taken it without answering, and it purges a tenant that waits for its deletion. So it is
+                // put back first; when that fails too, the deletion stands, where the person sees it and can cancel it.
+                if (await UndoDeletionAsync(account, stateBefore, reasonBefore, e).ConfigureAwait(false))
+                {
+                    deletion.Cancelled = true;
+                    deletion.CancelledUtc = _Context.Now;
+                    await _Context.Database.DeletionRequests.UpdateAsync(deletion, CancellationToken.None).ConfigureAwait(false);
+                    throw;
+                }
+
+                account.State = AccountStateEnum.PendingDeletion;
+                account.StateReason = _DeletionReason;
+                account.LastUpdateUtc = _Context.Now;
+                await _Context.Database.Accounts.UpdateAsync(account, CancellationToken.None).ConfigureAwait(false);
+                await _Context.Database.Sessions.RestrictByTenantAsync(account.TenantId, CancellationToken.None).ConfigureAwait(false);
+                _Context.Logging.Warn(_Header + "the deletion of " + account.Id + " was not confirmed and could not be undone, so it stands: " + e.Message);
             }
 
             await _Context.Audit.WriteAsync(account.Id, actor, "deletion.request", "purge after " + purgeAfter.ToString("o"), token).ConfigureAwait(false);
@@ -193,7 +208,7 @@ namespace Armada.Onboarding.Services
         }
 
         /// <summary>
-        /// Cancel a pending deletion: the account is Active again.
+        /// Cancel a pending deletion: the account is Active again, or Suspended when staff or its subscription suspend it.
         /// </summary>
         /// <param name="account">Account.</param>
         /// <param name="actor">Actor.</param>
@@ -209,7 +224,9 @@ namespace Armada.Onboarding.Services
                 throw OnboardingException.Conflict("There is no pending deletion to cancel.");
             }
 
-            await _States.SetAsync(account, AccountStateEnum.Active, null, null, actor, token).ConfigureAwait(false);
+            Subscription? subscription = await _Context.Database.Subscriptions.ReadByAccountAsync(account.Id, token).ConfigureAwait(false);
+            string? suspended = account.StaffHold ? "Suspended by support" : BillingService.SuspensionReason(subscription, _Context.Now, _Context.Settings.PastDueGraceDays);
+            await _States.SetAsync(account, suspended == null ? AccountStateEnum.Active : AccountStateEnum.Suspended, suspended, null, actor, token).ConfigureAwait(false);
             deletion.Cancelled = true;
             deletion.CancelledUtc = _Context.Now;
             await _Context.Database.DeletionRequests.UpdateAsync(deletion, token).ConfigureAwait(false);
@@ -244,6 +261,22 @@ namespace Armada.Onboarding.Services
         #endregion
 
         #region Private-Methods
+
+        private async Task<bool> UndoDeletionAsync(Account account, AccountStateEnum state, string? reason, Exception failure)
+        {
+            // The Admiral refused it, so there is nothing to undo.
+            if (failure.InnerException is AdmiralGatewayException refused && refused.StatusCode >= 400 && refused.StatusCode < 500 && refused.StatusCode != 408) return true;
+            try
+            {
+                await _States.SetAsync(account, state, reason, null, RequestActor.System, CancellationToken.None).ConfigureAwait(false);
+                return true;
+            }
+            catch (OnboardingException e)
+            {
+                _Context.Logging.Warn(_Header + "could not undo the deletion of " + account.Id + ": " + e.Message);
+                return false;
+            }
+        }
 
         private async Task<bool> PurgeAsync(Account account, DeletionRequest deletion, CancellationToken token)
         {
