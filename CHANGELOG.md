@@ -218,6 +218,14 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 
 ### Changed
 
+- Dashboard and phone: the setup wizard can finish without a repository. Choose No Repository Yet, ask the executive a
+  first question, and add a repository later under Vessels.
+- Phone: the first administrator's sign-in says where the generated password is (first-sign-in.txt, ~/.armada by default).
+- TUI: the standing-order form and dialogs use the dashboard's words: When it wakes, What a wake does, and every wake runs
+  an agent and uses your allowance.
+- Harbor app: URL validation steps, chart hover text and summaries, chart notices, the local Admiral note and agent
+  details are now in the app's language. Numbers, durations, dates and percentages follow it.
+- Harbor app: the log browser's Open button reads "Öffnen" in German (it read "Offen", the state).
 - **Personas are employees on every surface (breaking).** Pipelines, missions, captains and project profiles name an employee
   or a duty. A captain has `AllowedDuties` in place of `AllowedPersonas`. Prompt templates are named `employee.*`, with the
   placeholders `{MissionEmployee}`, `{EmployeePrompt}` and `{Duty}`; the upgrade renames yours.
