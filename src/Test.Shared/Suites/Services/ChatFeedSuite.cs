@@ -134,6 +134,7 @@ namespace Test.Shared.Suites.Services
             await rig.Chat.Intake.ProcessAsync(rig.Connection);
             AssertEqual(0, (await rig.Db.AgentMessages.EnumeratePageAsync(new EnumerationQuery(), ScopedEnumerationFilter.ForTenant(EmployeeFixture.TenantA))).Objects.Count);
             AssertEqual(ChatIntake.LinkFirst, await rig.Chat.PostsAsync(rig.Connection));
+            AssertEqual("", (await rig.Db.ChatEvents.ReadMessageAsync(rig.Connection.Id, "C1", "9"))!.Text, "what a stranger writes is not kept");
         }
 
         private static async Task SpeakToAsync(FeedRig rig)
