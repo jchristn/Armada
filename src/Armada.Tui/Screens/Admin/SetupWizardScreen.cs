@@ -22,7 +22,8 @@ namespace Armada.Tui.Screens.Admin
     /// <summary>
     /// The setup wizard (dashboard <c>components/SetupWizard.tsx</c>, TUI route <c>/setup</c>): Start, Fleet, Vessel,
     /// Captain, and First Answer. Each of the Fleet, Vessel, and Captain steps reuses an existing record or creates one.
-    /// The last step asks the built-in executive about the vessel and shows its answer. Every step can be left: Skip
+    /// The last step asks the built-in executive about the vessel and shows its answer. An organization without a repository
+    /// chooses No Repository Yet on the Vessel step: nothing is registered, and the executive is asked without one. Every step can be left: Skip
     /// Setup and Finish set the "setup completed" preference and open the Dashboard. <c>Ctrl+S</c> in a step form runs
     /// the step's primary action. Not thread-safe.
     /// </summary>
@@ -282,6 +283,12 @@ namespace Armada.Tui.Screens.Admin
         public string ActiveCaptainId { get; private set; } = "";
 
         /// <summary>
+        /// True when the person chose No Repository Yet: setup goes on without a vessel, and the executive is asked
+        /// without one.
+        /// </summary>
+        public bool NoRepository { get; private set; } = false;
+
+        /// <summary>
         /// Panels by step.
         /// </summary>
         public IReadOnlyList<SetupWizardPanel> Panels
@@ -348,6 +355,7 @@ namespace Armada.Tui.Screens.Admin
         private readonly List<SetupWizardPanel> _Panels = new List<SetupWizardPanel>();
         private readonly MarkdownView _AnswerText = new MarkdownView();
         private readonly FormView _QuestionForm = new FormView();
+        private const string _NoRepositoryKey = "-";
         private string _QuestionVesselId = "";
         private readonly Button _Skip;
         private readonly Button _Back;
@@ -451,7 +459,7 @@ namespace Armada.Tui.Screens.Admin
             {
                 case 0: return !Loading;
                 case 1: return ActiveFleet() != null;
-                case 2: return ActiveVessel() != null;
+                case 2: return ActiveVessel() != null || NoRepository;
                 case 3: return ActiveCaptain() != null;
                 default: return false;
             }
@@ -575,6 +583,7 @@ namespace Armada.Tui.Screens.Admin
                 }
 
                 ActiveVesselId = selected.Id;
+                NoRepository = false;
                 if (!String.IsNullOrEmpty(selected.FleetId)) ActiveFleetId = selected.FleetId!;
                 SetResult(SetupWizardResultKindEnum.Success, Context.Loc.T("Using {{entity}} \"{{name}}\".", LocalizationArgs.Of("entity", L("Vessel").ToLowerInvariant(), "name", selected.Name)));
                 Advance(3);
@@ -620,11 +629,25 @@ namespace Armada.Tui.Screens.Admin
                 RefreshVesselOptions();
                 VesselSelect.SetValue(vessel.Id);
                 ActiveVesselId = vessel.Id;
+                NoRepository = false;
                 VesselMode = SetupWizardModeEnum.Existing;
                 RebuildVesselBody();
                 SetResult(SetupWizardResultKindEnum.Success, Context.Loc.T("Registered vessel \"{{name}}\".", LocalizationArgs.Of("name", vessel.Name)));
                 Advance(3);
             }, message => Context.Loc.T("Vessel registration failed: {{message}}", LocalizationArgs.Of("message", message)));
+        }
+
+        /// <summary>
+        /// Vessel step: go on without a repository. Nothing is registered; the captain step follows, and the first question
+        /// is one the executive can answer without a repository. A repository can be added later under Vessels.
+        /// </summary>
+        public void SkipRepository()
+        {
+            if (Busy || Loading) return;
+            NoRepository = true;
+            ActiveVesselId = "";
+            SetResult(SetupWizardResultKindEnum.Info, L("No repository for now. You can add one later under Vessels."));
+            Advance(3);
         }
 
         /// <summary>
@@ -734,7 +757,7 @@ namespace Armada.Tui.Screens.Admin
             ResultMessage = null;
             Vessel? vessel = ActiveVessel();
             Captain? captain = ActiveCaptain();
-            if (vessel == null || captain == null)
+            if ((vessel == null && !NoRepository) || captain == null)
             {
                 SetResult(SetupWizardResultKindEnum.Error, L("Choose a vessel and a captain first."));
                 return;
@@ -746,7 +769,7 @@ namespace Armada.Tui.Screens.Admin
                 return;
             }
 
-            Answer.Ask(vessel.Id, captain.Id, Question.Value.Trim());
+            Answer.Ask(vessel?.Id, captain.Id, Question.Value.Trim());
         }
 
         /// <summary>
@@ -1172,6 +1195,7 @@ namespace Armada.Tui.Screens.Admin
                 new SetupWizardLine(L("A fleet is a named group of repositories. One is enough to start."), t => t.Muted, 4),
                 new SetupWizardLine(L("Add a repository"), t => t.Text.WithAttribute(CellAttributes.Bold, true), 2),
                 new SetupWizardLine(L("Armada calls a git repository a vessel. It works in its own copy, not in your files."), t => t.Muted, 4),
+                new SetupWizardLine(L("No repository yet? Choose No Repository Yet there, and add one later."), t => t.Muted, 4),
                 new SetupWizardLine(L("Choose an AI agent"), t => t.Text.WithAttribute(CellAttributes.Bold, true), 2),
                 new SetupWizardLine(L("A captain is an AI coding agent, such as Claude Code or Codex. It must be installed and signed in on the computer that runs it."), t => t.Muted, 4),
                 new SetupWizardLine(L("Ask your first question"), t => t.Text.WithAttribute(CellAttributes.Bold, true), 2),
@@ -1194,7 +1218,9 @@ namespace Armada.Tui.Screens.Admin
             vessel.ContextLabel = "Fleet";
             _VesselModes = ModeBar(() => SetVesselMode(SetupWizardModeEnum.Existing), () => SetVesselMode(SetupWizardModeEnum.New), "Use Existing");
             vessel.SetModeBar(_VesselModes);
+            vessel.Intro.Add(new SetupWizardLine(L("No repository yet? Choose No Repository Yet: setup goes on, and you can add one later under Vessels.")));
             _VesselPrimary = vessel.Actions.Add("Register Vessel", SubmitVessel);
+            vessel.Actions.Add("No Repository Yet", SkipRepository);
             AddPanel(vessel);
 
             SetupWizardPanel captain = new SetupWizardPanel("Choose who answers you");
@@ -1275,7 +1301,7 @@ namespace Armada.Tui.Screens.Admin
             }
 
             _Panels[2].ContextValue = ActiveFleet()?.Name ?? L("No fleet selected");
-            _Panels[3].ContextValue = ActiveVessel()?.Name ?? L("No vessel selected");
+            _Panels[3].ContextValue = ActiveVessel()?.Name ?? L(NoRepository ? "No repository yet" : "No vessel selected");
         }
 
         private static void MarkMode(SetupWizardActionBar bar, SetupWizardModeEnum mode, bool hasExisting)
@@ -1528,6 +1554,12 @@ namespace Armada.Tui.Screens.Admin
                 Answer.Reset();
                 Question.Value = SetupFirstAnswer.Question(Context, vessel);
             }
+            else if (vessel == null && NoRepository && _QuestionVesselId != _NoRepositoryKey)
+            {
+                _QuestionVesselId = _NoRepositoryKey;
+                Answer.Reset();
+                Question.Value = L("I have no repository in Armada yet. What can you do for me, and what should I set up first? Answer in a few short sentences and do not change anything.");
+            }
 
             RebuildAnswer();
         }
@@ -1538,8 +1570,11 @@ namespace Armada.Tui.Screens.Admin
             SetupWizardPanel panel = _Panels[StepTitles.Count - 1];
             SetupFirstAnswerStateEnum state = Answer.State;
             panel.Intro.Clear();
-            panel.Intro.Add(new SetupWizardLine(Context.Loc.T("{{executive}} is your executive: the agent you talk to. It reads the repository and answers. It asks you before it changes anything.", LocalizationArgs.Of("executive", Answer.Executive))));
-            panel.Intro.Add(new SetupWizardLine(L("Vessel") + ": " + (ActiveVessel()?.Name ?? "-") + "    " + L("Captain") + ": " + (ActiveCaptain()?.Name ?? "-"), t => t.Text));
+            bool withoutRepository = NoRepository && ActiveVessel() == null;
+            panel.Intro.Add(new SetupWizardLine(withoutRepository
+                ? Context.Loc.T("{{executive}} is your executive: the agent you talk to. It answers your questions, and it asks you before it changes anything.", LocalizationArgs.Of("executive", Answer.Executive))
+                : Context.Loc.T("{{executive}} is your executive: the agent you talk to. It reads the repository and answers. It asks you before it changes anything.", LocalizationArgs.Of("executive", Answer.Executive))));
+            panel.Intro.Add(new SetupWizardLine(L("Vessel") + ": " + (ActiveVessel()?.Name ?? (withoutRepository ? L("No repository yet") : "-")) + "    " + L("Captain") + ": " + (ActiveCaptain()?.Name ?? "-"), t => t.Text));
 
             _AnswerText.Markdown = AnswerMarkdown(state);
             ArmadaWidget body = state == SetupFirstAnswerStateEnum.Idle ? _QuestionForm : _AnswerText;
@@ -1559,7 +1594,7 @@ namespace Armada.Tui.Screens.Admin
                 panel.Actions.Add(state == SetupFirstAnswerStateEnum.Answered ? "Keep Talking" : "Open Conversation", () => FinishAndNavigate(TabLinks.Conversation(conversationId)));
             if (state == SetupFirstAnswerStateEnum.Answered)
             {
-                panel.Actions.Add("Prepare Repository", () => FinishAndNavigate("/vessels/" + ActiveVesselId + "/onboarding"));
+                if (!withoutRepository) panel.Actions.Add("Prepare Repository", () => FinishAndNavigate("/vessels/" + ActiveVesselId + "/onboarding"));
                 panel.Actions.Add("Finish", Finish);
             }
 
@@ -1585,7 +1620,7 @@ namespace Armada.Tui.Screens.Admin
                     : Answer.WaitDetail.Length > 0 ? Answer.WaitDetail
                     : Answer.Slow
                         ? L("This takes longer than usual. You do not have to wait: close the wizard, and the answer will be in the conversation.")
-                        : Context.Loc.T("{{executive}} is reading the repository. The first answer can take a minute or two.", LocalizationArgs.Of("executive", Answer.Executive)));
+                        : Context.Loc.T(NoRepository && ActiveVessel() == null ? "{{executive}} is thinking about your question. The first answer can take a minute or two." : "{{executive}} is reading the repository. The first answer can take a minute or two.", LocalizationArgs.Of("executive", Answer.Executive)));
             }
 
             if (Answer.Text.Length > 0)
@@ -1594,7 +1629,8 @@ namespace Armada.Tui.Screens.Admin
                 parts.Add(Answer.Text);
             }
 
-            if (state == SetupFirstAnswerStateEnum.Answered) parts.Add(L("Setup is done. You can keep talking, or look at your repository."));
+            if (state == SetupFirstAnswerStateEnum.Answered)
+                parts.Add(L(NoRepository && ActiveVessel() == null ? "Setup is done. You can keep talking, and add a repository under Vessels when you have one." : "Setup is done. You can keep talking, or look at your repository."));
             return String.Join("\n\n", parts);
         }
 

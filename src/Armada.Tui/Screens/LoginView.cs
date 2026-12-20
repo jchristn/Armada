@@ -354,6 +354,24 @@ namespace Armada.Tui.Screens
             else GoTo(LoginStepEnum.Email);
         }
 
+        /// <summary>
+        /// Where the first password is, on the password step of the first administrator: the Admiral prints it once at its
+        /// first start and keeps it in <c>first-sign-in.txt</c> in its data directory until somebody signs in with it. For a
+        /// server on this machine the hint names the file; for another one it names the file and says where it lives.
+        /// </summary>
+        /// <returns>The translated hint, or null when it does not apply.</returns>
+        public string? FirstSignInHint()
+        {
+            if (ApiKeyMode || Step != LoginStepEnum.Password) return null;
+            if (!String.Equals(Email.Value.Trim(), Armada.Core.Constants.DefaultUserEmail, StringComparison.OrdinalIgnoreCase)) return null;
+            if (!LocalAdmiralDefaults.IsLoopback(_Context.Session.Profile.Url))
+                return T("First sign-in? The password is in first-sign-in.txt in the Admiral's data directory.");
+            string path = System.IO.Path.Combine(Armada.Core.Constants.DefaultDataDirectory, Armada.Core.Services.FirstCredentialService.NoticeFileName);
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (home.Length > 0 && path.StartsWith(home + System.IO.Path.DirectorySeparatorChar, StringComparison.Ordinal)) path = "~" + path.Substring(home.Length);
+            return _Context.Loc.T("First sign-in? The password is in {{path}}.", LocalizationArgs.Of("path", path));
+        }
+
         /// <inheritdoc />
         public override bool HandleKey(KeyEvent key)
         {
@@ -386,7 +404,9 @@ namespace Armada.Tui.Screens
             int cardWidth = Math.Min(64, width - 4);
             int left = Math.Max(0, (width - cardWidth) / 2);
             bool showLogo = height >= _LogoMinimumHeight;
-            int y = Math.Max(0, height / 2 - 11 - (showLogo ? _Logo.Length - 1 : 0));
+            string? hint = FirstSignInHint();
+            List<string> hintLines = hint == null ? new List<string>() : TextCells.Wrap(hint, Math.Max(10, cardWidth - 14)).Take(4).ToList();
+            int y = Math.Max(0, height / 2 - 11 - hintLines.Count / 2 - (showLogo ? _Logo.Length - 1 : 0));
             if (showLogo)
             {
                 // Draw the logo as one block (left edges aligned) centered on the widest line, so the art keeps its shape.
@@ -447,7 +467,9 @@ namespace Armada.Tui.Screens
             }
 
             if (ApiKeyMode || Step == LoginStepEnum.Password) SurfaceText.Draw(surface, left + 14, y, "Ctrl+R " + T(ApiKeyMode ? "Show token" : "Show password"), Theme.Muted, cardWidth - 14);
-            y += 2;
+            y++;
+            foreach (string line in hintLines) SurfaceText.Draw(surface, left + 14, y++, line, Theme.Info, cardWidth - 14);
+            y++;
             _Primary.Label = Busy ? (ApiKeyMode ? "Connecting..." : Step == LoginStepEnum.Email ? "Looking up..." : "Signing in...") : (ApiKeyMode ? "Connect" : Step == LoginStepEnum.Password ? "Sign In" : "Continue");
             _Primary.Enabled = !Busy;
             _Back.Visible = !ApiKeyMode && Step != LoginStepEnum.Email;

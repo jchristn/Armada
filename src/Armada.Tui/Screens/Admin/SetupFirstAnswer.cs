@@ -126,13 +126,13 @@ namespace Armada.Tui.Screens.Admin
         /// <summary>
         /// Ask. A second question about the same vessel and captain goes to the same conversation.
         /// </summary>
-        /// <param name="vesselId">The vessel.</param>
+        /// <param name="vesselId">The vessel, or null for an organization that has no repository yet.</param>
         /// <param name="captainId">The captain that answers.</param>
         /// <param name="question">The question.</param>
-        public void Ask(string vesselId, string captainId, string question)
+        public void Ask(string? vesselId, string captainId, string question)
         {
             int generation = ++_Generation;
-            string key = vesselId + " " + captainId;
+            string key = (vesselId ?? "") + " " + captainId;
             if (key != _Key)
             {
                 _Key = key;
