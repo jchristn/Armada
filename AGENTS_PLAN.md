@@ -5812,7 +5812,7 @@ runs with no repository. The real work has no set length. It starts when Phase 8
   the published schema in CI. Evidence: Thirteen organizations in `examples/organizations/`, each with manifest,
   README and scenario; the seven templates ship from them. `E2E.ReferenceOrganizations` plays every one from an
   empty Admiral, 13 of 13. Joined runs of 2026-12-19 in the plan's log.
-- [ ] **AG-10.2** The VP of Product organization. The VP is the executive. Under it sit a Product Manager (Specify)
+- [x] **AG-10.2** The VP of Product organization. The VP is the executive. Under it sit a Product Manager (Specify)
   and a Triage lead (Triage); an Engineering Director (Manage) with an Architect (Plan), a Senior Engineer on Claude
   Code, an Engineer on Codex, an Engineer on a local model through Mux and a Technical Writer (all Build); a QA Lead
   (Manage) with a Test Engineer (Test), a Linter (Lint), a Usability Reviewer (ReviewUsability) on Antigravity, which
@@ -5836,8 +5836,13 @@ runs with no repository. The real work has no set length. It starts when Phase 8
   35), a Judge with parentKey judges again and `startFromMissionId` starts from unlanded work (`E2E.UnlandedTree`),
   Antigravity usage of every step (`Services.ChatTurnTelemetryRecorder`), a stage over its budget names the commands
   still running (`Services.StageOverrun`), and a dispatch answer names who got the work (`Services.DispatchTerms`);
-  green in the join, 328 of 328. Open: one real mission that confirms the fixes, and a live Admiral that stops a hung
-  test run by itself.
+  green in the join, 328 of 328. Confirmed live (Claude Code haiku, isolated Admiral, throwaway repository): a Judge
+  dispatched with parentKey found a missing Edit button, Armada started the rework, the second Judge passed it, and a
+  merge that named the first mission landed the correction too. An Admiral stopped a hung `sh test.sh` by itself 66 s
+  into a 1-minute stage budget, with the reason "still running: sleep 900 (for 00:59)", and left no process behind.
+  About 1.6 M input tokens, 93 percent cached. Two defects seen and not fixed here: a failed stage records no token
+  usage, and a read-only review that landed through the queue stayed WorkProduced until the landing reconciler
+  closed it 255 s later with the words "merged by hand".
 - [ ] **AG-10.3** [HUMAN] Real keys. The organization is about to read strangers' issues while holding registry
   keys, `Land` and `PostOutward`, on an account its captains share with the Admiral (D18). The threat model and its
   review (AG-11.1), the authority fuzz with its hostile captain (AG-11.2), the secrets canary (AG-11.4) and the loop
