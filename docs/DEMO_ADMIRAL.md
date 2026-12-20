@@ -88,6 +88,10 @@ the tour of [REVIEW_2.0.md](REVIEW_2.0.md) do. Every active freeze shows that li
 would not remove it. `released` seeds it as released an hour ago by the owner: **Freezes**, **Limits reached** and the
 lineage still show the freeze and the guard that placed it, but no page carries the line. Use it for marketing screenshots.
 
+`--orders` says whether the standing orders wake when `--captains` is `none`. `paused` (the default) pauses them, so the
+demo stays quiet. `active` keeps them active; their next wakes are still days away, so nothing runs during a session. Use it
+for screenshots of a standing order. With captains they are always active.
+
 Options: `--hostname` (default `127.0.0.1`; `0.0.0.0` in a container), `--settings-data-dir` (the data path the Admiral
 sees, for example `/app/data`), `--reviewer-email`, `--tunnel-url` and `--instance-id` for remote control, with the
 tunnel password in `ARMADA_DEMO_TUNNEL_PASSWORD`. Passwords come only from the arguments or the environment.

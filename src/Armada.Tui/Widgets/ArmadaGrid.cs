@@ -924,9 +924,16 @@ namespace Armada.Tui.Widgets
             if (leftover <= 0) return widths;
 
             // Columns sized to their content start at their minimum, so they shrink before any column is dropped, and
-            // grow back to their content before proportional columns take the rest.
+            // grow back to their content before proportional columns take the rest: the smallest need first, so that as
+            // many as can be are shown whole.
             List<int> fitted = included.Where(i => cols[i].IsContentSized && i != primary && !(_Compact && cols[i].CompactWidth.HasValue)).ToList();
-            leftover -= Grow(widths, fitted, fitted.Select(i => Math.Max(0, Math.Min(content[i], cols[i].ContentMaxWidth!.Value) - widths[i])).ToList(), leftover);
+            foreach (int i in fitted.OrderBy(i => Math.Min(content[i], cols[i].ContentMaxWidth!.Value) - widths[i]).ThenBy(i => i))
+            {
+                int grow = Math.Min(leftover, Math.Max(0, Math.Min(content[i], cols[i].ContentMaxWidth!.Value) - widths[i]));
+                widths[i] += grow;
+                leftover -= grow;
+            }
+
             List<int> flex = included.Where(i => !cols[i].Width.HasValue && !fitted.Contains(i) && !(_Compact && cols[i].CompactWidth.HasValue)).ToList();
             List<int> comfortNeed = flex.Select(i => i == primary ? 0 : Math.Max(0, Math.Min(content[i], Math.Max(cols[i].MinWidth, FlexComfortWidth)) - widths[i])).ToList();
             leftover -= Grow(widths, flex, comfortNeed, leftover);

@@ -48,6 +48,8 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(tree, "[Frozen]  (Plan, Judge)", "a long title gives way to the status and the duties");
                     TuiCase.Contains(tree, "Worker  [Idle]  (Build)", "who has no work");
                     TuiCase.NotContains(tree, "()", "no empty duties");
+                    TuiCase.NotContains(tree, "Ask Armada, ask armada", "a title that repeats the name is left out");
+                    TuiCase.Contains(tree, "Lead, Team lead", "a title that says more stays");
                     host.Press("end");
                     host.PumpUntil(() => host.Screen().Contains("Hired by Lead", StringComparison.Ordinal));
                     TuiCase.Contains(TuiUxCaptureSuite.Save(host, "org-tree-about-" + suffix), "Worker: Hired by Lead on", "where the selected employee came from");
@@ -75,6 +77,9 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.WaitForText("Payments Release"), "rows\n" + host.Screen());
                     string employees = TuiUxCaptureSuite.Save(host, "employees-" + suffix);
                     foreach (string column in new[] { "Title", "Status", "Duties" }) TuiCase.Contains(employees, column, "what a person looks for first");
+                    // Duties and the manager fit their content before the description takes the rest.
+                    TuiCase.Contains(employees, width >= 120 ? "Plan, Judge" : "Plan", "the duties of the frozen director");
+                    if (width >= 120) TuiCase.Contains(employees, "Manager", "the manager column at 120 columns");
                     host.Tui.Context.Navigate("/organization?tab=directory");
                     host.WaitForText("Through Lead");
                     TuiUxCaptureSuite.Save(host, "directory-" + suffix);
@@ -156,6 +161,21 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(((FormModal)host.App.Modals.Top!).Intro, "What you allow here, Partner Co can have it do from now on too", "what the outside agent gains");
                 }));
 
+                cases.Add(TuiCase.Sync(Suite, "needs_you_row_" + suffix, "A proposal's row in Needs You at " + suffix + " says who asks, and a button that does not fit becomes a whole +N", () =>
+                {
+                    StubHttpHandler stub = Server();
+                    Proposal proposal = new Proposal { Id = "aap_1", ToolName = "hire_employee", EmployeeId = "emp_lead", SummaryText = "Hire Scribe", ArgumentsText = "{}" };
+                    stub.Page("/api/v1/inbox/enumerate", "[{\"Id\":\"inb_1\",\"Kind\":\"proposal\",\"Severity\":\"Warning\",\"Title\":\"Waiting for your approval: Hire Scribe\",\"Detail\":\"An executive proposed an action in a conversation and is waiting for you to approve or reject it.\",\"EntityName\":\"Hire Scribe\",\"EntityType\":\"proposal\",\"EntityId\":\"aap_1\",\"EmployeeId\":\"emp_lead\",\"Href\":\"/inbox\"}]");
+                    stub.Json("GET", "/api/v1/inbox/inb_1", ArmadaJson.Serialize(new InboxItemDetail { Id = "inb_1", Kind = "proposal", Proposal = proposal }));
+                    using TuiTestHost host = TuiCase.SignedIn(width, height, "/inbox", stub);
+                    AssertTrue(host.WaitForText("Who asks: Lead"), "who asks, on the row\n" + host.Screen());
+                    string row = host.Screen().Split('\n').First(line => line.Contains("Who asks: Lead", StringComparison.Ordinal));
+                    TuiUxCaptureSuite.Save(host, "needs-you-proposal-row-" + suffix);
+                    TuiCase.Contains(row, "[Approve] a", "the first button stays");
+                    TuiCase.NotContains(row, "An executive proposed", "not the general sentence");
+                    AssertTrue(System.Text.RegularExpressions.Regex.IsMatch(row, @"(\+\d+|\] A)\s*\S?\s*$"), "the row ends with a whole button or a whole +N\n" + row);
+                }));
+
                 cases.Add(TuiCase.Sync(Suite, "hire_request_" + suffix, "A hire request at " + suffix + " says who would be hired, and can be changed before it is approved", () =>
                 {
                     StubHttpHandler stub = Server();
@@ -209,6 +229,17 @@ namespace Test.Shared.Suites.Tui
                 TuiEntityFixtures.WaitFor(host, () => host.Tui.Context.Router.Current!.Path == "/organization", "back to the list");
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "employee_label", "A name and a title, the title left out when it repeats the name, and duties fitted to a cell", () =>
+            {
+                AssertEqual("VP of Product", EmployeeLabel.NameAndTitle("VP of Product", " vp of product "), "the same words, any case");
+                AssertEqual("Lead, Team lead", EmployeeLabel.NameAndTitle("Lead", "Team lead"), "a title that says more");
+                AssertEqual("Worker", EmployeeLabel.NameAndTitle("Worker", null), "no title");
+                AssertEqual(null, EmployeeLabel.JobTitle("QA Lead", "QA lead"), "nothing to show beside the name");
+                List<DutyEnum> duties = new List<DutyEnum> { DutyEnum.Manage, DutyEnum.Converse };
+                AssertEqual("Manage, Converse", DutyText.Fit(duties, 20, t => t), "all when they fit");
+                AssertEqual("Manage +1", DutyText.Fit(duties, 12, t => t), "the first and how many more");
+            }));
+
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI organization UX pass", cases: cases);
         }
 
@@ -226,7 +257,7 @@ namespace Test.Shared.Suites.Tui
         private static StubHttpHandler Server()
         {
             StubHttpHandler stub = TuiOrganizationSuite.Server();
-            Employee root = new Employee("Ask Armada", "employee.worker") { Id = "emp_root", IsBuiltIn = true };
+            Employee root = new Employee("Ask Armada", "employee.worker") { Id = "emp_root", IsBuiltIn = true, Title = "ask armada" };
             Employee lead = new Employee("Lead", "employee.worker") { Id = "emp_lead", Title = "Team lead", ParentEmployeeId = "emp_root" };
             Employee frozen = new Employee("Payments Release Director", "employee.worker") { Id = "emp_frozen", Title = Long, ParentEmployeeId = "emp_lead", Status = EmployeeStatusEnum.Frozen, Duties = new List<DutyEnum> { DutyEnum.Plan, DutyEnum.Judge } };
             Employee worker = new Employee("Worker", "employee.worker") { Id = "emp_worker", ParentEmployeeId = "emp_lead", TenantId = "ten_default", Description = "Second description", CurrentRevisionId = "erv_2", CreatedByEmployeeId = "emp_lead", Duties = new List<DutyEnum> { DutyEnum.Build } };

@@ -547,14 +547,17 @@ namespace Armada.Tui.Screens.Operations
             _ButtonStyle.Hover = _ButtonStyle.Label;
             _ButtonStyle.Key = row.WithForeground(Theme.Muted.Foreground);
             int shown = 0;
+            int total = ApprovalKeys.For(item).Count();
             foreach (KeyValuePair<string, string> k in ApprovalKeys.For(item))
             {
-                // TUIKit's inline button draws "[Label] k" whole (never half a button) and records its click region.
+                // TUIKit's inline button draws "[Label] k" whole (never half a button) and records its click region. A
+                // button that is not the last leaves room for the "+N" that would follow it.
                 string label = Tr(k.Value);
-                if (bx + InlineButton.Measure(label, k.Key) > width - 1)
+                int marker = shown + 1 < total ? 2 + ("+" + (total - shown - 1).ToString(CultureInfo.InvariantCulture)).Length : 0;
+                if (bx + InlineButton.Measure(label, k.Key) + marker > width - 1)
                 {
                     // Enter shows the rest.
-                    SurfaceText.Draw(surface, bx, y + 1, "+" + (ApprovalKeys.For(item).Count() - shown).ToString(CultureInfo.InvariantCulture), _ButtonStyle.Key, width - 1 - bx);
+                    SurfaceText.Draw(surface, bx, y + 1, "+" + (total - shown).ToString(CultureInfo.InvariantCulture), _ButtonStyle.Key, width - 1 - bx);
                     break;
                 }
 

@@ -100,6 +100,13 @@ namespace Armada.DemoSeed
         /// </summary>
         public bool FreezeReleased { get; set; } = false;
 
+        /// <summary>
+        /// Whether the standing orders keep waking with no captains. Default false: with <see cref="DemoCaptainsEnum.None"/> they
+        /// are paused, so the demo stays quiet. True keeps them active (the next wake is still days away), for screenshots.
+        /// With captains they are always active.
+        /// </summary>
+        public bool OrdersActive { get; set; } = false;
+
         #endregion
 
         #region Public-Methods
@@ -134,6 +141,7 @@ namespace Armada.DemoSeed
                     case "--instance-id": options.InstanceId = value; break;
                     case "--captains": options.Captains = Enum.TryParse(value, true, out DemoCaptainsEnum captains) ? captains : throw new ArgumentException("--captains is none, scripted or real."); break;
                     case "--freeze": options.FreezeReleased = value == "released" || (value == "active" ? false : throw new ArgumentException("--freeze is active or released.")); break;
+                    case "--orders": options.OrdersActive = value == "active" || (value == "paused" ? false : throw new ArgumentException("--orders is active or paused.")); break;
                     case "--owner": options.AdministratorOwns = value == "admin" || (value == "reviewer" ? false : throw new ArgumentException("--owner is admin or reviewer.")); break;
                     default: throw new ArgumentException("Unknown argument " + name + ".");
                 }

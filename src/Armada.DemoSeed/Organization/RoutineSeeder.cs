@@ -17,14 +17,17 @@ namespace Armada.DemoSeed.Organization
         private const string Issues = "Issues and pull requests";
         private const string Brief = "Weekly brief";
         private readonly DemoStory _Story;
+        private readonly bool _OrdersActive;
 
         /// <summary>
         /// Create the seeder.
         /// </summary>
         /// <param name="story">Story.</param>
-        public RoutineSeeder(DemoStory story)
+        /// <param name="ordersActive">Keep the standing orders active with no captains.</param>
+        public RoutineSeeder(DemoStory story, bool ordersActive = false)
         {
             _Story = story ?? throw new ArgumentNullException(nameof(story));
+            _OrdersActive = ordersActive;
         }
 
         /// <summary>
@@ -39,7 +42,7 @@ namespace Armada.DemoSeed.Organization
             await MemoriesAsync().ConfigureAwait(false);
             // Nothing is due before somebody asks for it, so that a fresh environment is quiet and the store demo spends nothing.
             foreach (StandingOrder order in _Story.Orders.Values)
-                await _Story.Rows.ExecuteAsync("UPDATE standing_orders SET next_due_utc = @due" + (_Story.Work == DemoCaptainsEnum.None ? ", state = 'Paused'" : "") + " WHERE id = @id", new Row { ["due"] = Due(order.Definition.Title), ["id"] = order.Id }).ConfigureAwait(false);
+                await _Story.Rows.ExecuteAsync("UPDATE standing_orders SET next_due_utc = @due" + (_Story.Work == DemoCaptainsEnum.None && !_OrdersActive ? ", state = 'Paused'" : "") + " WHERE id = @id", new Row { ["due"] = Due(order.Definition.Title), ["id"] = order.Id }).ConfigureAwait(false);
         }
 
         private DateTime Due(string title)

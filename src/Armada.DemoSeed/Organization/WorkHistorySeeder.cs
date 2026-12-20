@@ -85,7 +85,7 @@ namespace Armada.DemoSeed.Organization
             await _Story.Rows.AddAsync("lineages", new Row
             {
                 ["id"] = lineage, ["root_kind"] = trigger == WorkTriggerKindEnum.Person ? LineageRootKindEnum.Person : trigger == WorkTriggerKindEnum.Event ? LineageRootKindEnum.Trigger : LineageRootKindEnum.Schedule, ["root_employee_id"] = _Story.IdOf(DemoStory.Executive),
-                ["root_lineage_id"] = lineage, ["state"] = LineageStateEnum.Closed, ["turn_count"] = 2, ["mission_count"] = 2, ["highest_hop"] = 3, ["greatest_depth"] = 2, ["created_utc"] = begun.AddMinutes(-20), ["last_activity_utc"] = done, ["closed_utc"] = done.AddMinutes(12)
+                ["root_lineage_id"] = lineage, ["state"] = LineageStateEnum.Closed, ["turn_count"] = 2, ["mission_count"] = failed ? 1 : 2, ["highest_hop"] = 3, ["greatest_depth"] = 2, ["created_utc"] = begun.AddMinutes(-20), ["last_activity_utc"] = done, ["closed_utc"] = done.AddMinutes(12)
             }).ConfigureAwait(false);
             await MissionAsync(mission, title, "Build", by, captain, vessel, failed ? MissionStatusEnum.Failed : MissionStatusEnum.Complete, begun, done, worked, sentBack ? 1 : 0, lineage, null,
                 failed ? "The build ended with an error the captain could not solve.\n[ARMADA:RESULT] BLOCKED" : title + ". The check of the repository passes.\n[ARMADA:RESULT] COMPLETE").ConfigureAwait(false);

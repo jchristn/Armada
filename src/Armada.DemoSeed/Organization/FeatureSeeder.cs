@@ -38,7 +38,7 @@ namespace Armada.DemoSeed.Organization
         /// <returns>Task.</returns>
         public async Task SeedAsync()
         {
-            await LineageAsync(_Lineage, LineageStateEnum.Open, _Story.Ago(3), 14, 8).ConfigureAwait(false);
+            await LineageAsync(_Lineage, LineageStateEnum.Open, _Story.Ago(3), 14, 7).ConfigureAwait(false);
             await ConversationAsync().ConfigureAwait(false);
             string vessel = _Story.Vessels["checkout-api"].Id;
             await _Story.Rows.AddAsync("voyages", new Row
@@ -59,7 +59,9 @@ namespace Armada.DemoSeed.Organization
             await FindingsAsync(judge, build, ledger, vessel).ConfigureAwait(false);
             await QuestionsAsync(build, ledger).ConfigureAwait(false);
             await MessagesAsync().ConfigureAwait(false);
-            await FrozenAsync(build).ConfigureAwait(false);
+            string frozen = await FrozenAsync().ConfigureAwait(false);
+            // A lineage counts the missions it caused, so its count and its list of missions say the same.
+            await _Story.Rows.ExecuteAsync("UPDATE lineages SET mission_count = (SELECT COUNT(*) FROM missions m WHERE m.lineage_id = lineages.id) WHERE id = @a OR id = @b", new Row { ["a"] = _Lineage, ["b"] = frozen }).ConfigureAwait(false);
         }
 
         private async Task LineageAsync(string id, LineageStateEnum state, DateTime begun, int turns, int missions)
@@ -246,11 +248,28 @@ namespace Armada.DemoSeed.Organization
         }
 
         // A request that began to feed itself. A guard stopped it, and only a person lets it go on.
-        private async Task FrozenAsync(string mission)
+        private async Task<string> FrozenAsync()
         {
             string lineage = _Story.Id("lin_");
             string freeze = _Story.Id("frz_");
-            await LineageAsync(lineage, LineageStateEnum.Frozen, _Story.Ago(1.1), 121, 80).ConfigureAwait(false);
+            // 6 missions and 195 answers: one more than the limit of 200.
+            await LineageAsync(lineage, LineageStateEnum.Frozen, _Story.Ago(1.1), 195, 6).ConfigureAwait(false);
+            string mission = "";
+            string? after = null;
+            string[] titles = { "Tidy up the names in all tests", "Rename the tests of the checkout", "Rename the tests of the payments", "Rename the tests of the search", "Rename the tests of the reviews", "Rename the tests of the cart" };
+            for (int i = 0; i < titles.Length; i++)
+            {
+                mission = _Story.Id("msn_");
+                DateTime begun = _Story.Ago(1.1 - (0.15 * i));
+                await _Story.Rows.AddAsync("missions", new Row
+                {
+                    ["id"] = mission, ["title"] = titles[i], ["description"] = titles[i] + ".", ["status"] = MissionStatusEnum.Complete, ["priority"] = 100, ["captain_id"] = _Story.Captains["codex-1"].Id, ["vessel_id"] = _Story.Vessels["storefront"].Id,
+                    ["branch_name"] = "armada/test-names/" + mission.Substring(4), ["depends_on_mission_id"] = after, ["agent_output"] = titles[i] + ". Found more tests to rename.\n[ARMADA:RESULT] COMPLETE", ["total_runtime_ms"] = 9 * 60000L,
+                    ["hop"] = Math.Min(i + 1, 4), ["lineage_depth"] = Math.Min(i + 1, 2), ["requested_by_employee_id"] = _Story.IdOf(DemoStory.Executive), ["created_utc"] = begun.AddMinutes(-2), ["started_utc"] = begun, ["completed_utc"] = begun.AddMinutes(9)
+                }, _Story.By(i == 0 ? "Software Architect" : "Engineer", i == 0 ? DutyEnum.Plan : DutyEnum.Build, lineage)).ConfigureAwait(false);
+                after = mission;
+            }
+
             await _Story.Rows.AddAsync("freezes", new Row { ["id"] = freeze, ["scope_kind"] = FreezeScopeEnum.Lineage, ["scope_id"] = lineage, ["reason"] = "One request caused 201 missions and answers. The limit is 200.", ["cancel_running"] = false, ["placed_by_kind"] = "Guard", ["guard"] = GuardEnum.LineageWork, ["created_utc"] = _Story.Ago(0, 6) }).ConfigureAwait(false);
             object[] chain =
             {
@@ -270,6 +289,7 @@ namespace Armada.DemoSeed.Organization
             await Guard(GuardEnum.PingPong, GuardActionEnum.Escalate, 3, 3, "The same two employees answered each other three times without a change.", null, 8).ConfigureAwait(false);
             await Guard(GuardEnum.ReviewRounds, GuardActionEnum.Escalate, 2, 3, "The third review round began.", null, 17).ConfigureAwait(false);
             await Guard(GuardEnum.HopLimit, GuardActionEnum.Refuse, 8, 9, "The ninth hand-over was refused.", null, 23).ConfigureAwait(false);
+            return lineage;
         }
     }
 }
