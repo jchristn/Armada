@@ -407,6 +407,11 @@ namespace Armada.Core.Database
                 if (criteria.Shared.HasValue) conditions.Add("shared = " + (criteria.Shared.Value ? "1" : "0"));
                 if (criteria.HasOffice.HasValue) conditions.Add("has_office = " + (criteria.HasOffice.Value ? "1" : "0"));
                 if (criteria.IsBuiltIn.HasValue) conditions.Add("is_built_in = " + (criteria.IsBuiltIn.Value ? "1" : "0"));
+                if (criteria.ConversableByUserId != null)
+                {
+                    conditions.Add("(owner_user_id IS NULL OR owner_user_id = @conversable_by OR id IN (SELECT employee_id FROM office_members WHERE user_id = @conversable_by))");
+                    parameters.Add(new QueryParameter("@conversable_by", criteria.ConversableByUserId));
+                }
             }
 
             ScopedEnumerationSqlQuery result = ScopedEnumerationQueryBuilder.Build(query, filter, true, conditions);

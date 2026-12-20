@@ -46,5 +46,11 @@ namespace Armada.Core.Models
         /// Built-in employees, or everyone else.
         /// </summary>
         public bool? IsBuiltIn { get; set; } = null;
+
+        /// <summary>
+        /// Only executives this person may talk to: those without an owner, those the person owns, and those whose office the
+        /// person is a member of. Matches OfficeService.CanConverseAsync for a caller who is not an admin.
+        /// </summary>
+        public string? ConversableByUserId { get; set; } = null;
     }
 }

@@ -3045,7 +3045,7 @@ armada inbox answer <id> <option> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `id` | Item ID, as armada inbox lists it |
+| `id` | Item ID, as armada inbox lists it. Several IDs separated by commas take the same answer |
 | `option` | One of the options the item lists, for example approve, deny or approve_and_allow |
 | `--choice <VALUE>` | What to choose, for an option that needs one (the action of a model alert, or the new limit of a frozen lineage) |
 | `--days <DAYS>` | With approve_and_allow: days the standing permission holds (default: until it is taken back) |
@@ -3056,6 +3056,7 @@ armada inbox answer <id> <option> [options]
 ```bash
 armada inbox answer aap_abc123 approve
 armada inbox answer aap_abc123 deny --reason "not this week"
+armada inbox answer msn_abc123,msn_def456 restart
 ```
 
 ### armada inbox snooze

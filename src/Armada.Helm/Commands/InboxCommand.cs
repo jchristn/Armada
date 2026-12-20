@@ -73,6 +73,8 @@ namespace Armada.Helm.Commands
                 if (item.MissingKind.HasValue) detail += "\nMissing authority: " + item.MissingKind;
                 string? peer = await WaitingPeerAsync(item).ConfigureAwait(false);
                 if (peer != null) detail += "\n" + Markup.Escape("Who is waiting: " + peer + ", an agent from outside. Its task goes on once this is answered.");
+                List<string> choices = EscalationChoiceLines(item);
+                if (choices.Count > 0) detail += "\n" + Markup.Escape(String.Join("\n", choices));
                 if (actions.Count > 0) detail += "\n" + String.Join("\n", actions.Select(Markup.Escape));
                 table.AddRow(
                     $"[{color}]{item.Severity}[/]",
@@ -98,6 +100,21 @@ namespace Armada.Helm.Commands
         {
             List<InboxAnswerWords> words = InboxAnswerWords.For(item);
             return words.Count == 0 ? String.Join(", ", item.Options) : String.Join("\n", words.Select(w => w.Option + ": " + w.Label));
+        }
+
+        /// <summary>
+        /// The numbered choices of an escalation, as --choice takes them, the recommended one marked; empty for other items.
+        /// </summary>
+        /// <param name="item">Item.</param>
+        /// <returns>Lines, unescaped.</returns>
+        internal static List<string> EscalationChoiceLines(InboxItem item)
+        {
+            List<string> lines = new List<string>();
+            List<EscalationOption>? options = item?.Escalation?.Options;
+            if (options == null || options.Count == 0) return lines;
+            for (int i = 0; i < options.Count; i++)
+                lines.Add("--choice " + (i + 1) + ": " + options[i].Label + (item!.Escalation!.Recommendation == i + 1 ? " (recommended)" : ""));
+            return lines;
         }
 
         /// <summary>
