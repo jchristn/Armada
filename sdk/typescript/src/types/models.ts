@@ -5609,6 +5609,8 @@ export interface Proposal {
   decidedCredentialId?: string | null;
   decisionReason?: string | null;
   grantedItemId?: string | null;
+  /** The standing approval (sap_) that approved it at once in the name of decidedByUserId, or null when somebody answered it. */
+  standingApprovalId?: string | null;
   diffText?: string | null;
   filesChanged?: number;
   linesAdded?: number;
@@ -6075,6 +6077,40 @@ export interface AuthorityItem {
 
 export interface AuthorityItemQuery extends PageParams {
   order?: 'CreatedAscending' | 'CreatedDescending';
+}
+
+/** Whose proposals a standing approval answers. */
+export type StandingApprovalScope = 'Tenant' | 'Team' | 'Employee';
+
+/** A kind of act on a host that an employee can only propose, and that a standing approval may answer. */
+export type HostCommandActKind = 'StoreCommand' | 'CheckCommand' | 'FleetActionCommand';
+
+/** A person's standing approval of the employees' proposals for commands on hosts. */
+export interface StandingApproval {
+  id: string;
+  tenantId: string | null;
+  scope: StandingApprovalScope;
+  /** The employee of a Team or Employee scope, or null for the tenant. */
+  employeeId: string | null;
+  acts: HostCommandActKind[];
+  reason: string | null;
+  /** The person who turned it on; the proposals it approves are approved in their name. */
+  grantedByUserId: string | null;
+  grantedByServerAdmin: boolean;
+  createdUtc: string;
+  revokedUtc: string | null;
+  revokedByUserId: string | null;
+  lastUsedUtc: string | null;
+  useCount: number;
+  active: boolean;
+}
+
+/** What a person asks for when they turn a standing approval on. */
+export interface StandingApprovalRequest {
+  scope: StandingApprovalScope;
+  employeeId?: string | null;
+  acts: HostCommandActKind[];
+  reason?: string | null;
 }
 
 /** What Armada decided about a call of an employee. */

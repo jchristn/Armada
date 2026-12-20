@@ -1,5 +1,5 @@
 import type { A2ASigningKey, AgentMessage, AgentMessageQuery, AgentTask, AgentTaskCreateRequest, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, Dispute, DisputeDecisionRequest, DisputeQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Escalation, EscalationAnswerRequest, EscalationDetail, EscalationPassUpRequest, EscalationQuery, Finding, FindingDetail, FindingDisposeRequest, FindingQuery, FindingVerifyRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeReleaseRequest, FreezeRequest, GuardEvent, GuardEventQuery, GuardLimit, GuardLimitInForce, GuardSetRequest, GuardSubject, GuardTable, GuardsInForce, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, InboxDismissRequest, InboxDismissResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
-import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList, TurnReadiness } from '../types/models.ts';
+import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList, StandingApproval, StandingApprovalRequest, TurnReadiness } from '../types/models.ts';
 import type { InsightDefinition, InsightView, InsightsQuery, InsightsReport, InsightsRollupResult, InsightsRollupStatus, LineageSummary, LineageTimelineEntry, RevisionEffect } from '../types/models.ts';
 import type { Budget, BudgetQuery, BudgetRequest, LineageRetrospective } from '../types/models.ts';
 import type { AccountNotice, EnrollRequest } from '../types/models.ts';
@@ -2773,6 +2773,14 @@ export const grantAuthority = (employeeId: string, body: AuthorityGrantRequest) 
 /** Take an authority item back. What was passed down from it stops too. */
 export const revokeAuthority = (employeeId: string, itemId: string) =>
   del<AuthorityItem>(`${authorityPath(employeeId)}/${encodeURIComponent(itemId)}`);
+/** One page of the tenant's standing approvals of commands on hosts, newest first, revoked ones included. */
+export const enumerateStandingApprovals = (query: PageParams = {}, opts?: RequestOptions) =>
+  post<EnumerationResult<StandingApproval>>('/api/v1/standing-approvals/enumerate', pageBody(query, 100), opts);
+/** Turn on a standing approval. It takes a tenant admin's signed-in session and a password again (ElevationRequired). */
+export const createStandingApproval = (body: StandingApprovalRequest) =>
+  post<StandingApproval>('/api/v1/standing-approvals', { Scope: body.scope, EmployeeId: body.employeeId ?? null, Acts: body.acts, Reason: body.reason ?? null });
+/** Revoke a standing approval. No password is asked again. */
+export const revokeStandingApproval = (id: string) => del<StandingApproval>(`/api/v1/standing-approvals/${encodeURIComponent(id)}`);
 
 /** What moving an employee would do: where it goes, who moves with it, the authority lost and the refusals. Writes nothing. */
 export const previewMove = (employeeId: string, body: MoveRequest, opts?: RequestOptions) =>

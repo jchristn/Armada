@@ -1694,7 +1694,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-730 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+733 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2213,6 +2213,9 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `grant_authority` | `POST /api/v1/employees/{id}/authority` | `id` | `AuthorityGrantRequest` | Authenticated |
 | `revoke_authority` | `DELETE /api/v1/employees/{id}/authority/{itemId}` | `id`, `path.itemId` |  | Authenticated |
 | `preview_authority` | `POST /api/v1/employees/{id}/authority/preview` | `id` | `AuthorityPreviewRequest` | Authenticated |
+| `list_standing_approvals` | `POST /api/v1/standing-approvals/enumerate` |  | `EnumerationQuery` | Authenticated |
+| `create_standing_approval` | `POST /api/v1/standing-approvals` |  | `StandingApprovalRequest` | TenantAdmin |
+| `revoke_standing_approval` | `DELETE /api/v1/standing-approvals/{id}` | `id` |  | TenantAdmin |
 | `preview_move` | `POST /api/v1/employees/{id}/move/preview` | `id` | `MoveRequest` | Authenticated |
 | `move_employee` | `POST /api/v1/employees/{id}/move` | `id` | `MoveRequest` | Authenticated |
 | `preview_retire` | `POST /api/v1/employees/{id}/retire/preview` | `id` | `RetireRequest` | Authenticated |

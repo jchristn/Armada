@@ -14493,7 +14493,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 
 <!-- BEGIN GENERATED: routes (scripts/common/generate-api-surface.sh) -->
 
-885 routes.
+888 routes.
 
 | Method | Route | What it does | Body | Auth |
 |---|---|---|---|---|
@@ -15205,6 +15205,9 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | PUT | `/api/v1/stage-outcomes/{id}/cause` | Classify a stage outcome by hand | `StageOutcomeClassifyRequest` | Authenticated |
 | POST | `/api/v1/stage-outcomes/{id}/rule` | Draft a failure-cause rule from a stage outcome |  | Authenticated |
 | GET | `/api/v1/stage-speed` | Observed stage speed of every captain |  | Authenticated |
+| POST | `/api/v1/standing-approvals` | Turn on a standing approval | `StandingApprovalRequest` | TenantAdmin |
+| POST | `/api/v1/standing-approvals/enumerate` | Enumerate the standing approvals | `EnumerationQuery` | Authenticated |
+| DELETE | `/api/v1/standing-approvals/{id}` | Revoke a standing approval |  | TenantAdmin |
 | POST | `/api/v1/standing-orders` | Create a standing order | `StandingOrderRequest` | Authenticated |
 | POST | `/api/v1/standing-orders/enumerate` | Enumerate standing orders | `StandingOrderEnumerateRequest` | Authenticated |
 | GET | `/api/v1/standing-orders/{id}` | Get a standing order |  | Authenticated |

@@ -63,6 +63,7 @@ _WIRE_NAMES = camel_names(
     "DecidedCredentialId",
     "DecisionReason",
     "GrantedItemId",
+    "StandingApprovalId",
     "DiffText",
     "Approvers",
     "StandingAllow",
@@ -111,6 +112,7 @@ class Proposal:
         decided_credential_id (None | str | Unset):
         decision_reason (None | str | Unset):
         granted_item_id (None | str | Unset):
+        standing_approval_id (None | str | Unset):
         diff_text (None | str | Unset):
         approvers (list[AuthorityApprover] | None | Unset):
         standing_allow (None | StandingAllowPreview | Unset):
@@ -154,6 +156,7 @@ class Proposal:
     decided_credential_id: None | str | Unset = UNSET
     decision_reason: None | str | Unset = UNSET
     granted_item_id: None | str | Unset = UNSET
+    standing_approval_id: None | str | Unset = UNSET
     diff_text: None | str | Unset = UNSET
     approvers: list[AuthorityApprover] | None | Unset = UNSET
     standing_allow: None | StandingAllowPreview | Unset = UNSET
@@ -358,6 +361,12 @@ class Proposal:
         else:
             granted_item_id = self.granted_item_id
 
+        standing_approval_id: None | str | Unset
+        if isinstance(self.standing_approval_id, Unset):
+            standing_approval_id = UNSET
+        else:
+            standing_approval_id = self.standing_approval_id
+
         diff_text: None | str | Unset
         if isinstance(self.diff_text, Unset):
             diff_text = UNSET
@@ -454,6 +463,8 @@ class Proposal:
             field_dict["DecisionReason"] = decision_reason
         if granted_item_id is not UNSET:
             field_dict["GrantedItemId"] = granted_item_id
+        if standing_approval_id is not UNSET:
+            field_dict["StandingApprovalId"] = standing_approval_id
         if diff_text is not UNSET:
             field_dict["DiffText"] = diff_text
         if approvers is not UNSET:
@@ -791,6 +802,15 @@ class Proposal:
 
         granted_item_id = _parse_granted_item_id(d.pop("GrantedItemId", UNSET))
 
+        def _parse_standing_approval_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        standing_approval_id = _parse_standing_approval_id(d.pop("StandingApprovalId", UNSET))
+
         def _parse_diff_text(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -878,6 +898,7 @@ class Proposal:
             decided_credential_id=decided_credential_id,
             decision_reason=decision_reason,
             granted_item_id=granted_item_id,
+            standing_approval_id=standing_approval_id,
             diff_text=diff_text,
             approvers=approvers,
             standing_allow=standing_allow,
