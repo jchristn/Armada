@@ -5,6 +5,7 @@ namespace Armada.Tui.Screens.Configuration
     using System.Globalization;
     using System.Linq;
     using System.Text;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Metrics;
     using Armada.Core.Metrics.Charts;
@@ -268,7 +269,7 @@ namespace Armada.Tui.Screens.Configuration
         }
 
         /// <inheritdoc />
-        protected override void OnLocalizerChanged(Services.ITextLocalizer localizer)
+        protected override void OnLocalizerChanged(ITextLocalizer localizer)
         {
             JobsChart.Localizer = localizer;
         }

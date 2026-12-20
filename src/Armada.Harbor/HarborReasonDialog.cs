@@ -24,7 +24,7 @@ namespace Armada.Harbor
 
         private HarborReasonDialog(string name)
         {
-            Title = "Show the value of " + name;
+            Title = HarborText.T("Show the value of {{name}}", "name", name);
             Width = 460;
             SizeToContent = SizeToContent.Height;
             CanResize = false;

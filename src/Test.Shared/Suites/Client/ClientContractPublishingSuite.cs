@@ -73,6 +73,9 @@ namespace Test.Shared.Suites.Client
             AssertEqual("1.4.0", (await c.Releases.ListObjectiveVersionsAsync(objective.Id).ConfigureAwait(false))!.Single().Version);
             await c.Releases.RevokeObjectiveVersionAsync(objective.Id, "1.4.0").ConfigureAwait(false);
             AssertEqual(0, (await c.Releases.ListObjectiveVersionsAsync(objective.Id).ConfigureAwait(false))!.Count);
+            AssertEqual("1.4.1", (await c.Releases.ApproveObjectiveVersionAsync(objective.Id, new ObjectiveVersionRequest { Version = "v1.4.1" }).ConfigureAwait(false))!.Version);
+            await c.Releases.RevokeObjectiveVersionAsync(objective.Id, "v1.4.1").ConfigureAwait(false);
+            AssertEqual(0, (await c.Releases.ListObjectiveVersionsAsync(objective.Id).ConfigureAwait(false))!.Count, "a version is taken back as it was approved, with or without its v");
         }
 
         private static async Task ReleasesAsync(ArmadaClient c, E2EServerFixture fx)

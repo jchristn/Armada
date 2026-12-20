@@ -124,6 +124,10 @@ namespace Armada.Core.Errors
             new ErrorCodeEntry("Frozen", ErrorCodeKindEnum.Refusal, "A freeze holds the scope.", "Wait for the release, and do not retry.", alsoWait: true),
             Refusal("GuardTripped", "A guard refused the act. The guard field names it, with the limit and how much is used.", "Follow the row of that guard: wait, escalate or stop."),
             Refusal("PersonOnly", "Only a signed-in person may do it.", "Stop. No token can do it unless its owner lent it that kind."),
+            Refusal("FactoryResetSqliteOnly", "Factory reset works on a SQLite database only. Nothing was deleted.", "Drop and create the database with its own tools while Armada is stopped, then start Armada."),
+            Refusal("FactoryResetWorkRunning", "A captain is working, so the factory reset deleted nothing.", "Stop all captains, then reset again."),
+            Refusal("FactoryResetIncomplete", "The factory reset stopped part way. Data.Deleted lists what was reset and Data.Failed the step that failed.", "Stop Armada, delete what is left by hand, then start Armada."),
+            Refusal("HarborOwnerOnly", "Only the Harbor's owner or a server administrator may run a command on it.", "Ask the Harbor's owner or a server administrator to probe it."),
 
             Wait("AwaitingDispatch", "Nothing blocks the mission. The next dispatch pass takes it.", "Wait. It starts by itself."),
             Wait("VesselMissing", "The mission has no vessel, or the vessel is gone.", "Choose a vessel, or cancel the mission."),

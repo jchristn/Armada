@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Tui
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Client.Socket;
     using Armada.Tui.Services;
     using Test.Shared.Infrastructure;

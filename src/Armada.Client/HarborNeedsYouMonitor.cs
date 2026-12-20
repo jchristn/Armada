@@ -39,9 +39,16 @@ namespace Armada.Client
         /// </summary>
         public string Href { get; private set; } = Page;
 
+        /// <summary>
+        /// Words a notice in the app's language (titles by their catalog key), or null for English.
+        /// </summary>
+        public Armada.Client.Localization.ITextLocalizer? Localizer { get; set; } = null;
+
         #endregion
 
         #region Private-Members
+
+        private const string _ManyWait = "{{count}} decisions wait for you";
 
         private readonly Func<ArmadaClient?> _Client;
         private readonly TimeProvider _Time;
@@ -118,14 +125,16 @@ namespace Armada.Client
 
         #region Private-Methods
 
-        private static HarborNotice? NoticeOf(List<InboxItem> fresh)
+        private HarborNotice? NoticeOf(List<InboxItem> fresh)
         {
+            Armada.Client.Localization.ITextLocalizer? loc = Localizer;
             if (fresh.Count == 0) return null;
-            if (fresh.Count == 1) return new HarborNotice { Title = fresh[0].Title, Body = fresh[0].Detail, Href = HrefOf(fresh[0]) };
+            if (fresh.Count == 1) return new HarborNotice { Title = Armada.Client.Localization.ServerWords.Title(loc, fresh[0]), Body = Armada.Client.Localization.ServerWords.Detail(loc, fresh[0]), Href = HrefOf(fresh[0]) };
+            Dictionary<string, object?> args = new Dictionary<string, object?> { { "count", fresh.Count } };
             return new HarborNotice
             {
-                Title = fresh.Count.ToString(CultureInfo.InvariantCulture) + " decisions wait for you",
-                Body = String.Join("\n", fresh.Take(3).Select(i => i.Title)),
+                Title = loc != null ? loc.T(_ManyWait, args) : fresh.Count.ToString(CultureInfo.InvariantCulture) + " decisions wait for you",
+                Body = String.Join("\n", fresh.Take(3).Select(i => Armada.Client.Localization.ServerWords.Title(loc, i))),
                 Href = Page
             };
         }

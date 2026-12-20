@@ -210,6 +210,23 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(Directory.Exists(git.Checkout), "the checkout is still there");
             }));
 
+            cases.Add(CaseAsync("reclaim_refuses_the_docks_folder_itself", "A reclaim never removes the docks folder or a vessel's folder of docks, only one dock", TestTags.Negative, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                git.Settings.Repositories.Add(new HarborRepositoryMapping("app", git.Checkout));
+                HarborDockManager manager = NewManager(git);
+                HarborDockResult dock = await manager.HandleAsync(Provision(null, "armada/keep", "msn_keep")).ConfigureAwait(false);
+                AssertTrue(dock.Success, dock.Message);
+                string vesselFolder = Path.GetDirectoryName(dock.WorktreePath!)!;
+                foreach (string path in new[] { git.Settings.DocksDirectory, vesselFolder, Path.Combine(git.Settings.DocksDirectory, HarborScratchDirectories.FolderName) })
+                {
+                    Directory.CreateDirectory(path);
+                    HarborDockResult result = await manager.HandleAsync(new HarborDockRequest { RequestId = Guid.NewGuid().ToString("N"), Operation = HarborDockOperationEnum.Reclaim, VesselName = "app", WorktreePath = path, RepositoryPath = git.Checkout }).ConfigureAwait(false);
+                    AssertFalse(result.Success, "refused: " + path);
+                    AssertTrue(Directory.Exists(dock.WorktreePath!), "the dock survives a reclaim of " + path);
+                }
+            }));
+
             cases.Add(CaseAsync("file_requests_stay_inside_docks_folder", "Dock files can be written, read, and excluded from git; paths outside the docks folder are refused", TestTags.Positive, async () =>
             {
                 using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);

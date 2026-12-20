@@ -4,6 +4,7 @@ namespace Armada.Tui.Screens.Build
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Client.Models;
     using Armada.Core.Models;
     using Armada.Tui.Input;

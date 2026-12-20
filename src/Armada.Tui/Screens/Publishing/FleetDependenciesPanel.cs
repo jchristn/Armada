@@ -2,6 +2,7 @@ namespace Armada.Tui.Screens.Publishing
 {
     using System;
     using System.Linq;
+    using Armada.Client.Localization;
     using Armada.Core.Models;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Services;

@@ -196,7 +196,8 @@ namespace Armada.Runtimes.Usage
 
             // The observation time is validated, never replaced: a result dated outside the accepted skew
             // or age would manufacture freshness (a capture that never happened when it claims it did).
-            DateTime capturedUtc = output.CapturedUtc == default ? nowUtc : output.CapturedUtc;
+            // System.Text.Json reads a time with a numeric offset as the host's local clock; the instant is what counts.
+            DateTime capturedUtc = output.CapturedUtc == default ? nowUtc : AsUtc(output.CapturedUtc);
             if (capturedUtc > nowUtc + _MaximumCapturedSkew || capturedUtc < nowUtc - _MaximumCapturedAge)
                 return UsageProbeResult.Failed("MalformedOutput", "the configured command reported an observation time outside the accepted bounds");
 
@@ -220,6 +221,7 @@ namespace Armada.Runtimes.Usage
                     return UsageProbeResult.Failed("MalformedOutput", "a reported window percentage disagrees with its used and limit counts; the units are inconsistent");
                 if (window.ResetsUtc.HasValue)
                 {
+                    window.ResetsUtc = AsUtc(window.ResetsUtc.Value);
                     if (window.ResetsUtc.Value < capturedUtc - _MaximumCapturedAge || window.ResetsUtc.Value > capturedUtc + TimeSpan.FromDays(8))
                         return UsageProbeResult.Failed("MalformedOutput", "a reported reset time is beyond the accepted skew");
                 }
@@ -242,6 +244,12 @@ namespace Armada.Runtimes.Usage
                     ? null
                     : (String.IsNullOrWhiteSpace(output.ErrorCode) ? (status == UsageSnapshotStatusEnum.AuthMissing ? "CredentialUnavailable" : status.ToString()) : output.ErrorCode.Trim())
             };
+        }
+
+        private static DateTime AsUtc(DateTime value)
+        {
+            if (value.Kind == DateTimeKind.Local) return value.ToUniversalTime();
+            return value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
         }
 
         private static string SanitizeExcerpt(string text)

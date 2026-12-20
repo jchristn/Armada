@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Configuration
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;

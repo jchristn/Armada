@@ -2,8 +2,10 @@ namespace Armada.Core.Harbor
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// What the Harbor app shows about its capability flags (RS-7.13, RS-12.19): the flags this Harbor advertises, the
@@ -12,6 +14,11 @@ namespace Armada.Core.Harbor
     public class HarborCapabilityReport
     {
         #region Public-Members
+
+        /// <summary>
+        /// The name of the value of <see cref="DetailMessages"/> that holds the feature's description.
+        /// </summary>
+        public const string FeatureValue = "feature";
 
         /// <summary>
         /// Flags this Harbor advertises, in declaration order.
@@ -33,47 +40,70 @@ namespace Armada.Core.Harbor
         /// </summary>
         public string Summary
         {
+            get { return SummaryMessage.Text; }
+        }
+
+        /// <summary>
+        /// <see cref="Summary"/> as a message the Harbor app words in its language.
+        /// </summary>
+        public ServerMessage SummaryMessage
+        {
             get
             {
-                string text = "Harbor features: " + Advertised.Count + " advertised.";
-                if (Missing.Count > 0) text += " " + Missing.Count + " the Admiral expects " + (Missing.Count == 1 ? "is" : "are") + " missing.";
-                return text;
+                string advertised = Advertised.Count.ToString(CultureInfo.InvariantCulture);
+                if (Missing.Count == 0) return new ServerMessage(HarborMessages.CapabilitySummary, "advertised", advertised);
+                if (Missing.Count == 1) return new ServerMessage(HarborMessages.CapabilitySummaryOneMissing, "advertised", advertised);
+                return new ServerMessage(HarborMessages.CapabilitySummaryMissing, "advertised", advertised, "missing", Missing.Count.ToString(CultureInfo.InvariantCulture));
             }
         }
 
         /// <summary>
-        /// The update prompt, or null when the Harbor is current.
+        /// The update prompt, or null when nothing is missing.
         /// </summary>
         public string? UpdatePrompt
+        {
+            get { return UpdatePromptMessage?.Text; }
+        }
+
+        /// <summary>
+        /// <see cref="UpdatePrompt"/> as a message, or null. Its <c>features</c> value joins the English feature
+        /// descriptions (<see cref="HarborCapabilityCatalog.Describe"/>); a client words each one and fills it again.
+        /// </summary>
+        public ServerMessage? UpdatePromptMessage
         {
             get
             {
                 if (Missing.Count == 0) return null;
-                return "Harbor update recommended. The Admiral is newer than this Harbor and expects "
-                    + String.Join(", ", Missing.Select(HarborCapabilityCatalog.Describe))
-                    + ". Until you install a newer Harbor, work sent here runs the earlier behavior for "
-                    + (Missing.Count == 1 ? "it" : "them") + ".";
+                return new ServerMessage(Missing.Count == 1 ? HarborMessages.UpdatePromptOne : HarborMessages.UpdatePromptMany, "features", String.Join(", ", Missing.Select(HarborCapabilityCatalog.Describe)));
             }
         }
 
         /// <summary>
-        /// One line per declared flag: whether this Harbor has it, the Admiral expects it, and what it does.
+        /// One line per known feature: its description, flag and state.
         /// </summary>
         public List<string> Details
         {
+            get { return DetailMessages.Select(m => m.Text).ToList(); }
+        }
+
+        /// <summary>
+        /// <see cref="Details"/> as messages. The <c>feature</c> value (<see cref="FeatureValue"/>, absent for a flag this Harbor does not know) and the <c>state</c> value are catalog phrases a client words.
+        /// </summary>
+        public List<ServerMessage> DetailMessages
+        {
             get
             {
-                List<string> lines = new List<string>();
+                List<ServerMessage> lines = new List<ServerMessage>();
                 HashSet<string> advertised = new HashSet<string>(Advertised, StringComparer.OrdinalIgnoreCase);
                 HashSet<string> missing = new HashSet<string>(Missing, StringComparer.OrdinalIgnoreCase);
                 foreach (string flag in HarborCapabilityFlags.All)
                 {
-                    string state = missing.Contains(flag) ? "missing (update recommended)" : (advertised.Contains(flag) ? "yes" : "not used");
-                    lines.Add(HarborCapabilityCatalog.Describe(flag) + " [" + flag + "]: " + state);
+                    string state = missing.Contains(flag) ? HarborMessages.CapabilityMissing : (advertised.Contains(flag) ? HarborMessages.CapabilityYes : HarborMessages.CapabilityNotUsed);
+                    lines.Add(new ServerMessage(HarborMessages.CapabilityLine, FeatureValue, HarborCapabilityCatalog.Describe(flag), "flag", flag, "state", state));
                 }
 
                 foreach (string flag in Missing)
-                    if (!HarborCapabilityFlags.All.Contains(flag, StringComparer.OrdinalIgnoreCase)) lines.Add(flag + ": missing (update recommended)");
+                    if (!HarborCapabilityFlags.All.Contains(flag, StringComparer.OrdinalIgnoreCase)) lines.Add(new ServerMessage(HarborMessages.CapabilityUnknownLine, "flag", flag, "state", HarborMessages.CapabilityMissing));
                 return lines;
             }
         }

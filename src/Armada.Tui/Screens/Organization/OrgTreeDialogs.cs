@@ -4,6 +4,7 @@ namespace Armada.Tui.Screens.Organization
     using System.Collections.Generic;
     using System.Linq;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Modals;
@@ -267,9 +268,12 @@ namespace Armada.Tui.Screens.Organization
             ScreenOps.Quiet(_Context, () => ArmadaPaging.ReadAllAsync(new EmployeeTemplateEnumerateRequest(), (q, ct) => _Context.Client.EmployeeTemplates.EnumerateAsync(q, ct)), rows =>
             {
                 string? kept = template.Value;
-                template.Options = new List<SelectOption<string>> { template.Options[0] }
-                    .Concat(rows.OrderBy(t => t.Title, StringComparer.OrdinalIgnoreCase).Select(t => new SelectOption<string>(t.Id, t.Title, t.Name))).ToList();
-                template.SetValue(kept);
+                form.Fill(() =>
+                {
+                    template.Options = new List<SelectOption<string>> { template.Options[0] }
+                        .Concat(rows.OrderBy(t => t.Title, StringComparer.OrdinalIgnoreCase).Select(t => new SelectOption<string>(t.Id, t.Title, t.Name))).ToList();
+                    template.SetValue(kept);
+                });
             });
             form.MarkClean();
             form.Scope.FocusFirst();

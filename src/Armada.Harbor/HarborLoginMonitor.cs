@@ -145,7 +145,7 @@ namespace Armada.Harbor
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException)
                 {
-                    ScanError = "Could not scan this computer's logins: " + ex.Message;
+                    ScanError = HarborText.T("Could not scan this computer's logins: {{error}}", "error", ex.Message);
                 }
 
                 AdmiralNote = admiral.Note;
@@ -177,7 +177,7 @@ namespace Armada.Harbor
             if (entry == null) throw new ArgumentNullException(nameof(entry));
             int timeout = _Session.Settings.RuntimeLogins.ProbeTimeoutSeconds;
             await Task.Run(() => _Inventory.ProbeAsync(entry, timeout, token), token).ConfigureAwait(true);
-            string result = RuntimeLoginLocalInventory.RuntimeName(entry.Runtime) + " " + entry.Label + ": " + HarborLoginText.Status(entry.Status) + ".";
+            string result = HarborText.T("{{runtime}} {{login}}: {{status}}.", "runtime", RuntimeLoginLocalInventory.RuntimeName(entry.Runtime), "login", entry.Label, "status", HarborLoginText.Status(entry.Status));
 
             if (entry.IsTracked)
             {
@@ -185,7 +185,7 @@ namespace Armada.Harbor
                 {
                     if (client == null)
                     {
-                        result += " The Admiral did not record it: " + _NeedsPerson;
+                        result += " " + HarborText.T("The Admiral did not record it: {{reason}}", "reason", HarborText.T(_NeedsPerson));
                     }
                     else
                     {
@@ -196,12 +196,12 @@ namespace Armada.Harbor
                             {
                                 entry.AdmiralStatus = verified.Status;
                                 entry.AdmiralStatusDetail = verified.StatusDetail;
-                                result += " The Admiral recorded it.";
+                                result += " " + HarborText.T("The Admiral recorded it.");
                             }
                         }
                         catch (ArmadaApiException ex)
                         {
-                            result += " The Admiral did not record it: " + HarborLoginText.ApiError(ex, _Session.IsAdmiralLocal);
+                            result += " " + HarborText.T("The Admiral did not record it: {{reason}}", "reason", HarborLoginText.ApiError(ex, _Session.IsAdmiralLocal));
                         }
                     }
                 }
@@ -234,7 +234,7 @@ namespace Armada.Harbor
         public async Task<string> AdoptAsync(RuntimeLoginLocalEntry entry, CancellationToken token = default)
         {
             if (entry == null) throw new ArgumentNullException(nameof(entry));
-            if (entry.IsTracked) return "The Admiral already tracks this login.";
+            if (entry.IsTracked) return HarborText.T("The Admiral already tracks this login.");
 
             RuntimeLoginAdoptRequest request = new RuntimeLoginAdoptRequest
             {
@@ -248,17 +248,17 @@ namespace Armada.Harbor
             string result;
             using (ArmadaClient? client = await PersonClientAsync().ConfigureAwait(true))
             {
-                if (client == null) return "Could not adopt the login: " + _NeedsPerson;
+                if (client == null) return HarborText.T("Could not adopt the login: {{reason}}", "reason", HarborText.T(_NeedsPerson));
                 try
                 {
                     RuntimeLogin? adopted = await client.RuntimeLogins.AdoptAsync(request, token).ConfigureAwait(true);
                     result = adopted == null
-                        ? "The Admiral did not answer the adopt request."
-                        : "The Admiral now tracks " + RuntimeLoginLocalInventory.RuntimeName(adopted.Runtime) + " login " + adopted.Name + " (" + adopted.Id + ").";
+                        ? HarborText.T("The Admiral did not answer the adopt request.")
+                        : HarborText.T("The Admiral now tracks {{runtime}} login {{name}} ({{id}}).", "runtime", RuntimeLoginLocalInventory.RuntimeName(adopted.Runtime), "name", adopted.Name, "id", adopted.Id);
                 }
                 catch (ArmadaApiException ex)
                 {
-                    return "Could not adopt the login: " + HarborLoginText.ApiError(ex, _Session.IsAdmiralLocal);
+                    return HarborText.T("Could not adopt the login: {{reason}}", "reason", HarborLoginText.ApiError(ex, _Session.IsAdmiralLocal));
                 }
             }
 
@@ -319,7 +319,7 @@ namespace Armada.Harbor
             {
                 if (client == null)
                 {
-                    result.Note = "The Admiral address is not a ws:// or wss:// address, so only this computer's view is shown.";
+                    result.Note = HarborText.T("The Admiral address is not a ws:// or wss:// address, so only this computer's view is shown.");
                     return result;
                 }
 
@@ -337,7 +337,7 @@ namespace Armada.Harbor
                 }
                 catch (ArmadaApiException ex)
                 {
-                    result.Note = "The Admiral's records are not shown: " + HarborLoginText.ApiError(ex, _Session.IsAdmiralLocal);
+                    result.Note = HarborText.T("The Admiral's records are not shown: {{reason}}", "reason", HarborLoginText.ApiError(ex, _Session.IsAdmiralLocal));
                     return result;
                 }
 
