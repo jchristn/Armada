@@ -4,8 +4,10 @@ namespace Test.Shared.Suites.Tui
     using System.Collections.Generic;
     using System.Linq;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Modals;
     using Armada.Tui.Screens.Kit;
     using Armada.Tui.Screens.Organization;
     using Armada.Tui.Widgets;
@@ -74,12 +76,12 @@ namespace Test.Shared.Suites.Tui
                 TuiOutsideFixtures.Field<InputField>(form, "At most every").Value = "1m";
                 host.Press("ctrl+s");
                 AssertTrue(host.PumpUntil(() => !String.IsNullOrEmpty(form.Error)), "stopped");
-                TuiCase.Contains(form.Error ?? "", "at most every 5 minutes, and you asked for 1 min", "the floor");
-                TuiCase.Contains(form.Error ?? "", "costs tokens", "why");
-                TuiCase.Contains(form.Error ?? "", "add a trigger instead", "what to do");
+                TuiCase.Contains(form.Error ?? "", "more often than every 5 minutes, and you asked for 1 min", "the floor");
+                TuiCase.Contains(form.Error ?? "", "uses your allowance", "why");
+                TuiCase.Contains(form.Error ?? "", "use a trigger", "what to do");
                 foreach (string[] bad in new[] { new[] { "* * * * *", "less than 5 minutes apart" }, new[] { "0 0 30 2 *", "These times never come" }, new[] { "every morning", "not a cron expression" } })
                 {
-                    SelectField<string> schedule = TuiOutsideFixtures.Field<SelectField<string>>(form, "When does it look?");
+                    SelectField<string> schedule = TuiOutsideFixtures.Field<SelectField<string>>(form, "When it wakes");
                     schedule.Choose(schedule.Options.First(o => o.Value == "Cron"));
                     TuiOutsideFixtures.Field<InputField>(form, "Cron expression").Value = bad[0];
                     host.Press("ctrl+s");
@@ -213,6 +215,51 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(host.PumpUntil(() => screen.Revisions.Grid.Current != null), "listed\n" + host.Screen());
                 host.Press("d");
                 AssertTrue(host.WaitForText("say when it breaks"), "difference\n" + host.Screen());
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "wake_sentences", "The order form, its dialogs and the list say wake where the dashboard does, never look", () =>
+            {
+                StubHttpHandler stub = TuiStandingFixtures.Server();
+                using TuiTestHost host = TuiEntityFixtures.Open(stub, "/organization?tab=orders");
+                AssertTrue(host.WaitForText("Nightly build"), "listed\n" + host.Screen());
+                TuiCase.Contains(host.Screen(), "Duties that employees keep without being asked.", "the list says what orders are");
+                host.Press("n");
+                FormModal form = TuiOutsideFixtures.Form(host);
+                SelectField<string> schedule = TuiOutsideFixtures.Field<SelectField<string>>(form, "When it wakes");
+                SelectField<string> action = TuiOutsideFixtures.Field<SelectField<string>>(form, "What a wake does");
+                SelectField<string> missed = TuiOutsideFixtures.Field<SelectField<string>>(form, "After the server was down");
+                AssertEqual("Wakes the employee, which decides what to do|Sends the same work to a vessel each time", String.Join("|", action.Options.Select(o => o.Label)), "what a wake does");
+                AssertEqual("Waits for the next time|Wakes once for what it missed", String.Join("|", missed.Options.Select(o => o.Label)), "after the server was down");
+                AssertEqual("A standing order lets an employee look after something by itself. Every wake runs an agent and uses your allowance.", form.Intro, "the form says what a wake costs");
+                AssertNotNull(schedule, "schedule");
+
+                ITextLocalizer loc = host.Tui.Context.Loc;
+                DateTime now = new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc);
+                string floor = StandingOrderDialogs.ScheduleProblem(loc, new StandingOrderDefinition { MinIntervalMinutes = 1, MaxIntervalMinutes = 60 }, now) ?? "";
+                AssertEqual("An order cannot wake an employee more often than every 5 minutes, and you asked for 1 min. Every wake runs an agent and uses your allowance. To react at once when something happens, use a trigger.", floor, "the floor");
+                AssertEqual("An order wakes its employee at least once every 7 days (10080 minutes).", StandingOrderDialogs.ScheduleProblem(loc, new StandingOrderDefinition { MinIntervalMinutes = 60, MaxIntervalMinutes = 20000 }, now), "the ceiling");
+                AssertEqual("Write a cron expression with five fields: minute, hour, day, month and weekday.", StandingOrderDialogs.ScheduleProblem(loc, new StandingOrderDefinition { Schedule = StandingOrderScheduleEnum.Cron, CronExpression = "" }, now), "no cron");
+                string often = StandingOrderDialogs.ScheduleProblem(loc, new StandingOrderDefinition { Schedule = StandingOrderScheduleEnum.Cron, CronExpression = "* * * * *" }, now) ?? "";
+                TuiCase.Contains(often, "Every wake runs an agent and uses your allowance.", "too often");
+                foreach (string said in new[] { floor, often, form.Intro })
+                {
+                    TuiCase.NotContains(said, "Every look", "the old word");
+                    TuiCase.NotContains(said, "Each look", "the old word");
+                }
+
+                host.Press("esc");
+                host.SettleRequests();
+                if (host.App.Modals.Top is ConfirmDialog) host.Press("y");
+                host.Tui.Context.Navigate("/standing-orders/sor_1");
+                AssertTrue(host.WaitForText("Keep the nightly build green"), "page\n" + host.Screen());
+                host.Press("k");
+                form = TuiOutsideFixtures.Form(host);
+                AssertEqual("This does not change its schedule.", form.Intro, "wake now");
+                host.Press("esc");
+                StandingOrder paused = TuiStandingFixtures.Order();
+                paused.State = StandingOrderStateEnum.Paused;
+                FormModal resume = new StandingOrderDialogs(host.Tui.Context).Resume(paused);
+                AssertEqual("It wakes again soon, and as often as it may, until things are quiet.", resume.Intro, "letting it go on");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "dashboard_words", "The order page and list use the dashboard's words: Next wake, Last wake, and a cron schedule in words", () =>

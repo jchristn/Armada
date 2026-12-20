@@ -74,7 +74,7 @@ namespace Armada.Tui.Screens.Organization
             TextAreaField healthy = fields.Area("What does good look like? (optional)", now.Healthy, 2);
             TextAreaField mayDo = fields.Area("What may it do about it? (optional)", now.MayDo, 2, "This gives no permission: it still asks for whatever it may not do by itself.");
             InputField escalate = fields.Line("When should it come to you? (optional)", now.EscalateTo);
-            SelectField<string> schedule = fields.Choose("When does it look?", now.Schedule.ToString(), new[]
+            SelectField<string> schedule = fields.Choose("When it wakes", now.Schedule.ToString(), new[]
             {
                 fields.Option(nameof(StandingOrderScheduleEnum.Interval), "Regularly, less often while nothing happens"),
                 fields.Option(nameof(StandingOrderScheduleEnum.Cron), "At set times")
@@ -83,18 +83,18 @@ namespace Armada.Tui.Screens.Organization
             InputField max = fields.Line("At least every", WakeText.Typed(now.MaxIntervalMinutes), "At most 7d. Empty uses 1d or your server's setting.");
             InputField cron = fields.Line("Cron expression", now.CronExpression, "Minute, hour, day, month, weekday: \"0 7 * * 1-5\" is seven in the morning on weekdays.");
             InputField zone = fields.Line("Time zone", now.TimeZone, null, "UTC");
-            SelectField<string> action = fields.Choose("What happens when it looks?", now.Action.ToString(), new[]
+            SelectField<string> action = fields.Choose("What a wake does", now.Action.ToString(), new[]
             {
-                fields.Option(nameof(StandingOrderActionEnum.Wake), "The employee wakes and looks for itself"),
-                fields.Option(nameof(StandingOrderActionEnum.Dispatch), "A pipeline runs on a vessel")
+                fields.Option(nameof(StandingOrderActionEnum.Wake), "Wakes the employee, which decides what to do"),
+                fields.Option(nameof(StandingOrderActionEnum.Dispatch), "Sends the same work to a vessel each time")
             });
             SelectField<string> vessel = fields.Choose("Vessel", now.VesselId, choices.Vessels.Select(v => new SelectOption<string>(v.Id, v.Name)));
             SelectField<string> pipeline = fields.Choose("Pipeline", now.Pipeline, new[] { fields.Option("", "The vessel's own") }.Concat(choices.Pipelines.Select(p => new SelectOption<string>(p.Name, p.Name))));
             TextAreaField instructions = fields.Area("Instructions (optional)", now.Instructions, 2);
             SelectField<string> missed = fields.Choose("After the server was down", now.CatchUp.ToString(), new[]
             {
-                fields.Option(nameof(WakeCatchUpEnum.Skip), "Wait for the next time"),
-                fields.Option(nameof(WakeCatchUpEnum.RunOnce), "Look once, right away")
+                fields.Option(nameof(WakeCatchUpEnum.Skip), "Waits for the next time"),
+                fields.Option(nameof(WakeCatchUpEnum.RunOnce), "Wakes once for what it missed")
             });
             ToggleField? start = order != null ? null : fields.Toggle("Turn it on", true, "It first wakes when its schedule says. Off keeps it as a draft that does not wake");
             InputField? reason = order == null ? null : fields.Line("Reason (optional)", "");
@@ -118,7 +118,7 @@ namespace Armada.Tui.Screens.Organization
 
             StandingOrder? stored = null;
             FormModal modal = fields.Dialog(order == null ? "New standing order" : "Change the standing order", order == null ? "Create" : "Save",
-                _Context.Loc.T("A standing order lets an employee look after something by itself. Each look is a run and costs tokens."));
+                _Context.Loc.T("A standing order lets an employee look after something by itself. Every wake runs an agent and uses your allowance."));
             modal.SubmitAsync = async () =>
             {
                 if (employee != null && String.IsNullOrEmpty(employee.Value)) return "Choose an employee.";
@@ -190,7 +190,7 @@ namespace Armada.Tui.Screens.Organization
             ArgumentNullException.ThrowIfNull(order);
             string intro = order.State == StandingOrderStateEnum.Draft ? _Context.Loc.T("It starts to wake by itself.")
                 : order.IsHeld ? _Context.Loc.T("It waits for an answer to: {{condition}}", LocalizationArgs.Of("condition", order.HeldCondition ?? "-"))
-                : _Context.Loc.T("It looks again soon, and as often as it may, until things are quiet.");
+                : _Context.Loc.T("It wakes again soon, and as often as it may, until things are quiet.");
             return Ask(order.State == StandingOrderStateEnum.Draft ? "Start the order" : "Let the order go on", order.State == StandingOrderStateEnum.Draft ? "Start" : "Go on", intro,
                 order.IsHeld ? "Answer (optional)" : "Reason (optional)", text => _Context.Client.StandingOrders.ResumeAsync(order.Id, text), "The standing order is on.", changed);
         }
@@ -219,7 +219,7 @@ namespace Armada.Tui.Screens.Organization
         public FormModal Wake(StandingOrder order, Action? changed = null)
         {
             ArgumentNullException.ThrowIfNull(order);
-            return Ask("Wake it now", "Wake", _Context.Loc.T("This is one look more. Its own times stay as they are."), "What should it know? (optional)",
+            return Ask("Wake it now", "Wake", _Context.Loc.T("This does not change its schedule."), "What should it know? (optional)",
                 text => _Context.Client.StandingOrders.WakeAsync(order.Id, text), "It is waking up.", changed);
         }
 
@@ -241,13 +241,13 @@ namespace Armada.Tui.Screens.Organization
                 int? min = wanted.MinIntervalMinutes;
                 int? max = wanted.MaxIntervalMinutes;
                 if (min < WakeSettings.FloorMinutes || max < WakeSettings.FloorMinutes)
-                    return loc.T("It may wake at most every 5 minutes, and you asked for {{time}}. Every look is a run that costs tokens, and looking more often rarely finds anything new. To act the moment something happens, add a trigger instead.",
+                    return loc.T("An order cannot wake an employee more often than every 5 minutes, and you asked for {{time}}. Every wake runs an agent and uses your allowance. To react at once when something happens, use a trigger.",
                         LocalizationArgs.Of("time", WakeText.Length(loc, Math.Min(min ?? Int32.MaxValue, max ?? Int32.MaxValue))));
-                if (min > WakeSettings.CeilingHours * 60 || max > WakeSettings.CeilingHours * 60) return loc.T("It must look at least every 7 days. Use 7d or less.");
+                if (min > WakeSettings.CeilingHours * 60 || max > WakeSettings.CeilingHours * 60) return loc.T("An order wakes its employee at least once every 7 days (10080 minutes).");
                 return min > max ? loc.T("\"At most every\" must be the shorter time of the two.") : null;
             }
 
-            if (String.IsNullOrWhiteSpace(wanted.CronExpression)) return loc.T("Enter when it looks, for example 0 7 * * 1-5.");
+            if (String.IsNullOrWhiteSpace(wanted.CronExpression)) return loc.T("Write a cron expression with five fields: minute, hour, day, month and weekday.");
             try
             {
                 StandingOrderSchedule.Check(wanted, nowUtc);
@@ -257,7 +257,7 @@ namespace Armada.Tui.Screens.Organization
             {
                 return ex.Code == StandingOrderRefusedException.CronNeverFires
                     ? loc.T("These times never come: no date matches, such as 30 February. Check the day and the month.")
-                    : loc.T("These times are less than 5 minutes apart. Every look is a run that costs tokens. Use a step of 5 minutes or more, for example */15 * * * *, or add a trigger to act the moment something happens.");
+                    : loc.T("These times are less than 5 minutes apart. Every wake runs an agent and uses your allowance. Use a step of 5 minutes or more, for example */15 * * * *, or add a trigger to act the moment something happens.");
             }
             catch (ArgumentException ex)
             {

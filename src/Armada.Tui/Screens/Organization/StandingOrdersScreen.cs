@@ -54,7 +54,7 @@ namespace Armada.Tui.Screens.Organization
         /// <param name="route">Route.</param>
         /// <param name="context">Context.</param>
         public StandingOrdersScreen(RouteMatch route, TuiContext context)
-            : base(route, context, "Standing Orders", "What employees look after by themselves, and when they look next.", "standing-orders", o => o.Id)
+            : base(route, context, "Standing Orders", "Duties that employees keep without being asked.", "standing-orders", o => o.Id)
         {
             Header.AddButton("New standing order", OnCreate, "n");
             Header.AddButton("Wakes", () => Context.Navigate(TabLinks.WakesPath), "w");
