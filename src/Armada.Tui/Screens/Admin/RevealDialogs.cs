@@ -2,6 +2,7 @@ namespace Armada.Tui.Screens.Admin
 {
     using System;
     using System.Threading.Tasks;
+    using Armada.Client.Localization;
     using Armada.Core.Models;
     using Armada.Tui.Modals;
     using Armada.Tui.Screens.Kit;

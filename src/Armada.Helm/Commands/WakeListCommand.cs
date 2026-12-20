@@ -41,7 +41,7 @@ namespace Armada.Helm.Commands
             foreach (Wake wake in page.Objects)
             {
                 table.AddRow(ListNotes.Named(ListNotes.When(wake.DueUtc), wake.Id), Markup.Escape(ListNotes.Line(NameOf(titles, wake), 40)), wake.Source.ToString(),
-                    wake.Outcome?.ToString() ?? wake.State.ToString(), Markup.Escape(ListNotes.Line(wake.Summary)));
+                    wake.Outcome.HasValue ? OrderText.Outcome(wake.Outcome.Value) : wake.State.ToString(), Markup.Escape(ListNotes.Line(wake.Summary)));
             }
 
             AnsiConsole.Write(table);
@@ -59,7 +59,7 @@ namespace Armada.Helm.Commands
             }
 
             if (wake == null) return 1;
-            AnsiConsole.MarkupLine("[bold]" + Markup.Escape(wake.Id) + "[/] of " + Markup.Escape(wake.IsOnce ? wake.EmployeeId : TitleOf(await TitlesAsync().ConfigureAwait(false), wake.StandingOrderId)) + ": " + wake.Source + ", " + wake.State + (wake.Outcome.HasValue ? " " + wake.Outcome : ""));
+            AnsiConsole.MarkupLine("[bold]" + Markup.Escape(wake.Id) + "[/] of " + Markup.Escape(wake.IsOnce ? wake.EmployeeId : TitleOf(await TitlesAsync().ConfigureAwait(false), wake.StandingOrderId)) + ": " + wake.Source + ", " + wake.State + (wake.Outcome.HasValue ? ", " + OrderText.Outcome(wake.Outcome.Value) : ""));
             AnsiConsole.MarkupLine("  Due " + ListNotes.When(wake.DueUtc) + (wake.StartedUtc.HasValue ? ", started " + ListNotes.When(wake.StartedUtc) : "")
                 + (wake.EndedUtc.HasValue ? ", ended " + ListNotes.When(wake.EndedUtc) : "") + ", attempt " + wake.Attempt);
             if (wake.IntervalMinutes.HasValue) AnsiConsole.MarkupLine("  It had waited " + OrderText.Interval(wake.IntervalMinutes.Value));

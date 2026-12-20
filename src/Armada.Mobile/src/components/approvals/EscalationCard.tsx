@@ -22,8 +22,9 @@ import { FeedbackFrame, feedbackStyles } from './FeedbackFrame';
 const LONG_CONTEXT = 280;
 
 /**
- * A question an employee could not settle. Its options are the buttons, the recommended one is marked, and a tap answers.
- * The person can also answer in words, which is the only way when the question came without options.
+ * A question an employee could not settle. Its options are the buttons and the recommended one is marked. A tap opens the
+ * choice with Send and Cancel, because an answer cannot be taken back and a tap while scrolling must not send one. The
+ * person can also answer in words, which is the only way when the question came without options.
  */
 export function EscalationCard({ item, escalation, onChanged }: { item: InboxItem; escalation: Escalation; onChanged: () => void }) {
   const { t } = useLocale();
@@ -31,12 +32,19 @@ export function EscalationCard({ item, escalation, onChanged }: { item: InboxIte
   const { decision, busy, decide } = useItemDecision(item, escalation.id);
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState('');
+  const [chosen, setChosen] = useState<number | null>(null);
   const asker = item.askedBy ?? null;
   const title = inboxItemTitle(t, item);
   const path = item.lineageId ? `/lineages/${encodeURIComponent(item.lineageId)}` : null;
 
   async function answer(send: () => Promise<unknown>) {
     if (await decide(asker ? t('Your answer went to {{name}}.', { name: asker }) : t('Your answer arrived.'), async () => { await send(); return true; })) onChanged();
+  }
+
+  function sendChoice() {
+    const number = chosen;
+    setChosen(null);
+    if (number !== null) void answer(() => answerInboxItem(escalation.id, { option: 'choose', choice: String(number) }));
   }
 
   function sendText() {
@@ -69,7 +77,7 @@ export function EscalationCard({ item, escalation, onChanged }: { item: InboxIte
             accessibilityLabel={[option.label, recommended ? t('Recommended') : null, option.detail].filter(Boolean).join(', ')}
             accessibilityState={{ disabled: busy, busy }}
             disabled={busy}
-            onPress={() => void answer(() => answerInboxItem(escalation.id, { option: 'choose', choice: String(number) }))}
+            onPress={() => setChosen(number)}
             style={({ pressed }) => [styles.option, { borderColor: recommended ? colors.primary : colors.control, borderWidth: recommended ? 2 : 1, opacity: busy ? 0.55 : pressed ? 0.75 : 1 }]}
             testID={`escalation-option-${escalation.id}-${number}`}
           >
@@ -85,6 +93,12 @@ export function EscalationCard({ item, escalation, onChanged }: { item: InboxIte
         <ItemSnooze item={item} disabled={busy} />
         <Button label={escalation.options.length > 0 ? t('Answer in words') : t('Write an answer')} variant={escalation.options.length > 0 ? 'secondary' : 'primary'} onPress={() => setWriting(true)} disabled={busy} busy={busy && escalation.options.length === 0} testID={`escalation-write-${escalation.id}`} style={feedbackStyles.noMargin} />
       </View>
+      <BottomSheet open={chosen !== null} title={chosen !== null ? escalation.options[chosen - 1]?.label ?? '' : ''} onClose={() => setChosen(null)} closeLabel={t('Cancel')} testID="escalation-choice-sheet">
+        <AppText muted>{escalation.question}</AppText>
+        {chosen !== null && escalation.options[chosen - 1]?.detail ? <AppText>{escalation.options[chosen - 1]?.detail}</AppText> : null}
+        <Button label={t('Send')} onPress={sendChoice} testID="escalation-choice-send" />
+        <Button label={t('Cancel')} variant="ghost" onPress={() => setChosen(null)} testID="escalation-choice-cancel" />
+      </BottomSheet>
       <BottomSheet open={writing} title={t('Answer in words')} onClose={() => setWriting(false)} closeLabel={t('Cancel')} testID="escalation-sheet">
         <AppText muted>{title}</AppText>
         <TextField label={t('Your answer')} value={text} onChangeText={setText} multiline maxLength={4000} testID="escalation-text" />

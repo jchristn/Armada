@@ -31,11 +31,12 @@ namespace Armada.Helm.Commands
 
             Table table = new Table();
             table.AddColumn(ListNotes.NamedColumn("Order", page!.Objects.Select(o => o.Id)));
-            foreach (string column in new[] { "Employee", "State", "Schedule", "Next due", "Last" }) table.AddColumn(column);
+            // The schedule goes under the title, as on the dashboard, so that the columns fit 80 characters.
+            foreach (string column in new[] { "Employee", "State", "Next wake", "Last wake" }) table.AddColumn(column);
             foreach (StandingOrder order in page.Objects)
             {
-                table.AddRow(ListNotes.Named(order.Definition.Title, order.Id), Markup.Escape(order.EmployeeName ?? order.EmployeeId), order.State + (order.IsHeld ? " (held)" : ""), Markup.Escape(OrderText.Schedule(order)),
-                    ListNotes.When(order.NextDueUtc), order.LastOutcome?.ToString() ?? "");
+                table.AddRow(ListNotes.Named(order.Definition.Title, OrderText.Schedule(order), order.Id), Markup.Escape(order.EmployeeName ?? order.EmployeeId), order.State + (order.IsHeld ? " (held)" : ""),
+                    ListNotes.When(order.NextDueUtc), order.LastOutcome.HasValue ? OrderText.Outcome(order.LastOutcome.Value) : "");
             }
 
             AnsiConsole.Write(table);

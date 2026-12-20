@@ -3,8 +3,10 @@ namespace Armada.Tui.Screens.Organization
     using System;
     using System.Collections.Generic;
     using System.Globalization;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Tui.Services;
 
     /// <summary>
@@ -160,7 +162,14 @@ namespace Armada.Tui.Screens.Organization
             ArgumentNullException.ThrowIfNull(loc);
             ArgumentNullException.ThrowIfNull(definition);
             if (definition.Schedule == StandingOrderScheduleEnum.Cron)
-                return loc.T("At set times: {{cron}} ({{zone}})", LocalizationArgs.Of("cron", definition.CronExpression ?? "-", "zone", String.IsNullOrEmpty(definition.TimeZone) ? "UTC" : definition.TimeZone));
+            {
+                // The dashboard's words: a repeat the form names, with its time, or the expression as it is.
+                string zone = String.IsNullOrEmpty(definition.TimeZone) ? "UTC" : definition.TimeZone;
+                if (StandingOrderScheduleWords.TryReadNamed(definition.CronExpression, out string days, out string time))
+                    return loc.T("{{days}} at {{time}} ({{zone}})", LocalizationArgs.Of("days", loc.T(days), "time", time, "zone", zone));
+                return loc.T("Cron {{expression}} ({{zone}})", LocalizationArgs.Of("expression", definition.CronExpression ?? "", "zone", zone));
+            }
+
             if (minMinutes == maxMinutes) return loc.T("Every {{time}}", LocalizationArgs.Of("time", Length(loc, minMinutes)));
             return loc.T("Every {{min}}, less often while nothing happens, up to {{max}}", LocalizationArgs.Of("min", Length(loc, minMinutes), "max", Length(loc, maxMinutes)));
         }

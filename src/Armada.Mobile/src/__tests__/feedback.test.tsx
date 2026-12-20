@@ -99,14 +99,20 @@ beforeEach(async () => {
 });
 
 describe('questions, disputes and freezes in Needs You (AG-7.26)', () => {
-  it('an escalation shows its options as buttons with the recommended one marked, and a tap answers', async () => {
+  it('an escalation shows its options as buttons with the recommended one marked, and a tap then Send answers', async () => {
     api.getInbox.mockResolvedValue([ESCALATION]);
     await show('/inbox');
     const recommended = await screen.findByTestId('escalation-option-esc_1-2');
     expect(recommended).toHaveTextContent(/PostgreSQL.*Recommended/);
     expect(screen.getByTestId('escalation-option-esc_1-1')).not.toHaveTextContent(/Recommended/);
+    await press('escalation-option-esc_1-1');
+    expect(api.answerInboxItem).not.toHaveBeenCalled();
+    await press('escalation-choice-cancel');
+    expect(api.answerInboxItem).not.toHaveBeenCalled();
     api.getInbox.mockResolvedValue([]);
     await press('escalation-option-esc_1-2');
+    expect(api.answerInboxItem).not.toHaveBeenCalled();
+    await press('escalation-choice-send');
     expect(api.answerInboxItem).toHaveBeenCalledWith('esc_1', { option: 'choose', choice: '2' });
     await waitFor(() => expect(screen.getByTestId('inbox-answers')).toHaveTextContent(/Your answer went to Ada/));
   });

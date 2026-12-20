@@ -34,7 +34,7 @@ export const INSIGHT_QUESTIONS: readonly InsightQuestion[] = ['attention', 'stru
 const ATTENTION_ANSWER: Record<InsightVerdict, string> = {
   Better: 'Each shipped change took less attention than before.',
   Worse: 'Each shipped change took more attention than before.',
-  NoMeasurableChange: 'For each shipped change that is no measurable difference yet.',
+  NoMeasurableChange: 'Each shipped change took about as much attention as before.',
   NotEnoughData: 'Too little shipped to say whether each change took more or less.',
   NotCompared: 'There is nothing from before to compare with.',
   Unavailable: 'There is nothing from before to compare with.',

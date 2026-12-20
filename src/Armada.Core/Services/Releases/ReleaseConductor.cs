@@ -659,7 +659,7 @@ namespace Armada.Core.Services.Releases
                 if (refusal != null && !ReleaseMissions.Ended(mission)) await _Missions.StopAsync(run.PublishMissionId, token).ConfigureAwait(false);
                 if (refusal == null && !ReleaseMissions.Ended(mission)) { await WaitAsync(run, TimeSpan.FromMinutes(1), run.Message ?? "Publishing.", token).ConfigureAwait(false); return false; }
                 PackageRegistry? was = registries.FirstOrDefault(r => r.Id == run.PublishRegistryId);
-                if (was?.SecretId != null && mission != null && PackagePublisher.SaysRefused(mission.AgentOutput)) await _Registries.RecordKeyUseAsync(was, false, "The registry refused the key during mission " + mission.Id + ".", token).ConfigureAwait(false);
+                if (was?.SecretId != null && PackagePublisher.MissionSaysRefused(mission)) await _Registries.RecordKeyUseAsync(was, false, "The registry refused the key during mission " + run.PublishMissionId + ".", token).ConfigureAwait(false);
                 await ClearWorkspaceAsync(run, run.PublishMissionId, token).ConfigureAwait(false);
                 run.PublishMissionId = null;
                 await _Database.ReleaseRuns.UpdateAsync(run, token).ConfigureAwait(false);
@@ -846,7 +846,8 @@ namespace Armada.Core.Services.Releases
             string branch = "";
             try
             {
-                if (MergeQueue != null && run.ReleaseCommit != run.BaseCommit)
+                // An Admiral that stopped after the branch joined the queue and before the stage moved on does not queue it twice.
+                if (MergeQueue != null && run.ReleaseCommit != run.BaseCommit && !await QueuedAsync(run, token).ConfigureAwait(false))
                     await MergeQueue.EnqueueAsync(new MergeEntry { TenantId = run.TenantId, UserId = run.UserId, VesselId = run.VesselId, BranchName = run.BranchName!, TargetBranch = vessel.DefaultBranch }, token).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException)
@@ -855,9 +856,17 @@ namespace Armada.Core.Services.Releases
                 branch = " The branch " + run.BranchName + " could not join the merge queue (" + ex.Message + "). Merge it by hand.";
             }
 
+            CrashPoints.Hit(CrashPointNames.ReleaseMergeQueued);
+
             Enter(run, ReleaseStageEnum.Propagate);
             await SaveAsync(run, "Tagged " + release.TagName + "." + branch, token).ConfigureAwait(false);
             return true;
+        }
+
+        private async Task<bool> QueuedAsync(ReleaseRun run, CancellationToken token)
+        {
+            EnumerationResult<MergeEntry> entries = await _Database.MergeEntries.EnumerateAsync(run.TenantId, new EnumerationQuery { VesselId = run.VesselId, MaxResults = 1000 }, token).ConfigureAwait(false);
+            return entries.Objects.Any(e => e.BranchName == run.BranchName && e.Status != MergeStatusEnum.Failed && e.Status != MergeStatusEnum.Cancelled);
         }
 
         // The missions whose commits the release ships, newest first. An update among them keeps the release in the chain that began

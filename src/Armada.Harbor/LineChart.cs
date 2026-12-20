@@ -35,7 +35,7 @@ namespace Armada.Harbor
                 double y = ChartGeometry.ValueToY(model.Reference.Value, plot.Height, axisMax);
                 Pen dashed = new Pen(brush, 1.5, new DashStyle(new double[] { 4, 3 }, 0));
                 context.DrawLine(dashed, new Point(0, y), new Point(plot.Width, y));
-                FormattedText label = Label(model.Reference.Label, brush);
+                FormattedText label = Label(HarborText.T(model.Reference.Label), brush);
                 double labelY = y - label.Height - 1 < 0 ? y + 1 : y - label.Height - 1;
                 context.DrawText(label, new Point(System.Math.Max(0, plot.Width - label.Width - 2), labelY));
             }

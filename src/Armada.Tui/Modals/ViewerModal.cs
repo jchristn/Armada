@@ -1,6 +1,7 @@
 namespace Armada.Tui.Modals
 {
     using System;
+    using Armada.Client.Localization;
     using Armada.Tui.Services;
     using Armada.Tui.Theming;
     using Armada.Tui.Widgets;

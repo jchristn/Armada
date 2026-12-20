@@ -34,6 +34,19 @@ namespace Armada.Helm.Commands
             return Markup.Escape(AnsiConsole.Profile.Width < 120 ? Fold(title, Math.Max(28, id.Length)) : title) + "\n[dim]" + Markup.Escape(id) + "[/]";
         }
 
+        // The same, with a dim line between the name and the ID, such as the schedule of a standing order.
+        internal static string Named(string? name, string? detail, string id)
+        {
+            string line = Line(detail, 90);
+            if (line.Length == 0) return Named(name, id);
+            int width = Math.Max(28, id.Length);
+            string folded = AnsiConsole.Profile.Width < 120 ? Fold(line, width) : line;
+            string named = Named(name, id);
+            int cut = named.LastIndexOf("\n[dim]", StringComparison.Ordinal);
+            string head = cut < 0 ? "" : named.Substring(0, cut) + "\n";
+            return head + "[dim]" + Markup.Escape(folded) + "[/]\n[dim]" + Markup.Escape(id) + "[/]";
+        }
+
         // Local time to the minute, as every list of the CLI shows it.
         internal static string When(DateTime? utc)
         {

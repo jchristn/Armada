@@ -5,12 +5,14 @@ namespace Armada.Tui.Screens.Organization
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client.Localization;
     using Armada.Client.Socket;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Input;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Kit;
+    using Armada.Tui.Services;
     using Armada.Tui.Widgets;
 
     /// <summary>
@@ -72,10 +74,10 @@ namespace Armada.Tui.Screens.Organization
             Grid.AddColumn(new GridColumn<StandingOrder>("title", "Standing order", o => o.Definition.Title) { Weight = 4, MinWidth = 18, Primary = true, Style = (o, t) => t.Link });
             Grid.AddColumn(new GridColumn<StandingOrder>("employee", "Employee", o => o.EmployeeName ?? Context.Names.Employee(o.EmployeeId) ?? "-") { Weight = 2, MinWidth = 12 });
             Grid.AddColumn(new GridColumn<StandingOrder>("state", "State", o => Context.Loc.T(WakeText.State(o))) { Width = 12, Style = (o, t) => o.IsHeld || o.State == StandingOrderStateEnum.Frozen ? t.Warning : o.State == StandingOrderStateEnum.Active ? t.Text : t.Muted });
-            Grid.AddColumn(new GridColumn<StandingOrder>("next", "Next look", o => Next(o)) { Width = 14 });
+            Grid.AddColumn(new GridColumn<StandingOrder>("next", "Next wake", o => Next(o)) { Width = 14 });
             Grid.AddColumn(new GridColumn<StandingOrder>("last", "Last found", o => o.LastWakeUtc.HasValue ? Context.Loc.T(WakeText.Outcome(o.LastOutcome)) : Context.Loc.T("Never")) { Width = 15, Style = (o, t) => WakeText.Status(o.LastOutcome).Length == 0 ? t.Muted : StatusBadge.Style(WakeText.Status(o.LastOutcome), t) });
-            Grid.AddColumn(new GridColumn<StandingOrder>("lastUtc", "Last look", o => o.LastWakeUtc.HasValue ? ScreenOps.Relative(Context, o.LastWakeUtc) : "-") { Width = 10, Style = (o, t) => t.Muted, DefaultVisible = false });
-            Grid.AddColumn(new GridColumn<StandingOrder>("interval", "Looks every", o => o.Definition.Schedule == StandingOrderScheduleEnum.Cron ? o.Definition.CronExpression ?? "-" : WakeText.Length(Context.Loc, o.CurrentIntervalMinutes)) { Width = 13, DefaultVisible = false });
+            Grid.AddColumn(new GridColumn<StandingOrder>("lastUtc", "Last wake", o => o.LastWakeUtc.HasValue ? ScreenOps.Relative(Context, o.LastWakeUtc) : "-") { Width = 10, Style = (o, t) => t.Muted, DefaultVisible = false });
+            Grid.AddColumn(new GridColumn<StandingOrder>("interval", "When it wakes", o => o.Definition.Schedule == StandingOrderScheduleEnum.Cron ? WakeText.Schedule(Context.Loc, o.Definition, 0, 0) : Context.Loc.T("Every {{time}}", LocalizationArgs.Of("time", WakeText.Length(Context.Loc, o.CurrentIntervalMinutes)))) { Width = 24, DefaultVisible = false });
             Grid.EmptyText = "No standing order yet. Press n to let an employee look after something by itself, such as the nightly build.";
             Grid.MultiSelect = false;
             Grid.Loader = LoadAsync;

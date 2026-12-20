@@ -1,6 +1,7 @@
 namespace Armada.Tui.Screens.Workspaces
 {
     using System;
+    using Armada.Client.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Tui.Screens.Entities;

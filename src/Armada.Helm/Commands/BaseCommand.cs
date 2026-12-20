@@ -566,17 +566,18 @@ namespace Armada.Helm.Commands
         /// How the freeze with an ID ends, for the person who runs the command.
         /// </summary>
         /// <param name="id">Freeze ID.</param>
-        /// <returns>Markup, or an empty string when the freeze cannot be read.</returns>
+        /// <returns>Markup; when the freeze cannot be read, where to see who may release it.</returns>
         protected async Task<string> ReleaseHintAsync(string id)
         {
+            const string unread = "[green]armada freeze list[/] says who may release it.";
             try
             {
                 FreezeDetail? detail = await GetAsync<FreezeDetail>("/api/v1/freezes/" + Uri.EscapeDataString(id)).ConfigureAwait(false);
-                return detail == null ? "" : MemberHints.Release(detail.Freeze);
+                return detail == null ? unread : MemberHints.Release(detail.Freeze);
             }
             catch (Exception ex) when (ex is AdmiralTargetException || ex is HttpRequestException)
             {
-                return "";
+                return unread;
             }
         }
 

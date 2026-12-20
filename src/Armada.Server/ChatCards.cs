@@ -100,7 +100,7 @@ namespace Armada.Server
             ArgumentNullException.ThrowIfNull(chatEvent);
             if (speaker == null || !ChatLinkService.MayPost(link, speaker.Person.UserId))
             {
-                await _Intake.RefuseAsync(connection, chatEvent, speaker == null ? "The account is not linked." : "The link does not name this person.", ChatIntake.DailyKey(speaker == null ? "link" : "named", chatEvent),
+                await _Intake.RefuseStrangerAsync(connection, chatEvent, speaker == null ? "The account is not linked." : "The link does not name this person.", ChatIntake.DailyKey(speaker == null ? "link" : "named", chatEvent),
                     speaker == null ? ChatIntake.LinkFirst : ChatIntake.NotNamed, token).ConfigureAwait(false);
                 return;
             }

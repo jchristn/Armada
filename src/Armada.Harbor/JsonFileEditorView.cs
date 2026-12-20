@@ -128,13 +128,13 @@ namespace Armada.Harbor
                 {
                     _LoadedText = String.Empty;
                     _LoadedWriteUtc = DateTime.MinValue;
-                    SetMessage(FilePath + " does not exist yet; saving creates it.", false);
+                    SetMessage(HarborText.T("{{path}} does not exist yet; saving creates it.", "path", FilePath), false);
                 }
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 _LoadedText = String.Empty;
-                SetMessage("Could not read " + FilePath + ": " + ex.Message, true);
+                SetMessage(HarborText.T("Could not read {{path}}: {{error}}", "path", FilePath, "error", ex.Message), true);
             }
 
             _Editor.Text = _LoadedText;
@@ -149,7 +149,7 @@ namespace Armada.Harbor
             string? error = _Validate(_Editor.Text ?? String.Empty);
             if (error != null)
             {
-                SetMessage("Not valid: " + error, true);
+                SetMessage(HarborText.T("Not valid: {{error}}", "error", error), true);
                 return false;
             }
 
@@ -172,7 +172,7 @@ namespace Armada.Harbor
             if (onDisk != _LoadedWriteUtc)
             {
                 bool overwrite = await HarborDialog.ConfirmAsync(owner, "File changed on disk",
-                    FilePath + " changed since it was loaded (another program saved it). Overwrite it with the editor's text? The current file is kept as a backup either way.",
+                    HarborText.T("{{path}} changed since it was loaded (another program saved it). Overwrite it with the editor's text? The current file is kept as a backup either way.", "path", FilePath),
                     "Overwrite").ConfigureAwait(true);
                 if (!overwrite) return;
             }
@@ -183,12 +183,12 @@ namespace Armada.Harbor
                 string? backup = SettingsFileStore.Save(FilePath, text);
                 _LoadedText = text;
                 _LoadedWriteUtc = File.GetLastWriteTimeUtc(FilePath);
-                SetMessage("Saved" + (backup != null ? ". The previous version is kept; Restore Previous Version puts it back" : "") + ".", false);
+                SetMessage(backup != null ? HarborText.T("Saved. The previous version is kept; Restore Previous Version puts it back.") : HarborText.T("Saved."), false);
                 Saved?.Invoke(this, EventArgs.Empty);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                SetMessage("Could not save: " + ex.Message, true);
+                SetMessage(HarborText.T("Could not save: {{error}}", "error", ex.Message), true);
             }
         }
 
@@ -197,7 +197,7 @@ namespace Armada.Harbor
             if (IsDirty)
             {
                 bool discard = await HarborDialog.ConfirmAsync(TopLevel.GetTopLevel(this) as Window, "Discard changes?",
-                    "Reload " + Path.GetFileName(FilePath) + " from disk and lose the unsaved edits?", "Discard").ConfigureAwait(true);
+                    HarborText.T("Reload {{file}} from disk and lose the unsaved edits?", "file", Path.GetFileName(FilePath)), "Discard").ConfigureAwait(true);
                 if (!discard) return;
             }
 
@@ -217,22 +217,22 @@ namespace Armada.Harbor
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                SetMessage("Could not read that version: " + ex.Message, true);
+                SetMessage(HarborText.T("Could not read that version: {{error}}", "error", ex.Message), true);
                 return;
             }
 
             string? error = _Validate(text);
             if (error != null)
             {
-                SetMessage("That version is not valid, so it was not restored: " + error, true);
+                SetMessage(HarborText.T("That version is not valid, so it was not restored: {{error}}", "error", error), true);
                 return;
             }
 
             string when = HarborUi.LocalTime(chosen.TakenUtc);
             bool confirmed = await HarborDialog.ConfirmAsync(owner, "Restore this version?",
-                "Replace " + Path.GetFileName(FilePath) + " with the version saved before " + when + "?"
-                + (IsDirty ? " Your unsaved edits here are discarded." : "")
-                + " The current version is kept, so you can switch back.",
+                IsDirty
+                    ? HarborText.T("Replace {{file}} with the version saved before {{when}}? Your unsaved edits here are discarded. The current version is kept, so you can switch back.", "file", Path.GetFileName(FilePath), "when", when)
+                    : HarborText.T("Replace {{file}} with the version saved before {{when}}? The current version is kept, so you can switch back.", "file", Path.GetFileName(FilePath), "when", when),
                 "Restore").ConfigureAwait(true);
             if (!confirmed) return;
 
@@ -242,12 +242,12 @@ namespace Armada.Harbor
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
             {
-                SetMessage("Could not restore: " + ex.Message, true);
+                SetMessage(HarborText.T("Could not restore: {{error}}", "error", ex.Message), true);
                 return;
             }
 
             Reload();
-            SetMessage("Restored the version saved before " + when + ".", false);
+            SetMessage(HarborText.T("Restored the version saved before {{when}}.", "when", when), false);
             Saved?.Invoke(this, EventArgs.Empty);
         }
 
@@ -255,18 +255,18 @@ namespace Armada.Harbor
         {
             if (!File.Exists(FilePath))
             {
-                SetMessage(FilePath + " does not exist yet.", true);
+                SetMessage(HarborText.T("{{path}} does not exist yet.", "path", FilePath), true);
                 return;
             }
 
-            if (!PlatformShell.OpenInTextEditor(FilePath, out string? error)) SetMessage("Could not open the file: " + error, true);
+            if (!PlatformShell.OpenInTextEditor(FilePath, out string? error)) SetMessage(HarborText.T("Could not open the file: {{error}}", "error", error), true);
             else SetMessage("Opened in your editor. Click Revert here after saving it there.", false);
         }
 
         private void Reveal()
         {
             string target = File.Exists(FilePath) ? FilePath : (Path.GetDirectoryName(FilePath) ?? FilePath);
-            if (!PlatformShell.Reveal(target, out string? error)) SetMessage("Could not show the file: " + error, true);
+            if (!PlatformShell.Reveal(target, out string? error)) SetMessage(HarborText.T("Could not show the file: {{error}}", "error", error), true);
         }
 
         private void SetMessage(string? text, bool isError)

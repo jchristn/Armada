@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Tui
     using System.Text.RegularExpressions;
     using System.Threading;
     using Armada.Client;
+    using Armada.Client.Localization;
     using Armada.Client.Models;
     using Armada.Tui.Modals;
     using Armada.Tui.Screens.Configuration;

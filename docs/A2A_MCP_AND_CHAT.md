@@ -32,7 +32,7 @@ those posts: no [guard](GUARDS.md), no freeze and no cleaning of secrets applies
 | Posts carry the employee's name | Yes | No, the account's |
 | `UseChat`, guards, freezes, removal of secrets | Yes | No. The grant of the server is all or nothing, apart from its list of tools |
 | Search in old messages and other channels | No | Yes, what the account may read |
-| Where it works | Missions and conversations | With a token from the vault only in missions ([TOOL_SERVERS.md](TOOL_SERVERS.md#what-a-run-gets)) |
+| Where it works | Missions and conversations | Missions and conversations, but only missions when it needs a token from the vault ([TOOL_SERVERS.md](TOOL_SERVERS.md#what-a-run-gets)) |
 
 Use the chat connection to talk with people. Add the vendor's server, with read-only tools, when an employee has to search the history.
 
@@ -45,7 +45,7 @@ armada employee expose Ava Tenant
 armada a2a peer add "Acme Planner" --employee Ava --per-hour 20
 ```
 
-The agent reads the card and asks. This is the whole of it, from any computer that reaches the Admiral:
+The agent reads the card and asks, from any computer that reaches the Admiral:
 
 ```bash
 AGENT=http://localhost:7890/a2a/default/ava

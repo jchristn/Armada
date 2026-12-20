@@ -6711,6 +6711,8 @@
       "requestRequired": false,
       "responses": {
         "200": "HostCommandResult",
+        "400": "",
+        "403": "ApiErrorResponse",
         "404": "",
         "409": "ApiErrorResponse"
       },
@@ -12630,7 +12632,10 @@
       "requestType": null,
       "requestRequired": false,
       "responses": {
-        "200": "ServerResetResult"
+        "200": "ServerResetResult",
+        "400": "ApiErrorResponse",
+        "409": "ApiErrorResponse",
+        "500": "ApiErrorResponse"
       },
       "tags": [
         "Settings"

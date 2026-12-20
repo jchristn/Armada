@@ -6,6 +6,7 @@ namespace Armada.Tui.Screens.Guards
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Client.Localization;
     using Armada.Client.Socket;
     using Armada.Core;
     using Armada.Core.Enums;
