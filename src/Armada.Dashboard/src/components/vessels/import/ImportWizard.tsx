@@ -471,7 +471,7 @@ export default function ImportWizard({ open, onClose, onImported, initialView = 
             {discoverError && <ErrorState message={discoverError} onRetry={() => void discover()} />}
             <div className="page-tabs-list import-source-tabs" role="tablist" aria-label={t('Source')}>
               <button type="button" role="tab" aria-selected={sourceTab === 'paste'} className={`page-tab${sourceTab === 'paste' ? ' active' : ''}`} onClick={() => setSourceTab('paste')} title={t('Type or paste folder paths on the Admiral host.')}>{t('Paste paths')}</button>
-              <button type="button" role="tab" aria-selected={sourceTab === 'browse'} className={`page-tab${sourceTab === 'browse' ? ' active' : ''}`} onClick={() => setSourceTab('browse')} title={t('Pick folders from a tree of the import roots an administrator allowed under Settings > Import.')}>{t('Browse')}</button>
+              <button type="button" role="tab" aria-selected={sourceTab === 'browse'} className={`page-tab${sourceTab === 'browse' ? ' active' : ''}`} onClick={() => setSourceTab('browse')} title={t('Pick folders from a tree of the import roots an administrator allowed under Settings > Server > Vessel Import.')}>{t('Browse')}</button>
             </div>
             {sourceTab === 'paste' ? (
               <label className="form-field" title={t('Absolute folder paths on the Admiral host, one per line, e.g. /Users/alex/Code. A repository folder becomes one candidate; other folders are searched for repositories inside them.')}>
@@ -520,9 +520,9 @@ export default function ImportWizard({ open, onClose, onImported, initialView = 
                 )}
               </>
             )}
-            <label className="form-field import-depth" title={t('How many folder levels below each non-repository folder to search, from 1 to 16, e.g. 3. Blank uses the server default (6 unless changed in Settings > Import).')}>
+            <label className="form-field import-depth" title={t('How many folder levels below each non-repository folder to search, from 1 to 16, e.g. 3. Blank uses the server default (6 unless changed in Settings > Server > Vessel Import).')}>
               <span className="form-label">{t('Max depth')}</span>
-              <input title={t('How many folder levels below each non-repository folder to search, from 1 to 16, e.g. 3. Blank uses the server default (6 unless changed in Settings > Import).')} type="number" min={1} max={16} value={maxDepth} onChange={(e) => setMaxDepth(e.target.value)} placeholder={t('Server default')} aria-invalid={depthInvalid} />
+              <input title={t('How many folder levels below each non-repository folder to search, from 1 to 16, e.g. 3. Blank uses the server default (6 unless changed in Settings > Server > Vessel Import).')} type="number" min={1} max={16} value={maxDepth} onChange={(e) => setMaxDepth(e.target.value)} placeholder={t('Server default')} aria-invalid={depthInvalid} />
               {depthInvalid
                 ? <span className="field-error">{t('Max depth must be a whole number from 1 to 16.')}</span>
                 : <span className="text-dim form-help">{t('Folder levels searched below each folder that is not itself a repository (1-16). Leave empty for the server default.')}</span>}
@@ -556,7 +556,7 @@ export default function ImportWizard({ open, onClose, onImported, initialView = 
               <EmptyState title={t('No repositories found')}>
                 {hints.map((h) => <p key={h.code}>{h.code === 'PathNotVisibleToAdmiral' ? t('None of the requested paths exist on the Admiral host. If the Admiral runs in a container it cannot see your host directories: mount them into the container, or run discovery through a Harbor on that machine.') : h.message}</p>)}
                 <p>{t('Discovery searches each folder up to the max depth, skips excluded names (such as node_modules, bin, obj) and anything starting with a dot, and never descends into a repository it already found.')}</p>
-                <p>{t('Try a higher max depth, a folder closer to the repositories, or check the excluded names under Settings > Import.')}</p>
+                <p>{t('Try a higher max depth, a folder closer to the repositories, or check the excluded names under Settings > Server > Vessel Import.')}</p>
               </EmptyState>
             ) : (
               <>

@@ -289,8 +289,9 @@ namespace Armada.Core.Services
             }
 
             string where = ask
-                ? "Change it in the conversation header (CLI tools), on the employee or the captain, or in Settings > CLI Tool Permissions."
-                : "Change it on the employee or the captain, or in Settings > CLI Tool Permissions.";
+                ? "Change it in the conversation header (CLI tools), on the employee or the captain, or in Settings > Server > CLI Tool Permissions."
+                : "Change it on the employee or the captain, or in Settings > Server > CLI Tool Permissions.";
+            if (resolution.Source == CliPermissionPolicySourceEnum.DenyRule) where = "Delete the rule in Settings > Security > CLI Tool Permissions.";
 
             string text = NotePrefix + resolution.Effective + " (from " + from + ").";
             if (resolution.FallbackReason.HasValue)
@@ -317,7 +318,7 @@ namespace Armada.Core.Services
             if (resolution.Effective == CliPermissionPolicyEnum.Refuse)
                 text += " Tools that need approval (such as shell commands) are refused. " + where;
             else if (resolution.Effective == CliPermissionPolicyEnum.ApproveInArmada)
-                text += " Tools that need approval wait for an approver in Armada (Approvals). " + where;
+                text += " Tools that need approval wait for an approver in Armada (Needs You). " + where;
             else
                 text += " The CLI runs with its permission-bypass flag. " + where;
             return text;

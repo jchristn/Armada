@@ -53,28 +53,28 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Optional Worker envelope: most files one Worker mission should change.
         /// </summary>
-        [Description("Worker envelope: most files the Worker should change (1-1000; may only tighten the vessel default)")]
+        [Description("Build envelope: most files the mission should change (1-1000; may only tighten the vessel default)")]
         [CommandOption("--max-files <N>")]
         public int? MaxFiles { get; set; }
 
         /// <summary>
         /// Optional Worker envelope: most steps one Worker mission should take.
         /// </summary>
-        [Description("Worker envelope: most steps the Worker should take (1-1000; may only tighten the vessel default)")]
+        [Description("Build envelope: most steps the mission should take (1-1000; may only tighten the vessel default)")]
         [CommandOption("--max-steps <N>")]
         public int? MaxSteps { get; set; }
 
         /// <summary>
         /// Optional Worker envelope: smallest served context a Worker captain's model profile must record.
         /// </summary>
-        [Description("Worker envelope: smallest served context in tokens the Worker captain's model profile must record")]
+        [Description("Build envelope: smallest served context in tokens the captain's model profile must record")]
         [CommandOption("--min-context-tokens <TOKENS>")]
         public int? MinServedContextTokens { get; set; }
 
         /// <summary>
         /// Optional Worker envelope: capabilities the Worker captain's model profile must record (tools, mcp).
         /// </summary>
-        [Description("Worker envelope: required capability (tools or mcp); repeat for more")]
+        [Description("Build envelope: required capability (tools or mcp); repeat for more")]
         [CommandOption("--require-tool <CAPABILITY>")]
         public string[]? RequiredTools { get; set; }
 
@@ -95,7 +95,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Optional employee for the mission (for example Worker, Architect, Judge).
         /// </summary>
-        [Description("Employee for the mission, by name or ID (for example Worker, Architect, Judge); default Worker")]
+        [Description("Employee for the mission, by name or ID (for example Software Engineer, Principal Architect, Code Reviewer). With neither this nor --duty, the mission is build work that names no employee")]
         [CommandOption("--employee <EMPLOYEE>")]
         public string? EmployeeName { get; set; }
 

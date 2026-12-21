@@ -208,7 +208,7 @@ export default function LoginFlow() {
 
         {mode === 'token' && (
           <form onSubmit={handleTokenSubmit}>
-            <label htmlFor="token" title={t('A personal token you created under Settings, Credentials. It identifies you and your tenant.')}>{t('Token')}</label>
+            <label htmlFor="token" title={t('A personal token you created under Settings > Access. It identifies you and your tenant.')}>{t('Token')}</label>
             <div className="login-secret-field">
               <input
                 id="token"
@@ -216,7 +216,7 @@ export default function LoginFlow() {
                 value={accessToken}
                 onChange={e => setAccessToken(e.target.value)}
                 placeholder={t('Paste your token')}
-                title={t('A personal token you created under Settings, Credentials. It identifies you and your tenant.')}
+                title={t('A personal token you created under Settings > Access. It identifies you and your tenant.')}
                 autoComplete="off"
                 required
                 autoFocus

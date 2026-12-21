@@ -56,7 +56,7 @@ namespace Armada.Tui.Screens.Configuration
             if (!detailMode) scope = form.Scope(existing?.Scope ?? ScopeRules.ResolveCreateScope(context.Session, null));
             JudgeStrengthPolicyEnum judgeDefault = existing != null ? (existing.JudgeStrength ?? JudgeStrengthPolicyEnum.Off) : JudgeStrengthPolicyEnum.Wait;
             SelectField<string> judge = form.Select("Judge strength", JudgeStrengthOptions(context), judgeDefault.ToString(), null, true,
-                "When the only Judge captain is not stronger than the Worker: Off reviews anyway, Wait blocks until a stronger Judge is available, Proceed and flag reviews and flags the result");
+                "When the only captain free to review is not stronger than the one that did the work: Off reviews anyway, Wait blocks until a stronger one is available, Proceed and flag reviews and flags the result");
             InputField sliceCap = form.Number(SliceCapLabel, existing?.MaxArchitectSlices, Pipeline.MinMaxArchitectSlices, Pipeline.MaxMaxArchitectSlices, false, SliceCapHint);
             InputField parallelSlices = form.Number(ParallelSlicesLabel, existing?.MaxParallelSlices, Pipeline.MinMaxParallelSlices, Pipeline.MaxMaxParallelSlices, false, ParallelSlicesHint);
             List<PipelineStage> stages = existing != null ? existing.Stages.OrderBy(s => s.Order).Select(CopyStage).ToList() : new List<PipelineStage>();
@@ -299,10 +299,10 @@ namespace Armada.Tui.Screens.Configuration
         }
 
         /// <summary>English label of the Architect slice cap field (R17-5.2).</summary>
-        public const string SliceCapLabel = "Architect slice cap";
+        public const string SliceCapLabel = "Plan slice cap";
 
         /// <summary>English hint of the Architect slice cap field.</summary>
-        public const string SliceCapHint = "Most slices the Architect may plan. Blank uses the size probe (1, 2 or 4 for a Small, Medium or Large request); 0 allows any number.";
+        public const string SliceCapHint = "Most slices the plan may have. Blank uses the size probe (1, 2 or 4 for a Small, Medium or Large request); 0 allows any number.";
 
         /// <summary>
         /// Translated text of a pipeline's Architect slice cap (R17-5.2).

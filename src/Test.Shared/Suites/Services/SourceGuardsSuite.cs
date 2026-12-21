@@ -314,6 +314,31 @@ namespace Test.Shared.Suites.Services
                 return Task.CompletedTask;
             }));
 
+            cases.Add(Case("settings_paths_exist", "Text that sends a person to Settings names a tab and a section that exist, in the clients, the server and the translations (AG-13.4)", () =>
+            {
+                string src = Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src");
+                SettingsPathScanner scanner = new SettingsPathScanner(File.ReadAllText(Path.Combine(src, "Armada.Dashboard", "src", "lib", "settingsLayout.ts")));
+                AssertTrue(scanner.Tabs.TryGetValue("Security", out List<string>? sections) && sections.Contains("Vault"), "the layout is read");
+
+                List<string> offenders = new List<string>();
+                int read = 0;
+                foreach (string path in ProductTextFiles(src))
+                {
+                    read++;
+                    string[] lines = File.ReadAllLines(path);
+                    for (int i = 0; i < lines.Length; i++)
+                        if (scanner.IsStale(lines[i])) offenders.Add(Path.GetRelativePath(src, path).Replace('\\', '/') + ":" + (i + 1));
+                }
+
+                AssertTrue(read > 1000, "the product's files are read: " + read);
+                AssertEqual(0, offenders.Count, "text that names a place in Settings that does not exist (write Settings > Tab > Section, see settingsLayout.ts):\n" + String.Join("\n", offenders));
+                foreach (string stale in new[] { "t('in Settings, Vault.')", "\"(Settings, Credentials)\"", "\"Settings > Import\"", "\"Settings > Vault\"", "\"Settings > Access > Vault\"", "<b>Settings &gt; Chat</b>", "\"Settings > Access. Or Settings > Users\"" })
+                    AssertTrue(scanner.IsStale(stale), "the scan recognizes: " + stale);
+                foreach (string plain in new[] { "\"Settings > Security > Vault.\"", "\"(Settings > Access)\"", "\"Settings > Server > Vessel Import\"", "\"open Settings, Webhooks\"", "\"in Harbor > Settings > Repositories\"", "/// Settings, Vault.", "new Store(rig.Settings, Vault)" })
+                    AssertFalse(scanner.IsStale(plain), "the scan passes: " + plain);
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("runtime_switches_cover_antigravity", "Every switch over AgentRuntimeEnum has an Antigravity arm, so the runtime never falls through to a default by accident", () =>
             {
                 List<string> offenders = new List<string>();
@@ -435,6 +460,9 @@ namespace Test.Shared.Suites.Services
 
         #region Private-Members
 
+        // Where text that people read is written, and folders that hold build output or tests.
+        private static readonly HashSet<string> _TextExtensions = new HashSet<string>(StringComparer.Ordinal) { ".cs", ".ts", ".tsx", ".axaml", ".json" };
+        private static readonly HashSet<string> _SkippedFolders = new HashSet<string>(StringComparer.Ordinal) { "node_modules", "bin", "obj", "dist", "out", "test", "__tests__", "wwwroot" };
         private static readonly string[] _ProductProjects = new[] { "Armada.Core", "Armada.Server", "Armada.Runtimes" };
 
         private static readonly string[] _AllProductProjects = new[]
@@ -616,6 +644,24 @@ namespace Test.Shared.Suites.Services
                     files.Add(new SourceFile(relative, File.ReadAllLines(path)));
                 }
             return files;
+        }
+
+        private static IEnumerable<string> ProductTextFiles(string directory)
+        {
+            foreach (string path in Directory.EnumerateFiles(directory))
+            {
+                string name = Path.GetFileName(path);
+                // The parity lists are notes for developers.
+                if (name == "parity.json" || name.Contains(".test.", StringComparison.Ordinal)) continue;
+                if (_TextExtensions.Contains(Path.GetExtension(name))) yield return path;
+            }
+
+            foreach (string child in Directory.EnumerateDirectories(directory))
+            {
+                string name = Path.GetFileName(child);
+                if (_SkippedFolders.Contains(name) || name.StartsWith("Test.", StringComparison.Ordinal)) continue;
+                foreach (string path in ProductTextFiles(child)) yield return path;
+            }
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, Func<Task> body)

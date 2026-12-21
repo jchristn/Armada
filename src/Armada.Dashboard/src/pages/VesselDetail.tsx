@@ -406,7 +406,7 @@ export default function VesselDetail() {
         )}
         <div className="detail-field"><span className="detail-label" title={t('Whether this vessel has its own GitHub token. Configured means a vessel token is stored (never shown); otherwise the global token from Settings is used, if any.')}>{t('GitHub Token Override')}</span><span>{vessel.hasGitHubTokenOverride ? t('Configured') : t('Inherited / None')}</span></div>
         <div className="detail-field">
-          <span className="detail-label" title={t('Employee pipeline used when a dispatch to this vessel does not name one, e.g. Architect then Worker then Judge. None falls back to the fleet default, then a single Worker stage.')}>{t('Default Pipeline')}</span>
+          <span className="detail-label" title={t('Employee pipeline used when a dispatch to this vessel does not name one, e.g. Principal Architect then Software Engineer then Code Reviewer. None falls back to the fleet default, then a single Software Engineer stage.')}>{t('Default Pipeline')}</span>
           <span>{pipelines.find(p => p.id === vessel.defaultPipelineId)?.name || vessel.defaultPipelineId || <span className="text-dim">{t('None (WorkerOnly)')}</span>}</span>
         </div>
         <div className="detail-field"><span className="detail-label">{t('Active')}</span><span>{vessel.active !== false ? t('Yes') : t('No')}</span></div>

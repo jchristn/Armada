@@ -179,7 +179,7 @@ namespace Armada.Server.Routes
                 .WithSummary("Preview an employee prompt for a project profile")
                 .WithDescription("Returns the base and effective (override-applied) employee prompt so the dashboard can render a live diff.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Project profile ID (ppf_ prefix)"))
-                .WithParameter(OpenApiParameterMetadata.Path("employee", "Employee name (e.g. Architect, Worker, Test Engineer)"))
+                .WithParameter(OpenApiParameterMetadata.Path("employee", "Employee name (e.g. Principal Architect, Software Engineer, QA Engineer)"))
                 .WithResponse(200, OpenApiJson.For<EmployeePromptPreview>("Employee prompt preview"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 

@@ -75,7 +75,7 @@ export function PasswordChangeScreen() {
         testID="password-skip-confirm"
         open={confirmSkip}
         title={t('Keep the default password?')}
-        message={t('Anyone who can reach this server can sign in as admin@armada with the well-known default password, and the default bearer token stays active. Only skip on a server that is reachable from this machine alone (localhost). You can change it later by editing your own account on the Users page.')}
+        message={t('Anyone who can reach this server can sign in as admin@armada with the well-known default password, and the default bearer token stays active. Only skip on a server that is reachable from this machine alone (localhost). You can change it later by editing your own account in Settings > Access > Users.')}
         confirmLabel={t('Skip and continue')}
         cancelLabel={t('Cancel')}
         danger

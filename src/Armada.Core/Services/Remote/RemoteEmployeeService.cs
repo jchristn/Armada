@@ -468,7 +468,7 @@ namespace Armada.Core.Services.Remote
             {
                 PeerTelemetry.CardFetch("failed");
                 if (Voltaic.Core.OutboundAddressPolicy.IsRefusal(ex))
-                    throw new OutboundUrlRefusedException("The Agent Card under " + endpoint + " was not read: the address is loopback, private or link-local. A tenant administrator can allow the network under Settings, Outside Agents (PUT /api/v1/outbound/allowed-networks).", nameof(endpoint));
+                    throw new OutboundUrlRefusedException("The Agent Card under " + endpoint + " was not read: the address is loopback, private or link-local. A tenant administrator can allow the network under Settings > Integrations > Outside Agents (PUT /api/v1/outbound/allowed-networks).", nameof(endpoint));
                 throw new ArgumentException("The Agent Card under " + endpoint + " could not be read: " + ex.Message, nameof(endpoint), ex);
             }
 

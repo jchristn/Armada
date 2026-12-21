@@ -448,7 +448,7 @@ export function VesselImportScreen() {
               message={[
                 ...hints.map((h) => (h.code === 'PathNotVisibleToAdmiral' ? t('None of the requested paths exist on the Admiral host. If the Admiral runs in a container it cannot see your host directories: mount them into the container, or run discovery through a Harbor on that machine.') : h.message)),
                 t('Discovery searches each folder up to the max depth, skips excluded names (such as node_modules, bin, obj) and anything starting with a dot, and never descends into a repository it already found.'),
-                t('Try a higher max depth, a folder closer to the repositories, or check the excluded names under Settings > Import.'),
+                t('Try a higher max depth, a folder closer to the repositories, or check the excluded names under Settings > Server > Vessel Import.'),
               ].join('\n\n')}
             />
           ) : (

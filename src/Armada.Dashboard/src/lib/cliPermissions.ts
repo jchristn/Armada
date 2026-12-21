@@ -104,7 +104,7 @@ export function resolutionSummary(t: Translate, resolution: CliPermissionResolut
 export function permissionDeniedExplanation(t: Translate, resolution: CliPermissionResolution | null | undefined): string {
   if (resolution?.effective === 'ApproveInArmada') return t('Denied in Armada (see the permission card).');
   if (resolution?.effective === 'Refuse') {
-    const refused = t('Refused: CLI tools run with policy Refuse (from {{source}}). Change it in the conversation header (CLI tools), on the captain, or in Settings > CLI Tool Permissions.', { source: policySourceLabel(t, resolution.source) });
+    const refused = t('Refused: CLI tools run with policy Refuse (from {{source}}). Change it in the conversation header (CLI tools), on the captain, or in Settings > Server > CLI Tool Permissions. Rules are in Settings > Security > CLI Tool Permissions.', { source: policySourceLabel(t, resolution.source) });
     const fallback = fallbackReasonText(t, resolution.fallbackReason);
     return fallback ? `${refused} ${fallback}` : refused;
   }

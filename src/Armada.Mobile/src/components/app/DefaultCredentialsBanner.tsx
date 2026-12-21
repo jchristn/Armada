@@ -20,7 +20,7 @@ export function DefaultCredentialsBanner() {
       testID="default-credentials-banner"
       tone="warning"
       title={t('Default credentials are in use')}
-      message={t('Change the admin@armada password on the Users page. Anyone who can reach this server can sign in with the default password.')}
+      message={t('Change the admin@armada password in Settings > Access > Users. Anyone who can reach this server can sign in with the default password.')}
     />
   );
 }

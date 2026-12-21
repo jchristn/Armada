@@ -470,7 +470,7 @@ export class ConnectionManager implements vscode.Disposable {
     if (how.value === 'code') return this.signInWithCode(endpoint);
     const key = await vscode.window.showInputBox({
       title: `Armada: ${tf('Sign in to {{baseUrl}}', { baseUrl: endpoint.baseUrl })}`,
-      prompt: failure.kind === 'unauthorized' ? tf('{{message}} Enter a personal token.', { message: failure.message }) : t('A personal token from the dashboard (Settings, Credentials)'),
+      prompt: failure.kind === 'unauthorized' ? tf('{{message}} Enter a personal token.', { message: failure.message }) : t('A personal token from the dashboard (Settings > Access)'),
       password: true,
       ignoreFocusOut: true,
     });

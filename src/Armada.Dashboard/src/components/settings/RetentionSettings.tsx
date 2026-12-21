@@ -79,8 +79,8 @@ export default function RetentionSettings({ retention, locked, onSaved, notify }
       </p>
       <fieldset disabled={locked} className="settings-fieldset">
         <div className="settings-grid">
-          {numberInput('retention-ask-archive', 'conversationArchiveAfterDays', t('Archive conversations after (days)'), t('Threads with no activity for this long are archived; pinned threads never are (0-3650, default 90).'))}
-          {numberInput('retention-ask-delete', 'conversationDeleteAfterDays', t('Delete conversations after (days)'), t('Threads with no activity for this long are deleted with their messages; pinned threads never are (0-3650, default 0).'))}
+          {numberInput('retention-ask-archive', 'conversationArchiveAfterDays', t('Archive conversations after (days)'), t('Conversations with no activity for this long are archived; pinned conversations never are (0-3650, default 90).'))}
+          {numberInput('retention-ask-delete', 'conversationDeleteAfterDays', t('Delete conversations after (days)'), t('Conversations with no activity for this long are deleted with their messages; pinned conversations never are (0-3650, default 0).'))}
           {numberInput('retention-jobs', 'jobRetentionDays', t('Job retention (days)'), t('Finished background jobs older than this are deleted; the latest of each kind is kept (0-3650, default 30).'))}
           {numberInput('retention-imports', 'importBatchRetentionDays', t('Import history retention (days)'), t('Finished vessel import batches older than this are deleted; imported vessels are not affected (0-3650, default 90).'))}
           {numberInput('retention-cli-permissions', 'cliPermissionRequestRetentionDays', t('CLI permission request retention (days)'), t('Decided, expired, and cancelled CLI tool permission requests older than this are deleted; pending ones are kept (0-3650, default 90).'))}

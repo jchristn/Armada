@@ -117,7 +117,7 @@
       "phrases": {
         "A black box object is missing from storage (410 {{code}}){{detail}}.": "Falta un objeto de la caja negra en el almacenamiento (410 {{code}}){{detail}}.",
         "A mission id is required.": "Se necesita un id de misión.",
-        "A personal token from the dashboard (Settings, Credentials)": "Un token personal del panel (Ajustes, Credenciales)",
+        "A personal token from the dashboard (Settings > Access)": "Un token personal del panel (Ajustes > Acceso)",
         "A runtime login id is required.": "Se necesita un id de inicio de sesión de runtime.",
         "A token is required.": "Se necesita un token.",
         "An API key is required.": "Se necesita una clave de API.",
@@ -276,7 +276,7 @@
       "phrases": {
         "A black box object is missing from storage (410 {{code}}){{detail}}.": "存储中缺少黑匣子对象 (410 {{code}}){{detail}}。",
         "A mission id is required.": "需要任务 ID。",
-        "A personal token from the dashboard (Settings, Credentials)": "来自仪表板的个人令牌（设置、凭据）",
+        "A personal token from the dashboard (Settings > Access)": "来自仪表板的个人令牌（设置 > 访问）",
         "A runtime login id is required.": "需要运行时登录 ID。",
         "A token is required.": "需要令牌。",
         "An API key is required.": "需要 API 密钥。",
@@ -435,7 +435,7 @@
       "phrases": {
         "A black box object is missing from storage (410 {{code}}){{detail}}.": "儲存空間中缺少黑盒子物件 (410 {{code}}){{detail}}。",
         "A mission id is required.": "需要任務 ID。",
-        "A personal token from the dashboard (Settings, Credentials)": "來自儀表板的個人權杖（設定、憑證）",
+        "A personal token from the dashboard (Settings > Access)": "來自儀表板的個人權杖（設定 > 存取）",
         "A runtime login id is required.": "需要執行環境登入 ID。",
         "A token is required.": "需要權杖。",
         "An API key is required.": "需要 API 金鑰。",
@@ -594,7 +594,7 @@
       "phrases": {
         "A black box object is missing from storage (410 {{code}}){{detail}}.": "儲存空間中缺少黑盒物件 (410 {{code}}){{detail}}。",
         "A mission id is required.": "需要任務 ID。",
-        "A personal token from the dashboard (Settings, Credentials)": "來自儀表板嘅個人權杖（設定、憑證）",
+        "A personal token from the dashboard (Settings > Access)": "來自儀表板嘅個人權杖（設定 > 存取）",
         "A runtime login id is required.": "需要執行環境登入 ID。",
         "A token is required.": "需要權杖。",
         "An API key is required.": "需要 API 金鑰。",
@@ -753,7 +753,7 @@
       "phrases": {
         "A black box object is missing from storage (410 {{code}}){{detail}}.": "ブラックボックスのオブジェクトがストレージにありません (410 {{code}}){{detail}}。",
         "A mission id is required.": "ミッション ID が必要です。",
-        "A personal token from the dashboard (Settings, Credentials)": "ダッシュボードの個人用トークン (設定 > 資格情報)",
+        "A personal token from the dashboard (Settings > Access)": "ダッシュボードの個人用トークン (設定 > アクセス)",
         "A runtime login id is required.": "ランタイムログインの ID が必要です。",
         "A token is required.": "トークンが必要です。",
         "An API key is required.": "API キーが必要です。",
@@ -912,7 +912,7 @@
       "phrases": {
         "A black box object is missing from storage (410 {{code}}){{detail}}.": "Ein Blackbox-Objekt fehlt im Speicher (410 {{code}}){{detail}}.",
         "A mission id is required.": "Eine Missions-ID ist erforderlich.",
-        "A personal token from the dashboard (Settings, Credentials)": "Ein persönliches Token aus dem Dashboard (Einstellungen, Zugangsdaten)",
+        "A personal token from the dashboard (Settings > Access)": "Ein persönliches Token aus dem Dashboard (Einstellungen > Zugriff)",
         "A runtime login id is required.": "Eine Runtime-Anmeldungs-ID ist erforderlich.",
         "A token is required.": "Ein Token ist erforderlich.",
         "An API key is required.": "Ein API-Schlüssel ist erforderlich.",
@@ -1071,7 +1071,7 @@
       "phrases": {
         "A black box object is missing from storage (410 {{code}}){{detail}}.": "Un objet de la boîte noire manque dans le stockage (410 {{code}}){{detail}}.",
         "A mission id is required.": "Un id de mission est requis.",
-        "A personal token from the dashboard (Settings, Credentials)": "Un jeton personnel du tableau de bord (Paramètres, Identifiants)",
+        "A personal token from the dashboard (Settings > Access)": "Un jeton personnel du tableau de bord (Paramètres > Accès)",
         "A runtime login id is required.": "Un id de connexion runtime est requis.",
         "A token is required.": "Un jeton est requis.",
         "An API key is required.": "Une clé d'API est requise.",
@@ -1230,7 +1230,7 @@
       "phrases": {
         "A black box object is missing from storage (410 {{code}}){{detail}}.": "Un oggetto della scatola nera manca dall'archiviazione (410 {{code}}){{detail}}.",
         "A mission id is required.": "È necessario un id di missione.",
-        "A personal token from the dashboard (Settings, Credentials)": "Un token personale dalla dashboard (Impostazioni, Credenziali)",
+        "A personal token from the dashboard (Settings > Access)": "Un token personale dalla dashboard (Impostazioni > Accesso)",
         "A runtime login id is required.": "È necessario un id di accesso runtime.",
         "A token is required.": "È necessario un token.",
         "An API key is required.": "È necessaria una chiave API.",

@@ -16,7 +16,7 @@ namespace Armada.Helm.Commands
     /// plan (R17-5.2). <c>probe</c> clears the cap so the size probe decides; <c>unlimited</c> or 0 is the 1.6.0 behavior.
     /// Sends only <c>MaxArchitectSlices</c> with <c>PUT /api/v1/pipelines/{name}</c>.
     /// </summary>
-    [Description("Show or set the most slices a pipeline's Architect may plan")]
+    [Description("Show or set the most slices a pipeline's plan may have")]
     public class PipelineSliceCapCommand : BaseCommand<PipelineSliceCapSettings>
     {
         /// <summary>

@@ -246,7 +246,7 @@ namespace Armada.Tui.Approvals
             if (resolution == null) return L(loc, "Refused: the CLI did not have permission to run this tool.");
             if (resolution.Effective == CliPermissionPolicyEnum.ApproveInArmada) return L(loc, "Denied in Armada (see the permission card).");
             if (resolution.Effective == CliPermissionPolicyEnum.Bypass) return L(loc, "Refused by the CLI's own permission check.");
-            string text = L(loc, "Refused: CLI tools run with policy Refuse (from {{source}}). Change it in the conversation header (CLI tools), on the captain, or in Settings > CLI Tool Permissions.", "source", Source(loc, resolution.Source));
+            string text = L(loc, "Refused: CLI tools run with policy Refuse (from {{source}}). Change it in the conversation header (CLI tools), on the captain, or in Settings > Server > CLI Tool Permissions. Rules are in Settings > Security > CLI Tool Permissions.", "source", Source(loc, resolution.Source));
             if (resolution.FallbackReason != null) text += " " + Fallback(loc, resolution.FallbackReason.Value);
             return text;
         }

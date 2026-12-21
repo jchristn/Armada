@@ -484,7 +484,7 @@ export default function CaptainDetail() {
                 ariaDescribedBy="captain-cli-policy-help"
               />
               <small id="captain-cli-policy-help" className="text-dim">
-                {t('How this captain handles shell commands, file edits, and fetches that need permission. Inherit uses the server default (Settings > CLI Tool Permissions). The policy of the employee that runs on it wins, and so does the policy of a conversation.')}
+                {t('How this captain handles shell commands, file edits, and fetches that need permission. Inherit uses the server default (Settings > Server > CLI Tool Permissions). The policy of the employee that runs on it wins, and so does the policy of a conversation.')}
                 {!canManageCliPolicy && <> {t('Only admins can change this.')}</>}
               </small>
             </div>

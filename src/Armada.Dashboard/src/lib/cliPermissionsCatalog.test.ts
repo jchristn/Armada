@@ -24,7 +24,7 @@ const SHARED_PAGE_KEYS = [
   'Requests',
   'Rules',
   'CLI tool permissions',
-  'How this captain handles shell commands, file edits, and fetches that need permission. Inherit uses the server default (Settings > CLI Tool Permissions). The policy of the employee that runs on it wins, and so does the policy of a conversation.',
+  'How this captain handles shell commands, file edits, and fetches that need permission. Inherit uses the server default (Settings > Server > CLI Tool Permissions). The policy of the employee that runs on it wins, and so does the policy of a conversation.',
   'Only admins can change this.',
   'Inherit (server default)',
   'Inherit (captain, then server default)',

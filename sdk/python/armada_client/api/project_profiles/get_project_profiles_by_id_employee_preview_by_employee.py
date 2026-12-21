@@ -46,7 +46,7 @@ def sync(
 
     Args:
         id (str): Project profile ID (ppf_ prefix)
-        employee (str): Employee name (e.g. Architect, Worker, Test Engineer)
+        employee (str): Employee name (e.g. Principal Architect, Software Engineer, QA Engineer)
 
     """
 
@@ -72,7 +72,7 @@ async def asyncio(
 
     Args:
         id (str): Project profile ID (ppf_ prefix)
-        employee (str): Employee name (e.g. Architect, Worker, Test Engineer)
+        employee (str): Employee name (e.g. Principal Architect, Software Engineer, QA Engineer)
 
     """
 

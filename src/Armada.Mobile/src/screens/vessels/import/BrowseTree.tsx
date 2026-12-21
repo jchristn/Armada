@@ -139,7 +139,7 @@ export function BrowseTree({ selected, onToggle, allowWorktrees }: BrowseTreePro
           <Button label={t('Retry')} variant="ghost" onPress={() => void loadRoots()} />
         </View>
       ) : null}
-      {roots && roots.length === 0 ? <AppText muted>{t('No browsable folders. An administrator can configure allowed roots under Settings > Import.')}</AppText> : null}
+      {roots && roots.length === 0 ? <AppText muted>{t('No browsable folders. An administrator can configure allowed roots under Settings > Server > Vessel Import.')}</AppText> : null}
       {roots && roots.length > 0 ? renderEntries(roots, 0) : null}
       {rootsTruncated ? <AppText variant="caption" muted>{t('This folder has more subdirectories than can be listed. Open a narrower folder to see the rest.')}</AppText> : null}
     </View>

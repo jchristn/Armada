@@ -158,7 +158,7 @@ namespace Armada.Core.Services.Chat
             if (taken == null || user == null || taken.TenantId != connection.TenantId)
             {
                 RecordWrong(key, now);
-                return "This code does not work. A code works once and for ten minutes. Make a new one in Armada, in Settings, Chat.";
+                return "This code does not work. A code works once and for ten minutes. Make a new one in Armada, in Settings > Integrations > Chat.";
             }
 
             // A link to a user who is gone gives way to the new one.

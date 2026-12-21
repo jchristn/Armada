@@ -85,7 +85,7 @@ namespace Armada.Server.Mcp.Tools
                         testCommand = new { type = "string", description = "Per-vessel override for the Test intent (beats a repo script and the ecosystem default)" },
                         lintCommand = new { type = "string", description = "Per-vessel override for the Lint intent (beats a repo script and the ecosystem default)" },
                         auditCommand = new { type = "string", description = "Per-vessel override for the Audit intent (beats a repo script and the ecosystem default)" },
-                        workerEnvelope = WorkerEnvelopeSchema("Optional default Worker eligibility envelope for missions on this vessel: only captains whose model profile meets it run Worker missions, and the Architect may tighten it per mission but never loosen it. Omit or pass {} for no envelope (routing unchanged).")
+                        workerEnvelope = WorkerEnvelopeSchema("Optional default build eligibility envelope for missions on this vessel: only captains whose model profile meets it run Build missions, and the plan may tighten it per mission but never loosen it. Omit or pass {} for no envelope (routing unchanged).")
                     },
                     required = new[] { "name", "repoUrl", "fleetId" }
                 },
@@ -172,7 +172,7 @@ namespace Armada.Server.Mcp.Tools
                         lintCommand = new { type = "string", description = "Per-vessel override for the Lint intent (beats a repo script and the ecosystem default)" },
                         auditCommand = new { type = "string", description = "Per-vessel override for the Audit intent (beats a repo script and the ecosystem default)" },
                         landingMode = new { type = "string", description = "Landing mode override for this vessel: " + McpToolHelpers.EnumNames<Armada.Core.Enums.LandingModeEnum>() + ", or Default to clear it so the global setting applies" },
-                        workerEnvelope = WorkerEnvelopeSchema("Default Worker eligibility envelope for missions on this vessel: only captains whose model profile meets it run Worker missions, and the Architect may tighten it per mission but never loosen it. The object replaces the stored envelope; pass {} to clear it; omit it to keep the stored value.")
+                        workerEnvelope = WorkerEnvelopeSchema("Default build eligibility envelope for missions on this vessel: only captains whose model profile meets it run Build missions, and the plan may tighten it per mission but never loosen it. The object replaces the stored envelope; pass {} to clear it; omit it to keep the stored value.")
                     },
                     required = new[] { "vesselId" }
                 },
@@ -388,8 +388,8 @@ namespace Armada.Server.Mcp.Tools
                 description = description,
                 properties = new
                 {
-                    maxFiles = new { type = "integer", description = "Most files one Worker mission should change (1 to 1000); guides slicing and the Judge" },
-                    maxSteps = new { type = "integer", description = "Most steps one Worker mission should take (1 to 1000); guides slicing and the Judge" },
+                    maxFiles = new { type = "integer", description = "Most files one Build mission should change (1 to 1000); guides slicing and the review" },
+                    maxSteps = new { type = "integer", description = "Most steps one Build mission should take (1 to 1000); guides slicing and the review" },
                     minServedContextTokens = new { type = "integer", description = "Smallest served context in tokens a captain's model profile must record (1 to 100000000)" },
                     requiredTools = new { type = "array", items = new { type = "string", @enum = new[] { WorkerEnvelopeRules.ToolCalls, WorkerEnvelopeRules.Mcp } }, description = "Capabilities a captain's model profile must record as available: tools (tool calls) and mcp (MCP tools)" }
                 }

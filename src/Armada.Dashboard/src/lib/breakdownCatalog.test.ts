@@ -15,7 +15,7 @@ const ELSEWHERE = [
   'No repository', 'Works on', 'Describe the work. It needs no vessel, and nothing has to land.', 'The one you just put together', 'Scratch directory', 'Compose', 'Tool Servers',
   'Put a pipeline together for one piece of work, with objections shown as you build it.', 'Programs that give employees more tools than Armada\'s own',
   'Programs that give employees more tools than Armada\'s own, over MCP. You give one to an employee on its page.',
-  'Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, and Tool Servers as tabs',
+  'Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory, and Tool Servers as tabs',
 ];
 
 const S = "'((?:[^'\\\\\\n]|\\\\.)*)'";

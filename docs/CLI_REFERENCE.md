@@ -382,7 +382,7 @@ armada authority grant <name> <kind> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `kind` | Kind of authority, for example Dispatch, Land, OpenPullRequest, Hire, ActForTeam or UseChat (write first in a chat channel) |
 | `--after-untrusted` | PostOutward only: a run that has read text from strangers may still post, with no person reading the post first. Needs named channels and --rate |
 | `--days <DAYS>` | Days until it ends (default: it does not) |
@@ -412,7 +412,7 @@ armada authority revoke <name> <id> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `id` | Authority item (aui_ prefix), as armada authority show lists it |
 | `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
@@ -426,7 +426,7 @@ armada authority show <name>
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 
 ## armada auto-approve
 
@@ -1850,7 +1850,7 @@ armada employee agent-card lint <name>
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 
 ```bash
 armada employee agent-card lint "Code Reviewer"
@@ -1866,7 +1866,7 @@ armada employee agent-card set <name> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `--description <TEXT>` | Description written over the card's; an empty value removes it |
 | `--documentation-url <URL>` | Documentation URL (http or https) |
 | `--example <SKILL=TEXT>` | An example for a skill, as SKILL=TEXT where SKILL is a skill Id such as duty-build; repeat for more |
@@ -1888,7 +1888,7 @@ armada employee agent-card show <name>
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 
 ```bash
 armada employee agent-card show "Code Reviewer"
@@ -1941,7 +1941,7 @@ armada employee envelope show <name>
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 
 ```bash
 armada employee envelope show Engineer
@@ -1957,7 +1957,7 @@ armada employee expose <name> <exposure>
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `exposure` | Who outside the tree may reach the employee over A2A: None, Tenant or Public |
 
 ```bash
@@ -2018,7 +2018,7 @@ armada employee ladder <name> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `--clear` | Remove every rung (tier-up then uses the next tier up) |
 | `--rung <SPEC>` | Ladder rung as key=value pairs: captain=, login= (ID or name), runtime=, model=, endpoint=, tier= (Economy, Standard, Premium); repeat in order |
 
@@ -2047,7 +2047,7 @@ armada employee lock <name> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `--field <FIELD>` | Field to lock or unlock, for example Ladder; repeat for more; all when absent |
 | `--reason <TEXT>` | Why, kept on the record |
 
@@ -2071,7 +2071,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `memoryId` | Note ID (mem_ prefix), for show, update, pin, unpin and remove |
 | `--content <TEXT>` | Note text |
 | `--expected-version <N>` | For update: the version you read; refused if the note moved on. Default: the version stored now |
@@ -2103,7 +2103,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `memoryId` | Note ID (mem_ prefix), for show, update, pin, unpin and remove |
 | `--content <TEXT>` | Note text |
 | `--expected-version <N>` | For update: the version you read; refused if the note moved on. Default: the version stored now |
@@ -2134,7 +2134,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `memoryId` | Note ID (mem_ prefix), for show, update, pin, unpin and remove |
 | `--content <TEXT>` | Note text |
 | `--expected-version <N>` | For update: the version you read; refused if the note moved on. Default: the version stored now |
@@ -2165,7 +2165,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `memoryId` | Note ID (mem_ prefix), for show, update, pin, unpin and remove |
 | `--content <TEXT>` | Note text |
 | `--expected-version <N>` | For update: the version you read; refused if the note moved on. Default: the version stored now |
@@ -2196,7 +2196,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `memoryId` | Note ID (mem_ prefix), for show, update, pin, unpin and remove |
 | `--content <TEXT>` | Note text |
 | `--expected-version <N>` | For update: the version you read; refused if the note moved on. Default: the version stored now |
@@ -2227,7 +2227,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `memoryId` | Note ID (mem_ prefix), for show, update, pin, unpin and remove |
 | `--content <TEXT>` | Note text |
 | `--expected-version <N>` | For update: the version you read; refused if the note moved on. Default: the version stored now |
@@ -2258,7 +2258,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `memoryId` | Note ID (mem_ prefix), for show, update, pin, unpin and remove |
 | `--content <TEXT>` | Note text |
 | `--expected-version <N>` | For update: the version you read; refused if the note moved on. Default: the version stored now |
@@ -2287,7 +2287,7 @@ armada employee move <name> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `--dry-run` | Show what it would do, and change nothing |
 | `--manager <NAME>` | Employee ID or name of the new manager |
 | `--reason <TEXT>` | Why, kept on the record |
@@ -2308,7 +2308,7 @@ armada employee priorities <name> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `--clear` | Remove every priority (routing then uses the default captain order) |
 | `--priority <SPEC>` | Captain priority as key=value pairs: captain=, login= (ID or name), runtime=, model=, endpoint=, tier=; repeat in order |
 | `--strategy <STRATEGY>` | Selection strategy for this employee: lowest-usage, first-available, drain, fastest, or server (use the server setting) |
@@ -2328,7 +2328,7 @@ armada employee restore <name> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `--manager <NAME>` | Employee ID or name of the manager it returns under; by default its old one |
 | `--reason <TEXT>` | Why, kept on the record |
 
@@ -2342,7 +2342,7 @@ armada employee retire <name> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `--dry-run` | Show what it would do, and change nothing |
 | `--reason <TEXT>` | Why, kept on the record |
 | `--successor <NAME>` | Employee ID or name that takes the direct reports; by default the manager |
@@ -2362,7 +2362,7 @@ armada employee retune <name> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `--dry-run` | Show what it would do, and change nothing |
 | `--duty <DUTY>` | Duty after the change; repeat for more |
 | `--evidence <ID>` | ID of a mission, stage outcome or memory that supports it; repeat for more |
@@ -2392,7 +2392,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `--against <N>` | With --effect: compare with this revision instead |
 | `--diff` | Show what a revision (--number, or the newest) changed from the one before it |
 | `--effect` | Compare the work under a revision (--number, or the newest) with the work under the one before it |
@@ -2415,7 +2415,7 @@ armada employee rollback <name> <number> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `number` | Number of the revision to restore (see: armada employee revisions) |
 | `--evidence <ID>` | ID of a record that supports it, for example a mission; repeat for more |
 | `--reason <TEXT>` | Why, kept on the new revision |
@@ -2434,7 +2434,7 @@ armada employee say <name> <message> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `message` | The message |
 | `--conversation <ID>` | Go on with this conversation (ath_ prefix). Without it a new one starts |
 | `--follow` | Wait until the executive has answered, and print what it says |
@@ -2455,7 +2455,7 @@ armada employee show <name>
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 
 ### armada employee stage-time
 
@@ -2467,7 +2467,7 @@ armada employee stage-time <name> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee name (for example Worker or Judge) |
+| `name` | Employee name (for example Software Engineer or Code Reviewer) |
 | `--first-response-timeout <SECONDS>` | Seconds to wait for an attempt's first output (1 to 1800), or inherit to clear |
 | `--overrun-action <ACTION>` | On overrun: reroute, warn or fail, or inherit to clear |
 | `--stage-budget <MINUTES>` | Minutes a stage may run across relaunches (1 to 1440), or inherit to clear |
@@ -2487,7 +2487,7 @@ armada employee unlock <name> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `--field <FIELD>` | Field to lock or unlock, for example Ladder; repeat for more; all when absent |
 | `--reason <TEXT>` | Why, kept on the record |
 
@@ -2594,7 +2594,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `--archived` | List archived conversations too |
 | `--search <TEXT>` | Text the title must hold |
 | `--shared` | List the conversations others shared with the office |
@@ -2658,7 +2658,7 @@ armada executive members add <name> <user> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `user` | User ID (usr_ prefix), or an email when you administer the tenant |
 | `--can-approve` | The member may also answer what the executive and everyone below it ask |
 
@@ -2674,7 +2674,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 
 #### armada executive members remove
 
@@ -2686,7 +2686,7 @@ armada executive members remove <name> <user> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `user` | User ID (usr_ prefix), or an email when you administer the tenant |
 | `-y, --yes` | Do not ask (required without a terminal, and with --json) |
 
@@ -2700,7 +2700,7 @@ armada executive retire <name> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `--successor <EMPLOYEE>` | Employee ID or name that takes over its direct reports |
 | `-y, --yes` | Go ahead without asking first |
 
@@ -2714,7 +2714,7 @@ armada executive say <name> <message> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `message` | The message |
 | `--conversation <ID>` | Go on with this conversation (ath_ prefix). Without it a new one starts |
 | `--follow` | Wait until the executive has answered, and print what it says |
@@ -2734,7 +2734,7 @@ armada executive show <name>
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 
 ## armada finding
 
@@ -3720,17 +3720,17 @@ armada mission create <title> [options]
 | `--captain <CAPTAIN>` | Run on this captain (ID or name); not strict unless --strict |
 | `-d, --description <TEXT>` | Mission description |
 | `--duty <DUTY>` | Kind of work the mission is: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Research, Triage or Release. Alone, the built-in employee of the duty does it; with --employee, the employee must have the duty |
-| `--employee <EMPLOYEE>` | Employee for the mission, by name or ID (for example Worker, Architect, Judge); default Worker |
+| `--employee <EMPLOYEE>` | Employee for the mission, by name or ID (for example Software Engineer, Principal Architect, Code Reviewer). With neither this nor --duty, the mission is build work that names no employee |
 | `--login <LOGIN>` | Run on any captain bound to this runtime login (ID or name); strict unless --no-strict |
-| `--max-files <N>` | Worker envelope: most files the Worker should change (1-1000; may only tighten the vessel default) |
-| `--max-steps <N>` | Worker envelope: most steps the Worker should take (1-1000; may only tighten the vessel default) |
-| `--min-context-tokens <TOKENS>` | Worker envelope: smallest served context in tokens the Worker captain's model profile must record |
+| `--max-files <N>` | Build envelope: most files the mission should change (1-1000; may only tighten the vessel default) |
+| `--max-steps <N>` | Build envelope: most steps the mission should take (1-1000; may only tighten the vessel default) |
+| `--min-context-tokens <TOKENS>` | Build envelope: smallest served context in tokens the captain's model profile must record |
 | `--mode <MODE>` | Mission mode: Implementation (default), Audit or Research |
 | `--model <MODEL>` | With --runtime: only captains that use this model |
 | `--no-strict` | Fall back to other captains when no matching captain is free (default for --captain) |
 | `--parent <MISSION>` | Parent mission ID (msn_): start after the parent finishes; a failed parent cancels this mission |
 | `-p, --priority <N>` | Priority (lower is higher) |
-| `--require-tool <CAPABILITY>` | Worker envelope: required capability (tools or mcp); repeat for more |
+| `--require-tool <CAPABILITY>` | Build envelope: required capability (tools or mcp); repeat for more |
 | `--runtime <RUNTIME>` | Run on any captain of this runtime (claude, codex, gemini, agy, ...); strict unless --no-strict |
 | `--strategy <STRATEGY>` | How to pick among matching captains: lowest-usage, first-available, drain or fastest (default: the employee, then the server setting) |
 | `--strict` | Wait for a matching captain instead of falling back (default for --login and --runtime) |
@@ -4354,7 +4354,7 @@ armada pipeline parallel-slices FullPipeline server
 
 ### armada pipeline slice-cap
 
-Show or set the most slices a pipeline's Architect may plan (probe lets the size probe decide)
+Show or set the most slices a pipeline's plan may have (probe lets the size probe decide)
 
 ```
 armada pipeline slice-cap <pipeline> [cap]
@@ -4453,7 +4453,7 @@ armada plan fit <file> [options]
 |---|---|
 | `file` | Plan file: JSON, or Markdown holding one armada-plan block |
 | `--executive <NAME>` | Executive (ID, name or handle) that would dispatch the plan; its ChooseCaptain scope is checked |
-| `--vessel <ID>` | Vessel ID the plan is for; its worker envelope is a ceiling on every slice |
+| `--vessel <ID>` | Vessel ID the plan is for; its build envelope is a ceiling on every slice |
 
 ```bash
 armada plan fit plan.json --vessel vsl_web --executive "VP of Product"
@@ -5658,7 +5658,7 @@ armada trial start <name> <revision> [options]
 
 | Argument or option | What it does |
 |---|---|
-| `name` | Employee ID or name (for example Worker or Judge) |
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `revision` | Number of the draft revision to try |
 | `--missions <COUNT>` | Missions in the window, or replays for a shadow run |
 | `--reason <TEXT>` | Why, kept on the record |
@@ -6110,7 +6110,7 @@ armada voyage create <title> [options]
 | `title` | Voyage title |
 | `--captain <CAPTAIN>` | Run on this captain (ID or name); not strict unless --strict |
 | `--duty <DUTY>` | Kind of work every mission is: General, Plan, Specify, Build, Test, Lint, ReviewUsability, Judge, Record, Research, Triage or Release. Alone, the built-in employee of the duty does it; with --employee, the employee must have the duty |
-| `--employee <EMPLOYEE>` | Employee for every mission, by name or ID (for example Judge). With no pipeline each mission runs as one step with it; a multi-step pipeline picks its own employees |
+| `--employee <EMPLOYEE>` | Employee for every mission, by name or ID (for example Code Reviewer). With no pipeline each mission runs as one step with it; a multi-step pipeline picks its own employees |
 | `--login <LOGIN>` | Run on any captain bound to this runtime login (ID or name); strict unless --no-strict |
 | `-m, --mission <TEXT>` | Mission description (repeatable) |
 | `--mode <MODE>` | Mode for every mission: Implementation (default), Audit, or Research (read-only report modes) |

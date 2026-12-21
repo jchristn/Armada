@@ -33,6 +33,8 @@ SWAPS = [
     ("Unchanged: one unit", "One unit"),
     ("Ask Armada is the built-in executive.", "The CEO is the built-in executive; it was called Ask Armada, and that name still finds it."),
     ("| The built-in executive, still called Ask Armada |", "| The built-in executive, now called CEO. The old name still finds it |"),
+    ("Built-in employees that report to the built-in executive and are shared with every organization",
+     "Built-in employees that report to the built-in executive through its vice presidents and managers, and are shared with every organization"),
     ("GitHub Releases, Open VSX.", "GitHub Releases, the VS Code Marketplace, Open VSX."),
 ]
 

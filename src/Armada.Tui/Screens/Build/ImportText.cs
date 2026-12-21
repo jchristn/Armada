@@ -271,7 +271,7 @@ namespace Armada.Tui.Screens.Build
             {
                 case "InvalidRequest": return "The request was not valid. Check the paths and try again.";
                 case "HarborNotSupported": return "Discovery through a Harbor is not supported yet.";
-                case "PathNotAllowed": return "This path is outside the allowed import roots. An administrator can add roots under Settings > Import.";
+                case "PathNotAllowed": return "This path is outside the allowed import roots. An administrator can add roots under Settings > Server > Vessel Import.";
                 case "DirectoryNotFound": return "That directory does not exist on the Admiral host.";
                 case "BatchNotFound": return "This import batch no longer exists. Run discovery again.";
                 case "BatchBusy": return "This batch is already being imported. Wait for it to finish or open it from the import history.";

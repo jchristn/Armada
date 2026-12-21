@@ -262,11 +262,11 @@ export default function Dispatch() {
             </div>
             <div className="form-group">
               <div className="form-label-row">
-                <label title={t('Sequence of employee stages the work runs through, such as Architect then Worker then Judge. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Worker only.')}>{t('Pipeline')}</label>
+                <label title={t('Sequence of employee stages the work runs through, such as Principal Architect then Software Engineer then Code Reviewer. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Software Engineer only.')}>{t('Pipeline')}</label>
                 <Link to="/configuration?tab=pipelines" className="form-label-link" title={t('Open Pipelines to create or edit the stage sequences offered here.')}>{t('Manage pipelines')}</Link>
               </div>
               <select aria-label={t('Pipeline')}
-                title={t('Sequence of employee stages the work runs through, such as Architect then Worker then Judge. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Worker only.')}
+                title={t('Sequence of employee stages the work runs through, such as Principal Architect then Software Engineer then Code Reviewer. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Software Engineer only.')}
                 value={selectedPipeline}
                 onChange={(e) => setSelectedPipeline(e.target.value)}
               >

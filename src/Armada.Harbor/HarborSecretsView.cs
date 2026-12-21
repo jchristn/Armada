@@ -127,7 +127,7 @@ namespace Armada.Harbor
             _Rendered = state;
             _Rows.Children.Clear();
             if (records.Count == 0)
-                _Rows.Children.Add(HarborUi.Note("No secret lives on this computer yet. Add one here, or create one in the dashboard under Vault for this Harbor and enter its value here."));
+                _Rows.Children.Add(HarborUi.Note("No secret lives on this computer yet. Add one here, or create one in the dashboard under Settings > Security > Vault for this Harbor and enter its value here."));
             foreach (HostSecretRecord record in records) _Rows.Children.Add(Row(record));
         }
 

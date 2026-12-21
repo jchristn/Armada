@@ -870,7 +870,7 @@ namespace Armada.Tui.Screens.Admin
             PermissionsMissionDefault.PickerTitle = "Mission default";
             PermissionsTurnDefault.SetValue(CliPermissionPolicyChoice.ValueOf(new CliPermissionSettings().TurnDefaultPolicy));
             PermissionsMissionDefault.SetValue(CliPermissionPolicyChoice.ValueOf(new CliPermissionSettings().MissionDefaultPolicy));
-            AddTracked(g, "Turn default", PermissionsTurnDefault, "Used by the turns of an executive, such as a conversation in Ask Armada, when nothing nearer sets a policy (default Approve in Armada). Narrations and summaries never ask; they refuse instead.");
+            AddTracked(g, "Turn default", PermissionsTurnDefault, "Used by the turns of an executive, such as its answers in a conversation, when nothing nearer sets a policy (default Approve in Armada). Narrations and summaries never ask; they refuse instead.");
             AddTracked(g, "Mission default", PermissionsMissionDefault, "Used by missions when neither the employee nor its captain sets a policy (default Bypass). A rule that denies every command turns Bypass into Refuse.");
             AddNumber(g, "Stop the run after (seconds)", PermissionsParkSeconds, "How long a run waits for an answer before it is stopped with its work kept (10-3600, default 600). The request stays open, and the answer starts the run again.", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 10, 3600));
             PermissionsOwnerApproval.Caption = "Let owners approve their own requests";
@@ -1265,8 +1265,8 @@ namespace Armada.Tui.Screens.Admin
             ServerSettingsGroup g = Group("retention", "Save Retention Settings", SaveRetention, () => DiscardGroup("retention"));
             g.RequireDirty = true;
             Func<string, string?> range = v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 0, 3650);
-            AddNumber(g, "Archive conversations after (days)", RetentionAskArchive, "Threads with no activity for this long are archived; pinned threads never are (0-3650, default 90).", range);
-            AddNumber(g, "Delete conversations after (days)", RetentionAskDelete, "Threads with no activity for this long are deleted with their messages; pinned threads never are (0-3650, default 0).", range);
+            AddNumber(g, "Archive conversations after (days)", RetentionAskArchive, "Conversations with no activity for this long are archived; pinned conversations never are (0-3650, default 90).", range);
+            AddNumber(g, "Delete conversations after (days)", RetentionAskDelete, "Conversations with no activity for this long are deleted with their messages; pinned conversations never are (0-3650, default 0).", range);
             AddNumber(g, "Job retention (days)", RetentionJobs, "Finished background jobs older than this are deleted; the latest of each kind is kept (0-3650, default 30).", range);
             AddNumber(g, "Import history retention (days)", RetentionImports, "Finished vessel import batches older than this are deleted; imported vessels are not affected (0-3650, default 90).", range);
             AddNumber(g, "CLI permission request retention (days)", RetentionCliPermissions, "Decided, expired, and cancelled CLI tool permission requests older than this are deleted; pending ones are kept (0-3650, default 90).", range);
@@ -1282,7 +1282,7 @@ namespace Armada.Tui.Screens.Admin
         private void BuildBlackBoxRetention()
         {
             Form.AddSection("Black Box Retention");
-            AddNote("How long the black box keeps failure records and when garbage collection removes them. Pinned entries never expire. Storage status and a GC dry run are on the Storage tab. Changes apply immediately.");
+            AddNote("How long the black box keeps failure records and when garbage collection removes them. Pinned entries never expire. Storage status and a GC dry run are under Settings > Diagnostics > Storage. Changes apply immediately.");
             ServerSettingsGroup g = Group("blackBox", "Save Black Box Retention", SaveBlackBoxRetention, () => DiscardGroup("blackBox"));
             g.RequireDirty = true;
             AddNumber(g, "Retention (days)", BlackBoxRetentionDays, "Age at which an unpinned entry expires; 0 keeps entries forever (0-3650, default 180).", v => ServerSettingsRules.WholeNumberRange(Context.Loc, v, 0, 3650));

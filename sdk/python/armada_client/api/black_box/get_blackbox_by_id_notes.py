@@ -66,7 +66,7 @@ def sync(
 ) -> EnumerationResultOfBlackBoxNote:
     """List the notes on a black box entry
 
-     One page of the entry's notes (operator, agent, Ask Armada and system annotations, including the
+     One page of the entry's notes (operator, agent, executive and system annotations, including the
     record of every recovery run), newest first. Page size 1 to 1000 (normalized), default 10.
 
     Args:
@@ -103,7 +103,7 @@ async def asyncio(
 ) -> EnumerationResultOfBlackBoxNote:
     """List the notes on a black box entry
 
-     One page of the entry's notes (operator, agent, Ask Armada and system annotations, including the
+     One page of the entry's notes (operator, agent, executive and system annotations, including the
     record of every recovery run), newest first. Page size 1 to 1000 (normalized), default 10.
 
     Args:

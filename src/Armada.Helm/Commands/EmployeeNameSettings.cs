@@ -9,9 +9,9 @@ namespace Armada.Helm.Commands
     public class EmployeeNameSettings : OutputSettings
     {
         /// <summary>
-        /// Employee ID or name (for example Worker or Judge).
+        /// Employee ID or name (for example Software Engineer or Code Reviewer).
         /// </summary>
-        [Description("Employee ID or name (for example Worker or Judge)")]
+        [Description("Employee ID or name (for example Software Engineer or Code Reviewer)")]
         [CommandArgument(0, "<name>")]
         public string Name { get; set; } = string.Empty;
     }

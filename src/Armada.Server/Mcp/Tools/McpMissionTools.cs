@@ -114,7 +114,7 @@ namespace Armada.Server.Mcp.Tools
                         description = new { type = "string", description = "Mission description/instructions" },
                         vesselId = new { type = "string", description = "Target vessel: its ID (vsl_ prefix), or its name when only one vessel has it. Required for workspaceKind Dock" },
                         voyageId = new { type = "string", description = "Optional voyage ID to associate with (vyg_ prefix)" },
-                        employee = new { type = "string", description = "Employee ID or name for this mission (e.g. Worker, Architect, Judge, Test Engineer)" },
+                        employee = new { type = "string", description = "Employee ID or name for this mission (e.g. Software Engineer, Principal Architect, Code Reviewer, QA Engineer)" },
                         duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty of the work (default: the employee's first). With no employee, the built-in employee of the duty does it" },
                         workspaceKind = McpWorkspaceSchema.Kind(),
                         workspace = McpWorkspaceSchema.Request(),
@@ -125,7 +125,7 @@ namespace Armada.Server.Mcp.Tools
                         isEvaluation = new { type = "boolean", description = "True for evaluation work: the mission's stage outcomes never count as production data. A mission added to an evaluation voyage is flagged regardless. Default false." },
                         parentMissionId = new { type = "string", description = "Optional parent logical mission (msn_ prefix) in the same voyage, or a standalone mission on the same vessel. The new mission waits until the parent's last stage finishes; a failed or cancelled parent cancels it." },
                         branchStrategy = new { type = "string", description = "Branch relationship to the parent: New (default), ContinueParent (the first child continues the parent's branch) or ForkFromParent (fork from the parent's head)" },
-                        workerEnvelope = McpVesselTools.WorkerEnvelopeSchema("Optional Worker eligibility envelope for this mission. It may only tighten the vessel's default envelope (fewer files or steps, a larger context minimum, more required tools); a looser or invalid one is rejected with InvalidArgument. Omit or pass {} to use the vessel default."),
+                        workerEnvelope = McpVesselTools.WorkerEnvelopeSchema("Optional build eligibility envelope for this mission. It may only tighten the vessel's default envelope (fewer files or steps, a larger context minimum, more required tools); a looser or invalid one is rejected with InvalidArgument. Omit or pass {} to use the vessel default."),
                         selectedPlaybooks = new
                         {
                             type = "array",
@@ -223,7 +223,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "update_mission",
-                "Update an existing mission's title, description, priority, vessel, voyage, branch, PR URL, employee, duty, mode, or Worker envelope. Operational fields (status, timestamps, captain) are managed by the system.",
+                "Update an existing mission's title, description, priority, vessel, voyage, branch, PR URL, employee, duty, mode, or build eligibility envelope. Operational fields (status, timestamps, captain) are managed by the system.",
                 new
                 {
                     type = "object",
@@ -238,10 +238,10 @@ namespace Armada.Server.Mcp.Tools
                         branchName = new { type = "string", description = "Git branch name for this mission" },
                         prUrl = new { type = "string", description = "Pull request URL" },
                         parentMissionId = new { type = "string", description = "Parent mission ID for sub-tasks (msn_ prefix)" },
-                        employee = new { type = "string", description = "Employee ID or name for this mission (e.g. Worker, Architect, Judge, Test Engineer). The employee and the duty can only change until the mission starts (Conflict after that)" },
+                        employee = new { type = "string", description = "Employee ID or name for this mission (e.g. Software Engineer, Principal Architect, Code Reviewer, QA Engineer). The employee and the duty can only change until the mission starts (Conflict after that)" },
                         duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>(), description = "Duty of the work (default: the employee's first). With no employee, the built-in employee of the duty does it" },
                         mode = new { type = "string", description = "Execution mode: Implementation, Audit, or Research (read-only report modes)" },
-                        workerEnvelope = McpVesselTools.WorkerEnvelopeSchema("Worker eligibility envelope for this mission. The object replaces the mission's envelope; pass {} to clear it; omit it to keep the stored value. It may only tighten the vessel default (InvalidArgument otherwise) and may only change while the mission is Pending or Assigned and not started (Conflict otherwise).")
+                        workerEnvelope = McpVesselTools.WorkerEnvelopeSchema("Build eligibility envelope for this mission. The object replaces the mission's envelope; pass {} to clear it; omit it to keep the stored value. It may only tighten the vessel default (InvalidArgument otherwise) and may only change while the mission is Pending or Assigned and not started (Conflict otherwise).")
                     },
                     required = new[] { "missionId" }
                 },

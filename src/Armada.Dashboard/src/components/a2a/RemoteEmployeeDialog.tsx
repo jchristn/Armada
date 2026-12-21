@@ -119,7 +119,7 @@ export default function RemoteEmployeeDialog({ onClose, onAdded, onOpen }: { onC
             <option value="">{t('None, it asks for none')}</option>
             {secrets.filter((secret) => secret.kind !== 'SigningKey' && secret.kind !== 'PeerCredential').map((secret) => <option key={secret.id} value={secret.id}>{secret.name}</option>)}
           </select>
-          <span className="text-dim">{t('A secret in the vault that Armada sends only to this agent. An administrator adds secrets in Settings, Vault.')}</span>
+          <span className="text-dim">{t('A secret in the vault that Armada sends only to this agent. An administrator adds secrets in Settings > Security > Vault.')}</span>
         </label>
       </form>
     </DialogShell>

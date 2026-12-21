@@ -422,7 +422,7 @@ export default function FleetActionRunDetail() {
                 <button type="button" className="btn btn-sm" onClick={() => setDrawerTargetId(target.id)} aria-label={t('View output for {{name}}', { name: target.vesselName })} title={t('Open the command, exit code, and captured output for this vessel.')}>
                   {t('View output')}
                 </button>
-                {target.outputTruncated && <span className="tag review" style={{ marginLeft: '0.35rem' }} title={t('The output was longer than the per-stream limit, so only its end was kept. Change the limit in Server Settings > Fleet Actions.')}>{t('Truncated')}</span>}
+                {target.outputTruncated && <span className="tag review" style={{ marginLeft: '0.35rem' }} title={t('The output was longer than the per-stream limit, so only its end was kept. Change the limit in Settings > Server > Fleet Actions.')}>{t('Truncated')}</span>}
               </>
             ),
           }] : []),

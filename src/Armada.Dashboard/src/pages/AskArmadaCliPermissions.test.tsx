@@ -218,7 +218,7 @@ describe('Ask refused tool rows', () => {
     renderAt('/conversations/ath_1');
     const notes = await screen.findAllByText(/^Refused: CLI tools run with policy Refuse \(from the captain\)\./);
     expect(notes).toHaveLength(1);
-    expect(notes[0].textContent).toContain('Change it in the conversation header (CLI tools), on the captain, or in Settings > CLI Tool Permissions.');
+    expect(notes[0].textContent).toContain('Change it in the conversation header (CLI tools), on the captain, or in Settings > Server > CLI Tool Permissions. Rules are in Settings > Security > CLI Tool Permissions.');
     expect(notes[0].textContent).toContain('Approve in Armada fell back to Refuse because this runtime cannot ask Armada for permission.');
     // The fallback is also explained once at the top of the conversation.
     expect(screen.getByTestId('ask-cli-fallback-note')).toHaveTextContent('Approve in Armada fell back to Refuse because this runtime cannot ask Armada for permission.');

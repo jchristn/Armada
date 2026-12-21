@@ -142,10 +142,10 @@ export default function VoyageCreate() {
 
           <label style={{ display: 'block', marginBottom: 14 }}>
             <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-dim)' }} title={t('Sequence of employee stages each mission runs through, such as Architect then Worker then Judge. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Worker only.')}>{t('Pipeline')}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-dim)' }} title={t('Sequence of employee stages each mission runs through, such as Principal Architect then Software Engineer then Code Reviewer. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Software Engineer only.')}>{t('Pipeline')}</span>
               <Link to="/configuration?tab=pipelines" className="form-label-link" title={t('Open Pipelines to create or edit the stage sequences offered here.')}>{t('Manage pipelines')}</Link>
             </span>
-            <select value={selectedPipeline} onChange={e => setSelectedPipeline(e.target.value)} title={t('Sequence of employee stages each mission runs through, such as Architect then Worker then Judge. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Worker only.')} style={{ marginTop: 4 }}>
+            <select value={selectedPipeline} onChange={e => setSelectedPipeline(e.target.value)} title={t('Sequence of employee stages each mission runs through, such as Principal Architect then Software Engineer then Code Reviewer. Inherit uses the vessel\'s pipeline, then the fleet\'s, then Software Engineer only.')} style={{ marginTop: 4 }}>
               <option value="">{t('Inherit (vessel, then fleet, then WorkerOnly)')}</option>
               {pipelines.map(p => (
                 <option key={p.id} value={p.name}>

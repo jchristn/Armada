@@ -85,7 +85,7 @@ export default function CliPermissionSettings({ permissions, locked, onSaved, no
       <p className="text-muted" style={{ marginBottom: '0.75rem' }}>
         {t('How CLI captains handle shell commands, file edits, and fetches that need permission when no conversation, employee or captain sets a policy. Refuse lets the CLI refuse them; Approve in Armada asks an approver here (Claude Code, Mux 1.5 or later, pi, and API endpoints; other runtimes fall back to Refuse); Bypass runs them without asking.')}
         {' '}
-        <Link to={cliPermissionsHref()} title={t('Pending CLI tool requests and the allow and deny rules live on the CLI Tool Permissions tab of Settings.')}>{t('Requests and rules')}</Link>
+        <Link to={cliPermissionsHref()} title={t('Pending CLI tool requests and the allow and deny rules live under Settings > Security > CLI Tool Permissions.')}>{t('Requests and rules')}</Link>
       </p>
       <fieldset disabled={locked} className="settings-fieldset">
         <div className="settings-grid">

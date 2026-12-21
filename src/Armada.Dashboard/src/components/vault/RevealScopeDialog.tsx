@@ -54,7 +54,7 @@ export default function RevealScopeDialog({ credential, onClose, onSaved }: { cr
         </>
       )}>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
-      {loadError ? <ErrorState message={loadError} /> : !secrets || !scope ? <LoadingState /> : secrets.length === 0 ? <p className="text-dim">{t('The vault is empty. Add a secret first, in Settings, Vault.')}</p> : (
+      {loadError ? <ErrorState message={loadError} /> : !secrets || !scope ? <LoadingState /> : secrets.length === 0 ? <p className="text-dim">{t('The vault is empty. Add a secret first, in Settings > Security > Vault.')}</p> : (
         <>
           {suspended && <p className="alert alert-warning" role="note">{t('The person who gave this is no longer an administrator, so the token reads nothing now. Save to give it again in your name.')}</p>}
           {secrets.length > 10 && <label className="form-field"><span>{t('Filter by name')}</span><input type="search" value={filter} onChange={(event) => setFilter(event.target.value)} /></label>}

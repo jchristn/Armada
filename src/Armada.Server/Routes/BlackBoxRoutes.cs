@@ -257,7 +257,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag(Tag)
                 .WithSummary("List the notes on a black box entry")
-                .WithDescription("One page of the entry's notes (operator, agent, Ask Armada and system annotations, including the record of every recovery run), newest first. Page size 1 to 1000 (normalized), default 10.")
+                .WithDescription("One page of the entry's notes (operator, agent, executive and system annotations, including the record of every recovery run), newest first. Page size 1 to 1000 (normalized), default 10.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", EntryIdDescription))
                 .WithPaging()
                 .WithResponse(200, OpenApiJson.For<EnumerationResult<BlackBoxNote>>("One page"))
