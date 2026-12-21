@@ -1635,6 +1635,9 @@ export const deleteFleetsBatch = (ids: string[]) =>
 // ==================== Vessels ====================
 export const listVessels = (params?: PageParams & { filters?: Record<string, string> }) =>
   get<EnumerationResult<Vessel>>(`/api/v1/vessels${buildQuery(params)}`);
+/** Changes only the override; null inherits. Does not land or release held work. */
+export const setVesselLandingMode = (id: string, landingMode: string | null) =>
+  put<{ landingMode: string | null }>(`/api/v1/vessels/${encodeURIComponent(id)}/landing-mode`, { LandingMode: landingMode });
 export const getVessel = (id: string) => get<Vessel>(`/api/v1/vessels/${id}`);
 export const createVessel = (data: Partial<Vessel>) => post<Vessel>('/api/v1/vessels', data);
 /** Create a new repository from a template or from nothing, push its first commit and register it as a vessel. */
@@ -2421,6 +2424,9 @@ export const getVoyageBlackBoxCascade = (voyageId: string) =>
 export const listVoyages = (params?: PageParams & { filters?: Record<string, string> }) =>
   get<EnumerationResult<Voyage>>(`/api/v1/voyages${buildQuery(params)}`);
 /** The voyage with its mission counts (VoyageProgress); the missions are paged with listMissions({ filters: { voyageId } }). */
+/** Changes only the override; null inherits. Does not land or release held work. */
+export const setVoyageLandingMode = (id: string, landingMode: string | null) =>
+  put<{ landingMode: string | null }>(`/api/v1/voyages/${encodeURIComponent(id)}/landing-mode`, { LandingMode: landingMode });
 export const getVoyage = (id: string) => get<VoyageProgress>(`/api/v1/voyages/${id}`, { dictionaryKeys: ['missionCountsByStatus'] });
 /** Why the voyage is not finished (R17-6.3): every blocker, the stage holding it longest first. */
 export const getVoyageBlockers = (id: string) => get<VoyageBlockerReport>(`/api/v1/voyages/${encodeURIComponent(id)}/blockers`);

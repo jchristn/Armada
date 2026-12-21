@@ -25,6 +25,12 @@ namespace Armada.Core.Models
         /// </summary>
         public string? MissionId { get; set; } = null;
 
+        /// <summary>The mission's voyage identifier, when present, including when its mode is inherited.</summary>
+        public string? VoyageId { get; set; } = null;
+
+        /// <summary>The source of EffectiveLandingMode: Voyage, Vessel, Server, or BuiltInDefault.</summary>
+        public string EffectiveLandingModeSource { get; set; } = "BuiltInDefault";
+
         /// <summary>
         /// Source branch under consideration.
         /// </summary>

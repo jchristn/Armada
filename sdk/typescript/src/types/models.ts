@@ -3425,6 +3425,9 @@ export interface LandingPreviewIssue {
 }
 
 export interface LandingPreviewResult {
+  /** The configured mode's source, before any landing hold. */
+  effectiveLandingModeSource?: 'Voyage' | 'Vessel' | 'Server' | 'BuiltInDefault';
+  voyageId?: string | null;
   vesselId: string;
   missionId: string | null;
   sourceBranch: string | null;

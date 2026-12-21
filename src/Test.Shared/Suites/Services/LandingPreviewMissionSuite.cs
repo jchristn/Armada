@@ -225,6 +225,23 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(preview.Issues.Exists(i => i.Code == "mission_already_landed"), "already-landed issue");
             }));
 
+            cases.Add(CaseAsync("mode_sources", "Mode resolution reports each deciding level without changing precedence", TestTags.Positive, async () =>
+            {
+                LandingPreviewResult voyage = await PreviewAsync(MissionStatusEnum.WorkProduced, LandingModeEnum.MergeAndPush, LandingModeEnum.None).ConfigureAwait(false);
+                AssertEqual("Voyage", voyage.EffectiveLandingModeSource);
+                AssertNotNull(voyage.VoyageId);
+                LandingPreviewResult vessel = await PreviewAsync(MissionStatusEnum.WorkProduced, LandingModeEnum.None, null).ConfigureAwait(false);
+                AssertEqual("Vessel", vessel.EffectiveLandingModeSource);
+                AssertNull(vessel.VoyageId);
+                LandingPreviewResult server = await PreviewAsync(MissionStatusEnum.WorkProduced, null, null).ConfigureAwait(false);
+                AssertEqual("Server", server.EffectiveLandingModeSource);
+                using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                LandingPreviewService service = new LandingPreviewService(db.Driver, new LoggingModule());
+                LandingPreviewResult builtIn = await service.PreviewForVesselAsync(AuthContext.Authenticated("default", "default", true, true, "UnitTest"), new Vessel("default", "https://example.invalid/repo")).ConfigureAwait(false);
+                AssertEqual("BuiltInDefault", builtIn.EffectiveLandingModeSource);
+                AssertEqual(LandingModeEnum.MergeAndPush, builtIn.EffectiveLandingMode);
+            }));
+
             return new TestSuiteDescriptor(SuiteId, "Mission landing preview", cases);
         }
 

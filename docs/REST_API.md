@@ -2983,6 +2983,26 @@ workflow profile's environments (at most 256). When the vessel has no working di
 
 ---
 
+#### PUT /api/v1/vessels/{id}/landing-mode and PUT /api/v1/voyages/{id}/landing-mode
+
+Set only a landing-mode override with `{ "LandingMode": "PullRequest" }`. The required
+field accepts `None`, `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or
+explicit `null` to inherit. Missing fields, invalid values and malformed bodies return
+400. LocalMerge requires a working directory and local path on the affected vessel
+(or every repository vessel in the voyage). Both routes require TenantAdmin, with the
+same tenant/owner scope as other changing routes; inaccessible IDs return 404.
+The 200 response contains the saved `LandingMode`. No other vessel fields, including
+secrets and stored commands, are replaced. Each change records a
+`vessel.landing_mode_changed` or `voyage.landing_mode_changed` event.
+
+This is configuration only: it never lands finished work or releases a held landing.
+Use the existing mission Land action afterwards. Protected branch rules still apply.
+Preview responses include `EffectiveLandingModeSource` (`Voyage`, `Vessel`, `Server`,
+`BuiltInDefault`) and `VoyageId` for mission previews with a voyage, even when it inherits.
+The precedence remains voyage, vessel, server, then built-in MergeAndPush. The dashboard
+sets a vessel override when the server default decides; it never changes the global setting.
+Mobile, TUI and VS Code quick-action UI are follow-ups; the shared SDK calls are available.
+
 #### GET /api/v1/vessels/{id}/landing-preview
 
 Predict how Armada would land a branch for this vessel, including branch policy, check requirements, and likely blockers.

@@ -997,6 +997,7 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/vessels", "Vessel", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/vessels/scaffold", "VesselScaffold", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
             Add("POST", "/api/v1/vessels/scaffold/preview", "VesselScaffold", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);
+            Add("PUT", "/api/v1/vessels/{id}/landing-mode", "Vessel", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/vessels/{id}", "Vessel", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("PUT", "/api/v1/vessels/{id}", "Vessel", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("PATCH", "/api/v1/vessels/{id}/context", "Vessel", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
@@ -1021,6 +1022,7 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/voyages/enumerate", "Voyage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/voyages/progress/enumerate", "Voyage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/voyages", "Voyage", ResourceOperationEnum.Create, PermissionLevel.TenantAdmin);
+            Add("PUT", "/api/v1/voyages/{id}/landing-mode", "Voyage", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/voyages/{id}", "Voyage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/voyages/{id}/blockers", "Voyage", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("DELETE", "/api/v1/voyages/{id}", "Voyage", ResourceOperationEnum.Delete, PermissionLevel.TenantAdmin);

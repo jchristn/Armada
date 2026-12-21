@@ -1,3 +1,4 @@
+import LandingModeAction from '../components/shared/LandingModeAction';
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { apiErrorMessage, getMergeEntry, deleteMergeEntry, processMergeEntry, cancelMergeEntry, listVessels, getMissionDiff, getMissionLog, getVesselLandingPreview } from 'armada-ai-client';
@@ -260,6 +261,7 @@ export default function MergeQueueDetail() {
                       <span className={`readiness-issue-severity ${issue.severity.toLowerCase()}`} title={t('Error blocks landing; Warning is worth checking but does not block it.')}>{issue.severity}</span>
                     </div>
                     <div className="text-dim">{issue.message}</div>
+                    <LandingModeAction issueCode={issue.code} preview={landingPreview} onSaved={load} />
                   </div>
                 ))}
               </div>

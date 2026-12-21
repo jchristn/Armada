@@ -1,3 +1,4 @@
+import LandingModeAction from '../components/shared/LandingModeAction';
 import ReadyToPublish from '../components/vessels/ReadyToPublish';
 import ReleaseSettingsCard from '../components/vessels/ReleaseSettingsCard';
 import VesselConcurrencyCard from '../components/vessels/VesselConcurrencyCard';
@@ -343,6 +344,7 @@ export default function VesselDetail() {
                       <span className={`readiness-issue-severity ${issue.severity.toLowerCase()}`} title={issue.severity === 'Error' ? t('Error: this blocks landing until it is fixed.') : issue.severity === 'Warning' ? t('Warning: landing can proceed, but this is worth fixing.') : t('Information only; nothing is blocked.')}>{issue.severity}</span>
                     </div>
                     <div className="text-dim">{issue.message}</div>
+                    <LandingModeAction issueCode={issue.code} preview={landingPreview} onSaved={load} />
                   </div>
                 ))}
               </div>
