@@ -110,10 +110,16 @@ namespace Test.Shared.Suites.Services
                 {
                     DutyDefinition row = DutyCatalog.For(e.Duty);
 
-                    // Only the names of 1.x imply a duty: the upgrade reads them, and a persona with any other name is custom.
-                    bool named = e.Duty <= DutyEnum.Record;
+                    // Only the names of built-in employees imply a duty: those of 1.x, which the upgrade reads, and those of the company
+                    // structure. A persona with any other name is custom.
+                    bool named = row.BuiltInEmployeeName != null;
                     AssertEqual(named ? e.Duty : DutyEnum.General, DutyResolver.OfName(e.EmployeeName), "the duty the name implies");
-                    if (named && e.Duty != DutyEnum.General) AssertEqual(e.EmployeeName, row.BuiltInEmployeeName, "built-in employee");
+                    if (named && e.Duty != DutyEnum.General)
+                    {
+                        AssertEqual(e.EmployeeName, row.PreviousBuiltInEmployeeName ?? row.BuiltInEmployeeName, "built-in employee of 1.x");
+                        AssertEqual(e.Duty, DutyResolver.OfName(row.BuiltInEmployeeName), "today's name implies the duty too");
+                        AssertTrue(LegacyPersonaDuties.Matches(e.EmployeeName, row.BuiltInEmployeeName), "the old name and today's name the same employee");
+                    }
 
                     AssertEqual(e.ContractSha256, Sha256(StageOutputContract.For(e.Duty)), "output contract: " + StageOutputContract.For(e.Duty));
                     AssertEqual(e.Sections, String.Join("|", StageOutputContract.RequiredSections(e.Duty)), "required sections");
@@ -377,14 +383,14 @@ namespace Test.Shared.Suites.Services
             {
                 Duty = DutyEnum.Release,
                 Recovery = RecoveryDutyKindEnum.Release,
-                EmployeeName = "Release Captain",
+                EmployeeName = "Release Engineer",
                 ContractSha256 = "b8c39e5dc9222e4e465399841436cde56edd4ce1640232fff19c499a62c813e0",
                 RoleSummarySha256 = "45a68c74c7b9dd15a72d4f14f3e550e4809b3db63a1da6e35ce38ca97d876c70",
                 FallbackPromptSha256 = "db8f2defe89df595d6eb96c1b63c6440993f8718987f5221a53b068ee0dcaa83",
                 OwnTools = "claim_publish_intent,check_published,publish_package,propose_version,armada_submit_release",
                 Submits = StageSubmissionKindEnum.Release,
                 ReviewsOrPlans = true,
-                Template = "employee.release_captain",
+                Template = "employee.release_engineer",
                 Workspaces = "Scratch,Dock"
             }
         };

@@ -34,6 +34,12 @@ namespace Armada.Core.Models
         public string Description { get; init; } = "";
 
         /// <summary>
+        /// The description Armada gave the holder before the company structure, which the new one replaces; a person's own
+        /// description stays. Null when Armada gave the same or none.
+        /// </summary>
+        public string? PreviousDescription { get; init; } = null;
+
+        /// <summary>
         /// Duties of a new holder.
         /// </summary>
         public IReadOnlyList<DutyEnum> Duties { get; init; } = Array.Empty<DutyEnum>();

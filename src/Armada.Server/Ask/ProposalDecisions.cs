@@ -14,6 +14,7 @@ namespace Armada.Server.Ask
     using Armada.Core.Services.Ask;
     using Armada.Core.Services.Authority;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Organization;
     using Armada.Server.Mcp;
     using SyslogLogging;
 
@@ -464,6 +465,8 @@ namespace Armada.Server.Ask
             // A proposal that runs or stores a command on a host waits for the password, and stays pending until then (O-26).
             ActRefusal? hostCommand = await HostCommandRule.CheckApprovalAsync(_Database, auth, proposal, HostedMode, token).ConfigureAwait(false);
             if (hostCommand != null) return new AskProposalDecision(proposal, 403, hostCommand.Message) { Code = hostCommand.Code };
+            ActRefusal? reorganization = await CompanyReorganizationService.CheckApprovalAsync(_Database, auth, proposal, token).ConfigureAwait(false);
+            if (reorganization != null) return new AskProposalDecision(proposal, 403, reorganization.Message) { Code = reorganization.Code };
             string? waits = await FindLandingRefusalAsync(proposal, token).ConfigureAwait(false);
             if (waits != null) return Fail(proposal, 409, waits);
             bool asksAuthority = proposal.ToolName == AuthorityDelegation.RequestTool;

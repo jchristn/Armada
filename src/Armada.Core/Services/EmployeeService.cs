@@ -563,36 +563,42 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Give a built-in employee its place in the company structure on the server's own behalf, as the seeding of a tenant
-        /// that comes from 1.x does: a new name, title and description, and a manager when it has none. A new description
-        /// writes a revision of origin Upgrade with the reason. Never call it for a request.
+        /// Give a built-in employee its place in the company structure: the name and title of its role, the role's description
+        /// and, for the executive, its duties, and a manager when it has none. A title, a description or duties that a person
+        /// set stay. A change of its definition writes a revision with the reason. The caller decides whether it may: the
+        /// seeding of a tenant that comes from 1.x, or <see cref="Organization.CompanyReorganizationService"/> for a person.
         /// </summary>
         /// <param name="employeeId">Employee id.</param>
-        /// <param name="name">New name, or null to keep it.</param>
-        /// <param name="title">New title, or null to keep it.</param>
-        /// <param name="description">New description, or null to keep it.</param>
+        /// <param name="role">Role whose name and texts it takes, or null to keep its own.</param>
         /// <param name="managerId">Manager to place it under when it has none, or null.</param>
+        /// <param name="author">The person who decided it, or null for Armada itself.</param>
         /// <param name="reason">Why, recorded on the revision.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The result. NotFound when the employee is gone; refused when the tree does not allow the place.</returns>
+        /// <returns>The result. NotFound when the employee is gone or not built in; refused when the tree does not allow the place.</returns>
         /// <exception cref="ArgumentNullException">Thrown when the employee id is missing.</exception>
         /// <exception cref="DuplicateEntityException">Thrown when another employee of the tenant has the new name.</exception>
-        public async Task<EmployeeWriteResult> ReshapeBuiltInAsync(string employeeId, string? name, string? title, string? description, string? managerId, string reason, CancellationToken token = default)
+        public async Task<EmployeeWriteResult> ReshapeBuiltInAsync(string employeeId, CompanyRole? role, string? managerId, AuthContext? author, string reason, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(employeeId)) throw new ArgumentNullException(nameof(employeeId));
             for (int attempt = 0; attempt < MaxWriteAttempts; attempt++)
             {
                 Employee? employee = await _Database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false);
-                if (employee == null) return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.NotFound, "Employee not found: " + employeeId + ". List the employees to see their names and ids.");
-                string before = EmployeeDefinition.From(employee, await TemplateTextAsync(employee, token).ConfigureAwait(false)).ComputeHash();
-                if (!String.IsNullOrEmpty(name) && !String.Equals(employee.Name, name, StringComparison.Ordinal))
+                if (employee == null || !employee.IsBuiltIn) return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.NotFound, "Employee not found: " + employeeId + ". List the employees to see their names and ids.");
+                string? template = await TemplateTextAsync(employee, token).ConfigureAwait(false);
+                string before = EmployeeDefinition.From(employee, template).ComputeHash();
+                if (role != null)
                 {
-                    employee.Name = name;
-                    await DuplicateEntityGuard.EnsureEmployeeNameAvailableAsync(_Database, employee, token).ConfigureAwait(false);
+                    if (!String.Equals(employee.Name, role.Name, StringComparison.Ordinal))
+                    {
+                        employee.Name = role.Name;
+                        await DuplicateEntityGuard.EnsureEmployeeNameAvailableAsync(_Database, employee, token).ConfigureAwait(false);
+                    }
+
+                    if (String.IsNullOrWhiteSpace(employee.Title)) employee.Title = role.Title;
+                    if (String.IsNullOrWhiteSpace(employee.Description) || String.Equals(employee.Description, role.PreviousDescription, StringComparison.Ordinal)) employee.Description = role.Description;
+                    if (role.IsExecutive && employee.Duties.All(d => d == DutyEnum.General)) employee.Duties = role.Duties.ToList();
                 }
 
-                if (title != null) employee.Title = title;
-                if (description != null) employee.Description = description;
                 if (managerId != null && employee.ParentEmployeeId == null)
                 {
                     employee.ParentEmployeeId = managerId;
@@ -600,7 +606,11 @@ namespace Armada.Core.Services
                     employee.Shared = employee.Scope == ScopeEnum.TenantWide;
                 }
 
-                EmployeeRevision? revision = new EmployeeRevision(employee, EmployeeRevisionOriginEnum.Upgrade, await TemplateTextAsync(employee, token).ConfigureAwait(false)) { Reason = reason };
+                EmployeeRevision? revision = new EmployeeRevision(employee, author == null ? EmployeeRevisionOriginEnum.Upgrade : EmployeeRevisionOriginEnum.Person, template)
+                {
+                    AuthorUserId = author?.UserId,
+                    Reason = reason
+                };
                 if (String.Equals(revision.ContentHash, before, StringComparison.Ordinal)) revision = null;
                 try
                 {

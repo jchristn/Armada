@@ -38,6 +38,11 @@ namespace Armada.Core.Models
         public const string AccountHeld = "AccountHeld";
 
         /// <summary>
+        /// A freeze holds what the act would change.
+        /// </summary>
+        public const string Frozen = "Frozen";
+
+        /// <summary>
         /// Registered error code.
         /// </summary>
         public string Code { get; }

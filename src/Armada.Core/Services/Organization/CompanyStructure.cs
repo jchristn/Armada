@@ -129,6 +129,7 @@ namespace Armada.Core.Services.Organization
                 {
                     Title = "Chief Executive Officer",
                     Description = "The executive people talk to. Hands work to VP Engineering and VP Product and reports what came of it.",
+                    PreviousDescription = "The built-in executive. The built-in employees report to it.",
                     Duties = new[] { DutyEnum.Converse, DutyEnum.Manage },
                     PromptTemplateName = EmployeeSeedService.ExecutiveTemplateName,
                     PreviousName = BuiltInEmployeeNames.PreviousExecutive,
@@ -139,17 +140,18 @@ namespace Armada.Core.Services.Organization
                 Manager("engineering-manager", BuiltInEmployeeNames.EngineeringManager, "vp-engineering", EngineeringManagerTemplate,
                     "Turns product and technical plans into reliable team execution: assigns work to the engineers, the architect, QA, code quality and review."),
                 Staff("software-engineer", DutyEnum.Build, "engineering-manager", "Software Engineer",
-                    "Writes code, makes changes and commits the work of a mission."),
+                    "Writes code, makes changes and commits the work of a mission.",
+                    "Standard mission executor -- writes code, makes changes, commits work."),
                 Staff("principal-architect", DutyEnum.Plan, "engineering-manager", "Principal Architect",
                     "Plans voyages and decomposes work into right-sized missions."),
                 Staff("qa-engineer", DutyEnum.Test, "engineering-manager", "QA Engineer",
-                    "Writes and updates the tests for a mission's changes."),
+                    "Writes and updates the tests for a mission's changes.", "Writes and updates tests for mission changes."),
                 Staff("code-quality-engineer", DutyEnum.Lint, "engineering-manager", "Code Quality Engineer",
                     "Evaluates changed code and documentation for style and correctness, corrects clear in-scope violations, and reports findings."),
                 Staff("code-reviewer", DutyEnum.Judge, "engineering-manager", "Code Reviewer",
                     "Reviews completed mission diffs for correctness and completeness."),
                 Staff("release-engineer", DutyEnum.Release, "vp-engineering", "Release Engineer",
-                    "Prepares releases and publishes what another employee verified, only with the release commands it is given.", true),
+                    "Prepares releases and publishes what another employee verified, only with the release commands it is given.", added: true),
                 Manager("vp-product", BuiltInEmployeeNames.VpProduct, CeoKey, VpProductTemplate,
                     "Turns market opportunity and company strategy into a coherent product: hands work to the Product Manager, the UX Designer and the Technical Writer."),
                 Staff("product-manager", DutyEnum.Specify, "vp-product", "Product Manager",
@@ -157,7 +159,8 @@ namespace Armada.Core.Services.Organization
                 Staff("ux-designer", DutyEnum.ReviewUsability, "vp-product", "UX Designer",
                     "Improves usability, edge-case experience, and consistency with the surrounding product."),
                 Staff("technical-writer", DutyEnum.Record, "vp-product", "Technical Writer",
-                    "Reviews the voyage conversation and distills durable memories (episodic, semantic, procedural) into the vessel model context, the Armada memory store, and external memory facilities.")
+                    "Reviews the voyage conversation and distills durable memories (episodic, semantic, procedural) into the vessel model context, the Armada memory store, and external memory facilities.",
+                    "Reviews the voyage conversation and distills durable memories (episodic/semantic/procedural) into the vessel model context, the Armada memory store, and external memory facilities.")
             }.AsReadOnly();
         }
 
@@ -174,13 +177,14 @@ namespace Armada.Core.Services.Organization
             };
         }
 
-        private static CompanyRole Staff(string key, DutyEnum duty, string managerKey, string title, string description, bool added = false)
+        private static CompanyRole Staff(string key, DutyEnum duty, string managerKey, string title, string description, string? previousDescription = null, bool added = false)
         {
             DutyDefinition row = DutyCatalog.For(duty);
             return new CompanyRole(key, DutyCatalog.BuiltInEmployeeName(duty))
             {
                 Title = title,
                 Description = description,
+                PreviousDescription = previousDescription,
                 Duties = new[] { duty },
                 ManagerKey = managerKey,
                 PromptTemplateName = row.PromptTemplateName ?? throw new InvalidOperationException("The duty " + duty + " has no prompt template."),

@@ -37,6 +37,7 @@ namespace Armada.Core.Services.Organization
 
         #region Private-Members
 
+        private const string _Act = "reorganize into the company structure";
         private const string _DefaultReason = "Reorganized into the company structure.";
         private readonly string _Header = "[CompanyReorganizationService] ";
         private readonly DatabaseDriver _Database;
@@ -101,10 +102,9 @@ namespace Armada.Core.Services.Organization
             request ??= new CompanyReorganizationRequest();
             string tenantId = TenantOf(caller);
             if (request.DryRun) return await PlanAsync(tenantId, token).ConfigureAwait(false);
-            PersonProof.Require(caller, "reorganize into the company structure");
+            PersonProof.Require(caller, _Act);
             FreezeHold? hold = await _Freezes.FindHoldAsync(tenantId, null, null, token).ConfigureAwait(false);
-            if (hold != null)
-                throw new InvalidOperationException("A freeze holds this tenant (" + hold.FreezeId + (String.IsNullOrWhiteSpace(hold.Reason) ? "" : ": " + hold.Reason) + "). Release it, then reorganize.");
+            if (hold != null) throw new InvalidOperationException(FrozenText(hold));
 
             await _Gate.WaitAsync(token).ConfigureAwait(false);
             try
@@ -124,8 +124,37 @@ namespace Armada.Core.Services.Organization
         }
 
         /// <summary>
+        /// Why a caller may not approve the Needs You item right now, decided before the answer is stored: an approval that
+        /// could not be carried out would use up the one item. The item keeps waiting.
+        /// </summary>
+        /// <param name="database">Database.</param>
+        /// <param name="caller">Who approves.</param>
+        /// <param name="proposal">Proposal; one of another tool is never refused here.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The refusal, or null when the approval may go ahead.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static async Task<ActRefusal?> CheckApprovalAsync(DatabaseDriver database, AuthContext caller, Proposal proposal, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(database);
+            ArgumentNullException.ThrowIfNull(caller);
+            ArgumentNullException.ThrowIfNull(proposal);
+            if (!String.Equals(proposal.ToolName, AdoptTool, StringComparison.Ordinal)) return null;
+            try
+            {
+                PersonProof.Require(caller, _Act);
+            }
+            catch (PersonOnlyException ex)
+            {
+                return new ActRefusal(ex.Code, ex.Message);
+            }
+
+            FreezeHold? hold = await new FreezeGate(database).FindHoldAsync(proposal.TenantId ?? TenantOf(caller), null, null, token).ConfigureAwait(false);
+            return hold == null ? null : new ActRefusal(ActRefusal.Frozen, FrozenText(hold));
+        }
+
+        /// <summary>
         /// Ask once in every tenant that has the built-in organization of before: one Needs You item, "Reorganize into the
-        /// company structure", that lists what changes. A tenant that was asked before, whatever the answer, is not asked again.
+        /// company structure", that lists what changes. A tenant that answered, whatever the answer, is not asked again.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Items raised.</returns>
@@ -162,7 +191,9 @@ namespace Armada.Core.Services.Organization
             try
             {
                 CompanyReorganizationPlan plan = await PlanAsync(tenantId, token).ConfigureAwait(false);
-                if (plan.InPlace || plan.ProposalId != null) return null;
+                // An approval that failed, or an item that lapsed, is no answer: only those are raised again.
+                bool answered = plan.ProposalId != null && plan.ProposalStatus != ProposalStatusEnum.Failed && plan.ProposalStatus != ProposalStatusEnum.Expired;
+                if (plan.InPlace || answered) return null;
                 List<Employee> builtIn = await BuiltInAsync(tenantId, token).ConfigureAwait(false);
                 Employee? executive = CompanyStructure.FindHolder(CompanyStructure.Find(CompanyStructure.CeoKey)!, builtIn);
                 if (executive == null) return null;
@@ -285,6 +316,11 @@ namespace Armada.Core.Services.Organization
 
         #region Private-Methods
 
+        private static string FrozenText(FreezeHold hold)
+        {
+            return "A freeze holds this tenant (" + hold.FreezeId + (String.IsNullOrWhiteSpace(hold.Reason) ? "" : ": " + hold.Reason) + "). Release it, then reorganize.";
+        }
+
         private static string? ManagerOf(CompanyRole role, HashSet<string> retired)
         {
             string? key = role.ManagerKey;
@@ -321,39 +357,33 @@ namespace Armada.Core.Services.Organization
                     continue;
                 }
 
-                EmployeeUpdateRequest update = new EmployeeUpdateRequest();
-                if (step.Kind == CompanyReorganizationStepKindEnum.Rename)
-                {
-                    update.Name = role.Name;
-                    update.Title = role.Title;
-                    update.Description = role.Description;
-                    if (role.IsExecutive) update.Duties = role.Duties.ToList();
-                }
-
-                if (managerId != null)
-                {
-                    update.ParentEmployeeId = managerId;
-                    update.ParentEmployeeIdPresent = true;
-                }
-
-                if (update.Name == null && !update.ParentEmployeeIdPresent)
-                {
-                    step.Done = true;
-                    continue;
-                }
-
                 try
                 {
-                    EmployeeWriteResult result = await _Employees.UpdateAsync(caller, step.EmployeeId!, update, note, token).ConfigureAwait(false);
-                    if (result.Status == EmployeeWriteStatusEnum.Ok)
+                    // The name and the texts first, on the reorganization's own behalf: nothing else renames a built-in employee.
+                    if (step.Kind != CompanyReorganizationStepKindEnum.KeepName)
                     {
-                        step.Done = true;
-                        if (update.Name != null) idsByName[update.Name] = step.EmployeeId!;
+                        EmployeeWriteResult renamed = await _Employees.ReshapeBuiltInAsync(step.EmployeeId!, role, null, caller, reason, token).ConfigureAwait(false);
+                        if (renamed.Status != EmployeeWriteStatusEnum.Ok)
+                        {
+                            step.Error = renamed.Message;
+                            continue;
+                        }
+
+                        idsByName[role.Name] = step.EmployeeId!;
                     }
-                    else
+
+                    if (managerId != null)
                     {
-                        step.Error = result.Message;
+                        EmployeeUpdateRequest move = new EmployeeUpdateRequest { ParentEmployeeId = managerId, ParentEmployeeIdPresent = true };
+                        EmployeeWriteResult moved = await _Employees.UpdateAsync(caller, step.EmployeeId!, move, note, token).ConfigureAwait(false);
+                        if (moved.Status != EmployeeWriteStatusEnum.Ok)
+                        {
+                            step.Error = moved.Message;
+                            continue;
+                        }
                     }
+
+                    step.Done = true;
                 }
                 catch (DuplicateEntityException)
                 {

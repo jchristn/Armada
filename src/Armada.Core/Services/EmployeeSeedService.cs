@@ -154,8 +154,7 @@ namespace Armada.Core.Services
                 bool rename = fresh && !String.Equals(holder.Name, role.Name, StringComparison.Ordinal) && LegacyPersonaDuties.Matches(holder.Name, role.PreviousName ?? role.Name);
                 if (rename && await _Database.Employees.ReadByNameAsync(tenantId, role.Name, token).ConfigureAwait(false) != null) rename = false;
                 if (!rename && holder.ParentEmployeeId != null) continue;
-                EmployeeWriteResult placed = await _Employees.ReshapeBuiltInAsync(holder.Id, rename ? role.Name : null, rename ? role.Title : null, rename ? role.Description : null,
-                    holder.ParentEmployeeId == null ? managerId : null, _CompanyReason, token).ConfigureAwait(false);
+                EmployeeWriteResult placed = await _Employees.ReshapeBuiltInAsync(holder.Id, rename ? role : null, holder.ParentEmployeeId == null ? managerId : null, null, _CompanyReason, token).ConfigureAwait(false);
                 if (placed.Status == EmployeeWriteStatusEnum.Ok) written++;
                 else _Logging.Warn(_Header + "could not place built-in employee " + holder.Name + " in tenant " + tenantId + ": " + placed.Message);
             }

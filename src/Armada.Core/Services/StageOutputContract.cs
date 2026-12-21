@@ -239,7 +239,8 @@ namespace Armada.Core.Services
         public static string RoleSummary(DutyEnum duty)
         {
             DutyDefinition definition = DutyCatalog.For(duty);
-            string opening = "You are an Armada " + (definition.BuiltInEmployeeName ?? NoCodeContracts.RoleName(duty))?.ToLowerInvariant() + " agent. ";
+            // The role word stays the one prompts were written and measured with, whatever the built-in employee is called now.
+            string opening = "You are an Armada " + (definition.PreviousBuiltInEmployeeName ?? NoCodeContracts.RoleName(duty)).ToLowerInvariant() + " agent. ";
             IReadOnlyList<string> sections = definition.RequiredSections;
             switch (definition.OutputContract)
             {
