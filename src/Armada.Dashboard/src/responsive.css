@@ -1,8 +1,9 @@
 /* Layout fixes from the V1 readiness visual QA pass (W6.4). Loaded after App.css. */
 
-/* Phone and tablet widths: the top bar has room for the menu button and the essential controls only. Before this,
-   the right-aligned items overflowed to the left and pushed the menu button off screen at 390px. */
-@media (max-width: 768px) {
+/* Phone, tablet and small laptop widths: the top bar has room for the menu button and the essential controls only.
+   Before this, the right-aligned items overflowed to the left and pushed the menu button off screen at 390px, and
+   under the open sidebar at 900px. */
+@media (max-width: 1036px) {
     .top-bar { gap: 0.5rem; padding: 0 0.75rem; min-width: 0; }
     .top-bar .top-bar-server-url { margin-left: -0.5rem; }
     .top-bar .auth-badge-tenant,
@@ -11,6 +12,10 @@
     .top-bar .github-link { display: none; }
     .top-bar .topbar-language-select { min-width: 0; flex: 0 1 auto; }
     .top-bar .topbar-language-select .locale-select { min-width: 0; max-width: 8.5rem; }
+}
+/* The open sidebar takes 164px more from the bar than the collapsed one, so the same goes on a wider window. */
+@media (min-width: 1037px) and (max-width: 1200px) {
+    .sidebar:not(.sidebar-collapsed) ~ .main-content-area .top-bar :is(.auth-badge-tenant, .auth-badge-user, .discord-link, .github-link) { display: none; }
 }
 @media (max-width: 480px) {
     .top-bar .top-bar-status-label,

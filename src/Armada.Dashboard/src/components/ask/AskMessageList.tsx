@@ -1,13 +1,11 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import type { Proposal, ConversationMessage, TrackedWork, TrackedWorkSnapshot, CliPermissionRequest, CliPermissionResolution } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
-import { FREEZES_PATH } from '../../lib/freezes';
 import Markdown from '../shared/Markdown';
 import ChatToolChips from '../shared/ChatToolChips';
 import AskMessageView from './AskMessageView';
 import AskWorkCard from './AskWorkCard';
-import { cliRequestForMessage, proposalForMessage, workCardHosts, type StreamingTurn } from '../../lib/askConversation';
+import { awaitsReply, cliRequestForMessage, proposalForMessage, workCardHosts, type StreamingTurn } from '../../lib/askConversation';
 import { messageWriter } from '../../lib/askThreads';
 import { permissionDeniedExplanation } from '../../lib/cliPermissions';
 
@@ -29,10 +27,8 @@ interface AskMessageListProps {
   turnActive: boolean;
   /** Messages that wait for the next answer. */
   queuedMessageIds?: string[];
-  /** Why the turn cannot start yet, or null. */
-  waitDetail?: string | null;
-  /** What the person can do about the wait, shown beside its reason. */
-  waitAction?: ReactNode;
+  /** The turn cannot start yet. The page says why above the message box, so nothing is said here. */
+  waiting?: boolean;
   /** Rotating "waiting" message while the captain has not produced text yet. */
   waitingText: string;
   captainName: string | null;
@@ -63,7 +59,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
   const {
     messages, proposals, trackedWork, snapshots, hasMore, loadingOlder, onLoadOlder, streaming, turnActive, waitingText,
     captainName, speakerName, captainNames, me, onProposalDecided, highlightedWorkId, emptyState, turnError,
-    cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waitDetail, waitAction,
+    cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waiting,
   } = props;
   const { t } = useLocale();
   const deniedNote = permissionDeniedExplanation(t, cliResolution);
@@ -130,7 +126,10 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
     if (typeof MutationObserver === 'undefined') return undefined;
     const observer = new MutationObserver(pin);
     observer.observe(el, { childList: true, subtree: true, characterData: true });
-    return () => observer.disconnect();
+    // The notice above the message box takes height from the transcript.
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(pin);
+    resize?.observe(el);
+    return () => { observer.disconnect(); resize?.disconnect(); };
   }, []);
 
   // After older messages are prepended, keep the reader on the message they were looking at.
@@ -162,7 +161,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
     return <AskWorkCard work={work} snapshot={snapshots[workId] ?? work?.snapshot ?? null} highlighted={highlightedWorkId === workId || revealedWorkId === workId} />;
   }
 
-  const showWaiting = turnActive && (!streaming || (!streaming.text && streaming.tools.length === 0));
+  const showThinking = !waiting && awaitsReply(turnActive, streaming);
 
   return (
     <div ref={scrollRef} className="ask-transcript" onScroll={onScroll} tabIndex={0} aria-label={t('Conversation messages')}>
@@ -226,8 +225,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
         </article>
       )}
 
-      {showWaiting && <div key={waitingText} className="text-dim ask-thinking ask-waiting" role="status">{waitDetail || waitingText || t('Thinking...')}{waitDetail?.startsWith('Frozen: ') && <> <Link to={FREEZES_PATH}>{t('See freezes')}</Link></>}</div>}
-      {showWaiting && waitDetail && waitAction}
+      {showThinking && <div key={waitingText} className="text-dim ask-thinking ask-waiting" role="status">{waitingText || t('Thinking...')}</div>}
       {turnError && !turnActive && (
         <div className="ask-msg ask-msg-error" role="alert">
           <div className="ask-msg-error-text">{t('The captain turn failed: {{reason}}', { reason: turnError })}</div>

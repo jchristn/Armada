@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import AskArmada from './AskArmada';
+import { FREEZES_PATH } from '../lib/freezes';
 import * as api from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import type { Conversation, WebSocketMessage } from 'armada-ai-client/types/models';
@@ -178,5 +179,74 @@ describe('moving a waiting reply to another captain', () => {
     await open();
     await waitFor(() => expect(screen.getByText(BUSY)).toBeInTheDocument());
     expect(screen.queryByTestId('ask-reassign')).toBeNull();
+  });
+});
+
+describe('the notice above the message box', () => {
+  const ALL_BUSY = 'Every captain that can answer is busy. A message is answered when one is free.';
+  const readiness = (value: unknown) => vi.mocked(api.getExecutiveReadiness).mockImplementation(async (_id, _captain, opts) => (opts?.includeCaptains ? { state: 'Busy', captains: [{ captainId: 'cpt_3', captainName: 'Cy', state: 'Ready' }] } : value) as never);
+  const bubble = () => screen.getByTestId('ask-readiness');
+  const transcript = () => screen.getByLabelText('Conversation messages');
+  const thinking = () => transcript().querySelector('.ask-thinking');
+
+  it('is the same bubble before sending and while the reply waits, and is announced once', async () => {
+    readiness({ state: 'Busy' });
+    vi.mocked(api.getConversation).mockResolvedValue({ conversation: { ...thread, activeTurnId: null }, queue: [] } as never);
+    await open();
+    expect(await screen.findByText(ALL_BUSY)).toBe(within(bubble()).getByRole('status'));
+    expect(screen.queryByTestId('ask-reassign')).toBeNull();
+    const before = bubble();
+
+    serve({}, { waitReason: 'CaptainConcurrencyLimit', waitDetail: BUSY });
+    emit('turn.changed', { conversationId: 'ath_1', turnId: 'turn_1', state: 'started' });
+    expect(thinking()).not.toBeNull();
+    expect(screen.queryByTestId('ask-readiness')).toBeNull();
+    emit('employee.inbox.changed', { conversationId: 'ath_1', queuedMessageIds: [], waitReason: 'CaptainConcurrencyLimit', waitDetail: BUSY });
+    expect(screen.getAllByText(ALL_BUSY)).toEqual([within(bubble()).getByRole('status')]);
+    expect(bubble().className).toBe(before.className);
+    expect(bubble()).toHaveClass('alert-info');
+    expect(bubble().nextElementSibling).toHaveClass('ask-composer');
+    expect(screen.queryByText(BUSY)).toBeNull();
+    expect(thinking()).toBeNull();
+    expect(within(bubble()).getByTestId('ask-reassign')).toBeInTheDocument();
+    expect(within(within(bubble()).getByRole('status')).queryByRole('combobox')).toBeNull();
+  });
+
+  it('gives the reason of the server while readiness is not known, and goes when the reply starts', async () => {
+    readiness(null);
+    await open();
+    expect(within(bubble()).getByRole('status')).toHaveTextContent(BUSY);
+    expect(within(transcript()).queryByText(BUSY)).toBeNull();
+    emit('conversation.chunk', { conversationId: 'ath_1', turnId: 'turn_1', delta: 'Here it is' });
+    expect(await within(transcript()).findByText('Here it is')).toBeInTheDocument();
+    expect(screen.queryByTestId('ask-readiness')).toBeNull();
+  });
+
+  it('keeps the link to the freezes', async () => {
+    readiness(null);
+    serve({}, { waitReason: 'Frozen', waitDetail: 'Frozen: end of month' });
+    await open();
+    expect(within(bubble()).getByRole('status')).toHaveTextContent('Frozen: end of month See freezes');
+    expect(within(bubble()).getByRole('link', { name: 'See freezes' })).toHaveAttribute('href', FREEZES_PATH);
+  });
+
+  it('keeps the warning and the way to fix it while a reply waits', async () => {
+    readiness({ state: 'NoCaptain', canChange: true });
+    serve({}, { waitReason: 'NoCaptain', waitDetail: 'No captain.' });
+    await open();
+    expect(await within(bubble()).findByRole('link', { name: 'Add a captain' })).toHaveAttribute('href', '/captains');
+    expect(bubble()).toHaveClass('alert-warning');
+  });
+
+  it('a running reply shows that the captain thinks, and no bubble, though every captain is busy with it', async () => {
+    readiness({ state: 'Busy' });
+    serve({}, { waitReason: null, waitDetail: null });
+    await open();
+    await waitFor(() => expect(api.getExecutiveReadiness).toHaveBeenCalled());
+    await act(async () => {});
+    expect(thinking()).not.toBeNull();
+    expect(screen.queryByTestId('ask-readiness')).toBeNull();
+    emit('turn.changed', { conversationId: 'ath_1', turnId: 'turn_1', state: 'completed' });
+    expect(within(bubble()).getByRole('status')).toHaveTextContent(ALL_BUSY);
   });
 });

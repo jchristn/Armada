@@ -243,6 +243,11 @@ function queueOf(detail: ConversationView): Pick<ConversationState, 'queuedMessa
   return { queuedMessageIds: (detail.queue ?? []).map((q) => q.messageId), waitDetail: detail.activeTurn?.waitDetail ?? null, waitReason: detail.activeTurn?.waitReason ?? null };
 }
 
+/** A reply was asked for and nothing of it can be read yet: the captain thinks, or the turn waits to start. */
+export function awaitsReply(turnActive: boolean, streaming: StreamingTurn | null): boolean {
+  return turnActive && (!streaming || (!streaming.text && streaming.tools.length === 0));
+}
+
 /** Pure reducer for the open conversation. Events for other threads are ignored. */
 export function conversationReducer(state: ConversationState, action: ConversationReducerAction): ConversationState {
   switch (action.type) {

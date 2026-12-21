@@ -66,7 +66,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   zooms. See `docs/EMPLOYEES.md`, `docs/DUTIES.md` and `docs/ORGANIZATIONS.md`.
 - **Executives.** Create one from a template or blank, talk to it in conversations, and share a conversation with the members
   of its office, who can write in it under their own names. A message sent while it answers waits for the next turn. Before you
-  send, the conversation says when nobody can answer, for example because no captain is signed in. See `docs/EXECUTIVES.md`.
+  send, the conversation says when nobody can answer, for example because no captain is signed in. The dashboard keeps that
+  notice above the message box, with the reason and its links, while a reply waits. See `docs/EXECUTIVES.md`.
 - **Move a waiting reply to another captain.** When a reply cannot start because its captain is busy or unavailable, Change
   captain beside the reason (or the captain picker) moves it to another one or to any free captain, without sending the
   message again. Later messages follow. `POST /api/v1/conversations/{id}/captain-reassign`; `includeCaptains=true` on
@@ -205,6 +206,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **Search reads the whole list.** Missions, voyages, docks, the merge queue and events take `search` over REST, WebSocket and
   MCP, and the dashboard, the mobile app and the TUI use it. Before, the filters of the dashboard looked at the rows of the
   page you were on.
+- **The top bar of the dashboard shows the server URL** with a button that copies it. In a narrow window the URL is cut, then
+  hidden, and your tenant, your email and the Discord and GitHub links make way, so that no control slides under the open sidebar.
 - **A client says when your sign-in ended**, offers to sign in again, and recovers by itself after an outage: it reads again what
   it missed. An answer that somebody gave on another device is shown with its name. Changes to authority, limits, registries,
   outward posts and the updates of dependent repositories appear without a reload.

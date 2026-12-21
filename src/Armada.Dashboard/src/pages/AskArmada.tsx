@@ -45,7 +45,7 @@ import { randomThinkingMessage } from '../lib/askThinkingMessages';
 import { randomGreeting } from '../lib/askGreetings';
 import { parseAskEvent } from '../lib/askEvents';
 import { loadAskThreadView, loadToolCalls, withToolCalls, withWorkRows } from '../lib/askPaging';
-import { conversationReducer, initialConversation, isLocalMessage } from '../lib/askConversation';
+import { awaitsReply, conversationReducer, initialConversation, isLocalMessage } from '../lib/askConversation';
 import { applyActivityEvent, applyThreadUpdate, sortThreads, type ThreadActivityMap, type ThreadListFilter } from '../lib/askThreads';
 import { DEFAULT_QUICK_ACTIONS, mergeQuickActions, quickActionForm } from '../lib/askQuickActions';
 import { AskBlackBoxActionsContext, type AskBlackBoxActionsValue } from '../components/ask/AskBlackBoxActions';
@@ -56,6 +56,7 @@ import { ASK_LIST_DEFAULT_WIDTH, ASK_LIST_MAX_WIDTH, ASK_LIST_MIN_WIDTH, useAskL
 import { readinessNote } from '../lib/turnReadiness';
 import { useTurnReadiness } from '../lib/useTurnReadiness';
 import { otherCaptainHelps } from '../lib/captainReassign';
+import { FREEZES_PATH } from '../lib/freezes';
 import { askCaptainAccess, instructionsDocUrl } from '../lib/askCaptain';
 import { fallbackReasonText, isPendingRequest, parseCliPermissionEvent } from '../lib/cliPermissions';
 import { conversationCaptain } from '../lib/firstAnswer';
@@ -847,6 +848,9 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
   // Whether the captain proposes actions as approval cards, runs Armada tools ungated, or is not connected (lib/askCaptain).
   const { mcpMissing, ungated } = askCaptainAccess(activeCaptainId, tools);
   const readiness = readinessNote(t, useTurnReadiness(thread?.employeeId ?? executiveId, activeCaptainId, conv.waitDetail), executiveName, formatDateTime);
+  // One notice above the message box: why the reply waits, or before sending, why one would wait.
+  const waitDetail = awaitsReply(conv.turnActive, conv.streaming) ? conv.waitDetail : null;
+  const notice = waitDetail || !conv.turnActive ? readiness?.text ?? waitDetail : null;
   const blackBoxActions: AskBlackBoxActionsValue = {
     propose: proposeBlackBoxAction,
     ask: (prompt: string) => { if (!convRef.current.turnActive) void send(prompt); },
@@ -1001,10 +1005,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
             streaming={conv.streaming}
             turnActive={conv.turnActive}
             queuedMessageIds={conv.queuedMessageIds}
-            waitDetail={readiness && conv.waitDetail ? readiness.text : conv.waitDetail}
-            waitAction={thread && !guest && turnWaiting && otherCaptainHelps(conv.waitReason, thread.harborId)
-              ? <AskCaptainReassign key={thread.id} employeeId={thread.employeeId ?? executiveId} captainId={thread.captainId ?? null} captains={captains} onReassign={(captainId) => reassignCaptain(thread, captainId)} onFocusLost={() => composerRef.current?.focus()} />
-              : null}
+            waiting={!!waitDetail}
             waitingText={waitingText}
             captainName={activeCaptain?.name ?? null}
             speakerName={executiveName}
@@ -1022,10 +1023,16 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
         )}
 
         {guest && !convError && <p className="ask-mcp-note" role="note">{t('{{name}} shared this conversation with you. You can both write in it, and only {{name}} can change it.', { name: thread?.userName || thread?.userId })}</p>}
-        {readiness && !convError && !conv.waitDetail && (
-          <div className={`alert ${readiness.stuck ? 'alert-warning' : 'alert-info'} ask-readiness`} role="status">
-            {readiness.text}{' '}
-            {readiness.fix && <Link to={readiness.fix.to}>{readiness.fix.label}</Link>}
+        {notice && !convError && (
+          <div className={`alert ${readiness?.stuck ? 'alert-warning' : 'alert-info'} ask-readiness`} data-testid="ask-readiness">
+            <div role="status">
+              {notice}{' '}
+              {readiness?.fix && <Link to={readiness.fix.to}>{readiness.fix.label}</Link>}
+              {notice.startsWith('Frozen: ') && <Link to={FREEZES_PATH}>{t('See freezes')}</Link>}
+            </div>
+            {waitDetail && thread && !guest && turnWaiting && otherCaptainHelps(conv.waitReason, thread.harborId) && (
+              <AskCaptainReassign key={thread.id} employeeId={thread.employeeId ?? executiveId} captainId={thread.captainId ?? null} captains={captains} onReassign={(captainId) => reassignCaptain(thread, captainId)} onFocusLost={() => composerRef.current?.focus()} />
+            )}
           </div>
         )}
         <AskComposer

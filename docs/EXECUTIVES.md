@@ -46,7 +46,8 @@ with one, and `--conversation <id>` on `say` continues one of them.
 
 A message starts a turn: a captain runs with the executive's instructions, its organization, the work in flight and the
 conversation so far, and calls Armada's tools to read and act. A turn waits for a free captain under the same limits as a
-mission, and the conversation shows what it waits for. While a turn runs, a new message waits in the executive's queue and
+mission, and the conversation shows what it waits for; the dashboard says it in a notice directly above the message box, the
+same one that says before you send when nobody can answer. While a turn runs, a new message waits in the executive's queue and
 the next turn answers everything that waits. The send answers `202` with a `QueuePosition` instead of the `409` of 1.x. At
 most 50 messages wait in one conversation.
 
