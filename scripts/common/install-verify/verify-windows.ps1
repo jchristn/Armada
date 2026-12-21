@@ -136,7 +136,7 @@ try {
             if ($match.Success) { $Started.Add([int]$match.Groups[1].Value) }
 
             & $Python (Join-Path $ScriptDir 'smoke.py') --base-url "http://127.0.0.1:$RestPort" --password $Password `
-                --stub-url "http://127.0.0.1:$StubPort/v1" --repo-url $Origin
+                --stub-url "http://127.0.0.1:$StubPort/v1" --repo-url $Origin --token-file (Join-Path $Work 'token')
             Check 'REST smoke test (login, dashboard, fleet, vessel, mission)' ($LASTEXITCODE -eq 0)
             # ML-13.9: a fresh install creates no runtime login directories until a login is added. The profile's
             # ~/.armada/logins is only checked on CI runners, whose profile is fresh.
@@ -144,6 +144,8 @@ try {
             if ($env:CI) { Check 'fresh install created no ~/.armada/logins' (-not (Test-Path (Join-Path $env:USERPROFILE '.armada\logins'))) }
 
             Log 'armada server stop'
+            # The Admiral answers no command without a credential, "server stop" included.
+            if (Test-Path (Join-Path $Work 'token')) { $env:ARMADA_TOKEN = Get-Content -Raw (Join-Path $Work 'token') }
             & $Tool server stop --yes 2>&1 | Out-String | Write-Host
             if ($match.Success) {
                 $serverProc = Get-Process -Id ([int]$match.Groups[1].Value) -ErrorAction SilentlyContinue

@@ -116,7 +116,7 @@ iv_log "3. log in, fleet, vessel from $IV_WORK/myproject, one mission, wait unti
 iv_smoke --base-url "http://127.0.0.1:${REST_PORT}" --password "$PASSWORD" \
   --stub-url "http://127.0.0.1:${STUB_PORT}/v1" --repo-url "$IV_WORK/origin.git" \
   --working-directory "$IV_WORK/myproject" --landing-mode LocalMerge \
-  --expect landed --timings --health-timeout 120 --mission-timeout 300 || RESULT=1
+  --expect landed --timings --health-timeout 120 --mission-timeout 300 --token-file "$IV_WORK/token" || RESULT=1
 iv_assert_no_login_dirs || RESULT=1
 T3="$(now)"
 
@@ -135,6 +135,8 @@ if [ "$RESULT" -ne 0 ]; then
   grep -hE "Warn|Error|Alert|fatal|Landing|landing" "$ARMADA_DATA_DIR/logs/"admiral.log* 2>/dev/null | tail -40 | cut -c1-400
 fi
 
+# The Admiral answers no command without a credential, "server stop" included.
+ARMADA_TOKEN="$(cat "$IV_WORK/token" 2>/dev/null || true)"; export ARMADA_TOKEN
 "$TOOL" server stop --yes > /dev/null 2>&1 || true
 for i in $(seq 1 30); do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
 

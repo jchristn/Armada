@@ -357,6 +357,8 @@ Nothing. What 1.x had deprecated is removed.
 - A voyage dispatched from the dashboard denied every review that nobody answered within ten minutes. A review now waits, unless
   you set a limit.
 - A command on a Harbor ran on after it was cancelled or timed out. The Harbor now stops it, and drops one that has not started.
+- An Admiral that may not write its settings file, as in a Docker install on a Linux host whose `armada.json` belongs to another
+  account, stopped at its first start. It now starts and says in its output that the file could not be rewritten.
 - A Harbor whose settings file could not be read started with a new identity. It now uses the newest saved version it can read.
 - A black box entry deleted while it was being analyzed could come back, and one written while its store was away lost evidence.
 - VS Code: moving the black box storage ignored the target you named, moved the records into the database and deleted the source.

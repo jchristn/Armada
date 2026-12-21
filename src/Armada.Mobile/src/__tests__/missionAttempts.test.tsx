@@ -183,10 +183,9 @@ describe('mission attempts and findings sections', () => {
 });
 
 describe('model profiles', () => {
-  it('names and filters profiles', () => {
+  it('names profiles', () => {
     expect(modelProfileName(profile())).toBe('qwen3.8 (ollama, OpenCode)');
     expect(modelProfileName(profile({ identity: { runtime: '', provider: null, model: null, servedContextTokens: null } }))).toBe('mpf_1');
-    const rows = [profile(), profile({ id: 'mpf_2', identity: { runtime: 'ClaudeCode', provider: 'anthropic', model: 'claude-opus-5-5', servedContextTokens: null } })];
   });
 
   it('describes recovery and timeouts in effect with their source', () => {

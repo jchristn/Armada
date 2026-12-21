@@ -46,6 +46,17 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      # dist/ is not committed; build the dashboard so the package ships it under dashboard/, as release.yml does.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: src/Armada.Dashboard/package-lock.json
+      - name: Build the dashboard
+        working-directory: src/Armada.Dashboard
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
       - name: Install fpm
         run: |
           sudo gem install --no-document fpm
@@ -68,6 +79,17 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      # dist/ is not committed; build the dashboard so the package ships it under dashboard/, as release.yml does.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: src/Armada.Dashboard/package-lock.json
+      - name: Build the dashboard
+        working-directory: src/Armada.Dashboard
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
       - name: NuGet global tool install
         run: bash scripts/common/install-verify/verify-dotnet-tool.sh
 
@@ -84,6 +106,17 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      # dist/ is not committed; build the dashboard so the package ships it under dashboard/, as release.yml does.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: src/Armada.Dashboard/package-lock.json
+      - name: Build the dashboard
+        working-directory: src/Armada.Dashboard
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
       - name: First-run path, timed
         run: bash scripts/common/install-verify/verify-onboarding.sh
 
@@ -95,6 +128,17 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      # dist/ is not committed; build the dashboard so the package ships it under dashboard/, as release.yml does.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: src/Armada.Dashboard/package-lock.json
+      - name: Build the dashboard
+        working-directory: src/Armada.Dashboard
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
       - name: Server .pkg payload install
         run: bash scripts/common/install-verify/verify-macos-pkg.sh
 
@@ -106,6 +150,17 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      # dist/ is not committed; build the dashboard so the package ships it under dashboard/, as release.yml does.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: src/Armada.Dashboard/package-lock.json
+      - name: Build the dashboard
+        working-directory: src/Armada.Dashboard
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

@@ -84,7 +84,8 @@ src/Armada.Core/Resources/i18n/    armada.json, bundled at build time as @armada
   Jest and TypeScript ask for its `armada-source` export condition, which is its TypeScript source: the client needs no
   build or install of its own before the app is built, on this machine or on EAS.
 - Metro watches the dashboard and client folders and resolves bare imports made by shared files (`react`) from this project,
-  so only one React is bundled. TypeScript maps `react` the same way (`tsconfig.json`).
+  so only one React is bundled. TypeScript maps `react` and `armada-ai-client` the same way (`tsconfig.json`), so the checks
+  run without the dashboard's packages installed.
 - A dashboard change to a shared module is a mobile change too: CI runs both suites.
 
 ## Layout of this project

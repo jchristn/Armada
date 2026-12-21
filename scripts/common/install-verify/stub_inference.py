@@ -21,7 +21,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 MODEL = "install-smoke-stub"
 FILE_NAME = "INSTALL_SMOKE.md"
 FILE_CONTENT = "# Install smoke test\n\nWritten by the Armada install verification stub captain.\n"
-FINAL_TEXT = "Created and committed " + FILE_NAME + ". Install smoke mission complete."
+# A mission is finished only by a reply that ends with this line on its own (ApiTerminalPolicy).
+FINAL_TEXT = "Created and committed " + FILE_NAME + ". Install smoke mission complete.\n\n[ARMADA:RESULT] COMPLETE"
 COMMIT_COMMAND = ("git add " + FILE_NAME + " && git -c user.name=\"Armada Install Verify\" "
                   "-c user.email=install-verify@armada.invalid commit -m \"Add " + FILE_NAME + "\"")
 

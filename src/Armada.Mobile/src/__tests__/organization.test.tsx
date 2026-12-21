@@ -441,9 +441,9 @@ describe('Organization > Org Chart', () => {
     expect(screen.getByTestId('org-row-Helper')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('org-chart-expand'));
     expect(screen.queryByTestId('org-row-Worker')).toBeNull();
-    await fireEvent.changeText(screen.getByPlaceholderText('Search employees...'), 'help');
+    await fireEvent.changeText(screen.getByTestId('org-chart-search'), 'help');
     expect(screen.getByTestId('org-row-Helper')).toBeTruthy();
-    await fireEvent.changeText(screen.getByPlaceholderText('Search employees...'), '');
+    await fireEvent.changeText(screen.getByTestId('org-chart-search'), '');
     await fireEvent.press(screen.getByTestId('org-toggle-Lead'));
     await fireEvent.press(screen.getByTestId('org-row-Worker'));
     await waitFor(() => expect(h.getPathname()).toBe('/employees/emp_2'));

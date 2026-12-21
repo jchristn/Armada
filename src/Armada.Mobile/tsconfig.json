@@ -12,6 +12,11 @@
       "@/*": ["./src/*"],
       "@dashboard/*": ["../Armada.Dashboard/src/*"],
       "@armada-i18n/*": ["../Armada.Core/Resources/i18n/*"],
+      "armada-ai-client": ["../../sdk/typescript/src/index.ts"],
+      "armada-ai-client/paging": ["../../sdk/typescript/src/api/paging.ts"],
+      "armada-ai-client/socket": ["../../sdk/typescript/src/socket/armadaSocket.ts"],
+      "armada-ai-client/contract": ["../../sdk/typescript/src/contract.ts"],
+      "armada-ai-client/types/*": ["../../sdk/typescript/src/types/*.ts"],
       "react": ["./node_modules/@types/react"],
       "react/*": ["./node_modules/@types/react/*"]
     }

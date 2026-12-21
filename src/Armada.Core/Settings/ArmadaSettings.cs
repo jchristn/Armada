@@ -1847,7 +1847,16 @@ namespace Armada.Core.Settings
                 // An Enabled or AllowPtyFallback value the file states is the operator's choice and is kept; only the
                 // revision is stamped (UT-05).
                 settings.UsageCapture.DefaultsRevision = 2;
-                if (upgradeFile) settings.WriteBack(path);
+                if (upgradeFile)
+                {
+                    // The file may belong to another account, as the settings file of a Docker install on a Linux host does.
+                    // The settings are loaded either way, so the Admiral starts and says what it could not write.
+                    try { settings.WriteBack(path); }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                    {
+                        Console.Error.WriteLine("[Settings] " + path + " could not be rewritten with the current settings: " + ex.Message);
+                    }
+                }
             }
             return settings;
         }

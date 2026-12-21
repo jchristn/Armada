@@ -69,7 +69,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   const notEncrypted = useNotEncrypted();
   const ask = useAsk();
   const {
-    executive, executiveLoaded, selectExecutive, showExecutive, sharedList, setSharedList, captains, captainsLoaded, captainNames, draftCaptainId, setDraftCaptainId, quickActions, showThinking, setShowThinking, loadCaptainTools,
+    executive, executiveLoaded, selectExecutive, showExecutive, sharedList, setSharedList, captains, captainNames, draftCaptainId, setDraftCaptainId, quickActions, showThinking, setShowThinking, loadCaptainTools,
     threads, listLoading, listError, search, setSearch, includeArchived, setIncludeArchived, listHasMore, loadMoreThreads,
     reloadThreads, activity, setOpenConversationId, lastConversationId, lastThreadLoaded, updateThread, changeCliPolicy, summarize, deleteThread,
   } = ask;

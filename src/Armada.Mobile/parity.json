@@ -1354,10 +1354,10 @@
     {
       "kind": "api",
       "key": "adoptCompanyStructure",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "Moving an organization that still has the 1.x arrangement to the company structure happens once per tenant. The dashboard's Organization page and 'armada org adopt-company' offer it."
     },
     {
       "kind": "api",
@@ -6194,10 +6194,10 @@
     {
       "kind": "api",
       "key": "previewCompanyStructure",
-      "status": "planned",
+      "status": "not-applicable",
       "mobile": "",
       "workstream": "AG-4.29",
-      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+      "notes": "Moving an organization that still has the 1.x arrangement to the company structure happens once per tenant. The dashboard's Organization page and 'armada org adopt-company' offer it."
     },
     {
       "kind": "api",

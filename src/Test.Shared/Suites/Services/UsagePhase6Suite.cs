@@ -63,6 +63,26 @@ namespace Test.Shared.Suites.Services
                     }
                     finally { Directory.Delete(directory, true); }
                 }),
+                new TestCaseDescriptor(suite, "settings_not_writable", "Settings that cannot be rewritten are still loaded, so an Admiral whose file belongs to another account starts", async token =>
+                {
+                    string directory = TestTemp.NewDirectory("usage_revision_read_only");
+                    string path = Path.Combine(directory, "settings.json");
+                    try
+                    {
+                        const string content = "{\"admiralPort\":34567}";
+                        await File.WriteAllTextAsync(path, content, token).ConfigureAwait(false);
+                        File.SetAttributes(path, FileAttributes.ReadOnly);
+                        ArmadaSettings loaded = await ArmadaSettings.LoadAndUpgradeAsync(path).ConfigureAwait(false);
+                        AssertEqual(34567, loaded.AdmiralPort);
+                        AssertEqual(2, loaded.UsageCapture.DefaultsRevision);
+                        AssertEqual(content, await File.ReadAllTextAsync(path, token).ConfigureAwait(false), "the file is left as it was");
+                    }
+                    finally
+                    {
+                        foreach (string file in Directory.GetFiles(directory)) File.SetAttributes(file, FileAttributes.Normal);
+                        Directory.Delete(directory, true);
+                    }
+                }),
                 new TestCaseDescriptor(suite, "quota_parsers", "Claude and Gemini keep partial values, skip unknown shapes and reject malformed or impossible quotas", token =>
                 {
                     DateTime now = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);

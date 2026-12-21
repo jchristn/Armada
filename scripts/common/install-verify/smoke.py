@@ -125,6 +125,7 @@ def main():
     parser.add_argument("--working-directory", default=None, help="Vessel WorkingDirectory (the user's checkout)")
     parser.add_argument("--landing-mode", default=None, choices=["LocalMerge", "MergeAndPush", "PullRequest", "MergeQueue", "None"],
                         help="Vessel LandingMode")
+    parser.add_argument("--token-file", default=None, help="Write the session token here, for the commands that follow (armada server stop needs one)")
     parser.add_argument("--timings", action="store_true", help="Prefix each step with the elapsed seconds")
     args = parser.parse_args()
 
@@ -163,6 +164,9 @@ def main():
         log("      response: " + json.dumps(auth)[:400])
         return 1
     api.token = token
+    if args.token_file:
+        with open(args.token_file, "w", encoding="ascii") as handle:
+            handle.write(token)
 
     if isinstance(auth, dict) and auth.get("PasswordChangeRequired"):
         new_password = args.password + "-changed"
@@ -257,7 +261,8 @@ def main():
                 log("      mission " + str(mission.get("Id")) + " -> " + str(state))
             if args.expect == "nonpending" and state not in PENDING:
                 break
-            if state in TERMINAL_STATES:
+            # Work that was produced is still being landed: a check that expects it landed keeps watching.
+            if state in TERMINAL_STATES and not (args.expect == "landed" and state == "WorkProduced"):
                 break
         time.sleep(2)
 
