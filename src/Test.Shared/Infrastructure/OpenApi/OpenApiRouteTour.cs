@@ -5,6 +5,7 @@ namespace Test.Shared.Infrastructure.OpenApi
     using System.Linq;
     using System.Net.Http;
     using System.Text;
+    using System.Text.Json;
     using System.Text.Json.Nodes;
     using System.Text.RegularExpressions;
     using System.Threading;
@@ -139,21 +140,21 @@ namespace Test.Shared.Infrastructure.OpenApi
         /// <summary>Null when a value is missing.</summary>
         private string? Fill(string route)
         {
-            bool missing = false;
+            bool missing = _Placeholder.Matches(route).Any(match => !Values.ContainsKey(match.Groups[1].Value));
             string path = _Parameter.Replace(route, match =>
             {
                 if (Values.TryGetValue(match.Groups[1].Value, out string? value)) return match.Groups[1].Value + "/" + Uri.EscapeDataString(value);
                 missing = true;
                 return "";
             });
-            return missing ? null : FillBody(path);
+            return missing ? null : _Placeholder.Replace(path, match => Values[match.Groups[1].Value]);
         }
 
-        /// <summary>Null when a value is missing.</summary>
+        /// <summary>Null when a value is missing. The values stand inside JSON strings, and a Windows path has backslashes.</summary>
         private string? FillBody(string body)
         {
             if (_Placeholder.Matches(body).Any(match => !Values.ContainsKey(match.Groups[1].Value))) return null;
-            return _Placeholder.Replace(body, match => Values[match.Groups[1].Value]);
+            return _Placeholder.Replace(body, match => JsonEncodedText.Encode(Values[match.Groups[1].Value]).ToString());
         }
 
         #endregion

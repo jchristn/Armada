@@ -230,7 +230,7 @@ example, no stronger captain is free). The decisions:
 | Where | Order of actions |
 |---|---|
 | Dock provisioning failure | Back to Pending with the launch backoff (30s, 60s, 2m, 4m, then every 5 minutes) and a `LaunchFailing` blocker naming the cause; fail once the same cause repeats `MaxIdenticalProvisionFailures` times (default 8, 0 retries forever) |
-| Agent exit, interrupted (negative exit code) | By cause: redispatch while the allowance of that cause lasts, then tier up a work stage or fail ([RECOVERY.md](RECOVERY.md)) |
+| Agent exit, interrupted (a small negative exit code such as -1; a Windows crash status such as 0xC0000005 is a crash) | By cause: redispatch while the allowance of that cause lasts, then tier up a work stage or fail ([RECOVERY.md](RECOVERY.md)) |
 | Agent exit, transient or task failure | Tier up first if the endpoint breaker is open (opt-in), two tool calls in a row were unparsable, or the captain stopped at its iteration limit twice in a row; resume in place within `MaxResumes` (a task failure stops resuming at `TierUpAfterResumes`; a transient outage also resumes within its grace); tier up; fail |
 | Agent exit, Unclassified | Resume within `UnclassifiedResumes`, tier up, fail |
 | Agent exit, usage limit, auth failure or crash | Fail (the captain may be quarantined) |

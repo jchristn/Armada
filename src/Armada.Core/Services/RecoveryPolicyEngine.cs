@@ -131,7 +131,7 @@ namespace Armada.Core.Services
 
         private static bool Interrupted(RecoveryFacts facts)
         {
-            return facts.HasMission && facts.ExitCode.HasValue && facts.ExitCode.Value < 0
+            return facts.HasMission && RuntimeFailureClassifier.IsInterruption(facts.ExitCode)
                 && !facts.MissionCancelled && facts.Redispatches < facts.RedispatchLimit;
         }
 

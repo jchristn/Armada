@@ -195,9 +195,17 @@ namespace Test.Shared.Suites.A2A
                 trip = (await world.Db.GuardEvents.EnumeratePageAsync(new EnumerationQuery(), new ScopedEnumerationFilter(), new GuardEventCriteria { Guard = GuardEnum.HopLimit }).ConfigureAwait(false)).Objects.FirstOrDefault();
                 return trip != null;
             }, A2AWorld.TimeoutMs).ConfigureAwait(false);
-            string state = String.Join(", ", (await TasksAsync(world).ConfigureAwait(false)).Select(t => t.CallerKind + " hop " + t.Hop + " " + t.State + " " + t.ErrorText));
-            AssertTrue(tripped, "the hop limit tripped; tasks: " + state + "; " + String.Join("; ", world.Organization.Errors));
+            AssertTrue(tripped, "the hop limit tripped; " + await DescribeAsync(world).ConfigureAwait(false));
             return trip!;
+        }
+
+        // How far a chain came at one Admiral, for the message of a check that failed.
+        internal static async Task<string> DescribeAsync(A2AWorld world)
+        {
+            List<GuardEvent> trips = (await world.Db.GuardEvents.EnumeratePageAsync(new EnumerationQuery(), new ScopedEnumerationFilter(), new GuardEventCriteria()).ConfigureAwait(false)).Objects;
+            return "tasks: " + String.Join(", ", (await TasksAsync(world).ConfigureAwait(false)).OrderBy(t => t.Hop).Select(t => t.CallerKind + " hop " + t.Hop + " " + t.State + " created " + t.CreatedUtc.ToString("HH:mm:ss.f") + " " + t.ErrorText))
+                + "; guards: " + String.Join(", ", trips.Select(t => t.Guard + " " + t.Used + "/" + t.Limit))
+                + "; " + world.Organization.Runs.Count + " runs; errors: " + String.Join("; ", world.Organization.Errors);
         }
 
         private static async Task<T> RequiredAsync<T>(Task<T?> call) where T : class

@@ -61,7 +61,9 @@ is still `judge`. `armada employee expose` prints it.
 
 Each message B sends names its chain in `metadata["armada.dev"]` (see [A2A_API.md](A2A_API.md#the-chain-a-task-belongs-to)).
 When A's employee asks B something back within the same chain, the work joins the lineage B started, so the two sides count
-the same hops. `E2E.Federation` runs both Admirals in one test.
+the same hops. The depth of the assignments is counted across the two sides as well, so with the default limits
+`DelegationDepth` (4) stops two employees that keep handing work to each other before `HopLimit` (8) does. `E2E.Federation`
+and `E2E.AdversarialOrganization` run both Admirals in one test.
 
 ## When a credential may have leaked
 

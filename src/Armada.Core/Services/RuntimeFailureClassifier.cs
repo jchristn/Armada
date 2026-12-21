@@ -13,6 +13,13 @@ namespace Armada.Core.Services
     /// </summary>
     public static class RuntimeFailureClassifier
     {
+        #region Private-Members
+
+        // STATUS_CONTROL_C_EXIT.
+        private const int _WindowsControlCExit = unchecked((int)0xC000013A);
+
+        #endregion
+
         #region Public-Methods
 
         /// <summary>
@@ -78,6 +85,20 @@ namespace Armada.Core.Services
         {
             if (!exitCode.HasValue) return false;
             return exitCode.Value < 0 || (exitCode.Value > 128 && exitCode.Value <= 192);
+        }
+
+        /// <summary>
+        /// Whether an exit code means Armada stopped or lost the process, rather than that the process failed: the small
+        /// negative codes that Armada reports, -1 above all, which is also the code Windows gives a killed process, and the
+        /// Windows status of a process ended by Ctrl+C. The other negative codes are Windows crash statuses, such as
+        /// 0xC0000005 read as a signed integer: those are crashes, as death by a signal is on Linux and macOS.
+        /// </summary>
+        /// <param name="exitCode">The process exit code, or null.</param>
+        /// <returns>True for an interruption.</returns>
+        public static bool IsInterruption(int? exitCode)
+        {
+            if (!exitCode.HasValue || exitCode.Value >= 0) return false;
+            return exitCode.Value >= -UInt16.MaxValue || exitCode.Value == _WindowsControlCExit;
         }
 
         /// <summary>

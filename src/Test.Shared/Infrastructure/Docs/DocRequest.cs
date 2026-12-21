@@ -3,6 +3,7 @@ namespace Test.Shared.Infrastructure.Docs
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Text;
     using System.Text.RegularExpressions;
     using Test.Shared.Infrastructure.ApiSurface;
 
@@ -64,6 +65,22 @@ namespace Test.Shared.Infrastructure.Docs
             request.PathAndQuery = Regex.Replace(address, @"^(https?://[^/]+|\$\{?\w+\}?)", "");
             request.Method = method ?? (request.Body != null ? "POST" : "GET");
             return request;
+        }
+
+        /// <summary>
+        /// Write the example paths under /Users as paths of a Windows machine, where a path without a drive is not a full one:
+        /// in the body, and in the base64url of a path parameter.
+        /// </summary>
+        internal void UseWindowsPaths()
+        {
+            Body = Body?.Replace("\"/Users/", "\"C:/Users/", StringComparison.Ordinal);
+            PathAndQuery = Regex.Replace(PathAndQuery, "(?<=[?&]path=)[A-Za-z0-9_-]+", match =>
+            {
+                string encoded = match.Value.Replace('-', '+').Replace('_', '/');
+                string path = Encoding.UTF8.GetString(Convert.FromBase64String(encoded.PadRight((encoded.Length + 3) / 4 * 4, '=')));
+                if (!path.StartsWith("/Users/", StringComparison.Ordinal)) return match.Value;
+                return Convert.ToBase64String(Encoding.UTF8.GetBytes("C:" + path)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            });
         }
 
         /// <summary>

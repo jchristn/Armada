@@ -442,7 +442,7 @@ set one.
 
 | Source | Signal | Failure kind |
 |---|---|---|
-| Runtime exit | Negative exit code (Armada stopped or lost the process, redispatch exhausted) | `Infra` |
+| Runtime exit | An interruption: a small negative exit code such as -1 (Armada stopped or lost the process, redispatch exhausted). A Windows crash status such as 0xC0000005 is a crash, not an interruption | `Infra` |
 | Runtime exit | `TaskFailure` | `InvalidOutput` |
 | Runtime exit | `Transient` that outlasted its resumes and the outage grace | `Infra` |
 | Runtime exit | Any other runtime failure kind, including `Unclassified` after its one resume | `Crash` |

@@ -286,10 +286,11 @@ namespace Armada.Core.Services
                     // The health monitor only knows the exit code (no structured provider error reached it).
                     RuntimeExitInfo healthExitInfo = RuntimeFailureClassifier.Decide(exitCode, null);
                     string healthReason = healthExitInfo.Describe();
-                    if (exitCode < 0 && mission != null && mission.Status != MissionStatusEnum.Cancelled && !_Admiral.WorkRecovery.HasAllowance(mission, RecoveryCauseEnum.ProcessExit))
+                    bool interrupted = RuntimeFailureClassifier.IsInterruption(exitCode);
+                    if (interrupted && mission != null && mission.Status != MissionStatusEnum.Cancelled && !_Admiral.WorkRecovery.HasAllowance(mission, RecoveryCauseEnum.ProcessExit))
                         healthReason = _Admiral.ProcessExits.ExhaustedInterruptionReason(mission, healthReason);
                     await _Admiral.ProcessExits.HandleTerminalProcessExitFailureAsync(captain, mission, missionId, healthReason, healthExitInfo.FailureKind, token,
-                        step: exitCode < 0 ? BlackBoxStepEnum.RedispatchExhausted : null, exitCode: exitCode).ConfigureAwait(false);
+                        step: interrupted ? BlackBoxStepEnum.RedispatchExhausted : null, exitCode: exitCode).ConfigureAwait(false);
                 }
             }
             else

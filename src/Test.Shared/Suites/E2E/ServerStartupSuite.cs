@@ -267,9 +267,9 @@ namespace Test.Shared.Suites.E2E
                         { JobId = "rollout-existing-job", Stream = Armada.Core.Harbor.HarborOutputStreamEnum.Stdout, Data = "original agent continued after rollout" }), deadline.Token).ConfigureAwait(false);
                         string log = Path.Combine(settings.LogDirectory, "missions", mission.Id + ".log");
                         MonotonicDeadline wait = MonotonicDeadline.After(TimeSpan.FromSeconds(5));
-                        while ((!File.Exists(log) || !File.ReadAllText(log).Contains("original agent continued after rollout", StringComparison.Ordinal)) && !wait.Passed)
+                        while ((!File.Exists(log) || !ReadWhileWritten(log).Contains("original agent continued after rollout", StringComparison.Ordinal)) && !wait.Passed)
                             await Task.Delay(20, deadline.Token).ConfigureAwait(false);
-                        AssertContains("original agent continued after rollout", File.ReadAllText(log), "output reaches restored lifecycle over the real WebSocket");
+                        AssertContains("original agent continued after rollout", ReadWhileWritten(log), "output reaches restored lifecycle over the real WebSocket");
                         using HttpClient client = new HttpClient();
                         client.DefaultRequestHeaders.Add("Authorization", "Bearer " + await TestAdmin.CreateTokenAsync(settings).ConfigureAwait(false));
                         HttpResponseMessage response = await client.GetAsync("http://127.0.0.1:" + settings.AdmiralPort + "/api/v1/missions/" + mission.Id, deadline.Token).ConfigureAwait(false);
@@ -650,6 +650,14 @@ namespace Test.Shared.Suites.E2E
                 tags: new List<string> { tag, TestTags.EndToEnd },
                 skip: skip,
                 skipReason: skipReason);
+        }
+
+        // The Admiral has the log open for writing, and Windows refuses a reader that does not allow that.
+        private static string ReadWhileWritten(string path)
+        {
+            using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using StreamReader reader = new StreamReader(stream);
+            return reader.ReadToEnd();
         }
 
         private const int SigTerm = 15;

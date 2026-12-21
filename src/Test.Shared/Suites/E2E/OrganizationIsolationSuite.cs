@@ -10,6 +10,7 @@ namespace Test.Shared.Suites.E2E
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Authorization;
+    using Armada.Core.BlackBox;
     using Armada.Core.Database;
     using Armada.Core.Models;
     using Armada.Runtimes.Mcp;
@@ -92,7 +93,8 @@ namespace Test.Shared.Suites.E2E
             ["POST /findings/{id}/reopen"] = new { Evidence = "isolation" }, ["PUT /employees/{id}/exposure"] = new { Exposure = "Public" },
             ["PUT /plans/{id}/slices/{n}/target"] = new { Employee = "isolation" }, ["POST /artifacts/{id}/attachments"] = new { Kind = "Mission", TargetId = "msn_nothing_here0000" },
             ["POST /conversations/{id}/tool-calls/enumerate"] = new { TurnId = "trn_nothing_here0000" },
-            ["PUT /vessels/{id}/health/overrides/{criterion}"] = new { Status = "Pass", Reason = "isolation" }
+            ["PUT /vessels/{id}/health/overrides/{criterion}"] = new { Status = "Pass", Reason = "isolation" },
+            ["POST /conversations/{id}/captain-reassign"] = new { CaptainId = "cpt_nothing_here0000" }
         };
 
         // Routes that have another answer than "not found" for a record that does not exist, the same for both.
@@ -152,6 +154,13 @@ namespace Test.Shared.Suites.E2E
             using DatabaseDriver db = DatabaseDriverFactory.Create(fixture.Settings.Database, quiet);
             OrganizationSeed seed = await OrganizationSeed.CreateAsync(db, _A.TenantId, _A.UserId).ConfigureAwait(false);
             Employee employee = (await db.Employees.ReadAsync(seed.Ids["employee"]).ConfigureAwait(false))!;
+            // The Admiral works on the seed as on any other work: its health pass ends a voyage whose missions ended, and its black
+            // box sweep gives a failed mission its entry. That is done here, so that later only a call can change a record.
+            await fixture.Server.Admiral.HealthCheckAsync(CancellationToken.None).ConfigureAwait(false);
+            BlackBoxRuntime box = fixture.Server.BlackBox!;
+            while ((await box.Sweeper.SweepAsync().ConfigureAwait(false)).Captured > 0) { }
+            AssertNotNull((await db.Missions.ReadAsync(seed.Ids["mission"]).ConfigureAwait(false))!.LastBlackBoxEntryId, "the failed mission has its entry");
+            AssertNotNull((await db.Voyages.ReadAsync(seed.Ids["voyage"]).ConfigureAwait(false))!.LastBlackBoxEntryId, "the failed voyage has its entry");
             seed.Ids["employeename"] = employee.Name;
             seed.Ids["handle"] = employee.Handle!;
             _Seed = seed;
@@ -298,8 +307,33 @@ namespace Test.Shared.Suites.E2E
         {
             using HttpClient owner = _A!.CreateSessionClient(fixture);
             Dictionary<string, string> after = await SnapshotAsync(owner).ConfigureAwait(false);
-            List<string> changed = _Before.Where(r => after[r.Key] != r.Value).Select(r => r.Key + "\n  before " + Short(r.Value) + "\n  after  " + Short(after[r.Key])).ToList();
+            List<string> changed = _Before.Where(r => after[r.Key] != r.Value).Select(r => r.Key + "\n  " + Differences(r.Value, after[r.Key])).ToList();
             AssertEqual(String.Empty, String.Join("\n", changed), "records that tenant B's calls changed");
+        }
+
+        // The fields of two answers that differ, each with its value before and after.
+        private static string Differences(string before, string after)
+        {
+            List<string> found = new List<string>();
+            if (before.StartsWith("200 ", StringComparison.Ordinal) && after.StartsWith("200 ", StringComparison.Ordinal)) Differences(JsonNode.Parse(before.Substring(4)), JsonNode.Parse(after.Substring(4)), String.Empty, found);
+            return found.Count == 0 ? "before " + Short(before) + "\n  after  " + Short(after) : String.Join("\n  ", found);
+        }
+
+        private static void Differences(JsonNode? before, JsonNode? after, string path, List<string> found)
+        {
+            if (JsonNode.DeepEquals(before, after)) return;
+            if (before is JsonObject one && after is JsonObject two)
+            {
+                foreach (string name in one.Select(p => p.Key).Union(two.Select(p => p.Key))) Differences(one[name], two[name], path + "." + name, found);
+            }
+            else if (before is JsonArray first && after is JsonArray second && first.Count == second.Count)
+            {
+                for (int i = 0; i < first.Count; i++) Differences(first[i], second[i], path + "[" + i + "]", found);
+            }
+            else
+            {
+                found.Add(path.TrimStart('.') + ": before " + Short(before?.ToJsonString() ?? "null") + ", after " + Short(after?.ToJsonString() ?? "null"));
+            }
         }
 
         // What tenant A reads of each of its records.

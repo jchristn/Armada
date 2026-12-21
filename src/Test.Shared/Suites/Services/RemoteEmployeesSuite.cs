@@ -53,6 +53,7 @@ namespace Test.Shared.Suites.Services
                 Case("changed_card", "A changed card is kept aside as a diff, the employee takes no work, and only a person accepts it", TestTags.Positive, ChangedCardAsync),
                 Case("signed_card", "A signed card is verified with a trusted key, and a card signed with another key is refused", TestTags.Negative, SignedCardAsync),
                 Case("work_round_trip", "Work goes out with the agent's ids kept, by send and poll and by stream, and comes back wrapped as untrusted with its data part", TestTags.Positive, RoundTripAsync),
+                Case("found_before_accepted", "Work an agent hands back before its acceptance is stored finds the task it came from", TestTags.Negative, FoundBeforeAcceptedAsync),
                 Case("answer_is_bounded", "An answer over the limit ends the task as failed, by poll and by stream", TestTags.Negative, AnswerBoundedAsync),
                 Case("credential_follows_the_address", "The credential goes to HTTPS or the address it was given for, and a card that moves it is accepted by a signed-in admin with an elevation", TestTags.Negative, CredentialAddressAsync),
                 Case("drafts_are_limited", "A peer has at most 20 announced agents that wait, and renewing one still works", TestTags.Negative, DraftsLimitedAsync),
@@ -298,6 +299,21 @@ namespace Test.Shared.Suites.Services
                 RemoteRunResult failed = await rig.Sender.SendAsync(remote.Employee, remote.Agent, await rig.TaskAsync(remote.Employee, "again"), "again", null, default);
                 AssertEqual(AgentTaskStateEnum.Failed, failed.State);
                 AssertFalse(failed.Unreachable, "a refusal is no unreachable agent");
+            }
+        }
+
+        private static async Task FoundBeforeAcceptedAsync(Rig rig)
+        {
+            foreach (bool streaming in new[] { false, true })
+            {
+                using StandInRemoteAgent agent = await StandInRemoteAgent.StartAsync("Quick Reviewer " + streaming, streaming);
+                string? found = null;
+                agent.BeforeAccepting = async context => found = await rig.Db.RemoteAgents.FindSentTaskAsync(EmployeeFixture.TenantA, context.ContextId);
+                RemoteEmployee remote = await rig.AddAsync(agent, DutyEnum.Judge);
+                AgentTask task = await rig.TaskAsync(remote.Employee, "Review change 42");
+                RemoteRunResult result = await rig.Sender.SendAsync(remote.Employee, remote.Agent, task, "Review change 42", null, default);
+                AssertEqual(AgentTaskStateEnum.Completed, result.State, result.Error);
+                AssertEqual(task.Id, found, streaming ? "by stream" : "by send and poll");
             }
         }
 

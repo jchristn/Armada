@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Services
     using System;
     using System.Collections.Generic;
     using System.Diagnostics;
+    using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
@@ -225,6 +226,30 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Never", startInfo.Environment["GCM_INTERACTIVE"]);
             }));
 
+            cases.Add(Case("reads_take_no_index_lock", "A status of Armada in a person's checkout does not write the index, so it holds no lock that their own commit needs", TestTags.Negative, () =>
+            {
+                string checkout = TestTemp.NewDirectory("index_lock");
+                try
+                {
+                    string file = Path.Combine(checkout, "a.txt");
+                    string index = Path.Combine(checkout, ".git", "index");
+                    File.WriteAllText(file, "one");
+                    Git(checkout, false, "init", "-q");
+                    Git(checkout, false, "add", "a.txt");
+                    // The file looks changed until git reads it, so a status would store what it found.
+                    File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddHours(-1));
+                    byte[] before = File.ReadAllBytes(index);
+                    Git(checkout, true, "status", "--porcelain");
+                    AssertTrue(before.AsSpan().SequenceEqual(File.ReadAllBytes(index)), "the index is as it was");
+                    Git(checkout, false, "status", "--porcelain");
+                    AssertFalse(before.AsSpan().SequenceEqual(File.ReadAllBytes(index)), "a plain status writes it, so the case proves something");
+                }
+                finally
+                {
+                    TestTemp.TryDelete(checkout);
+                }
+            }));
+
             cases.Add(Case("split_nul_drops_trailing_newline_field", "A newline after the last NUL terminator does not produce a field", TestTags.Negative, () =>
             {
                 List<string> lf = GitMachineOutputParser.SplitNul("a\0b\0\n");
@@ -255,6 +280,19 @@ namespace Test.Shared.Suites.Services
         #endregion
 
         #region Private-Methods
+
+        // Git as Armada starts it, or as a person does.
+        private static void Git(string directory, bool armada, params string[] arguments)
+        {
+            ProcessStartInfo start = new ProcessStartInfo("git") { WorkingDirectory = directory, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (string argument in arguments) start.ArgumentList.Add(argument);
+            if (armada) GitProcessEnvironment.Apply(start);
+            else start.Environment.Remove("GIT_OPTIONAL_LOCKS");
+            using Process process = Process.Start(start)!;
+            string output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+            process.WaitForExit();
+            AssertEqual(0, process.ExitCode, "git " + String.Join(" ", arguments) + ": " + output);
+        }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Action body)
         {

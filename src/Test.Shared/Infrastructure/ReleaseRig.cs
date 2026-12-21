@@ -28,7 +28,7 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public const string Canary = "canary-registry-key-that-opens-nothing";
 
-        private static readonly Regex _Script = new Regex(@"\./publish-\d+\.sh", RegexOptions.Compiled);
+        private static readonly Regex _Script = new Regex(@"\./publish-\d+\.sh|publish-\d+\.cmd", RegexOptions.Compiled);
         private static readonly Regex _Intent = new Regex(@"pin_[A-Za-z0-9_]+", RegexOptions.Compiled);
 
         /// <summary>
@@ -421,9 +421,9 @@ namespace Test.Shared.Infrastructure
         {
             ArgumentNullException.ThrowIfNull(run);
             TestTemp.RequireInside(run.WorkingDirectory);
-            ProcessStartInfo start = new ProcessStartInfo("/bin/sh") { WorkingDirectory = run.WorkingDirectory, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-            start.ArgumentList.Add("-c");
-            start.ArgumentList.Add(command);
+            bool windows = OperatingSystem.IsWindows();
+            ProcessStartInfo start = new ProcessStartInfo(windows ? "cmd.exe" : "/bin/sh") { WorkingDirectory = run.WorkingDirectory, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+            foreach (string argument in windows ? new[] { "/d", "/c", command } : new[] { "-c", command }) start.ArgumentList.Add(argument);
             foreach (KeyValuePair<string, string> variable in run.Environment) start.Environment[variable.Key] = variable.Value;
             // "~" is never the home directory of whoever runs the tests.
             start.Environment["HOME"] = run.WorkingDirectory;

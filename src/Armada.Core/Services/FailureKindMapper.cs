@@ -29,7 +29,7 @@ namespace Armada.Core.Services
         /// <returns>The mission failure kind.</returns>
         public static MissionFailureKindEnum FromRuntimeExit(RuntimeFailureKindEnum runtimeKind, int? exitCode)
         {
-            if (exitCode.HasValue && exitCode.Value < 0) return MissionFailureKindEnum.Infra;
+            if (RuntimeFailureClassifier.IsInterruption(exitCode)) return MissionFailureKindEnum.Infra;
             switch (runtimeKind)
             {
                 case RuntimeFailureKindEnum.TaskFailure: return MissionFailureKindEnum.InvalidOutput;

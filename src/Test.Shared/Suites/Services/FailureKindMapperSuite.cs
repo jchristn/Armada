@@ -113,6 +113,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(MissionFailureKindEnum.Crash, FailureKindMapper.FromRuntimeExit(RuntimeFailureKindEnum.Crash, null));
                 AssertEqual(MissionFailureKindEnum.Infra, FailureKindMapper.FromRuntimeExit(RuntimeFailureKindEnum.Crash, -1), "a negative exit is Armada stopping or losing the process");
                 AssertEqual(MissionFailureKindEnum.Infra, FailureKindMapper.FromRuntimeExit(RuntimeFailureKindEnum.TaskFailure, -1));
+                AssertEqual(MissionFailureKindEnum.Crash, FailureKindMapper.FromRuntimeExit(RuntimeFailureKindEnum.Crash, unchecked((int)0xC0000005)), "a crash on Windows is a crash");
                 AssertEqual(MissionFailureKindEnum.Infra, FailureKindMapper.FromLostLandingHandoff());
             }));
 

@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.E2E
     using System.Collections.Generic;
     using System.Linq;
     using System.Net.Http;
+    using System.Runtime.InteropServices;
     using System.Threading.Tasks;
     using Armada.Runtimes.Mcp;
     using System.Text.Json;
@@ -96,7 +97,10 @@ namespace Test.Shared.Suites.E2E
                         Mission failed = running[0];
                         using (System.Diagnostics.Process process = System.Diagnostics.Process.GetProcessById(failed.ProcessId!.Value))
                         {
-                            process.Kill(entireProcessTree: true);
+                            // Kill gives 137 on Linux and macOS, which is a crash. On Windows it gives -1, the code of a process
+                            // that Armada stopped or lost, so there the process ends with the status of an access violation.
+                            if (OperatingSystem.IsWindows()) AssertTrue(TerminateProcess(process.Handle, 0xC0000005), "the process is ended");
+                            else process.Kill(entireProcessTree: true);
                             await process.WaitForExitAsync(ct);
                         }
                         DateTime deadline = DateTime.UtcNow.AddSeconds(15);
@@ -155,6 +159,10 @@ namespace Test.Shared.Suites.E2E
                 }, tags: new List<string> { TestTags.Positive })
             });
         }
+        [DllImport("kernel32", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool TerminateProcess(IntPtr process, uint exitCode);
+
         private static async Task<T> Post<T>(HttpClient client, string path, object payload)
         {
             using HttpResponseMessage response = await client.PostAsync(path, JsonHelper.ToJsonContent(payload));

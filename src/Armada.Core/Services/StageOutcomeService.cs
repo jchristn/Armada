@@ -467,7 +467,7 @@ namespace Armada.Core.Services
                 outcome.NextCaptainId = after.CaptainId;
                 outcome.CommitHash = capture.TieredUpCommit;
             }
-            else if (capture.ExitCode.HasValue && capture.ExitCode.Value < 0 && after.RedispatchAttempts > capture.RedispatchAttemptsBefore)
+            else if (RuntimeFailureClassifier.IsInterruption(capture.ExitCode) && after.RedispatchAttempts > capture.RedispatchAttemptsBefore)
                 outcome.Disposition = StageDispositionEnum.Interrupted;
             // A stage that waits for a person's review is finished: the person's answer is not this attempt's outcome.
             else if (after.Status == MissionStatusEnum.Review || MissionStateMachine.IsTerminalOrPostWork(after.Status))
@@ -476,7 +476,7 @@ namespace Armada.Core.Services
                 outcome.CommitHash = after.CommitHash;
             }
             else if (after.Status == MissionStatusEnum.Pending || after.Status == MissionStatusEnum.Assigned || after.Status == MissionStatusEnum.InProgress)
-                outcome.Disposition = capture.ExitCode.HasValue && capture.ExitCode.Value < 0 ? StageDispositionEnum.Interrupted : StageDispositionEnum.Relaunched;
+                outcome.Disposition = RuntimeFailureClassifier.IsInterruption(capture.ExitCode) ? StageDispositionEnum.Interrupted : StageDispositionEnum.Relaunched;
             else
                 outcome.Disposition = StageDispositionEnum.Pending;
         }

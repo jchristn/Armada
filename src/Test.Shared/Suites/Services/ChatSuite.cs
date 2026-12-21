@@ -37,6 +37,7 @@ namespace Test.Shared.Suites.Services
                 Case("teams_connection", "Teams needs its tenant, app and secret, takes HTTPS unless a person chooses the socket, and Slack takes only the socket", TestTags.Negative, TeamsConnectionAsync),
                 Case("one_admiral_holds_it", "One Admiral holds a connection; another takes it when the lease ran out or was given up, and an app is connected once", TestTags.Negative, LeaseAsync),
                 Case("state_and_recovery", "A connection that cannot be opened says why, works after the credential is changed, and stops when it is turned off", TestTags.Positive, StateAsync),
+                Case("a_change_is_not_written_over", "What the holder of a connection reports with an older record does not write over the app a person entered since", TestTags.Negative, StaleReportAsync),
                 Case("links", "A link ties a channel to one thing, checks what it names, and learns from the provider that outsiders read it", TestTags.Negative, LinksAsync),
                 Case("channel_check", "A channel is checked before it is linked, by its id or its link, and the check says what is in the way and stores nothing", TestTags.Negative, ChannelCheckAsync),
                 Case("secret_date", "The date that a client secret runs out is kept in the vault, warns like a key, and goes when the secret is replaced", TestTags.Positive, SecretDateAsync),
@@ -139,6 +140,25 @@ namespace Test.Shared.Suites.Services
             await a.PassAsync();
             AssertTrue(await AskTestHarness.WaitUntilAsync(async () => (await rig.Db.ChatConnections.ReadAsync(twin.Id))!.LastErrorCode == "app_in_use"));
             AssertEqual(ChatConnectionStateEnum.Connected, (await rig.Db.ChatConnections.ReadAsync(connection.Id))!.State, "the first one goes on");
+        }
+
+        private static async Task StaleReportAsync(ChatRig rig)
+        {
+            ChatConnection connection = await rig.SlackAsync();
+            AssertTrue(await rig.Db.ChatConnections.TryLeaseAsync(connection.Id, "admiral-1", rig.Time.GetUtcNow().UtcDateTime, rig.Time.GetUtcNow().UtcDateTime.AddMinutes(5)));
+            ChatConnection held = (await rig.Db.ChatConnections.ReadAsync(connection.Id))!;
+            held.State = ChatConnectionStateEnum.Connecting;
+            AssertTrue(await rig.Db.ChatConnections.RecordStateAsync(held, "admiral-1"), "nobody changed it");
+            AssertTrue(await rig.Db.ChatConnections.RecordStateAsync(held, "admiral-1"), "its own report is no change by a person");
+
+            ChatConnection entered = (await rig.Db.ChatConnections.ReadAsync(connection.Id))!;
+            entered.AppId = "app-entered";
+            await rig.Db.ChatConnections.UpdateAsync(entered);
+            held.AppId = "app-before";
+            held.State = ChatConnectionStateEnum.Connected;
+            AssertFalse(await rig.Db.ChatConnections.RecordStateAsync(held, "admiral-1"), "the record is older than the change");
+            AssertEqual("app-entered", (await rig.Db.ChatConnections.ReadAsync(connection.Id))!.AppId);
+            AssertTrue(await rig.Db.ChatConnections.RecordStateAsync((await rig.Db.ChatConnections.ReadAsync(connection.Id))!, "admiral-1"), "with the new record it reports again");
         }
 
         private static async Task StateAsync(ChatRig rig)

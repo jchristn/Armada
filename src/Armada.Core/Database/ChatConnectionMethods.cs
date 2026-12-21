@@ -82,7 +82,7 @@ namespace Armada.Core.Database
             if (String.IsNullOrEmpty(owner)) throw new ArgumentNullException(nameof(owner));
             int changed = 0;
             await _Sql.WriteAsync(async (DbConnection conn, DbTransaction tx) => changed = await _Sql.ExecuteAsync(conn, tx, "UPDATE " + _Table + " SET state = @state, last_error = @last_error, last_error_code = @last_error_code, "
-                + "workspace_id = @workspace_id, workspace_name = @workspace_name, app_id = @app_id, bot_user_id = @bot_user_id, missing_permissions = @missing_permissions, connected_utc = @connected_utc WHERE id = @id AND lease_owner = @owner;", cmd =>
+                + "workspace_id = @workspace_id, workspace_name = @workspace_name, app_id = @app_id, bot_user_id = @bot_user_id, missing_permissions = @missing_permissions, connected_utc = @connected_utc WHERE id = @id AND lease_owner = @owner AND last_update_utc = @last_update_utc;", cmd =>
             {
                 Bind(cmd, connection);
                 _Sql.Add(cmd, "@owner", owner);

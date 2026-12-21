@@ -14,7 +14,10 @@ namespace Test.Shared.Suites.E2E
     using Armada.Core.Authorization;
     using Armada.Core.Errors;
     using Armada.Core.Models;
+    using Armada.Core.Services;
+    using Armada.Runtimes;
     using Armada.Server.OpenApi;
+    using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Test.Shared.Infrastructure.OpenApi;
     using Touchstone.Core;
@@ -256,6 +259,7 @@ namespace Test.Shared.Suites.E2E
                 HashSet<string> except = OpenApiRoutesNotToured.Operations();
 
                 foreach (OpenApiRouteStep step in OpenApiRouteSteps.Writes) await tour.RunAsync(step, token).ConfigureAwait(false);
+                await MuxAsync(fx, tour, token).ConfigureAwait(false);
                 await tour.ReadAllAsync(operations, except, token).ConfigureAwait(false);
                 foreach (OpenApiRouteStep step in OpenApiRouteSteps.Removals) await tour.RunAsync(step, token).ConfigureAwait(false);
 
@@ -281,6 +285,22 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 await body(fx, token).ConfigureAwait(false);
             });
+        }
+
+        // The machine that runs the tests may have no mux, or somebody's own, so a Harbor with a stand-in answers for it.
+        private static async Task MuxAsync(E2EServerFixture fx, OpenApiRouteTour tour, CancellationToken token)
+        {
+            LoggingModule logging = new LoggingModule();
+            logging.Settings.EnableConsole = false;
+            HookedHostCommands mux = new HookedHostCommands((request, _) => Task.FromResult(new HostCommandResult
+            {
+                ExitCode = 0,
+                StandardOutput = "{\"contractVersion\":1,\"success\":true,\"endpoints\":[{\"name\":\"tour\"}]}"
+            }));
+            using InProcessHarbor harbor = await InProcessHarbor.ConnectAsync(fx.Server.HarborConnections, "hbr_tour_mux", Armada.Core.Constants.DefaultTenantId, null,
+                new AgentRuntimeFactory(logging), new[] { "Mux" }, logging, mux).ConfigureAwait(false);
+            await tour.RunAsync(new OpenApiRouteStep("GET", "runtimes/mux/endpoints?harborId=" + harbor.HarborId), token).ConfigureAwait(false);
+            await tour.RunAsync(new OpenApiRouteStep("POST", "runtimes/mux/endpoints/enumerate?harborId=" + harbor.HarborId, "{}"), token).ConfigureAwait(false);
         }
 
         private static async Task SeedAsync(E2EServerFixture fx, OpenApiRouteTour tour)

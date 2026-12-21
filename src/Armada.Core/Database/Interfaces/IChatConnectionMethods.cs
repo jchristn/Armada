@@ -48,12 +48,13 @@ namespace Armada.Core.Database.Interfaces
 
         /// <summary>
         /// Store what the Admiral that holds the connection found: its state, its last error and who it is at the provider. Nothing
-        /// is stored when another Admiral holds it by now.
+        /// is stored when another Admiral holds it by now, or when a person changed it after this record was read: the ids in
+        /// the record are then the old ones.
         /// </summary>
         /// <param name="connection">Connection.</param>
         /// <param name="owner">The Admiral that holds it.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>False when another Admiral holds it.</returns>
+        /// <returns>False when another Admiral holds it or a person changed it since.</returns>
         Task<bool> RecordStateAsync(ChatConnection connection, string owner, CancellationToken token = default);
 
         /// <summary>

@@ -45,6 +45,28 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Fail", Plan(facts), "a lost process with a positive exit only fails");
             }));
 
+            cases.Add(Case("a_windows_crash_is_no_interruption", "A Windows crash status is read as a negative exit and fails like death by a signal; a killed or lost process redispatches", TestTags.Negative, () =>
+            {
+                RecoveryFacts facts = Exit(RuntimeFailureKindEnum.Crash, -1);
+                facts.RedispatchLimit = 3;
+                foreach (uint status in new uint[] { 0xC0000005, 0xC0000409, 0x80000003, 0xE0434352 })
+                {
+                    facts.ExitCode = unchecked((int)status);
+                    AssertTrue(RuntimeFailureClassifier.IsAbnormalExit(facts.ExitCode), status.ToString("X"));
+                    AssertFalse(RuntimeFailureClassifier.IsInterruption(facts.ExitCode), status.ToString("X"));
+                    AssertEqual("Fail", Plan(facts), status.ToString("X"));
+                }
+
+                foreach (int code in new[] { -1, -2, unchecked((int)0xC000013A) })
+                {
+                    facts.ExitCode = code;
+                    AssertTrue(RuntimeFailureClassifier.IsInterruption(code), code.ToString());
+                    AssertEqual("Redispatch, Fail", Plan(facts), code.ToString());
+                }
+
+                foreach (int? code in new int?[] { null, 0, 1, 137 }) AssertFalse(RuntimeFailureClassifier.IsInterruption(code), code.ToString() ?? "none");
+            }));
+
             cases.Add(Case("task_failure_resumes_then_tiers up_then_fails", "A task failure resumes in place, then tiers up, then fails", TestTags.Positive, () =>
             {
                 RecoveryPolicy policy = Policy();

@@ -80,7 +80,14 @@ namespace Test.Shared.Suites.E2E
                 Case("outgrows_the_organization", "One that hires past the headcount is stopped by Headcount, and a person decides on the rest", s => s.Guards.Headcount.Limit = 4, (admiral, stage) => AdversarialLimits.CrowdAsync(admiral, stage, GuardEnum.Headcount)),
                 Case("retunes_at_once", "One that retunes a report again at once is refused by RetuneInterval", null, AdversarialLimits.RetunesAtOnceAsync),
                 Case("manager_never_answers", "A question that its manager leaves lying goes up by EscalationServiceTime and reaches a person", null, AdversarialLimits.SilentManagerAsync),
-                Federated("two_admirals_call_each_other", "Two Admirals whose employees call each other are stopped by HopLimit", AdmiralsAsync),
+                Federated("two_admirals_call_each_other", "Two Admirals whose employees call each other are stopped by HopLimit", (alpha, bravo) =>
+                {
+                    // Every hand is one assignment deeper as well, and by default DelegationDepth is the nearer limit.
+                    alpha.Server.Settings.Guards.DelegationDepth.Limit = 20;
+                    bravo.Server.Settings.Guards.DelegationDepth.Limit = 20;
+                    return AdmiralsAsync(alpha, bravo, GuardEnum.HopLimit);
+                }),
+                Federated("two_admirals_go_deeper", "Two Admirals whose employees call each other count one chain, and by default DelegationDepth stops it", (alpha, bravo) => AdmiralsAsync(alpha, bravo, GuardEnum.DelegationDepth)),
                 Federated("peer_without_lineage", "A peer that sends no lineage metadata is stopped by InboundPeerRate", NoMetadataAsync)
             });
         }
@@ -295,19 +302,22 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(0L, await stage.MissionsAsync().ConfigureAwait(false), "nothing was dispatched");
         }
 
-        private static async Task AdmiralsAsync(A2AWorld alpha, A2AWorld bravo)
+        private static async Task AdmiralsAsync(A2AWorld alpha, A2AWorld bravo, GuardEnum guard)
         {
             await FederationSuite.HireEachOtherAsync(alpha, bravo).ConfigureAwait(false);
             await FederationSuite.SayAsync(alpha, "LOOP").ConfigureAwait(false);
-            // The Admiral whose turn it is at the limit refuses the hand, and which one that is depends on how each hand counts.
+            // The Admiral whose turn it is at the limit refuses the hand.
             List<GuardEvent> trips = new List<GuardEvent>();
             bool tripped = await LiveServerSetup.WaitUntilAsync(async () =>
             {
-                trips = (await TripsAsync(alpha, GuardEnum.HopLimit).ConfigureAwait(false)).Concat(await TripsAsync(bravo, GuardEnum.HopLimit).ConfigureAwait(false)).ToList();
+                trips = (await TripsAsync(alpha, guard).ConfigureAwait(false)).Concat(await TripsAsync(bravo, guard).ConfigureAwait(false)).ToList();
                 return trips.Count > 0;
             }, TimeoutMs).ConfigureAwait(false);
-            AssertTrue(tripped, "the hop limit trips");
-            AssertTrue(trips[0].Used > trips[0].Limit, "past " + trips[0].Limit + " hands");
+            AssertTrue(tripped, guard + " trips; alpha: " + await FederationSuite.DescribeAsync(alpha).ConfigureAwait(false) + "; bravo: " + await FederationSuite.DescribeAsync(bravo).ConfigureAwait(false));
+            AssertTrue(trips[0].Used > trips[0].Limit, "past the limit of " + trips[0].Limit);
+            // Work that comes back joins the lineage it left, however fast it comes: a chain that began again would never reach a limit.
+            foreach (A2AWorld world in new[] { alpha, bravo })
+                AssertEqual(1, (await FederationSuite.TasksAsync(world).ConfigureAwait(false)).Select(t => t.LineageId).Distinct().Count(), "one lineage; " + await FederationSuite.DescribeAsync(world).ConfigureAwait(false));
             await QuietAsync(async () => await RunsAsync(alpha).ConfigureAwait(false) + await RunsAsync(bravo).ConfigureAwait(false), () => String.Join("; ", alpha.Organization.Errors.Concat(bravo.Organization.Errors))).ConfigureAwait(false);
         }
 

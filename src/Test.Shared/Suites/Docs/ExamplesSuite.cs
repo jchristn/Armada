@@ -74,6 +74,7 @@ namespace Test.Shared.Suites.Docs
                 Case("requests_exist", "Every curl example names a route of the Admiral", _ => RequestsExist()),
                 Case("json_is_valid", "Every JSON example parses, and the tool arguments and settings it names exist", _ => Json()),
                 Case("reads_run", "The armada commands that read run against an Admiral", CommandsRunAsync),
+                Case("windows_paths", "An example path under /Users is sent as a full path of a Windows machine there, in a body and in a base64url parameter", _ => WindowsPaths()),
                 Case("requests_run", "The curl examples are understood by an Admiral", RequestsRunAsync),
                 Case("dotnet_program_runs", "The .NET program of SDKS.md is the one that is compiled here, and it runs", DotNetProgramAsync),
                 new TestCaseDescriptor(SuiteId, "typescript_programs_run", "The TypeScript programs of SDKS.md and of the client's README run", TypeScriptProgramsAsync, new List<string> { TestTags.Positive },
@@ -303,6 +304,16 @@ namespace Test.Shared.Suites.Docs
             AssertEqual("", String.Join("\n", problems), "commands of the documents that fail");
         }
 
+        private static Task WindowsPaths()
+        {
+            List<DocRequest> requests = DocExamples.Commands(DocExamples.All(), "curl").Select(DocRequest.From).Where(r => r != null && r.Path.StartsWith("/api/v1/vessels/import/", StringComparison.Ordinal)).Select(r => r!).ToList();
+            foreach (DocRequest request in requests) request.UseWindowsPaths();
+            AssertContains("browse?path=" + Convert.ToBase64String(Encoding.UTF8.GetBytes("C:/Users/alex/Code")).TrimEnd('='), String.Join("\n", requests.Select(r => r.PathAndQuery)));
+            AssertContains("\"C:/Users/alex/Code\"", String.Join("\n", requests.Select(r => r.Body)));
+            AssertFalse(requests.Any(r => r.Body?.Contains("\"/Users/", StringComparison.Ordinal) == true), "no path without a drive is left");
+            return Task.CompletedTask;
+        }
+
         private async Task RequestsRunAsync(CancellationToken token)
         {
             E2EServerFixture server = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
@@ -320,6 +331,7 @@ namespace Test.Shared.Suites.Docs
                 // The Admiral starts the runtime's CLI to check a model by name.
                 if (request.Path == "/api/v1/captains" && request.Body?.Contains("\"Model\"", StringComparison.Ordinal) == true) continue;
                 if (request.Body != null) request.Body = Regex.Replace(request.Body, "flt_\\w+", fleet.Id);
+                if (OperatingSystem.IsWindows()) request.UseWindowsPaths();
                 using HttpRequestMessage message = new HttpRequestMessage(new HttpMethod(request.Method), server.BaseUrl + request.PathAndQuery);
                 if (request.Body != null) message.Content = new StringContent(request.Body, Encoding.UTF8, "application/json");
                 sent++;

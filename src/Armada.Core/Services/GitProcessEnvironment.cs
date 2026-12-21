@@ -7,8 +7,9 @@ namespace Armada.Core.Services
     using Armada.Core.Services.Secrets;
 
     /// <summary>
-    /// Shared launch settings for git and gh processes: credential prompts are disabled, and a fixed C locale
-    /// and UTF-8 decoding keep output independent of the host language and preserve verbatim (-z) paths.
+    /// Shared launch settings for git and gh processes: credential prompts are disabled, a fixed C locale
+    /// and UTF-8 decoding keep output independent of the host language and preserve verbatim (-z) paths, and reads take no
+    /// lock on the index, so that a look at a person's checkout never makes their own commit fail.
     /// </summary>
     public static class GitProcessEnvironment
     {
@@ -28,6 +29,8 @@ namespace Armada.Core.Services
             startInfo.Environment.Remove("LANGUAGE");
             startInfo.Environment["GIT_TERMINAL_PROMPT"] = "0";
             startInfo.Environment["GCM_INTERACTIVE"] = "Never";
+            // git status writes a refreshed index back when it can. Only that optional write is left out; add and commit still lock.
+            startInfo.Environment["GIT_OPTIONAL_LOCKS"] = "0";
             if (startInfo.RedirectStandardOutput) startInfo.StandardOutputEncoding = new UTF8Encoding(false);
             if (startInfo.RedirectStandardError) startInfo.StandardErrorEncoding = new UTF8Encoding(false);
         }

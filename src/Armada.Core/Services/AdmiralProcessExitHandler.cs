@@ -315,14 +315,15 @@ namespace Armada.Core.Services
                 // pool. The decision is made before the captain is released, so it goes straight from Working to
                 // Quarantined and is never Idle in between.
                 RuntimeFailureKindEnum failureKind = exitInfo.FailureKind;
+                bool interrupted = RuntimeFailureClassifier.IsInterruption(exitCode);
                 bool quarantine = failureKind == RuntimeFailureKindEnum.UsageLimit || failureKind == RuntimeFailureKindEnum.AuthFailure
-                    || (exitCode >= 0 && (failureKind == RuntimeFailureKindEnum.Crash || failureKind == RuntimeFailureKindEnum.Unclassified) && RecordCrashAndCheckLoop(captainId));
+                    || (!interrupted && (failureKind == RuntimeFailureKindEnum.Crash || failureKind == RuntimeFailureKindEnum.Unclassified) && RecordCrashAndCheckLoop(captainId));
                 // R17-2.6: an interruption that ran out of allowance names the cause and its count.
-                if (exitCode < 0 && mission != null && mission.Status != MissionStatusEnum.Cancelled && !_Admiral.WorkRecovery.HasAllowance(mission, RecoveryCauseEnum.ProcessExit))
+                if (interrupted && mission != null && mission.Status != MissionStatusEnum.Cancelled && !_Admiral.WorkRecovery.HasAllowance(mission, RecoveryCauseEnum.ProcessExit))
                     failureReason = ExhaustedInterruptionReason(mission, failureReason);
                 await HandleTerminalProcessExitFailureAsync(captain, mission, missionId, failureReason, exitInfo.FailureKind, token,
                     null, quarantine, exitInfo.ProviderError,
-                    step: exitCode < 0 ? BlackBoxStepEnum.RedispatchExhausted : null, exitCode: exitCode).ConfigureAwait(false);
+                    step: interrupted ? BlackBoxStepEnum.RedispatchExhausted : null, exitCode: exitCode).ConfigureAwait(false);
             }
 
             // Try to dispatch any pending missions now that capacity may have freed up

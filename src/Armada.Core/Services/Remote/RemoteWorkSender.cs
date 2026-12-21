@@ -94,6 +94,8 @@ namespace Armada.Core.Services.Remote
                 // Cancelled before it was registered here, so nobody could withdraw it.
                 AgentTask? stored = await _Database.AgentTasks.ReadAsync(task.Id, withdrawn.Token).ConfigureAwait(false);
                 if (stored != null && AgentTaskStates.IsFinal(stored.State)) return new RemoteRunResult { State = stored.State, Error = "The task ended before it was sent." };
+                // The agent may hand work back before its acceptance arrives here. That work joins this lineage by the chain's name.
+                await _Database.RemoteAgents.SetRemoteTaskAsync(task.Id, null, work.ContextId, withdrawn.Token).ConfigureAwait(false);
                 result = await _Client.RunAsync(agent, credential, work, async accepted =>
                 {
                     await _Database.RemoteAgents.SetRemoteTaskAsync(task.Id, accepted.RemoteTaskId, accepted.RemoteContextId, CancellationToken.None).ConfigureAwait(false);

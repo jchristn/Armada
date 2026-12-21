@@ -48,6 +48,11 @@ namespace Test.Shared.Infrastructure
         public bool Fail { get; set; } = false;
 
         /// <summary>
+        /// What it does with a request before it accepts it, or null.
+        /// </summary>
+        public Func<A2ARequestContext, Task>? BeforeAccepting { get; set; } = null;
+
+        /// <summary>
         /// The texts it was sent.
         /// </summary>
         public ConcurrentQueue<string> Received { get; } = new ConcurrentQueue<string>();
@@ -152,6 +157,7 @@ namespace Test.Shared.Infrastructure
         public async Task ExecuteAsync(A2ARequestContext context, A2AAgentEventQueue eventQueue, CancellationToken token)
         {
             foreach (Part part in context.Message.Parts) if (part.Text != null) Received.Enqueue(part.Text);
+            if (BeforeAccepting != null) await BeforeAccepting(context).ConfigureAwait(false);
             A2ATaskUpdater updater = new A2ATaskUpdater(eventQueue, context.TaskId, context.ContextId);
             await updater.SubmitAsync(token: token).ConfigureAwait(false);
             await updater.StartAsync(token: token).ConfigureAwait(false);
