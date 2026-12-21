@@ -14,6 +14,8 @@ namespace Test.Shared.Suites.Client
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Hosting;
+    using Armada.Runtimes.Mcp;
     using Armada.Core.Security;
     using Armada.Core.Settings;
     using SyslogLogging;
@@ -32,6 +34,59 @@ namespace Test.Shared.Suites.Client
             {
                 new TestCaseDescriptor(suite, "updates_and_scope", "Set, inherit, preserve fields, reject invalid modes and scope callers", RunAsync)
             });
+        }
+
+        private static async Task CheckParkedUpdatesAsync(E2EServerFixture fx, DatabaseDriver db, LoggingModule logging,
+            E2ETenantUser owner, ArmadaClient client, Vessel vessel, Voyage voyage, CancellationToken token)
+        {
+            using McpToolClient mcp = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", null,
+                new Dictionary<string, string> { ["Authorization"] = "Bearer " + owner.BearerToken });
+            await mcp.InitializeAsync().ConfigureAwait(false);
+            foreach (string source in new[] { "voyage-route", "vessel-route", "full-vessel", "mcp", "server" })
+            foreach (LandingModeEnum mode in new[] { LandingModeEnum.MergeAndPush, LandingModeEnum.MergeQueue })
+            {
+                await client.Voyages.SetLandingModeAsync(voyage.Id, null, token).ConfigureAwait(false);
+                await client.Vessels.SetLandingModeAsync(vessel.Id, source == "server" ? null : LandingModeEnum.None, token).ConfigureAwait(false);
+                ArmadaSettings settings = new ArmadaSettings { LandingMode = LandingModeEnum.None };
+                Mission parked = await db.Missions.CreateAsync(new Mission("parked " + source + mode)
+                {
+                    TenantId = owner.TenantId, UserId = owner.UserId, VesselId = vessel.Id, VoyageId = voyage.Id,
+                    Status = MissionStatusEnum.WorkProduced, BranchName = "feature/parked", LastUpdateUtc = DateTime.UtcNow.AddMinutes(-10)
+                }, token).ConfigureAwait(false);
+                await db.Events.CreateAsync(StageCheckEvents.Build(parked, new Captain(),
+                    new StageCheckResult { Status = StageCheckStatusEnum.Passed, WorkProducedLandingMode = LandingModeEnum.None }), token).ConfigureAwait(false);
+                if (source == "voyage-route") await client.Voyages.SetLandingModeAsync(voyage.Id, mode, token).ConfigureAwait(false);
+                else if (source == "vessel-route") await client.Vessels.SetLandingModeAsync(vessel.Id, mode, token).ConfigureAwait(false);
+                else if (source == "full-vessel")
+                {
+                    Vessel full = (await client.Vessels.GetAsync(vessel.Id, token).ConfigureAwait(false))!;
+                    full.LandingMode = mode;
+                    await client.Vessels.UpdateAsync(vessel.Id, full, token).ConfigureAwait(false);
+                }
+                else if (source == "mcp")
+                {
+                    Armada.Runtimes.Mcp.McpToolCallResult result = await mcp.CallToolResultAsync("update_vessel", JsonHelper.Serialize(new { vesselId = vessel.Id, landingMode = mode.ToString() })).ConfigureAwait(false);
+                    AssertFalse(result.IsError, result.Text);
+                }
+                else settings.LandingMode = mode;
+                AssertEqual(mode, EffectiveLanding.Configured(await db.Voyages.ReadAsync(voyage.Id, token).ConfigureAwait(false),
+                    await db.Vessels.ReadAsync(vessel.Id, token).ConfigureAwait(false), settings), source + " changed the effective mode");
+                int landingRuns = 0;
+                TestLandingHost host = new TestLandingHost { ResumeLanding = (id, ct) => { landingRuns++; return Task.FromResult(true); } };
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    StubGitService git = new StubGitService();
+                    DockService docks = new DockService(logging, db, settings, git);
+                    CaptainService captains = new CaptainService(logging, db, settings, git, docks);
+                    MissionService missions = new MissionService(logging, db, settings, docks, captains);
+                    AdmiralService admiral = new AdmiralService(logging, db, settings, captains, missions,
+                        new VoyageService(logging, db), docks, hosts: new AdmiralHosts { Landing = host });
+                    await admiral.Recovery.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), token).ConfigureAwait(false);
+                    AssertEqual(MissionStatusEnum.WorkProduced, (await db.Missions.ReadAsync(parked.Id, token).ConfigureAwait(false))!.Status, source);
+                    AssertEqual(0, landingRuns, source + " never invokes landing");
+                    AssertEqual(0, (await db.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = parked.Id }, token).ConfigureAwait(false)).Objects.Count, source + " never queues");
+                }
+            }
         }
 
         private async Task RunAsync(CancellationToken token)
@@ -113,6 +168,11 @@ namespace Test.Shared.Suites.Client
                 using HttpResponseMessage unauthenticated = await fx.UnauthClient.PutAsync(path, JsonHelper.ToJsonContent(new { LandingMode = "None" }), token).ConfigureAwait(false);
                 AssertEqual(HttpStatusCode.Unauthorized, unauthenticated.StatusCode);
             }
+            await CheckParkedUpdatesAsync(fx, db, logging, owner, client, vessel, voyage, token).ConfigureAwait(false);
+            Mission stillHeld = (await db.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false))!;
+            AssertEqual(MissionStatusEnum.WorkProduced, stillHeld.Status, "recovery passes preserve held work");
+            AssertTrue(EffectiveLanding.IsHeld(stillHeld));
+            AssertNull(stillHeld.LandingReleasedUtc);
             vessel.WorkingDirectory = null;
             await db.Vessels.UpdateAsync(vessel, token).ConfigureAwait(false);
             foreach (string path in new[] { "/api/v1/voyages/" + voyage.Id + "/landing-mode", "/api/v1/vessels/" + vessel.Id + "/landing-mode" })
