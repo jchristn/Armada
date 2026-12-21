@@ -895,7 +895,7 @@ namespace Armada.Server
             // fixture vessel under the ModelEvaluation pipeline, and graded. It shares Evaluate's concurrency gate.
             BatteryPackCatalog batteryCatalog = new BatteryPackCatalog(() => _Components.Settings.Evaluation.BatteryDirectory);
             Maintenance.SeedBundledBatteryPacks(batteryCatalog);
-            BatteryFixtureService batteryFixtures = new BatteryFixtureService(_Components.Database, _Components.Logging, Path.Combine(_Components.Settings.DataDirectory, "battery"));
+            BatteryFixtureService batteryFixtures = new BatteryFixtureService(_Components.Database, _Components.Logging, BatteryFixtureService.RootFor(_Components.Settings.DataDirectory));
             AdmiralBatteryTaskDispatcher batteryDispatcher = new AdmiralBatteryTaskDispatcher(_Components.Admiral, _Components.Database, _Components.Logging)
             {
                 DockHosts = dockHosts,

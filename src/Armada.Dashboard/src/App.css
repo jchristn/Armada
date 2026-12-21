@@ -9879,31 +9879,59 @@ tr.is-wanted-row > td { background: color-mix(in srgb, var(--accent) 12%, transp
 .org-chart-focus { position: sticky; bottom: -0.75rem; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0.6rem -0.75rem -0.75rem; padding: 0.6rem 0.75rem; border-top: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); background: var(--bg-card); font-size: 0.85rem; }
 .org-chart-focus-text { flex: 1 1 18rem; min-width: 0; overflow-wrap: anywhere; }
 .org-chart-focus-text p { margin: 0; }
-/* The chart: teams that have teams stand side by side below a line, a team of single employees is stacked beside one. */
-.org-boxes, .org-box-reports { list-style: none; margin: 0; padding: 0; }
-.org-boxes { --org-line: 2px solid var(--border); display: flex; gap: 2rem; align-items: flex-start; overflow-x: auto; padding: 4px 4px 0.75rem; }
-.org-box-branch { position: relative; flex: none; }
-.org-box { width: 15rem; max-width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); cursor: grab; overflow-wrap: anywhere; }
-.org-box:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
-.org-box.is-dragged { opacity: 0.55; }
-.org-box.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
-.org-box-head { display: flex; align-items: flex-start; gap: 0.4rem; align-self: stretch; }
-.org-box-head > .org-health-dot { margin-top: 0.4rem; }
-.org-box-name { flex: 1; min-width: 0; font-weight: 600; }
-.org-box-title { font-size: 0.8rem; }
-.org-box-provenance { font-size: 0.76rem; }
-.org-box-reports { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem 0 0 2rem; }
-.org-box-reports > .org-box-branch::before { content: ''; position: absolute; left: -1rem; top: 1.2rem; width: 1rem; border-top: var(--org-line); }
-.org-box-reports > .org-box-branch::after { content: ''; position: absolute; left: -1rem; top: -0.75rem; bottom: 0; border-left: var(--org-line); }
-.org-box-reports > .org-box-branch:last-child::after { bottom: auto; height: 1.95rem; }
-@media (min-width: 641px) {
-  .org-box-reports.is-spread { position: relative; flex-direction: row; gap: 1.5rem; padding: 0.9rem 0 0; }
-  .org-box-reports.is-spread::before { content: ''; position: absolute; left: 1rem; top: 0; height: 0.9rem; border-left: var(--org-line); }
-  .org-box-reports.is-spread > .org-box-branch { padding-top: 0.9rem; }
-  .org-box-reports.is-spread > .org-box-branch::before { left: 1rem; top: 0; width: calc(100% + 1.5rem); }
-  .org-box-reports.is-spread > .org-box-branch:last-child::before { width: 0; }
-  .org-box-reports.is-spread > .org-box-branch::after, .org-box-reports.is-spread > .org-box-branch:last-child::after { left: 1rem; top: 0; bottom: auto; height: 0.9rem; }
-}
+/* The chart: each team a row of cards below its manager, joined by a stem from the manager, a bar and a stem to each
+   report (logical sides, so it mirrors in a right-to-left language). The canvas scrolls both ways and is zoomed with
+   the CSS zoom property, which also scales the scroll area. Its height is fixed, so opening a team moves nothing outside it. */
+.org-canvas-wrap { position: relative; min-width: 0; }
+.org-chart.is-chart .org-chart-focus { position: static; }
+.org-canvas-tools { position: absolute; z-index: 2; inset-block-start: 0.5rem; inset-inline-end: 0.5rem; display: flex; gap: 0.25rem; padding: 0.2rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 12%, transparent); }
+.org-canvas-tools .btn { min-width: 2rem; justify-content: center; }
+.org-canvas-zoom { min-width: 3.4rem !important; font-variant-numeric: tabular-nums; }
+.org-canvas { --org-stem: 1.5rem; --org-drop: 1rem; --org-line: 1.5px solid color-mix(in srgb, var(--text-dim) 55%, var(--border)); display: flex; justify-content: safe center; align-items: flex-start;
+  height: clamp(22rem, calc(100dvh - 26rem), 60rem); overflow: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: var(--radius); cursor: grab;
+  background-color: var(--bg); background-image: radial-gradient(color-mix(in srgb, var(--text-dim) 22%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
+[data-theme="dark"] .org-canvas { color-scheme: dark; }
+.org-canvas.is-panning { cursor: grabbing; user-select: none; }
+.org-canvas-chart { flex: none; padding: 3.25rem 1.5rem 2rem; }
+.org-tree, .org-children { display: flex; list-style: none; margin: 0; padding: 0; }
+.org-tree { gap: 2.5rem; align-items: flex-start; }
+.org-node { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 0.4rem; }
+.org-node:focus { outline: none; }
+.org-children { position: relative; padding-top: var(--org-stem); }
+.org-children::before { content: ''; position: absolute; inset-block-start: 0; inset-inline-start: 50%; height: var(--org-stem); border-inline-start: var(--org-line); }
+.org-children > .org-node { padding-top: var(--org-drop); }
+.org-children > .org-node::before, .org-children > .org-node::after { content: ''; position: absolute; inset-block-start: 0; width: 50%; height: var(--org-drop); border-block-start: var(--org-line); }
+.org-children > .org-node::before { inset-inline-start: 0; }
+.org-children > .org-node::after { inset-inline-start: 50%; border-inline-start: var(--org-line); }
+.org-children > .org-node:first-child::before, .org-children > .org-node:last-child::after { border-block-start: none; }
+.org-card { position: relative; width: 13rem; display: flex; flex-direction: column; gap: 0.45rem; padding: 0.6rem 0.65rem 0.7rem; border: 1px solid var(--border); border-block-start: 3px solid var(--org-status, var(--border));
+  border-radius: var(--radius); background: var(--bg-card); box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 10%, transparent); cursor: pointer; overflow-wrap: anywhere; text-align: start; }
+.org-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); border-block-start-color: var(--org-status, var(--border)); }
+.org-node:focus-visible > .org-card { outline: 2px solid var(--accent); outline-offset: 2px; }
+.org-node[aria-selected="true"] > .org-card { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 1px 2px color-mix(in srgb, var(--text) 10%, transparent); }
+.org-card.is-wanted { box-shadow: 0 0 0 2px var(--accent); }
+.org-card.is-dragged { opacity: 0.55; }
+.org-card.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.org-card.is-working { --org-status: var(--green); }
+.org-card.is-attention, .org-card.is-frozen { --org-status: var(--yellow); }
+.org-card.is-retired { --org-status: var(--border); opacity: 0.72; }
+.org-card-head { display: flex; align-items: flex-start; gap: 0.5rem; }
+.org-card-avatar { --avatar-hue: 210; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 50%; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em;
+  background: hsl(var(--avatar-hue) 60% 90%); color: hsl(var(--avatar-hue) 45% 28%); }
+[data-theme="dark"] .org-card-avatar { background: hsl(var(--avatar-hue) 30% 26%); color: hsl(var(--avatar-hue) 70% 85%); }
+.org-card-names { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.org-card-name { font-weight: 600; line-height: 1.25; color: var(--text); text-decoration: none; }
+.org-card-name:hover { color: var(--accent); text-decoration: underline; }
+.org-card-title { font-size: 0.78rem; line-height: 1.25; }
+.org-card-head .action-menu-trigger, .org-card-head > div { flex: none; }
+.org-card-wake { font-size: 0.75rem; line-height: 1.3; }
+.org-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.org-card-foot .duty-badges { display: contents; }
+.org-card-status { margin-inline-start: auto; }
+.org-card-toggle { position: absolute; z-index: 1; inset-block-end: -0.8rem; inset-inline-start: 50%; transform: translateX(-50%); min-width: 1.6rem; height: 1.6rem; padding: 0 0.4rem; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--text-dim) 55%, var(--border)); border-radius: 999px; background: var(--bg-card); color: var(--text); font-size: 0.75rem; font-weight: 600; line-height: 1; cursor: pointer; font-variant-numeric: tabular-nums; }
+[dir="rtl"] .org-card-toggle { transform: translateX(50%); }
+.org-card-toggle:hover { border-color: var(--accent); color: var(--accent); }
 .tree-preview { overflow-wrap: anywhere; }
 .tree-preview h4 { margin: 0 0 0.3rem; font-size: 0.85rem; }
 .tree-preview p { margin: 0 0 0.5rem; }
@@ -9938,12 +9966,6 @@ tr.is-wanted-row > td { background: color-mix(in srgb, var(--accent) 12%, transp
 @media (max-width: 640px) {
   .org-chart-row { --org-indent: 0.75rem; }
   .org-chart-focus { position: static; }
-  .org-boxes { flex-direction: column; gap: 1rem; }
-  .org-box-branch { align-self: stretch; }
-  .org-box { width: auto; }
-  .org-box-reports { padding-left: 1.25rem; }
-  .org-box-reports > .org-box-branch::before, .org-box-reports > .org-box-branch::after { left: -0.75rem; }
-  .org-box-reports > .org-box-branch::before { width: 0.75rem; }
 }
 
 /* Agents outside Armada (AG-4.28): exposure, tasks, peers, remote employees and the vault. */

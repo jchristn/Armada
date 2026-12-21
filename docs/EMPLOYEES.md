@@ -43,6 +43,10 @@ reports. What employees hire is held to a lower number, 12 reports unless you ch
 Retiring keeps the record, its revisions and its history. The direct reports move to the successor you name, otherwise to
 the retired employee's manager. A root that has reports cannot be retired without a successor.
 
+To see the tree: `armada org tree` in a terminal, Organization in `armada tui`, and Organization > Org Chart in the
+dashboard, where each manager stands above a row of its direct reports and every team opens and closes (an indented
+outline too, and on a phone). See [DASHBOARD_NAVIGATION.md](DASHBOARD_NAVIGATION.md#the-organization-hub).
+
 ### Moving, retiring and restoring
 
 Each has a preview that changes nothing (`armada employee move|retire ... --dry-run`). In a terminal, `armada employee move`,
