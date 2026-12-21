@@ -82,8 +82,8 @@ export default function CompanyStructureNotice({ onApplied }: { onApplied: () =>
       {plan.declined && <p className="text-dim">{t('You declined this in Needs You, so Armada will not ask again. You can still do it here.')}</p>}
       {plan.proposalStatus === 'Pending' && <p className="text-dim"><Link to="/inbox">{t('It also waits for your answer in Needs You.')}</Link></p>}
       {error && <div className="alert alert-error" role="alert">{error}</div>}
-      {open && <ul id={listId} aria-label={t('What would change')}>{plan.steps.map((step) => <li key={step.roleKey}>{describeCompanyStep(step, t)}</li>)}</ul>}
-      <div className="form-actions">
+      {open && <ul id={listId} className="company-steps" aria-label={t('What would change')}>{plan.steps.map((step) => <li key={step.roleKey}>{describeCompanyStep(step, t)}</li>)}</ul>}
+      <div className="form-actions company-steps-actions">
         <button type="button" className="btn" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)} disabled={busy}>
           {open ? t('Hide the changes') : t('Show the changes')}
         </button>

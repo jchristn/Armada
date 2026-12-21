@@ -9746,6 +9746,9 @@ td .row-actions { flex-wrap: nowrap; }
 .approval-facts > div { display: grid; grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr); gap: 0.75rem; }
 .approval-facts dt { color: var(--text-dim); }
 .approval-facts dd { margin: 0; overflow-wrap: anywhere; }
+.approval-words { white-space: pre-line; }
+.company-steps { margin: 0.5rem 0; padding-left: 1.25rem; }
+.company-steps-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .approval-snooze { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .executive-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
 .executive-bar label { margin: 0; }
