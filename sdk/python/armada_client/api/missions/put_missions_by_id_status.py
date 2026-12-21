@@ -6,6 +6,7 @@ import httpx2
 from ...client import ArmadaClient
 from ...exceptions import UnexpectedAnswerError
 from ...models.mission import Mission
+from ...models.mission_landing_result import MissionLandingResult
 from ...models.status_transition_request import StatusTransitionRequest
 
 
@@ -31,11 +32,16 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(response: httpx2.Response) -> Mission:
+def _parse_response(response: httpx2.Response) -> Mission | MissionLandingResult:
     if response.status_code == 200:
         response_200 = Mission.from_dict(response.json())
 
         return response_200
+
+    if response.status_code == 202:
+        response_202 = MissionLandingResult.from_dict(response.json())
+
+        return response_202
 
     raise UnexpectedAnswerError(response.status_code, response.content)
 
@@ -45,12 +51,14 @@ def sync(
     *,
     client: ArmadaClient,
     body: StatusTransitionRequest,
-) -> Mission:
+) -> Mission | MissionLandingResult:
     """Transition mission status
 
-     Transitions a mission to a new status. Valid transitions: Pending->Assigned, Assigned->InProgress,
-    InProgress->Testing/Review/Complete/Failed, Testing->Review/InProgress/Complete/Failed,
-    Review->Complete/InProgress/Failed. Most states allow ->Cancelled.
+     Transitions a mission with the same landing checks as MCP transition_mission_status. Review with
+    RequiresReview requires approval or denial; ordinary Review lifecycle transitions remain available.
+    Manual Complete with landing mode None requires the commit on origin/TargetBranch (default: vessel
+    default branch); verified work releases its dock and captain, otherwise 409. Asynchronous landing
+    returns 202 with status=in_progress.
 
     Args:
         id (str): Mission ID (msn_ prefix)
@@ -72,12 +80,14 @@ async def asyncio(
     *,
     client: ArmadaClient,
     body: StatusTransitionRequest,
-) -> Mission:
+) -> Mission | MissionLandingResult:
     """Transition mission status
 
-     Transitions a mission to a new status. Valid transitions: Pending->Assigned, Assigned->InProgress,
-    InProgress->Testing/Review/Complete/Failed, Testing->Review/InProgress/Complete/Failed,
-    Review->Complete/InProgress/Failed. Most states allow ->Cancelled.
+     Transitions a mission with the same landing checks as MCP transition_mission_status. Review with
+    RequiresReview requires approval or denial; ordinary Review lifecycle transitions remain available.
+    Manual Complete with landing mode None requires the commit on origin/TargetBranch (default: vessel
+    default branch); verified work releases its dock and captain, otherwise 409. Asynchronous landing
+    returns 202 with status=in_progress.
 
     Args:
         id (str): Mission ID (msn_ prefix)
