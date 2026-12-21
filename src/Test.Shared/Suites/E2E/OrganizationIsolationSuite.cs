@@ -92,7 +92,8 @@ namespace Test.Shared.Suites.E2E
             ["POST /findings/{id}/reopen"] = new { Evidence = "isolation" }, ["PUT /employees/{id}/exposure"] = new { Exposure = "Public" },
             ["PUT /plans/{id}/slices/{n}/target"] = new { Employee = "isolation" }, ["POST /artifacts/{id}/attachments"] = new { Kind = "Mission", TargetId = "msn_nothing_here0000" },
             ["POST /conversations/{id}/tool-calls/enumerate"] = new { TurnId = "trn_nothing_here0000" },
-            ["PUT /vessels/{id}/health/overrides/{criterion}"] = new { Status = "Pass", Reason = "isolation" }
+            ["PUT /vessels/{id}/health/overrides/{criterion}"] = new { Status = "Pass", Reason = "isolation" },
+            ["PUT /vessels/{id}/landing-mode"] = new { LandingMode = "None" }, ["PUT /voyages/{id}/landing-mode"] = new { LandingMode = "None" }
         };
 
         // Routes that have another answer than "not found" for a record that does not exist, the same for both.

@@ -4320,6 +4320,36 @@
                     }
                 },
                 {
+                    "name": "Set Vessel Landing Mode",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"LandingMode\": \"MergeAndPush\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/vessels/{{vesselId}}/landing-mode",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "vessels",
+                                "{{vesselId}}",
+                                "landing-mode"
+                            ]
+                        },
+                        "description": "Changes only the landing mode. Null inherits. Lands no finished work and releases no held landing."
+                    }
+                },
+                {
                     "name": "Get Vessel Git Status",
                     "request": {
                         "method": "GET",
@@ -5665,6 +5695,36 @@
                             ]
                         },
                         "description": "Why the voyage is not finished (1.7.0): every blocker (WaitingForCapacity, WaitingOnDependency, HeldForReview, AwaitingLanding, LandingInProgress, LandingFailed, BackingOff, OverBudget, PausedForPerson, RecoveryPending, NoEligibleCaptain, Unknown), the stage holding the voyage longest first, each with a sentence and suggested actions. A finished voyage has none. GET /api/v1/voyages/{id}?includeBlockers=true and POST /api/v1/voyages/progress/enumerate?includeBlockers=true (maxResults at most 100) embed the same report."
+                    }
+                },
+                {
+                    "name": "Set Voyage Landing Mode",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"LandingMode\": \"MergeAndPush\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/voyages/{{voyageId}}/landing-mode",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "voyages",
+                                "{{voyageId}}",
+                                "landing-mode"
+                            ]
+                        },
+                        "description": "Changes only the landing mode. Null inherits. Lands no finished work and releases no held landing."
                     }
                 },
                 {

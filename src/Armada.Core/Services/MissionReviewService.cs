@@ -342,7 +342,7 @@ namespace Armada.Core.Services
 
             // The approval of a person lands the work. An expired approval timer (no reviewer) does not land what mode None left.
             if (_Service.OnMissionComplete != null
-                && (reviewedByUserId != null || !await _Context.StageCompletionHandler.WaitsForPersonAsync(mission, token).ConfigureAwait(false)))
+                && (reviewedByUserId != null || !await _Context.StageCompletionHandler.StaysParkedAsync(mission, token).ConfigureAwait(false)))
             {
                 await _Service.OnMissionComplete.Invoke(mission, dock).ConfigureAwait(false);
             }

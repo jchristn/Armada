@@ -690,7 +690,7 @@ namespace Armada.Core.Services
                     " because it is not a terminal landed stage yet (status: " + mission.Status + ")");
             }
 
-            if (shouldAttemptLanding && await WaitsForPersonAsync(mission, token).ConfigureAwait(false)) shouldAttemptLanding = false;
+            if (shouldAttemptLanding && await StaysParkedAsync(mission, token).ConfigureAwait(false)) shouldAttemptLanding = false;
 
             // Invoke OnMissionComplete synchronously (Phase A: push branch, create PR, or enqueue).
             // Captain stays in Working state until the handoff completes, preventing the captain
@@ -827,7 +827,7 @@ namespace Armada.Core.Services
         /// Whether the landing mode was None when the work was produced and is another one now, so that only a person lands it.
         /// While it is still None the landing handler may run: it lands nothing and tells the clients.
         /// </summary>
-        internal async Task<bool> WaitsForPersonAsync(Mission mission, CancellationToken token)
+        internal async Task<bool> StaysParkedAsync(Mission mission, CancellationToken token)
         {
             if (await ReadLandingModeAsync(mission, token).ConfigureAwait(false) == LandingModeEnum.None
                 || !await ParkedWork.IsParkedAsync(_Database, mission, token).ConfigureAwait(false)) return false;
