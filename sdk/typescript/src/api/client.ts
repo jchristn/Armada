@@ -2424,10 +2424,10 @@ export const getVoyageBlackBoxCascade = (voyageId: string) =>
 // ==================== Voyages ====================
 export const listVoyages = (params?: PageParams & { filters?: Record<string, string> }) =>
   get<EnumerationResult<Voyage>>(`/api/v1/voyages${buildQuery(params)}`);
-/** The voyage with its mission counts (VoyageProgress); the missions are paged with listMissions({ filters: { voyageId } }). */
 /** Changes only the override; null inherits. Does not land or release held work. */
 export const setVoyageLandingMode = (id: string, landingMode: string | null) =>
   put<{ landingMode: string | null }>(`/api/v1/voyages/${encodeURIComponent(id)}/landing-mode`, { LandingMode: landingMode });
+/** The voyage with its mission counts (VoyageProgress); the missions are paged with listMissions({ filters: { voyageId } }). */
 export const getVoyage = (id: string) => get<VoyageProgress>(`/api/v1/voyages/${id}`, { dictionaryKeys: ['missionCountsByStatus'] });
 /** Why the voyage is not finished (R17-6.3): every blocker, the stage holding it longest first. */
 export const getVoyageBlockers = (id: string) => get<VoyageBlockerReport>(`/api/v1/voyages/${encodeURIComponent(id)}/blockers`);

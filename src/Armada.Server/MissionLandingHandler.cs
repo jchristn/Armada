@@ -311,6 +311,8 @@ namespace Armada.Server
                 if (!landingModeIsNone && await _LandingHolds.HoldAsync(owner).ConfigureAwait(false))
                     return;
                 landingVersion = owner.LastUpdateUtc;
+                // This landing decides under the mode of now: None leaves the work for a person, any other mode is asked to land it.
+                await ParkedWork.RecordAsync(_Database, mission.Id, resolvedLandingMode).ConfigureAwait(false);
                 bool synchronizationFailed = false;
 
                 // The vessel's branch policy decides before any git runs, for every landing whoever asked for it.

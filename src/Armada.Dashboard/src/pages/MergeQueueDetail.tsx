@@ -58,7 +58,10 @@ export default function MergeQueueDetail() {
       setVessels(vResult.objects);
       if (e.vesselId) {
         setLoadingLandingPreview(true);
-        (e.missionId ? getMissionLandingPreview(e.missionId) : getVesselLandingPreview(e.vesselId, e.branchName))
+        const vesselId = e.vesselId;
+        const vesselPreview = () => getVesselLandingPreview(vesselId, e.branchName);
+        // The mission's preview knows a voyage override. An entry can outlive its mission.
+        (e.missionId ? getMissionLandingPreview(e.missionId).catch(vesselPreview) : vesselPreview())
           .then((result) => setLandingPreview(result))
           .catch(() => setLandingPreview(null))
           .finally(() => setLoadingLandingPreview(false));

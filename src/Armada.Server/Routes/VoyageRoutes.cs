@@ -299,6 +299,9 @@ namespace Armada.Server.Routes
                         { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Local Merge needs a working directory and local path on every vessel in the voyage." }; }
                     }
                 }
+                // Read again: the voyage may have settled while its vessels were checked, and the whole row is written.
+                existing = await _database.Voyages.ReadAsync(existing.Id).ConfigureAwait(false);
+                if (existing == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Voyage not found" }; }
                 existing.LandingMode = change.LandingMode;
                 // Configuration only: no mission transition, landing dispatch, or release of a landing hold.
                 await _database.Voyages.UpdateAsync(existing).ConfigureAwait(false);

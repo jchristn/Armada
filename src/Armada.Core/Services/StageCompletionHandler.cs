@@ -196,17 +196,8 @@ namespace Armada.Core.Services
                     _Logging.Debug(_Header + "mission " + missionId + " is " + observedStatus + ", which cannot produce work -- skipping completion handler");
                     return false;
                 }
-                // Persist the decision before WorkProduced, not when verification starts: configuration may
-                // change while checks run. Completion can also arrive without a mechanical check. In that case
-                // record a skipped result, never a passing one. Unlike best-effort check telemetry, this write
-                // must succeed before work is parked; resumption keeps the original mode after a restart.
-                Vessel? producedVessel = String.IsNullOrEmpty(mission.VesselId) ? null
-                    : await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false);
-                Voyage? producedVoyage = String.IsNullOrEmpty(mission.VoyageId) ? null
-                    : await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
-                lastCheck ??= StageCheckResult.Skip(StageCheckReasonEnum.None);
-                lastCheck.WorkProducedLandingMode = EffectiveLanding.Configured(producedVoyage, producedVessel, _Settings);
-                await _Database.Events.CreateAsync(StageCheckEvents.Build(mission, captain, lastCheck), token).ConfigureAwait(false);
+                // Stored before the work is: the mode may change while the checks run, or while the Admiral is down.
+                if (!landsNothing) await ParkedWork.RecordAsync(_Database, mission.Id, await ReadLandingModeAsync(mission, token).ConfigureAwait(false), token).ConfigureAwait(false);
                 mission.FailureReason = null;
                 mission.FailureKind = null;
                 mission.ProcessId = null;
@@ -699,9 +690,7 @@ namespace Armada.Core.Services
                     " because it is not a terminal landed stage yet (status: " + mission.Status + ")");
             }
 
-            // None was an intentional stop, including when a restart interrupted completion and configuration
-            // changed before these checks resumed. Explicit Land bypasses this automatic completion path.
-            if (lastCheck?.WorkProducedLandingMode == LandingModeEnum.None) shouldAttemptLanding = false;
+            if (shouldAttemptLanding && await WaitsForPersonAsync(mission, token).ConfigureAwait(false)) shouldAttemptLanding = false;
 
             // Invoke OnMissionComplete synchronously (Phase A: push branch, create PR, or enqueue).
             // Captain stays in Working state until the handoff completes, preventing the captain
@@ -721,7 +710,8 @@ namespace Armada.Core.Services
                     Voyage? landingVoyage = String.IsNullOrEmpty(mission.VoyageId) ? null
                         : await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
                     Mission landed = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false) ?? mission;
-                    if (EffectiveLanding.For(landed, landingVoyage, landingVessel, _Settings) == LandingModeEnum.MergeQueue)
+                    if (EffectiveLanding.For(landed, landingVoyage, landingVessel, _Settings) == LandingModeEnum.MergeQueue
+                        && !await ParkedWork.IsParkedAsync(_Database, landed, token).ConfigureAwait(false))
                     {
                         EnumerationResult<MergeEntry> entries = await _Database.MergeEntries.EnumerateAsync(
                             new EnumerationQuery { MissionId = mission.Id, MaxResults = 1 }, token).ConfigureAwait(false);
@@ -831,6 +821,25 @@ namespace Armada.Core.Services
                 _CompletionRuns.Exit(missionId);
                 await _Context.ReviewResumption.OnCompletionEndedAsync(missionId, token).ConfigureAwait(false);
             }
+        }
+
+        /// <summary>
+        /// Whether the landing mode was None when the work was produced and is another one now, so that only a person lands it.
+        /// While it is still None the landing handler may run: it lands nothing and tells the clients.
+        /// </summary>
+        internal async Task<bool> WaitsForPersonAsync(Mission mission, CancellationToken token)
+        {
+            if (await ReadLandingModeAsync(mission, token).ConfigureAwait(false) == LandingModeEnum.None
+                || !await ParkedWork.IsParkedAsync(_Database, mission, token).ConfigureAwait(false)) return false;
+            _Logging.Info(_Header + "not landing mission " + mission.Id + ": the landing mode was None when its work was produced");
+            return true;
+        }
+
+        private async Task<LandingModeEnum> ReadLandingModeAsync(Mission mission, CancellationToken token)
+        {
+            Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false);
+            Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
+            return EffectiveLanding.Configured(voyage, vessel, _Settings);
         }
 
         internal async Task<string?> ReadDockHeadAsync(Dock dock, CancellationToken token)

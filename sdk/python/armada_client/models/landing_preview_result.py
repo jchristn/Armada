@@ -21,6 +21,7 @@ T = TypeVar("T", bound="LandingPreviewResult")
 
 _WIRE_NAMES = camel_names(
     "VesselId",
+    "EffectiveLandingModeSource",
     "TargetBranch",
     "BranchCategory",
     "TargetBranchProtected",
@@ -32,6 +33,7 @@ _WIRE_NAMES = camel_names(
     "ManualLandingOnly",
     "Issues",
     "MissionId",
+    "VoyageId",
     "SourceBranch",
     "ProtectedBranchMatch",
     "LandingMode",
@@ -50,6 +52,7 @@ class LandingPreviewResult:
     """
     Attributes:
         vessel_id (str):
+        effective_landing_mode_source (str):
         target_branch (str):
         branch_category (str):
         target_branch_protected (bool):
@@ -61,6 +64,7 @@ class LandingPreviewResult:
         manual_landing_only (bool):
         issues (list[LandingPreviewIssue]):
         mission_id (None | str | Unset):
+        voyage_id (None | str | Unset):
         source_branch (None | str | Unset):
         protected_branch_match (None | str | Unset):
         landing_mode (LandingModeEnum | None | Unset):
@@ -74,6 +78,7 @@ class LandingPreviewResult:
     """
 
     vessel_id: str
+    effective_landing_mode_source: str
     target_branch: str
     branch_category: str
     target_branch_protected: bool
@@ -85,6 +90,7 @@ class LandingPreviewResult:
     manual_landing_only: bool
     issues: list[LandingPreviewIssue]
     mission_id: None | str | Unset = UNSET
+    voyage_id: None | str | Unset = UNSET
     source_branch: None | str | Unset = UNSET
     protected_branch_match: None | str | Unset = UNSET
     landing_mode: LandingModeEnum | None | Unset = UNSET
@@ -99,6 +105,8 @@ class LandingPreviewResult:
 
     def to_dict(self) -> dict[str, Any]:
         vessel_id = self.vessel_id
+
+        effective_landing_mode_source = self.effective_landing_mode_source
 
         target_branch = self.target_branch
 
@@ -128,6 +136,12 @@ class LandingPreviewResult:
             mission_id = UNSET
         else:
             mission_id = self.mission_id
+
+        voyage_id: None | str | Unset
+        if isinstance(self.voyage_id, Unset):
+            voyage_id = UNSET
+        else:
+            voyage_id = self.voyage_id
 
         source_branch: None | str | Unset
         if isinstance(self.source_branch, Unset):
@@ -204,6 +218,7 @@ class LandingPreviewResult:
         field_dict.update(
             {
                 "VesselId": vessel_id,
+                "EffectiveLandingModeSource": effective_landing_mode_source,
                 "TargetBranch": target_branch,
                 "BranchCategory": branch_category,
                 "TargetBranchProtected": target_branch_protected,
@@ -218,6 +233,8 @@ class LandingPreviewResult:
         )
         if mission_id is not UNSET:
             field_dict["MissionId"] = mission_id
+        if voyage_id is not UNSET:
+            field_dict["VoyageId"] = voyage_id
         if source_branch is not UNSET:
             field_dict["SourceBranch"] = source_branch
         if protected_branch_match is not UNSET:
@@ -247,6 +264,8 @@ class LandingPreviewResult:
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         vessel_id = d.pop("VesselId")
+
+        effective_landing_mode_source = d.pop("EffectiveLandingModeSource")
 
         target_branch = d.pop("TargetBranch")
 
@@ -281,6 +300,15 @@ class LandingPreviewResult:
             return cast(None | str | Unset, data)
 
         mission_id = _parse_mission_id(d.pop("MissionId", UNSET))
+
+        def _parse_voyage_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        voyage_id = _parse_voyage_id(d.pop("VoyageId", UNSET))
 
         def _parse_source_branch(data: object) -> None | str | Unset:
             if data is None:
@@ -414,6 +442,7 @@ class LandingPreviewResult:
 
         landing_preview_result = cls(
             vessel_id=vessel_id,
+            effective_landing_mode_source=effective_landing_mode_source,
             target_branch=target_branch,
             branch_category=branch_category,
             target_branch_protected=target_branch_protected,
@@ -425,6 +454,7 @@ class LandingPreviewResult:
             manual_landing_only=manual_landing_only,
             issues=issues,
             mission_id=mission_id,
+            voyage_id=voyage_id,
             source_branch=source_branch,
             protected_branch_match=protected_branch_match,
             landing_mode=landing_mode,

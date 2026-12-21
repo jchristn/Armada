@@ -1738,7 +1738,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-737 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+739 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -1952,6 +1952,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `preview_vessel_scaffold` | `POST /api/v1/vessels/scaffold/preview` |  | `VesselScaffoldRequest` | TenantAdmin |
 | `update_vessel` | `PUT /api/v1/vessels/{id}` | `id` | `Vessel` | TenantAdmin |
 | `update_vessel_context` | `PATCH /api/v1/vessels/{id}/context` | `id` | `Vessel` | TenantAdmin |
+| `set_vessel_landing_mode` | `PUT /api/v1/vessels/{id}/landing-mode` | `id` | `LandingModeChangeRequest` | TenantAdmin |
 | `build_vessel_context` | `POST /api/v1/vessels/{id}/build-context` | `id` | `VesselBuildContextRequest` | TenantAdmin |
 | `delete_vessel` | `DELETE /api/v1/vessels/{id}` | `id` |  | TenantAdmin |
 | `delete_vessels` | `POST /api/v1/vessels/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |
@@ -2020,6 +2021,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `list_voyage_progress` | `POST /api/v1/voyages/progress/enumerate` | `status` | `EnumerationQuery` | Authenticated |
 | `get_voyage` | `GET /api/v1/voyages/{id}` | `id` |  | Authenticated |
 | `create_voyage` | `POST /api/v1/voyages` |  | `VoyageRequest` | TenantAdmin |
+| `set_voyage_landing_mode` | `PUT /api/v1/voyages/{id}/landing-mode` | `id` | `LandingModeChangeRequest` | TenantAdmin |
 | `cancel_voyage` | `DELETE /api/v1/voyages/{id}` | `id` |  | TenantAdmin |
 | `purge_voyage` | `DELETE /api/v1/voyages/{id}/purge` | `id` |  | TenantAdmin |
 | `delete_voyages` | `POST /api/v1/voyages/delete/multiple` |  | `DeleteMultipleRequest` | TenantAdmin |

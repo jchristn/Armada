@@ -54,7 +54,8 @@ namespace Test.Shared.Suites.Client
                     Status = MissionStatusEnum.WorkProduced, BranchName = "feature/parked", LastUpdateUtc = DateTime.UtcNow.AddMinutes(-10)
                 }, token).ConfigureAwait(false);
                 await db.Events.CreateAsync(StageCheckEvents.Build(parked, new Captain(),
-                    new StageCheckResult { Status = StageCheckStatusEnum.Passed, WorkProducedLandingMode = LandingModeEnum.None }), token).ConfigureAwait(false);
+                    new StageCheckResult { Status = StageCheckStatusEnum.Passed }), token).ConfigureAwait(false);
+                await ParkedWork.RecordAsync(db, parked.Id, LandingModeEnum.None, token).ConfigureAwait(false);
                 if (source == "voyage-route") await client.Voyages.SetLandingModeAsync(voyage.Id, mode, token).ConfigureAwait(false);
                 else if (source == "vessel-route") await client.Vessels.SetLandingModeAsync(vessel.Id, mode, token).ConfigureAwait(false);
                 else if (source == "full-vessel")

@@ -37,7 +37,10 @@ namespace Test.Shared.Suites.Services
                 Case("review_gate_holds", "A stage that a person reviews waits for the person after that restart, and is not handed on", ReviewGateAsync),
                 Case("gives_up", "Checks that are cut off again and again fail the mission instead of landing it", GivesUpAsync),
                 Case("approved_judge_is_handed_on", "A stage that a person approved over its verdict is handed on when the Admiral stopped before the handoff", ApprovedAsync),
-                Case("frozen_merge_queue_landing", "A merge queue landing that a freeze holds stays WorkProduced", FrozenAsync)
+                Case("frozen_merge_queue_landing", "A merge queue landing that a freeze holds stays WorkProduced", FrozenAsync),
+                Case("manual_mode_changed_during_checks", "Work produced under None is not landed when the mode changes while its checks run", ChangedDuringChecksAsync),
+                Case("manual_approved_by_timer", "An expired approval timer does not land work produced under None", () => ApprovalAsync(false)),
+                Case("manual_approved_by_person", "The approval of a person lands work produced under None", () => ApprovalAsync(true))
             };
             foreach (string source in new[] { "voyage", "vessel", "server" })
             foreach (LandingModeEnum mode in new[] { LandingModeEnum.MergeAndPush, LandingModeEnum.MergeQueue })
@@ -61,10 +64,10 @@ namespace Test.Shared.Suites.Services
             if (interrupted) await rig.CrashAsync();
             else await rig.Missions.HandleCompletionAsync(rig.Captain, rig.Stage.Id);
             AssertEqual(MissionStatusEnum.WorkProduced, (await rig.ReadAsync(rig.Stage)).Status);
-            StageCheckResult recorded = StageCheckEvents.Read((await rig.Db.Events.EnumerateByMissionAsync(rig.Stage.Id))
-                .Where(e => e.EventType == StageCheckEvents.EventType).OrderByDescending(e => e.CreatedUtc).First())!;
-            AssertEqual(LandingModeEnum.None, recorded.WorkProducedLandingMode, "durable production mode");
-            AssertEqual(interrupted ? StageCheckStatusEnum.Skipped : StageCheckStatusEnum.CouldNotRun, recorded.Status, "never invent a passing check");
+            AssertTrue(await ParkedWork.IsParkedAsync(rig.Db, await rig.ReadAsync(rig.Stage)), "marked");
+            AssertEqual(1, (await rig.Db.Events.EnumerateByMissionAsync(rig.Stage.Id)).Count(e => e.EventType == StageCheckEvents.EventType), "no invented or repeated check");
+            AssertEqual(interrupted ? 0 : 1, rig.Landed.Count, "under None the handler still runs, to tell the clients");
+            rig.Landed.Clear();
             await rig.SetModeAsync(source, mode);
             for (int pass = 0; pass < 3; pass++)
             {
@@ -77,6 +80,32 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, (await rig.Db.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = stored.Id })).Objects.Count, "no queue entry");
             }
             AssertFalse(await rig.IsOpenAsync(), "completion checks finished");
+        }
+
+        private static async Task ChangedDuringChecksAsync()
+        {
+            using Rig rig = await Rig.CreateAsync("Worker", "Done.");
+            await rig.SetModeAsync("voyage", LandingModeEnum.None);
+            rig.Missions.OnGetMissionOutput = id =>
+            {
+                rig.SetModeAsync("voyage", LandingModeEnum.MergeQueue).GetAwaiter().GetResult();
+                return null!;
+            };
+            await rig.Missions.HandleCompletionAsync(rig.Captain, rig.Stage.Id);
+            AssertEqual(MissionStatusEnum.WorkProduced, (await rig.ReadAsync(rig.Stage)).Status, "neither landed nor failed for a missing queue entry");
+            AssertEqual(0, rig.Landed.Count);
+        }
+
+        private static async Task ApprovalAsync(bool byPerson)
+        {
+            using Rig rig = await Rig.CreateAsync("Worker", "Done.", requiresReview: true);
+            await rig.SetModeAsync("voyage", LandingModeEnum.None);
+            await rig.Missions.HandleCompletionAsync(rig.Captain, rig.Stage.Id);
+            AssertEqual(MissionStatusEnum.Review, (await rig.ReadAsync(rig.Stage)).Status);
+            await rig.SetModeAsync("voyage", LandingModeEnum.MergeAndPush);
+            await rig.Missions.ApproveReviewAsync(rig.Stage.Id, byPerson ? "usr_reviewer" : null);
+            AssertEqual(byPerson ? MissionStatusEnum.Complete : MissionStatusEnum.WorkProduced, (await rig.ReadAsync(rig.Stage)).Status);
+            AssertEqual(byPerson ? 1 : 0, rig.Landed.Count);
         }
 
         private static async Task RejectedAsync()
@@ -229,7 +258,8 @@ namespace Test.Shared.Suites.Services
                 {
                     Landed.Add(mission.Id);
                     if (HoldLanding) await new RecoveryStateStore(Db).SaveAsync(LandingHolds.StateKind, mission.Id, new LandingHold { FreezeId = "frz_a" }, DateTime.UtcNow.AddDays(1)).ConfigureAwait(false);
-                    else await Missions.Transitions.TryTransitionAsync((await Db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Complete, null).ConfigureAwait(false);
+                    else if (EffectiveLanding.Configured(await Db.Voyages.ReadAsync(Stage.VoyageId!).ConfigureAwait(false), await Db.Vessels.ReadAsync(Stage.VesselId!).ConfigureAwait(false), _Settings) != LandingModeEnum.None)
+                        await Missions.Transitions.TryTransitionAsync((await Db.Missions.ReadAsync(mission.Id).ConfigureAwait(false))!, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Complete, null).ConfigureAwait(false);
                 };
                 Missions.OnGetMissionOutput = id => BreakDiff ? throw new InvalidOperationException("cut off") : null!;
                 TestLandingHost landing = new TestLandingHost { ResumeLanding = (id, token) => { Landed.Add(id); return Task.FromResult(true); } };
@@ -240,8 +270,7 @@ namespace Test.Shared.Suites.Services
             {
                 AssertEqual(CrashRunOutcomeEnum.Crashed, await CrashRun.RunAsync(CrashPointNames.CompletionRecorded, () => Missions.HandleCompletionAsync(Captain, Stage.Id)).ConfigureAwait(false));
                 AssertEqual(MissionStatusEnum.WorkProduced, (await ReadAsync(Stage).ConfigureAwait(false)).Status);
-                if (!(await Db.Events.EnumerateByMissionAsync(Stage.Id)).Any(e => e.EventType == StageCheckEvents.EventType))
-                    await Db.Events.CreateAsync(StageCheckEvents.Build(Stage, Captain, new StageCheckResult { Status = StageCheckStatusEnum.Passed, CheckedUtc = DateTime.UtcNow })).ConfigureAwait(false);
+                await Db.Events.CreateAsync(StageCheckEvents.Build(Stage, Captain, new StageCheckResult { Status = StageCheckStatusEnum.Passed, CheckedUtc = DateTime.UtcNow })).ConfigureAwait(false);
                 Restart();
             }
 

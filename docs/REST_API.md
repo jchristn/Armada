@@ -2996,19 +2996,16 @@ secrets and stored commands, are replaced. Each change records a
 `vessel.landing_mode_changed` or `voyage.landing_mode_changed` event.
 
 This is configuration only: it never lands finished work or releases a held landing.
-Completion records `WorkProducedLandingMode` in the stage-check event before entering
-WorkProduced, including skipped and could-not-run checks. Recovery and interrupted
-completion preserve work recorded under None after voyage, vessel, MCP, full vessel
-update, or server-default changes and after an Admiral restart. Records from before
-this change have no recorded mode and retain the existing recovery behavior. Lost
-landings recorded under an automatic mode are still recovered.
-Use the existing mission Land action afterwards; it uses the current mode even for
-parked WorkProduced work. Held landings stay held. Protected branch rules still apply.
+Work that finished while the effective mode was `None` stays `WorkProduced`, whichever way the mode
+changes afterwards (these routes, `PUT /api/v1/vessels/{id}`, MCP `update_vessel` or the server setting)
+and after an Admiral restart. Armada stores that when the work is produced. Land it with
+`POST /api/v1/missions/{id}/retry-landing`, which uses the mode of that moment, or merge its branch by hand.
+A landing that was lost under any other mode is still recovered, but work that finished before
+Armada stored this is treated as before: a change to an automatic mode can land it. Protected branch rules still apply.
 Preview responses include `EffectiveLandingModeSource` (`Voyage`, `Vessel`, `Server`,
 `BuiltInDefault`) and `VoyageId` for mission previews with a voyage, even when it inherits.
 The precedence remains voyage, vessel, server, then built-in MergeAndPush. The dashboard
 sets a vessel override when the server default decides; it never changes the global setting.
-Mobile, TUI and VS Code quick-action UI are follow-ups; the shared SDK calls are available.
 
 #### GET /api/v1/vessels/{id}/landing-preview
 
@@ -14714,7 +14711,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 
 <!-- BEGIN GENERATED: routes (scripts/common/generate-api-surface.sh) -->
 
-892 routes.
+894 routes.
 
 | Method | Route | What it does | Body | Auth |
 |---|---|---|---|---|

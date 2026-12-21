@@ -112,8 +112,9 @@ namespace Test.Shared.Suites.Services
                 {
                     using LandingScenario scenario = await LandingScenario.CreateAsync(LandingModeEnum.None).ConfigureAwait(false);
                     Mission parked = scenario.Missions[0];
-                    await scenario.Database.Events.CreateAsync(StageCheckEvents.Build(parked, new Captain(),
-                        new StageCheckResult { Status = StageCheckStatusEnum.Passed, WorkProducedLandingMode = LandingModeEnum.None })).ConfigureAwait(false);
+                    // The handler records the decision of mode None, also when the mode became None after the work was produced.
+                    await scenario.Landing.HandleMissionCompleteAsync(parked, scenario.Docks[0]).ConfigureAwait(false);
+                    AssertTrue(await ParkedWork.IsParkedAsync(scenario.Database, (await scenario.Database.Missions.ReadAsync(parked.Id).ConfigureAwait(false))!).ConfigureAwait(false), "None parks the work");
                     Vessel vessel = scenario.VesselList[0];
                     vessel.LandingMode = mode;
                     await scenario.Database.Vessels.UpdateAsync(vessel).ConfigureAwait(false);
@@ -131,6 +132,7 @@ namespace Test.Shared.Suites.Services
                     await explicitLand.RetryLandingAsync(parked.Id).ConfigureAwait(false);
                     AssertEqual(1, requests.Count, "capture sees exactly one explicit request");
                     AssertEqual(parked.Id, requests[0]);
+                    AssertNull(await scenario.Database.RecoveryState.ReadAsync(RecoveryStateKinds.ParkedWork, parked.Id).ConfigureAwait(false), "a landing that was asked for is recovered like any other");
                     if (mode == LandingModeEnum.MergeQueue)
                     {
                         AssertEqual(1, (await scenario.Database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = parked.Id }).ConfigureAwait(false)).Objects.Count);

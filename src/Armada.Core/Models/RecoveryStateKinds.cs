@@ -22,5 +22,8 @@ namespace Armada.Core.Models
 
         /// <summary>Decided finding whose review still has to go on, keyed by finding id.</summary>
         public const string DecidedReview = "DecidedReview";
+
+        /// <summary>Finished work that landing mode None left for a person, keyed by mission id.</summary>
+        public const string ParkedWork = "ParkedWork";
     }
 }

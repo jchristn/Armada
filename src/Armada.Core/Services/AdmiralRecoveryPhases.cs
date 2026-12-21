@@ -175,16 +175,8 @@ namespace Armada.Core.Services
                         _Logging.Info(_Header + "finished mission " + mission.Id + ", which had produced its work in a " + mission.WorkspaceKind + " workspace");
                     continue;
                 }
-                EnumerationResult<ArmadaEvent> checks = await _Database.Events.EnumerateAsync(new EnumerationQuery
-                {
-                    MissionId = mission.Id, EventType = StageCheckEvents.EventType, MaxResults = 1,
-                    Order = EnumerationOrderEnum.CreatedDescending
-                }, token).ConfigureAwait(false);
-                StageCheckResult? check = StageCheckEvents.Read(checks.Objects.FirstOrDefault());
-                // Parked manual work is not a lost landing. Check this before interpreting old queue entries,
-                // including cancelled entries from an earlier attempt. Legacy records keep today's behavior.
-                if (check?.WorkProducedLandingMode == LandingModeEnum.None
-                    && (!mission.StartedUtc.HasValue || checks.Objects[0].CreatedUtc >= mission.StartedUtc.Value.AddSeconds(-1))) continue;
+                // Work that mode None left for a person is not lost either, whatever the mode is now.
+                if (await ParkedWork.IsParkedAsync(_Database, mission, token).ConfigureAwait(false)) continue;
                 // A held landing is not lost. A proposal that could not be filed is filed here.
                 if (await _Admiral.HeldLandings.HoldAsync(mission, token).ConfigureAwait(false)) continue;
                 if (mergeQueue)
@@ -200,6 +192,12 @@ namespace Armada.Core.Services
                         continue;
                     }
                 }
+                EnumerationResult<ArmadaEvent> checks = await _Database.Events.EnumerateAsync(new EnumerationQuery
+                {
+                    MissionId = mission.Id, EventType = StageCheckEvents.EventType, MaxResults = 1,
+                    Order = EnumerationOrderEnum.CreatedDescending
+                }, token).ConfigureAwait(false);
+                StageCheckResult? check = StageCheckEvents.Read(checks.Objects.FirstOrDefault());
                 if (check == null || check.IsBlocking) continue;
                 // The check of an earlier run says nothing about this run's work.
                 if (mission.StartedUtc.HasValue && checks.Objects[0].CreatedUtc < mission.StartedUtc.Value.AddSeconds(-1)) continue;
@@ -236,6 +234,8 @@ namespace Armada.Core.Services
                     }, token).ConfigureAwait(false);
                 }
             }
+
+            await ParkedWork.ForgetEndedAsync(_Database, produced, token).ConfigureAwait(false);
         }
 
         // Run the landing of a mission whose handoff was lost again, unless it has been run again MergeQueueRequeueLimit
