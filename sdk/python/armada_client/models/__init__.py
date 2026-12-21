@@ -291,6 +291,7 @@ if TYPE_CHECKING:
     from .captain_log_entry import CaptainLogEntry
     from .captain_log_page import CaptainLogPage
     from .captain_not_quarantined import CaptainNotQuarantined
+    from .captain_readiness import CaptainReadiness
     from .captain_selection_candidate_view import CaptainSelectionCandidateView
     from .captain_selection_decision_detail import CaptainSelectionDecisionDetail
     from .captain_selection_decision_view import CaptainSelectionDecisionView
@@ -400,6 +401,7 @@ if TYPE_CHECKING:
     from .conversation_black_box_card import ConversationBlackBoxCard
     from .conversation_black_box_follow_up import ConversationBlackBoxFollowUp
     from .conversation_black_box_recommendation import ConversationBlackBoxRecommendation
+    from .conversation_captain_reassign_request import ConversationCaptainReassignRequest
     from .conversation_create_request import ConversationCreateRequest
     from .conversation_delete_multiple_result import ConversationDeleteMultipleResult
     from .conversation_detail import ConversationDetail
@@ -2229,6 +2231,7 @@ _MODULES = {
     "CaptainLogEntry": ".captain_log_entry",
     "CaptainLogPage": ".captain_log_page",
     "CaptainNotQuarantined": ".captain_not_quarantined",
+    "CaptainReadiness": ".captain_readiness",
     "CaptainSelectionCandidateView": ".captain_selection_candidate_view",
     "CaptainSelectionDecisionDetail": ".captain_selection_decision_detail",
     "CaptainSelectionDecisionView": ".captain_selection_decision_view",
@@ -2338,6 +2341,7 @@ _MODULES = {
     "ConversationBlackBoxCard": ".conversation_black_box_card",
     "ConversationBlackBoxFollowUp": ".conversation_black_box_follow_up",
     "ConversationBlackBoxRecommendation": ".conversation_black_box_recommendation",
+    "ConversationCaptainReassignRequest": ".conversation_captain_reassign_request",
     "ConversationCreateRequest": ".conversation_create_request",
     "ConversationDeleteMultipleResult": ".conversation_delete_multiple_result",
     "ConversationDetail": ".conversation_detail",
@@ -4154,6 +4158,7 @@ __all__ = (
     "CaptainLogEntry",
     "CaptainLogPage",
     "CaptainNotQuarantined",
+    "CaptainReadiness",
     "CaptainSelectionCandidateView",
     "CaptainSelectionDecisionDetail",
     "CaptainSelectionDecisionView",
@@ -4263,6 +4268,7 @@ __all__ = (
     "ConversationBlackBoxCard",
     "ConversationBlackBoxFollowUp",
     "ConversationBlackBoxRecommendation",
+    "ConversationCaptainReassignRequest",
     "ConversationCreateRequest",
     "ConversationDeleteMultipleResult",
     "ConversationDetail",

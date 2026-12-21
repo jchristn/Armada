@@ -13,11 +13,14 @@ def _get_kwargs(
     id: str,
     *,
     captain_id: str | Unset = UNSET,
+    include_captains: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
 
     params["captainId"] = captain_id
+
+    params["includeCaptains"] = include_captains
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -46,6 +49,7 @@ def sync(
     *,
     client: ArmadaClient,
     captain_id: str | Unset = UNSET,
+    include_captains: str | Unset = UNSET,
 ) -> TurnReadiness:
     """Read whether an employee can answer now
 
@@ -54,12 +58,16 @@ def sync(
     UntilUtc), SignedOut (the login of its captains is signed out or turned off) or NoCaptain (no
     captain may answer this person). For the last two a message waits until somebody acts: CanChange
     says that the caller can, People names the administrators who can. Works for every employee the
-    caller may talk to.
+    caller may talk to. With includeCaptains=true, Captains lists the captains the caller may choose for
+    a conversation (active, visible to the caller, and able to hold approvals), each Ready, Busy, Paused
+    or SignedOut, the soonest answer first.
 
     Args:
         id (str): Executive ID (emp_ prefix)
         captain_id (str | Unset): The captain a conversation names; any captain the employee may
             use otherwise
+        include_captains (str | Unset): true lists the captains the caller may choose and whether
+            each can answer now
 
     """
 
@@ -67,6 +75,7 @@ def sync(
         _get_kwargs(
             id=id,
             captain_id=captain_id,
+            include_captains=include_captains,
         ),
         _parse_response,
     )
@@ -77,6 +86,7 @@ async def asyncio(
     *,
     client: ArmadaClient,
     captain_id: str | Unset = UNSET,
+    include_captains: str | Unset = UNSET,
 ) -> TurnReadiness:
     """Read whether an employee can answer now
 
@@ -85,12 +95,16 @@ async def asyncio(
     UntilUtc), SignedOut (the login of its captains is signed out or turned off) or NoCaptain (no
     captain may answer this person). For the last two a message waits until somebody acts: CanChange
     says that the caller can, People names the administrators who can. Works for every employee the
-    caller may talk to.
+    caller may talk to. With includeCaptains=true, Captains lists the captains the caller may choose for
+    a conversation (active, visible to the caller, and able to hold approvals), each Ready, Busy, Paused
+    or SignedOut, the soonest answer first.
 
     Args:
         id (str): Executive ID (emp_ prefix)
         captain_id (str | Unset): The captain a conversation names; any captain the employee may
             use otherwise
+        include_captains (str | Unset): true lists the captains the caller may choose and whether
+            each can answer now
 
     """
 
@@ -98,6 +112,7 @@ async def asyncio(
         _get_kwargs(
             id=id,
             captain_id=captain_id,
+            include_captains=include_captains,
         ),
         _parse_response,
     )

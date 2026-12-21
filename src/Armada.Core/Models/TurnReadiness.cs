@@ -35,5 +35,11 @@ namespace Armada.Core.Models
         /// </summary>
         [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "At most three names")]
         public List<string> People { get; set; } = new List<string>();
+
+        /// <summary>
+        /// The captains the caller may choose for a conversation, the soonest answer first. Null unless it was asked for.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "The captains that answer soonest")]
+        public List<CaptainReadiness>? Captains { get; set; } = null;
     }
 }

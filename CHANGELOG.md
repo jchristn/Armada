@@ -67,6 +67,10 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **Executives.** Create one from a template or blank, talk to it in conversations, and share a conversation with the members
   of its office, who can write in it under their own names. A message sent while it answers waits for the next turn. Before you
   send, the conversation says when nobody can answer, for example because no captain is signed in. See `docs/EXECUTIVES.md`.
+- **Move a waiting reply to another captain.** When a reply cannot start because its captain is busy or unavailable, Change
+  captain beside the reason (or the captain picker) moves it to another one or to any free captain, without sending the
+  message again. Later messages follow. `POST /api/v1/conversations/{id}/captain-reassign`; `includeCaptains=true` on
+  `GET /api/v1/executives/{id}/readiness` lists the captains to choose from and whether each can answer.
 - **Authority.** You grant an employee what it may do without asking, narrowed to fleets, vessels or pipelines, with an
   expiry. Anything else becomes a proposal that a person answers. See `docs/AUTHORITY.md`.
 - **Needs You.** One list of everything that waits for a person, with Approve, Deny, Approve and allow from now on, or

@@ -55,14 +55,10 @@ namespace Armada.Core.Services
             TurnReadiness best = new TurnReadiness { State = TurnReadinessEnum.NoCaptain };
             if (captains.Count > 0)
             {
-                List<string> loginIds = captains.Where(c => !String.IsNullOrEmpty(c.LoginId)).Select(c => c.LoginId!).Distinct(StringComparer.Ordinal).ToList();
-                Dictionary<string, RuntimeLoginRoutingFact> logins = loginIds.Count == 0
-                    ? new Dictionary<string, RuntimeLoginRoutingFact>()
-                    : await _Logins().ReadAsync(employee.TenantId, loginIds, token).ConfigureAwait(false);
+                Dictionary<string, RuntimeLoginRoutingFact> logins = await LoginsAsync(employee.TenantId, captains, token).ConfigureAwait(false);
                 foreach (Captain captain in captains)
                 {
-                    RuntimeLoginRoutingFact? login = captain.LoginId != null && logins.TryGetValue(captain.LoginId, out RuntimeLoginRoutingFact? fact) ? fact : null;
-                    TurnReadiness one = Of(captain, login, DateTime.UtcNow);
+                    TurnReadiness one = Of(captain, logins, DateTime.UtcNow);
                     // The states are declared from the soonest answer to none.
                     if (one.State < best.State) best = one;
                 }
@@ -77,8 +73,43 @@ namespace Armada.Core.Services
             return best;
         }
 
-        private TurnReadiness Of(Captain captain, RuntimeLoginRoutingFact? login, DateTime now)
+        /// <summary>
+        /// Read the captains the caller may choose for a conversation with an employee, and whether each can answer now. A
+        /// choice goes before the employee's captain routing, so that does not narrow the list.
+        /// </summary>
+        /// <param name="caller">Who chooses.</param>
+        /// <param name="employee">The employee, already checked to be visible to the caller.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The captains, the soonest answer first and then by name.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when caller or employee is null.</exception>
+        public async Task<List<CaptainReadiness>> ReadCaptainsAsync(AuthContext caller, Employee employee, CancellationToken token = default)
         {
+            ArgumentNullException.ThrowIfNull(caller);
+            ArgumentNullException.ThrowIfNull(employee);
+            List<Captain> visible = caller.IsAdmin || caller.IsTenantAdmin
+                ? await _Database.Captains.EnumerateAsync(employee.TenantId!, token).ConfigureAwait(false)
+                : await _Database.Captains.EnumerateAsync(employee.TenantId!, caller.UserId!, token).ConfigureAwait(false);
+            List<Captain> captains = visible.Where(c => c.Active && CaptainThreadMcpPlanner.SupportsApprovalGating(c.Runtime)).ToList();
+            Dictionary<string, int> turns = await _Database.Turns.CountRunningByCaptainAsync(token).ConfigureAwait(false);
+            foreach (Captain captain in captains) captain.ActiveTurnCount = turns.TryGetValue(captain.Id, out int running) ? running : 0;
+            Dictionary<string, RuntimeLoginRoutingFact> logins = await LoginsAsync(employee.TenantId, captains, token).ConfigureAwait(false);
+            DateTime now = DateTime.UtcNow;
+            return captains.Select(captain =>
+            {
+                TurnReadiness one = Of(captain, logins, now);
+                return new CaptainReadiness { CaptainId = captain.Id, CaptainName = captain.Name, State = one.State, UntilUtc = one.UntilUtc };
+            }).OrderBy(c => c.State).ThenBy(c => c.CaptainName, StringComparer.OrdinalIgnoreCase).Take(CollectionLimits.MaxConfigItems).ToList();
+        }
+
+        private async Task<Dictionary<string, RuntimeLoginRoutingFact>> LoginsAsync(string? tenantId, List<Captain> captains, CancellationToken token)
+        {
+            List<string> ids = captains.Where(c => !String.IsNullOrEmpty(c.LoginId)).Select(c => c.LoginId!).Distinct(StringComparer.Ordinal).ToList();
+            return ids.Count == 0 ? new Dictionary<string, RuntimeLoginRoutingFact>() : await _Logins().ReadAsync(tenantId, ids, token).ConfigureAwait(false);
+        }
+
+        private TurnReadiness Of(Captain captain, Dictionary<string, RuntimeLoginRoutingFact> logins, DateTime now)
+        {
+            RuntimeLoginRoutingFact? login = captain.LoginId != null && logins.TryGetValue(captain.LoginId, out RuntimeLoginRoutingFact? fact) ? fact : null;
             TurnReadiness one = new TurnReadiness { CaptainName = captain.Name };
             string? held = login?.BlockingReason(now);
             if (held == UsageSelectionReasonCodes.LoginSignedOut || held == UsageSelectionReasonCodes.LoginInactive || held == UsageSelectionReasonCodes.HarborLacksRuntimeLogins)

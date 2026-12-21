@@ -21005,7 +21005,18 @@
         "Zoom so the whole chart fits.": "Ajusta el zoom para que quepa todo el organigrama.",
         "Each team in a row of cards below its manager. Drag a card onto another to move it.": "Cada equipo en una fila de tarjetas bajo su responsable. Arrastre una tarjeta sobre otra para moverla.",
         "An indented list, also for the keyboard and a screen reader.": "Una lista con sangría, también para el teclado y un lector de pantalla.",
-        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "Las flechas se mueven entre las tarjetas según su posición, Intro abre un empleado, Espacio abre o cierra su equipo, M lo mueve. Arrastre el fondo para desplazarse."
+        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "Las flechas se mueven entre las tarjetas según su posición, Intro abre un empleado, Espacio abre o cierra su equipo, M lo mueve. Arrastre el fondo para desplazarse.",
+        "Change captain": "Cambiar de capitán",
+        "Captain for the waiting reply": "Capitán para la respuesta en espera",
+        "{{name}} - free": "{{name}} - libre",
+        "{{name}} - busy": "{{name}} - ocupado",
+        "{{name}} - paused": "{{name}} - en pausa",
+        "{{name}} - signed out": "{{name}} - sesión cerrada",
+        "Moves this reply to the captain you choose and tries to start it at once. Later messages in this conversation go to that captain too. You can choose a busy captain; the reply then waits for it.": "Pasa esta respuesta al capitán que elijas e intenta iniciarla enseguida. Los mensajes posteriores de esta conversación también van a ese capitán. Puedes elegir un capitán ocupado; la respuesta espera entonces por él.",
+        "This reply has not started. If you choose another captain, the reply moves there and later messages follow.": "Esta respuesta no ha empezado. Si eliges otro capitán, la respuesta pasa a él y los mensajes posteriores también.",
+        "The reply moved to {{name}}.": "La respuesta pasó a {{name}}.",
+        "The reply goes to any free captain.": "La respuesta va a cualquier capitán libre.",
+        "The reply could not be moved to another captain.": "No se pudo pasar la respuesta a otro capitán."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41555,7 +41566,18 @@
         "Zoom so the whole chart fits.": "缩放到能看到整个组织结构图。",
         "Each team in a row of cards below its manager. Drag a card onto another to move it.": "每个团队以一排卡片显示在其经理下方。把一张卡片拖到另一张上即可移动它。",
         "An indented list, also for the keyboard and a screen reader.": "缩进列表，也适用于键盘和屏幕阅读器。",
-        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "方向键按卡片的位置在卡片之间移动，Enter 打开员工，空格键展开或收起其团队，M 移动该员工。拖动背景可平移。"
+        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "方向键按卡片的位置在卡片之间移动，Enter 打开员工，空格键展开或收起其团队，M 移动该员工。拖动背景可平移。",
+        "Change captain": "更换船长",
+        "Captain for the waiting reply": "等待中回复的船长",
+        "{{name}} - free": "{{name}} - 空闲",
+        "{{name}} - busy": "{{name}} - 忙碌",
+        "{{name}} - paused": "{{name}} - 已暂停",
+        "{{name}} - signed out": "{{name}} - 已退出登录",
+        "Moves this reply to the captain you choose and tries to start it at once. Later messages in this conversation go to that captain too. You can choose a busy captain; the reply then waits for it.": "将此回复移交给您选择的船长，并立即尝试开始。此对话中之后的消息也会交给该船长。您可以选择忙碌的船长，回复会等待该船长。",
+        "This reply has not started. If you choose another captain, the reply moves there and later messages follow.": "此回复尚未开始。如果选择其他船长，回复会移交过去，之后的消息也随之移交。",
+        "The reply moved to {{name}}.": "回复已移交给 {{name}}。",
+        "The reply goes to any free captain.": "回复将交给任意空闲船长。",
+        "The reply could not be moved to another captain.": "无法将回复移交给其他船长。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -62083,7 +62105,18 @@
         "Zoom so the whole chart fits.": "縮放到能看到整個組織圖。",
         "Each team in a row of cards below its manager. Drag a card onto another to move it.": "每個團隊以一排卡片顯示在其經理下方。把一張卡片拖到另一張上即可移動它。",
         "An indented list, also for the keyboard and a screen reader.": "縮排清單，也適用於鍵盤和螢幕閱讀器。",
-        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "方向鍵依卡片的位置在卡片之間移動，Enter 開啟員工，空白鍵展開或收合其團隊，M 移動該員工。拖曳背景可平移。"
+        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "方向鍵依卡片的位置在卡片之間移動，Enter 開啟員工，空白鍵展開或收合其團隊，M 移動該員工。拖曳背景可平移。",
+        "Change captain": "更換船長",
+        "Captain for the waiting reply": "等待中回覆的船長",
+        "{{name}} - free": "{{name}} - 空閒",
+        "{{name}} - busy": "{{name}} - 忙碌",
+        "{{name}} - paused": "{{name}} - 已暫停",
+        "{{name}} - signed out": "{{name}} - 已登出",
+        "Moves this reply to the captain you choose and tries to start it at once. Later messages in this conversation go to that captain too. You can choose a busy captain; the reply then waits for it.": "將此回覆移交給您選擇的船長，並立即嘗試開始。此對話之後的訊息也會交給該船長。您可以選擇忙碌的船長，回覆會等待該船長。",
+        "This reply has not started. If you choose another captain, the reply moves there and later messages follow.": "此回覆尚未開始。如果選擇其他船長，回覆會移交過去，之後的訊息也會跟著移交。",
+        "The reply moved to {{name}}.": "回覆已移交給 {{name}}。",
+        "The reply goes to any free captain.": "回覆將交給任何空閒船長。",
+        "The reply could not be moved to another captain.": "無法將回覆移交給其他船長。"
       },
       "sections": {}
     },
@@ -82595,7 +82628,18 @@
         "Zoom so the whole chart fits.": "縮放到睇得到成個組織圖。",
         "Each team in a row of cards below its manager. Drag a card onto another to move it.": "每個團隊以一排卡片顯示喺佢嘅經理下面。將一張卡片拖到另一張上面就可以搬佢。",
         "An indented list, also for the keyboard and a screen reader.": "縮排清單，亦適用於鍵盤同螢幕閱讀器。",
-        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "方向鍵按卡片嘅位置喺卡片之間移動，Enter 打開員工，空白鍵展開或者收埋佢嘅團隊，M 搬佢。拖背景可以平移。"
+        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "方向鍵按卡片嘅位置喺卡片之間移動，Enter 打開員工，空白鍵展開或者收埋佢嘅團隊，M 搬佢。拖背景可以平移。",
+        "Change captain": "換船長",
+        "Captain for the waiting reply": "等緊嘅回覆嘅船長",
+        "{{name}} - free": "{{name}} - 得閒",
+        "{{name}} - busy": "{{name}} - 忙緊",
+        "{{name}} - paused": "{{name}} - 已暫停",
+        "{{name}} - signed out": "{{name}} - 已登出",
+        "Moves this reply to the captain you choose and tries to start it at once. Later messages in this conversation go to that captain too. You can choose a busy captain; the reply then waits for it.": "將呢個回覆交畀你揀嘅船長，並即刻嘗試開始。呢個對話之後嘅訊息都會交畀嗰個船長。你可以揀忙緊嘅船長，回覆就會等佢。",
+        "This reply has not started. If you choose another captain, the reply moves there and later messages follow.": "呢個回覆仲未開始。如果揀另一個船長，回覆會交過去，之後嘅訊息都會跟住。",
+        "The reply moved to {{name}}.": "回覆已經交咗畀 {{name}}。",
+        "The reply goes to any free captain.": "回覆會交畀任何得閒嘅船長。",
+        "The reply could not be moved to another captain.": "無法將回覆交畀另一個船長。"
       },
       "sections": {}
     },
@@ -103114,7 +103158,18 @@
         "Zoom so the whole chart fits.": "組織図全体が収まるように拡大縮小します。",
         "Each team in a row of cards below its manager. Drag a card onto another to move it.": "各チームをマネージャーの下にカードの列で表示します。カードを別のカードにドラッグすると移動できます。",
         "An indented list, also for the keyboard and a screen reader.": "インデント付きの一覧。キーボードやスクリーンリーダーでも使えます。",
-        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "矢印キーで配置どおりにカード間を移動し、Enter で従業員を開き、Space でそのチームを開閉し、M で移動します。背景をドラッグするとパンします。"
+        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "矢印キーで配置どおりにカード間を移動し、Enter で従業員を開き、Space でそのチームを開閉し、M で移動します。背景をドラッグするとパンします。",
+        "Change captain": "キャプテンを変更",
+        "Captain for the waiting reply": "待機中の返信のキャプテン",
+        "{{name}} - free": "{{name}} - 空き",
+        "{{name}} - busy": "{{name}} - 使用中",
+        "{{name}} - paused": "{{name}} - 一時停止中",
+        "{{name}} - signed out": "{{name}} - サインアウト済み",
+        "Moves this reply to the captain you choose and tries to start it at once. Later messages in this conversation go to that captain too. You can choose a busy captain; the reply then waits for it.": "この返信を選んだキャプテンに移し、すぐに開始を試みます。この会話の以降のメッセージもそのキャプテンが担当します。使用中のキャプテンも選べます。その場合、返信はそのキャプテンを待ちます。",
+        "This reply has not started. If you choose another captain, the reply moves there and later messages follow.": "この返信はまだ始まっていません。別のキャプテンを選ぶと、返信と以降のメッセージがそのキャプテンに移ります。",
+        "The reply moved to {{name}}.": "返信を {{name}} に移しました。",
+        "The reply goes to any free captain.": "返信は空いているキャプテンが担当します。",
+        "The reply could not be moved to another captain.": "返信を別のキャプテンに移せませんでした。"
       },
       "sections": {}
     },
@@ -123628,7 +123683,18 @@
         "Zoom so the whole chart fits.": "So zoomen, dass das ganze Organigramm passt.",
         "Each team in a row of cards below its manager. Drag a card onto another to move it.": "Jedes Team als Reihe von Karten unter seiner Führungskraft. Ziehen Sie eine Karte auf eine andere, um sie zu verschieben.",
         "An indented list, also for the keyboard and a screen reader.": "Eine eingerückte Liste, auch für die Tastatur und einen Screenreader.",
-        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "Die Pfeiltasten bewegen sich zwischen den Karten, wie sie stehen, Enter öffnet einen Mitarbeiter, die Leertaste öffnet oder schließt sein Team, M verschiebt ihn. Ziehen Sie den Hintergrund, um zu verschieben."
+        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "Die Pfeiltasten bewegen sich zwischen den Karten, wie sie stehen, Enter öffnet einen Mitarbeiter, die Leertaste öffnet oder schließt sein Team, M verschiebt ihn. Ziehen Sie den Hintergrund, um zu verschieben.",
+        "Change captain": "Captain wechseln",
+        "Captain for the waiting reply": "Captain für die wartende Antwort",
+        "{{name}} - free": "{{name}} - frei",
+        "{{name}} - busy": "{{name}} - beschäftigt",
+        "{{name}} - paused": "{{name}} - pausiert",
+        "{{name}} - signed out": "{{name}} - abgemeldet",
+        "Moves this reply to the captain you choose and tries to start it at once. Later messages in this conversation go to that captain too. You can choose a busy captain; the reply then waits for it.": "Gibt diese Antwort an den gewählten Captain und versucht, sie sofort zu starten. Spätere Nachrichten in dieser Unterhaltung gehen ebenfalls an ihn. Sie können auch einen beschäftigten Captain wählen; die Antwort wartet dann auf ihn.",
+        "This reply has not started. If you choose another captain, the reply moves there and later messages follow.": "Diese Antwort hat noch nicht begonnen. Wenn Sie einen anderen Captain wählen, geht die Antwort an ihn und spätere Nachrichten folgen.",
+        "The reply moved to {{name}}.": "Die Antwort ging an {{name}}.",
+        "The reply goes to any free captain.": "Die Antwort geht an einen beliebigen freien Captain.",
+        "The reply could not be moved to another captain.": "Die Antwort konnte nicht an einen anderen Captain gegeben werden."
       },
       "sections": {}
     },
@@ -144140,7 +144206,18 @@
         "Zoom so the whole chart fits.": "Zoomer pour que tout l'organigramme tienne.",
         "Each team in a row of cards below its manager. Drag a card onto another to move it.": "Chaque équipe sur une rangée de cartes sous son responsable. Faites glisser une carte sur une autre pour la déplacer.",
         "An indented list, also for the keyboard and a screen reader.": "Une liste indentée, aussi pour le clavier et un lecteur d'écran.",
-        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "Les flèches passent d'une carte à l'autre selon leur position, Entrée ouvre un employé, Espace ouvre ou ferme son équipe, M le déplace. Faites glisser le fond pour vous déplacer."
+        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "Les flèches passent d'une carte à l'autre selon leur position, Entrée ouvre un employé, Espace ouvre ou ferme son équipe, M le déplace. Faites glisser le fond pour vous déplacer.",
+        "Change captain": "Changer de capitaine",
+        "Captain for the waiting reply": "Capitaine pour la réponse en attente",
+        "{{name}} - free": "{{name}} - libre",
+        "{{name}} - busy": "{{name}} - occupé",
+        "{{name}} - paused": "{{name}} - en pause",
+        "{{name}} - signed out": "{{name}} - déconnecté",
+        "Moves this reply to the captain you choose and tries to start it at once. Later messages in this conversation go to that captain too. You can choose a busy captain; the reply then waits for it.": "Confie cette réponse au capitaine choisi et essaie de la lancer aussitôt. Les messages suivants de cette conversation vont aussi à ce capitaine. Vous pouvez choisir un capitaine occupé ; la réponse l'attend alors.",
+        "This reply has not started. If you choose another captain, the reply moves there and later messages follow.": "Cette réponse n'a pas commencé. Si vous choisissez un autre capitaine, la réponse lui est confiée et les messages suivants aussi.",
+        "The reply moved to {{name}}.": "La réponse est confiée à {{name}}.",
+        "The reply goes to any free captain.": "La réponse va à n'importe quel capitaine libre.",
+        "The reply could not be moved to another captain.": "La réponse n'a pas pu être confiée à un autre capitaine."
       },
       "sections": {}
     },
@@ -164652,7 +164729,18 @@
         "Zoom so the whole chart fits.": "Zooma in modo che l'intero organigramma entri.",
         "Each team in a row of cards below its manager. Drag a card onto another to move it.": "Ogni team in una fila di schede sotto il suo responsabile. Trascina una scheda su un'altra per spostarla.",
         "An indented list, also for the keyboard and a screen reader.": "Un elenco rientrato, anche per la tastiera e un lettore di schermo.",
-        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "I tasti freccia si spostano tra le schede come sono disposte, Invio apre un dipendente, Spazio apre o chiude il suo team, M lo sposta. Trascina lo sfondo per spostare la vista."
+        "Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.": "I tasti freccia si spostano tra le schede come sono disposte, Invio apre un dipendente, Spazio apre o chiude il suo team, M lo sposta. Trascina lo sfondo per spostare la vista.",
+        "Change captain": "Cambia capitano",
+        "Captain for the waiting reply": "Capitano per la risposta in attesa",
+        "{{name}} - free": "{{name}} - libero",
+        "{{name}} - busy": "{{name}} - occupato",
+        "{{name}} - paused": "{{name}} - in pausa",
+        "{{name}} - signed out": "{{name}} - disconnesso",
+        "Moves this reply to the captain you choose and tries to start it at once. Later messages in this conversation go to that captain too. You can choose a busy captain; the reply then waits for it.": "Passa questa risposta al capitano scelto e prova ad avviarla subito. Anche i messaggi successivi di questa conversazione vanno a quel capitano. Puoi scegliere un capitano occupato; la risposta allora lo attende.",
+        "This reply has not started. If you choose another captain, the reply moves there and later messages follow.": "Questa risposta non è iniziata. Se scegli un altro capitano, la risposta passa a lui e i messaggi successivi lo seguono.",
+        "The reply moved to {{name}}.": "La risposta è passata a {{name}}.",
+        "The reply goes to any free captain.": "La risposta va a qualsiasi capitano libero.",
+        "The reply could not be moved to another captain.": "Non è stato possibile passare la risposta a un altro capitano."
       },
       "sections": {}
     }

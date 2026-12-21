@@ -5,6 +5,7 @@ import threadListSource from '../components/ask/AskThreadList.tsx?raw';
 import headerSource from '../components/ask/AskConversationHeader.tsx?raw';
 import stripSource from '../components/ask/AskWorkStrip.tsx?raw';
 import messageListSource from '../components/ask/AskMessageList.tsx?raw';
+import reassignSource from '../components/ask/AskCaptainReassign.tsx?raw';
 import messageViewSource from '../components/ask/AskMessageView.tsx?raw';
 import confirmSource from '../components/approvals/ProposalApproval.tsx?raw';
 import workCardSource from '../components/ask/AskWorkCard.tsx?raw';
@@ -30,7 +31,7 @@ const ERROR_LINE = /errors\.\w+ = (.*?);?$/gm;
 const HINT = new RegExp(`\\bhint:\\s*(?:value \\? ${S} : )?${S}`, 'g');
 
 const SOURCES = [
-  pageSource, threadListSource, headerSource, stripSource, messageListSource, messageViewSource, confirmSource,
+  pageSource, threadListSource, headerSource, stripSource, messageListSource, reassignSource, messageViewSource, confirmSource,
   workCardSource, composerSource, quickMenuSource, dispatchSource, fleetActionSource, askWorkSource,
   blackBoxCardSource, blackBoxFormSource,
 ];

@@ -6433,6 +6433,14 @@
     },
     {
       "kind": "api",
+      "key": "reassignConversationCaptain",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "W1.1",
+      "notes": "Follow-up: the phone app shows why a reply waits and has no control yet to move it to another captain; the dashboard has."
+    },
+    {
+      "kind": "api",
       "key": "rebuildServer",
       "status": "implemented",
       "mobile": "src/screens/system/ServerSettingsTab.tsx (Server*Sections)",

@@ -127,6 +127,96 @@ namespace Test.Shared.Suites.E2E
                 AssertStatusCode(HttpStatusCode.OK, await client.PostAsync("/api/v1/conversations/" + thread.Id + "/cancel", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false));
             }));
 
+            cases.Add(CaseAsync("waiting_reply_moves_to_another_captain", "A reply that waits for a busy captain moves to an idle one with its message, and what waits behind it follows", TestTags.Positive, async () =>
+            {
+                Office office = await OfficeAsync("oqmove").ConfigureAwait(false);
+                using (office)
+                {
+                    await office.SendAsync("keep the captain busy").ConfigureAwait(false);
+                    await office.WaitForRunningAsync().ConfigureAwait(false);
+                    Captain idle = await office.CaptainAsync("oqmove-idle", "ClaudeCode").ConfigureAwait(false);
+                    Conversation other = await office.ConversationAsync(office.Conversation.CaptainId).ConfigureAwait(false);
+                    ConversationMessageSendResponse sent = await SendAsync(office.Client, other.Id, "answer me elsewhere").ConfigureAwait(false);
+                    await office.WaitForWaitAsync(other.Id, "oqmove").ConfigureAwait(false);
+
+                    TurnReadiness choice = await JsonHelper.DeserializeAsync<TurnReadiness>(await office.Client.GetAsync("/api/v1/executives/" + other.EmployeeId + "/readiness?includeCaptains=true").ConfigureAwait(false)).ConfigureAwait(false);
+                    AssertEqual(idle.Id + ":Ready," + office.Conversation.CaptainId + ":Busy", String.Join(",", choice.Captains!.Select(c => c.CaptainId + ":" + c.State)), "the captains to choose from, the free one first");
+
+                    HttpResponseMessage moved = await office.ReassignAsync(other.Id, idle.Id).ConfigureAwait(false);
+                    AssertStatusCode(HttpStatusCode.OK, moved);
+                    Conversation after = await JsonHelper.DeserializeAsync<Conversation>(moved).ConfigureAwait(false);
+                    AssertEqual(idle.Id, after.CaptainId, "the conversation has the new captain");
+                    AssertEqual(sent.TurnId, after.ActiveTurnId, "it is the same turn");
+                    AssertContains("answer me elsewhere", await office.NextPromptAsync(2).ConfigureAwait(false), "the new captain has the message while the old one is still busy");
+
+                    HttpResponseMessage late = await office.ReassignAsync(other.Id, null).ConfigureAwait(false);
+                    AssertStatusCode(HttpStatusCode.Conflict, late);
+                    AssertContains("already started", await late.Content.ReadAsStringAsync().ConfigureAwait(false), "and says why");
+                    AssertEqual(idle.Id, (await office.DetailAsync(other.Id).ConfigureAwait(false)).Conversation.CaptainId, "a refused move changes nothing");
+
+                    office.Release();
+                    AssertTrue(await AskTestHarness.WaitUntilAsync(async () => (await office.DetailAsync(other.Id).ConfigureAwait(false)).ActiveTurn == null, TurnTimeoutMs).ConfigureAwait(false), "answered");
+                    ConversationMessagePage page = await JsonHelper.DeserializeAsync<ConversationMessagePage>(await office.Client.PostAsync("/api/v1/conversations/" + other.Id + "/messages/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+                    AssertEqual(1, page.Messages.Count(m => m.Role == ConversationMessageRoleEnum.User), "the message was sent once");
+                    AssertEqual(idle.Id, page.Messages.Single(m => m.Role == ConversationMessageRoleEnum.Assistant).CaptainId, "the new captain answered");
+                    AssertStatusCode(HttpStatusCode.Conflict, await office.ReassignAsync(other.Id, null).ConfigureAwait(false));
+                }
+            }));
+
+            cases.Add(CaseAsync("waiting_reply_moves_to_any_free_captain", "Null moves a waiting reply to a free captain", TestTags.Positive, async () =>
+            {
+                Office office = await OfficeAsync("oqany").ConfigureAwait(false);
+                using (office)
+                {
+                    await office.SendAsync("keep the captain busy").ConfigureAwait(false);
+                    await office.WaitForRunningAsync().ConfigureAwait(false);
+                    Captain idle = await office.CaptainAsync("oqany-idle", "ClaudeCode").ConfigureAwait(false);
+                    Conversation other = await office.ConversationAsync(office.Conversation.CaptainId).ConfigureAwait(false);
+                    await SendAsync(office.Client, other.Id, "whoever is free").ConfigureAwait(false);
+                    await office.WaitForWaitAsync(other.Id, "oqany").ConfigureAwait(false);
+                    HttpResponseMessage moved = await office.ReassignAsync(other.Id, null).ConfigureAwait(false);
+                    AssertStatusCode(HttpStatusCode.OK, moved);
+                    AssertNull((await JsonHelper.DeserializeAsync<Conversation>(moved).ConfigureAwait(false)).CaptainId, "any free captain from now on");
+                    await office.NextPromptAsync(2).ConfigureAwait(false);
+                    office.Release();
+                    AssertTrue(await AskTestHarness.WaitUntilAsync(async () => (await office.DetailAsync(other.Id).ConfigureAwait(false)).ActiveTurn == null, TurnTimeoutMs).ConfigureAwait(false), "answered");
+                    ConversationMessagePage page = await JsonHelper.DeserializeAsync<ConversationMessagePage>(await office.Client.PostAsync("/api/v1/conversations/" + other.Id + "/messages/enumerate", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
+                    AssertEqual(idle.Id, page.Messages.Single(m => m.Role == ConversationMessageRoleEnum.Assistant).CaptainId, "the free one answered");
+                }
+            }));
+
+            cases.Add(CaseAsync("waiting_reply_move_refusals", "Another person, an unseen, inactive or unfit captain and a body without a captain are refused, and the reply keeps waiting", TestTags.Negative, async () =>
+            {
+                Office office = await OfficeAsync("oqrefuse").ConfigureAwait(false);
+                Office stranger = await OfficeAsync("oqstranger").ConfigureAwait(false);
+                using (office)
+                using (stranger)
+                {
+                    StubCaptainRuntime.Install((await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false)).Server, new StubCaptainBehavior { OnTurn = office.TurnAsync });
+                    await office.SendAsync("keep the captain busy").ConfigureAwait(false);
+                    await office.WaitForRunningAsync().ConfigureAwait(false);
+                    Captain idle = await office.CaptainAsync("oqrefuse-idle", "ClaudeCode").ConfigureAwait(false);
+                    Captain inactive = await office.CaptainAsync("oqrefuse-off", "ClaudeCode", false).ConfigureAwait(false);
+                    Captain unfit = await office.CaptainAsync("oqrefuse-unfit", "Antigravity").ConfigureAwait(false);
+                    Conversation other = await office.ConversationAsync(office.Conversation.CaptainId).ConfigureAwait(false);
+                    ConversationMessageSendResponse sent = await SendAsync(office.Client, other.Id, "still here").ConfigureAwait(false);
+                    await office.WaitForWaitAsync(other.Id, "oqrefuse").ConfigureAwait(false);
+
+                    AssertStatusCode(HttpStatusCode.NotFound, await stranger.ReassignAsync(other.Id, stranger.Conversation.CaptainId).ConfigureAwait(false));
+                    AssertStatusCode(HttpStatusCode.BadRequest, await office.ReassignAsync(other.Id, stranger.Conversation.CaptainId).ConfigureAwait(false));
+                    AssertStatusCode(HttpStatusCode.BadRequest, await office.ReassignAsync(other.Id, inactive.Id).ConfigureAwait(false));
+                    AssertStatusCode(HttpStatusCode.BadRequest, await office.ReassignAsync(other.Id, unfit.Id).ConfigureAwait(false));
+                    AssertStatusCode(HttpStatusCode.BadRequest, await office.Client.PostAsync("/api/v1/conversations/" + other.Id + "/captain-reassign", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false));
+
+                    ConversationDetail detail = await office.DetailAsync(other.Id).ConfigureAwait(false);
+                    AssertEqual(office.Conversation.CaptainId, detail.Conversation.CaptainId, "the captain is the same");
+                    AssertEqual(sent.TurnId, detail.ActiveTurn!.TurnId, "the turn too");
+                    AssertNotNull(detail.ActiveTurn.WaitReason, "and it still waits");
+                    AssertStatusCode(HttpStatusCode.OK, await office.ReassignAsync(other.Id, idle.Id).ConfigureAwait(false));
+                    await office.NextPromptAsync(2).ConfigureAwait(false);
+                }
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "E2E Office queue", cases: cases);
         }
 
@@ -233,9 +323,38 @@ namespace Test.Shared.Suites.E2E
                 return Client.PostAsync("/api/v1/conversations/" + Conversation.Id + "/messages", JsonHelper.ToJsonContent(new { Content = text }));
             }
 
-            internal async Task<ConversationDetail> DetailAsync()
+            internal async Task<Captain> CaptainAsync(string name, string runtime, bool active = true)
             {
-                return await JsonHelper.DeserializeAsync<ConversationDetail>(await Client.GetAsync("/api/v1/conversations/" + Conversation.Id).ConfigureAwait(false)).ConfigureAwait(false);
+                HttpResponseMessage created = await Client.PostAsync("/api/v1/captains", JsonHelper.ToJsonContent(new { Name = name, Runtime = runtime, Active = active })).ConfigureAwait(false);
+                created.EnsureSuccessStatusCode();
+                return await JsonHelper.DeserializeAsync<Captain>(created).ConfigureAwait(false);
+            }
+
+            internal async Task<Conversation> ConversationAsync(string? captainId)
+            {
+                return await JsonHelper.DeserializeAsync<Conversation>(await Client.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { CaptainId = captainId })).ConfigureAwait(false)).ConfigureAwait(false);
+            }
+
+            internal Task<HttpResponseMessage> ReassignAsync(string conversationId, string? captainId)
+            {
+                string captain = captainId == null ? "null" : "\"" + captainId + "\"";
+                return Client.PostAsync("/api/v1/conversations/" + conversationId + "/captain-reassign", new StringContent("{\"CaptainId\":" + captain + "}", System.Text.Encoding.UTF8, "application/json"));
+            }
+
+            internal async Task WaitForWaitAsync(string conversationId, string captain)
+            {
+                AssertTrue(await AskTestHarness.WaitUntilAsync(async () =>
+                    (await DetailAsync(conversationId).ConfigureAwait(false)).ActiveTurn is ConversationTurnProgress turn && turn.WaitReason == MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit && turn.WaitDetail!.Contains(captain), 30000).ConfigureAwait(false), "it waits for the busy captain");
+            }
+
+            internal Task<ConversationDetail> DetailAsync()
+            {
+                return DetailAsync(Conversation.Id);
+            }
+
+            internal async Task<ConversationDetail> DetailAsync(string conversationId)
+            {
+                return await JsonHelper.DeserializeAsync<ConversationDetail>(await Client.GetAsync("/api/v1/conversations/" + conversationId).ConfigureAwait(false)).ConfigureAwait(false);
             }
 
             public void Dispose()

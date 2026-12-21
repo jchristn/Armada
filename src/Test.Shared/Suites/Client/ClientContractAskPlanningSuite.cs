@@ -70,6 +70,16 @@ namespace Test.Shared.Suites.Client
                     AssertTrue(ex.StatusCode == 404 || ex.StatusCode == 409, "no turn to cancel: " + ex.StatusCode);
                 }
 
+                try
+                {
+                    await c.Conversations.ReassignCaptainAsync(thread.Id, null);
+                }
+                catch (ArmadaApiException ex)
+                {
+                    // 409 and not 400: the null reaches the server.
+                    AssertEqual(409, ex.StatusCode, "no reply waits");
+                }
+
                 ArmadaRawJson args = new ArmadaRawJson(JsonSerializer.Serialize(new StubDispatchArguments { Title = "Contract quick dispatch", VesselId = setup.Vessel.Id, Missions = new List<MissionDescription> { new MissionDescription("Contract quick dispatch", "Add a file.") } }));
                 Proposal? quick = await c.Conversations.RunActionAsync(thread.Id, "dispatch", args);
                 AssertEqual(ProposalStatusEnum.Executed, quick?.Status, "a user's quick action runs at once");

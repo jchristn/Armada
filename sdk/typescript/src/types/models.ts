@@ -6288,6 +6288,16 @@ export interface TurnReadiness {
   canChange: boolean;
   /** Administrators who can, at most three. */
   people: string[];
+  /** The captains the caller may choose, the soonest answer first; only when asked for. */
+  captains?: CaptainReadiness[] | null;
+}
+
+/** Whether one captain that a person may choose for a conversation can answer now. */
+export interface CaptainReadiness {
+  captainId: string;
+  captainName: string;
+  state: 'Ready' | 'Busy' | 'Paused' | 'SignedOut' | string;
+  untilUtc?: string | null;
 }
 
 export interface ExecutiveCaptains {

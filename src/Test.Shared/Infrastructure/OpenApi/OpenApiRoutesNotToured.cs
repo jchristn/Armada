@@ -215,6 +215,7 @@ namespace Test.Shared.Infrastructure.OpenApi
             {
                 "POST conversations/{id}/actions",
                 "POST conversations/{id}/cancel",
+                "POST conversations/{id}/captain-reassign",
                 "POST conversations/{id}/messages",
                 "POST conversations/{id}/tool-calls/enumerate",
                 "POST conversations/{id}/proposals/{pid}/approve",

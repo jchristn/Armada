@@ -31,6 +31,8 @@ interface AskMessageListProps {
   queuedMessageIds?: string[];
   /** Why the turn cannot start yet, or null. */
   waitDetail?: string | null;
+  /** What the person can do about the wait, shown beside its reason. */
+  waitAction?: ReactNode;
   /** Rotating "waiting" message while the captain has not produced text yet. */
   waitingText: string;
   captainName: string | null;
@@ -61,7 +63,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
   const {
     messages, proposals, trackedWork, snapshots, hasMore, loadingOlder, onLoadOlder, streaming, turnActive, waitingText,
     captainName, speakerName, captainNames, me, onProposalDecided, highlightedWorkId, emptyState, turnError,
-    cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waitDetail,
+    cliPermissions, onCliDecided, cliResolution, queuedMessageIds, waitDetail, waitAction,
   } = props;
   const { t } = useLocale();
   const deniedNote = permissionDeniedExplanation(t, cliResolution);
@@ -225,6 +227,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
       )}
 
       {showWaiting && <div key={waitingText} className="text-dim ask-thinking ask-waiting" role="status">{waitDetail || waitingText || t('Thinking...')}{waitDetail?.startsWith('Frozen: ') && <> <Link to={FREEZES_PATH}>{t('See freezes')}</Link></>}</div>}
+      {showWaiting && waitDetail && waitAction}
       {turnError && !turnActive && (
         <div className="ask-msg ask-msg-error" role="alert">
           <div className="ask-msg-error-text">{t('The captain turn failed: {{reason}}', { reason: turnError })}</div>

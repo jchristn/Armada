@@ -44,6 +44,12 @@ namespace Armada.Server.Ask
         public string? ParkedOn { get; set; } = null;
 
         /// <summary>
+        /// How often the turn was moved to another captain while it waited. Its wait is told again after each move, also when it
+        /// reads the same.
+        /// </summary>
+        public int Moves => Volatile.Read(ref _Moves);
+
+        /// <summary>
         /// Cancellation source; cancelling stops the captain's process.
         /// </summary>
         public CancellationTokenSource Cancellation { get; } = new CancellationTokenSource();
@@ -57,6 +63,12 @@ namespace Armada.Server.Ask
         /// What the turn has streamed so far (reply text, thinking, tool calls).
         /// </summary>
         public AskTurnLiveState Live { get; } = new AskTurnLiveState();
+
+        #endregion
+
+        #region Private-Members
+
+        private int _Moves = 0;
 
         #endregion
 
@@ -80,6 +92,18 @@ namespace Armada.Server.Ask
                 CaptainId = String.IsNullOrEmpty(conversation.CaptainId) ? null : conversation.CaptainId,
                 Kind = kind
             };
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Note that the turn was moved to another captain.
+        /// </summary>
+        public void Moved()
+        {
+            Interlocked.Increment(ref _Moves);
         }
 
         #endregion

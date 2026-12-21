@@ -52,7 +52,8 @@ namespace Test.Shared.Suites.Client
             await fx.Server.Components.Database.Employees.CreateAsync(made, new EmployeeRevision(made, EmployeeRevisionOriginEnum.Person), null);
             AssertTrue((await c.Executives.EnumerateAsync(new EmployeeEnumerateRequest { MaxResults = 1000 }))!.Objects.Any(e => e.Id == made.Id), "listed");
             AssertEqual(made.Name, (await c.Executives.GetAsync(made.Id))!.Name);
-            AssertNotNull(await c.Executives.GetReadinessAsync(made.Id), "whether it can answer now");
+            AssertNull((await c.Executives.GetReadinessAsync(made.Id))!.Captains, "whether it can answer now, without the captains");
+            AssertNotNull((await c.Executives.GetCaptainReadinessAsync(made.Id))!.Captains, "and with the captains to choose from");
             AssertEqual("Operations", (await c.Executives.UpdateAsync(made.Id, new EmployeeUpdateRequest { Title = "Operations" }))!.Title);
 
             OfficeMember member = (await c.Executives.SetMemberAsync(made.Id, Constants.DefaultUserId, true))!;

@@ -6329,6 +6329,14 @@
     },
     {
       "kind": "api",
+      "key": "reassignConversationCaptain",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Follow-up: the Ask view shows why a reply waits and has no control yet to move it to another captain; the dashboard has."
+    },
+    {
+      "kind": "api",
       "key": "rebuildServer",
       "status": "implemented",
       "surface": "view:armadaNav",

@@ -59,6 +59,14 @@ namespace Test.Shared.Infrastructure
         }
 
         /// <inheritdoc />
+        public async Task<bool> TryReassignAsync(Turn turn, string? captainId, Func<CancellationToken, Task<bool>> store, CancellationToken token = default)
+        {
+            if (!await store(token).ConfigureAwait(false)) return false;
+            if (captainId != null) turn.CaptainId = captainId;
+            return true;
+        }
+
+        /// <inheritdoc />
         public void SlotFreed()
         {
         }

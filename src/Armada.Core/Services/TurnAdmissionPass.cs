@@ -51,6 +51,7 @@ namespace Armada.Core.Services
             if (turns == null) throw new ArgumentNullException(nameof(turns));
             foreach (TurnWaiter waiter in turns.Waiting())
             {
+                await turns.Admission.WaitAsync(token).ConfigureAwait(false);
                 try
                 {
                     await AdmitOneAsync(turns, waiter, memoryHold, token).ConfigureAwait(false);
@@ -63,6 +64,10 @@ namespace Armada.Core.Services
                 {
                     // One turn that throws is looked at again in the next pass; it must not hold up the others.
                     _Logging.Warn(_Header + "could not admit turn " + waiter.Turn.Id + ": " + ex.ToString());
+                }
+                finally
+                {
+                    turns.Admission.Release();
                 }
             }
         }

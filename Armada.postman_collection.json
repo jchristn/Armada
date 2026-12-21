@@ -9643,6 +9643,36 @@
                     }
                 },
                 {
+                    "name": "Move Waiting Reply To Another Captain",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"CaptainId\": null\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/captain-reassign",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "conversations",
+                                "{{conversationId}}",
+                                "captain-reassign"
+                            ]
+                        },
+                        "description": "Moves the reply that has not started to another captain, and the conversation with it. CaptainId is required; null is any free captain. 409 when no reply waits."
+                    }
+                },
+                {
                     "name": "Summarize Conversation",
                     "request": {
                         "method": "POST",
