@@ -48,15 +48,15 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
-        public async Task<HashSet<string>> ReadActiveIdsAsync(string userId, string kind, DateTime nowUtc, CancellationToken token = default)
+        public Task<HashSet<string>> ReadActiveIdsAsync(string userId, string kind, DateTime nowUtc, CancellationToken token = default)
         {
-            List<string> ids = await _Sql.QueryAsync("SELECT entity_id FROM inbox_snoozes WHERE user_id = @user_id AND kind = @kind AND until_utc > @now ORDER BY until_utc, entity_id" + _Sql.Page(0, _MaxIds) + ";", cmd =>
-            {
-                _Sql.Add(cmd, "@user_id", userId);
-                _Sql.Add(cmd, "@kind", kind);
-                _Sql.AddDate(cmd, "@now", nowUtc);
-            }, reader => reader.GetString(0), token).ConfigureAwait(false);
-            return new HashSet<string>(ids, StringComparer.Ordinal);
+            return ReadIdsAsync(userId, kind, nowUtc, false, token);
+        }
+
+        /// <inheritdoc />
+        public Task<HashSet<string>> ReadAsideIdsAsync(string userId, string kind, DateTime nowUtc, CancellationToken token = default)
+        {
+            return ReadIdsAsync(userId, kind, nowUtc, true, token);
         }
 
         /// <inheritdoc />
@@ -73,7 +73,26 @@ namespace Armada.Core.Database
         /// <inheritdoc />
         public Task<int> DeletePastAsync(DateTime nowUtc, CancellationToken token = default)
         {
-            return ExecuteAsync("DELETE FROM inbox_snoozes WHERE until_utc <= @now;", cmd => _Sql.AddDate(cmd, "@now", nowUtc), token);
+            // A dismissal has no time of its own to pass, so it goes with its job.
+            return ExecuteAsync("DELETE FROM inbox_snoozes WHERE until_utc <= @now OR (kind = @kind AND until_utc >= @never AND entity_id NOT IN (SELECT id FROM jobs));", cmd =>
+            {
+                _Sql.AddDate(cmd, "@now", nowUtc);
+                _Sql.AddDate(cmd, "@never", InboxSnooze.Never);
+                _Sql.Add(cmd, "@kind", InboxItemKinds.BackgroundJobFailed);
+            }, token);
+        }
+
+        private async Task<HashSet<string>> ReadIdsAsync(string userId, string kind, DateTime nowUtc, bool comesBack, CancellationToken token)
+        {
+            List<string> ids = await _Sql.QueryAsync("SELECT entity_id FROM inbox_snoozes WHERE user_id = @user_id AND kind = @kind AND until_utc > @now" + (comesBack ? " AND until_utc < @never" : "")
+                + " ORDER BY until_utc, entity_id" + _Sql.Page(0, _MaxIds) + ";", cmd =>
+            {
+                _Sql.Add(cmd, "@user_id", userId);
+                _Sql.Add(cmd, "@kind", kind);
+                _Sql.AddDate(cmd, "@now", nowUtc);
+                if (comesBack) _Sql.AddDate(cmd, "@never", InboxSnooze.Never);
+            }, reader => reader.GetString(0), token).ConfigureAwait(false);
+            return new HashSet<string>(ids, StringComparer.Ordinal);
         }
 
         private void Key(DbCommand cmd, string userId, string entityId, string kind)

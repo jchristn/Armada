@@ -31,7 +31,7 @@ namespace Armada.Core.Database.Interfaces
         Task<bool> DeleteAsync(string userId, string entityId, string kind, CancellationToken token = default);
 
         /// <summary>
-        /// What a person put off and is still away.
+        /// What a person put off or dismissed and is still away.
         /// </summary>
         /// <param name="userId">Person.</param>
         /// <param name="kind">Kind.</param>
@@ -39,6 +39,16 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>The ids, at most 1000.</returns>
         Task<HashSet<string>> ReadActiveIdsAsync(string userId, string kind, DateTime nowUtc, CancellationToken token = default);
+
+        /// <summary>
+        /// What a person put off and will come back, without what they dismissed for good.
+        /// </summary>
+        /// <param name="userId">Person.</param>
+        /// <param name="kind">Kind.</param>
+        /// <param name="nowUtc">The present time.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The ids, at most 1000.</returns>
+        Task<HashSet<string>> ReadAsideIdsAsync(string userId, string kind, DateTime nowUtc, CancellationToken token = default);
 
         /// <summary>
         /// The kinds in which a person put something off that is still away, so that only those are read.
@@ -50,7 +60,7 @@ namespace Armada.Core.Database.Interfaces
         Task<HashSet<string>> ReadActiveKindsAsync(string userId, DateTime nowUtc, CancellationToken token = default);
 
         /// <summary>
-        /// Delete the rows whose time has passed.
+        /// Delete the rows whose time has passed, and the dismissals of background jobs that no longer exist.
         /// </summary>
         /// <param name="nowUtc">The present time.</param>
         /// <param name="token">Cancellation token.</param>

@@ -15,7 +15,7 @@ namespace Armada.Core.Services
         public static bool NeedsAttention(Job job) => job.Status == JobStatusEnum.Failed
             && !(job.Kind == JobKindEnum.UsageProbe && BenignUsageFailures.Contains(job.ErrorReason, StringComparer.Ordinal));
 
-        private static string[]? UsageParts(Job job) => job.Kind == JobKindEnum.UsageProbe && job.Name.StartsWith("usage-capture:", StringComparison.Ordinal)
+        internal static string[]? UsageParts(Job job) => job.Kind == JobKindEnum.UsageProbe && job.Name.StartsWith("usage-capture:", StringComparison.Ordinal)
             ? UsageAccountResolver.SplitGroupKey(job.Name.Substring("usage-capture:".Length)) : null;
 
         /// <summary>A readable task name; account capture names retain runtime context.</summary>

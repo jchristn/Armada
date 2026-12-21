@@ -190,7 +190,9 @@ namespace Armada.Core.Services
             HashSet<string> away = await _Database.InboxSnoozes.ReadActiveKindsAsync(auth.UserId, DateTime.UtcNow, token).ConfigureAwait(false);
             foreach (string kind in KindOrder.Where(away.Contains))
             {
-                HashSet<string> ids = await _Database.InboxSnoozes.ReadActiveIdsAsync(auth.UserId, kind, DateTime.UtcNow, token).ConfigureAwait(false);
+                // What was dismissed for good is not put aside.
+                HashSet<string> ids = await _Database.InboxSnoozes.ReadAsideIdsAsync(auth.UserId, kind, DateTime.UtcNow, token).ConfigureAwait(false);
+                if (ids.Count == 0) continue;
                 List<PagedSection<InboxItem>> sources = await BuildSectionsAsync(auth, new HashSet<string>(StringComparer.Ordinal) { kind }, token, true).ConfigureAwait(false);
                 sections.Add(MemorySection(new HashSet<string>(), kind, async inner =>
                 {
@@ -427,6 +429,7 @@ namespace Armada.Core.Services
 
         private PagedSection<InboxItem> BackgroundJobSection(AuthContext auth, HashSet<string> snoozed)
         {
+            List<string>? settled = null;
             return Guarded(InboxItemKinds.BackgroundJobFailed, async (window, token) =>
             {
                 JobQuery query = new JobQuery { NeedsAttentionOnly = true, ExcludeIds = snoozed };
@@ -438,7 +441,19 @@ namespace Armada.Core.Services
                     if (String.IsNullOrEmpty(query.TenantId) || (!auth.IsTenantAdmin && String.IsNullOrEmpty(query.UserId)))
                         return EnumerationResult<InboxItem>.Create(window, new List<InboxItem>(), 0);
                 }
+                if (settled?.Count > 0) query.ExcludeIds = snoozed.Concat(settled).ToList();
                 EnumerationResult<Job> page = await _Database.Jobs.EnumeratePageAsync(query, token).ConfigureAwait(false);
+                if (settled == null && page.TotalRecords > 0)
+                {
+                    // Left out in the data source, so that the count stays exact. An inbox without failures pays nothing for it.
+                    settled = await new SettledUsageFailures(_Database).ReadIdsAsync(query, token).ConfigureAwait(false);
+                    if (settled.Count > 0)
+                    {
+                        query.ExcludeIds = snoozed.Concat(settled).ToList();
+                        page = await _Database.Jobs.EnumeratePageAsync(query, token).ConfigureAwait(false);
+                    }
+                }
+
                 List<InboxItem> items = page.Objects.Select(job => new InboxItem
                 {
                     WaitingSinceUtc = job.LastUpdateUtc,

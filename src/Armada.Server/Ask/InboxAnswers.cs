@@ -159,8 +159,9 @@ namespace Armada.Server.Ask
         }
 
         /// <summary>
-        /// Dismiss notices together. A notice that takes "ignore" is ignored, any other is hidden from the caller for the longest
-        /// snooze. Nothing that needs an answer can be dismissed.
+        /// Dismiss items together. A notice that takes "ignore" is ignored, any other is hidden from the caller for the longest
+        /// snooze. An item of another dismissible kind goes only when it is named, and is hidden from the caller for good.
+        /// Nothing that needs an answer can be dismissed.
         /// </summary>
         /// <param name="auth">Caller.</param>
         /// <param name="inbox">Reads the notices when none is named.</param>
@@ -190,7 +191,12 @@ namespace Armada.Server.Ask
             {
                 InboxAnswerResult<InboxKind> found = await FindKindAsync(auth, id, token).ConfigureAwait(false);
                 bool dismissed = false;
-                if (found.Value?.Tier == InboxTierEnum.Notice)
+                if (found.Value?.Dismissible == true && found.Value.Tier != InboxTierEnum.Notice)
+                {
+                    await _Database.InboxSnoozes.SetAsync(new InboxSnooze { TenantId = auth.TenantId, UserId = auth.UserId, EntityId = id, Kind = found.Value.Name, UntilUtc = InboxSnooze.Never }, token).ConfigureAwait(false);
+                    dismissed = true;
+                }
+                else if (found.Value?.Tier == InboxTierEnum.Notice)
                 {
                     dismissed = found.Value.Find("ignore") != null
                         ? (await AnswerAsync(auth, id, new InboxAnswerRequest { Option = "ignore" }, signals, token).ConfigureAwait(false)).Value != null

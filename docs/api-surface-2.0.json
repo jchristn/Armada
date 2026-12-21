@@ -6859,7 +6859,7 @@
       "tags": [
         "Inbox"
       ],
-      "summary": "Dismiss notices",
+      "summary": "Dismiss notices and failed background tasks",
       "experimental": false
     },
     {

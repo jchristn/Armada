@@ -45,6 +45,7 @@ namespace Test.Shared.Suites.Services
                     await jobs.TryFinishAsync(ok.Id, JobStatusEnum.Succeeded, null, null, ct);
                     InboxService inbox = new(f.Driver, Log()); AuthContext admin = AuthContext.Authenticated("ten_a", "admin", false, true, "Test");
                     AssertEqual(0L, (await inbox.EnumerateAsync(admin, new EnumerationQuery(), ct)).TotalRecords);
+                    await CaptainAsync(f, "unbound", null, ct);
                     Job failed = await jobs.EnqueueAsync(UsageAccountResolver.JobName(UsageAccountResolver.GroupKey("ten_a", "hbr_fixture", AgentRuntimeEnum.ClaudeCode, null)), JobKindEnum.UsageProbe, "ten_a", null, ct);
                     await jobs.TryFinishAsync(failed.Id, JobStatusEnum.Failed, null, "HarborUnavailable", ct);
                     var result = await inbox.EnumerateAsync(admin, new EnumerationQuery(), ct);
@@ -74,6 +75,43 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(1L, page.TotalRecords); AssertEqual(retry.Id, page.Objects[0].EntityId);
                     AssertEqual(0L, (await inbox.EnumerateAsync(AuthContext.Authenticated("ten_b", "usr_b", false, false, "Test"), new EnumerationQuery(), ct)).TotalRecords);
                 }),
+                new(suite, "settled_usage_failures", "A failed usage capture goes once nobody is captured under its name, or once its unreachable host answered", async ct =>
+                {
+                    using TestDatabase f = await TestDatabaseHelper.CreateDatabaseAsync(); await Owners(f); JobService jobs = new(f.Driver, Log());
+                    Job old = await CaptureAsync(jobs, "hbr_fixture", null, "HostUnavailable", ct);
+                    Captain captain = await CaptainAsync(f, "first", null, ct);
+                    AssertEqual(old.Id, (await FailuresAsync(f, ct)).Single(), "an unbound captain is still captured under that name");
+                    captain.LoginId = await LoginAsync(f, "one", ct); await f.Driver.Captains.UpdateAsync(captain, ct);
+                    AssertEqual(0, (await FailuresAsync(f, ct)).Count, "the captain has a login now, so nothing runs under the old name");
+                    AssertEqual(JobStatusEnum.Failed, (await f.Driver.Jobs.ReadAsync(old.Id, ct))!.Status, "the task itself is kept");
+
+                    Captain unbound = await CaptainAsync(f, "second", null, ct);
+                    AssertEqual(1, (await FailuresAsync(f, ct)).Count);
+                    await CaptureAsync(jobs, "hbr_other", captain.LoginId, null, ct);
+                    await CaptureAsync(jobs, "hbrXfixture", captain.LoginId, null, ct);
+                    AssertEqual(1, (await FailuresAsync(f, ct)).Count, "another host answered, not this one");
+                    await CaptureAsync(jobs, "hbr_fixture", captain.LoginId, null, ct);
+                    AssertEqual(0, (await FailuresAsync(f, ct)).Count, "the host that could not be reached has answered since");
+
+                    Job late = await CaptureAsync(jobs, "hbr_fixture", null, "HostUnavailable", ct);
+                    AssertEqual(late.Id, (await FailuresAsync(f, ct)).Single(), "an earlier success settles nothing");
+                    unbound.UsageCaptureEnabled = false; await f.Driver.Captains.UpdateAsync(unbound, ct);
+                    AssertEqual(0, (await FailuresAsync(f, ct)).Count, "its captain is not captured any more");
+                }),
+                new(suite, "real_usage_failures_stay", "The success of one login hides no failure of another, and the count stays exact", async ct =>
+                {
+                    using TestDatabase f = await TestDatabaseHelper.CreateDatabaseAsync(); await Owners(f); JobService jobs = new(f.Driver, Log());
+                    string one = await LoginAsync(f, "one", ct); string two = await LoginAsync(f, "two", ct);
+                    await CaptainAsync(f, "first", one, ct); await CaptainAsync(f, "second", two, ct);
+                    Job gone = await CaptureAsync(jobs, "hbr_fixture", "rlg_gone", "MalformedOutput", ct);
+                    Job real = await CaptureAsync(jobs, "hbr_fixture", one, "MalformedOutput", ct);
+                    await CaptureAsync(jobs, "hbr_fixture", two, null, ct);
+                    AssertEqual(real.Id, (await FailuresAsync(f, ct)).Single(), "the sign-in of the first login is still broken");
+                    InboxService inbox = new(f.Driver, Log()); AuthContext admin = AuthContext.Authenticated("ten_a", "admin", false, true, "Test");
+                    AssertEqual(1L, await inbox.CountAsync(admin, new[] { InboxItemKinds.BackgroundJobFailed }, ct), "the count leaves " + gone.Id + " out");
+                    await CaptureAsync(jobs, "hbr_fixture", one, null, ct);
+                    AssertEqual(0, (await FailuresAsync(f, ct)).Count, "its own new attempt replaces it, as before");
+                }),
                 new(suite, "stale_and_cancel", "Stale workers emit one failure outcome; operator cancellations emit audit only", async ct =>
                 {
                     using TestDatabase f = await TestDatabaseHelper.CreateDatabaseAsync(); await Owners(f); JobService jobs = new(f.Driver, Log());
@@ -87,6 +125,34 @@ namespace Test.Shared.Suites.Services
                     AssertEqual("job.cancelled", (await f.Driver.Events.EnumerateByEntityAsync("job", cancelled.Id, token: ct)).Single().EventType);
                 })
             });
+        }
+
+        private static async Task<Captain> CaptainAsync(TestDatabase f, string name, string? loginId, CancellationToken ct)
+        {
+            return await f.Driver.Captains.CreateAsync(new Captain(name, AgentRuntimeEnum.ClaudeCode) { TenantId = "ten_a", UserId = "usr_a", LoginId = loginId }, ct);
+        }
+
+        private static async Task<string> LoginAsync(TestDatabase f, string name, CancellationToken ct)
+        {
+            return (await f.Driver.RuntimeLogins.CreateAsync(new RuntimeLogin { TenantId = "ten_a", Name = name, Runtime = AgentRuntimeEnum.ClaudeCode, Mode = RuntimeLoginModeEnum.ConfigDirectory, ConfigDirectory = "/fixture/" + name }, ct)).Id;
+        }
+
+        // One capture attempt, as the scheduler names it; no error means that it succeeded.
+        private static async Task<Job> CaptureAsync(JobService jobs, string hostId, string? loginId, string? error, CancellationToken ct)
+        {
+            await Task.Delay(5, ct);
+            string name = UsageAccountResolver.JobName(UsageAccountResolver.GroupKey("ten_a", hostId, AgentRuntimeEnum.ClaudeCode, UsageAccountResolver.CaptureFingerprint(UsageCaptureModeEnum.Auto, null, loginId)));
+            Job job = await jobs.EnqueueAsync(name, JobKindEnum.UsageProbe, "ten_a", null, ct);
+            await jobs.TryFinishAsync(job.Id, error == null ? JobStatusEnum.Succeeded : JobStatusEnum.Failed, null, error, ct);
+            return job;
+        }
+
+        private static async Task<List<string>> FailuresAsync(TestDatabase f, CancellationToken ct)
+        {
+            AuthContext admin = AuthContext.Authenticated("ten_a", "admin", false, true, "Test");
+            EnumerationResult<InboxItem> page = await new InboxService(f.Driver, Log()).EnumerateAsync(admin, new EnumerationQuery(), new[] { InboxItemKinds.BackgroundJobFailed }, ct);
+            AssertEqual((long)page.Objects.Count, page.TotalRecords);
+            return page.Objects.Select(item => item.Id).ToList();
         }
 
         private static async Task Owners(TestDatabase f)

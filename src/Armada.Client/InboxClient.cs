@@ -127,7 +127,7 @@ namespace Armada.Client
         }
 
         /// <summary>
-        /// Dashboard <c>dismissInboxNotices</c>: POST `/api/v1/inbox/dismiss`. Dismisses notices together; an item that needs an answer stays.
+        /// Dashboard <c>dismissInboxNotices</c>: POST `/api/v1/inbox/dismiss`. Dismisses notices and named failed background tasks together; any other item stays.
         /// </summary>
         /// <param name="request">Which notices; null for every one the caller has.</param>
         /// <param name="token">Cancellation token.</param>

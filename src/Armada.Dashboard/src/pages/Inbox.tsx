@@ -34,7 +34,7 @@ import InboxGroup, { AnswerAllButton, sharedAnswer } from '../components/inbox/I
 import RefusedAnswers, { type Refusal } from '../components/inbox/RefusedAnswers';
 import SnoozeButton from '../components/approvals/SnoozeButton';
 import { FEEDBACK_EVENT_PREFIXES } from '../lib/feedback';
-import { APPROVAL_KINDS, INBOX_KINDS, inboxActionLabel, groupInbox, inboxItemKey, isNotice, NOTICE_KINDS, splitInboxTiers } from '../lib/inboxKinds';
+import { APPROVAL_KINDS, DISMISSIBLE_KINDS, INBOX_KINDS, inboxActionLabel, groupInbox, inboxItemKey, isNotice, splitInboxTiers } from '../lib/inboxKinds';
 
 
 function severityColor(severity: InboxSeverity): string {
@@ -115,6 +115,7 @@ export default function Inbox() {
   }
   const { decisions: approvals, problems: interventions, notices } = useMemo(() => splitInboxTiers(listed), [listed]);
   const entries = useMemo(() => groupInbox(approvals), [approvals]);
+  const failedTasks = useMemo(() => interventions.filter((item) => item.kind === INBOX_KINDS.backgroundJobFailed && item.id), [interventions]);
   const pickedItems = useMemo(() => listed.filter((item) => item.id && picked?.includes(item.id)), [listed, picked]);
 
   // A link from a notification or another page points at one item: bring it into view once, and mark it.
@@ -139,13 +140,23 @@ export default function Inbox() {
     }, 0);
   }
 
-  async function dismiss(ids?: string[]) {
+  // Without items the server takes every notice, and nothing else.
+  async function dismiss(chosen?: InboxItem[]) {
+    let gone: InboxItem[] = [];
     try {
-      await dismissInboxNotices({ ids });
+      const result = await dismissInboxNotices({ ids: chosen?.map((item) => item.id as string) });
+      const kept = new Set(result?.kept ?? []);
+      gone = (chosen ?? notices).filter((item) => !kept.has(item.id as string));
+      if (kept.size > 0) {
+        const titles = items.filter((item) => item.id && kept.has(item.id)).map((item) => inboxItemTitle(t, item));
+        setError(t('The server did not dismiss: {{titles}}', { titles: (titles.length > 0 ? titles : [...kept]).join(', ') }));
+      }
     } catch (err: unknown) {
-      setError(apiErrorMessage(err, t('The notices were not dismissed.')));
+      setError(apiErrorMessage(err, chosen
+        ? t('The server did not dismiss: {{titles}}', { titles: chosen.map((item) => inboxItemTitle(t, item)).join(', ') })
+        : t('The notices were not dismissed.')));
     }
-    void load();
+    await acted(gone);
   }
 
   // A failed landing (often the host blocking it: a dirty checkout, a held lock) is fixed outside Armada and then
@@ -279,8 +290,15 @@ export default function Inbox() {
                 {inboxActionLabel(t, item)}
               </button>
             )}
-            {NOTICE_KINDS.has(item.kind) && item.id && (
-              <button type="button" className="btn btn-sm" onClick={(e) => { e.stopPropagation(); void dismiss([item.id as string]); }} title={t('Take this notice off your list. Nothing else changes.')}>{t('Dismiss')}</button>
+            {DISMISSIBLE_KINDS.has(item.kind) && item.id && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={(e) => { e.stopPropagation(); void dismiss([item]); }}
+                title={item.kind === INBOX_KINDS.backgroundJobFailed ? t('Take this item off your list for good. The task stays in Activity, and a later failure appears here again.') : t('Take this notice off your list. Nothing else changes.')}
+              >
+                {t('Dismiss')}
+              </button>
             )}
             {APPROVAL_KINDS.has(item.kind) && (
               <button
@@ -419,7 +437,10 @@ export default function Inbox() {
           )}
           {interventions.length > 0 && (
             <section aria-label={t('Needs intervention')}>
-              <h2 tabIndex={-1} data-inbox-heading style={{ fontSize: '1rem', margin: '0 0 0.5rem' }} title={t('Problems Armada could not resolve on its own, such as failed missions, failed landings or merges, and stalled captains.')}>{t('Needs intervention')} ({interventions.length})</h2>
+              <div className="inbox-section-head">
+                <h2 tabIndex={-1} data-inbox-heading title={t('Problems Armada could not resolve on its own, such as failed missions, failed landings or merges, and stalled captains.')}>{t('Needs intervention')} ({interventions.length})</h2>
+                {failedTasks.length > 1 && <button type="button" className="btn btn-sm" onClick={() => void dismiss(failedTasks)} title={t('Take every failed background task off your list for good. The tasks stay in Activity, and a later failure appears here again.')}>{t('Dismiss failed background tasks')}</button>}
+              </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 {renderList(groupInbox(interventions), renderItem)}
               </div>

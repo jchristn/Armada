@@ -53,11 +53,14 @@ def sync(
     body: InboxDismissRequest | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> IdempotentReplayNotice | InboxDismissResult:
-    """Dismiss notices
+    """Dismiss notices and failed background tasks
 
-     Dismisses the notices named in Ids, or every notice the caller has (Tier Notice) when Ids is empty.
-    A model alert is ignored as its own answer does; any other notice is hidden from the caller for 30
-    days. Items that need an answer are never dismissed and come back in Kept.
+     Dismisses the items named in Ids, or every notice the caller has (Tier Notice) when Ids is empty. A
+    model alert is ignored as its own answer does; any other notice is hidden from the caller for 30
+    days. A failed background task (background_job_failed) goes only when it is named, and is hidden
+    from the caller for good: the task and what others see do not change, and a later failure of the
+    same task is a new item. Every other item is never dismissed and comes back in Kept, as does an ID
+    the caller may not see.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -82,11 +85,14 @@ async def asyncio(
     body: InboxDismissRequest | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> IdempotentReplayNotice | InboxDismissResult:
-    """Dismiss notices
+    """Dismiss notices and failed background tasks
 
-     Dismisses the notices named in Ids, or every notice the caller has (Tier Notice) when Ids is empty.
-    A model alert is ignored as its own answer does; any other notice is hidden from the caller for 30
-    days. Items that need an answer are never dismissed and come back in Kept.
+     Dismisses the items named in Ids, or every notice the caller has (Tier Notice) when Ids is empty. A
+    model alert is ignored as its own answer does; any other notice is hidden from the caller for 30
+    days. A failed background task (background_job_failed) goes only when it is named, and is hidden
+    from the caller for good: the task and what others see do not change, and a later failure of the
+    same task is a new item. Every other item is never dismissed and comes back in Kept, as does an ID
+    the caller may not see.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

@@ -9,13 +9,13 @@ namespace Armada.Core.Models
     public sealed class InboxDismissResult
     {
         /// <summary>
-        /// Ids of the notices that were dismissed.
+        /// Ids of the items that were dismissed.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxPageSize, Reason = "One page of the inbox")]
         public List<string> Dismissed { get; set; } = new List<string>();
 
         /// <summary>
-        /// Ids that stay: items that are no notice and need an answer, and items that are gone.
+        /// Ids that stay: items that cannot be dismissed, and items that are gone or that the caller may not see.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxPageSize, Reason = "One page of the inbox")]
         public List<string> Kept { get; set; } = new List<string>();
