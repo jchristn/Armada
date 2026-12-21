@@ -120,7 +120,7 @@ armada a2a agent-card <url> [options]
 | `--timeout <SECONDS>` | Request timeout in seconds (default 120) |
 
 ```bash
-armada a2a agent-card https://armada.example.com/a2a/default/judge
+armada a2a agent-card https://armada.example.com/a2a/default/code-reviewer
 ```
 
 ### armada a2a directory
