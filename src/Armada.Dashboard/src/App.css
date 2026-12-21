@@ -9753,8 +9753,9 @@ td .row-actions { flex-wrap: nowrap; }
 .executive-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
 .executive-bar label { margin: 0; }
 .executive-switch { max-width: min(20rem, 100%); font-weight: 600; }
-.executive-tabs { display: flex; overflow-x: auto; }
-.executive-tabs .page-tab { text-decoration: none; }
+.executive-tabs { display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.executive-tabs::-webkit-scrollbar { display: none; }
+.executive-tabs .page-tab { margin-bottom: 0; text-decoration: none; }
 .executive-bar-links { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-left: auto; }
 .executive-desk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 .executive-desk > :first-child, .executive-desk > :last-child { grid-column: 1 / -1; }
