@@ -16,7 +16,7 @@ interface EmployeeFocusBarProps {
   onRetire: () => void;
 }
 
-/** The employee chosen in the outline: where it came from, what the advice about it says in full, and what can be done. */
+/** The employee chosen in the chart or the outline: where it came from, what the advice about it says in full, and what can be done. */
 export default function EmployeeFocusBar({ employee, provenance, advice, freeze, nextWake, onMove, onHire, onRetire }: EmployeeFocusBarProps) {
   const { t } = useLocale();
   const retired = employee.status === 'Retired';
