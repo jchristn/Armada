@@ -25,9 +25,6 @@ npm run test:run
 cd ../..
 ```
 
-For reference, the 1.0.0 full run on `net10.0` is 3,896 tests (3,887 passed, 9 skipped) and the dashboard Vitest
-suite is 348 tests.
-
 Database-backed tests run against SQLite in-process by default. The PostgreSQL
 driver is exercised by the same descriptors through `--db-*` (see [Multi-Database Testing](#multi-database-testing)).
 
@@ -94,7 +91,7 @@ redacted summary is committed. The CLI facts the fakes were recorded from, and t
 
 | Project | What It Covers |
 |---------|----------------|
-| `src/Test.Shared` | The shared descriptor library: every test case (3,839 on `net10.0`: models, database drivers, services, runtimes, the client contract, the terminal UI, the upgrade path, and end-to-end REST/MCP/WebSocket lifecycle), plus the test infrastructure (fixtures, stubs, `TestDatabaseHelper`, `TestTemp`). Depends on `Touchstone.Core`. |
+| `src/Test.Shared` | The shared descriptor library: every test case (models, database drivers, services, runtimes, the client contract, the terminal UI, the upgrade path, and end-to-end REST/MCP/WebSocket lifecycle), plus the test infrastructure (fixtures, stubs, `TestDatabaseHelper`, `TestTemp`). Depends on `Touchstone.Core`. |
 | `src/Test.Automated` | Console runner (`Touchstone.Cli`) that executes every discovered suite and prints per-test results; the primary way to run the full suite. |
 | `src/Test.Xunit` | Runs the shared descriptors through the xUnit adapter (VSTest / IDE integration). |
 | `src/Test.Nunit` | Runs the shared descriptors through the NUnit adapter (VSTest / IDE integration). |
@@ -339,10 +336,10 @@ measured measure passed, 1 when one failed and 2 for a usage or setup error.
 
 `python3 -m unittest discover -s scripts/common/tests` validates additive deployment safety and the paired evaluation harness without contacting a deployment or model. Backend prompt suites cover default seeding/upgrades, customization preservation, rendering/reset, and Architect fan-out payload retention.
 
-The optional live runner is `scripts/common/evaluate-prompt-handoffs.py`. Use `--base <backend-url> --captain-id <id> --output <external-report.json>` with interactive credentials, or `--local-codex --local-model <model> --output <external-report.json>` for read-only ephemeral local runs with shell/web disabled. Captain chat sends synthetic offline tasks and never dispatches missions. Baseline/improved pairs use empty history, identical task and captain, and unchanged runtime decoding settings; a changed reported model invalidates the pair. The Architect case also evaluates a fixed Worker prompt receiving only the parsed upstream description. The `blackbox` case (`executive.system`) pairs a short baseline with the black box section (`AskBlackBoxGuidance.Section`; `Services.AskBlackBox` checks the case carries the current text) and adds a grounding score: the answer headings, a labeled opinion, user and Armada changes separated, and any file, commit or mission the reply names that the supplied entry does not hold.
+The optional live runner is `scripts/common/evaluate-prompt-handoffs.py`. Use `--base <backend-url> --captain-id <id> --output <external-report.json>` with interactive credentials, or `--local-codex --local-model <model> --output <external-report.json>` for read-only ephemeral local runs with shell/web disabled. Captain chat sends synthetic offline tasks and never dispatches missions. Baseline/improved pairs use empty history, identical task and captain, and unchanged runtime decoding settings; a changed reported model invalidates the pair. The Architect case also evaluates a fixed Software Engineer prompt receiving only the parsed upstream description. The `blackbox` case (`executive.system`) pairs a short baseline with the black box section (`AskBlackBoxGuidance.Section`; `Services.AskBlackBox` checks the case carries the current text) and adds a grounding score: the answer headings, a labeled opinion, user and Armada changes separated, and any file, commit or mission the reply names that the supplied entry does not hold.
 
 Review unsupported claims, acceptance correctness, residual risks, and tool-call metrics manually. Lexical evidence coverage is a screening metric and cannot certify correctness or smaller-model suitability. Runtime defaults and synthetic tool restrictions are documented limitations. Keep report/secret files outside the repository unless their contents have been reviewed and sanitized.
 
 Token heatmap checks: `Services.TokenUsageSynthetic`, `E2E.TokenUsageSyntheticApi`, `Database.TokenUsage`, and `Tui.Activity.Tokens` cover import/replay/auth/scoping, daily queries, large counts, and short-terminal navigation. Run database parity across both providers. Dashboard `tokenHeatmap.test.ts` and `TokenActivityHeatmap.test.tsx` cover UTC aggregation and calendar interaction; mobile `w4Activity.test.tsx` checks daily data and selected days. Generator tests live in `scripts/common/tests/test_seed_token_usage.py`. See [execution checklist](../archive/TOKEN_USAGE_HEATMAP.md).
 
-`Services.SyntheticActivity` verifies provider-neutral historical generation, all chart sources, recent bucket coverage, ownership, replay and profile bounds. `E2E.SyntheticActivity` verifies global-admin access, validation, replay and encoded mission/API history windows. Run both .NET targets and four-provider parity before publishing the synthetic activity generator.
+`Services.SyntheticActivity` verifies provider-neutral historical generation, all chart sources, recent bucket coverage, ownership, replay and profile bounds. `E2E.SyntheticActivity` verifies global-admin access, validation, replay and encoded mission/API history windows. Run it on both database providers before publishing the synthetic activity generator.

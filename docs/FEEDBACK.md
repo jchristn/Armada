@@ -6,7 +6,7 @@ every step of its life is kept. Fields, routes and filters are in [REST_API.md](
 
 ## Who raises one
 
-- **A review.** The findings of a Judge's verdict, and those of a test, lint or usability stage that reports a blocking
+- **A review.** The findings of a Code Reviewer's verdict, and those of a test, lint or usability stage that reports a blocking
   defect, become rows when the stage ends. They are addressed to the employee whose work was reviewed. A `SPEC_CONFLICT`
   verdict files one about the specification.
 - **Any employee in the work,** with the tool `file_finding`, about the plan, the specification, a report, or its own
@@ -35,7 +35,7 @@ or deferred, or when a dispute over it was decided for its author.
 
 ## One finding from verdict to lesson
 
-1. The Judge rejects a change: "Empty input is accepted" in `src/Parser.cs`, blocking. The finding is `Open` and addressed
+1. The Code Reviewer rejects a change: "Empty input is accepted" in `src/Parser.cs`, blocking. The finding is `Open` and addressed
    to the builder.
 2. The rework answers `Rejected`: "AC-2 allows it."
 3. The next review reopens it: "AC-2 is about names." It is `Disputed`. When the review objects to nothing else, no rework
@@ -43,7 +43,7 @@ or deferred, or when a dispute over it was decided for its author.
 4. The lowest manager that both have in common reads both positions and upholds it. The finding is `Reopened`, and only
    `Fixed` is accepted now. The work goes back to the builder for one round, and a new review follows. Had the manager
    overruled it, the review would have run again with the decision in front of it.
-5. The builder fixes it and the Judge verifies it. It is `Closed`.
+5. The builder fixes it and the Code Reviewer verifies it. It is `Closed`.
 6. When the lineage closes, its retrospective counts the finding as fixed. It is a lesson for the builder. One that was
    rejected and stayed rejected is a lesson for the reviewer.
 
@@ -75,7 +75,7 @@ Two employees that answer and reopen one finding without anything new are stoppe
 
 ## Writing your own reviewer
 
-Hire an employee with the `Judge` duty, write what it looks for in a file, and put it in the place of the built-in Judge:
+Hire an employee with the `Judge` duty, write what it looks for in a file, and put it in the place of the built-in Code Reviewer:
 
 ```bash
 armada employee hire "Strict Reviewer" --duty Judge --instructions-file reviewer.md
@@ -86,7 +86,7 @@ armada finding list                                                        # wha
 
 A composed pipeline runs one voyage. To use the reviewer always, name it in the review stage of a pipeline in the dashboard. Write
 only what to look for: Armada adds the output contract, the findings the reviewer has to check, and the decisions that bind it. The built-in
-Worker answers the findings.
+Software Engineer answers the findings.
 
 An employee with a reviewing duty files findings through `armada_submit_verdict` or `armada_submit_result`: one entry in
 `findings` for each, with `severity`, `scenario`, `file`, `line` and `requiredFix`. It checks earlier answers in

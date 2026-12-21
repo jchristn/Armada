@@ -1,6 +1,6 @@
 # Tunnel Protocol
 
-**Version:** `1.0.0`
+**Protocol version:** `2026-04-04`
 
 This document describes the currently shipped tunnel contract between `Armada.Server` and `Armada.Proxy`.
 
@@ -76,7 +76,7 @@ Representative request payload:
 ```json
 {
   "protocolVersion": "2026-04-04",
-  "armadaVersion": "1.0.0",
+  "armadaVersion": "2.0.0",
   "instanceId": "armada-1f2e3d4c5b6a",
   "enrollmentToken": "optional-token",
   "passwordTimestampUtc": "2026-05-16T18:30:00Z",
@@ -120,7 +120,7 @@ Representative successful response:
   "message": "Handshake accepted.",
   "payload": {
     "accepted": true,
-    "proxyVersion": "1.0.0",
+    "proxyVersion": "2.0.0",
     "protocolVersion": "2026-04-04",
     "instanceId": "armada-1f2e3d4c5b6a",
     "message": "Handshake accepted.",
@@ -273,9 +273,8 @@ Current limitation:
 
 ## Unsupported Methods
 
-The Admiral answers only `armada.http.request`, `armada.ws.open`, `armada.ws.message`, `armada.ws.close`, and the
-`armada.a2a.*` requests above. The
-older feature-specific request families (objective/backlog, planning, workflow, delivery, diagnostics, workspace, and
+The Admiral answers only `armada.http.request`, `armada.ws.open`, `armada.ws.message`, `armada.ws.close`, `armada.chat.bots`
+and the `armada.a2a.*` requests above. The older feature-specific request families (objective/backlog, planning, workflow, delivery, diagnostics, workspace, and
 reference methods) are no longer served. A request with any other method gets a response with status `404` and error
 code `unsupported_method`:
 
@@ -302,8 +301,8 @@ Armada tunnel configuration lives under `remoteControl`:
 - `enabled`
 - `tunnelUrl`
 - `instanceId`
-- `enrollmentToken`
-- `password`
+- `enrollmentToken`, or `enrollmentTokenSecret` with the id or name of a [vault](VAULT.md) secret
+- `password`, or `passwordSecret` with the id or name of a vault secret
 - `connectTimeoutSeconds`
 - `heartbeatIntervalSeconds`
 - `reconnectBaseDelaySeconds`
@@ -323,7 +322,7 @@ Useful health surfaces:
 
 ## Directional Summary
 
-- the generic dashboard relay (`armada.http.request`, `armada.ws.*`) and the A2A relay (`armada.a2a.*`) are the whole
-  request surface the Admiral serves
+- the generic dashboard relay (`armada.http.request`, `armada.ws.*`), the A2A relay (`armada.a2a.*`) and `armada.chat.bots` are
+  the whole request surface the Admiral serves
 - every other request method returns `404 unsupported_method`
 - new remote dashboard work uses the generic transport, not new feature-specific tunnel methods

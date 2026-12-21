@@ -6,7 +6,7 @@ Admiral sends work to are remote employees ([REMOTE_EMPLOYEES.md](REMOTE_EMPLOYE
 
 ## Letting a peer in
 
-1. Expose the employee it may ask: `armada employee expose Judge Tenant`. A `Tenant` employee's card needs a credential,
+1. Expose the employee it may ask: `armada employee expose "Code Reviewer" Tenant`. A `Tenant` employee's card needs a credential,
    which the peer has; a `Public` one's card can be read by anyone, and a task still needs a credential.
 2. Register the peer, with the employees or the duties it may ask for:
 
@@ -53,8 +53,11 @@ credential in the vault and add A's employee as a remote employee:
 
 ```bash
 armada secret add partner-a --kind Token          # asks for the credential without echo
-armada remote add https://a.example.com/a2a/default/judge --duty Judge --credential-secret partner-a
+armada remote add https://a.example.com/a2a/default/code-reviewer --duty Judge --credential-secret partner-a
 ```
+
+The last part of the address is the employee's handle. A rename keeps the handle, so in an older tenant the Code Reviewer
+is still `judge`. `armada employee expose` prints it.
 
 Each message B sends names its chain in `metadata["armada.dev"]` (see [A2A_API.md](A2A_API.md#the-chain-a-task-belongs-to)).
 When A's employee asks B something back within the same chain, the work joins the lineage B started, so the two sides count

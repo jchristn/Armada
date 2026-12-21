@@ -34,7 +34,7 @@ Before using releases or deployments, make sure the vessel is set up with:
 
 - a valid working directory
 - a default branch
-- at least one captain if you want planning or dispatch handoff
+- at least one captain if you want to plan in a conversation or dispatch work from here
 - a workflow profile with the commands you expect to run
 
 Minimum workflow-profile coverage for delivery work (the profile-level `ReleaseVersioningCommand`, plus per-environment commands in the profile's `Environments` list, each matched by `EnvironmentName`):
@@ -159,7 +159,7 @@ Recommended operator flow:
    - recovery notes
    - rollback linkage
    - postmortem notes
-4. If a hotfix is needed, use the built-in planning or dispatch handoff from the incident context.
+4. If a hotfix is needed, start the dispatch or the conversation from the incident, so that its context goes along.
 
 The incident record should be the durable answer to:
 
@@ -177,19 +177,20 @@ action. On each health cycle the recovery coordinator:
    `FailureKind` (Compile, TestFail, Timeout, LandingConflict, Crash for mechanical
    failures; NoOp, Boundary, ScopeViolation, JudgeRejected, Infra, ReviewDenied,
    DependencyFailed, MaxRuntimeExceeded, StallRecoveryExhausted, OperatorAction,
-   InvalidOutput, Blocked, and Unknown otherwise).
+   InvalidOutput, Blocked, ParentFailed, and Unknown otherwise).
 2. **Opens an incident** for the mechanical (recoverable) kinds, linked to the mission,
    vessel, and voyage, recording the classified `FailureKind`. Non-recoverable kinds are
-   left to the existing escalation/inbox path -- they need a human, not a retry.
-3. **Dispatches a bounded rescue mission**: a fresh Worker mission carrying the original
+   left for a person in Needs You, because another try would not help.
+3. **Dispatches a bounded rescue mission**: a new mission with the Build duty, for the original's employee when it builds
+   and otherwise for the voyage's builder, carrying the original
    brief plus the failure evidence (classified kind, failure reason, prior diff). Rescues
    are capped per incident by `MaxMissionRecoveryAttempts` (default 2, maximum 5); a failed rescue
    re-dispatches until the cap, after which the incident is left **Open** with a note for a
    human. The brief also has a "Last Failed Attempt" section with the latest failed attempt's
    failure kind, black box rule hint and redacted output tail. From the second rescue on, the
    rescue is pinned to the captain the tier-up selector picks with the failed rescue's
-   captain excluded (the Worker ladder, or a strictly higher tier); when no captain
-   qualifies it is dispatched unpinned (RS-5.8).
+   captain excluded (the employee's ladder, or a strictly higher tier); when no captain
+   qualifies it is dispatched unpinned.
 4. **Advances the incident from evidence alone**: `Open -> Mitigated` when a rescue mission
    lands (Complete). The next pass verifies the fix held: if a rescue is still Complete the
    incident moves to `Closed`; if the landed rescue has since failed (a later handoff failed),
@@ -197,10 +198,10 @@ action. On each health cycle the recovery coordinator:
    budget allows. The `RecoveryAttempts` count and the linked `RescueMissionIds` are visible
    on the incident detail page.
 5. **Notifies once when the budget runs out**: when every allowed rescue has failed, the
-   incident stays Open for a human and the `RecoveryExhausted` escalation trigger fires once,
-   keyed by the original mission id. Every terminal mission failure fires `MissionFailed`
-   instead, keyed by the mission id. Before 1.5.0, `RecoveryExhausted` fired on every failure,
-   keyed by captain; move rules that relied on that to `MissionFailed`.
+   incident stays Open for a human, and the event `mission.recovery_exhausted` is recorded once for the
+   original mission. The phone app gets a push of the category `RecoveryExhausted`. An
+   [event trigger](TRIGGERS.md) or a [notification endpoint](NOTIFICATIONS.md) can act on it; the escalation
+   rules of 1.x are gone.
 
 Set `MaxMissionRecoveryAttempts` to 0 to disable autonomous rescue.
 
@@ -253,4 +254,4 @@ For the cleanest operator experience, treat these as required:
 
 - No provider-backed PR evidence is attached to releases yet.
 - No external CI provider deployment evidence is attached yet.
-- Through the remote proxy, the full dashboard (including every Delivery tab) is relayed over the tunnel, but administrative resources (`settings`, `tenants`, `users`, `credentials`) are read-only there, and shutdown, restart, rebuild and rollback of the server, factory reset, and restore are blocked.
+- Through the remote proxy, the full dashboard (including every Delivery tab) is relayed over the tunnel, but administrative resources such as settings, users, credentials and the vault are read-only there, and shutdown, restart, rebuild and rollback of the server, factory reset, and restore are blocked ([the list](REMOTE_MGMT.md#remote-policy)).

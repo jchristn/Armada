@@ -1,4 +1,4 @@
-# v1.3.0 concurrency testing
+# Concurrency testing
 
 Vessel create/update/read accept `maxParallelVoyages` and `maxParallelMissionsPerVoyage`. Both are integers from 0 to 1000; 0 means unlimited. New vessels default to 1 voyage and 4 missions per voyage. Existing vessels migrate conservatively: the old disabled flag becomes 1/1, enabled becomes 0/0. Migration 121 removes the old flag; supplying it to vessel REST/MCP operations returns migration guidance.
 
@@ -28,8 +28,8 @@ Service tests also submit 50 simultaneous assignments against a three-mission li
 
 Build the Dashboard (`npm --prefix src/Armada.Dashboard run build`) and the solution (`dotnet build src/Armada.sln -c Release`). Run this branch's server using a separate `ARMADA_DATA_DIR` for your test settings/database. Register a test repository and at least three eligible captains with working model/runtime configuration. Captains accept up to their configured Maximum concurrent missions (CLI defaults to 1; ApiEndpoint/Mux defaults to 4).
 
-1. In **Vessels → your vessel → Edit**, set **Parallel voyages = 1** and **Parallel missions per voyage = 2**. Save, reload, and confirm both values in the detail view.
-2. Dispatch one voyage with three independent tasks using a Worker-only pipeline. Give tasks separate files/branches and avoid broad-scope wording: broad-scope work and branch ownership intentionally serialize conflicting work.
+1. In **Vessels > your vessel > Edit**, set **Parallel voyages = 1** and **Parallel missions per voyage = 2**. Save, reload, and confirm both values in the detail view.
+2. Dispatch one voyage with three independent tasks using a WorkerOnly pipeline. Give tasks separate files/branches and avoid broad-scope wording: broad-scope work and branch ownership intentionally serialize conflicting work.
 3. Confirm two tasks run and the third waits with the voyage mission limit explanation. Finish or cancel a running task; the third should start on completion or the next dispatch cycle.
 4. Dispatch another voyage on that vessel. It should wait while the first voyage runs or awaits review/landing. Set **Parallel voyages = 2** to admit it on the next dispatch cycle, or finish/cancel the first voyage.
 5. Try **0** for either limit to remove that specific cap. Global, runtime, endpoint, captain eligibility and branch-safety gates still apply. Lowering a limit prevents new admissions; it does not stop work already running.
@@ -38,18 +38,18 @@ New vessel defaults can be set in the `Concurrency` settings-file group. Explici
 
 ## Current scope
 
-The legacy cleanup and migrations 119–121 are complete, including populated v1.2 upgrades and live slot/metadata/wait-storage tests on SQLite, PostgreSQL, MySQL and SQL Server. Hierarchy/branch execution, wait telemetry, Grafana and the remaining stress/invariant matrix are still in the plan.
+This page began as the test guide of 1.3.0, which added these limits with migrations 119 to 121. The missions of a plan's hierarchy are in [PIPELINES.md](PIPELINES.md#contract-version-4-hierarchy-and-owned-paths), and every reason a mission waits is in [SCHEDULING.md](SCHEDULING.md#why-a-mission-is-waiting).
 
 ## Multi-mission captain contract
 
-Captain create/update/read accepts `maxConcurrency` (1..256, bounded by the server ceiling). Omitted values default to 1 for CLI runtimes and 4 for ApiEndpoint/Mux; configured defaults apply on server creation. Reads expose server-owned `activeMissionCount`, `activeMissionIds` and `currentSessionId`. Lowering capacity does not stop existing missions. Planning/refinement/analysis remain exclusive. A mission owns a durable slot keyed by mission ID; claiming also assigns the mission atomically. Releasing one slot is idempotent and preserves siblings, including during quarantine. Migration 118 adds slot storage and backfills active assignments. Migration 121 removes the singular pointers. Read each active mission for its dock, process, heartbeat and recovery attempts. Captain ProcessId belongs only to an exclusive session.
+Captain create/update/read accepts `maxConcurrency` (1..256, bounded by the server ceiling). Omitted values default to 1 for CLI runtimes and 4 for ApiEndpoint/Mux; configured defaults apply on server creation. Reads expose server-owned `activeMissionCount`, `activeMissionIds` and `currentSessionId`. Lowering capacity does not stop existing missions. An analysis session needs the captain to itself. A mission owns a durable slot keyed by mission ID; claiming also assigns the mission atomically. Releasing one slot is idempotent and preserves siblings, including during quarantine. Migration 118 adds slot storage and backfills active assignments. Migration 121 removes the singular pointers. Read each active mission for its dock, process, heartbeat and recovery attempts. Captain ProcessId belongs only to an exclusive session.
 
 
 ## Test one captain end to end
 
 The same script runs `E2E.CaptainConcurrency`: one captain with capacity 3 runs three real processes in three docks while a fourth mission waits. It cancels a non-primary mission, checks duplicate cancellation, refills the vacancy, crashes another process and restarts its mission while its siblings remain alive. HTTP updates lower and restore capacity and verify that partial edits cannot spoof ownership or reset capacity. Stopping the captain recalls every assignment. `Services.AgentLifecycleHandler` additionally verifies three Harbor processes reconnect to one captain with separate output streams and durable process identities.
 
-To exercise this with your own runtime, build/run the branch, open a vessel and set both vessel limits to Unlimited (or sufficient explicit values). Open a captain and set **Maximum concurrent missions** to 3, then dispatch four independent audit missions targeting that captain. The captain shows three active mission links and the fourth waits with `CaptainConcurrencyLimit`. Cancel one from its mission page and observe the fourth start on the next scheduler tick. Keep your actual endpoint/runtime/global caps high enough to permit three; a lower cap still takes precedence. Use an isolated test repository for coding missions. Planning/refinement cannot reserve the busy captain. Verification retains its recovery record but releases execution capacity while checks queue/run; any repair must pass admission again.
+To exercise this with your own runtime, build/run the branch, open a vessel and set both vessel limits to Unlimited (or sufficient explicit values). Open a captain and set **Maximum concurrent missions** to 3, then dispatch four independent audit missions targeting that captain. The captain shows three active mission links and the fourth waits with `CaptainConcurrencyLimit`. Cancel one from its mission page and observe the fourth start on the next scheduler tick. Keep your actual endpoint/runtime/global caps high enough to permit three; a lower cap still takes precedence. Use an isolated test repository for coding missions. An analysis session cannot reserve the busy captain. Verification retains its recovery record but releases execution capacity while checks queue/run; any repair must pass admission again.
 
 ## Admission isolation and progress
 
@@ -61,7 +61,7 @@ To exercise this with your own runtime, build/run the branch, open a vessel and 
 2. Click the button. It opens the existing vessel edit modal under the global breadcrumb. Raise the limit, save and wait for the next scheduler cycle; the third task can start, subject to other gates.
 3. Saturate a configured runtime or shared inference endpoint while a compatible captain still has capacity. The Pending mission should report the runtime/endpoint gate instead of claiming it is ready. Disable an endpoint to see the distinct unavailability explanation without a capacity-increase recommendation.
 4. Lower a limit below current usage. Existing work continues, the explanation names the lower limit and the recommendation accounts for actual usage. A full CLI captain suggests adding a captain; endpoint-backed captains may offer **Edit captain capacity** within the server ceiling.
-5. Read the same mission with MCP `mission_status`; its blocker and advice should match REST. Ordinary readers should see the next-step text without configuration links. Runtime caps and server captain ceilings remain settings-file configuration in this increment.
+5. Read the same mission with MCP `mission_status`; its blocker and advice should match REST. Ordinary readers should see the next-step text without configuration links. Runtime caps and server captain ceilings are set in the settings file.
 
 ## Verification capacity and recovery
 

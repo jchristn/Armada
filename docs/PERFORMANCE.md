@@ -76,7 +76,7 @@ endpoints answer in about a millisecond, and the full list of 500 captains (436 
 | vessel health summary | `GET /api/v1/vessel-health/summary` | 0.5 | 1.1 | 1.2 | 165 | 200 |
 | jobs (unpaged list) | `GET /api/v1/jobs` | 0.8 | 1.6 | 1.8 | 43071 | 200 |
 | jobs active (header poll) | `GET /api/v1/jobs?status=Queued,Running&maxResults=50` | 0.7 | 1.2 | 1.4 | 102 | 200 |
-| ask threads first page | `POST /api/v1/conversations/enumerate` | 1.6 | 2.5 | 3.0 | 8781 | 200 |
+| conversations first page | `POST /api/v1/conversations/enumerate` | 1.6 | 2.5 | 3.0 | 8781 | 200 |
 | fleet action runs count | `POST /api/v1/fleet-action-runs/enumerate` | 0.4 | 0.8 | 1.4 | 104 | 200 |
 | latest account usage | `GET /api/v1/usage/latest?maxResults=25` | 0.4 | 1.0 | 1.2 | 105 | 200 |
 | selection summary | `GET /api/v1/missions/<mission>/captain-selection` | 0.7 | 1.5 | 1.9 | 718 | 200 |
@@ -148,8 +148,7 @@ while idle and every 5 seconds while something ran, from every open dashboard ta
 measured (finished jobs are now pruned after `retention.jobRetentionDays`, default 30), so the poll grew without bound: 861 KB per poll at 2,000 jobs and 8.6 MB taking 129 ms at 20,000.
 `GET /api/v1/jobs` now accepts `status`, `kind`, and `maxResults` and returns one page when any of them is
 present, backed by a paged, filtered query on both database providers. The indicator asks for
-`status=Queued,Running`, which is 102 bytes when nothing runs. The unparameterized call is unchanged, so existing
-clients keep working; the Jobs tab of Activity still uses it.
+`status=Queued,Running`, which is 102 bytes when nothing runs. The Jobs tab of Activity pages as well.
 
 The same full-table read happened server side. `JobService.MaintainAsync` (every health-loop pass) and the vessel
 health service's orphan and last-scheduled lookups loaded the whole jobs table to find a few rows. They now query only
@@ -359,17 +358,16 @@ slow.
   50,000 missions). An index on `(tenant_id, created_utc)` and one on `created_utc` would fix both. The `jobs` table
   has the same gap on SQLite (only PostgreSQL has a status index), which is why the active-jobs
   poll still costs 10 ms at 20,000 jobs. Both need a schema migration on both providers and are still open in
-  1.0.0.
-- **`GET /api/v1/status` is N+1 over active voyages.** For each Open or InProgress voyage it reads the voyage again
-  and then its mission summaries, and it returns all of them: 276 KB and 44 ms with 500 active voyages. It is also not
-  tenant-scoped. A single grouped query, and a cap on the voyages it embeds, would flatten it.
-- **The dashboard home loads every vessel, captain, and fleet** (`maxResults=9999`) to compute counts and names. That is
-  450 KB at 500 vessels and 900 KB at 2,500. Count endpoints, or the summaries the page actually shows, would remove
+  2.0.0 (the only new index is on `(employee_id, created_utc)`).
+- **`GET /api/v1/status` was N+1 over active voyages when this was measured:** 276 KB and 44 ms with 500 active voyages,
+  and it was not tenant-scoped. It is now scoped to the caller. It has not been measured again.
+- **The dashboard home loads every vessel, captain, and fleet** to compute counts and names (one call with
+  `maxResults=9999` when this was measured, page by page since). That is 450 KB at 500 vessels and 900 KB at 2,500. Count endpoints, or the summaries the page actually shows, would remove
   most of it.
 
 ## Not measured here
 
 Vessel health evaluation throughput and conversation turn latency are not part of this baseline. Both are dominated by
-external work (git and dependency tooling against real repositories for health, an agent CLI or model endpoint for Ask)
+external work (git and dependency tooling against real repositories for health, an agent CLI or model endpoint for conversations)
 rather than by Armada's own code paths, so a seeded database cannot measure them meaningfully. They need a run against real
 repositories and a real model, recorded with the hardware and model used.

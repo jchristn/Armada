@@ -70,7 +70,7 @@ How the next page is found depends on the list:
 | Lists | Next page | While rows are added or removed |
 |---|---|---|
 | Events, request history, token usage, usage snapshots, Harbor jobs, stage outcomes, captain selection history, tool calls of conversations, black box entries, model probe runs, history (the merged timeline) | Keyset: rows after the last `(time, id)`, read from an index (`KeysetPage`; the history is merged and cut in memory) | No row repeats and none is missed |
-| Ask messages | Keyset on the message's sequence. No `Skip` | The same |
+| Messages of a conversation | Keyset on the message's sequence. No `Skip` | The same |
 | Every other list | Offset inside the token | A row can repeat or be missed, as with any offset. These lists hold configuration and work items, or are cut from files, git, GitHub or a Harbor. Also the lists ordered by update time |
 
 A keyset page does not get slower further into the list, while an offset reads every row before it. `TotalRecords` is
@@ -186,7 +186,7 @@ paged in memory now page in the data source.
 | Objectives list and enumerate, MCP `list_objectives` | Paged and filtered in SQL (was in memory, max 500); M:Objective limited | `Database.BoundedCollections/objective_pages_filters_and_scope` |
 | Memories list and enumerate, MCP `search_memory` | M:Memory limited | `E2E.BoundedAskPlanning/objective_and_memory_list_limits` |
 | REST `POST /api/v1/check-runs/sync/github-actions` | Pages GitHub (`per_page` 1 to 100, `PageNumber`); returns `CheckRunIds` and source totals instead of embedded runs | `E2E.GitHubIntegration` |
-| MCP `enumerate` (33 entity types) | Every type returns the standard page shape; harbors, model endpoints, employees, skills, cli permission rules, prompt templates, pipelines, playbooks and the profile types page in SQL; `missions` and `voyages` with `includeDescription` return scalar rows | `E2E.ConfigCatalogBounds/enumerate_pages_have_standard_shape`, `E2E.ResponseShape/live_mcp_reads_carry_only_bounded_arrays` |
+| MCP `enumerate` (every entity type) | Every type returns the standard page shape; harbors, model endpoints, employees, skills, cli permission rules, prompt templates, pipelines, playbooks and the profile types page in SQL; `missions` and `voyages` with `includeDescription` return scalar rows | `E2E.ConfigCatalogBounds/enumerate_pages_have_standard_shape`, `E2E.ResponseShape/live_mcp_reads_carry_only_bounded_arrays` |
 
 ### Single-entity reads and writes carrying model lists
 
@@ -274,7 +274,7 @@ internal services); reads return only what writes allowed.
 
 ### Deliberately left, with reasons
 
-- `GET /api/v1/history` and `POST /api/v1/history/enumerate` return a bounded page, but the server still walks its 13
+- `GET /api/v1/history` and `POST /api/v1/history/enumerate` return a bounded page, but the server still walks its 11
   sources in 500-row batches. Paging at the source needs a materialized timeline table; tracked as follow-up work.
 - Token-usage and request-history summaries read every record in the window before aggregating; the response is
   bounded (1000 buckets, top models), the server load is not. SQL aggregation is follow-up work.

@@ -52,7 +52,7 @@ mission (see [Why a Mission Is Waiting](#why-a-mission-is-waiting)).
 
 Employees can define `captainPriorities`, an ordered list of runtime/model/endpoint/minimum-tier matchers. Every supplied field in an entry must match. `priorityAvailability` chooses `FallThrough` or `WaitForFirstPriority`; `priorityExhaustion` chooses `Wait` or `UseEligibleCaptain`. The first-priority wait policy never uses lower entries or general fallback. Empty lists retain legacy default-captain behavior.
 
-A nonempty hierarchy replaces the employee default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and Architect-generated mission, without binding an employee role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
+A nonempty hierarchy replaces the employee default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and every mission that a plan creates, without binding an employee role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
 
 ## Priority
 
@@ -112,7 +112,7 @@ Every `Pending` mission carries a server-computed **assignment blocker** (`Assig
 | `VesselMisconfigured` | The vessel cannot provision docks (`LocalPath` and `WorkingDirectory` are the same directory). |
 | `DependencyNotFinished` | The mission depends on another mission that has not finished. |
 | `DependencyHandoffPending` | The dependency finished and the handoff to this pipeline stage is still being prepared. |
-| `WaitingForVoyageWorkers` | The architect sequenced this mission after the voyage's other implementation missions, which are still running. |
+| `WaitingForVoyageWorkers` | The plan put this mission after the voyage's other implementation missions, which are still running. |
 | `VesselBroadScopeMissionActive` | A broad-scope mission is running on the vessel and holds it exclusively. |
 | `BroadScopeWaitingForVessel` | This mission is broad scope and waits until the vessel has no active missions. |
 | `VesselVoyageLimit` | All vessel voyage slots are occupied. An admitted voyage retains its slot through review and landing; each standalone mission counts as a voyage. |
@@ -128,6 +128,14 @@ Every `Pending` mission carries a server-computed **assignment blocker** (`Assig
 | `EndpointUnavailable` | An eligible model endpoint is disabled, unhealthy or temporarily circuit-broken. |
 | `ParentNotFinished` | The mission's parent has not finished its last stage. This is not a capacity wait. |
 | `AwaitingAmendment` | A blocking finding says the plan this slice builds on is wrong. It waits until the planner has changed the plan or rejected the finding; the summary names the finding (2.0.0). |
+| `LoginConcurrencyLimit` | The runtime login of every captain that may take the mission already runs its `MaxConcurrentMissions`. |
+| `LoginInactive` | The runtime login of every captain that may take the mission is drained or inactive. |
+| `LoginSignedOut` | The runtime login of every captain that could run the mission is signed out, expired, unreachable or gone. |
+| `AllowanceExhausted` | The vendor allowance of every captain that could run the mission is used up until it resets. |
+| `HarborLacksRuntimeLogins` | The login's Harbor is connected but older than 1.6.0 and cannot run a runtime login. Update the Harbor. |
+| `Frozen` | A [freeze](FREEZES.md) holds the mission's employee, lineage, tenant or the server (2.0.0). |
+| `TenantSuspended` | The mission's tenant is suspended, pending deletion or inactive (2.0.0). |
+| `TenantConcurrencyLimit` | The tenant already runs as many missions as its entitlements allow (2.0.0). |
 | `BranchInUse` | Another active mission is working on the branch this mission continues. |
 | `SliceParallelLimit` | The first stage of a plan slice waits because the plan already runs its `MaxParallelSlices` slices (1.7.0). |
 | `SliceOverlap` | The first stage of a plan slice waits for an earlier or running slice of the same plan that is not disjoint from it; the summary names the shared path (1.7.0). |
@@ -215,7 +223,7 @@ When a mission has an `Employee` field set (from a pipeline stage), the Admiral 
 
 A mission with a preferred captain (`RequestedCaptainId`, from the dispatch payload, the voyage's per-employee override, or the employee's default captain) goes to that captain whenever it is idle, regardless of `AllowedDuties`; when it is busy, assignment falls back by capability tier. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
 
-Use it to dedicate captains to roles (for example an Opus-backed captain for Architect work, Sonnet-backed captains for Worker tasks).
+Use it to dedicate captains to roles (for example an Opus-backed captain for planning, Sonnet-backed captains for building).
 
 ### Full Scheduling Scenario
 

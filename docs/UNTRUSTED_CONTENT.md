@@ -45,6 +45,7 @@ mark, Armada adds the explanation while it builds the prompt. The stored templat
 | `mission.instructions`, `mission.launch_prompt` | An imported issue or pull request in a mission's title or description |
 | `mission.resume_note`, `mission.rescue_brief` | Output of the check that failed |
 | `mission.tier_up_note` | The end of the last attempt's output, and the output of its failed check |
+| `conversation.vessel` | The imported backlog items that a conversation on a vessel is about |
 | `fleet.categorization` | The start of each repository's README |
 | `blackbox.summary`, `blackbox.brief` | Failure reasons, exception messages, command output, git errors |
 | `ask.work_report` | Output of a failed check |
@@ -53,8 +54,10 @@ mark, Armada adds the explanation while it builds the prompt. The stored templat
 | `consult.question`, `consult.ticket`, `message.inbox` | Questions, late answers and messages of other employees, and messages of people |
 | `mcp.contacts` | Consults, messages and threads that an MCP tool answers with |
 | `mcp.mission_log`, `mcp.captain_log` | Session logs |
+| `remote.result` | The text and data that a [remote employee](REMOTE_EMPLOYEES.md) answers a task with |
 | `memory.pinned_notes` | A pinned note that came from outside, in an employee's prompt |
 | `trigger.digest`, `wake.trigger_note` | What a webhook, GitHub or event delivery to a [trigger](TRIGGERS.md) says |
+| `wake.chat_messages` | What people wrote in a [chat channel](CHAT.md) that the employee listens to, with the names of their accounts |
 | `wake.prompt` | What arrived for an employee since its last wake, and the note of the person who woke it |
 | `mission.artifacts`, `mcp.artifact` | The names of the artifacts handed to a mission, and the text `get_artifact` answers with |
 

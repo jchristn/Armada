@@ -1,7 +1,7 @@
 ---
 type: "Project"
 title: "O-04 (Medium, open by design): split-mode captains receive no MCP credential"
-description: "With authenticated MCP on a non-loopback Admiral, Harbor-launched captains' call-home MCP calls are refused; proposed fix is a mission-scoped MCP-only token in a per-launch config."
+description: "Closed (F-29, F-36): a captain that a Harbor launches gets a run token for its MCP calls. The token acts for the run and is visible to the Harbor host while the run lasts."
 timestamp: "2026-10-05T05:36:09.4914290Z"
 created: "2026-10-05T05:36:09.2644800Z"
 slug: "open-o04-harbor-mcp-credential"
@@ -10,4 +10,4 @@ links: ["harbor-link-authentication", "open-o20-loopback-mcp-default-tenant", "h
 version: "1"
 salience: "0.5"
 ---
-Split mode is experimental (D3). The Harbor runner ignores the advertised MCP URL and writes no MCP config, and the token identity is unsettled: the mission owner's token would be exposed to a Harbor run by another tenant user or a shared Harbor; the Harbor owner's identity can exceed the mission's tenant for an admin-registered shared Harbor. Id takeover was closed by F-29. Proposed: a mission-scoped token type (MCP only, bound to the mission's tenant and user, expiring with the mission) written into a per-launch URL-based MCP config by the Harbor runner; the same token would fix O-20. Owner: Harbor split mode. Status 2026-10-04: open deliberately.
+Until F-36 the Harbor runner wrote no MCP credential, so with authenticated MCP on a non-loopback Admiral the call-home tool calls of its captains were refused. Now every launch, on a Harbor too, has a run token of its own that ends with the run ([[rt-ask-thread-mcp-token]]). Id takeover was closed by F-29. What stays: the Harbor host can see the token while the run lasts, so use a Harbor only on a computer that you trust. docs/SECURITY_REVIEW.md, O-04.

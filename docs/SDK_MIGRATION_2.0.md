@@ -297,7 +297,7 @@ refinement (above). The Python modules are under `armada_client.api`.
 | `client.Inbox` (`InboxClient`) | `dismissInboxNotices` | `inbox` | Taking away the notices of Needs You |
 | `client.AgentTasks` (`AgentTasksClient`) | `enumerateAgentTasks`, `getAgentTask` | `agent_tasks` | Work a manager assigned with `assign_work` ([AGENT_TASKS.md](AGENT_TASKS.md)) |
 | `client.Consults` (`ConsultsClient`) | `enumerateConsults`, `getConsult` | `consults` | Questions employees asked each other ([CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md)) |
-| `client.Messages` (`MessagesClient`) | `sendMessage`, `enumerateMessages`, `enumerateMessageThreads`, `getMessageThread` | `messages`, `message_threads` | Messages to employees and their threads |
+| `client.Messages` (`MessagesClient`) | `sendMessage`, `enumerateMessages`, `enumerateMessageThreads`, `getMessageThread` | `messages` | Messages to employees and their threads |
 
 ## Findings, and signals removed
 

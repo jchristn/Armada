@@ -41,7 +41,7 @@ client that has an Overview follows the same rules, so all of them say the same:
 
 ## In the dashboard
 
-Insights is in the sidebar under Activity. The Overview answers the five questions, each with a link to its evidence. Every other
+Insights is the first page under INSIGHTS in the sidebar, above Activity. The Overview answers the five questions, each with a link to its evidence. Every other
 tab has its headline numbers, then its charts.
 
 - **A chart** shows its definition under its title and its number in the reporting matrix (`R41`). Chart and Table switch between

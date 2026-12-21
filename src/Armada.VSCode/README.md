@@ -108,12 +108,11 @@ A third one, on a warning background, appears while work is frozen (click it for
   - **Show Retired Employees** (the view's ... menu) and **Bring Back Employee...**: it takes work again with the
     definition it had, under its old manager or one you choose. Permissions that stopped stay stopped, and employees
     that moved stay where they are. Only a signed-in person can do this.
-- **Manage**: the dashboard's navigation as a table of contents. Armada Overview, then the dashboard's hubs in its
-  order (Operations: Needs You, Dispatch, Fleet Actions, Missions, Activity; Build: Organization, Vessels,
-  Captains, Delivery;
-  Configuration; System: API Explorer, Settings), each listing its tabs as the dashboard does (Activity: All Activity,
-  API Requests, Events, Token Usage, Captain Usage, Concurrency; Configuration: Workflow Profiles through
-  Memory; and so on). Click any entry to open its dashboard page in an editor tab (see **Dashboard pages** below); the
+- **Manage**: the dashboard's navigation as a table of contents. Armada Overview and Needs You, then the dashboard's hubs in
+  its order (Agents: Organization, Captains; Work: Dispatch, Missions, Fleet Actions, Delivery, Vessels; Insights:
+  Insights, Activity; Setup: Configuration, Settings, API Explorer), each listing its tabs as the dashboard does (Activity: All Activity,
+  API Requests, Events, Token Usage, Captain Usage, Concurrency, Agent Acts, Tasks, Lineages; Configuration:
+  Workflow Profiles through Tool Servers; and so on). Click any entry to open its dashboard page in an editor tab (see **Dashboard pages** below); the
   arrow on a hub lists its tabs. The tree never loads records itself, so it opens instantly, and Needs You shows how
   many items wait for you. The title bar has **Open Page...**, the Overview, Dispatch Mission, Refresh and the
   connection; its **...** menu has backup and restore, the local Harbor (start, stop, restart, show, log, folder, id),
@@ -134,11 +133,11 @@ and actions as the browser, following the VS Code theme.
   executive on the vessel (planning sessions are gone in 2.0.0); the vessel whose repository is open in this window is
   chosen first.
 - **Activity**: All Activity over the last hour, day, week or month (or all time), API Requests with its chart,
-  Events, the Token Usage heatmap, Captain Usage and Concurrency.
-- **Organization**: the Org Chart and Employees. An employee's page opens from either, from its `emp_` id, or from the
+  Events, the Token Usage heatmap, Captain Usage, Concurrency, Agent Acts, Tasks and Lineages.
+- **Organization**: the Org Chart, Employees, Directory, Templates, Standing Orders and Peers. An employee's page opens from either, from its `emp_` id, or from the
   Organization view.
 - **Captains**: Captains, Logins (`/captains?tab=logins`), Model Profiles (each model as served: tier, recovery policy,
-  timeouts, discovered context and capabilities), Docks, Battery Packs and Evaluations. A `mdl_` id opens its model
+  timeouts, discovered context and capabilities), Reliability, Docks, Battery Packs, Battery Runs and Evaluations. A `mdl_` id opens its model
   profile page and an `rlg_` id its login page.
 - **API Explorer**: every route at once from the built-in catalog, upgraded with the server's request schemas when its
   OpenAPI document loads.
@@ -353,6 +352,7 @@ Set `armada.findings.showInProblems` to `false` to keep the Problems panel for y
 | `armada.decorations.hotspotLimit` | `10` | Hotspot directories to decorate (0 turns them off) |
 | `armada.findings.showInProblems` | `true` | Show what reviewers found as problems on their file and line |
 | `armada.notifications.onCapture` | `true` | Notify when an entry is captured for the open repository's vessel |
+| `armada.notifications.needsYou` | `true` | Notify when something new needs you (a review, a failure, a CLI permission request, an alert) |
 
 ## Commands
 
@@ -397,6 +397,7 @@ Set `armada.findings.showInProblems` to `false` to keep the Problems panel for y
 | Armada: Show Usage and Cost by Employee | The usage and cost view for the last 30 days, with the employees first |
 | Armada: Export Insights... | Save one view as CSV or JSON |
 | Armada: Open Lineage... | Everything that one request caused, for a mission of the repository open here |
+| Armada: Slack and Microsoft Teams... | How each Slack or Teams connection stands and its linked channels; get a code to link your own chat account, or unlink it. An administrator goes on to the dashboard to set one up |
 | Armada: Open Artifact... | A file that a mission or an employee stored, in an editor tab |
 | Armada: Refresh Briefs and Reports, Refresh Standing Orders, Refresh Releases | Read the list again |
 | Armada: Refresh Organization | Read the organization again |

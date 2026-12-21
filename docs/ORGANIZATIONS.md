@@ -43,8 +43,9 @@ turn. One captain serves many employees, and an employee keeps its record when y
 
 Every tenant starts as a small company: a CEO, whom you talk to, a VP Engineering and a VP Product, and the employees that build,
 plan, test, review, release, design and document below them. See them with `armada org tree`, and read
-[the company structure](EMPLOYEES.md#the-company-structure) for who reports to whom. You add to them by hiring, from a template or from a definition you write, or by applying a file that describes a whole
-organization.
+[the company structure](EMPLOYEES.md#the-company-structure) for who reports to whom. You add to them by hiring, from a template
+or from a definition you write, or by applying a file that describes a whole organization. An early 2.0 tenant that still has
+the flat organization is offered the change in Needs You.
 
 Read [EMPLOYEES.md](EMPLOYEES.md) for the fields and the tree, [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md) for step-by-step tasks,
 [DUTIES.md](DUTIES.md), [HIRING.md](HIRING.md), [RETUNING.md](RETUNING.md) for changing an employee with a trial first, and

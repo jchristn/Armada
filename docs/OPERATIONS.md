@@ -56,11 +56,11 @@ back. Captains it launches call home to the MCP URL the Admiral advertises in `h
 split profile sets `deploymentMode: "Split"` and `requireHarborForLaunch: true`, so a mission waits until an eligible
 Harbor owned by the requesting user is connected rather than running inside the container.
 
-Two operational details matter here. A Harbor that presents an Armada credential (`x-access-key` or an
-`Authorization` header) registers under that credential's tenant and user. A Harbor without one is accepted only when
+Two operational details matter here. A Harbor that presents its Harbor token (`x-access-key` or an
+`Authorization` header) registers under the tenant and user of that token; any other credential is refused. A Harbor without one is accepted only when
 the Admiral listens on a loopback hostname and the Harbor connects from loopback; set `harbor.requireAuth: true` to
-require a credential in every case. The Docker split profile binds `0.0.0.0`, so its Harbors must present a
-credential. And the advertised MCP URL must be reachable from the Harbor host, not from inside the container. [HARBOR.md](HARBOR.md) explains the model and
+require a Harbor token in every case. The Docker split profile binds `0.0.0.0`, so its Harbors must present
+one. And the advertised MCP URL must be reachable from the Harbor host, not from inside the container. [HARBOR.md](HARBOR.md) explains the model and
 [HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md) the wire contract.
 
 ### Admiral rollouts while missions run
@@ -112,7 +112,7 @@ Every port below is configurable. The table shows defaults and the process that 
 |------|----------|---------|---------|
 | 7890 | Admiral | REST API, OpenAPI (`/openapi.json`), React dashboard at `/dashboard`, WebSocket at `/ws`, Harbor link at `/v1.0/harbor/connect` | `admiralPort`, `rest.hostname` |
 | 7891 | Admiral | MCP server (`/mcp`) used by orchestrators and by captains calling home | `mcpPort` (binds the same `rest.hostname`) |
-| 9464 | Admiral | Prometheus scrape endpoint (`/metrics`), only when telemetry is enabled | `telemetry.prometheusPort` |
+| 9464 | Admiral | Prometheus scrape endpoint (`/metrics`), only when telemetry and its Prometheus endpoint are enabled (off in the Docker configs) | `telemetry.prometheusPort` |
 | 7893 | Armada.Proxy | Proxy portal, relayed dashboard, tunnel endpoint at `/tunnel` | `ArmadaProxy.port` |
 | 3000 | Docker `armada-dashboard` | Standalone React dashboard served by nginx | compose port mapping |
 | 3200 | Docker `tempo` | Traces, bound to 127.0.0.1 | compose port mapping |
@@ -200,7 +200,7 @@ place as the database, the key undoes the encryption.
 
 ### When the only administrator lost the password
 
-Another administrator can set a new password under **Server > Access**. When there is none, reset the sign-in on the
+Another administrator can set a new password under **Settings > Access**. When there is none, reset the sign-in on the
 Admiral's own computer, in a terminal, as the account the Admiral runs as. The Admiral may run or be stopped.
 
 ```bash
@@ -556,12 +556,13 @@ read during enrichment.
 
 ## Telemetry
 
-Armada sends nothing to its authors. Telemetry here means exporting your own install's metrics and logs to
+Armada sends nothing to its authors. Telemetry here means exporting your own install's metrics, logs and traces to
 backends you run. It is off by default on a single box (`telemetry.enabled: false`) and on in the Docker configs,
-which point Loki export at the bundled `loki` service.
+which send everything to the bundled `otel-collector` service (`telemetry.otlpEndpoint`). The collector hands metrics to
+Prometheus, logs to Loki and traces to Tempo.
 
-When enabled, the Admiral exposes Prometheus metrics at `http://<host>:9464/metrics`, and can push to an OTLP
-collector (`telemetry.otlpEndpoint`) and to Loki (`telemetry.lokiEndpoint`). The Docker stack provisions Grafana with its
+Without a collector, the Admiral exposes Prometheus metrics at `http://<host>:9464/metrics`
+(`telemetry.prometheusEnabled`, off in the Docker configs), and can push logs straight to Loki (`telemetry.lokiEndpoint`). The Docker stack provisions Grafana with its
 dashboards, and Prometheus with the rules of [ALERTS.md](ALERTS.md). Metric names, settings, and the stack layout are documented in
 [TELEMETRY.md](TELEMETRY.md).
 
@@ -625,7 +626,7 @@ Two signals need a different response than a repository fix:
   usually about that runtime, not about the vessel. Compare the reports before
   you change vessel code.
 
-Judge missions do not file papercuts. A judge reports what it finds through
+Missions with the Plan or Judge duty do not file papercuts. A reviewer reports what it finds through
 its verdict, and splitting review feedback across two surfaces means the
 operator reads only one of them.
 
@@ -636,7 +637,7 @@ phase, step, host and code site; how: exception, exit code, failing command or g
 confidence; a triage verdict saying whose fix it most likely is; and ranked recovery paths). Read it before you open
 logs: it quotes the evidence and names the next step.
 
-- **Dashboard:** the mission (or voyage) page has a Black box panel. **Copy FIX THIS** copies the brief, ready to paste
+- **Dashboard:** the mission (or voyage) page has a Black box panel. **Copy Markdown** copies the FIX THIS brief, ready to paste
   into a coding agent; **Ask an Executive About This Failure** opens a conversation with a prompt about
   it; the panel also downloads the brief (.md) and every object (.zip), and resolves, pins and reanalyzes the entry.
 - **REST:** `GET /api/v1/missions/{id}/blackbox` (the entry and its record) and
@@ -719,13 +720,13 @@ mixed pipeline running without tuning, so the usual reason to touch them is a sp
 too eagerly, a merge queue that fails on a busy branch, or a small-context model that gets a prompt it cannot hold.
 
 All of them are in `settings.json`, in the runtime settings API (`GET` and `PUT /api/v1/settings`), and on the
-dashboard Settings page under Reliability and Routing. They apply live. The two prompt-variant thresholds and
+dashboard at **Settings > Server**, section **Reliability and Routing**. They apply live. The two prompt-variant thresholds and
 `TimeoutScaleReferenceTokensPerSecond` reject an out-of-range value with `400`; the others are clamped into range.
 
 | Setting | Default | Range | Effect |
 |---|---|---|---|
 | `UnclassifiedResumeLimit` | 1 | 0 to 3 | In-place resumes after an `Unclassified` exit (non-zero, no recognized provider error) before the mission tiers up. Never more than `MaxRecoveryAttempts` |
-| `JudgeReworkRounds` | 2 | 1 to 5 | Automatic Judge rework rounds for one Worker slice before Armada tries another Worker captain and then stops |
+| `JudgeReworkRounds` | 2 | 1 to 5 | Automatic rework rounds after a rejected review of one Build slice, before Armada tries another captain for the Build stage and then stops |
 | `MaxTierUps` | 2 | 0 to 5 | Hops one mission may take up its employee's ladder, or to a strictly higher tier without a ladder. 0 turns automatic tier-up off |
 | `MaxModelTimeoutRecoveries` | 3 | 0 to 10 | Recoveries for model timeouts (first-response timeout, a stall with no output, a transient provider timeout) before the stage tiers up or fails. Out of range is refused with `400` |
 | `MaxProcessExitRecoveries` | 3 | 0 to 10 | Recoveries for agent process exits or crashes without a result. Out of range is refused with `400` |
@@ -889,7 +890,7 @@ When a stage overruns, `OverrunAction` decides what happens (server default `Rer
 | `WarnOnly` | Record `mission.stage_over_budget` once per running segment and send a notification; the stage keeps running |
 | `Fail` | Stop the attempt and fail the stage with `MaxRuntimeExceeded` |
 
-Server settings (`settings.json`, `PUT /api/v1/settings`, dashboard Settings under Reliability):
+Server settings (`settings.json`, `PUT /api/v1/settings`, dashboard **Settings > Server**, section **Reliability and Routing**):
 
 | Setting | Default | Range | Effect |
 |---|---|---|---|
@@ -910,9 +911,9 @@ own.
 
 ## Sizing the plan
 
-Before an Architect plans, Armada measures the request in the Architect's dock, with no model call: the paths, dotted
+Before a Plan stage starts (the Principal Architect), Armada measures the request in its dock, with no model call: the paths, dotted
 modules and defined symbols it names that resolve to tracked files, their line counts, the paths it names that do not
-exist yet, the repository's size, and the median diff of recent completed Worker missions on the vessel. Three git
+exist yet, the repository's size, and the median diff of recent completed Build missions on the vessel. Three git
 commands on the dock's host (the Admiral or a Harbor), under 2 seconds on a 10,000-file repository. The result is a size
 class and a slice cap:
 
@@ -922,11 +923,11 @@ class and a slice cap:
 | Medium | Between Small and Large | 2 |
 | Large | 8 or more named files, or 1500 or more lines | 4 |
 
-The Architect's instructions carry a *Sizing* block with the numbers, the named files and the cap; the integration
+The planner's instructions carry a *Sizing* block with the numbers, the named files and the cap; the integration
 slice counts toward it. A plan over the cap goes back once through output repair with the reason. A second over-cap
 plan (or one that cannot be sent back, for example on a review-gated stage) is accepted, and `voyage.plan_over_cap`
 records it with the slice count, the cap and where it came from: refusing work over a size guess would be worse than a
-slow voyage. The probe runs once per Architect mission, so a relaunch or a repair plans against the same numbers. When
+slow voyage. The probe runs once per Plan mission, so a relaunch or a repair plans against the same numbers. When
 it cannot run (the dock is not a git checkout), the plan has no cap, as in 1.6.0.
 
 | Setting | Default | Range | Effect |
@@ -935,7 +936,7 @@ it cannot run (the dock is not a git checkout), the plan has no cap, as in 1.6.0
 | `ArchitectSliceCapMedium` | 2 | 1 to 50 | Cap for a Medium request |
 | `ArchitectSliceCapLarge` | 4 | 1 to 50 | Cap for a Large request |
 
-A pipeline's `MaxArchitectSlices` overrides the probe: 1 to 50 caps every Architect it runs, and 0 allows any number
+A pipeline's `MaxArchitectSlices` overrides the probe: 1 to 50 caps every Plan stage it runs, and 0 allows any number
 (the 1.6.0 behavior). Set it on the pipeline form (dashboard, TUI), with `armada pipeline slice-cap <pipeline> <cap>`
 (`probe` clears it, `unlimited` is 0), or through REST, MCP and WebSocket. A voyage copies the pipeline's value when it
 is created.
@@ -958,7 +959,7 @@ WebSocket; the server setting through `PUT /api/v1/settings`. A slice that waits
 
 ## Stage artifacts instead of a packed prompt
 
-A Worker, Test Engineer or Judge stage whose captain can read files (every CLI runtime, and Mux or API endpoint captains
+A Build, Test or Judge stage whose captain can read files (every CLI runtime, and Mux or API endpoint captains
 with tools enabled) does not get the prior stage pasted into its instructions. Armada writes it into the dock under
 `.armada/` and names it:
 
@@ -1069,23 +1070,25 @@ connected Harbor owned by the same user that advertises the requested runtime. A
 Harbor token it presents (the **Harbor token** field in the Harbor app): the user who created it. Create it as the mission's user, with
 `armada token create --kind harbor --harbor <id>`. Check the Harbors page; a Harbor shows Disconnected once its
 link closes or stays silent for more than 45 seconds. Missions that were already running on a Harbor when it
-disconnected are not moved to another Harbor: the stall watchdog (`stallThresholdMinutes`) relaunches them on that Harbor
-once it is back; while it is still offline and the policy is on, each recovery attempt waits another stall interval, and
-the mission fails with `StallRecoveryExhausted` when `maxRecoveryAttempts` run out.
+disconnected are not moved to another Harbor. They are held for `harborDisconnectGraceMinutes` (default 60), since their
+captains usually keep working, and spend no allowance. After that the stall watchdog (`stallThresholdMinutes`) relaunches
+them on that Harbor once it is back; while it is still offline and the policy is on, each recovery attempt waits another
+stall interval, and the mission fails with `StallRecoveryExhausted` when `maxRecoveryAttempts` run out. See
+[HARBOR.md](HARBOR.md#unreachable-is-not-stalled).
 
-**Final-stage sequencing.** An Architect's `waitForOtherMissions` barrier waits for sibling implementation pipelines, including their reviews and checks, rather than starting when Workers merely produce a commit. It excludes its own downstream review and the Architect to avoid circular waits. Reworks retain the barrier, including existing reworks created before inheritance was persisted.
+**Final-stage sequencing.** The `waitForOtherMissions` barrier of a plan waits for sibling implementation pipelines, including their reviews and checks, rather than starting when Build missions merely produce a commit. It excludes its own downstream review and the Plan mission to avoid circular waits. Reworks retain the barrier, including existing reworks created before inheritance was persisted.
 
-**Architect slices and rework.** Each implementation slice has its own bounded Judge rework budget. A slice starts a new budget even when it depends on an earlier slice that passed after tier-up; unchanged-work detection also stays within the current slice.
+**Slices and rework.** Each Build slice of a plan has its own bounded rework budget. A slice starts a new budget even when it depends on an earlier slice that passed after tier-up; unchanged-work detection also stays within the current slice.
 
-**Restarting a rejected Judge.** Prior structured rejection findings are included as historical context in the restarted review. The Judge must independently recheck them against the current requirements and code and distinguish resolved, superseded and reproducible findings; the previous verdict is not automatically reused.
+**Restarting a rejected review.** Prior structured rejection findings are included as historical context in the restarted review. The reviewer must independently recheck them against the current requirements and code and distinguish resolved, superseded and reproducible findings; the previous verdict is not automatically reused.
 
-**A Judge rejects the last rework.** Mission details and the inbox retain why automatic rework stopped: the bounded rework/tier-up limit, a missing Worker dependency, or no eligible alternate Worker captain. For an eligibility failure, check captain availability, ownership/scope, tier and employee priorities. Read the Judge's affected-case report and dispatch a follow-up from the preserved work branch with an independent Judge; rejected work has not been approved for landing.
+**A reviewer rejects the last rework.** Mission details and Needs You retain why automatic rework stopped: the bounded rework/tier-up limit, a missing Build dependency, or no eligible other captain for the Build stage. For an eligibility failure, check captain availability, ownership/scope, tier and employee priorities. Read the reviewer's affected-case report and dispatch a follow-up from the preserved work branch with an independent review; rejected work has not been approved for landing.
 
-**An inference mission fails because of configuration.** Open the dashboard inbox entry or mission details for the recorded provider error and remediation. Mission details link to the captain, its inference endpoints, and the vessel configuration. Authentication failures point to credentials; model-not-found failures point to the URL, model ID, and account access. Rejected requests (HTTP 400, 405, 415, or 422) require checking provider/model options and tool support, but may also indicate an SDK integration defect. Correct and validate the affected configuration before restarting. Endpoint health alone does not prove that its model supports the mission tool workflow.
+**An inference mission fails because of configuration.** Open the entry in Needs You or the mission details for the recorded provider error and remediation. Mission details link to the captain, its inference endpoints, and the vessel configuration. Authentication failures point to credentials; model-not-found failures point to the URL, model ID, and account access. Rejected requests (HTTP 400, 405, 415, or 422) require checking provider/model options and tool support, but may also indicate an SDK integration defect. Correct and validate the affected configuration before restarting. Endpoint health alone does not prove that its model supports the mission tool workflow.
 
-**A reviewed provider upgrade passes tests but still fails in use.** Client-construction tests and a green build do not verify provider URLs, authentication, payloads, health probes, or configuration create/edit/save transitions. Exercise those paths through the actual client against local HTTP fixtures, and distinguish them from live-provider validation. Worker guidance now requests this evidence; Judge re-review must check cumulative mission changes against the original requirements, rather than only the last correction. Required role contracts are delivered to the generated mission file even when a captain has no custom system instructions; older builds constructed the contract but omitted that section for default captains. These instructions improve coverage but do not prove that every case was tested.
+**A reviewed provider upgrade passes tests but still fails in use.** Client-construction tests and a green build do not verify provider URLs, authentication, payloads, health probes, or configuration create/edit/save transitions. Exercise those paths through the actual client against local HTTP fixtures, and distinguish them from live-provider validation. The guidance of Build stages requests this evidence; a repeated review must check cumulative mission changes against the original requirements, rather than only the last correction. Required role contracts are delivered to the generated mission file even when a captain has no custom system instructions; older builds constructed the contract but omitted that section for default captains. These instructions improve coverage but do not prove that every case was tested.
 
-**Images do not include a reviewed rework.** A mission that runs a publishing `build-all` script can overwrite image tags before its Judge runs, and a later source rework does not automatically republish those tags. Verify publication separately from source landing. Run the build/publish command through a Command fleet action against the reviewed default branch after landing; a source-review PASS alone does not establish which revision is deployed.
+**Images do not include a reviewed rework.** A mission that runs a publishing `build-all` script can overwrite image tags before its review runs, and a later source rework does not automatically republish those tags. Verify publication separately from source landing. Run the build/publish command through a Command fleet action against the reviewed default branch after landing; a source-review PASS alone does not establish which revision is deployed.
 
 **Old recovery work reappears after cleanup.** A recovery incident can dispatch another rescue while its budget remains. Cancelling or deleting the original mission or its latest rescue now closes the recovery chain, with an operator-stop note rather than a claim that a fix landed. On older images, close the related recovery incident before stopping and deleting its missions; deleting only the voyage leaves standalone rescues outside that voyage.
 
@@ -1229,8 +1232,8 @@ command lines they run, not by a run on Windows. Treat the first Windows install
 
 ## Employee prompts and stage handoffs
 
-Built-in employee briefs live in `src/Armada.Core/Prompts/employee-briefs.json`. Each role keeps its existing result/verdict protocol. Architects plan the fewest useful missions with measurable acceptance criteria; Workers resolve original requirements and prior findings; Judges distinguish blocking defects from optional improvements and recheck every prior finding.
+Built-in employee briefs live in `src/Armada.Core/Prompts/employee-briefs.json`. Each duty keeps its existing result or verdict protocol. A Plan stage plans the fewest useful missions with measurable acceptance criteria; a Build stage resolves the original requirements and prior findings; a Judge stage distinguishes blocking defects from optional improvements and rechecks every prior finding.
 
 Startup upgrades exact, untouched legacy defaults and preserves customized templates. Reset a template to adopt the current default deliberately. Prompt-template API updates apply to newly generated instructions; running jobs keep their existing instructions. Changing an employee prompt does not change its captain priorities.
 
-Stage handoffs carry source mission, branch, commit, and at most 3,000 characters of prior output (opening and closing excerpts). Complete output and diffs remain persisted on the prior mission; agents must retrieve omitted evidence before resolving findings. Template diff excerpts are capped at 4,000 characters. These bounds limit copied context; they do not truncate the mission's original acceptance criteria or stored artifacts.
+A stage handoff names the source mission, branch and commit. A captain that can read files gets the complete prior output and diff as files in its dock; any other captain gets a packed prompt that fits its context window and says what did not fit. See [Stage artifacts instead of a packed prompt](#stage-artifacts-instead-of-a-packed-prompt). Complete output and diffs stay on the prior mission; agents must retrieve omitted evidence before resolving findings. These bounds never truncate the mission's original acceptance criteria or stored artifacts.

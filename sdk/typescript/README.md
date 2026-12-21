@@ -51,13 +51,13 @@ console.log(progress.completedMissions, 'of', progress.totalMissions, 'missions 
 
 ## First employee
 
-Every tenant starts with one executive, `Ask Armada`, and the built-in staff under it. This hires an engineer who reports to the
+Every tenant starts with one executive, the `CEO`, and the built-in staff under it. This hires an engineer who reports to the
 executive and may build and test:
 
 ```ts
 import { createEmployee, getEmployeeByName, getOrganizationSubtree } from 'armada-ai-client';
 
-const executive = await getEmployeeByName('Ask Armada');
+const executive = await getEmployeeByName('CEO');
 const engineer = await createEmployee({
   name: 'Docs engineer',
   title: 'Documentation',
@@ -102,6 +102,7 @@ A client that can keep a secret behind the device's own check (the mobile app do
 | Error | When |
 |---|---|
 | `ApiError` | The Admiral answered with an error. `status`, `data`, and `apiErrorCode(err)` for the code |
+| `ElevationRequiredError` | The act needs a person who just gave their password. An `ApiError` too |
 | `ContractMismatchError` | The Admiral speaks another contract. An `ApiError` too |
 | `NetworkError` | No answer arrived. `cause` is the original error |
 | `TimeoutError` | No answer within the call's timeout (30 seconds for most calls) |

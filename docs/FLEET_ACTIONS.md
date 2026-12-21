@@ -88,7 +88,7 @@ To act only where a scan found something, start the fix as a follow-up run: pass
 
 ## Report-only actions
 
-A Mission action's `MissionMode` is `Implementation` by default. Set it to `Audit` or `Research` for an action that should produce a report rather than a change. Each mission then runs read-only (the captain is told not to modify the repository, and an empty diff counts as success), on the Worker-only pipeline unless the action names a pipeline, with landing mode `None`. When the voyage finishes, the captain's final message is stored on the target's `OutputText`, kept from the start and cut at `FleetActions.MaxOutputBytes`. The dashboard and TUI show a run's reports together as one report you can read or download.
+A Mission action's `MissionMode` is `Implementation` by default. Set it to `Audit` or `Research` for an action that should produce a report rather than a change. Each mission then runs read-only (the captain is told not to modify the repository, and an empty diff counts as success), on the `WorkerOnly` pipeline (one Build stage) unless the action names a pipeline, with landing mode `None`. When the voyage finishes, the captain's final message is stored on the target's `OutputText`, kept from the start and cut at `FleetActions.MaxOutputBytes`. The dashboard and TUI show a run's reports together as one report you can read or download.
 
 Every Mission target records the captain's final message the same way, so an implementation run also shows what each captain said it did.
 
@@ -151,13 +151,13 @@ All four are applied live and can be changed through `PUT /api/v1/settings` with
 
 ## Permissions
 
-Command actions execute arbitrary code on the Admiral host or a Harbor, so creating, editing, deleting, running, or cancelling one requires tenant admin, the same bar as workspace exec. The same applies to any action with an applicability check. Mission actions follow voyage dispatch, which is also tenant admin today, so in practice every fleet action write requires tenant admin and every authenticated user in the tenant can read actions and runs. Before a run is created, every target vessel is re-read within the caller's tenant; a single vessel from another tenant, or one that does not exist, rejects the whole request instead of being quietly skipped.
+Command actions execute arbitrary code on the Admiral host or a Harbor, so creating, editing, deleting, running, or cancelling one requires tenant admin, the same bar as workspace exec. Since 2.0.0 storing or running a command also needs a signed-in person who has just entered their password: a token is refused, and so is traffic through Armada.Proxy ([AUTHORITY.md](AUTHORITY.md#commands-on-hosts)). The same applies to any action with an applicability check. Mission actions follow voyage dispatch, which is also tenant admin today, so in practice every fleet action write requires tenant admin and every authenticated user in the tenant can read actions and runs. Before a run is created, every target vessel is re-read within the caller's tenant; a single vessel from another tenant, or one that does not exist, rejects the whole request instead of being quietly skipped.
 
 Captured output can contain secrets that request-history redaction will not catch, because that redaction only covers headers. For that reason output is returned only by the single-target endpoint (`GET /api/v1/fleet-action-runs/{id}/targets/{targetId}`). Run creation responses, run details, target lists, and the MCP status tool return length hints instead.
 
 ## Using it
 
-In the dashboard, open **Fleet Actions** in the sidebar (`/fleet-actions`) to browse, create, edit, and run actions and to watch runs (each run has a detail page at `/fleet-actions/runs/:id`). The Vessels list and the Vessel Health page both offer a bulk **Run action...** button for the selected vessels. In the TUI, the same Fleet Actions hub has **Actions** and **Runs** tabs, and Ask Armada's `/fleet-action` quick action runs a saved action across selected vessels.
+In the dashboard, open **Fleet Actions** in the sidebar (`/fleet-actions`) to browse, create, edit, and run actions and to watch runs (each run has a detail page at `/fleet-actions/runs/:id`). The Vessels list and the Vessel Health page both offer a bulk **Run action...** button for the selected vessels. In the TUI, the same Fleet Actions hub has **Actions** and **Runs** tabs, and in a conversation the `/fleet-action` quick action runs a saved action across selected vessels.
 
 From the API, `POST /api/v1/fleet-actions/{id}/run` with `{"VesselIds": [...], "Concurrency": 4, "InputValues": {...}}` (or `{"FromRunId": "far_..."}` for a follow-up) starts a run and returns 202 with the run ID; `GET /api/v1/fleet-action-runs/{id}` shows progress. [REST_API.md](REST_API.md#fleet-actions) has every route and shape.
 

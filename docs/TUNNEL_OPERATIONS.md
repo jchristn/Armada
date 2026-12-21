@@ -1,7 +1,5 @@
 # Tunnel Operations
 
-**Version:** 1.0.0
-
 This guide covers the remote-control tunnel and the `Armada.Proxy` service.
 
 For a step-by-step operator setup path, see [REMOTE_MGMT.md](REMOTE_MGMT.md).
@@ -17,12 +15,12 @@ Armada includes:
 - `Armada.Proxy`, which terminates tunnels at `/tunnel` and keeps an in-memory instance registry
 - a proxy portal at `/` with a password login, instance selection, and the shared dashboard
 - generic relay of dashboard REST (`/api/v1/*`) and live updates (`/ws`) from the proxy into the selected instance
-- from 2.0.0, relay of A2A requests from outside callers to an instance's exposed employees, streamed answers included
+- from 2.0.0, relay of A2A requests from outside callers to an instance's exposed employees, streamed answers included, and of
+  webhooks for [triggers](TRIGGERS.md) and calls from [Microsoft Teams](SETUP_TEAMS.md)
 
-Still not included:
+Not included:
 
-- user-facing SaaS auth
-- delegated identity or local-session brokerage
+- a sign-in per person: everybody shares the proxy's password, and signs in to the Admiral separately
 - notification delivery
 - persistent proxy storage
 - chunked or streamed relay bodies for dashboard traffic (a relayed request or response body is capped at 8 MiB)
@@ -61,6 +59,8 @@ Armada stores remote tunnel configuration in `settings.json`:
 - Leave `instanceId` empty unless you want an operator-friendly override.
 - Set `remoteControl.password` to the password of your proxy (`ArmadaProxy.password`). From 2.0.0 there is no default: without a
   password, or with `armadaadmin`, which 1.x shipped, the tunnel does not start and its status says so (`missing_password`).
+- From 2.0.0 the password and the enrollment token are kept in the [vault](VAULT.md). A value in the file moves there at the next start,
+  and the file then holds only the name of the secret (`passwordSecret`, `enrollmentTokenSecret`).
 - Use `allowInvalidCertificates = true` only for local development with self-signed certificates.
 
 ---
@@ -110,6 +110,9 @@ Armada stores remote tunnel configuration in `settings.json`:
 - `staleAfterSeconds`
 - `requestTimeoutSeconds`
 - `maxRecentEvents`
+- `a2ARelay` (default true), `a2ARequestsPerMinute` (120), `a2AOpenRequestsPerCaller` (16), `a2ATimeoutSeconds` (120)
+- `webhookRelay` (default true), `webhooksPerMinute` (120)
+- `teamsRelay` (default true), `teamsCallsPerMinute` (600)
 
 A tunnel that fails its handshake repeatedly (wrong password) locks its source address out for `loginLockoutSeconds`;
 the Admiral then sees handshake responses with status 429 (`too_many_attempts`). Fix the password, then wait out the
@@ -119,20 +122,20 @@ lockout or restart the proxy (lockouts are in memory).
 
 ## Starting The Proxy
 
-From the repo root:
+From the repo root, in PowerShell:
 
 ```powershell
 $env:ARMADA_PROXY_PASSWORD = "replace-with-a-strong-shared-secret"
 dotnet run --project src/Armada.Proxy/Armada.Proxy.csproj --framework net10.0
 ```
 
-Without a configured password the proxy exits with an error naming `ARMADA_PROXY_PASSWORD` and `allowDefaultPassword`.
+In bash or zsh, set the password with `export ARMADA_PROXY_PASSWORD='...'` instead. Without a configured password the proxy exits with an error naming `ARMADA_PROXY_PASSWORD` and `allowDefaultPassword`.
 
 Default endpoints:
 
 - health: `http://localhost:7893/proxy-api/v1/status/health`
 - instance list (requires a proxy session; 401 otherwise): `http://localhost:7893/proxy-api/v1/instances`
-- remote shell: `http://localhost:7893/`
+- portal: `http://localhost:7893/`
 - tunnel websocket: `ws://localhost:7893/tunnel`
 
 Point Armada at the proxy by setting:
@@ -154,7 +157,7 @@ Point Armada at the proxy by setting:
 
 ### On The Armada Instance
 
-- Server dashboard -> `Server`
+- the dashboard, under **Settings** > **Server**
 - `GET /api/v1/status`
 - `GET /api/v1/status/health`
 - `GET /api/v1/settings`
@@ -291,7 +294,7 @@ https://<proxy>/instances/<instanceId>/a2a/<tenant>/<handle>
    { "a2a": { "publicBaseUrl": "https://proxy.example.com/instances/home" } }
    ```
 
-3. Expose the employee, as a person: `armada employee expose Judge Public`.
+3. Expose the employee, as a person: `armada employee expose "Code Reviewer" Public`.
 4. Check it: `armada doctor` has the row "A2A Address", which says whether the address is the tunnel's and whether this
    Admiral answers there. The portal shows under each deployment which cards it publishes.
 

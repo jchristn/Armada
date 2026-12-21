@@ -1,6 +1,6 @@
 # Telemetry and Observability
 
-Armada can export OpenTelemetry metrics and logs to a Prometheus / Loki / Grafana stack.
+Armada can export OpenTelemetry metrics, logs and traces to a Prometheus / Loki / Tempo / Grafana stack.
 Telemetry is **disabled by default**: a fresh install exports nothing until an operator opts in.
 
 ## How it works
@@ -608,6 +608,9 @@ export ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-password'
 export ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-password'
 docker compose up -d
 ```
+
+The two passwords can also live in `docker/armada/.env`, which works the same on Windows. A first start needs the master key and,
+on Linux, directory ownership as well: [DOCKER.md](DOCKER.md#quick-start) has every step for both.
 
 Open Grafana at http://127.0.0.1:3001 -> Dashboards -> Armada -> "Armada Usage".
 

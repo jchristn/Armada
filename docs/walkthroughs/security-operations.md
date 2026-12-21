@@ -41,4 +41,4 @@ One voyage for each affected repository, built and reviewed.
 
 The weekly scan finds nothing new and ends as Quiet.
 
-**What you see.** **Standing Orders**, "Weekly scan". The office, **Reports**: the advisory, closed.
+**What you see.** **Organization**, **Standing Orders**, "Weekly scan". The office, **Reports**: the advisory, closed.

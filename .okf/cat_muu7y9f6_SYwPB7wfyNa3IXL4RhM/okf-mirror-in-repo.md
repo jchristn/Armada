@@ -1,7 +1,7 @@
 ---
 type: "Project"
 title: "The Armada scope's OKF bundle is committed at .okf/ and agents maintain it by hand"
-description: "The remote NotDory server (view.homedns.org:8720) can't see the checkout, so the scope's filesystemMirror is off; after each memory_upsert or memory_delete, update .okf/<categoryId>/<slug>.md and regenerate .okf/index.md (OKF v0.2)."
+description: "The remote NotDory server can't see the checkout, so the scope's filesystemMirror is off; after each memory_upsert or memory_delete, update .okf/<categoryId>/<slug>.md and regenerate .okf/index.md (OKF v0.2)."
 timestamp: "2026-10-14T20:58:31.8638260Z"
 created: "2026-10-14T20:58:31.3004250Z"
 slug: "okf-mirror-in-repo"
@@ -10,7 +10,7 @@ links: ["living-plan-docs-update", "commit-message-format", "preserve-line-endin
 version: "1"
 salience: "0.5"
 ---
-Since 2026-10-14 this scope's Open Knowledge Format bundle is committed at <repo>/.okf/. The NotDory server is remote (view.homedns.org:8720) and cannot see the local checkout, so the scope's filesystemMirror stays off (targetPath is recorded as /Users/joelchristner/Code/Armada for reference only). Agents keep .okf/ in sync by hand. The NotDory repo uses the same arrangement (its memory okf-mirror-in-repo).
+Since 2026-10-14 this scope's Open Knowledge Format bundle is committed at <repo>/.okf/. The NotDory server is remote and cannot see the local checkout, so the scope's filesystemMirror stays off. Agents keep .okf/ in sync by hand. The NotDory repo uses the same arrangement (its memory okf-mirror-in-repo).
 
 Layout (matches NotDory's OkfDocument.Serialize and FilesystemMemoryStore.RegenerateOkfIndexAsync in ~/Code/NotDory/src/NotDory.Core/Stores/Filesystem/):
 - .okf/<categoryId>/<slug>.md with LF endings, frontmatter in this order: type, title, description (= summary), tags (only if any), timestamp (= lastUpdateUtc), status: "deprecated" only when superseded, created, slug, category (= categoryId), links (only if any), supersededBy (the replacing memory's id) only when superseded, version, salience, then the body verbatim ending in a newline.

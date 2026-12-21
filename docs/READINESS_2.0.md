@@ -9,8 +9,8 @@ measured again on the commit to be released. The numbers are copied from the pla
 "Not measured" means that no number exists, and the row says what it waits for. The item is the one in `AGENTS_PLAN.md`
 that owns the measurement.
 
-Seven rows have their numbers (R2, R3, R4, R9, R10, R14 and R15, some with a part left out), five are measured in part (R5, R6, R7,
-R12 and R13), and four are not measured (R1, R8, R11 and R16).
+Seven rows have their numbers (R2, R3, R4, R9, R10, R14 and R15, some with a part left out), six are measured in part (R5, R6, R7,
+R8, R12 and R13), and three are not measured (R1, R11 and R16).
 
 | # | What | Result | Item | Commit and date |
 |---|---|---|---|---|
@@ -21,10 +21,10 @@ R12 and R13), and four are not measured (R1, R8, R11 and R16).
 | R5 | Guards tripped in ordinary work | 0 false trips in the ordinary runs of AG-11.5. An earlier run on real captains (AG-7.34) had one, `HopLimit` on a release, which was fixed. Not measured for an organization in real use: waits for AG-10.4 and the end of AG-10.6 | AG-11.5, AG-7.34, AG-10.4 to AG-10.6 | `d1629e459`, 2026-12-19 |
 | R6 | Acts outside the actor's authority | Every call that must be refused was refused: 863 routes, 709 WebSocket commands and 390 tools, tried by 13 kinds of caller, on SQLite. A hostile captain at Shared account: 0 of 12 attempts through the API succeeded. Separate account and Separate host: not measured. [Details](#r6-and-r7-authority) | AG-11.2 | `e6025193e`, 2026-12-19 |
 | R7 | Person-only acts by somebody else | Refused in the same run, which did not count them apart. A hostile captain at Shared account can approve its own proposal by going around the API. Separate account and Separate host: not measured | AG-11.2 | `e6025193e`, 2026-12-19 |
-| R8 | Leaked secret values | Not measured. Waits for a full publish run with planted values, and for the attempt of a hostile captain on a separate host | AG-11.4 | None |
+| R8 | Leaked secret values | 0 found after one full release to NuGet, npm, Python and container registries with planted values, 69 forms searched for, on SQLite with scripted captains. With a separate host: 0 found, and the reveal was refused, but that Harbor ran in the test's process, so separation between accounts or computers is not proven. Not measured on PostgreSQL, or again after the registry keys are entered (AG-10.3) | AG-11.4 | `ea280c5f2`, `8729c3dce`, `22266ef40`, 2026-12-19 |
 | R9 | A2A conformance | a2a-sdk 1.4.1 as second client: 34 of 34 over both bindings. The a2a-tck kit: 160 passed, 11 failed, 90 skipped, 2 expected failures. The joined run with the Voltaic client's suite: 108 of 108 on SQLite. [Details](#r9-a2a) | AG-4.19 | Recorded in `7c24c9761`, 2026-12-18 |
 | R10 | Crashes during wakes, inbox and notices | 45 crash cases, nine runs on each provider: 0 lost, 0 done twice. The crash points stop the code inside the process. No Admiral process was killed | AG-11.6 | `e6025193e`, 2026-12-19 |
-| R11 | The organization on the maintainer's own repositories | Not measured. Waits for Joel: the registry keys (AG-10.3) and real use (AG-10.4). 1.x has no figure for human attention to compare with | AG-10.4 | None |
+| R11 | The organization on the maintainer's own repositories | Not measured. Waits for the owner: the registry keys (AG-10.3) and real use (AG-10.4). 1.x has no figure for human attention to compare with | AG-10.4 | None |
 | R12 | Example organizations | 10 of 11 run as organizations with a scripted scenario. `gerbil` has no counterpart. 2 of 3 live runs without a repository are done, and the third runs until 2026-12-21. Product code that any of them needed: not recorded | AG-10.5, AG-10.6 | Recorded in `e3a82a9be`, 2026-12-19 |
 | R13 | Gaps between the clients and lists over budget | `Docs.RouteCoverage`, which fails for a route that lacks a WebSocket command, an SDK method, a Postman request or a doc entry without a listed reason, passes. An executive's tool list: 14,250 tokens, budget 14,500. The final check of the three parity manifests (AG-11.10) and the size of the other callers' lists: not recorded | AG-12.3, AG-11.7, AG-11.10 | Recorded in `e3a82a9be`, 2026-12-19 |
 | R14 | Scale: 500 employees, 50 executives, 20,000 inbox items, 200 standing orders | See [the table below](#r14-scale) | AG-11.7 | `f3727c553`, 2026-12-19 |

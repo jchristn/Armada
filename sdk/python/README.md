@@ -88,7 +88,7 @@ missions = list(iterate(get_missions.sync, client=client, voyage_id=voyage.id))
 
 ## First employee
 
-Every tenant starts with one executive, `Ask Armada`, and the built-in staff under it. This hires an engineer who
+Every tenant starts with one executive, the `CEO`, and the built-in staff under it. This hires an engineer who
 reports to the executive and may build and test:
 
 ```python
@@ -96,7 +96,7 @@ from armada_client.api.employees import get_employees_by_name_by_name, post_empl
 from armada_client.api.organization import get_organization_tree_by_id
 from armada_client.models import DutyEnum, EmployeeCreateRequest
 
-executive = get_employees_by_name_by_name.sync("Ask Armada", client=client)
+executive = get_employees_by_name_by_name.sync("CEO", client=client)
 engineer = post_employees.sync(
     client=client,
     body=EmployeeCreateRequest(
@@ -161,6 +161,7 @@ form. [ARTIFACTS.md](../../docs/ARTIFACTS.md) says what is refused.
 |---|---|
 | `ArmadaApiError` | The Admiral answered with an error. `status`, `category`, `code`, `message`, `data`, `retry_after` |
 | `AuthenticationError` | Status 401: no valid credential. An `ArmadaApiError` too |
+| `ElevationRequiredError` | The act needs the password again: call `client.elevate(password)`. An `ArmadaApiError` too |
 | `ContractMismatchError` | The Admiral speaks another contract. An `ArmadaApiError` too |
 | `ArmadaConnectionError` | No answer arrived. `__cause__` is the original error |
 | `ArmadaTimeoutError` | No answer within the client's `timeout` (30 seconds unless set). An `ArmadaConnectionError` too |

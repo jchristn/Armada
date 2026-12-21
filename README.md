@@ -5,7 +5,7 @@
 <h1 align="center">Armada</h1>
 
 <p align="center">
-  <strong>Orchestration for coding agents, and a platform for running organizations of them: you talk to an executive, its employees do the work, and every act is bounded and on the record.</strong>
+  <strong>Run an organization of AI agents, on top of an orchestrator for coding agents: you talk to an executive, its employees do the work, and every act is bounded and on the record.</strong>
   <br />
   <em>v2.0.0</em>
 </p>
@@ -38,8 +38,8 @@
 
 Armada is two things in one self-hosted server.
 
+- **An organization of agents.** Every installation starts with a company: a CEO, two VPs and the employees below them. You hire more, say what each may do without asking, and talk to an executive instead of to every agent.
 - **Orchestration for coding agents.** It coordinates the agents you already use: Claude Code, Codex, Gemini CLI, Antigravity, Cursor, Mux, OpenCode, pi, and any model behind an API endpoint.
-- **A platform for organizations of agents.** You hire employees, put them under an executive, say what each may do without asking, and talk to the executive instead of to every agent.
 
 Start with either. You can dispatch work yourself and never create an employee, or give one executive a repository and let it run the work.
 
@@ -64,7 +64,27 @@ What each part lets you do, how to try it in a few steps, and what is still limi
 
 ## Organizations of agents
 
-The first example is a **VP of Product**: an executive that looks after one product. It decides what to work on next, turns that into missions, follows them, and reports back to you.
+Every fresh installation has this company. See it with `armada org tree`, or under **Organization > Org Chart** in the dashboard:
+
+```
+CEO
+  VP Engineering
+    Engineering Manager
+      Software Engineer
+      Principal Architect
+      QA Engineer
+      Code Quality Engineer
+      Code Reviewer
+    Release Engineer
+  VP Product
+    Product Manager
+    UX Designer
+    Technical Writer
+```
+
+You talk to the CEO from the first minute. The CEO, the managers and the Release Engineer hold no authority until you grant it, so what they want to change comes to you as a proposal. What each one does is in [Built-in Employees](#built-in-employees).
+
+You can also give one product an executive of its own. The example here is a **VP of Product**: an executive that looks after one product. It decides what to work on next, turns that into missions, follows them, and reports back to you.
 
 ```bash
 armada login                                           # sign in once
@@ -120,7 +140,7 @@ Armada addresses each one:
 - **State lives outside your head.** Missions, voyages, logs, diffs, status changes, and landing results are stored by the Admiral and shown on every surface. Dispatch, walk away, and come back to a current picture.
 - **Memory that agents can use too.** Each repository (vessel) carries project context, a style guide, and model-maintained notes that Armada includes in mission prompts. The Technical Writer distills durable memories that later agents recall through the `search_memory` MCP tool.
 - **Parallel by default, isolated by construction.** Every mission gets its own dock (a git worktree on its own branch). Agents cannot step on each other or on your checkout until work lands.
-- **Pipelines make quality repeatable.** Built-in and custom pipelines chain employees (Architect, Worker, TestEngineer, Linter, Judge, and your own) with optional human review gates between stages.
+- **Pipelines make quality repeatable.** Built-in and custom pipelines chain employees (Principal Architect, Software Engineer, QA Engineer, Code Quality Engineer, Code Reviewer, and your own) with optional human review gates between stages.
 
 ---
 
@@ -145,7 +165,7 @@ You own forty repositories under `~/Code` and want dependency updates, cleanup, 
 1. **Import** every repository in one pass: `armada vessel import --root ~/Code --dry-run`, then import the ones you keep.
 2. **Grade** them with Vessel Health (`armada health`): commits behind, stale branches, outdated and vulnerable packages, test and CI setup, recent mission failures.
 3. **Act** with a Fleet Action: select the failing rows and run "Update outdated dependencies". Each vessel gets its own voyage, paced so a large run does not starve other work.
-4. **Review** in Needs You and the Approvals center, and reconstruct any change later from the Activity timeline.
+4. **Review** in Needs You, and reconstruct any change later from the Activity timeline.
 
 Multi-tenant authentication gives each teammate an account and bearer token on a shared Admiral. See [docs/FLEET_ACTIONS.md](docs/FLEET_ACTIONS.md), [docs/VESSEL_HEALTH.md](docs/VESSEL_HEALTH.md), and [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md).
 
@@ -155,12 +175,12 @@ You want evidence, not anecdotes, about which agent and model handle your codeba
 
 - Register one captain per runtime or model: `armada captain add claude-1 --runtime claude`, `armada captain add codex-1 --runtime codex`, `armada captain add gemini-1 --runtime gemini`, or an `api` captain backed by a [model endpoint](docs/REST_API.md#model-endpoints) (Ollama, OpenAI-compatible, Anthropic, Bedrock, and others).
 - Dispatch the same task as several missions, each pinned to a different captain with a per-mission `requestedCaptainId` (MCP `dispatch` or `POST /api/v1/voyages`), and use landing mode `None` so every result stays on its own branch.
-- Compare the diffs (`armada diff <mission>`), Judge verdicts, mission runtimes, and token use (`token_usage_summary`), then keep the winner.
+- Compare the diffs (`armada diff <mission>`), the Code Reviewer's verdicts, mission runtimes, and token use (`token_usage_summary`), then keep the winner.
 - Route each role according to your own requirements: rank preferred runtime/model/endpoint classes on its employee, set a capability-tier floor, and choose busy-class and exhaustion policies. Any role can prefer a local or hosted model. See [Employee Captain Priorities](#employee-captain-priorities).
 
 ### Quality-minded developer: ship with gates you define
 
-Set `Tested` as a vessel's default pipeline and every dispatch becomes Worker, then TestEngineer, then Judge, with a review gate after each stage. Add a `SecurityAuditor` employee with your own prompt and insert it before the Judge. Attach playbooks (for example `CSHARP_BACKEND_ARCHITECTURE.md`) so the rules travel with the work. See [Pipelines](#pipelines).
+Set `Tested` as a vessel's default pipeline and every dispatch goes to the Software Engineer, then the QA Engineer, then the Code Reviewer, with a review gate after each stage. Add a `SecurityAuditor` employee with your own prompt and insert it before the review stage. Attach playbooks (for example `CSHARP_BACKEND_ARCHITECTURE.md`) so the rules travel with the work. See [Pipelines](#pipelines).
 
 ### On the go: review and approve from your phone
 
@@ -193,7 +213,7 @@ Armada does not replace your agent. It runs it. The comparison is with the work 
 | Land the work | Merge, push, or open PRs by hand | Landing modes: local merge, merge and push, pull request, merge queue, or none |
 | Recover from a stalled or failed agent | Notice it, then restart it | Stall detection, dock repair, relaunch, and bounded rescue missions |
 | Know what happened last week | Scroll back, read branch diffs | Searchable missions, logs, diffs, events, and an activity timeline |
-| Approve risky actions | Watch the terminal | Confirm cards and CLI tool permission requests, decided from Needs You on the web or the Approvals center in the TUI and mobile app |
+| Approve risky actions | Watch the terminal | Confirm cards and CLI tool permission requests, decided from Needs You on the web, in the TUI, or in the mobile app |
 | Hand context to the next agent | Paste it again | Vessel context, playbooks, and agent memory injected automatically |
 
 **Compared with single-agent tools** (an agent CLI or IDE assistant on its own): those are the right tool for one interactive change in one checkout. Armada is for when the work outgrows one session: many tasks, many repositories, more than one runtime, or a need for gates and a record. The captains Armada runs are those same tools.
@@ -228,7 +248,7 @@ Armada does not replace your agent. It runs it. The comparison is with the work 
 **Safety and control**
 - Git isolation: one worktree and branch per mission; your checkout is untouched until landing.
 - Landing modes and a built-in merge queue that merges, tests, and lands branches one at a time per target ([docs/MERGING.md](docs/MERGING.md)).
-- Approvals: executives' proposals, CLI tool permission requests with remembered allow and deny rules, mission reviews, and deployment approvals, gathered in Needs You (dashboard) and the Approvals center (TUI and mobile app).
+- Approvals: executives' proposals, CLI tool permission requests with remembered allow and deny rules, mission reviews, and deployment approvals, gathered in Needs You in the dashboard, the TUI and the mobile app.
 - Auto-recovery: stall detection with dock repair and relaunch, plus bounded rescue missions for mechanical failures ([Auto-Recovery](#auto-recovery)).
 - Multi-tenant authentication with global admins, tenant admins, and users; bearer tokens shown once; audit events for commands run.
 
@@ -279,7 +299,7 @@ Armada does not replace your agent. It runs it. The comparison is with the work 
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (`claude`)
   - [Codex](https://github.com/openai/codex) (`codex`)
   - [Gemini CLI](https://github.com/google-gemini/gemini-cli) (`gemini`)
-  - [Cursor](https://docs.cursor.com/cli) (`cursor-agent`)
+  - [Cursor](https://cursor.com/cli) (`cursor-agent`)
   - Mux (`mux`)
   - [OpenCode](https://opencode.ai) (`opencode`)
   - [pi](https://pi.dev) (`pi`; install with `curl -fsSL https://pi.dev/install.sh | sh` or `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`, sign in to a provider or set its API key, and confirm with `pi auth check --provider <name>`). See [docs/INSTRUCTIONS_FOR_PI.md](docs/INSTRUCTIONS_FOR_PI.md).
@@ -360,7 +380,7 @@ To work out a plan first, open a conversation on the vessel: **Plan** on a vesse
 
 Captains run as CLI agents with your account's permissions, and by default with their auto-approve flags (Claude Code `--dangerously-skip-permissions`, Codex `--sandbox workspace-write`, or `--dangerously-bypass-approvals-and-sandbox` on Windows, Gemini `--approval-mode yolo`, Cursor `--force`, Mux `--yolo`, OpenCode `--auto`, pi by default since it never prompts), so they can read, write, and execute without confirmation. To run a captain or an employee without them, set its **CLI tool permissions** to Refuse (MCP `set_captain_cli_permission_policy` or `set_employee_cli_permission_policy`); the runtime then uses its safer mode (for example Claude Code `--permission-mode acceptEdits`, Codex `--sandbox workspace-write`, pi `--exclude-tools bash,powershell`).
 
-Which of a captain's own tools may run is set by the CLI tool permission policy of the employee, or of the captain it runs on: `Refuse`, `ApproveInArmada` (permission prompts become approval cards in the conversation, the Approvals center, Needs You, and the mobile app, with remembered allow and deny rules; available for Claude Code, Mux 1.5.0 or later, pi (through Armada's pi permission gate extension), and `ApiEndpoint` captains), or `Bypass`. See [CLI tool permissions](docs/CAPTAINS.md#cli-tool-permissions) and the `Permissions` settings.
+Which of a captain's own tools may run is set by the CLI tool permission policy of the employee, or of the captain it runs on: `Refuse`, `ApproveInArmada` (permission prompts become approval cards in the conversation and in Needs You, on every client, with remembered allow and deny rules; available for Claude Code, Mux 1.5.0 or later, pi (through Armada's pi permission gate extension), and `ApiEndpoint` captains), or `Bypass`. See [CLI tool permissions](docs/CAPTAINS.md#cli-tool-permissions) and the `Permissions` settings.
 
 Run Armada under a dedicated account, keep it on localhost unless you need remote access (then follow [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md): a non-default admin password, TLS in front, and one bearer token per user or machine), and review `audit.command` events for commands run through workspace exec, fleet actions, and check runs. A command that a person chooses on a host (a Harbor probe, a workspace command, a check with a command override, a fleet action that runs a command) needs a signed-in person who gives the password again; it is refused to tokens and through the Proxy. See [Running agents safely](docs/SECURITY_REVIEW.md#running-agents-safely) and [SECURITY.md](SECURITY.md).
 
@@ -509,7 +529,7 @@ Armada recovers from these kinds of trouble without you:
 
 | Term | Plain language | What it is |
 |------|---------------|-------------|
-| **Admiral** | Coordinator | The server process (`Armada.Server`): REST API and WebSocket (built on [Watson](https://github.com/jchristn/watson)), the MCP server (built on [Voltaic](https://github.com/jchristn/voltaic)), the embedded dashboard, and the orchestration logic. It owns the database. The CLI starts it when needed. |
+| **Admiral** | Coordinator | The server process (`Armada.Server`): REST API and WebSocket (built on [Watson](https://github.com/dotnet/WatsonWebserver)), the MCP server (built on [Voltaic](https://github.com/jchristn/voltaic)), the embedded dashboard, and the orchestration logic. It owns the database. The CLI starts it when needed. |
 | **Captain** | Agent | A worker agent backed by a runtime (`Armada.Runtimes`): a CLI runtime (Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, Pi, Custom) or an in-process `ApiEndpoint` runtime. Has a model, an optional capability tier, and allowed duties. |
 | **Fleet** | Group of repos | A named group of vessels. A default fleet is created automatically. |
 | **Vessel** | Repository | A git repository registered with Armada, with its own default pipeline, landing mode, project context, style guide, and model-maintained notes. |
@@ -543,7 +563,7 @@ An [executive](docs/EXECUTIVES.md) is an employee you talk to. The CEO is the on
 
 - **Ask about fleet state.** "What is running?", "Any failures since yesterday?", "Which vessels fail health?" Read-only tools run without asking.
 - **Propose work.** Dispatch a voyage, restart a mission, run a fleet action, evaluate health, import repositories. Anything that changes state and that the executive holds no [authority](docs/AUTHORITY.md) for becomes a **proposal** with the tool, a summary, and the exact arguments. It waits until somebody answers it.
-- **Approve or deny.** Approve runs the stored call as you, through the same handler and permission checks as a direct call. In the TUI, `a` approves and `r` denies; `Ctrl+A` opens the **Approvals center** (proposals, CLI permission requests, mission reviews, deployment approvals, failed landings, stalled captains).
+- **Approve or deny.** Approve runs the stored call as you, through the same handler and permission checks as a direct call. In the TUI, `a` approves and `r` denies; `Ctrl+A` opens **Needs You** with only the decisions (proposals, CLI permission requests, mission reviews, deployment approvals, failed landings, stalled captains).
 - **Quick actions.** Type `/`: `/dispatch`, `/fleet-action`, `/status`, `/health`, and `/import`. Submitting the form is the confirmation. They work without a captain.
 - **Let the executive act by itself.** Give it an authority, such as dispatching to one vessel, on its page or with **approve and allow from now on**. What its authority covers runs without a proposal.
 - **Track work to landing.** Whatever a conversation starts appears as a live **work card** through captain assignment, pipeline stage, checks, merge queue, pull request, and landing, with progress updates at each milestone.
@@ -646,7 +666,7 @@ Every working employee is also told to recall the vessel's existing memory (the 
 | **Recorded** | Worker [review] -> Recorder | Capture durable memories from the work |
 | **FullPipeline** | ProductManager -> Architect -> Worker -> UsabilityEngineer -> TestEngineer -> Linter -> Judge (each [review]) -> Recorder | Big features, unfamiliar codebases |
 
-`[review]` marks a human review gate: the stage's mission waits in `Review` until someone resolves it from the mission page, Needs You, the Approvals center, or the mobile app. Approve continues; More Work Required sends the stage back with your feedback; Deny retries the stage, or fails the pipeline for a Judge stage. Built-in pipelines are seeded with these gates; edit a pipeline (or create your own) to remove gates for unattended runs. See [Review Gates](docs/PIPELINES.md#review-gates).
+`[review]` marks a human review gate: the stage's mission waits in `Review` until someone resolves it from the mission page or Needs You, on any client. Approve continues; More Work Required sends the stage back with your feedback; Deny retries the stage, or fails the pipeline for a Judge stage. Built-in pipelines are seeded with these gates; edit a pipeline (or create your own) to remove gates for unattended runs. See [Review Gates](docs/PIPELINES.md#review-gates).
 
 ### Pipeline Resolution
 
@@ -729,13 +749,13 @@ armada tui --server http://127.0.0.1:7890  # a specific server (saved as a profi
 armada tui --profile work --route /missions
 ```
 
-Every dashboard screen opens a real TUI screen (Executives, Home, Needs You, Dispatch with its Planning and Backlog tabs, Fleet Actions, Missions, Voyages, Merge Queue, Activity, Vessels, Captains and Docks, Delivery, Configuration, API Explorer, Settings with its Server, Access, Security, Integrations and Diagnostics tabs), plus an Approvals center. Profiles live in `~/.armada/tui.json` with tokens in the OS keychain, and are shared with `armada profile`.
+Every dashboard screen opens a real TUI screen (Dashboard, Executives, Needs You, Organization, Captains and Docks, Dispatch with its Backlog tab, Missions, Voyages, Merge Queue, Fleet Actions, Delivery, Vessels, Insights, Activity, Configuration, API Explorer, Settings with its Server, Access, Security, Integrations and Diagnostics tabs). Profiles live in `~/.armada/tui.json` with tokens in the OS keychain, and are shared with `armada profile`.
 
 | Key | Does |
 |-----|------|
 | `Ctrl+K` | Command palette: every screen, tab, and command; type an id (`msn_...`, `vsl_...`) to open it |
-| `g` then a letter | Go to: `g a` Executives, `g h` Home, `g i` Needs You, `g m` Missions, `g v` Vessels, `g c` Captains, `g d` Delivery, `g s` Settings, `g k` Settings > Security > CLI Tool Permissions |
-| `Ctrl+A` | Approvals center |
+| `g` then a letter | Go to: `g a` Executives, `g h` Dashboard, `g i` Needs You, `g r` Organization, `g m` Missions, `g v` Vessels, `g c` Captains, `g d` Delivery, `g s` Settings, `g k` Settings > Security > CLI Tool Permissions |
+| `Ctrl+A` | Needs You with only the decisions; `f` shows everything |
 | `Ctrl+J` | Conversation dock on any screen |
 | `Alt+A` | Ask about this: a new conversation about the current screen's subject |
 | `F10`, `?`, `Ctrl+N` | Menu bar, help for the current screen, notification center |
@@ -788,7 +808,7 @@ Dark, Light, High contrast, and Auto themes; Unicode or ASCII icons; works from 
  Esc Leave the message box  Enter Send  Ctrl+J Newline  / Quick actions  F1 Help  Ctrl+K Palette  F10 Menu       manual
 ```
 
-More captures: [login](docs/tui-screens/login-120x40.txt), [Home](docs/tui-screens/home-120x40.txt), [Missions](docs/tui-screens/missions-120x40.txt), [Approvals](docs/tui-screens/approvals-120x40.txt), [Logins](docs/tui-screens/logins-120x40.txt). They are rendered from stub data by the `Tui.ReadmeFrames` test suite (`ARMADA_TUI_README_DIR=docs/tui-screens`), so the header shows Offline.
+More captures: [login](docs/tui-screens/login-120x40.txt), [Dashboard](docs/tui-screens/home-120x40.txt), [Missions](docs/tui-screens/missions-120x40.txt), [Needs You](docs/tui-screens/approvals-120x40.txt), [Logins](docs/tui-screens/logins-120x40.txt). They are rendered from stub data by the `Tui.ReadmeFrames` test suite (`ARMADA_TUI_README_DIR=docs/tui-screens`), so the header shows Offline.
 
 </details>
 
@@ -796,7 +816,7 @@ More captures: [login](docs/tui-screens/login-120x40.txt), [Home](docs/tui-scree
 
 Armada for iPhone, iPad, and Android phones and tablets (`src/Armada.Mobile`, Expo / React Native) is a client of the Admiral like the web dashboard: the same REST API and WebSocket, the same data, and every dashboard screen, laid out for touch.
 
-- **Executives, Approvals, Work, and More tabs** on phones; a sidebar with list and detail side by side on tablets.
+- **Executives, Needs You, Work, and More tabs** on phones; a sidebar with list and detail side by side on tablets.
 - **Push notifications** for proposals, CLI permission requests, mission reviews, deployment approvals, failed missions and landings, stalled captains, and finished voyages. Deny from the notification; Approve opens the full request in the app.
 - **Face ID, Touch ID, or fingerprint** unlock, and an optional saved password in the device keychain.
 - **Connect** directly (LAN or public URL) or through Armada.Proxy, with several server profiles.
@@ -901,15 +921,11 @@ Browse the dashboard, Harbor desktop app, and terminal UI. Expand a section to v
 </details>
 
 <details>
-<summary>Harbor desktop app (4 screenshots)</summary>
+<summary>Harbor desktop app (2 screenshots)</summary>
 
 ### Harbor connection and activity log
 
-![Harbor connection and activity log](assets/screenshot-harbor-1.png)
-
 ### Harbor status overview and connection settings
-
-![Harbor status overview and connection settings](assets/screenshot-harbor-2.png)
 
 ### Harbor activity and jobs over time
 
@@ -1008,7 +1024,7 @@ flowchart LR
 
 ### Prebuilt installers and Docker images
 
-Installing from source (above) is the path the project uses day to day. Release builds also produce these packages:
+Installing from source (above) is the path the project uses day to day. Each release also comes with these packages. The packages of 2.0.0 appear on the [Releases page](https://github.com/jchristn/armada/releases), and the CLI on NuGet, when v2.0.0 is released; until you see it there, install from source:
 
 | Platform | What you get |
 |----------|--------------|
@@ -1103,7 +1119,7 @@ Split mode is **experimental**: the link, the Harbor REST routes and MCP tools, 
 | `DashboardUrl` | Opened by the app's Dashboard button. Default `http://127.0.0.1:7890/dashboard`. |
 | `AccessKey` | This Harbor's Harbor token (the **Harbor token** field in Settings > General), from **Pair This Harbor...** or `armada token create --kind harbor --harbor <HarborId>`. The Harbor registers under the tenant and user who created it. A personal token is refused. |
 | `Capabilities` | Runtimes and tools this host offers (for example `git`, `claude`, `codex`); used for routing. Default `["git"]`. |
-| `MaxConcurrentJobs` | Jobs this Harbor accepts at once. Default 4. |
+| `MaxConcurrentJobs` | Jobs this Harbor accepts at once. Default 16. |
 | `Name`, `HarborId`, `HeartbeatIntervalMs`, `Appearance` | Display name, id (`hbr_`), heartbeat (default 15000 ms), and window color scheme. |
 
 **Run split mode with Docker.** `docker/armada/compose.split.yaml` runs the Admiral with `docker/armada/armada.split.json` (`deploymentMode: "Split"`, `requireHarborForLaunch: true`):
@@ -1126,13 +1142,13 @@ In a browser: open the proxy URL, sign in with the proxy password, pick a connec
 
 ### Hosted Sign-up Through Armada.Onboarding
 
-`Armada.Onboarding` is the sign-up and account service for a hosted Admiral: people sign up (with a sign-up code or openly), verify their email and get their own tenant; the portal on port 7895 then handles users, invitations, credentials, plans and Stripe billing, data export, account deletion and support cases, and staff pages for codes, accounts, support and the audit log. Run the `jchristn77/armada-onboarding` image (or `src/Armada.Onboarding/Dockerfile`) with the Admiral URL and a sysadmin token in `ARMADA_ONBOARDING_*` environment variables. See [docs/ONBOARDING.md](docs/ONBOARDING.md). Run the shared Admiral with `hostedMode` on; [docs/HOSTED_MODE.md](docs/HOSTED_MODE.md) explains what it enforces.
+`Armada.Onboarding` is the sign-up and account service for a hosted Admiral: people sign up (with a sign-up code or openly), verify their email and get their own tenant; the portal on port 7895 then handles users, invitations, credentials, plans and Stripe billing, data export, account deletion and support cases, and staff pages for codes, accounts, support and the audit log. Build its image from `src/Armada.Onboarding/Dockerfile` and run it with the Admiral URL and a sysadmin token in `ARMADA_ONBOARDING_*` environment variables. See [docs/ONBOARDING.md](docs/ONBOARDING.md). Run the shared Admiral with `hostedMode` on; [docs/HOSTED_MODE.md](docs/HOSTED_MODE.md) explains what it enforces.
 
 ---
 
 ### Rebuilding Armada from the Dashboard
 
-When Armada's own source is one of its vessels, set **Self Vessel ID** on the Server page and use **Rebuild Armada**: pick a branch, tag, or commit, and Armada builds it from a throwaway worktree into a fresh versioned slot while the current server keeps running, backs up the database, and cuts over only after a successful build. **Roll Back** reverts to the previous slot. Self-rebuild is experimental and targets configured native Windows deployments; Docker image updates are separate. See [docs/SERVER_REBUILD.md](docs/SERVER_REBUILD.md).
+When Armada's own source is one of its vessels, set **Self Vessel ID** under **Settings > Server** and use **Rebuild Armada**: pick a branch, tag, or commit, and Armada builds it from a throwaway worktree into a fresh versioned slot while the current server keeps running, backs up the database, and cuts over only after a successful build. **Roll Back** reverts to the previous slot. Self-rebuild is experimental and targets configured native Windows deployments; Docker image updates are separate. See [docs/SERVER_REBUILD.md](docs/SERVER_REBUILD.md).
 
 ### Upgrading / Migration
 
@@ -1258,8 +1274,8 @@ armada config init              # Interactive setup (optional)
 | `MaxTierUps` | 2 | Hops one mission may take up its employee's ladder (or, with no ladder, to a captain with a strictly higher tier) when its captain cannot finish (0 to 5; 0 turns automatic tier-up off). See `Ladder` under Employees in `docs/REST_API.md` |
 | `TierUpOnOpenEndpointBreaker` | `false` | When on, a transient failure on a captain whose managed endpoint's circuit breaker is open tiers up right away instead of riding out the outage on resumes |
 | `HarborDisconnectGraceMinutes` | 60 | How long a captain whose Harbor lost its link is held as unreachable (no stall, no recovery, no attempt counted) before normal stall recovery applies; the stall clock restarts when the Harbor reconnects (0 turns the grace off, maximum 1440) |
-| `BlockDependentsOfFailedStages` | `false` | Also on Server > Agent settings in the dashboard and TUI. When on, the stages waiting on a failed stage (and a final integration slice whose sibling slice failed) show `Blocked` instead of `Cancelled`, and the voyage stays open until the failed stage is restarted (they return to Pending) or the voyage is cancelled. When off, they are cancelled and the voyage settles as Failed; restarting the failed stage restores them either way |
-| `OutputRepairNormalizerCaptainId` | none | Also on Server > Agent settings in the dashboard, TUI and mobile app. The captain that runs the format-only repair turn: when a Judge, Architect or verifier stage finishes its work but its report breaks the output contract, one tool-less call restates the stage's own output in the contract's format before the stage is ever rerun. The restatement is kept only when it parses and adds no verdict, evidence, finding or mission the original lacked. None uses the captain that wrote the report; an unknown id falls back to it. `MaxOutputRepairAttempts` 0 turns the format turn off too |
+| `BlockDependentsOfFailedStages` | `false` | Also under Settings > Server > Agent Settings in the dashboard and TUI. When on, the stages waiting on a failed stage (and a final integration slice whose sibling slice failed) show `Blocked` instead of `Cancelled`, and the voyage stays open until the failed stage is restarted (they return to Pending) or the voyage is cancelled. When off, they are cancelled and the voyage settles as Failed; restarting the failed stage restores them either way |
+| `OutputRepairNormalizerCaptainId` | none | Also under Settings > Server > Agent Settings in the dashboard, TUI and mobile app. The captain that runs the format-only repair turn: when a Judge, Architect or verifier stage finishes its work but its report breaks the output contract, one tool-less call restates the stage's own output in the contract's format before the stage is ever rerun. The restatement is kept only when it parses and adds no verdict, evidence, finding or mission the original lacked. None uses the captain that wrote the report; an unknown id falls back to it. `MaxOutputRepairAttempts` 0 turns the format turn off too |
 | `ExcludeReviewAuthorsFromJudge` | `false` | When on, a Judge is never assigned to a captain that ran an earlier stage (Worker, Test Engineer and so on) of the chain it reviews, even when that captain is requested, so the Judge waits for an independent captain. When off, an idle non-author captain is still preferred, but an author reviews the work when no other eligible captain is idle, and a requested (or employee default) author captain is honored |
 | `MaxMissionRecoveryAttempts` | 2 | Rescue missions per incident for recoverable failures (0 disables, maximum 5) |
 | `LandingMode` | `MergeAndPush` | Default landing policy (vessels and voyages can override it): `MergeAndPush`, `LocalMerge` (merge, no push), `PullRequest`, `MergeQueue`, or `None`. See [docs/MERGING.md](docs/MERGING.md#landing-mode) |
@@ -1279,7 +1295,7 @@ The file uses camelCase keys (for example `mcp.toolCallsPerSecond`). The full li
 
 ### Administrator storage inventory
 
-System administrators can open **Settings > Diagnostics > Storage** (`/server?tab=diagnostics&part=storage`; the old `/storage` URL redirects there) to inspect managed file sizes, log categories, database allocation and record counts, host coverage, containing volumes, largest-file samples, retention policies and recent growth. Use **Collect now** for a bounded background scan, or **Count records exactly** to opt in to database table scans. Normal page refreshes only read cached data.
+System administrators can open **Settings > Diagnostics > Storage** (`/server?tab=diagnostics&part=storage`) to inspect managed file sizes, log categories, database allocation and record counts, host coverage, containing volumes, largest-file samples, retention policies and recent growth. Use **Collect now** for a bounded background scan, or **Count records exactly** to opt in to database table scans. Normal page refreshes only read cached data.
 
 Storage includes configured roots outside the default data directory. Updated Harbors collect on their own machines and attach cached reports to heartbeats; older or offline Harbors show unavailable or stale coverage. File bytes describe logical lengths, database allocation is separate, and volume usage includes unrelated files. Recent history resets on Admiral restart. The limits and the settings are under [Storage inventory](docs/REST_API.md#storage-inventory) in the REST reference.
 
@@ -1413,7 +1429,7 @@ For test suites, provider parity, and frontend checks, see [docs/TESTING.md](doc
 |---------|-------------|
 | **Armada.Core** | Domain models (including tenants, users, credentials), database interfaces and providers, service interfaces, settings |
 | **Armada.Runtimes** | Agent runtime adapters (Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, Pi, ApiEndpoint; extensible via `IAgentRuntime`) |
-| **Armada.Server** | Admiral process: REST API and WebSocket ([Watson](https://github.com/jchristn/watson)), MCP server ([Voltaic](https://github.com/jchristn/voltaic)), Harbor link, embedded dashboard |
+| **Armada.Server** | Admiral process: REST API and WebSocket ([Watson](https://github.com/dotnet/WatsonWebserver)), MCP server ([Voltaic](https://github.com/jchristn/voltaic)), Harbor link, embedded dashboard |
 | **Armada.Dashboard** | React dashboard (Vite), served by the Admiral at `/dashboard` and also available as a standalone container |
 | **Armada.Helm** | CLI ([Spectre.Console](https://spectreconsole.net/)), thin HTTP client to the Admiral; hosts `armada tui` |
 | **Armada.Tui** | Terminal UI (built on the TUIKit NuGet package) covering every dashboard screen ([docs/TUI.md](docs/TUI.md)) |
@@ -1450,12 +1466,12 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 |-----------|-----------|-------|
 | Language | C# / .NET 10 | Cross-platform |
 | Database | SQLite, PostgreSQL | SQLite default; zero-install, embedded |
-| REST API + WebSocket | [Watson](https://github.com/jchristn/watson) | OpenAPI built-in |
+| REST API + WebSocket | [Watson](https://github.com/dotnet/WatsonWebserver) | OpenAPI built-in |
 | MCP/JSON-RPC | [Voltaic](https://github.com/jchristn/voltaic) | Standards-compliant MCP server |
 | CLI | [Spectre.Console](https://spectreconsole.net/) | Rich terminal output |
 | Dashboard | React (Vite) | Shared API client with the mobile app |
 | Mobile | Expo / React Native | iOS and Android |
-| Logging | [SyslogLogging](https://github.com/jchristn/sysloglogging) | Structured logging |
+| Logging | [SyslogLogging](https://github.com/jchristn/LoggingModule) | Structured logging |
 | ID Generation | [PrettyId](https://github.com/jchristn/prettyid) | Prefixed IDs (flt_, vsl_, cpt_, msn_, etc.) |
 
 ---
@@ -1507,10 +1523,10 @@ Thank you to the people who sent changes:
 - [@developervariety](https://github.com/developervariety)
 - [@kevin-v96](https://github.com/kevin-v96)
 
-## Issues and Discussions
+## Issues and Questions
 
 - **Bug reports and feature requests**: [Open an issue](https://github.com/jchristn/armada/issues) on GitHub. Please include your OS, .NET version, agent runtime, and steps to reproduce.
-- **Questions and discussions**: [Start a discussion](https://github.com/jchristn/armada/discussions) on GitHub for general questions, ideas, or feedback.
+- **Questions and ideas**: [Open an issue](https://github.com/jchristn/armada/issues) for these too.
 
 When filing an issue, include:
 

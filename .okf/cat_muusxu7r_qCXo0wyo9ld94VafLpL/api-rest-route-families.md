@@ -1,7 +1,7 @@
 ---
 type: "Reference"
 title: "REST route families and notable non-CRUD endpoints"
-description: "Map of /api/v1 route groups: auth/tenants/users/credentials, status/settings/server, fleets/vessels (+git, readiness, landing preview, build-context, import, health), voyages/missions (+status, review, restart, retry-landing, diff, log, instructions), captains (+tools, unquarantine, chat, stop), ask, signals, events, docks, merge-queue, harbors, jobs, fleet-actions, delivery, backlog/planning, config, memories, token usage, workspace, history."
+description: "Map of the /api/v1 route groups: people and access, server, repositories, work, agents, the organization, delivery, configuration, history. docs/api-surface-2.0.json lists every route."
 timestamp: "2026-12-19T12:00:00.0000000Z"
 created: "2026-10-05T05:51:49.9254420Z"
 slug: "api-rest-route-families"

@@ -267,7 +267,7 @@ theirs, in dependency order. They run in batches no wider than the fan-out width
   freeze of that root holds it.
 - **A prerelease counts.** Dependents get update work from a prerelease version such as `1.1.0-rc.1` too. Nothing ships by that: each
   update waits for its review, and a dependent that should stay on the stable version closes it.
-- **Who does it.** The nearest Build employee of the organization that released, or the built-in Worker when it has none.
+- **Who does it.** The nearest Build employee of the organization that released, or the built-in Software Engineer when it has none.
 - **An update is not a release.** It changes the dependency and opens the change for review. A dependent ships only when a person
   approved that vessel, at that version, after the update started and for this work. An earlier approval does not count, and a run of an
   update cannot mark a release shipped.

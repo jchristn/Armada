@@ -18,7 +18,7 @@ request to Weathertop and the usage responses carry no cost (the new fields are 
 
 ## Turning it off or pointing it elsewhere
 
-Dashboard: **Server** settings, section **Usage Cost (Weathertop)**: clear **Show usage cost** to turn it off, or keep
+Dashboard: **Settings > Server**, section **Usage Cost (Weathertop)**: clear **Show usage cost** to turn it off, or keep
 it checked and change the URL (for example to a local Weathertop container), **Save Weathertop Settings**, then
 **Test connection**. The change applies immediately, without a restart. An Admiral upgraded from 1.5.0, or a settings
 file without a `weathertop` block, gets the default: on, against the public instance.
@@ -171,10 +171,10 @@ request and returns the `Disabled` status.
 - **Activity, Token Usage**: a cost tile next to the token totals (flagged **Partial** when some usage could not be
   priced), and an **API-equivalent cost** card with cost by provider and by model, the unpriced models, and
   "Prices from Weathertop, refreshed ..." with a link to the rate source. While off, a one-line note points
-  administrators to Server settings.
+  administrators to the server settings.
 - **Activity, Captain Usage**, mission drilldown: the Cost column shows the displayed cost, tagged **Reported** or
   **API-equivalent**, with the page total.
-- **Server** settings: the **Usage Cost (Weathertop)** section with the status readout and **Test connection**.
+- **Settings > Server**: the **Usage Cost (Weathertop)** section with the status readout and **Test connection**.
 
 ## Other clients
 

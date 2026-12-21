@@ -9,7 +9,7 @@ REST POST accepts `Active`; PUT changes it only when supplied. MCP
 `create_captain` and `update_captain` accept optional `active`. Helm accepts
 `armada captain add NAME --active=false` and
 `armada captain update ID --active=true`; omission on update preserves it.
-Dashboard, mobile, TUI and the legacy web UI display eligibility independently of
+The dashboard, mobile app and TUI display eligibility independently of
 State and provide create/edit controls. The .NET client reuses the Core Captain
 model; mobile reuses the Dashboard model and form payload builder, so neither
 requires another serialization model or endpoint.
@@ -18,8 +18,8 @@ Automatic, employee, tier, envelope and recovery selection excludes disabled
 captains. Explicit dispatch assignments are rejected before creating the voyage;
 a queued mission whose requested captain is later disabled waits instead of
 silently choosing another captain. Both database claim/reservation overloads
-check Active atomically on both providers. Conversation turns, summaries, planning,
-refinement, evaluation, categorization and runtime launch boundaries also check
+check Active atomically on both providers. Conversation turns, summaries,
+evaluation, categorization and runtime launch boundaries also check
 eligibility. Errors direct the operator to enable Active.
 
 Database `ICaptainMethods.UpdateAsync` intentionally preserves Active by default.
@@ -29,6 +29,9 @@ loaded before a concurrent disable, cannot reactivate a captain while recording
 completion, recovery or heartbeat changes.
 
 ## Verification on the mission branch
+
+This section and the ones after it are the record of the change as it was made in 1.2.0. The suites and databases they name
+are those of that release.
 
 .NET SDK 10.0.401 / net10.0 was used, the newest installed targeted framework.
 The full suite is left to Armada's post-stage integration gate.

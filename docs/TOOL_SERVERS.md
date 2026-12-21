@@ -29,8 +29,8 @@ armada toolserver grant docs Researcher
 Any member of the tenant reads servers and grants. Only a tenant admin registers, changes, probes, removes or grants.
 Removing a server removes its grants. A tenant with a `MaxToolServers` limit may register that many.
 
-No authority covers these acts, so an employee that calls `register_tool_server`, `grant_tool_server` or another of the
-tools gets a proposal instead. A person sees the command or address, the hosts and the effect class before approving it.
+No authority covers these acts, so an executive that calls `register_tool_server`, `grant_tool_server` or another of the
+tools in a conversation makes a proposal instead. A person sees the command or address, the hosts and the effect class before approving it.
 
 A grant is the employee's `UseToolServer` authority. It is shown with its other authority, and you give it here and not
 with `grant_authority`.

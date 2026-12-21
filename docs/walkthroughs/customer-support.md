@@ -24,7 +24,7 @@ Then work through the checklist and the steps under "What you do after applying 
 
 Both become backlog items. The desk has each sorted; the second is marked as a repeat of the first.
 
-**What you see.** **Missions**: one triage each, with its decision. **Backlog**: one item for each issue, with its address.
+**What you see.** **Missions**: one triage each, with its decision. **Dispatch**, **Backlog**: one item for each issue, with its address.
 
 ## 3. The desk looks for a workaround
 

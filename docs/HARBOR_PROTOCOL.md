@@ -178,7 +178,11 @@ Admiral -> launch { jobId, runtime, workingDirectory, model, prompt, promptViaSt
                     scratchWorkingDirectory, streamJsonOutput, showThinking, returnFinalMessage,
                     jobKind, missionId, captainId, structuredProgress, display,
                     employeeId, employeeName, duty, revisionId,
-                    cliPermissionPolicy, permissionPromptTimeoutSeconds }
+                    lineageId, executiveId, executiveName,
+                    cliPermissionPolicy, permissionPromptTimeoutSeconds,
+                    loginId, loginMode, loginConfigDirectory,
+                    reasoningEffort, runtimeOptionsJson, returnProviderErrors,
+                    readOnly, askEveryTool, secrets, toolServers }
 Harbor  -> started { jobId, processId }
 Harbor  -> output  { jobId, stream: "Stdout", data }   (repeated; stream is "Stdout" or "Stderr")
 Harbor  -> activity { jobId, activity }                (repeated, only with structuredProgress; at most ~1/s per job)
@@ -227,6 +231,13 @@ label the job on the Harbor.
 | `loginId` | The runtime login (`rlg_` id) the captain runs as on this Harbor (1.6.0). Absent or null runs the Harbor user's default login exactly as before. Sent only to a Harbor that advertises `runtime-logins`, and only for a login other than a host default one. See [Runtime logins](#runtime-logins). |
 | `loginMode` | The login's mode as a string: `ConfigDirectory` (a subscription sign-in in its own directory) or `ApiKey`. A value the Harbor does not know fails the launch with the `runtime-login-unavailable` error code. |
 | `loginConfigDirectory` | The login's config directory as the Harbor host wrote it (it may start with `~` or carry `%VAR%` or `$VAR`). The Harbor expands, normalizes and validates it on its own host; the Admiral never combines it with its own paths. |
+| `reasoningEffort` | The captain's reasoning effort. Absent for the runtime's default. |
+| `runtimeOptionsJson` | The captain's runtime options, such as a Mux captain's endpoint and temperature. The Harbor has no database, so they travel here. |
+| `returnProviderErrors` | Have the runtime send typed errors of the model provider on a stream of their own. |
+| `readOnly` | Run the harness in its own read-only mode (a shadow run). A Harbor whose runtime has none refuses the launch (2.0.0). |
+| `askEveryTool` | Put every tool call to Armada before it runs, for a Publish stage. See [Release steps](#release-steps) (2.0.0, `release-publish-v1`). |
+| `secrets` | The secrets the run is handed (2.0.0, `secret-delivery-v1`). |
+| `toolServers` | The [tool servers](TOOL_SERVERS.md) of the run, without any secret value (2.0.0, `tool-servers-v1`). |
 
 `display` fields (the Admiral fills the ones that apply; null ones are omitted):
 
@@ -237,9 +248,11 @@ label the job on the Harbor.
 | `voyageId`, `voyageTitle` | The mission's voyage. |
 | `voyagePosition`, `voyageMissionCount` | The mission's position in its voyage (from 1, by creation order) and how many missions the voyage has ("2 of 3"). |
 | `captainName`, `captainModel` | The captain and the model it runs (when it names one). |
-| `stage` | The pipeline stage or employee the mission runs as (for example `Implement`, `Judge`). |
+| `stage` | The pipeline stage or employee the mission runs as (for example `Software Engineer`). |
 | `employeeName`, `duty` | The employee and its duty. The Harbor takes them from the launch itself when they are absent here. |
 | `executiveName` | The executive the job works for. The Harbor takes it from the launch itself when it is absent here. |
+| `employeeTitle`, `managerName` | The employee's title and the name of its manager. |
+| `orderTitle` | The standing order that a wake runs for. |
 | `branchName` | The branch the mission works on. |
 | `workspaceKind` | `Dock`, `Scratch` or `None`: where the mission works (2.0.0). |
 | `conversationId` | The conversation of a conversation turn (also set for its narration and summary turns). |
@@ -385,7 +398,7 @@ Delegate a git operation:
 
 ```
 Admiral -> git       { requestId, executable: "git", workingDirectory, arguments: ["worktree","add", ...], timeoutMs,
-                       expectedExitCodes, kind, label }
+                       expectedExitCodes, kind, label, secrets }
 Harbor  -> gitResult { requestId, exitCode, standardOutput, standardError, timedOut }
 ```
 
@@ -403,7 +416,8 @@ Admiral reads as an answer rather than a failure (for example `[1]` for `git gre
 repository); the Harbor does not show such an exit as a failure. `kind` is `Routine` (the default when absent: git work
 behind a mission, dock, or checkout, which the Harbor collapses into one line per dock), `CheckRun` (a check run's
 command), or `Command` (a command an operator asked for, such as a fleet action or a Workspace command); check runs and
-commands get their own line. `label` is a short name for the line, such as the check's name.
+commands get their own line. `UsageProbe` asks the Harbor for the usage of an account: its `usageProbeJson` names the profile, never
+a credential, and the answer comes back as JSON in `standardOutput`. `label` is a short name for the line, such as the check's name.
 
 When the caller of a command cancels it or its time is up, the Admiral sends one more `git` message with the request's id in
 `cancelsRequestId`. The Harbor stops the command, or never starts it when it still waits for the one before it, and sends no
@@ -444,6 +458,10 @@ Admiral -> dock       { requestId, operation: "MeasureScratch"|"ReclaimScratch",
 Harbor  -> dockResult { requestId, success, message, worktreePath, bytesUsed }
 ```
 
+`dockName` is the workspace's id. The Harbor makes the directory in the `scratch` folder of its docks folder and returns the
+path, and it measures and removes only inside that folder. Files an agent makes there reach the Admiral as artifacts over
+HTTPS, not over the link.
+
 Link checks (2.0.0; only with a Harbor that advertises the `harbor-link-checks` capability). A hosted Admiral follows no link
 that a tenant's agent wrote, so a Harbor of the tenant asks them. It refuses loopback, private and link-local addresses:
 
@@ -451,10 +469,6 @@ that a tenant's agent wrote, so a Harbor of the tenant asks them. It refuses loo
 Admiral -> dock       { requestId, operation: "CheckLinks", links: [...] }
 Harbor  -> dockResult { requestId, success, linkProblems: [...] }
 ```
-
-`dockName` is the workspace's id. The Harbor makes the directory in the `scratch` folder of its docks folder and returns the
-path, and it measures and removes only inside that folder. Files an agent makes there reach the Admiral as artifacts over
-HTTPS, not over the link.
 
 ### Release steps
 
@@ -480,7 +494,7 @@ with `harbor-docks` from this release advertises too):
 
 ```
 Admiral -> file       { requestId, operation, root, path, vesselId, vesselName, repoUrl,
-                        content, newPath, expectedHash, query, maxResults, maxBytes }
+                        content, newPath, expectedHash, query, maxResults, skip, maxBytes }
 Harbor  -> fileResult { requestId, success, errorCode, exists, isDirectory, sizeBytes, lastWriteUtc, truncated,
                         content, tree, file, saved, entry, search, message }
 ```

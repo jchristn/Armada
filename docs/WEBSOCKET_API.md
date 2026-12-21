@@ -2,7 +2,7 @@
 
 ## v1.3.0: captain capacity
 
-Captain create/update accepts `MaxConcurrency` (JSON `maxConcurrency`), clamped to 1..`Concurrency.MaxCaptainConcurrency` (hard ceiling 256). Creation defaults to 1 for CLI runtimes and 4 for ApiEndpoint/Mux, or configured server defaults. Routing prefers the eligible captain with the fewest active missions; see [SCHEDULING.md](SCHEDULING.md#capacity). Updates that omit it preserve the current value. Lowering it does not stop running work. REST, MCP and WebSocket return server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace these ownership fields. Analysis is exclusive, and a quarantined captain accepts no new missions while existing work continues. The singular `CurrentMissionId` and `CurrentDockId` fields were removed in migration 121; use active mission IDs to find each mission’s dock and process. See [testing](CONCURRENCY_TESTING.md).
+Captain create/update accepts `MaxConcurrency` (JSON `maxConcurrency`), clamped to 1..`Concurrency.MaxCaptainConcurrency` (hard ceiling 256). Creation defaults to 1 for CLI runtimes and 4 for ApiEndpoint/Mux, or configured server defaults. Routing prefers the eligible captain with the fewest active missions; see [SCHEDULING.md](SCHEDULING.md#capacity). Updates that omit it preserve the current value. Lowering it does not stop running work. REST, MCP and WebSocket return server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace these ownership fields. Analysis is exclusive, and a quarantined captain accepts no new missions while existing work continues. The singular `CurrentMissionId` and `CurrentDockId` fields were removed in migration 121; use active mission IDs to find each mission's dock and process. See [testing](CONCURRENCY_TESTING.md).
 
 **Contract:** 2.0
 **Default URL:** `ws://localhost:7890/ws`
@@ -72,6 +72,15 @@ If the selected deployment disconnects or the tunnel drops, the proxy closes the
   - [runbook-execution.changed](#runbook-executionchanged)
   - [approval-needed](#approval-needed)
   - [Conversation events](#conversation-events)
+  - [credential.revealed](#credentialrevealed)
+  - [secret.expiring](#secretexpiring)
+  - [secret.granted, secret.grant_revoked, secret.withheld](#secretgranted-secretgrant_revoked-secretwithheld)
+  - [secret.revealed](#secretrevealed)
+  - [account.changed_from_outside](#accountchanged_from_outside)
+  - [Colleague events](#colleague-events)
+  - [guard.tripped](#guardtripped)
+  - [Release and publishing events](#release-and-publishing-events)
+  - [usage.snapshot](#usagesnapshot)
   - [CLI permission events](#cli-permission-events)
   - [Planning session events (removed in 2.0.0)](#planning-session-events-removed-in-200)
   - [Black box events](#black-box-events)
@@ -138,7 +147,7 @@ entitled to:
 | Record events (`mission.changed`, `mission.activity`, `captain-selection.changed`, `approval-needed`, `voyage.changed`, `voyage.blockers_changed`, `captain.changed`, `employee.changed`, `login.changed`, `login.renewal_failed`, `check-run.changed`) | The owning user, a tenant administrator of the record's tenant, and a global administrator who already receives that tenant (the socket's own tenant, or every tenant after `{ "Route": "subscribe", "AllTenants": true }`). A record with no user id still reaches that tenant's tenant administrators and those global administrators. A record with no tenant id reaches global administrators only. |
 | Other entity changes (`objective.changed`, `lineage.changed`, `freeze.changed`, `wake.changed`, `trigger.fired`, `report.filed`, `chat.changed`, `peer.changed`, `deployment.*`, `incident.changed`, `runbook-execution.changed`, generic events) | Sockets of the entity's tenant. Global admins may opt in to every tenant with `{ "Route": "subscribe", "AllTenants": true }`. Events whose tenant cannot be resolved go to global admins only. |
 | Black box events (`blackbox.*`) | Sockets of the entry's tenant, plus global admins opted in to all tenants (not narrowed to the entry's owner). `blackbox.gc_completed` has no tenant and goes to global admins only. |
-| Conversation events (`conversation.*`, `turn.*` and `proposal.*`) | Only the sockets of the thread owner (same tenant and user). The all-tenants opt-in does not apply. |
+| Conversation events (`conversation.*`, `turn.*` and `proposal.*`) | The sockets of the person who started the conversation, and of the people who may read it while it is shared. The all-tenants opt-in does not apply. |
 | CLI permission events (`cli_permission.*`) | The request's approvers and owner: global admins of the request's tenant or opted in to all tenants, the tenant's tenant admins, and the owner of the conversation or mission. Each copy carries that recipient's own `canDecide` and `canRemember`. |
 
 A command (`Route: "command"`) may do what its caller may do over REST (see [command](#command)).
@@ -194,7 +203,7 @@ The WebSocket endpoint is always available at `/ws` on the Admiral port. Clients
 GET http://localhost:7890/api/v1/status/health
 ```
 
-The response includes the Admiral port. The WebSocket endpoint is at `/ws` on the same port.
+The response includes the Admiral port (`Ports.Admiral`). The WebSocket endpoint is at `/ws` on the same port.
 
 ### SSL/TLS
 
@@ -219,7 +228,7 @@ matched **case-insensitively**: `Route`/`route`, `action`, `id`, `data`, and so 
 (see [REST_API.md](REST_API.md)). Neither changes its casing within 2.x. A time may have fewer digits after the second than
 over REST.
 
-**Contract.** The endpoints, routes, command actions, and event types in this document are frozen for 2.x when 2.0.0 is released and listed in
+**Contract.** The endpoints, routes, command actions, and event types in this document are frozen for 2.x and listed in
 [API_SURFACE_2.0.md](API_SURFACE_2.0.md) (compatibility rules: [COMPATIBILITY.md](COMPATIBILITY.md)). New event types,
 payload fields, and command actions may be added in minor releases, so clients must ignore event types and fields they do
 not recognize. The Harbor link endpoint (`Harbor.LinkPath`, default `/v1.0/harbor/connect`) is a separate,
@@ -283,11 +292,11 @@ before applying events.
 ```
 
 A global administrator may add `"AllTenants": true` to receive entity events of every tenant (the snapshot echoes
-`"allTenants": true`). The flag is ignored for everyone else. Conversation events stay owner-only either way.
+`"allTenants": true`). The flag is ignored for everyone else. Conversation events are not affected.
 
 **Server responds with:** a [`status.snapshot`](#statussnapshot) message.
 
-The client receives all broadcast events it is entitled to ([`mission.changed`](#missionchanged), [`voyage.changed`](#voyagechanged), [`captain.changed`](#captainchanged), [`objective.changed`](#objectivechanged), [`check-run.changed`](#check-runchanged), [`deployment.changed`](#deploymentchanged), [`deployment.progress`](#deploymentprogress), [`environment.health`](#environmenthealth), [`incident.changed`](#incidentchanged), [`runbook-execution.changed`](#runbook-executionchanged), [`approval-needed`](#approval-needed), [black box events](#black-box-events), and [generic events](#generic-events)) as they occur. [Conversation events](#conversation-events) go only to the thread owner's sockets.
+The client receives all broadcast events it is entitled to ([`mission.changed`](#missionchanged), [`voyage.changed`](#voyagechanged), [`captain.changed`](#captainchanged), [`objective.changed`](#objectivechanged), [`check-run.changed`](#check-runchanged), [`deployment.changed`](#deploymentchanged), [`deployment.progress`](#deploymentprogress), [`environment.health`](#environmenthealth), [`incident.changed`](#incidentchanged), [`runbook-execution.changed`](#runbook-executionchanged), [`approval-needed`](#approval-needed), [black box events](#black-box-events), and [generic events](#generic-events)) as they occur. [Conversation events](#conversation-events) go only to the person who started the conversation and to those who may read it.
 
 ---
 
@@ -433,7 +442,7 @@ it sees for a mission after a restart sends none. Not recorded as events; the at
     "voyageId": "vyg_abc123def456ghi789jk",
     "status": "Assigned",
     "captainId": "cpt_frontier",
-    "employee": "Worker",
+    "employee": "Software Engineer",
     "tier": "Premium",
     "tierUpCount": 1,
     "tieredUpFromCaptainId": "cpt_open",
@@ -554,7 +563,7 @@ waiting on the same gate sends nothing more. Not recorded as an event; the full 
 | `data.missionId` | string | Mission ID |
 | `data.voyageId` | string \| null | Voyage ID |
 | `data.vesselId` | string \| null | Vessel ID |
-| `data.gate` | string | Gate the mission now waits on (`MissionWaitGateEnum`) |
+| `data.gate` | string | Gate the mission now waits on: `Dependency`, `Parent`, `IntegrationBarrier`, `BroadScope`, `BranchLock`, `VesselVoyageSlot`, `VoyageMissionSlot`, `CaptainSlot`, `EndpointSlot`, `RuntimeSlot`, `GlobalSlot`, `Placement`, `LaunchBackoff` or `Other` |
 | `data.previousGate` | string \| null | Gate it waited on before, or null when the wait just began |
 | `data.detail` | string \| null | Selection reason code or blocker reason recorded with the wait |
 | `data.sinceUtc` | string | When the wait on `gate` began |
@@ -1205,8 +1214,7 @@ Broadcast when a mission enters review and awaits an explicit approve or deny de
 
 ### Conversation events
 
-Sent only to the sockets of the person who started the conversation, except `proposal.changed`, which also goes to the people who
-may read a shared conversation. Every payload carries `conversationId`. Field names are camelCase.
+Sent to the sockets of the person who started the conversation, and of the people who may read it while it is shared. Every payload carries `conversationId`. Field names are camelCase.
 
 | Type | Payload | When |
 |---|---|---|
@@ -1234,6 +1242,40 @@ The direct captain chat endpoint (`POST /api/v1/captains/{id}/chat` with a `Turn
 }
 ```
 
+### Colleague events
+
+Broadcast (2.0.0) to the sockets of the tenant when employees work with each other. The payloads carry ids and states only, never
+the text: read the record again for it.
+
+| Type | Payload | When |
+|---|---|---|
+| `consult.changed` | `{ id, state, askerEmployeeId, employeeId, lineageId }` | A question to a colleague is asked, runs or ends |
+| `message.sent` | `{ id, messageThreadId, senderEmployeeId, urgency, lineageId }` | A message is sent |
+| `finding.changed` | `{ id, state, subjectKind, severity, disposition, authorEmployeeId, addresseeEmployeeId, lineageId, voyageId, missionId }` | A finding is filed, answered, reopened, disputed or closed |
+| `escalation.changed` | `{ id, state, level, holderEmployeeId, lineageId, missionId }` | An escalation opens, moves to another level or is answered |
+| `dispute.changed` | `{ id, state, level, holderEmployeeId, lineageId, missionId }` | A dispute opens, moves to another level or is decided |
+| `authority.changed`, `budget.changed` | `{ id, employeeId }` | What an employee may do without asking, or a budget, changed |
+
+See [CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md), [AUTHORITY.md](AUTHORITY.md) and [GUARDS.md](GUARDS.md).
+
+### guard.tripped
+
+Broadcast (2.0.0) to the sockets of the tenant when a [guard](GUARDS.md) stops a chain of work: `id`, `guard`, `action` (what it did, such as
+`FreezeLineage`), `lineageId`, `employeeId`, `freezeId`, `limit` and `used`.
+
+### Release and publishing events
+
+Broadcast (2.0.0) to the sockets of the tenant. `release.progress` tells how far a release is, `release.approval` that a person has to
+approve a version or a withdrawal, or did, and `release.intent` what became of the claim to publish a package. All three carry
+`id`, `entityType`, `message`, `vesselId`, `employeeId`, `missionId` and `lineageId`. `propagation.changed` (the update of the repositories
+that use a release), `outward.changed` (a post where strangers read) and `registry.changed` (a package registry) carry `id` and
+`employeeId`. See [PUBLISHING.md](PUBLISHING.md) and [REGISTRIES.md](REGISTRIES.md).
+
+### usage.snapshot
+
+Broadcast to the sockets of the tenant when the usage of an account was captured: `tenantId`, `snapshotId`, `hostId`, `runtime`, `provider`,
+`captainIds`, `capturedUtc` and `status`.
+
 ### CLI permission events
 
 Sent when a CLI captain's permission prompt (for example a shell command under the `ApproveInArmada` policy) starts
@@ -1248,7 +1290,7 @@ are camelCase.
 | `cli_permission.resolved` | `{ requestId, status, request }` | The request became `Allowed`, `Denied`, `Expired`, or `Cancelled` |
 
 `request` is the [CliPermissionRequest](REST_API.md#clipermissionrequest) (tool, redacted input and summary, suggested
-rule, captain, mission, vessel or thread, `expiresUtc`, decision fields) with `canDecide` and `canRemember` computed for
+rule, captain, mission, vessel or conversation, `expiresUtc`, decision fields) with `canDecide` and `canRemember` computed for
 the receiving socket's identity (`canDecide` is false once the request is no longer pending).
 
 ```json
@@ -1462,7 +1504,7 @@ same payload. The generic event types (also listed in [API_SURFACE_2.0.md](API_S
 | Event | `event.deleted`, `event.batch_deleted` |
 | Fleet | `fleet.batch_deleted` |
 | Merge queue | `merge.purged`, `merge.batch_purged` |
-| Mission | `mission.completed`, `mission.deleted`, `mission.landing_failed`, `mission.manual_complete_no_dock`, `mission.pull_request_open`, `mission.restarted`, `mission.review_approved`, `mission.review_denied`, `mission.work_produced`, `mission.batch_deleted`, the 1.7.0 stage time events `mission.stage_over_budget`, `mission.stage_rerouted` and `mission.stage_tiered_up_for_time` (see below), and [`mission.status_changed`](#missionstatus_changed) (which adds `status` and `previousStatus`) |
+| Mission | `mission.completed`, `mission.deleted`, `mission.landing_failed`, `mission.manual_complete_no_dock`, `mission.pull_request_open`, `mission.restarted`, `mission.review_approved`, `mission.review_denied`, `mission.work_produced`, `mission.batch_deleted`, the 1.7.0 stage time events `mission.stage_over_budget`, `mission.stage_rerouted` and `mission.stage_tiered_up_for_time` (see below), the waits of a run that needs an answer (`mission.waiting_for_approval`, `mission.awaiting_answer`, `mission.awaiting_amendment`, their ends `mission.approval_answered`, `mission.answer_received`, `mission.amendment_received`, and `mission.waiting_long` when its manager is told of a long wait), and [`mission.status_changed`](#missionstatus_changed) (which adds `status` and `previousStatus`) |
 | Vessel | `vessel.batch_deleted` |
 | Voyage | `voyage.deleted`, `voyage.batch_deleted` |
 
@@ -3135,10 +3177,12 @@ recognize.
 | `prUrl` | string \| null | Pull request URL |
 | `commitHash` | string \| null | Git commit hash (HEAD) captured at mission completion |
 | `diffSnapshot` | string \| null | Saved git diff snapshot captured at mission completion |
-| `employee` | string \| null | Employee for this mission (for example `Worker`, `Architect`, `Judge`) |
+| `employeeName`, `employeeId` | string \| null | Employee that does this mission (for example `Software Engineer`), and its id (`emp_`) |
+| `duty` | string \| null | Duty of the work; null for the duty the employee name stands for |
+| `lineageId` | string \| null | Lineage the mission belongs to (`lin_`) |
 | `failureReason` | string \| null | Human-readable failure detail (not stable; do not parse) |
 | `requiresReview` | bool | Whether the mission stops at a review gate |
-| `failureKind` | string \| null | Structured failure classification (`MissionFailureKindEnum`: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked`). Branch on this, not on `failureReason` |
+| `failureKind` | string \| null | Structured failure classification (`MissionFailureKindEnum`: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked`, `ParentFailed`). Branch on this, not on `failureReason` |
 | `createdUtc` | string | ISO 8601 creation timestamp |
 | `startedUtc` | string \| null | ISO 8601 start timestamp |
 | `completedUtc` | string \| null | ISO 8601 completion timestamp |
@@ -3156,8 +3200,11 @@ mission or a voyage's missions are read; WebSocket commands and events do not co
 | `runtime` | string | [AgentRuntimeEnum](#agentruntimeenum) value |
 | `model` | string \| null | Model override |
 | `state` | string | [CaptainStateEnum](#captainstateenum) value |
-| `currentMissionId` | string \| null | Currently assigned mission |
-| `currentDockId` | string \| null | Currently assigned dock (worktree) |
+| `activeMissionCount` | int | Missions it runs now |
+| `activeMissionIds` | array | Their ids |
+| `currentSessionId` | string \| null | Session that holds the captain alone, such as an analysis |
+| `maxConcurrency` | int | Most missions at once |
+| `loginId` | string \| null | Runtime login (`rlg_`) it runs as; null is the login of the host |
 | `processId` | int \| null | OS process ID |
 | `recoveryAttempts` | int | Number of recovery attempts |
 | `lastHeartbeatUtc` | string \| null | ISO 8601 last heartbeat timestamp |
@@ -3223,7 +3270,12 @@ mission or a voyage's missions are read; WebSocket commands and events do not co
 | `WorkProduced` | Agent exited successfully; work ready for landing |
 | `PullRequestOpen` | Pull request created, awaiting merge confirmation |
 | `Testing` | Work complete, under automated testing |
+| `Verifying` | The agent exited; the stage checks are queued or running |
 | `Review` | Awaiting human review |
+| `Blocked` | Held because a stage it depends on failed, or after its time budget; it waits until that is resolved |
+| `WaitingForApproval` | Stopped on an unanswered command prompt or proposal with its work kept; the answer returns it to `Pending` |
+| `AwaitingAnswer` | The run ended and waits for the answer to an escalation, which starts it again |
+| `AwaitingAmendment` | The run ended and waits for an amended plan, or its refusal, which starts it again |
 | `Complete` | Successfully completed (code landed) |
 | `Failed` | Mission failed |
 | `LandingFailed` | Landing (merge/PR) failed; may be retried |
@@ -3234,10 +3286,10 @@ mission or a voyage's missions are read; WebSocket commands and events do not co
 | Value | Description |
 |---|---|
 | `LocalMerge` | Merge the branch into the default branch in the vessel's working directory; nothing is pushed |
-| `MergeAndPush` | Merge the branch into the default branch in the vessel's working directory, then push it to the remote (the default) |
+| `MergeAndPush` | Integrate and verify in the mission dock, then push the exact verified commit to the remote target branch (the default); a dirty developer checkout is left untouched |
 | `PullRequest` | Create a pull request and poll for merge confirmation |
 | `MergeQueue` | Enqueue the branch into Armada's merge queue |
-| `None` | No automated landing; leave work on the branch |
+| `None` | No automated landing: the mission stops at `WorkProduced` with its work on the branch |
 
 #### BranchCleanupPolicyEnum
 
@@ -3251,7 +3303,8 @@ mission or a voyage's missions are read; WebSocket commands and events do not co
 
 | Value | Description |
 |---|---|
-| `Open` | Voyage created, missions being set up |
+| `Building` | Being created; none of its missions starts until it is `Open` |
+| `Open` | Created, no mission has started |
 | `InProgress` | Has active missions in progress |
 | `Complete` | All missions completed |
 | `Failed` | Reached a terminal state with one or more failed missions |
@@ -3275,6 +3328,7 @@ mission or a voyage's missions are read; WebSocket commands and events do not co
 | `ClaudeCode` | Anthropic Claude Code CLI |
 | `Codex` | OpenAI Codex CLI |
 | `Gemini` | Google Gemini CLI |
+| `Antigravity` | Google Antigravity CLI |
 | `Cursor` | Cursor agent CLI |
 | `Mux` | Mux CLI |
 | `OpenCode` | OpenCode CLI |

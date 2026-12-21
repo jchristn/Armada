@@ -228,10 +228,10 @@ After this step you can reference the playbooks in mission descriptions: "Implem
 
 ## Step 8: Talk to an executive
 
-Your repositories, captains and playbooks are in place, so you can now ask Armada itself instead of your coding agent:
+Your repositories, captains and playbooks are in place, so you can now ask the CEO, the executive every installation starts with, instead of your coding agent:
 
 ```bash
-armada executive say "Ask Armada" "Which of my repositories need attention first, and why?" --follow
+armada executive say CEO "Which of my repositories need attention first, and why?" --follow
 ```
 
 You signed in with `armada login` in Step 1, and that is all it needs. An executive reads without asking. What it wants to change
@@ -271,11 +271,11 @@ If you'd rather hand the whole thing to the agent in one shot, the minimal promp
 - `enumerate entityType=vessels maxResults=100` returns every vessel with non-zero `ProjectContextLength` and `StyleGuideLength`.
 - `enumerate entityType=captains` returns one row per agent harness you registered (Claude Code, Codex, Gemini, Cursor as appropriate), each with a `Runtime` and non-empty system-instructions length.
 - `enumerate entityType=playbooks` returns the markdown set you loaded.
-- `armada executive say "Ask Armada" "What can you see?" --follow` answers with your fleets and vessels.
+- `armada executive say CEO "What can you see?" --follow` answers with your fleets and vessels.
 - Any new repos that needed initialization show a `main` branch on GitHub with the initial commit.
 
 From here, you can dispatch missions, open voyages, and route work between captains.
 
 ## Where captains execute (local vs. Harbor)
 
-By default the Admiral launches captains as child processes on its own machine (Local mode) -- the setup above is all you need. If the Admiral runs in Split mode (`deploymentMode: "Split"`, for example in a container or on a remote host; experimental), or you set `RequireHarborForLaunch`, captains instead execute on a host-side **Harbor** runner that dials out to the Admiral and runs the CLIs where your logins and repos already live. In that case, install and start the Harbor app on your machine, point it at the Admiral, and mint it a credential (see `docs/HARBOR.md`); dispatched missions then run on your Harbor rather than the Admiral. Each user's launches require that user's own connected Harbor.
+By default the Admiral launches captains as child processes on its own machine (Local mode), and the setup above is all you need. If the Admiral runs in Split mode (`deploymentMode: "Split"`, for example in a container or on a remote host; experimental), or you set `RequireHarborForLaunch`, captains instead execute on a host-side **Harbor** runner that dials out to the Admiral and runs the CLIs where your logins and repos already live. In that case, install and start the Harbor app on your machine, point it at the Admiral, and give it a Harbor token with **Pair This Harbor...** (see `docs/HARBOR.md`); dispatched missions then run on your Harbor rather than the Admiral. Each user's launches require that user's own connected Harbor.

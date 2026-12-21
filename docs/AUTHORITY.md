@@ -15,7 +15,7 @@ Every call an employee's run makes is checked by the Admiral against the employe
 
 1. An act that only a person may do is refused (`PersonOnly`). So is a tool that has no declaration.
 2. An employee may never change itself or anyone above it, nor anyone outside its own subtree.
-3. The tools of the employee's duty run. A Worker submits its result, a Judge its verdict.
+3. The tools of the employee's duty run. A Software Engineer submits its result, a Code Reviewer its verdict.
 4. When a person's request started the chain of work, the act must be one that person could do. Otherwise it waits for
    approval.
 5. An employee may freeze an employee below it. Otherwise an authority item that covers the act lets it run, and the record
@@ -114,8 +114,8 @@ that no manager takes on reaches the people who approve for the executive at the
 ## Who answers a request
 
 A proposal goes to the executive's owner, the members of its office who may approve, the tenant admins, and the person
-whose request raised it. Each may approve only an act their own role covers. With no owner, as for the CEO after an
-upgrade, the tenant admins and the person who asked are left. See
+whose request raised it. Each may approve only an act their own role covers. With no owner, as for the CEO until
+you give it one, the tenant admins and the person who asked are left. See
 [EXECUTIVES.md](EXECUTIVES.md#what-the-executive-does-with-your-request) for the choices on the card.
 
 ## Acts that stay with a person
@@ -127,11 +127,12 @@ that is only ever a person's has no MCP tool.
 
 | Area | Only a person may |
 |---|---|
-| Approvals | Approve a proposal, a deployment, a mission review or one call of a command permission request, unless they lent that kind to a harness token of their own (below). Let a whole conversation act or run commands without asking. Give an inbox item an answer its kind does not declare |
-| Versions | Change the version number of a release |
-| Authority | Grant authority. Create an executive or change who belongs to its office. Change the person an employee or executive answers to. Store a rule or a policy that lets commands run without asking, including `Bypass` on a captain or an employee and the `permissions` settings |
+| Approvals | Approve a proposal, a deployment, a mission review or one call of a command permission request, unless they lent that kind to a harness token of their own (below). Let a whole conversation act or run commands without asking. Answer an escalation or decide a dispute that reached a person. Turn on a standing approval. Say that the repositories a release left for a person are taken care of. Give an inbox item an answer its kind does not declare |
+| Versions | Approve the version of a release, declare its push lost, or withdraw it. Let the work of an objective write a version number. Change the version number of a release |
+| Authority | Grant authority. Create an executive or change who belongs to its office. Change the person an employee or executive answers to. Lock or unlock a definition. Restore a retired employee. Apply an organization manifest that grants authority, or revert one. [Reorganize into the company structure](EMPLOYEES.md#the-company-structure). Set how many seeded defects a reviewer must catch (the `verification` settings). Store a rule or a policy that lets commands run without asking, including `Bypass` on a captain or an employee and the `permissions` settings |
 | Identity | Create a user or a tenant. Set a user's password, email or role. Create, replace or reactivate a token, a Harbor or harness credential or an enrollment code. Change the remote access settings (`remoteControl`). Restore a backup or reset the server |
-| Secrets and tokens | Reveal a token. Lend a token an approval |
+| Secrets and tokens | Create, replace or delete a secret or a grant of one. Change the master key. Reveal a token. Lend a token an approval, or the right to reveal |
+| Evaluation | Approve the evaluation set that gates a retune, or withdraw it ([RETUNING.md](RETUNING.md)) |
 | Outside | Connect Slack or Teams, or change a connection. Link a chat channel, or change, test or remove a link. Link one's own chat account. Register or widen an A2A peer, accept the changed Agent Card of a remote employee, and raise an employee's exposure. MCP has no tool for the chat acts ([CHAT.md](CHAT.md#over-mcp)) |
 | Triggers | Create, change, test or delete a trigger. The MCP tools for them exist so that an employee's call becomes a proposal; a person's token is refused ([TRIGGERS.md](TRIGGERS.md)) |
 | Hosts | Run a command one chooses on a host: probe a Harbor, run a workspace command (the dashboard terminal), run a check with a command override or run such a check again, run a fleet action that runs a command (a `Command` action, or one with an applicability command). Create or change a command that a record stores and Armada runs later: a workflow profile's commands, a vessel's commands, a fleet action's command, a stdio tool server's command, a registry package's commands, a merge entry's test command. Also refused through the remote-access Proxy, and while somebody outside the tenant changed the account ([below](#commands-on-hosts)) |
@@ -153,7 +154,7 @@ after its last use, at sign-out, and when the Admiral restarts. The clients ask 
 | Session from | Needs an elevation for |
 |---|---|
 | The CLI or the TUI | Every act in the table above, except changing one's own password, which takes the old one |
-| Any client | Granting authority (and approve and allow from now on). Creating a user or a tenant, changing a user. Creating, replacing or revealing a token. Lending an approval. Changing the remote access settings. Restoring a backup. Running a command on a host |
+| Any client | Granting authority (and approve and allow from now on), and applying a manifest that grants it. Turning on a standing approval. The acts on versions, except changing the number of a release. Creating a user or a tenant, changing a user. Creating, replacing or revealing a token. Lending an approval or the right to reveal. Writing a secret, changing the master key. Changing the remote access settings. Restoring a backup, resetting the server. Running or storing a command on a host |
 
 A command with no terminal cannot ask for a password, so a script that runs `armada` cannot do these acts.
 

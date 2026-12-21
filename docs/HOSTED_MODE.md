@@ -164,7 +164,8 @@ These work in any mode and are what the onboarding service uses. See [REST_API.m
 - `PUT /api/v1/tenants/{id}/state`: `Suspended` or `PendingDeletion` stops sign-in, credentials and Harbor links
   (live links are closed), and holds the tenant's missions as `TenantSuspended`. A right password on such a tenant
   answers `403` with `AccountState` and `PortalUrl`, so apps can explain it.
-- Entitlements limit users, captains, Harbors, vessels, employees, executives, concurrent missions and retention days.
+- [Entitlements](HOSTED_PLATFORM_CONTRACT.md#entitlements) limit users, captains, Harbors, vessels, employees, executives, peers, tool servers,
+  secrets, registries, triggers, standing orders, wakes, storage, concurrent missions and retention days.
   The server keeps findings, messages and consults for good. `FindingRetentionDays` deletes findings that many days after they
   closed, with their history and their disputes. `MessageRetentionDays` deletes message threads that have been quiet for that
   many days, and consults finished that long ago. Open findings, frozen threads and unread messages stay.

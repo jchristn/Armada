@@ -20,7 +20,7 @@ the real loop runs for two seconds with no input, so it includes every thread in
 
 ## Results
 
-Measured on an Apple M5 Max, .NET 10, Debug build, terminal 120x40 (grids) or 140x45 (Ask). "Before" is the code before
+Measured on an Apple M5 Max, .NET 10, Debug build, terminal 120x40 (grids) or 140x45 (Ask, the conversation screen that is now called Executives). "Before" is the code before
 the changes, measured with the same harness; times are means unless noted.
 
 | Measurement | Before | After |

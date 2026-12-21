@@ -159,7 +159,7 @@ armada chat link add acme direct --kind Office --employee Ava --server https://a
 Armada acts on a message only when it knows which Armada person wrote it. You link your account once, with a one-time code.
 
 **Dashboard.** On the connection's page, **Finish setting up**, step **Send a code to the app**, shows `link ABCDEFGHJK` and
-**Open the app in Slack**. Later the same is under **Settings**, **Integrations**, **Chat**, **Your chat account**, **Get a code**.
+**Open it in Slack**. Later the same is under **Settings**, **Integrations**, **Chat**, **Your chat account**, **Get a code**.
 
 **CLI.**
 
@@ -176,7 +176,8 @@ wants to talk to an executive does this for their own account.
 ## 9. Say hello, then add channels
 
 **Direct messages.** Write to the app, for example `What are you working on?`. The executive answers in the same chat. In the
-dashboard, **Finish setting up**, step **Say hello**, turns green when the first answer was posted.
+dashboard, when the first answer was posted, **Finish setting up** goes away and the page says "It works. To talk in a channel,
+or to follow a team there, choose Link a channel."
 
 **A channel.** For each channel the app is to work in:
 
@@ -188,11 +189,11 @@ dashboard, **Finish setting up**, step **Say hello**, turns green when the first
 
 | Field | What to choose |
 |---|---|
-| **Connection** | Your Slack connection |
+| **Connection** | Your Slack connection. The field shows only when you have more than one connection |
 | **Which channel?** | **A channel**, then **Name or link of the channel**: type `#builds`, or paste the link (in Slack: right-click the channel, **Copy**, **Copy link**). Or **Direct messages to the app** |
 | **What is it for?** | **Talk to an executive** (then **Executive**), **Follow a team** (then **Manager**), **Follow one piece of work**, or **What needs you** |
-| **It listens to** | **Only messages that mention the app**, or **Every message** (the executive then reads along and decides itself whether to answer) |
-| **Who may write** | Everybody who linked an account, or **Only these people** |
+| **It listens to** (under **How much**, which opens with a click) | **Only messages that mention the app**, or **Every message** (the executive then reads along and decides itself whether to answer) |
+| **Who may write** (under **How much**) | Everybody who linked an account, or **Only these people** |
 
 Choose **Link it**. Armada checks the channel with Slack first and says what is in the way (for example that the app is not in
 the channel yet). Then use **Test** on the link's row: a short test message appears in the channel.
@@ -215,7 +216,7 @@ Answers to people need no permission. For an employee to post on its own (a repo
 **UseChat** for that channel, with a limit of posts an hour. Without it, what it writes waits in Needs You as a proposal.
 
 **Dashboard.** **Organization**, the employee, the **Permissions** tab, **Give a permission**. In **What it may do** choose
-"write first in a linked channel of Slack or Teams", in **In which channels?** pick the channel (or **Every linked channel of
+**Write first in a chat channel**, in **In which channels?** pick the channel (or **Every linked channel of
 Slack**), set **Most posts an hour in each channel (optional)**, then **Give permission**. You may be asked for your password.
 
 **CLI.**
@@ -276,16 +277,16 @@ the permissions the app lacks. Then `armada doctor --server ...` and `armada cha
 | What you see | Likely cause | What to do |
 |---|---|---|
 | "This is the bot token. The app-level token starts with xapp-." (or the other way round) | The two tokens were pasted into each other's place | Paste each into its own field |
-| State **Failed**, `invalid_auth`, `not_authed` or `token_revoked` | A token was mistyped, revoked, or the app was reinstalled and has a new bot token | Dashboard: **Edit** (or **Replace the tokens**), paste both again. CLI: `armada chat connection update acme --replace-credentials --server ...` |
+| State **Needs you to act** (`Failed` in the API), `invalid_auth`, `not_authed` or `token_revoked` | A token was mistyped, revoked, or the app was reinstalled and has a new bot token | Dashboard: **Edit** (or **Replace the tokens**), paste both again. CLI: `armada chat connection update acme --replace-credentials --server ...` |
 | `not_allowed_token_type` | The bot token was given where the app-level token belongs | Make the `xapp-` token of step 4 and enter it again |
 | `socket_mode_disabled` or `link_disabled` | Socket Mode is off at the app | Slack: **Settings**, **Socket Mode**, **Enable Socket Mode** on. Then **Try again** in Armada |
 | "The app was not allowed everything" lists scopes | The app was installed before the scopes were in its manifest, or a workspace admin removed some | Slack: **OAuth & Permissions**, **Reinstall to Workspace**, **Allow**. If the bot token changes, enter it again |
 | `app_in_use` | The same app is connected already on this Admiral (in your tenant or another one) | Create a new app from the manifest for this connection, or remove the other connection |
 | The app does not answer in a channel | The app is not in the channel, the channel is not linked, or your account is not linked | `/invite @Armada`; **Link a channel**; send a new code. `armada chat person list --server ...` shows linked accounts |
 | The app answers "I do not know who you are in Armada" | Your Slack account is not linked | Step 8 |
-| The code is "not working" | It ran out (ten minutes), was used, was made for another connection, or was sent in a channel instead of a direct message | Get a new code and send it in the app's **Messages** tab |
+| The app answers "This code does not work" | It ran out (ten minutes), was used, was made for another connection, or was sent in a channel instead of a direct message | Get a new code and send it in the app's **Messages** tab |
 | `#name` is not found | The channel is private and the app is not in it, or it is archived | Invite the app first, or paste the channel's link |
-| `address_refused` | Your tenant's outbound policy refuses Slack's address | Remove the refusing entry under **Settings**, **Integrations**, **Outside Agents**, allowed addresses ([VAULT.md](VAULT.md#outbound-addresses)) |
+| `address_refused` | On the Admiral's machine, Slack's host name leads to a private address (a proxy or a DNS filter), and Armada reaches public addresses only | Allow that address under **Settings**, **Integrations**, **Outside Agents**, **Private networks Armada may reach** ([VAULT.md](VAULT.md#outbound-addresses)) |
 
 ## Removing it
 

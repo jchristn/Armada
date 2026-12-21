@@ -2089,27 +2089,27 @@ new tools in `E2E.McpTenantIsolation`.
 
 The pieces, in `Armada.Core.Services.Ask` unless noted:
 
-- **Policy** (`AskToolPolicy`): every BlackBox tool the MCP authorization registry declares as a Read (the 13 of
+- **Policy** (`AskToolPolicy`): every BlackBox tool the MCP authorization registry declares as a Read (the 14 of
   `McpBlackBoxTools.ReadTools` plus `export_blackbox_fixture`) runs without approval; every other black box tool
   (recovery, recommendation, resolve, annotate, pin, delete, purge, gc, reanalyze) becomes a proposal. The
-  admin-level reads stay allowlisted because the gate wraps the registry check: a thread call runs as the thread
+  admin-level reads stay allowlisted because the gate wraps the registry check: a call runs as the conversation's
   owner, so `get_blackbox_retention` (TenantAdmin) and `get_blackbox_storage` / `export_blackbox_fixture` (AdminOnly)
-  are refused with Forbidden for an owner without the role (`E2E.AskThreads` admin_reads_keep_caller_authorization).
+  are refused with Forbidden for an owner without the role (`E2E.Conversations` admin_reads_keep_caller_authorization).
 - **Prompt** (`AskBlackBoxGuidance.Section`): the "## Black box" section of the built-in `executive.system` template (get
   the summary first, read only the needed sections, page evidence, answer with What happened / Why / My opinion /
   What could have been done differently / Next steps, never invent files, commits or missions, say when facts are
   missing, offer FailureReason when there is no entry, offer to save the opinion as a note). An untouched earlier
   built-in is upgraded at startup; `AskTurnCoordinator.BuildPrompt` appends the section to a customized template that
   lacks the heading, so operator edits keep working.
-- **Quick action** `/blackbox` (`AskQuickActionCatalog`): `missionId` (type `mission`, required) and `question` (text,
+- **Quick action** `/blackbox` (dashboard `src/Armada.Dashboard/src/lib/askQuickActions.ts`, TUI `AskQuickActions`): `missionId` (type `mission`, required) and `question` (text,
   optional) mapping to `get_blackbox`; `question` is removed before the tool runs (the client sends it to the captain).
-- **Card**: tracked entity `BlackBox` (`AskTrackedEntityTypeEnum`). `AskWorkSnapshotBuilder.BlackBox` (the
-  `IBlackBoxService`) reads the entry as the thread's owner into `AskWorkSnapshot.BlackBox` (`AskBlackBoxCard`: the
+- **Card**: tracked entity `BlackBox` (`TrackedEntityTypeEnum`). `AskWorkSnapshotBuilder.BlackBox` (the
+  `IBlackBoxService`) reads the entry as the conversation's owner into `TrackedWorkSnapshot.BlackBox` (`ConversationBlackBoxCard`: the
   digest, conflicting missions, the first conflicted files, recommendations, note count and the follow-ups from
   `AskBlackBoxGuidance.FollowUps`: Fix it and Apply as proposals, Draft an Armada fix mission and Compare with
   similar failures as messages). The card's state is Succeeded for Resolved and ArmadaFixed, otherwise Failed.
 - **Linking** (`AskWorkLinker`, `Armada.Server.Ask.AskActionService`): `get_blackbox` links the card (as a quick action,
-  an approved proposal, or a thread read); the write tools refresh it; `LinkMentionedBlackBoxesAsync` links the cards
+  an approved proposal, or a read in a turn); the write tools refresh it; `LinkMentionedBlackBoxesAsync` links the cards
   of mentioned missions (`AskTurnCoordinator.OnConversationText`).
 - **Approval**: an approved `run_blackbox_recovery` or `apply_blackbox_recommendation` proposal runs the dry run, then
   confirms it with its token (`DryRunThenConfirmAsync`); `McpBlackBoxTools.CallerAuthorKind` attributes the notes of a conversation to

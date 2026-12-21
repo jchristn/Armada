@@ -96,7 +96,7 @@ dispatch({
 })
 ```
 
-Returns the Voyage object; its missions are created and queued for assignment. Save the voyage `id` for monitoring. Add `pipeline` (a pipeline name) or `pipelineId` to run each mission through a multi-stage pipeline (for example Architect -> Worker -> Judge) instead of the vessel's or fleet's default.
+Returns the Voyage object; its missions are created and queued for assignment. Its `Assigned` says which employee does each mission: check it against what the person asked. Save the voyage `id` for monitoring. Add `pipeline` (a pipeline name) or `pipelineId` to run each mission through a multi-stage pipeline (for example `Tested`: a Software Engineer builds, a QA Engineer tests, a Code Reviewer judges) instead of the vessel's or fleet's default.
 
 **Or create a standalone mission** (for one-off tasks):
 
@@ -144,7 +144,7 @@ dispatch({
 })
 ```
 
-A target wins over `requestedCaptainId`. `captainAssignments` rows for a pipeline employee can name `loginId` or `runtime` (with `model`, `strategy` and `strictCaptain`) instead of a captain. `get_captain_selection({ missionId })` shows the decision afterward: the target, where the strategy came from, the login that ran the mission and why the others lost. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#captain-targets-and-precedence-160) and [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md).
+A target wins over `requestedCaptainId`. `captainAssignments` rows name a pipeline employee (`employeeName`) and can name `loginId` or `runtime` (with `model`, `strategy` and `strictCaptain`) instead of a captain. `get_captain_selection({ missionId })` shows the decision afterward: the target, where the strategy came from, the login that ran the mission and why the others lost. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#captain-targets-and-precedence-160) and [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md).
 
 ### 4. Monitor
 
@@ -189,7 +189,7 @@ For a quick system-wide overview:
 status()
 ```
 
-To see everything that needs a human's attention or action right now - missions in Review, deployments pending approval, proposals of employees awaiting approval, failed missions/landings/merges/deployments, and stalled captains - most-urgent first:
+To see everything that needs a human's attention or action right now - missions in Review, deployments pending approval, proposals of employees awaiting approval, failed missions/landings/merges/deployments, and stalled captains, and questions, commands and disputes that wait for an answer - most-urgent first:
 
 ```
 enumerate({ entityType: "inbox", maxResults: 25 })
@@ -200,7 +200,7 @@ enumerate({ entityType: "inbox", maxResults: 25 })
 When missions fail:
 
 By the time a mission reaches `Failed`, Armada has usually already tried to save it: it resumed the captain in place,
-repaired a broken report, sent Judge findings back for rework, or moved the work up the employee's ladder to
+repaired a broken report, sent the reviewer's findings back for rework, or moved the work up the employee's ladder to
 a stronger model. Look at what was tried before you redispatch, or you may repeat an attempt that already failed.
 
 1. **Read the attempt history** to see each attempt's captain, model, failure kind, repair and tier-up:
@@ -208,7 +208,7 @@ a stronger model. Look at what was tried before you redispatch, or you may repea
    get_mission_attempts({ missionId: "msn_..." })
    get_mission_submissions({ missionId: "msn_..." })
    ```
-   `get_mission_submissions` returns the typed plan, verdict or result each attempt submitted, including a Judge's
+   `get_mission_submissions` returns the typed plan, verdict or result each attempt submitted, including a reviewer's
    findings with file, line and severity.
 
 2. **Read the events** to understand what happened:
@@ -222,7 +222,7 @@ a stronger model. Look at what was tried before you redispatch, or you may repea
    get_mission_log({ missionId: "msn_...", lines: 200 })
    ```
 
-4. **Restart or redispatch.** `restart_mission({ missionId, description })` resets a Failed or Cancelled mission to Pending (optionally with a new title or description); `retry_landing({ missionId })` rebases a `LandingFailed` mission onto the current target and tries to land it again. Otherwise dispatch a new voyage with corrected mission descriptions. Common fixes:
+4. **Restart or redispatch.** `restart_mission({ missionId, description })` resets a Failed, LandingFailed or Cancelled mission to Pending (optionally with a new title or description); `retry_landing({ missionId })` rebases a `LandingFailed` mission onto the current target and tries to land it again. Otherwise dispatch a new voyage with corrected mission descriptions. Common fixes:
    - Mission was too vague -> add specific file paths and expected behavior
    - Captain hit a dependency issue -> add setup instructions to the description
    - Files overlapped with another mission -> narrow the scope or combine into one mission
@@ -266,11 +266,11 @@ What an executive may not do by itself becomes a proposal (`aap_`). Tell the per
 |------|-----------|-------------|
 | `enumerate` | `entityType` (required): fleets, vessels, captains, missions, voyages, docks, events, merge_queue, and more (see below) | Paginated query for any entity type. Default `maxResults` is 10 (max 1000). |
 
-Other entity types: objectives (backlog items), employees, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, check_runs, releases, deployments, incidents, runbooks, runbook_executions, model_endpoints, jobs, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires `runId`), and vessel_health.
+Other entity types: inbox, objectives (backlog items), employees, executives, conversations, proposals, findings, escalations, lineages, freezes, standing_orders, reports, artifacts, runtime_logins, model_endpoints, harbors, prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, memories, check_runs, releases, deployments, incidents, runbooks, runbook_executions, jobs, blackbox, vessel_import_batch, fleet_action, fleet_action_run, fleet_action_run_target (requires `runId`), and vessel_health. The description of `entityType` in the tool's schema names them all.
 
-Optional filters: `maxResults` (default 10), `skip`, `continuationToken`, `order` (CreatedAscending/CreatedDescending, default CreatedDescending), `status`, `createdAfter`, `createdBefore`, `search`, plus entity-specific filters (`fleetId`, `vesselId`, `captainId`, `voyageId`, `missionId`, `eventType`, `runId`, `includeInactive`).
+Every type takes `maxResults` (default 10), `skip` and `continuationToken`. Most also take `order` (CreatedAscending/CreatedDescending, default CreatedDescending), `status`, `createdAfter`, `createdBefore` and `search`, and some take filters of their own (`fleetId`, `vesselId`, `captainId`, `voyageId`, `missionId`, `employeeId`, `eventType`, `runId`, `includeInactive`). A filter that a type does not take is refused, and the error names those it takes.
 
-Boolean include flags (all default to `false`): `includeDescription` (missions, voyages), `includeContext` (vessels), `includeTestOutput` (merge_queue), `includePayload` (events), `includeOutput` (fleet_action_run_target). When `false`, length hints are returned instead of full text.
+Boolean include flags (all default to `false`): `includeDescription` (missions, voyages, prompt_templates, playbooks), `includeContext` (vessels), `includeTestOutput` (merge_queue), `includePayload` (events), `includeOutput` (fleet_action_run_target). When `false`, length hints are returned instead of full text.
 
 ### Fleets
 
@@ -296,10 +296,10 @@ Boolean include flags (all default to `false`): `includeDescription` (missions, 
 
 | Tool | Parameters | Description |
 |------|-----------|-------------|
-| `dispatch` | `title` (required), `vesselId`, `missions` (array of {title, description, key, parentKey, branchStrategy, ownedPaths}), `description`, `pipeline` (name) or `pipelineId`, `objectiveId`, `selectedPlaybooks`, `captainAssignments` | Dispatch a voyage with missions - the primary way to create work. `vesselId` and `missions` are needed to create work; without either, an empty voyage is created. |
+| `dispatch` | `title` (required), `vesselId`, `missions` (array of {title, description, employee, duty, mode, tier, captainTarget, key, parentKey, branchStrategy, startFromMissionId, ownedPaths}), `description`, `pipeline` (name) or `pipelineId`, `landingMode`, `objectiveId`, `selectedPlaybooks`, `captainTarget`, `captainAssignments`, `draft` | Dispatch a voyage with missions - the primary way to create work. `vesselId` and a mission are required, unless `draft` is true: that creates an empty voyage, to which `create_mission` adds missions later. |
 | `voyage_status` | `voyageId` (required), `summary` (default true) | Get voyage status: the voyage with mission counts by status. Missions are not embedded; page them with `enumerate` (`entityType: "missions"`, `voyageId`). |
 | `voyage_tree` | `voyageId` (required) | The voyage's missions as logical missions with their pipeline stages and children (at most 1000 missions) |
-| `cancel_voyage` | `voyageId` (required) | Cancel voyage and all pending missions |
+| `cancel_voyage` | `voyageId` (required) | Cancel a voyage and its Pending, Assigned and Blocked missions. Missions that are running, in review or landing go on, and the answer names them; stop one with `cancel_mission` |
 | `purge_voyage` | `voyageId` (required) | Permanently delete voyage and all missions (cannot be undone) |
 
 ### Missions
@@ -307,10 +307,10 @@ Boolean include flags (all default to `false`): `includeDescription` (missions, 
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `mission_status` | `missionId` (required), `includeWaits` | Get mission details; `includeWaits` adds its 100 most recent wait intervals |
-| `create_mission` | `title` (required), `description` (required), `vesselId` (required), `voyageId`, `employee`, `mode` (Implementation/Audit/Research), `tier` (Economy/Standard/Premium), `selectedPlaybooks` | Create and dispatch a standalone mission |
-| `update_mission` | `missionId` (required), `title`, `description`, `vesselId`, `voyageId`, `priority`, `branchName`, `prUrl`, `parentMissionId`, `employee`, `mode` | Update mission metadata |
+| `create_mission` | `title` (required), `description` (required), `vesselId`, `voyageId`, `employee`, `duty`, `mode` (Implementation/Audit/Research), `tier` (Economy/Standard/Premium), `captainTarget`, `workspaceKind` (Dock/Scratch/None), `selectedPlaybooks` | Create and dispatch a standalone mission. `vesselId` is required unless `workspaceKind` is Scratch or None, for work that needs no repository |
+| `update_mission` | `missionId` (required), `title`, `description`, `vesselId`, `voyageId`, `priority`, `branchName`, `prUrl`, `parentMissionId`, `employee`, `duty`, `mode` | Update mission metadata. The employee and the duty can change only until the mission starts |
 | `cancel_mission` | `missionId` (required) | Cancel a mission (stops its agent first; refused with `Conflict` when the stop is not confirmed) |
-| `restart_mission` | `missionId` (required), `title`, `description` | Reset a Failed or Cancelled mission to Pending for re-dispatch |
+| `restart_mission` | `missionId` (required), `title`, `description`, `requestedCaptainId`, `stageBudgetMinutes` | Reset a Failed, LandingFailed or Cancelled mission to Pending for re-dispatch, or restart a stage held over its time budget |
 | `retry_landing` | `missionId` (required) | Rebase a `LandingFailed` mission onto the current target and retry landing |
 | `purge_mission` | `missionId` (required) | Permanently delete a mission (cannot be undone) |
 | `transition_mission_status` | `missionId` (required), `status` (required) | Move mission through the state machine |
@@ -340,19 +340,19 @@ Complete, Failed, and Cancelled are terminal.
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `get_captain` | `captainId` (required) | Get captain details |
-| `create_captain` | `name` (required), `runtime` (ClaudeCode/Codex/Gemini/Antigravity/Cursor/Mux/OpenCode/Pi/ApiEndpoint/Custom; default ClaudeCode), `model`, `reasoningEffort`, `tier`, `systemInstructions`, `allowedDuties`, `mux*` options | Register a new captain |
+| `create_captain` | `name` (required), `runtime` (ClaudeCode/Codex/Gemini/Antigravity/Cursor/Mux/OpenCode/Pi/ApiEndpoint/Custom; default ClaudeCode), `model`, `reasoningEffort`, `tier`, `loginId`, `modelEndpointId`, `systemInstructions`, `allowedDuties`, `mux*` options | Register a new captain |
 | `update_captain` | `captainId` (required), plus any `create_captain` field | Update captain |
 | `release_captain` | `captainId` (required) | Lift a captain's quarantine and return it to the Idle pool |
 | `stop_captain` | `captainId` (required) | Stop a specific captain |
 | `freeze` | `scope` (Employee/Subtree/Lineage/Tenant/Server, required), `scopeId`, `reason` (required), `cancel` | Hold work until a person releases it; with `cancel` running work stops too |
 | `preview_freeze` | `scope` (required), `scopeId` | What a freeze would hold and stop |
-| `unfreeze` | `freezeId` (required), `reason` | Release a freeze (a person only) |
+| `unfreeze` | `freezeId` (required), `reason` | Release a freeze. A captain's run is refused, and so is every token when a guard placed the freeze: a person releases that one in Armada |
 | `get_lineage` | `lineageId` (required) | What one piece of work caused, and the freeze that holds it |
 | `get_lineage_summary` | `lineageId` (required) | One piece of work in numbers: outcome, changes, acts of people, tokens |
 | `get_insights` | `view` (required), `table`, `range`, `from`, `to`, `bucket`, filters, `limit` | How the organization does, within what you may see |
 | `get_attention_summary` | `range`, `subtreeId` | What the work took from people |
 | `get_team_performance` | `employeeId`, `range`, `limit` | One row per direct report |
-| `compare_revisions` | `employeeId`, `revision` (required), `against` | The work under a revision against the one before it |
+| `compare_revisions` | `employeeId` (required), `revision` (required), `against` | The work under a revision against the one before it |
 | `delete_captain` | `captainId` (required) | Delete captain (stops it first if working) |
 | `get_captain_log` | `captainId` (required), `lines` (default 100), `offset` (default 0) | Get paginated session log |
 
@@ -382,7 +382,7 @@ List them with `enumerate` and `entityType: "findings"`.
 | `get_merge_entry` | `entryId` (required) | Get merge entry details |
 | `enqueue_merge` | `vesselId` (required), `branchName` (required), `missionId`, `targetBranch` (default: "main"), `priority` (default 0, lower = higher), `testCommand` | Add a branch to the merge queue |
 | `cancel_merge` | `entryId` (required) | Cancel a queued merge |
-| `process_merge_queue` | none | Run tests and land passing branches |
+| `process_merge_queue` | none | Run tests and land passing branches, for every queued entry of the tenant |
 | `process_merge_entry` | `entryId` (required) | Test and land a single queue entry |
 | `delete_merge` | `entryId` (required) | Delete a terminal merge entry |
 | `purge_merge_queue` | `vesselId`, `status` | Purge all terminal merge entries (optionally filtered) |
@@ -393,7 +393,7 @@ List them with `enumerate` and `entityType: "findings"`.
 
 ### More Tools
 
-Armada exposes more MCP tools than this reference lists: objectives (backlog items), conversations, employees, authority, pipelines, playbooks, prompt templates, check runs, releases, deployments, runbooks, memory, fleet actions, vessel health, vessel import, model endpoints, papercuts, and token usage. Your MCP client's tool list shows every tool with its full schema; see [`MCP_API.md`](MCP_API.md) for the complete reference.
+Armada exposes more MCP tools than this reference lists: objectives (backlog items), conversations, employees, authority, pipelines, playbooks, prompt templates, check runs, releases, deployments, runbooks, memory, fleet actions, vessel health, vessel import, model endpoints, papercuts, and token usage. Your tool list stays inside a budget, so it may leave some tools out. Then it holds `find_tools`: search with `find_tools({ query })`, and run what it finds with `call_read_tool({ name, arguments })` or `call_acting_tool({ name, arguments })`. Tools that delete, stop, approve or publish are always in the list and are called by their own name. See [`MCP_API.md`](MCP_API.md#tool-lists-and-find_tools) for the complete reference.
 
 ## Decision-Making Guidance
 
@@ -420,7 +420,7 @@ Use `enumerate` for all collection queries. Use a small `maxResults` (10-25) to 
 
 - `stop_captain({ captainId })` - stop one captain
 - `freeze({ scope: "Tenant", reason, cancel: true })` - stop ALL running work and hold the rest until a person releases the freeze
-- `cancel_voyage({ voyageId })` - cancel a voyage and all its pending missions
+- `cancel_voyage({ voyageId })` - cancel a voyage and the missions that have not started; running ones go on
 - `cancel_mission({ missionId })` - cancel a single mission
 
 ---
@@ -436,5 +436,5 @@ If you were launched by Armada as a worker agent (not the orchestrator), these r
 - Do NOT push, create PRs, switch branches, or modify git config - Armada handles all of that
 - Armada hands you a run token for its MCP server. Your calls act as the mission's employee: read your work, record what you learned, submit your result. Every other tool is refused, and the token stops when the mission ends
 - You run in print mode with `--force` by default - all tool calls proceed without approval prompts (the `Refuse` CLI tool permission policy turns this off). Use your codebase tools (search, edit, terminal) to complete the mission.
-- Report your result with the submit tool for your employee when Armada offers it: `armada_submit_result` (Worker, Test Engineer, Linter and the other report employees), `armada_submit_verdict` (Judge) or `armada_submit_plan` (Architect). The tool checks the submission at once and returns any errors in the same call, so fix them and submit again. The `[ARMADA:RESULT]` and verdict marker lines still work as a fallback
+- Report your result with the submit tool of your mission's duty when Armada offers it: `armada_submit_result` (Build, Test, Lint, Specify, ReviewUsability), `armada_submit_verdict` (Judge), `armada_submit_plan` (Plan), `armada_submit_report` (Research), `armada_submit_triage` (Triage) or `armada_submit_release` (Release). The tool checks the submission at once and returns any errors in the same call, so fix them and submit again. The `[ARMADA:RESULT]` and verdict marker lines still work as a fallback
 - If you hit a blocking error, describe it clearly in your output and exit - the orchestrator will see the failure and can redispatch

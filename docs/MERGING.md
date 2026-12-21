@@ -181,9 +181,9 @@ Content that landed as a different commit without the trailer is not matched. Gi
 
 | Scope | Dashboard | TUI | CLI | REST |
 |---|---|---|---|---|
-| Global default | Server > Agent Settings > **Default Landing Mode** | Server settings > Agent Settings > Default Landing Mode | `armada config set landingMode MergeAndPush` (edits this machine's `settings.json`; restart the Admiral) | `PUT /api/v1/settings` with `{"LandingMode": "MergeAndPush"}` |
+| Global default | Settings > Server > Agent Settings > **Default Landing Mode** | Server settings > Agent Settings > Default Landing Mode | `armada config set landingMode MergeAndPush` (edits this machine's `settings.json`; restart the Admiral) | `PUT /api/v1/settings` with `{"LandingMode": "MergeAndPush"}` |
 | Vessel | Vessels > Edit > **Landing Mode** | Vessels > edit vessel > Landing Mode | n/a | `PUT /api/v1/vessels/{id}` with `LandingMode` |
-| Voyage | Voyages > New voyage > **Landing Mode** | New voyage > Landing Mode | `armada go --landing-mode MergeAndPush ...` | `POST /api/v1/voyages` with `LandingMode` |
+| Voyage | Missions > Voyages > **+ Voyage** > **Landing Mode** | New voyage > Landing Mode | `armada go --landing-mode MergeAndPush ...` | `POST /api/v1/voyages` with `LandingMode` |
 
 The global default lives in `settings.json` as `landingMode`. `AutoMergePullRequests` still applies to the `PullRequest` mode.
 
@@ -214,7 +214,7 @@ Nothing is migrated for you: every `LocalMerge` you set in 1.0.0 now merges with
          --data @- http://localhost:7890/api/v1/vessels/vsl_abc123
    ```
 
-3. **Check the global default.** If your `settings.json` sets `"landingMode": "LocalMerge"`, change it in the dashboard (Server > Agent Settings > Default Landing Mode), the TUI, with `PUT /api/v1/settings` and `{"LandingMode": "MergeAndPush"}`, or on the Admiral's machine with `armada config set landingMode MergeAndPush` followed by an Admiral restart. If `settings.json` has no `landingMode`, nothing needs to change.
+3. **Check the global default.** If your `settings.json` sets `"landingMode": "LocalMerge"`, change it in the dashboard (Settings > Server > Agent Settings > Default Landing Mode), the TUI, with `PUT /api/v1/settings` and `{"LandingMode": "MergeAndPush"}`, or on the Admiral's machine with `armada config set landingMode MergeAndPush` followed by an Admiral restart. If `settings.json` has no `landingMode`, nothing needs to change.
 
 4. **Check voyages and scripts.** Voyages created with `LandingMode` `LocalMerge` keep it; create new voyages with `MergeAndPush` (or no landing mode, to inherit the vessel's). Replace `armada go --push` with `armada go --landing-mode MergeAndPush` and `--pr` with `--landing-mode PullRequest` in scripts.
 

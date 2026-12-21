@@ -93,7 +93,7 @@ Antigravity can also work with your organization, not only dispatch to it:
 
 - **Talk to an executive** when you know the goal but not the missions: what to do next, work across several repositories, or
   anything its organization already looks after. It plans, dispatches what its authority covers and asks you for the rest. Say
-  "Ask the Product executive what is left for the release."
+  "Ask VP Product what is left for the release."
 - **Dispatch by hand** when you know which files change and what the result must be. It is shorter and needs no executive.
 - **Ask an employee as a tool.** On the page of an executive, a manager or a remote employee in the dashboard, you can offer it as an
   MCP tool. It then shows up in Antigravity's tool list, as `employee_` and its handle unless you name it. Restart Antigravity to see it. An
@@ -127,9 +127,9 @@ Since 1.6.0 a `dispatch` call (and `create_mission`) can say who runs the work w
 Each mission in a `dispatch` call can name an `employee` and a `mode` (`Implementation`, `Audit`, `Research`). Armada
 applies them, except that a multi-stage pipeline still assigns its own employees. A pipeline can mix open models with
 frontier models: an employee's ladder moves a stuck stage up to a stronger model on the same branch, and the
-pipeline's Judge strength rule keeps a weak Judge from approving strong work. When a mission does fail, call
+pipeline's Judge strength rule keeps a weak reviewer from approving strong work. When a mission does fail, call
 `get_mission_attempts` before redispatching to see what Armada already tried, and `get_mission_submissions` for the
-Judge's findings. See [OPEN_MODELS.md](OPEN_MODELS.md).
+reviewer's findings. See [OPEN_MODELS.md](OPEN_MODELS.md).
 
 ## Antigravity captains
 

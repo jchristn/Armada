@@ -122,8 +122,8 @@ The team has a local model on Mux captains (tier Economy) and Claude Code (tier 
 small changes only, so its envelope says so:
 
 ```bash
-armada employee envelope set Worker --duty Build --runtime Mux --files 3 --steps 12 --context 32000
-armada employee envelope set Worker --duty Build --runtime ClaudeCode --files 12 --steps 60 --context 160000
+armada employee envelope set "Software Engineer" --duty Build --runtime Mux --files 3 --steps 12 --context 32000
+armada employee envelope set "Software Engineer" --duty Build --runtime ClaudeCode --files 12 --steps 60 --context 160000
 ```
 
 The request has two requirements: R1, a discount code can be applied to an order, and R2, an expired code is refused.
@@ -146,10 +146,10 @@ model and the integration to Claude Code:
       "acceptanceCriteria": [
         { "id": "A1", "scenario": "An expired code", "expected": "ExpiredCode is raised", "verification": "pytest tests/test_discounts.py", "requirementIds": ["R2"], "decisionIndexes": [1], "negativeCases": ["An unknown code"] }
       ],
-      "employee": "Worker",
+      "employee": "Software Engineer",
       "captainTarget": { "kind": "Runtime", "runtime": "Mux" },
       "estimate": { "files": 2, "steps": 8, "contextTokens": 12000 },
-      "verifier": "Judge"
+      "verifier": "Code Reviewer"
     },
     {
       "kind": "implementation",
@@ -160,10 +160,10 @@ model and the integration to Claude Code:
       "acceptanceCriteria": [
         { "id": "A2", "scenario": "A 10 percent code on 100.00", "expected": "The total is 90.00", "verification": "pytest tests/test_orders.py", "requirementIds": ["R1"], "decisionIndexes": [], "negativeCases": ["A code on an empty order"] }
       ],
-      "employee": "Worker",
+      "employee": "Software Engineer",
       "captainTarget": { "kind": "Runtime", "runtime": "Mux" },
       "estimate": { "files": 2, "steps": 10, "contextTokens": 16000 },
-      "verifier": "Judge"
+      "verifier": "Code Reviewer"
     },
     {
       "kind": "integration",
@@ -175,10 +175,10 @@ model and the integration to Claude Code:
       "acceptanceCriteria": [
         { "id": "A3", "scenario": "An order with an expired code", "expected": "It is refused and nothing is stored", "verification": "pytest", "requirementIds": ["R1", "R2"], "decisionIndexes": [], "negativeCases": ["No code at all"] }
       ],
-      "employee": "Worker",
+      "employee": "Software Engineer",
       "captainTarget": { "kind": "Runtime", "runtime": "ClaudeCode" },
       "estimate": { "files": 5, "steps": 30, "contextTokens": 60000 },
-      "verifier": "Judge"
+      "verifier": "Code Reviewer"
     }
   ]
 }

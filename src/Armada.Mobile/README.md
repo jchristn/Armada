@@ -93,7 +93,7 @@ src/Armada.Core/Resources/i18n/    armada.json, bundled at build time as @armada
 app.config.ts, eas.json            app identity, plugins, EAS build profiles
 src/app/                           Expo Router routes (same paths as the dashboard; '/' is /home)
   _layout.tsx                      providers and the protected-route gate (sign-in, password change, app)
-  (app)/_layout.tsx                adaptive shell: bottom tabs on phones, sidebar on tablets (>= 768 dp)
+  (app)/_layout.tsx                adaptive shell: bottom tabs on phones, sidebar on tablets (>= 600 dp)
   (app)/(ask|approvals|work|more)/ one stack per tab; every dashboard route has a screen file here
 src/auth, src/profiles, src/storage  session, server profiles, secure storage (tokens), preferences
 src/i18n, src/theme                language (bundled + server catalog), themes and type scale
@@ -109,12 +109,12 @@ parity.json                        dashboard-to-mobile parity manifest
 ## Routes, placeholders, and parity
 
 - `python3 scripts/mobile/generate-route-screens.py` regenerates `src/navigation/dashboardRoutes.generated.ts` from
-  `App.tsx` and creates a screen for any new dashboard route (a placeholder, or a redirect for a dashboard
+  the dashboard's `AppRoutes.tsx` and creates a screen for any new dashboard route (a placeholder, or a redirect for a dashboard
   redirect). It never overwrites an existing screen; replace placeholders with real screens freely.
 - `python3 scripts/mobile/generate-parity-manifest.py` regenerates `parity.json`; statuses, screens, workstreams,
   and notes are edited by hand once an entry exists. Mark an entry `implemented` when its screen ships.
-- `npm run routes:check` and `npm run parity:check` run in CI. The parity check fails on missing or extra entries;
-  from W6 CI adds `--forbid-planned` so nothing may remain planned.
+- `npm run routes:check` and `npm run parity:check` run in CI. The parity check fails on missing or extra entries,
+  and (`--forbid-planned`) on an entry that is still `planned`.
 
 ## Builds and store submission (EAS)
 

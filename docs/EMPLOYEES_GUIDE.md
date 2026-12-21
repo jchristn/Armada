@@ -65,7 +65,7 @@ experience and what to validate, within the dispatched scope. Its duty is `Speci
 ### UX Designer (Usability Engineer)
 
 Improves the finished change from the user's side, including edge cases and consistency with the rest of the product. Its
-duty is `ReviewUsability`, its template `employee.usability_engineer`. It comes after the Worker and before tests and review.
+duty is `ReviewUsability`, its template `employee.usability_engineer`. It comes after the Software Engineer and before tests and review.
 
 ### Code Reviewer (Judge)
 
@@ -74,27 +74,27 @@ Reviews the work and decides whether it lands. Its duty is `Judge`, its template
 - It examines the diff through three lenses: **Correctness** (is the change right for the inputs it can receive),
   **Blast Radius** (what else could it break) and **Source Fidelity** (does it do what the mission asked, within scope, and
   match the real codebase).
-- A verdict is `PASS`, `FAIL`, `NEEDS_REVISION` or `SPEC_CONFLICT`. The Judge submits it with `armada_submit_verdict`,
+- A verdict is `PASS`, `FAIL`, `NEEDS_REVISION` or `SPEC_CONFLICT`. The Code Reviewer submits it with `armada_submit_verdict`,
   along with findings that name a file, line, severity, scenario and required fix. The tool checks the submission and
   returns any errors in the same call. A stored submission decides over any text.
 - Without a submission, the verdict is read from one standalone `[ARMADA:VERDICT] PASS` line (or another of the verdicts)
   outside any code block. Prose such as "Verdict: PASS" and conflicting lines do not count.
-- To block, the Judge must add a `## Affected Case` section with a line `File: <path>[:line]` or
+- To block, the Code Reviewer must add a `## Affected Case` section with a line `File: <path>[:line]` or
   `Scenario: <inputs and the wrong result>`. A blocking verdict without one is not accepted.
-- A `PASS` must fill all three lens sections and name a check that the Judge ran or a file it inspected.
-- A pipeline can require the Judge to be at least as strong as the captains whose work it reviews. See
+- A `PASS` must fill all three lens sections and name a check that the Code Reviewer ran or a file it inspected.
+- A pipeline can require the Code Reviewer's captain to be at least as strong as the captains whose work it reviews. See
   [Judge strength](#judge-strength).
 
 ### QA Engineer (Test Engineer)
 
-Reads the Worker's diff, finds missing coverage and writes tests in the style the repository already uses. Its duty is
+Reads the Software Engineer's diff, finds missing coverage and writes tests in the style the repository already uses. Its duty is
 `Test`, its template `employee.test_engineer`.
 
 ### Code Quality Engineer (Linter)
 
 Checks the changed code and documentation for style and correctness: naming, formatting, import order, obvious defects,
 broken links, and examples that no longer match the code. It fixes clear violations in the files the mission changed and
-reports the rest as findings. Its duty is `Lint`, its template `employee.linter`. Place it before the Judge.
+reports the rest as findings. Its duty is `Lint`, its template `employee.linter`. Place it before the Code Reviewer.
 
 ### Technical Writer (Recorder)
 
@@ -133,17 +133,17 @@ done by the Software Engineer and a Judge stage by the Code Reviewer.
 
 ### Judge strength
 
-A cheap Judge passing a frontier model's work is not much of a review. Each pipeline has a `judgeStrength` rule that
+A cheap captain passing a frontier model's work is not much of a review. Each pipeline has a `judgeStrength` rule that
 the voyages it creates copy at creation:
 
 | Value | What happens |
 |---|---|
 | `Off` | Any eligible captain judges. Pipelines and voyages stored before 1.5.0 read as Off. |
-| `Wait` | A Judge whose tier is below the highest tier of the captains that ran the reviewed stages is not eligible, so the review waits for a strong enough captain (`judge_strength`). New pipelines default to this. |
-| `ProceedAndFlag` | A strong enough Judge is preferred; when none is free the best available one runs and the mission gets a `mission.judge_strength_exception` event. |
+| `Wait` | A reviewing captain whose tier is below the highest tier of the captains that ran the reviewed stages is not eligible, so the review waits for a strong enough captain (`judge_strength`). New pipelines default to this. |
+| `ProceedAndFlag` | A strong enough captain is preferred; when none is free the best available one runs and the mission gets a `mission.judge_strength_exception` event. |
 
-With the rule on, a Judge from a different model family than the authors is preferred, so a Qwen Worker is reviewed by
-GPT-6.1 or Opus rather than by another Qwen when both are free. A captain named explicitly for the Judge stage is not
+With the rule on, a reviewing captain from a different model family than the authors is preferred, so work that Qwen wrote is
+reviewed by GPT-6.1 or Opus rather than by another Qwen when both are free. A captain named explicitly for the review stage is not
 held to the rule. Set it in the pipeline form in the dashboard or TUI, or with `judgeStrength` on the pipeline API.
 
 ### Pipeline Resolution Order (Precedence)
@@ -174,7 +174,7 @@ When a pipeline has multiple stages:
 
 ### The Architect Special Case
 
-The Architect outputs its plan as one fenced code block whose info string is `armada-plan`. Contract
+The Principal Architect outputs its plan as one fenced code block whose info string is `armada-plan`. Contract
 version 5 (2.0.0) is the current one; version 4 brought the mission hierarchy and path ownership:
 
 ````
@@ -189,7 +189,7 @@ version 5 (2.0.0) is the current one; version 4 brought the mission hierarchy an
 ````
 
 (Versioned plans also carry requirements, decisions, acceptance criteria and validation commands; they are
-omitted here.) The Admiral deserializes the block and creates one Worker mission (plus the downstream stages)
+omitted here.) The Admiral deserializes the block and creates one Software Engineer mission (plus the downstream stages)
 per entry.
 
 - `parent` is the 1-based number of an earlier entry this one builds on. It becomes the mission's
@@ -202,12 +202,12 @@ per entry.
   description and the captain's merge-conflict rules. Two entries that can run at the same time (neither an
   ancestor of the other, and neither the final integration entry) must not own overlapping paths: a plan of version 4 or 5 that
   does is rejected and the repair turn names both missions; a v3 plan only logs a warning.
-- `waitForOtherMissions` holds the mission until every other Worker mission in the voyage has settled
+- `waitForOtherMissions` holds the mission until every other building mission in the voyage has settled
   (`WaitForVoyageWorkers`).
 
 Sequencing comes only from these fields, never from description wording. After each stage, Armada compares the
 files the attempt changed with its owned paths and with the paths of missions running alongside it; a mismatch
-is recorded on the stage outcome as `OwnershipViolation` (or added to its cause note) and shown to the Judge. It is a
+is recorded on the stage outcome as `OwnershipViolation` (or added to its cause note) and shown to the Code Reviewer. It is a
 warning and never fails the mission.
 
 ### Captain Status Signals
@@ -221,7 +221,7 @@ change a captain can make:
   such output never changes the mission.
 - Only the InProgress/Testing toggle is applied. Review, WorkProduced, Complete, Failed, and
   Cancelled are decided by the Admiral from the process exit and the completion pipeline
-  (diff capture, boundary scan, Definition-of-Done gate, Judge verdict, landing); a status line
+  (diff capture, boundary scan, Definition-of-Done gate, review verdict, landing); a status line
   naming them is recorded as a progress event and otherwise ignored.
 
 ---
@@ -295,9 +295,9 @@ single voyage:
   "name": "SecurityReview",
   "description": "Implement then run security audit",
   "stages": [
-    { "employeeName": "Worker", "description": "Implement the feature" },
+    { "employeeName": "Software Engineer", "description": "Implement the feature" },
     { "employeeName": "Security Auditor", "description": "Audit for vulnerabilities" },
-    { "employeeName": "Judge", "description": "Final review" }
+    { "employeeName": "Code Reviewer", "description": "Final review" }
   ]
 }
 ```
@@ -384,16 +384,16 @@ the end of the list. Drag a card, use its arrows or press Alt+Up and Alt+Down to
 ### Ladders
 
 Priorities decide who starts a stage. The `ladder` decides who takes over when that captain cannot finish. It has the same
-matchers, lowest rung first. A Worker ladder could start with Qwen3.8 on an API endpoint, go on to GPT-6.1 on Codex and end
+matchers, lowest rung first. A Software Engineer's ladder could start with Qwen3.8 on an API endpoint, go on to GPT-6.1 on Codex and end
 with Opus on Claude Code, so the cheap model does what it can.
 
 A stage tiers up when its resumes are spent, when an `Unclassified` exit has used its one resume, after two unparsable tool
-calls or two iteration-limit stops in a row, after repeated runs without a change, or when the Judge still rejects the work
+calls or two iteration-limit stops in a row, after repeated runs without a change, or when the Code Reviewer still rejects the work
 after the rework rounds. The branch keeps the work so far, and the next captain is told how the last attempt failed.
 
 It stops after `maxTierUps` moves (default 2) or at the top rung. Without a ladder a stage moves only to a captain of a
-strictly higher tier. Product Manager, Architect, Judge and Recorder stages never tier up, and neither does a mission with
-a strict captain assignment. [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#ladder) has the details.
+strictly higher tier. Product Manager, Principal Architect, Code Reviewer and Technical Writer stages never tier up, and neither does a mission
+with a strict captain assignment. [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#ladder) has the details.
 
 ---
 
@@ -409,7 +409,7 @@ defaults for all templates. You can customize any template and reset at any time
 
 | Category | Purpose | Examples |
 |---|---|---|
-| **employee** | Core role instructions | `employee.worker`, `employee.architect`, `employee.product_manager`, `employee.usability_engineer`, `employee.judge`, `employee.test_engineer`, `employee.linter`, `employee.recorder` |
+| **employee** | Core role instructions | `employee.worker`, `employee.architect`, `employee.product_manager`, `employee.usability_engineer`, `employee.judge`, `employee.test_engineer`, `employee.linter`, `employee.recorder`, `employee.release_engineer`, `employee.vp_engineering`, `employee.engineering_manager`, `employee.vp_product` |
 | **mission** | Mission-level rules and constraints | `mission.rules`, `mission.context_conservation`, `mission.merge_conflict_avoidance`, `mission.progress_signals`, `mission.model_context_updates` |
 | **structure** | Layout wrappers for CLAUDE.md sections | `mission.metadata`, `mission.captain_instructions_wrapper`, `mission.project_context_wrapper`, `mission.code_style_wrapper`, `mission.model_context_wrapper`, `mission.playbooks_wrapper`, `mission.existing_instructions_wrapper` |
 | **commit** | Commit message instructions (always sent) and the sentence introducing the Armada trailers (sent only when commit metadata is enabled) | `commit.instructions_preamble`, `commit.trailers_preamble` |
@@ -432,7 +432,7 @@ and the structure wrappers):
 
 **Mission Context:**
 `{MissionId}`, `{MissionTitle}`, `{MissionDescription}`, `{MissionEmployee}`, `{Duty}`,
-`{VoyageId}`, `{BranchName}`, `{WorkspaceKind}`, `{EmployeePrompt}`, `{SelectedPlaybooksMarkdown}`,
+`{VoyageId}`, `{BranchName}`, `{WorkspaceKind}`, `{EmployeePrompt}`, `{EmployeeDirectory}`, `{EmployeeNotes}`, `{SelectedPlaybooksMarkdown}`,
 `{MissionCommitInstruction}`, `{MissionPushInstruction}`
 
 **Vessel Context:**
@@ -449,16 +449,16 @@ without one they hold a short "not available" note. The built-in `employee.judge
 `employee.test_engineer`, and `employee.linter` templates use them.
 
 **Worker envelope:**
-`{WorkerEnvelope}` (the vessel's Worker eligibility envelope, tightened by the mission's own, with
+`{WorkerEnvelope}` (the vessel's worker eligibility envelope, tightened by the mission's own, with
 what the stage should do with it; empty when no envelope is set). The built-in `employee.architect`
-and `employee.judge` templates (Current, Lean, Compact) carry it. A customized Architect or Judge
+and `employee.judge` templates (Current, Lean, Compact) carry it. A customized copy of either
 template saved before the placeholder existed is not rewritten: when it lacks `{WorkerEnvelope}` and
 an envelope applies, Armada logs a warning once per template and appends the rendered section after
 the template's text. Add `{WorkerEnvelope}` to the template to choose where it goes.
 
 **Concurrency and ownership:**
 `{MaxParallelMissionsPerVoyage}` (the vessel's per-voyage mission limit, or "none (captain capacity still
-applies)" when unlimited; the built-in Architect templates use it), `{OwnedPaths}` (the mission's owned paths, or
+applies)" when unlimited; the built-in `employee.architect` templates use it), `{OwnedPaths}` (the mission's owned paths, or
 "the files named in your mission description" when none are recorded), `{ConcurrentSiblingPaths}` (the paths
 owned by active missions in the voyage that can run at the same time, excluding its ancestors, descendants and an
 integration mission waiting for all others; "none recorded" when there are none) and `{ParentSummary}` (one line
@@ -548,7 +548,7 @@ The example adds a security audit to a pipeline. A caller who is no administrato
 
 The duty decides what the stage owes, so pick it before you write the prompt.
 
-- `Judge` if a bad finding has to stop the work. The stage then owes a verdict with the Judge's sections, and a verdict
+- `Judge` if a bad finding has to stop the work. The stage then owes a verdict with the sections of a review, and a verdict
   other than `PASS` blocks landing.
 - `General` if you want a free-form report. Nothing checks its content, and a "FAIL" in its text stops nothing.
 
@@ -591,9 +591,9 @@ Without `promptTemplateName` it uses the template of its first duty.
   "name": "SecureWorkflow",
   "description": "Implement, audit for security, then review",
   "stages": [
-    { "employeeName": "Worker", "description": "Implement the feature" },
+    { "employeeName": "Software Engineer", "description": "Implement the feature" },
     { "employeeName": "Security Auditor", "description": "Security audit" },
-    { "employeeName": "Judge", "description": "Final review" }
+    { "employeeName": "Code Reviewer", "description": "Final review" }
   ]
 }
 ```
@@ -615,7 +615,7 @@ Without `promptTemplateName` it uses the template of its first duty.
 }
 ```
 
-The Admiral creates three missions, Worker, Security Auditor and Judge, and starts each when the one before it is done.
+The Admiral creates three missions, Software Engineer, Security Auditor and Code Reviewer, and starts each when the one before it is done.
 
 ### Change or retire it
 

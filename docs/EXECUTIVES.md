@@ -15,7 +15,7 @@ Armada creates the CEO for each tenant on the first start of 2.0.0, and for a ne
 Engineering and a VP Product report to it, and the other built-in employees sit under them in the
 [company structure](EMPLOYEES.md#the-company-structure). It cannot be retired.
 
-After an upgrade it has no owner and holds no authority. Until somebody changes that:
+It starts with no owner and no authority, in a new tenant and after an upgrade. Until somebody changes that:
 
 - Everyone in the tenant may talk to it.
 - Every act that is not a read becomes a proposal, which the person who asked approves if their own role covers the act.

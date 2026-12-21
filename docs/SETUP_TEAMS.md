@@ -125,7 +125,7 @@ app id, and the Developer Portal page of the bot has **Client secrets** and **Co
 ## 6. Connect it in Armada
 
 **Dashboard.** Go to **Settings**, the **Integrations** tab, **Chat** (`/dashboard/server?tab=integrations&part=chat`), and choose **Connect Microsoft Teams**.
-The page **Connect Microsoft Teams** has three steps:
+The page **Connect Microsoft Teams** asks for this, in order:
 
 1. **Make the bot**: paste **Microsoft App ID** into **Bot ID (app ID)**, the secret's **Value** into **Client secret**, and the
    date into **The secret ends on (optional)**. (The buttons on this step open the Developer Portal; with the Azure Bot of
@@ -137,8 +137,8 @@ The page **Connect Microsoft Teams** has three steps:
 4. If your tenant has more than one executive, **Choose who answers you**.
 5. Choose **Connect**.
 
-Each field says at once when the value has the wrong shape (for example not a GUID). The connection is named **Teams** (or
-**Teams 2**); rename it later with **Edit**, **Name in Armada**.
+Each field says at once when the value has the wrong shape (for example not a GUID). The connection is named **Microsoft Teams** (or
+**Microsoft Teams 2**); rename it later with **Edit**, **Name in Armada**.
 
 **CLI.**
 
@@ -238,7 +238,7 @@ the state turns from **Waiting for Microsoft** to **Connected**.
 
 1. In Teams, on the channel, choose **More options** (the three dots), **Get link to channel** (newer Teams may say **Copy
    link**), **Copy**.
-2. Dashboard: **Settings**, **Integrations**, **Chat**, **Channels**, **Link a channel**: **Connection** your Teams connection, **Which channel?**
+2. Dashboard: **Settings**, **Integrations**, **Chat**, **Channels**, **Link a channel**: **Connection** your Teams connection (asked only when you have more than one), **Which channel?**
    **A channel**, paste the link into **Link of the channel**, **What is it for?** (**Talk to an executive**, **Follow a team**,
    **Follow one piece of work**, **What needs you**), then **Link it**. Use **Test** on its row.
 3. CLI:
@@ -260,8 +260,8 @@ link. Teams channels have no names in Armada, so name the link by its id from `a
 armada authority grant Ava UseChat --scope Channel=<chl_ id> --rate 3 --server https://armada.example.com
 ```
 
-Dashboard: **Organization**, the employee, **Permissions**, **Give a permission**, "write first in a linked channel of Slack or
-Teams", **In which channels?**, **Most posts an hour in each channel (optional)**, **Give permission**.
+Dashboard: **Organization**, the employee, **Permissions**, **Give a permission**, **Write first in a chat channel**,
+**In which channels?**, **Most posts an hour in each channel (optional)**, **Give permission**.
 
 ## 13. Check that it works
 
@@ -325,7 +325,7 @@ and the secret's end date. Then `armada doctor --server ...`, `armada chat post 
 | `#name` is refused for a Teams channel | Teams gives bots no names | Paste the channel's link |
 | A channel gets no answer | The app is not in the channel's team, the channel is private, or it is not linked | Add the app to the team; use a standard channel; **Link a channel** |
 | `Chat Secrets` warns in `armada doctor`, or Needs You asks for a secret | The client secret ends soon | Make a new secret (step 5) and enter it with **Replace the client secret**, with its new date |
-| `address_refused` | Your tenant's outbound policy refuses Microsoft's address | Fix the allowed addresses under **Settings**, **Integrations**, **Outside Agents** ([VAULT.md](VAULT.md#outbound-addresses)) |
+| `address_refused` | On the Admiral's machine, Microsoft's host name leads to a private address (a proxy or a DNS filter), and Armada reaches public addresses only | Allow that address under **Settings**, **Integrations**, **Outside Agents**, **Private networks Armada may reach** ([VAULT.md](VAULT.md#outbound-addresses)) |
 
 ## Removing it
 

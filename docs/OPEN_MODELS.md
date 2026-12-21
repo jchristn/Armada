@@ -169,7 +169,7 @@ only one: every Claude Code captain on a host ran as whoever the host user was s
 captain can be bound to a [runtime login](RUNTIME_LOGINS.md), so three Claude subscriptions on one Mac are three
 accounts with three quotas, and a five-hour limit on one cools down only the captains on that login.
 
-That changes how the expensive stages are routed. Keep the Worker employee's priorities on the open model, and point
+That changes how the expensive stages are routed. Keep the Software Engineer's priorities on the open model, and point
 the stages that need a frontier model at a target rather than a captain: a Judge stage with
 `{ "kind": "Runtime", "runtime": "Codex", "strategy": "MostRemainingAllowance" }` reviews on whichever Codex login has
 the most headroom, and the ladder's frontier rungs can name a `loginId` when one account is reserved for
@@ -201,7 +201,7 @@ output in the right format before the stage is rerun, and captains can submit th
 
 ## Small slices for a local model (2.0.0)
 
-Give the employee that runs on a local model an envelope (`armada employee envelope set Engineer --duty Build --tier Economy
+Give the employee that runs on a local model an envelope (`armada employee envelope set "Software Engineer" --duty Build --tier Economy
 --files 3 --steps 12`). The planner then sends it only slices that fit, and larger ones to a stronger captain.
 [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md) has a worked example.
 
@@ -228,7 +228,7 @@ Apply tier.
 
 Within a tier, outcome ranking (`RoutingData.RankByOutcomes`) is off by default because it slows dispatch: in the
 100-captain admission benchmark it took p50 from 1.47 s to 1.90 s and p95 from 1.76 s to 3.07 s. Turn it on under
-Server > Settings > Reliability when routing quality matters more than dispatch speed. With it on, captains whose
+Settings > Server, card **Reliability and Routing**, when routing quality matters more than dispatch speed. With it on, captains whose
 model has at least 20 results for the employee (`MinimumSamples`, weighted with a 14-day half-life) are tried in
 order of their record before captains without enough history. A new model is not penalized for being new: below the sample size it keeps the 1.4.0
 order. The Reliability tab under Captains in the dashboard shows completion, failures, repairs, tier-ups and the

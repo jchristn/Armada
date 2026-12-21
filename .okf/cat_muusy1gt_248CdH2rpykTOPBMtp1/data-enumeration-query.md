@@ -1,7 +1,7 @@
 ---
 type: "Reference"
 title: "EnumerationQuery / EnumerationResult: the data-layer paging contract"
-description: "EnumerationQuery (MaxResults default 10 clamped 1-1000, Skip, ContinuationToken, Order CreatedAscending/CreatedDescending, Created After/Before, Status, FleetId, VesselId, CaptainId, VoyageId, MissionId, EventType, SignalType, ToCaptainId, UnreadOnly, UserId, TenantId) -> EnumerationResult<T> {Success, MaxResults, Skip, ContinuationToken, TotalRecords, Objects, TotalMs}."
+description: "EnumerationQuery (MaxResults default 10 clamped 1-1000, Skip, ContinuationToken, Order CreatedAscending/CreatedDescending, Created and Updated After/Before, Search, Status, FleetId, VesselId, CaptainId, Employee, VoyageId, MissionId, EventType, LineageId, ConversationId, UserId, TenantId and more) -> EnumerationResult<T> {Success, MaxResults, Skip, ContinuationToken, TotalRecords, Objects, TotalMs}."
 timestamp: "2026-10-05T05:47:34.8342300Z"
 created: "2026-10-05T05:47:34.4105120Z"
 slug: "data-enumeration-query"

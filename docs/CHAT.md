@@ -215,7 +215,7 @@ of what arrived and what was posted are deleted with the trigger fires and the n
 
 ## Listening to a channel
 
-An executive can also read along. Link the channel as its office with **Listen** set to **Everything**: then a message that
+An executive can also read along. Link the channel as its office with **It listens to** set to **Every message** (`Listen` is `Everything` in the API): then a message that
 nobody said to the executive (no mention, not in the thread of one of its conversations) wakes it, and it decides whether
 anything is for it. People can talk to each other in the channel and the executive stays quiet; when it has something to
 say, it answers in the thread of the message with `post_to_chat` and `replyTo`.
@@ -244,7 +244,7 @@ conversation that began in a chat thread.
 
 | Rule | How |
 |---|---|
-| It needs a grant | `UseChat` for the link (`chl_`) or for every channel of a connection (`chc_`), with `RatePerHour` if you want a limit. Without it the post waits as a proposal, and an admin who approves it lets it out under the employee's name. In the CLI: `armada authority grant Ava UseChat --scope "Channel=#builds" --rate 3`, or `--scope Channel=acme` for every linked channel of the connection acme; the CLI refuses UseChat without a scope. The TUI's grant dialog and the dashboard's Grant authority offer the linked channels and "Posts an hour" |
+| It needs a grant | `UseChat` for the link (`chl_`) or for every channel of a connection (`chc_`), with `RatePerHour` if you want a limit. Without it the post waits as a proposal, and an admin who approves it lets it out under the employee's name. In the CLI: `armada authority grant Ava UseChat --scope "Channel=#builds" --rate 3`, or `--scope Channel=acme` for every linked channel of the connection acme; the CLI refuses UseChat without a scope. The dashboard's **Give a permission** offers the linked channels and **Most posts an hour in each channel (optional)**; the TUI's grant dialog calls that field **Posts an hour** |
 | Outsiders read it | A link with `HasOutsidePeople` needs `PostOutward` for the channel and no `UseChat` covers it. A run that has read text from outside then asks a person, unless the grant allows it |
 | It calls people | `mention` names up to five users by id or email, each with a linked account. A name or `@channel` in the text notifies nobody |
 | It speaks to colleagues | `to` names employees. They get it as an ordinary message, along the lines of [the organization](CONSULTS_AND_MESSAGES.md), and their answers come to the thread |

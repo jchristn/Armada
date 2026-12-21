@@ -92,8 +92,8 @@ protected tenant (`ten_system`, `default`) cannot leave `Active` (`403`). Emits 
   "PlanName": "Team",
   "MaxUsers": 10, "MaxCaptains": 20, "MaxHarbors": 5, "MaxVessels": 50,
   "MaxEmployees": 25, "MaxExecutives": 3, "MaxPeers": 5, "MaxPeerTasksPerHour": 600,
-  "MaxStandingOrders": 40, "MaxWakesPerDay": 500, "MaxTriggers": 20,
-  "MaxConcurrentMissions": 8, "RetentionDays": 90,
+  "MaxStandingOrders": 40, "MaxWakesPerDay": 500, "MaxTriggers": 20, "MaxShadowReplaysPerDay": 100,
+  "MaxConcurrentMissions": 8, "RetentionDays": 90, "FindingRetentionDays": null, "MessageRetentionDays": null,
   "MaxScratchStorageBytes": 10737418240, "MaxArtifactStorageBytes": 5368709120, "MaxToolServers": 10, "MaxSecrets": 100, "MaxRegistries": 10,
   "LastUpdateUtc": "2026-12-15T00:00:00Z"
 }
@@ -107,11 +107,11 @@ A null limit means unlimited. A tenant with no row has every limit null.
   or retired ones.
 - `MaxPeers` counts peers that are not removed. `MaxPeerTasksPerHour` caps the tasks all the tenant's peers send in an
   hour, apart from each peer's own rates; a task over it is refused with `SlowDown`.
-- Enforcement: creating a user, captain, vessel, employee, executive or tool server over its limit returns `409` with `Error` `Conflict` and a message
-  naming the limit; so does setting a standing order over `MaxStandingOrders` (drafts are not counted); a wake over
+- Enforcement: creating a user, captain, vessel, employee, executive, peer, tool server, secret, registry or trigger over its limit returns `409`
+  with `Error` `Conflict`, `Data.Code` `TenantLimitExceeded` and a message naming the limit; so does setting a standing order over `MaxStandingOrders` (drafts are not counted); a wake over
   `MaxWakesPerDay` (in the last 24 hours) is skipped with that reason; a Harbor handshake over `MaxHarbors` is refused with that reason; missions over
   `MaxConcurrentMissions` stay `Pending` with a typed wait reason; `RetentionDays` caps the tenant's retention.
-- Storage: past `MaxArtifactStorageBytes` an upload is `409` with `Error` `StorageLimitExceeded`; past
+- Storage: past `MaxArtifactStorageBytes` an upload is `409` with `Data.Code` `StorageLimitExceeded`; past
   `MaxScratchStorageBytes` no new scratch workspace is made. The bytes of a tenant's scratch workspaces lie on its own
   Harbors. Deleting artifacts or cleaning workspaces frees the space at once.
 
@@ -125,6 +125,7 @@ Sysadmin, or a tenant admin of that tenant. Range defaults to the last 30 days.
   "Users": 3, "Captains": 4, "Harbors": 1, "HarborsConnected": 1, "Vessels": 6, "Fleets": 2,
   "Employees": 5, "Executives": 1,
   "ArtifactStorageBytes": 1048576, "ScratchStorageBytes": 52428800, "ToolServers": 2, "Secrets": 4, "Registries": 1, "ReleasesInRange": 3,
+  "WakesInRange": 25, "A2ATasksInRange": 6,
   "MissionsTotal": 120, "MissionsInRange": 40, "VoyagesTotal": 30, "VoyagesInRange": 9,
   "InputTokensInRange": 123456, "OutputTokensInRange": 23456
 }
@@ -141,8 +142,8 @@ Sysadmin, or a tenant admin of that tenant. Range defaults to the last 30 days.
 
 `TenantExport`: `Id` (`tex_`), `TenantId`, `Status` (`Pending`, `Running`, `Completed`, `Failed`, `Expired`),
 `CreatedUtc`, `CompletedUtc`, `ExpiresUtc` (7 days after completion), `SizeBytes`, `Error`. The archive holds one JSON
-file per entity type (users without password hashes, credentials without bearer tokens, fleets, vessels, captains,
-missions, voyages, events, employees, pipelines) and a `manifest.json` with counts.
+file per entity type (the tenant, users without password hashes, credentials without bearer tokens, fleets, vessels,
+captains, Harbors, missions, voyages, events, employees, pipelines, entitlements) and a `manifest.json` with counts.
 
 ### Purge
 
@@ -220,7 +221,7 @@ Base path `/api/v1`, port `7895`. The portal is served by the same process at `/
   "UserId": "usr_...", "TenantId": "ten_...", "TenantName": "Acme", "IsTenantAdmin": true,
   "AccountId": "acc_...", "AccountState": "Active", "AdmiralUrl": "https://admiral.example.com",
   "PlanName": "Free", "SubscriptionStatus": "Active",
-  "Restricted": false, "StateReason": null
+  "Restricted": false, "PaymentWarning": false, "StateReason": null
 }
 ```
 
@@ -264,7 +265,7 @@ the subscription, payment method, billing details and invoice routes, the `/data
 | `POST /credentials` | User | `{ Name }` | `{ Id, Name, BearerToken }` (the only time the token is returned) |
 | `DELETE /credentials/{id}` | User | | `204` |
 | `GET /plans` | public | | `[ { Name, DisplayName, Description, MonthlyPriceCents, Currency, Entitlements, Public } ]`; public plans only, except for staff, who also get non-public plans |
-| `GET /subscription` | User | | `{ PlanName, Status, CurrentPeriodEndUtc, CancelAtPeriodEnd, Entitlements, Usage }`; `Status` is `Active`, `Trialing`, `PastDue`, `Unpaid`, `Canceled` |
+| `GET /subscription` | User | | `{ PlanName, Status, CurrentPeriodEndUtc, CancelAtPeriodEnd, Entitlements, Usage, PaymentWarning, GraceEndsUtc }`; `Status` is `Active`, `Trialing`, `PastDue`, `Unpaid`, `Canceled` |
 | `POST /subscription/change` | TenantAdmin | `{ PlanName }` | the subscription; `402 { Message }` when a paid plan needs a payment method; `400` for a non-public plan or when billing is off |
 | `POST /subscription/cancel` | TenantAdmin | | the subscription (cancels at period end); `400` when billing is off |
 | `POST /subscription/resume` | TenantAdmin | | the subscription; `400` when billing is off |
@@ -306,7 +307,7 @@ the subscription, payment method, billing details and invoice routes, the `/data
 
 Paged responses are `{ "PageNumber": 1, "PageSize": 25, "TotalPages": 4, "TotalRecords": 80, "Objects": [ ... ] }`.
 
-`AuditEntry`: `{ Id, AccountId, Actor, Action, Detail, CreatedUtc }`.
+`AuditEntry`: `{ Id, AccountId, ActorType, ActorId, ActorEmail, Actor, Action, Detail, IpAddress, CreatedUtc }`.
 
 `SupportCase`: `Id` (`sup_`), `AccountId`, `TenantId`, `UserId`, `UserEmail`, `Category` (`Account`, `Billing`,
 `Harbor`, `MobileApp`, `Bug`, `Other`), `Subject`, `Description`, `Status` (`Open`, `WaitingOnCustomer`,
@@ -315,8 +316,8 @@ Paged responses are `{ "PageNumber": 1, "PageSize": 25, "TotalPages": 4, "TotalR
 internal notes, which only staff receive) and `Attachments`. A user sees their own cases, a tenant admin the tenant's,
 staff all; another user's case is `404`. A staff reply sets `WaitingOnCustomer` and emails the customer.
 
-`Account`: `Id` (`acc_`), `TenantId`, `TenantName`, `AdmiralId`, `OwnerEmail`, `PlanName`, `State` (`Active`,
-`Suspended`, `PendingDeletion`, `Deleted`), `SubscriptionStatus`, `CreatedUtc`.
+`Account`: `Id` (`acc_`), `TenantId`, `TenantName`, `AdmiralId`, `OwnerUserId`, `OwnerEmail`, `PlanName`, `State` (`Active`,
+`Suspended`, `PendingDeletion`, `Deleted`), `StateReason`, `StaffHold`, `SubscriptionStatus`, `CreatedUtc`, `LastUpdateUtc`.
 
 ## Runtime layout
 

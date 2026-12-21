@@ -172,7 +172,7 @@ Elsewhere: `armada release list`. In the terminal UI and on the phone, approve i
 
 Elsewhere: `armada registry list`.
 
-### 12. Keys without showing them: Settings > Vault
+### 12. Keys without showing them: Settings > Security > Vault
 
 Everybody sees the names, and only an administrator sees a value. **design-kit-feed** expires soon. Click **Show** on
 **payments-sandbox**, give a reason and the password: the value is there for 30 seconds, and Armada notes who looked and
@@ -189,7 +189,7 @@ message.
 To play an outside agent yourself, open **Directory** and click **Try it** on the Product Lead. Ask
 `When does the design kit 2.4.0 ship?` The answer comes back over the same address that others use.
 
-Elsewhere: `armada a2a tasks`. The server side is in Settings > Outside Agents.
+Elsewhere: `armada a2a tasks`. The server side is in Settings > Integrations > Outside Agents.
 
 ### 14. What it costs you and what you get: Insights
 
@@ -199,7 +199,7 @@ the allowance went. A number comes with its count and its likely range, and Insi
 
 Elsewhere: the terminal UI has all tabs. The phone shows the week on Needs You and Organization.
 
-### 15. What stops a runaway: Settings > Guards
+### 15. What stops a runaway: Settings > Security > Guards
 
 **Freezes** has the one that you released. **Limits** says how far one request may go, **Limits reached** lists what
 happened, and **Budgets** holds one for a month. Click **Freeze work**, freeze everything, look at any page, then release it.
@@ -219,7 +219,7 @@ lineage of step 9 has `partial-refunds.md` under **Artifacts**: a result that is
 
 Elsewhere: `armada employee memory list "VP of Product"`, `armada artifact list`.
 
-### 18. What reaches you: Settings > Notifications
+### 18. What reaches you: Settings > Integrations > Notifications
 
 Decisions are pushed at once and notices wait for the next brief. The sample address that Armada tells is made up.
 

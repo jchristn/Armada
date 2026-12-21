@@ -13,7 +13,8 @@ is `v2.0.0`, and fixes follow as `v2.0.1` and so on.
 
 ## Version locations
 
-`Services.ReleaseVersion` compares the places below with `ProductVersion` and fails when one differs. All of them said 2.0.0 on
+`Services.ReleaseVersion` compares the places below with `ProductVersion`, except where the table says that no test reads
+them, and fails when one differs. All of them said 2.0.0 on
 2026-12-19. For a patch release, change them together, on the maintainer's word, and run the suite.
 
 | Place | What holds the version | 2.0.0 |
@@ -27,6 +28,7 @@ is `v2.0.0`, and fixes follow as `v2.0.1` and so on.
 | `k8s/` (every `image:` line), `k3s/kustomization.yaml` (`newTag`, four times) | Image tags | yes, `v2.0.0` |
 | `docs/REST_API.md`, `docs/MCP_API.md`, `docs/PROXY_API.md`, `Armada.postman_collection.json` | The version line and the health examples | yes |
 | `README.md` | The line under the title, which no test reads | yes |
+| `DOCKERHUB_README.md` (two places), `docker/demo/compose.yaml` (the default image) | Image tags, which no test reads | yes, `v2.0.0` |
 
 The client contract has a number of its own, `ContractVersion` `2.0` in `Constants.cs`, `sdk/typescript/src/contract.ts` and
 `sdk/python/armada_client/contract.py`. A patch release does not change it.
@@ -36,7 +38,7 @@ The client contract has a number of its own, `ContractVersion` `2.0` in `Constan
 An agent can prepare every step and run every check. These acts are the maintainer's, in this order, each on their own word:
 
 1. **Read the readiness report** (`docs/READINESS_2.0.md`) on the commit to be released, and decide to release. Nothing in the
-   report blocks by itself. On 2026-12-19 the report was not written yet.
+   report blocks by itself.
 2. **Run the manual workflows** on that commit: `full.yml`, `db-parity.yml`, `install-verify.yml` and `security.yml`.
 3. **Set the date.** `## v2.0.0 (unreleased)` in [CHANGELOG.md](../CHANGELOG.md) and `## 2.0.0 (unreleased)` in
    `src/Armada.VSCode/CHANGELOG.md` get the day of the tag.
@@ -149,8 +151,8 @@ The report's *Release gate* section must show:
 - **G2:** every cell of H-Claude, H-DeepSeek, X-Cloud and X-ClaudeWorker is Pass (20 of 20), and X-ClaudeJudge, the
   staffing with a local Qwen stage, finishes all five cells inside the 180-minute cap with at least one recorded reroute
   or tier-up.
-- **G5:** H-Claude and H-DeepSeek finish the discount-codes task in 10 minutes or less, and the median Test Engineer
-  prompt is at most half the 2026-12-02 baseline (20,000 estimated tokens).
+- **G5:** H-Claude and H-DeepSeek finish the discount-codes task in 10 minutes or less, and the median prompt of
+  the QA Engineer (Test Engineer in the baseline) is at most half the 2026-12-02 baseline (20,000 estimated tokens).
 
 Write the run up as `benchmarks/e2e/reports/{yyyyMMdd}-{title}.md` and `.html`. Evidence that names real hosts or
 accounts stays in the git-ignored `benchmarks/results/<version>/*.local.md`.

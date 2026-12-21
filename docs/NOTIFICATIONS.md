@@ -62,7 +62,7 @@ returns it again.
 | `hire.applied`, `retune.applied` | Info | A hire or a retune was applied. A retune on trial is told when its trial ends better |
 | `trial.rolled_back` | Warning | A retune's trial did worse and was rolled back |
 | `release.published` | Info | A release of a vessel shipped for the first time |
-| `key.near_expiry` | Warning | An access key expires within 7 days, told once per key and expiry |
+| `key.near_expiry` | Warning | A token (of a person, a service or a Harbor) expires within 7 days, told once per key and expiry |
 | `run.failed` | Warning | An employee's run (a turn) failed |
 | `captain.stalled` | Warning | A captain stopped sending heartbeats while it held work |
 | `mission.failed` | Warning | A mission failed |
@@ -84,9 +84,9 @@ Each delivery is a `POST` with a JSON body:
   "tenantId": "default",
   "subjectType": "freeze",
   "subjectId": "frz_...",
-  "title": "Freeze placed on the tenant",
-  "detail": "Stop everything until the outage is over",
-  "link": "/freezes/frz_...",
+  "title": "Freeze placed on Tenant default: Stop everything until the outage is over",
+  "detail": null,
+  "link": "/organization?tab=chart",
   "occurredUtc": "2026-12-18T10:15:00Z",
   "test": false
 }

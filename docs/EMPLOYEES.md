@@ -22,7 +22,7 @@ For step-by-step tasks see [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md). What each d
 | `Status` | `Active`, `Frozen` or `Retired`. Nothing in 2.0.0 sets `Frozen` |
 | `Shared` | Whether every manager may give it work. Only an administrator sets it, and only on a tenant-wide employee |
 | `HasOffice` | True for the executive |
-| `IsBuiltIn` | Shipped with Armada. It can be changed, but not renamed or retired |
+| `IsBuiltIn` | Shipped with Armada. It can be changed, but nobody can rename or retire it |
 | `RuntimeKind` | `Local`, or the protocol of a [remote employee](REMOTE_EMPLOYEES.md). Create and update ignore it |
 | `Exposure` | Who outside the organization can reach it over [A2A](A2A_API.md): `None` at first. Create and update ignore it; change it with `PUT /api/v1/employees/{id}/exposure` or `armada employee expose` |
 | `Duties` | What it may be asked to do. None given means `General` |
@@ -36,9 +36,10 @@ For step-by-step tasks see [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md). What each d
 ## The organization tree
 
 Every tenant starts with a [company structure](#the-company-structure): a CEO, which is the built-in executive, with a VP
-Engineering and a VP Product below it and the other built-in employees below them. An employee with no manager is a root and answers to a person instead. The tree may be five levels deep, and one manager may have 1,000 direct
-reports. What employees hire is held to a lower number, 12 reports unless you change the `Span` [guard](GUARDS.md). A write that would break a limit, or put an employee below itself, is refused with a
-[code that names the reason](REST_API.md#employees).
+Engineering and a VP Product below it and the other built-in employees below them. An employee with no manager is a root and
+answers to a person instead. The tree may be five levels deep, and one manager may have 1,000 direct reports. What employees
+hire is held to a lower number, 12 reports unless you change the `Span` [guard](GUARDS.md). A write that would break a limit,
+or put an employee below itself, is refused with a [code that names the reason](REST_API.md#employees).
 
 Retiring keeps the record, its revisions and its history. The direct reports move to the successor you name, otherwise to
 the retired employee's manager. A root that has reports cannot be retired without a successor.
@@ -111,7 +112,8 @@ run turns of their own ([AGENT_TASKS.md](AGENT_TASKS.md)), and `Release` runs th
 ([PUBLISHING.md](PUBLISHING.md)). The managers and the Release Engineer hold no [authority](AUTHORITY.md) until you grant it,
 like every other employee.
 
-When an employee of yours already has one of the names, the built-in one is created as `<name> (built-in)`.
+When an employee of yours already has one of the names, a built-in employee that Armada adds is created as
+`<name> (built-in)`. One that an upgrade would rename keeps its earlier name instead, and still takes its place in the tree.
 
 ### The company structure
 
@@ -132,12 +134,25 @@ CEO
 ```
 
 A new tenant gets it when it is created, and an upgrade from 1.x gives it to every tenant: the built-in personas take their
-new names, and your own ones report to the CEO. A tenant whose built-in employees still report directly to Ask Armada is asked
-once, in Needs You; see [UPGRADING.md](UPGRADING.md#the-company-structure).
+new names, and your own ones report to the CEO.
+
+A tenant that already ran 2.0 before this structure existed keeps its flat organization, where every built-in employee
+reports to Ask Armada. Nothing moves there until a tenant admin agrees, in one of these places:
+
+- **In Needs You**, with the item **Reorganize into the company structure**. Armada asks once and remembers a denial.
+- **On the Organization page**, in a notice above the tabs. **Show the changes** lists every rename, hire and move, and
+  **Reorganize** applies them.
+- **On the command line**, with `armada org adopt-company --dry-run`, then without `--dry-run`. Over REST it is
+  `GET /api/v1/organization/company-structure` to preview and `POST /api/v1/organization/company-structure/adopt` to apply.
+
+The change is made in place. The built-in employees keep their ids, prompts, captain priorities, ladders, limits and history.
+One that you renamed keeps your name, one that is frozen keeps its name and its place, and your own employees do not
+move. [UPGRADING.md](UPGRADING.md#the-company-structure) has the whole table.
 
 **Old names keep working.** Where a request, a mention or a command names an employee, `Ask Armada`, `Worker`, `Judge` and the
 other earlier names find the built-in employee, unless an employee of yours has that name now. A rename does
-not change a handle, so the Software Engineer of an older tenant is still `@worker`. The stages of the built-in pipelines still carry the earlier names, and each goes to the employee that holds its duty.
+not change a handle, so the Software Engineer of an older tenant is still `@worker`. The stages of the built-in pipelines
+still carry the earlier names, and each goes to the employee that holds its duty.
 
 ## Who does a stage
 
@@ -212,6 +227,8 @@ placeholder that is not listed here stays in the text as written. `MissionPrompt
 | `{VoyageId}`, `{BranchName}` | The voyage's id and the branch |
 | `{WorkspaceKind}` | Where the mission works: `Dock`, `Scratch` or `None`. `{BranchName}` is `none` for the last two (2.0.0) |
 | `{EmployeePrompt}` | The rendered employee template. `mission.metadata` uses it |
+| `{EmployeeDirectory}` | The employee's colleagues and how to find others ([DIRECTORY.md](DIRECTORY.md#what-employees-are-told)) |
+| `{EmployeeNotes}` | The employee's pinned notes ([EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md)) |
 | `{MissionCommitInstruction}`, `{MissionPushInstruction}` | The lines on committing and pushing that fit the mission's mode |
 | `{PreviousStageOutput}` | What the stage before found and reported, cut to the reader's budget, with a pointer to the complete handoff |
 | `{Diff}` | The sections of the previous stage's diff that fit the same budget |

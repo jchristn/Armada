@@ -196,7 +196,7 @@ Credentials are Kubernetes Secrets referenced by the pods, never ConfigMaps and 
 | `armada-admiral-secrets` | `ARMADA_INITIAL_ADMIN_PASSWORD` | Admiral. The password of `admin@armada`. Without it the Admiral makes one at its first start and prints it in its log |
 | `armada-admiral-secrets` | `ARMADA_ENROLLMENT_CODE` (optional) | Admiral. See [The first credential](#the-first-credential) |
 | `armada-admiral-master-key` | `ARMADA_MASTER_KEY` | Admiral, as the file `/run/secrets/armada/master.key`. See [The master key](#the-master-key) |
-| `armada-proxy-secrets` | `ARMADA_PROXY_PASSWORD` | Proxy (shared with `RemoteControl.Password` on each Armada instance) |
+| `armada-proxy-secrets` | `ARMADA_PROXY_PASSWORD` | Proxy. Each Armada instance that tunnels in needs the same value, in **Settings** > **Server** > **Remote Control** |
 | `armada-onboarding-secrets` | `ARMADA_ONBOARDING_ADMIRAL_TOKEN`, `..._SMTP_PASSWORD`, `..._PAYMENT_SECRET_KEY`, `..._PAYMENT_PUBLISHABLE_KEY`, `..._PAYMENT_WEBHOOK_SECRET`, `..._STAFF_PASSWORD` | Onboarding |
 | `armada-onboarding-db` | `POSTGRES_PASSWORD`, `ARMADA_ONBOARDING_DB_CONNECTION` | Onboarding database and onboarding (component `postgres`) |
 | `armada-admiral-db` | `POSTGRES_PASSWORD` | Admiral database and the Admiral's settings init container (component `admiral-postgres`) |
@@ -272,11 +272,11 @@ non-secret values from the `armada-onboarding-config` ConfigMap, secret ones fro
 5. The upgrade to 2.0 is stricter, because it drops the old tables it has moved. On PostgreSQL it always refuses to start
    until that variable holds exactly the target schema version, which the log names. On SQLite it takes one checked backup
    in `/app/data/backups/upgrade-2.0-<time>`, which is never deleted, and stops while another process has the database open.
-
 6. 2.0 needs the Secret `armada-admiral-master-key`, and the pod waits in `ContainerCreating` without it. Add it from
    `secrets.example.yaml` and apply `secrets.yaml` before the manifests. `k3s/upgrade.sh` checks for it first.
-7. Settings that 2.0 no longer reads are ignored in a `settings.json` of your own overlay, and `armada doctor` names them. Add
-   the `a2a` and `vault` sections of `k8s/admiral/settings.json` to it.
+7. In a `settings.json` of your own overlay, use the 2.0 names of the settings and add the `a2a` and `vault` sections of
+   `k8s/admiral/settings.json`. With the seed mode `Always` the Admiral converts the old names again at every start
+   ([the whole runbook](UPGRADING.md#kubernetes-with-seeded-settings)).
 
 To roll back, restore the backup taken before the upgrade and apply the previous tags: migrations only move forward.
 See [UPGRADING.md](UPGRADING.md).

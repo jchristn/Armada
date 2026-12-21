@@ -236,7 +236,7 @@ take both where you can.
   armada wake schedule Ava "Post a two-line status of the README work in #armada-office with post_to_chat." --after 2m
   armada order create --employee Ava --objective "Post the status of open work in #armada-office with post_to_chat" --min-minutes 5 --max-minutes 10
   ```
- Record: the wake id (`wak_`) and its state `Ended` from
+  Record: the wake id (`wak_`) and its state `Ended` from
   `armada wake list`, the post id (`cho_`) from `armada chat post list`, and the link of the message.
 
 ## 5. Troubleshooting
@@ -248,10 +248,10 @@ was not delivered), the dashboard at **Settings**, **Integrations**, **Chat**, a
 
 | What you see | Likely cause | What to do |
 |---|---|---|
-| Slack connection `Failed` with `invalid_auth`, `not_allowed_token_type` or `no_credentials` | The two tokens were swapped, mistyped, or the app was reinstalled and the bot token changed | `armada chat connection update acme --replace-credentials`, and type both again |
+| Slack connection reads `Needs you to act` (`Failed` in the API) with `invalid_auth`, `not_allowed_token_type` or `no_credentials` | The two tokens were swapped, mistyped, or the app was reinstalled and the bot token changed | `armada chat connection update acme --replace-credentials`, and type both again |
 | Slack `socket_mode_disabled` or `link_disabled` | Socket Mode is off at the app | On the app's page, **Socket Mode**, turn it on, or create the app again from the manifest |
 | Messages in a channel get no answer, and the code in a direct message is ignored | The app is not in the channel, a scope is missing, or your account is not linked | `/invite @Armada`; check `MissingPermissions` in `armada chat connection show`; reinstall the app after adding a scope; `armada chat person list` |
-| Teams says `Connected`, but the bot never answers | Microsoft cannot reach the endpoint: wrong or no messaging endpoint, no public HTTPS, Proxy tunnel down, or the app is not installed in that team | Run `armada chat manifest Teams --connection contoso` again and compare the endpoint; check `RemoteTunnel.State` in `/api/v1/status/health`; look in `admiral.log` for refused Teams calls (a 401 or 403 means the tenant or app id does not match) |
+| Teams stays at `Waiting for Microsoft`, or says `Connected` but the bot never answers | Microsoft cannot reach the endpoint: wrong or no messaging endpoint, no public HTTPS, Proxy tunnel down, or the app is not installed in that team | Run `armada chat manifest Teams --connection contoso` again and compare the endpoint; check `RemoteTunnel.State` in `/api/v1/status/health`; look in `admiral.log` for refused Teams calls (a 401 or 403 means the tenant or app id does not match) |
 | The executive answers, but nothing appears in `#armada-team` | The TeamFeed shows only what happens after the link was made, and only work of employees below the linked one | Start the work after linking; link the TeamFeed to the executive that starts the work |
 | The woken post never comes | A wake or order asked for in the thread: it was skipped (freeze, `wakeRate`), is still waiting, or the thread's guard stopped it after 20 employee posts without yours. A wake or order you set with the CLI: no `UseChat` grant, so the post waits as a proposal | `armada wake list` for a `Skipped` wake and its reason; `armada authority show Ava`; `armada inbox` for a waiting proposal; `armada chat post list` |
 
@@ -268,8 +268,8 @@ was not delivered), the dashboard at **Settings**, **Integrations**, **Chat**, a
    armada secret list
    ```
 
-   Removing a connection deletes its links, its linked accounts and its two vault secrets (`chat.<connection id>` and
-   `chat.<connection id>.app`). Conversations stay. `armada secret list` should show no `chat.` secret of it any more.
+   Removing a connection deletes its links, its linked accounts and its vault secrets (`chat.<connection id>`, and for
+   Slack also `chat.<connection id>.app`). Conversations stay. `armada secret list` should show no `chat.` secret of it any more.
 2. In Slack: on the app's page, **Basic Information**, revoke the app-level token, then **Install App**, **Revoke tokens** or
    **Uninstall**, and finally **Delete App** at the bottom of **Basic Information**.
 3. In Teams: remove the app from the team, delete it in the Developer Portal (**Apps**) and, if it was published, in the Teams admin

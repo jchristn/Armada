@@ -9,7 +9,8 @@ growing without anyone noticing, and a hire an employee may not make alone becom
 A template holds a name, a title, the duties, the instructions (the role text), and suggested skills, envelope and
 captain routing. Every tenant sees:
 
-- the built-in templates, one per duty (`etp_builtin_build`, `etp_builtin_judge` and so on), first in every list;
+- the built-in templates, one for each duty that a built-in employee does in a pipeline (`etp_builtin_build`,
+  `etp_builtin_judge` and so on), first in every list. For a manager, take a role from the library;
 - the tenant's own: added from the library (`Library`), imported from a role file (`Imported`), or written in Armada
   (`Custom`).
 

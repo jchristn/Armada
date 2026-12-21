@@ -1,6 +1,6 @@
 # Getting Started with Armada
 
-Armada runs AI coding agents for you: you can hand work to them yourself, or talk to an executive that runs a team of them. Pick
+Armada runs AI agents for you: talk to an executive that has a team of them, or hand work to them yourself. Pick
 where you start:
 
 | You want to | Read |
@@ -20,8 +20,13 @@ where you start:
 # Requires: .NET 10 SDK (https://dot.net/download)
 # Requires: an agent on your PATH and signed in, for example Claude Code (https://docs.anthropic.com/en/docs/claude-code)
 
-dotnet tool install -g Armada.Helm
+git clone https://github.com/jchristn/armada.git
+cd armada
+./scripts/macos/install.sh      # Linux: ./scripts/linux/install.sh   Windows: scripts\windows\install.bat
 ```
+
+The script builds the solution, deploys the dashboard and installs the `armada` CLI as a global .NET tool. Other scripts for each
+system are in the same folder.
 
 Verify:
 
@@ -29,17 +34,9 @@ Verify:
 armada doctor
 ```
 
-Helper scripts are available under `scripts/windows/`, `scripts/linux/`, and `scripts/macos/` if you are working from source. Shared shell implementations live under `scripts/common/`.
-
-If you are installing from a source checkout instead of a published tool package, use the platform install script:
-
-Linux: `./scripts/linux/install.sh`
-
-macOS: `./scripts/macos/install.sh`
-
-Windows: `scripts\windows\install.bat`
-
-Those scripts build the solution, deploy dashboard assets, and install `Armada.Helm` as a global tool from the repo.
+Once v2.0.0 is on the [Releases page](https://github.com/jchristn/armada/releases), you can install without a checkout instead: with
+`dotnet tool install -g Armada.Helm`, or with a package for Windows, macOS or Linux
+([list](README.md#prebuilt-installers-and-docker-images)).
 
 ## Start the server and sign in
 
@@ -192,9 +189,13 @@ Let running missions finish. Stop the old Admiral first, because the update repl
 
 ```bash
 armada server stop
-dotnet tool update -g Armada.Helm      # or the update script or package that you installed with
+git pull                               # in your checkout of Armada
+./scripts/macos/reinstall.sh           # or scripts/linux, or scripts\windows\reinstall.bat
 armada doctor --upgrade-check          # changes nothing; says what moves and what would stop the upgrade
 ```
+
+If you installed a package instead, install the 2.0.0 package once it is on the
+[Releases page](https://github.com/jchristn/armada/releases).
 
 The first start backs up a SQLite database and upgrades it; on PostgreSQL take a `pg_dump` first.
 
@@ -336,7 +337,7 @@ Armada tests and merges each branch into main in order. Your project is built.
 
 Every failed mission or voyage gets a black box entry that says where it failed, how, why, and what to do next. Open
 the mission in the dashboard and read its Black box panel; **Copy Markdown** copies a brief you can paste straight into
-a coding agent, and **Ask an Executive About This Failure** opens a conversation with an executive, with the question already written. Without the
+a coding agent, and **Ask an executive about this failure** opens a conversation with an executive, with the question already written. Without the
 dashboard, `curl -H "Authorization: Bearer <token>" "http://localhost:7890/api/v1/missions/msn_mvu1fjp0_9Wd6Uuyp262/blackbox/brief"`
 returns the same brief as Markdown, and from Claude Code you can ask:
 
@@ -452,7 +453,7 @@ export ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-password'
 docker compose up -d
 ```
 
-This starts the Armada server on port 7890 (REST and the built-in dashboard; MCP on 7891), a standalone React dashboard container on port 3000, and the bundled observability stack. Open `http://localhost:7890/dashboard` or `http://localhost:3000` in your browser.
+This starts the Armada server on port 7890 (REST and the built-in dashboard; MCP on 7891), a standalone React dashboard container on port 3000, and the bundled observability stack. Open `http://localhost:7890/dashboard` or `http://localhost:3000/dashboard/` in your browser.
 
 Set both passwords (8+ characters) before `docker compose up`, in your shell or in a `.env` file next to `compose.yaml`, and sign in as `admin@armada` with the first one. Create a token for scripts with `armada token create` or under Settings > Access (the token is shown once).
 

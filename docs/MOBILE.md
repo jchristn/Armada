@@ -23,8 +23,8 @@ Developer setup, the code layout, and the test tooling are in
 |---|---|
 | **Executives** | Conversations with an executive (the bar at the top names it and opens the list of executives, with **New executive**): streaming replies with thinking and tool steps, `/` commands (quick actions and forms, `/new`, `/rename`, and more), the captain picker, request cards, CLI permission cards, live work cards, and the captain's report when work finishes (tagged "Report"). **Shared with me** lists the conversations people of the office share with you, read-only |
 | **Needs You** | Everything that needs you, decided in place: **Waiting for your approval** (requests of employees, hire and retune requests, CLI permission requests, mission reviews, deployment approvals), **Needs intervention** (failed landings to retry, failed missions to restart, stalled captains to stop) and **Good to know**; filters for requests, problems and notices and for one executive, 20 at a time; **Your answers** below; recent alerts last |
-| **Work** | Home (status, KPIs, health, mission history, voyage progress, recent missions and events), Missions, Voyages and Create Voyage, Dispatch, Merge Queue, the Black Box (a Missions tab), and the Build, Delivery, Configuration, Activity, and Server sections |
-| **More** | Server profiles, preferences (theme, language, Face ID unlock and saved password, notifications), the notification center, and sign-out |
+| **Work** | Home (status, KPIs, health, mission history, voyage progress, recent missions and events), then the dashboard's sections: **Agents** (Organization, Captains), **Work** (Dispatch, Missions with Voyages, the Merge Queue and the Black Box, Fleet Actions, Delivery, Vessels) and **Insights** (Activity; the Insights page itself is for a desk) |
+| **More** | **Setup** (Configuration, Settings, API Explorer), **Preferences** (theme, language, Face ID unlock and saved password, notifications), **Servers**, and **Sign out** |
 
 In a conversation, typing `/` opens the command menu: the quick actions plus `/new` (also `/clear`), `/help`, `/summarize`,
 `/rename <title>`, `/archive`, `/captain <name>`, and `/thinking on|off` (see "Commands in the message box" in
@@ -105,7 +105,7 @@ An executive's page has, besides its desk and members, **Reports** and **Orders*
   decisions, then the figures. A figure that Armada counted says so and opens the list it was counted from; a figure
   the executive gave is marked as its own. The desk shows the latest brief, and **Reports** lists it with the reports of
   the team, newest first.
-- **Standing orders** are in **Organization > Standing orders**, on the employee that holds them and under **Orders**. Each
+- **Standing orders** are in **Organization > Standing Orders**, on the employee that holds them and under **Orders**. Each
   says where it stands, when it wakes next and what it waits for. **Pause**, **Resume** and **Wake now** ask
   first. An order is written and changed on the dashboard.
 - **Wakes** say why each one started (its schedule, a person, a webhook, GitHub, something in Armada) and how it ended. Three
@@ -136,7 +136,7 @@ with a planning prompt, and **Refine** opens one with the employee that holds Sp
 employee does), which writes the item's summary, acceptance criteria, non-goals and rollout constraints. The old
 address `/planning` opens Executives, and `/planning/<id>` the conversation that planning session became.
 
-On a tablet (768 dp and wider) the tabs become the dashboard's sidebar and lists open their detail side by side.
+On a tablet (a window 600 dp and wider) the tabs become the dashboard's sidebar and lists open their detail side by side.
 Links work both ways: `armada://` links and pasted dashboard URLs (`https://admiral.example.com/dashboard/missions/msn_...`)
 open the same screen in the app, and every screen can open its page on the web dashboard.
 
@@ -209,7 +209,7 @@ server cannot be reached, the app signs out on the phone and says that the sessi
 - **Freezes.** A banner shows while work is frozen and opens **Settings > Security > Guards**, the list of freezes with who placed
   each, why and what it holds, and **Release** for those allowed to release it. An executive's page has **Freeze**, a
   lineage has **Freeze** and **Close**.
-- **Tokens.** **Server > Access** shows each token and what it may do, and lets you take back approvals lent to it.
+- **Tokens.** **Settings > Access** shows each token and what it may do, and lets you take back approvals lent to it.
   A phone never shows a token itself: create, replace or reveal one in the dashboard on a computer.
 
 The Admiral must be reachable from the phone:
@@ -314,8 +314,8 @@ The Admiral can notify your phone about the things that need a person, the same 
   (`/captains/logins/<id>`, the payload's `entityId` is the login id). Expiry warnings are not pushed; they stay in the
   event log and the notification center.
 - **Two settings in More > Preferences decide what you see**, and the screen says which is which:
-  - **What is sent to you** applies to you on every phone and tablet. For requests, problems and notices you choose **Send
-    it right away**, **Keep it for the next brief** or **Only show it in Needs You**, and may make an exception for one kind
+  - **What is sent to you** applies to you on every phone and tablet. For requests, problems and notices you choose **Push to
+    my phone now**, **Wait for the next brief** or **Only show it in Armada**, and may make an exception for one kind
     of item. **Quiet hours** (from, until, time zone) hold everything back; **Let requests through** still delivers the
     requests that wait for your answer. What is held back waits in Needs You. See
     [NOTIFICATIONS.md](NOTIFICATIONS.md#delivery-preferences).
@@ -346,7 +346,7 @@ also work when the app reaches the Admiral through Armada.Proxy. The Admiral nee
 
 ### Admiral settings
 
-Push is on by default. The `push` section of `settings.json` (also in the dashboard under **Server > Settings** and
+Push is on by default. The `push` section of `settings.json` (also in the dashboard under **Settings > Server** and
 in `GET`/`PUT /api/v1/settings`):
 
 | Setting | Default | Meaning |
@@ -470,7 +470,7 @@ notifications are not available.
 | **Sign in with Face ID** is gone and the app asks for the password | A face or fingerprint was added on the device, or the server rejected the saved password; sign in once with the switch on to save it again |
 | No **Save password and use Face ID** switch | Set up Face ID, Touch ID, or a strong (class 3) fingerprint on the device; Android face unlock that is not class 3 cannot protect a keystore key |
 | A reply in a conversation says the CLI "is not installed on the Admiral host" | The Admiral (for example a Docker image) has no agent CLI. Connect a Harbor on a machine where the CLI and its login live: conversation turns then run there (see [CAPTAINS.md](CAPTAINS.md#where-interactive-turns-run)) |
-| A reply in a conversation says "No Harbor is connected to run this captain" | `requireHarborForLaunch` is on and none of your Harbors that advertises the captain's runtime is connected. Start your Harbor, or check that you created its `AccessKey` |
+| A reply in a conversation says "No Harbor is connected to run this captain" | `requireHarborForLaunch` is on and none of your Harbors that advertises the captain's runtime is connected. Start your Harbor, or check that its Harbor token was created by you |
 
 ## Runtime logins
 

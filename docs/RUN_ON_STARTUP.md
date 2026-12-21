@@ -30,7 +30,7 @@ Canonical helpers:
 
 If the dashboard deploy fails, `publish-server` (shell and `.bat` alike) keeps going with a warning only when a previously deployed dashboard exists in `~/.armada/dashboard`, and otherwise stops with an error and a non-zero exit, so the install or update script that called it stops too.
 
-Behind an enterprise proxy that performs TLS inspection, the dashboard deploy step can fail with `npm error code SELF_SIGNED_CERT_IN_CHAIN`. Append `--insecure` (or `-k`) to disable strict TLS validation for npm/Node for that run, for example `scripts\windows\publish-server.bat net10.0 --insecure` (framework first, then the flag). If Node.js is not installed at all, `publish-server` deploys the pre-built dashboard bundle that ships in the repository instead of building it. See the README's "Behind an enterprise proxy or firewall" section for details.
+Behind an enterprise proxy that performs TLS inspection, the dashboard deploy step can fail with `npm error code SELF_SIGNED_CERT_IN_CHAIN`. Append `--insecure` (or `-k`) to disable strict TLS validation for npm/Node for that run, for example `scripts\windows\publish-server.bat net10.0 --insecure` (framework first, then the flag). Node.js is needed to build the dashboard, because the repository does not hold a built one. Without Node.js, `publish-server` deploys `src/Armada.Dashboard/dist` when you have put a build there, and otherwise fails as described above. See the README's "Behind an enterprise proxy or firewall" section for details.
 
 `healthcheck-server` probes `http://localhost:7890/api/v1/status/health` once a second for up to 30 attempts. It also accepts the base URL as its first argument. If your Admiral port is not `7890`, pass the URL or set `ARMADA_BASE_URL` before invoking the platform wrapper:
 
@@ -40,7 +40,7 @@ ARMADA_BASE_URL=http://localhost:9000 ./scripts/linux/healthcheck-server.sh
 
 On Windows:
 
-```powershell
+```bat
 set ARMADA_BASE_URL=http://localhost:9000
 scripts\windows\healthcheck-server.bat
 ```
@@ -143,7 +143,7 @@ Remove the agent:
 
 The installer writes `~/Library/LaunchAgents/com.armada.admiral.plist` (label `com.armada.admiral`, `RunAtLoad` and `KeepAlive`, running `~/.armada/bin/Armada.Server` with the installing shell's `PATH` in `EnvironmentVariables`, since launchd itself only provides `/usr/bin:/bin:/usr/sbin:/sbin`, and stdout and stderr in `~/.armada/logs/launchd-stdout.log` and `launchd-stderr.log`) and loads it with `launchctl bootstrap gui/<uid>`. The update script unloads the agent, republishes and loads it again; the remove script unloads it and deletes the plist. Because of `KeepAlive`, `stop-armada-server.sh` unloads the agent before it signals the server (otherwise launchd restarts it at once); it loads again at the next login or with `update-startup.sh`.
 
-The Linux and macOS definitions always start `~/.armada/bin/Armada.Server`; unlike the Windows start script they do not follow the self-rebuild slot pointer. (In 1.0 the self-rebuild resolves a slot's executable as `Armada.Server.exe` on every platform, so slots are Windows-only for now.)
+The Linux and macOS definitions always start `~/.armada/bin/Armada.Server`; unlike the Windows start script they do not follow the self-rebuild slot pointer. (The self-rebuild looks for `Armada.Server.exe` in a slot on every platform, so slots work on Windows only.)
 
 > **Note:** `LaunchAgent` runs in your user session. If you need machine-level startup before user login, you would need a separate `LaunchDaemon` flow and a service-compatible runtime context for Armada's repos, agent binaries, and credentials.
 

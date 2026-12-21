@@ -399,7 +399,7 @@ When a stage's mission finishes and its `RequiresReview` is true, the mission mo
 - **Dashboard / TUI:** the mission page's **Resolve Review** action (also reachable from **Needs You**). The dialog offers Approve, Conditionally Approve (continue, but the next stage must consider your feedback), More Work Required, and Deny; feedback is required for Conditionally Approve and More Work Required.
 - **REST:** `POST /api/v1/missions/{id}/review/approve` and `POST /api/v1/missions/{id}/review/deny`.
 
-- **MCP:** `approve_mission_review` and `deny_mission_review` (a person's credential is required; captain sessions are refused, so a captain cannot pass its own gate). `transition_mission_status` refuses to move a mission out of `Review` (other than to Cancelled), because that would skip the handoff.
+- **MCP:** `approve_mission_review` and `deny_mission_review` (captain sessions are refused, so a captain cannot pass its own gate; approving takes a signed-in person, or a harness token that a person lent the `MissionReview` approval). `transition_mission_status` refuses to move a mission out of `Review` (other than to Cancelled), because that would skip the handoff.
 
 Approving a non-terminal stage continues to the next pipeline stage; approving the last stage continues to landing. Denying applies the stage's `ReviewDenyAction` (or an action supplied with the deny): `RetryStage` sends the same stage back for rework, `FailPipeline` fails the stage and cancels its downstream stages. If nobody resolves a review within `ReviewTimeoutMinutes` (default 1440; 0 disables), the watchdog raises the review's severity in Needs You and emits an event; the mission and its dock stay as they are for the reviewer.
 
@@ -833,7 +833,7 @@ says what the upgrade moves and drops.
 | `dispatch` | Takes `pipelineId` or `pipeline` (a name) |
 | `enumerate` | Entity types `employees`, `employee_revisions`, `prompt_templates`, `pipelines` |
 
-The MCP `create_pipeline` and `update_pipeline` stage objects accept `employeeName`, `isOptional`, `description`, `requiresReview`, and `reviewDenyAction` (`RetryStage` or `FailPipeline`), the same stage fields as the REST API, the dashboard, and the TUI.
+The MCP `create_pipeline` and `update_pipeline` stage objects accept `employeeName`, `isOptional`, `description`, `requiresReview`, `reviewDenyAction` (`RetryStage` or `FailPipeline`), `firstResponseTimeoutMs`, `stageBudgetMinutes`, `overrunAction` and `captainTarget`. They have no `duty`: a stage gets the duty its employee's name stands for. Set the duty of a stage over REST or in the dashboard.
 
 ### REST Endpoints
 
@@ -865,7 +865,7 @@ The MCP `create_pipeline` and `update_pipeline` stage objects accept `employeeNa
 
 ### WebSocket Commands
 
-Every route above has a command, such as `create_employee`, `enumerate_pipelines` or `reset_prompt_template`. See
+Every route above has a command, such as `create_employee`, `get_pipeline` or `reset_prompt_template`; the lists of employees and pipelines are entity types of `enumerate`. See
 [WEBSOCKET_API.md](WEBSOCKET_API.md).
 
 ---
@@ -891,7 +891,7 @@ Every route above has a command, such as `create_employee`, `enumerate_pipelines
 
 ### Navigation
 
-Employees is a tab of **Organization** (sidebar section **BUILD**); Pipelines and Prompts are tabs of the **Configuration** hub (sidebar section **CONFIGURATION**). The `/employees`, `/pipelines`, and `/prompt-templates` URLs redirect to those tabs. The TUI uses the same routes.
+Employees is a tab of **Organization** (sidebar section **AGENTS**); Pipelines and Prompts are tabs of the **Configuration** hub (sidebar section **SETUP**). The 1.x list addresses `/pipelines` and `/prompt-templates` are gone and open Not Found; the detail addresses above stay.
 
 ---
 

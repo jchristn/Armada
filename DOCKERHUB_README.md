@@ -5,7 +5,7 @@
 <h1 align="center">Armada</h1>
 
 <p align="center">
-  <strong>Orchestration for coding agents, and a platform for running organizations of them.</strong>
+  <strong>Run an organization of AI agents, on top of an orchestrator for coding agents.</strong>
 </p>
 
 <p align="center">
@@ -117,11 +117,11 @@ docker compose up -d
    captain step choose Use Existing Idle.
 5. Ask the suggested question. The executive reads the repository and answers in the conversation.
 
-With the CLI on your machine (`dotnet tool install -g Armada.Helm`), the same conversation goes on in a terminal:
+With the [CLI on your machine](https://github.com/jchristn/armada/blob/main/GETTING_STARTED.md#install), the same conversation goes on in a terminal:
 
 ```bash
 armada login
-armada executive say "Ask Armada" "What would you improve first?" --follow
+armada executive say CEO "What would you improve first?" --follow
 ```
 
 Create a token under Settings > Access, or with `armada token create --name <name>`, for each script and MCP client.

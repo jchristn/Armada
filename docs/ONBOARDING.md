@@ -94,7 +94,7 @@ folder; `PortalDirectory` is relative to the binary.
 | `Admirals` | one `adm_default` at `http://localhost:7890` | Admirals that take sign-ups: `BaseUrl` (internal), `PublicUrl` (shown to users), `SysadminToken`, `AcceptingSignups` |
 | `SignupMode` | `CodeRequired` | `Closed`, `CodeRequired` or `Open` |
 | `DefaultPlan` | `Free` | Plan for sign-ups whose code names none |
-| `FreePlan` | Free: 3 users, 4 captains, 1 Harbor, 10 vessels, 2 concurrent missions | Seeded at start |
+| `FreePlan` | Free: 3 users, 4 captains, 1 Harbor, 10 vessels, 2 concurrent missions, 30 days of retention | Seeded at start |
 | `Payments.SecretKey`, `PublishableKey`, `WebhookSecret` | null | Stripe keys; billing is on when `SecretKey` is set |
 | `Payments.PaidPlans` | `[]` | Paid plans (`Name`, `DisplayName`, `MonthlyPriceCents`, `ProviderPriceId`, `Public`, `Entitlements`), seeded when billing is on |
 | `Email.SmtpHost`, `SmtpPort`, `SmtpUsername`, `SmtpPassword`, `SmtpUseTls`, `From`, `FromName` | no host, 587 | SMTP; with no host, mail goes to the outbox folder |
@@ -212,7 +212,7 @@ With `RunJobs` on, a loop runs every `JobIntervalSeconds`:
 
 | Job | What it does |
 |---|---|
-| `provisioning` | Retries verified sign-ups whose provisioning failed (up to 10 attempts), then emails "account ready" |
+| `provisioning` | Retries verified sign-ups whose provisioning failed (up to 10 attempts; tries that an unavailable Admiral ended do not count for 7 days), then emails "account ready" |
 | `purge` | Purges tenants whose deletion grace period has passed, stores the Admiral's receipt, cancels the Stripe subscription, removes sessions, marks the account `Deleted` and emails the owner. A `404` from the Admiral (its own housekeeping purged the tenant first) counts as done |
 | `account-notices` | Emails the account and the tenant's other administrators when an administrator's account was changed from outside the tenant. An address that fails is tried again for 24 hours |
 | `dunning` | Payment reminders and suspension after the grace period |

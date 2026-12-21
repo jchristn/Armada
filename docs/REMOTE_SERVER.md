@@ -163,7 +163,7 @@ REST (tested): sign in, then create a credential with the session token. Members
 `UserId` and `TenantId` to create one for someone else.
 
 ```bash
-# 1. Sign in (returns a session token valid for 24 hours)
+# 1. Sign in (returns a session token, valid for 24 hours for a client that does not say it is the CLI or the TUI)
 curl -sS -X POST https://armada.example.com/api/v1/authenticate \
   -H 'Content-Type: application/json' \
   -d '{"Email":"dev@example.com","TenantId":"default","Password":"..."}'
@@ -268,7 +268,7 @@ What the CLI does differently for a remote target:
 - It never creates data implicitly (no default fleet, no auto-created captains, no local working directory on
   vessels). `armada go` registers the current repository by its `origin` URL; add captains on the remote with
   `armada captain add`.
-- Commands that only make sense for this machine (`server start`, `reset`, `config set`, `config init`)
+- Commands that only make sense for this machine (`server start`, `server reset-admin`, `reset`, `config set`, `config init`)
   refuse a remote target instead of silently acting locally:
   `Error: 'armada server start' acts only on this machine's Admiral (...), but the target is profile 'prod' (...).
   Remove --server/--profile, unset ARMADA_SERVER_URL, pass --profile local, or run 'armada profile use local'.`
@@ -469,8 +469,9 @@ Request sequence (`P` is the proxy session token, `A` the Admiral token):
 
 `401` from `/proxy-api/*` or from a relayed route without a valid `P` means the proxy session expired (24 hours) or was
 logged out: sign in to the proxy again. `409` means no deployment is selected or it disconnected. A `401` with a valid
-`P` comes from the Admiral and means `A` is missing or expired. The relay blocks writes to `settings`, `tenants`,
-`users`, and `credentials`, so create bearer credentials for a device directly on the Admiral or in the dashboard.
+`P` comes from the Admiral and means `A` is missing or expired. The relay blocks writes to `settings`, `tenants`, `users`,
+`credentials`, the vault and some other routes ([the list](REMOTE_MGMT.md#remote-policy)), so create the token for a device while you
+are connected to the Admiral directly.
 
 For a single user, an SSH tunnel is another way to reach a `localhost`-bound Admiral without changing anything on it
 (**not run here**):
@@ -484,8 +485,8 @@ If this machine runs its own Admiral on 7890, pick other local ports (`-L 17890:
 
 ## 8. Troubleshooting
 
-**401 versus 403.** `401` means no credential, or one the Admiral does not accept (wrong, deactivated, or an expired
-24-hour session token). `403` means the credential is valid but its user lacks the role: for example a member's token
+**401 versus 403.** `401` means no credential, or one the Admiral does not accept (wrong, deactivated, or a session that
+ended: after 24 hours in a browser, after 30 days for the CLI and the TUI). `403` means the credential is valid but its user lacks the role: for example a member's token
 on `armada server stop`, which needs a global admin. The CLI says which one, and where the credential came from:
 
 ```
@@ -528,9 +529,9 @@ curl -sS --http1.1 -o /dev/null -w "%{http_code}\n" --max-time 3 \
 not forwarding it. Without a credential `/ws` answers `401`.
 
 **`armada server restart` on a remote Admiral does not come back.** The restart endpoint starts a replacement of the
-running executable. Run as a service, or as the native `armada-server`/`Armada.Server` executable, it came back
-(tested). Started as `dotnet Armada.Server.dll`, the replacement was launched as a bare `dotnet` and the Admiral
-stayed down (observed); start it again on its host, and prefer the service or native executable.
+running program with the same arguments and then stops, so a container or a service manager that ends with the old process
+must start it again itself. In Docker, use `docker compose restart armada-server`. Otherwise look at the end of
+`logs/admiral.log` on its host, and start it there.
 
 **The CLI acts on the wrong Admiral.** `armada config show` prints the resolved target and its source. An exported
 `ARMADA_SERVER_URL` or an active profile (possibly chosen in the TUI) wins over the local Admiral; `--profile local`
@@ -538,8 +539,8 @@ or `armada profile use local` goes back.
 
 ## 9. CLI command reference for remote targets
 
-Every command that talks to the Admiral works on a remote one. Four commands act on this machine only and refuse a remote
-target: `server start`, `reset`, `config set` and `config init`. The table has the commands of everyday work and what is
+Every command that talks to the Admiral works on a remote one. Five commands act on this machine only and refuse a remote
+target: `server start`, `server reset-admin`, `reset`, `config set` and `config init`. The table has the commands of everyday work and what is
 different about them on a remote target. Commands that it leaves out, such as the `employee`, `executive` and `release`
 groups, take the same target options; [CLI_REFERENCE.md](CLI_REFERENCE.md) lists them all.
 
@@ -569,8 +570,9 @@ groups, take the same target options; [CLI_REFERENCE.md](CLI_REFERENCE.md) lists
 | `fleet list`, `add`, `remove` | Yes | target options | |
 | `server status` | Yes | target options | Unauthenticated health check of the target. |
 | `server stop` | Yes, through `POST /api/v1/server/stop` | target options with a global admin's token | 403 for other users. A service manager may restart it. |
-| `server restart` | Yes, through `POST /api/v1/server/restart` | target options with a global admin's token | Waits for the Admiral to answer again. See troubleshooting for `dotnet Armada.Server.dll`. |
+| `server restart` | Yes, through `POST /api/v1/server/restart` | target options with a global admin's token | Waits for the Admiral to answer again. See [troubleshooting](#8-troubleshooting) when it does not come back. |
 | `server start` | No (local-only) | n/a | Refuses a remote target: it starts a process on this machine. Start the remote Admiral on its host or as a service. |
+| `server reset-admin` | No (local-only) | n/a | Refuses a remote target: it writes the Admiral's database. Run it on the Admiral's computer. |
 | `reset` | No (local-only) | n/a | Refuses a remote target: it deletes this machine's data. |
 | `config set` | No (local-only) | n/a | Refuses a remote target: it edits this machine's `settings.json`. Change remote settings in the dashboard (Settings) or with `PUT /api/v1/settings`. |
 | `config init` | No (local-only) | n/a | Refuses a remote target. |

@@ -371,7 +371,7 @@ idle captains are quarantined with the reason "runtime login signed out", an eve
 out. A captain that is working is not interrupted; it is held when it next goes idle. Sign the login in again and Verify
 it, and Armada releases only the captains it quarantined itself. A manual, quota, crash or provider quarantine is left
 alone. `Unreachable` (a Harbor that is not connected) and `Error` quarantine nothing. A sign-in that expires within
-`RuntimeLogins.ExpiryWarningDays` (7 by default) raises a warning, and `/api/v1/health` reports signed-out and expiring
+`RuntimeLogins.ExpiryWarningDays` (7 by default) raises a warning, and `/api/v1/status/health` reports signed-out and expiring
 logins as a warning rather than a failure.
 
 **Sign-in expires soon.** A login's Expires date is when the sign-in itself ends: for Claude Code, the end of the

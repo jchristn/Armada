@@ -63,7 +63,7 @@ captain hosts and upgrade them on purpose.
 | Missions | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Conversations with an executive | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Approval of an executive's acts | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No | Yes |
-| CLI tool approval in Armada (`ApproveInArmada`) | Yes | Runs as `Refuse` | Runs as `Refuse` | Runs as `Refuse` | Mux 1.5.0 or later | Runs as `Refuse` | Runs as `Refuse` | Runs as `Refuse` | `run_process` only |
+| CLI tool approval in Armada (`ApproveInArmada`) | Yes | Runs as `Refuse` | Runs as `Refuse` | Runs as `Refuse` | Mux 1.5.0 or later | Runs as `Refuse` | Yes | Runs as `Refuse` | `run_process` only |
 | Streaming replies (conversations and captain chat) | Token deltas | Line by line | Line by line | Line by line | Token deltas | JSON events | JSON events | JSON events | Per model response |
 | Thinking display | Prompted block | Prompted block | Prompted block | Prompted block | Native | Native | Native | Prompted block | Prompted block |
 | Tool-call cards in chat | Yes | No | No | No | Yes | Yes | Yes | No | Yes |
@@ -506,8 +506,8 @@ Guides: [INSTRUCTIONS_FOR_PI.md](INSTRUCTIONS_FOR_PI.md), [PI_AS_ORCHESTRATOR.md
 
 ### ApiEndpoint
 
-No process is started. `ApiAgentRuntime` resolves the captain's model endpoint (configured under Inference endpoints in
-the dashboard) and runs a tool-calling loop inside the Admiral, up to 100 iterations per run, with Armada's built-in
+No process is started. `ApiAgentRuntime` resolves the captain's model endpoint (configured under **Configuration >
+Endpoints** in the dashboard) and runs a tool-calling loop inside the Admiral, up to the endpoint's `maxIterations` per run (default 100), with Armada's built-in
 coding tools: read, write, edit, multi-edit, glob, grep, list and manage directories, file metadata, delete, run
 process, and a task-plan pair. The model comes from the endpoint; a captain-level model overrides it. When Armada
 supplies `ARMADA_MCP_URL` and `ARMADA_MCP_TOKEN`, the loop also connects to Armada's own MCP server as that caller and
@@ -650,7 +650,7 @@ summaries resolve like turns but never prompt (nobody is waiting for them), so `
 `Refuse`. Finally, `ApproveInArmada` falls back to `Refuse` when the captain runs on a Harbor that cannot send its
 permission prompts to Armada (`RemoteHarbor`, see below), when its
 runtime has no permission prompt hook Armada can answer (`RuntimeUnsupported`; for Mux, when the `mux` on the Admiral
-host is missing or older than 1.5.0), or when a Claude Code or Mux launch has no run token
+host is missing or older than 1.5.0), or when a Claude Code, Mux or pi launch has no run token
 (`NoSessionToken`). The result
 (`Requested`, `Effective`, `Source`, `FallbackReason`, and a one-line `Note` that says where to change it) is shown in
 the conversation header (`Conversation.CliPermission`) and written as the first Armada line of every mission log.
@@ -733,7 +733,7 @@ turn or mission ends, or the captain cancels the call (`Cancelled`; Claude Code 
 call is interrupted, and the request is resolved at once). An allowed call runs with its original input; a denied one
 returns a message that tells the model not to retry. On a permission card, the conversation's owner (when an admin)
 can also choose **Allow for this conversation**: the call is allowed, the thread's policy becomes `Bypass` for later turns,
-and the rest of the running turn's prompts are allowed without asking (`DecisionSource` `ConversationBypass`). Requests are listed in Settings > Security > CLI Tool Permissions (`/server?tab=security&part=cli-permissions`; the old `/cli-permissions` URL redirects there) in the dashboard and the
+and the rest of the running turn's prompts are allowed without asking (`DecisionSource` `ConversationBypass`). Requests are listed in Settings > Security > CLI Tool Permissions (`/server?tab=security&part=cli-permissions`) in the dashboard and the
 TUI (also in the TUI Approvals center). Decided, expired, and cancelled requests are deleted after
 `Retention.CliPermissionRequestRetentionDays` (default 90; 0 keeps them), and a thread's requests are deleted with the
 thread.

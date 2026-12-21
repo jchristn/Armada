@@ -19,9 +19,10 @@
    agents, releases and hosted mode, and says what stops each.
 5. The inventory: [REST](#rest-routes), [MCP tools](#mcp-tools), [WebSocket](#websocket-routes-and-commands), and
    [other entry points](#other-entry-points) (Harbor link, proxy, tunnel, stdio MCP, static files, file system and
-   process entry points). The REST and MCP tables are generated from `RouteAuthorizationRegistry` and
-   `McpToolAuthorizationRegistry`; the coverage suite (`E2E.AuthorizationCoverage`) proves those registries match
-   what the server registers, so the tables cannot silently miss a route or tool.
+   process entry points). The REST and MCP tables list the routes and tools reviewed one by one before 2.0.0 that
+   still exist; they do not list what 2.0.0 added. The complete lists are `RouteAuthorizationRegistry` and
+   `McpToolAuthorizationRegistry`, and the coverage suite (`E2E.AuthorizationCoverage`) proves that those registries match
+   what the server registers. `E2E.OrganizationIsolation` and `E2E.McpTenantIsolation` test the tenant scoping of the rest.
 
 Severity: **Critical** (unauthenticated remote code execution or full takeover), **High** (privilege escalation,
 cross-tenant access, or code execution by a low-privilege user), **Medium** (information disclosure, missing audit,
@@ -110,7 +111,7 @@ by `PushNotificationService`; device access lives in `PushDeviceAccess`.
 | Actions | The iOS category `armada_approve_deny` is only advertised to recipients who may decide (the thread owner for proposals; `CliPermissionAccess.CanDecide` for CLI permission requests). The app performs the action through the existing authenticated REST routes, which enforce the same checks again; the server accepts no action from the push channel itself. The app acts only on a push naming a device it registered with that Admiral (F-39), and Approve opens the full request for an in-app approval instead of deciding from the truncated notification (F-40); Deny is sent directly |
 | Expo access token | `Push.ExpoAccessToken` (optional; enhanced push security) is a secret: redacted as `********` in `GET /api/v1/settings` and kept when PUT sends the redacted value back; it is only sent to Expo as a bearer token. Changing `Push` settings is AdminOnly |
 | Abuse and failure | Per-user rate limit (`Push.MaxPerUserPerMinute`) and dedupe window (`Push.DedupeWindowSeconds`) bound the volume, including test pushes. Delivery is asynchronous on a bounded queue (oldest dropped when full); a transport failure is logged and retried with backoff for transient errors, and never fails the triggering request. Devices reported `DeviceNotRegistered` are deactivated. At most `Push.MaxDevicesPerUser` (default 10) devices per user are active; registering beyond it deactivates the least recently seen (F-49). Deleting a user or tenant deletes its devices |
-| Tests | `E2E.Push`, `Services.PushNotifications`, and `Database.PushDevices` (all four providers) cover scoping (cross-tenant `404`), re-own under a new id, the device cap, masking, redaction of the access token, recipient selection, payload redaction and truncation, and failure isolation; a recording transport is used, never the real Expo service |
+| Tests | `E2E.Push`, `Services.PushNotifications`, and `Database.PushDevices` (both providers) cover scoping (cross-tenant `404`), re-own under a new id, the device cap, masking, redaction of the access token, recipient selection, payload redaction and truncation, and failure isolation; a recording transport is used, never the real Expo service |
 
 ### Safe defaults
 
@@ -266,7 +267,7 @@ F-83 comes from the second review of the agent layer, on the finished branch.
 | Id | Severity | Surface | Finding | Owner |
 |----|----------|---------|---------|-------|
 | O-01 | High (multi-tenant only) | MCP | 62 non-admin MCP tools read or changed entities by id without a caller tenant check. | Closed before 1.0 (F-25). `status` is tenant-scoped like `GET /api/v1/status` (O-03, closed). |
-| O-02 | High | REST (Ask, chat, planning) | Any authenticated user could start a conversation turn, which ran a CLI captain on the Admiral host with that captain's auto-approve flags. | Closed before 1.0 (F-27) for conversation turns; since CLI tool permissions a conversation turn resolves its own policy (default `ApproveInArmada`) and bypasses only when an admin sets the conversation or the executive to `Bypass`, or sets `Permissions.TurnDefaultPolicy` to it (2.0.0 moved `Executives.CaptainAutoApprove` there). Direct captain chat and planning (`TenantAdmin`) still use the captain's own setting. Residual: in `acceptEdits` mode Claude Code may still edit files and run file-system commands inside the turn's temporary working directory; other runtimes keep their documented auto-approve-off behavior (Codex `--sandbox workspace-write`, Gemini `auto_edit`, Mux `deny`). |
+| O-02 | High | REST (Ask, chat, planning) | Any authenticated user could start a conversation turn, which ran a CLI captain on the Admiral host with that captain's auto-approve flags. | Closed before 1.0 (F-27) for conversation turns; since CLI tool permissions a conversation turn resolves its own policy (default `ApproveInArmada`) and bypasses only when an admin sets the conversation or the executive to `Bypass`, or sets `Permissions.TurnDefaultPolicy` to it (2.0.0 moved `Executives.CaptainAutoApprove` there). Direct captain chat (`TenantAdmin`) still uses the captain's own setting. Residual: in `acceptEdits` mode Claude Code may still edit files and run file-system commands inside the turn's temporary working directory; other runtimes keep their documented auto-approve-off behavior (Codex `--sandbox workspace-write`, Gemini `auto_edit`, Mux `deny`). |
 | O-03 | Medium | REST, WebSocket | `GET /api/v1/status` and the WebSocket `subscribe` snapshot are server-wide: captain and mission counts, active voyage titles, and the last signals of every tenant reach any authenticated user. | Closed: status is scoped to the caller's tenant on REST, the MCP `status` tool, and the WebSocket snapshot; global admins still see every tenant (`E2E.SurfaceScoping`). Server-wide `RemoteTunnel` and `MemoryPressureDeferrals` fields remain visible. |
 | O-04 | Medium | Harbor | Split-mode captains (experimental) receive no MCP credential, so with authenticated MCP on a non-loopback Admiral their call-home tool calls are refused. | Closed (F-29 id takeover, F-36 credential). Decision: the token acts as the mission's owner and is visible to the Harbor host while the mission runs (a Harbor operated by another user of the tenant, or a shared Harbor, can use it over MCP until the mission leaves `InProgress`); it is never valid on REST, WebSocket or the Harbor link. Residual (post-1.0): an advertised MCP URL that is not plain `http://host:port/mcp` (https, path prefix) gets the token in the environment only, not a per-launch binding; Gemini and Cursor bind only with launch isolation. |
 | O-05 | Medium | Authentication | Passwords used unsalted SHA-256; no rate limiting or lockout. | Closed before 1.0 (F-26). Residual: lockouts are in memory (reset on restart); the WebSocket upgrade and Harbor link are not limited; behind a reverse proxy every client shares one address (raise `maxFailuresPerAddress`); an upgraded database cannot be used for password login by an older Admiral (UPGRADING.md). |
@@ -277,8 +278,8 @@ F-83 comes from the second review of the agent layer, on the finished branch.
 | O-10 | Low | REST | `/openapi.json` and `/swagger` are public. | Accepted: documentation only, no data. |
 | O-11 | Medium | Proxy | One shared password and no per-user identity; `AllowInvalidCertificates` disables TLS validation on the tunnel; the route policy blocked paths by exact string; lockouts were in memory; `/proxy-api/v1/auth/challenge` is not rate limited (one-time, expiring challenges). Relayed calls still need Armada credentials. | Partly closed before 1.0 (F-30) and the final pass: proxy lockouts persist across restarts (`proxy-lockouts.json` in the proxy data directory); `RemoteControl.AllowInvalidCertificates` stays off by default and the Admiral logs a security warning when it is on. The route policy already evaluates a canonical path (`UrlPathCanonicalizer`). Explicit post-1.0 decisions: per-user proxy identity (the shared password plus Armada credentials on every relayed call is the 1.0 model) and rate limiting the challenge endpoint (challenges are one-time and expiring). |
 | O-12 | Low | MCP, WebSocket (AdminOnly) | `backup` and `restore` take arbitrary host paths. | Accepted: global admins are host operators; documented. |
-| O-13 | Low | WebSocket | Planning-session tool output and check-run output are broadcast to every socket in the tenant without secret scrubbing. | Open (wanted: run broadcasts through `SecretRedactor`, owner-only delivery). Check-run output and every broadcast are cleaned of the values handed to runs in 2.0.0, which closes the check-run part. |
-| O-14 | Low | Docker | The observability stack publishes Prometheus, Loki, and Grafana ports, Grafana uses `admin` / `admin`, and the Admiral's `/metrics` port 9464 is unauthenticated. | Open. |
+| O-13 | Low | WebSocket | Planning-session tool output and check-run output are broadcast to every socket in the tenant without secret scrubbing. | Closed in 2.0.0: planning sessions are removed (a conversation turn is broadcast to its owner only), and check-run output and every broadcast are cleaned of the values handed to runs. A secret that Armada did not hand out is not recognized. |
+| O-14 | Low | Docker | The observability stack publishes Prometheus, Loki, and Grafana ports, Grafana uses `admin` / `admin`, and the Admiral's `/metrics` port 9464 is unauthenticated. | Closed for the bundled stack in 2.0.0: the ports are bound to 127.0.0.1, Grafana does not start without `ARMADA_GRAFANA_ADMIN_PASSWORD`, and `/metrics` is off there (metrics go to the collector). An install that turns `/metrics` on must keep port 9464 private: it takes no credential. |
 | O-15 | Medium | Docker (upgrade) | The Admiral container now runs as UID 1654: existing bind-mounted `db` and `logs` directories created by root must be made writable (`chown -R 1654:1654`). | The upgrade notes in DOCKER.md say how. |
 | O-16 | Low | Accounting | Operational events from `EmitEventAsync` carry no tenant or actor; authentication failures and authorization denials are not persisted events. | Open. |
 | O-17 | Low | REST | Self-service password change through `PUT /api/v1/users/{id}` does not ask for the current password (`PUT /api/v1/account/password` does). | Closed (F-37). The dashboard and TUI Users pages ask for and send `CurrentPassword` when you change your own password. |
@@ -621,8 +622,9 @@ Recommendations:
 
 ## REST routes
 
-Generated from `RouteAuthorizationRegistry` (366 declarations: 364 API routes plus the OpenAPI document and Swagger
-UI). Columns: requirement (`Resource:Operation`), permission level, tenant scoping (how the handler limits data to the
+365 of the 890 declarations of `RouteAuthorizationRegistry`: the ones reviewed one by one before 2.0.0 that still exist.
+The requirement and level of each row match the registry of 2.0.0. The routes that 2.0.0 added are not listed here; read them
+in the registry. Columns: requirement (`Resource:Operation`), permission level, tenant scoping (how the handler limits data to the
 caller), input (how the request is parsed; every typed body is deserialized into a model, unknown fields ignored), and
 the findings that apply. "caller tenant/user (handler)" means the handler or the service it calls reads and writes
 only within the caller's tenant (tenant admins) or the caller's own records (regular users); global admins see all.
@@ -803,16 +805,6 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | DELETE | `/api/v1/model-endpoints/{id}` | ModelEndpointRoutes | ModelEndpoint:Delete | Authenticated | caller tenant/user (handler) | path | - |
 | POST | `/api/v1/model-endpoints/{id}/validate` | ModelEndpointRoutes | ModelEndpoint:Read | Authenticated | caller tenant/user (handler) | no body / path | - |
 | POST | `/api/v1/model-endpoints/health-check` | ModelEndpointRoutes | ModelEndpoint:Execute | Authenticated | caller tenant/user (handler) | no body / path | - |
-| POST | `/api/v1/objectives/{id}/refinement-sessions/enumerate` | ObjectiveRefinementRoutes | ObjectiveRefinementSession:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
-| POST | `/api/v1/objectives/{id}/refinement-sessions` | ObjectiveRefinementRoutes | ObjectiveRefinementSession:Create | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
-| POST | `/api/v1/backlog/{id}/refinement-sessions/enumerate` | ObjectiveRefinementRoutes | ObjectiveRefinementSession:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
-| POST | `/api/v1/backlog/{id}/refinement-sessions` | ObjectiveRefinementRoutes | ObjectiveRefinementSession:Create | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
-| GET | `/api/v1/objective-refinement-sessions/{id}` | ObjectiveRefinementRoutes | ObjectiveRefinementSession:Read | Authenticated | caller tenant/user (handler) | path | - |
-| POST | `/api/v1/objective-refinement-sessions/{id}/messages` | ObjectiveRefinementRoutes | ObjectiveRefinementSession:Execute | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
-| POST | `/api/v1/objective-refinement-sessions/{id}/summarize` | ObjectiveRefinementRoutes | ObjectiveRefinementSession:Execute | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
-| POST | `/api/v1/objective-refinement-sessions/{id}/apply` | ObjectiveRefinementRoutes | ObjectiveRefinementSession:Execute | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
-| POST | `/api/v1/objective-refinement-sessions/{id}/stop` | ObjectiveRefinementRoutes | ObjectiveRefinementSession:Execute | TenantAdmin | caller tenant/user (handler) | no body / path | - |
-| DELETE | `/api/v1/objective-refinement-sessions/{id}` | ObjectiveRefinementRoutes | ObjectiveRefinementSession:Delete | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
 | GET | `/api/v1/objectives` | ObjectiveRoutes | Objective:Read | Authenticated | caller tenant/user (handler) | path + query | - |
 | POST | `/api/v1/objectives/enumerate` | ObjectiveRoutes | Objective:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | POST | `/api/v1/objectives/reorder` | ObjectiveRoutes | Objective:Execute | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
@@ -821,13 +813,6 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | POST | `/api/v1/objectives/import/github` | ObjectiveRoutes | Objective:Create | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
 | PUT | `/api/v1/objectives/{id}` | ObjectiveRoutes | Objective:Update | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
 | DELETE | `/api/v1/objectives/{id}` | ObjectiveRoutes | Objective:Delete | TenantAdmin | caller tenant/user (handler) | path | - |
-| GET | `/api/v1/backlog` | ObjectiveRoutes | Objective:Read | Authenticated | caller tenant/user (handler) | path + query | - |
-| POST | `/api/v1/backlog/enumerate` | ObjectiveRoutes | Objective:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
-| POST | `/api/v1/backlog/reorder` | ObjectiveRoutes | Objective:Execute | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
-| GET | `/api/v1/backlog/{id}` | ObjectiveRoutes | Objective:Read | Authenticated | caller tenant/user (handler) | path | - |
-| POST | `/api/v1/backlog` | ObjectiveRoutes | Objective:Create | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
-| PUT | `/api/v1/backlog/{id}` | ObjectiveRoutes | Objective:Update | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
-| DELETE | `/api/v1/backlog/{id}` | ObjectiveRoutes | Objective:Delete | TenantAdmin | caller tenant/user (handler) | path + query | - |
 | POST | `/api/v1/freezes` | FreezeRoutes | Freeze:Create | Authenticated | caller tenant; the service decides who (handler) | typed JSON body | - |
 | POST | `/api/v1/freezes/preview` | FreezeRoutes | Freeze:Read | Authenticated | caller tenant; the service decides who (handler) | typed JSON body | - |
 | POST | `/api/v1/freezes/enumerate` | FreezeRoutes | Freeze:Read | Authenticated | caller tenant; the service decides who (handler) | typed JSON body | - |
@@ -863,15 +848,6 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | POST | `/api/v1/pipelines` | PipelineRoutes | Pipeline:Create | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | PUT | `/api/v1/pipelines/{name}` | PipelineRoutes | Pipeline:Update | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | DELETE | `/api/v1/pipelines/{name}` | PipelineRoutes | Pipeline:Delete | Authenticated | caller tenant/user (handler) | path | - |
-| POST | `/api/v1/planning-sessions/enumerate` | PlanningSessionRoutes | PlanningSession:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
-| POST | `/api/v1/planning-sessions` | PlanningSessionRoutes | PlanningSession:Create | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
-| GET | `/api/v1/planning-sessions/{id}` | PlanningSessionRoutes | PlanningSession:Read | Authenticated | caller tenant/user (handler) | path | - |
-| POST | `/api/v1/planning-sessions/{id}/messages` | PlanningSessionRoutes | PlanningSession:Execute | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
-| POST | `/api/v1/planning-sessions/{id}/dispatch` | PlanningSessionRoutes | PlanningSession:Execute | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
-| POST | `/api/v1/planning-sessions/{id}/summarize` | PlanningSessionRoutes | PlanningSession:Execute | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
-| POST | `/api/v1/planning-sessions/{id}/stop` | PlanningSessionRoutes | PlanningSession:Execute | TenantAdmin | caller tenant/user (handler) | no body / path | - |
-| POST | `/api/v1/planning-sessions/{id}/stop-turn` | PlanningSessionRoutes | PlanningSession:Execute | TenantAdmin | caller tenant/user (handler) | no body / path | - |
-| DELETE | `/api/v1/planning-sessions/{id}` | PlanningSessionRoutes | PlanningSession:Delete | TenantAdmin | caller tenant/user (handler) | path | - |
 | GET | `/api/v1/playbooks` | PlaybookRoutes | Playbook:Read | Authenticated | caller tenant/user (handler) | path + query | - |
 | POST | `/api/v1/playbooks/enumerate` | PlaybookRoutes | Playbook:Read | Authenticated | caller tenant/user (handler) | typed JSON body | - |
 | POST | `/api/v1/playbooks` | PlaybookRoutes | Playbook:Create | TenantAdmin | caller tenant/user (handler) | typed JSON body | - |
@@ -1022,7 +998,8 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | GET | `/api/v1/workspace/vessels/{vesselId}/status` | WorkspaceRoutes | Workspace:Read | Authenticated | caller tenant/user (handler) | path | - |
 ## MCP tools
 
-Generated from `McpToolAuthorizationRegistry` (155 tools). Authentication: a personal, harness or
+145 of the 396 tools of `McpToolAuthorizationRegistry`: the ones reviewed one by one before 2.0.0 that still exist. The
+tools that 2.0.0 added are not listed here; read them in the registry. Authentication: a personal, harness or
 captain token. Input: every tool deserializes its arguments into a typed `*Args` class.
 "Caller scoping": every tool that takes an entity id resolves it through `McpCallerScope` (F-25), proven for every
 advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET /api/v1/status` (O-03, closed).
@@ -1031,9 +1008,6 @@ advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET
 |------|-------------|-------|----------------|----------|
 | `enumerate` | All:Read | Authenticated | caller tenant/user; entity types `inbox` (Inbox:Read), `cli_permission_rules` (caller tenant plus all-tenant rules), and `cli_permission_requests` (`CliPermissionAccess`, captain sessions get none) replace the removed `inbox`, `list_cli_permission_rules`, and `list_cli_permission_requests` tools | - |
 | `status` | Status:Read | Authenticated | tenant | O-03 Closed |
-| `get_backlog_item` | Objective:Read | Authenticated | caller tenant/user | - |
-| `get_backlog_planning_session` | PlanningSession:Read | Authenticated | caller tenant/user | - |
-| `get_backlog_refinement_session` | ObjectiveRefinementSession:Read | Authenticated | caller tenant/user | - |
 | `get_captain_log` | Captain:Read | Authenticated | caller tenant/user | F-25 Fixed |
 | `get_captain_tools` | Captain:Read | Authenticated | caller tenant/user | F-25 Fixed |
 | `get_captain` | Captain:Read | Authenticated | caller tenant/user | F-25 Fixed |
@@ -1070,8 +1044,6 @@ advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET
 | `get_cli_permission_request` | CliPermission:Read | Authenticated | `CliPermissionAccess` | - |
 | `cli_permission_prompt` | CliPermission:Execute | Authenticated | handler: only a captain with its run token; bound to its own mission or thread | - |
 | `decide_cli_permission_request` | CliPermission:Execute | Authenticated | handler: `CliPermissionAccess`; requires a presented credential; refused for captain sessions and in conversations | - |
-| `list_backlog_refinement_sessions` | ObjectiveRefinementSession:Read | Authenticated | caller tenant/user | - |
-| `list_backlog` | Objective:Read | Authenticated | caller tenant/user | - |
 | `list_objectives` | Objective:Read | Authenticated | caller tenant/user | - |
 | `list_prompt_templates` | PromptTemplate:Read | Authenticated | caller tenant/user | F-25 Fixed |
 | `mission_status` | Mission:Read | Authenticated | caller tenant/user | F-25 Fixed |
@@ -1145,17 +1117,6 @@ advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET
 | `update_objective` | Objective:Update | TenantAdmin | caller tenant/user | - |
 | `delete_objective` | Objective:Delete | TenantAdmin | caller tenant/user | - |
 | `reorder_objectives` | Objective:Update | TenantAdmin | caller tenant/user | - |
-| `create_backlog_item` | Objective:Create | TenantAdmin | caller tenant/user | - |
-| `update_backlog_item` | Objective:Update | TenantAdmin | caller tenant/user | - |
-| `delete_backlog_item` | Objective:Delete | TenantAdmin | caller tenant/user | - |
-| `reorder_backlog_items` | Objective:Update | TenantAdmin | caller tenant/user | - |
-| `create_backlog_planning_session` | PlanningSession:Create | TenantAdmin | caller tenant/user | - |
-| `dispatch_backlog_planning_session` | PlanningSession:Execute | TenantAdmin | caller tenant/user | - |
-| `create_backlog_refinement_session` | ObjectiveRefinementSession:Create | TenantAdmin | caller tenant/user | - |
-| `send_backlog_refinement_message` | ObjectiveRefinementSession:Execute | TenantAdmin | caller tenant/user | - |
-| `stop_backlog_refinement_session` | ObjectiveRefinementSession:Execute | TenantAdmin | caller tenant/user | - |
-| `summarize_backlog_refinement_session` | ObjectiveRefinementSession:Execute | TenantAdmin | caller tenant/user | - |
-| `apply_backlog_refinement_summary` | ObjectiveRefinementSession:Execute | TenantAdmin | caller tenant/user | - |
 | `create_playbook` | Playbook:Create | TenantAdmin | caller tenant/user | - |
 | `update_playbook` | Playbook:Update | TenantAdmin | caller tenant/user | F-25 Fixed |
 | `delete_playbook` | Playbook:Delete | TenantAdmin | caller tenant/user | F-25 Fixed |
@@ -1189,7 +1150,6 @@ advertised tool by `E2E.McpTenantIsolation`; `status` is tenant-scoped like `GET
 | `evaluate_vessel_health` | VesselHealth:Execute | TenantAdmin | caller tenant/user | - |
 | `set_vessel_health_override` | VesselHealth:Update | TenantAdmin | caller tenant/user | - |
 | `backup` | Backup:Admin | AdminOnly | server-wide (admin) | F-03 Fixed; O-12 |
-| `restore` | Backup:Admin | AdminOnly | server-wide (admin) | F-03 Fixed; O-12 |
 | `stop_server` | Server:Admin | AdminOnly | server-wide (admin) | F-03 Fixed; O-12 |
 ## WebSocket routes and commands
 
@@ -1203,14 +1163,14 @@ request logs (F-15).
 | upgrade `/ws` | Authenticated | n/a | token in query, subprotocol, or headers | F-15 Fixed |
 | route `subscribe` (optional `allTenants`) | Authenticated; `allTenants` honored for global admins only | Record events follow the record read; other events stay in the entity's tenant; status snapshot is tenant-scoped | typed message | O-03 Closed |
 | route `command` | That of its REST route, with the caller's own rights | Those of its REST route | typed message, `action` + `path`, `query`, `data`, `elevation`; a command goes through the REST pipeline (authorization, elevation, rate, record check) | F-74 Fixed, O-12 Accepted (`backup`, `restore`) |
-| server broadcasts (mission, voyage, captain, check-run, approval-needed, objective, deployment, incident, runbook-execution, Ask `conversation.*`, `turn.*` and `proposal.*`) | n/a | mission, voyage, captain, check-run, mission activity, and approval follow the record read; other entity events stay in the entity's tenant; `conversation.*`, `turn.*` and `proposal.*` to the owning user only | n/a | O-13 Open (unscrubbed output) |
+| server broadcasts (mission, voyage, captain, check-run, approval-needed, objective, deployment, incident, runbook-execution, Ask `conversation.*`, `turn.*` and `proposal.*`) | n/a | mission, voyage, captain, check-run, mission activity, and approval follow the record read; other entity events stay in the entity's tenant; `conversation.*`, `turn.*` and `proposal.*` to the owning user only | n/a | O-13 Closed |
 | server broadcasts `cli_permission.requested`, `cli_permission.resolved` | n/a | the request's approvers and owner: global admins of its tenant or opted in to all tenants, its tenant admins, the owning user; `canDecide` / `canRemember` computed per socket | n/a | - |
 
 ## Other entry points
 
 | Entry point | Authentication | Authorization | Tenant scoping | Input validation | Findings |
 |-------------|----------------|---------------|----------------|------------------|----------|
-| Harbor link (WebSocket at `Harbor.LinkPath`, default `/v1.0/harbor/connect`) | `x-access-key` (or `Authorization`) validated as an Armada credential; no credential only from loopback to a loopback-bound Admiral with `Harbor.RequireAuth` off | Any valid credential may register a Harbor for its own tenant and user; a global admin may name a tenant (`x-tenant-guid`) | Harbor registered under the credential's tenant and user; an id stays bound to that identity | First message must be a handshake; messages parsed by `HarborProtocol` (malformed dropped) | F-05, F-29, F-36 Fixed (O-04 closed) |
+| Harbor link (WebSocket at `Harbor.LinkPath`, default `/v1.0/harbor/connect`) | `x-access-key` (or `Authorization`) holding the Harbor token of the Harbor that connects (a personal token is refused); no credential only from loopback to a loopback-bound Admiral with `Harbor.RequireAuth` off | A Harbor token registers its own Harbor only, under the tenant and user who created it. A link without a credential keeps the tenant it names (`x-tenant-guid`) and has no user | Harbor registered under the credential's tenant and user; an id stays bound to that identity | First message must be a handshake; messages parsed by `HarborProtocol` (malformed dropped) | F-05, F-29, F-36 Fixed (O-04 closed) |
 | Server to Harbor messages (`launch`, `git`, `kill`, `stdin`, `deferredLaunch`) | Link already authenticated | Routed only to Harbors eligible for the mission's user or tenant | Harbor ownership | `git` carries an executable and arguments run on the Harbor host; `launch` carries the resolved auto-approve decision (F-28) and the mission's run token (F-36) | F-28, F-36 Fixed |
 | Remote tunnel (Admiral dials `RemoteControl.TunnelUrl`) | Admiral proves the shared tunnel password (SHA-256 challenge with timestamp and nonce) and optional enrollment token | n/a | One instance id per Admiral | Envelope deserialization | F-30 (Admiral warns on the default password); O-11 Open (`AllowInvalidCertificates`) |
 | Dashboard relay through the tunnel (`RemoteDashboardRelayService`) | Relayed requests replay to the loopback REST port with the browser's own `Authorization` and `X-Token`; cookies and proxy session headers stripped | Normal REST authorization (F-01 closes the unauthenticated server-control routes the relay used to reach) | Normal REST scoping | Only `/api/v1/*` and `/ws` are relayed | F-01 Fixed |
@@ -1240,7 +1200,7 @@ request logs (F-15).
 | Backup and restore (REST download and upload; MCP and WebSocket with host paths) | Credential | AdminOnly | Server-wide (backups include `settings.json` with secrets) | Restore replaces the database and settings from the zip | F-03 Fixed; O-12 Accepted |
 | Factory reset (`POST /server/reset`: deletes logs, docks, repos, and the database) | Credential | AdminOnly | Server-wide | none | - |
 | Status doctor (`GET /doctor`: `git --version`, `command -v` for fixed names) | Credential | Authenticated | Server-wide | Fixed inputs | - |
-| Captain processes (mission, chat, planning, conversation turns) | n/a (launched by the Admiral) | Launching requires the route's level (dispatch TenantAdmin; Ask Authenticated) | Captain and mission tenant | Prompt text; runtime flags per [Running agents safely](#running-agents-safely) (the resolved CLI tool permission policy: conversation, vessel override, captain policy or `autoApprove`, server defaults) | F-23 Mitigated; F-27, F-28, F-36 Fixed; O-20 residual (loopback exception) |
+| Captain processes (mission, chat, conversation turns) | n/a (launched by the Admiral) | Launching requires the route's level (dispatch TenantAdmin; Ask Authenticated) | Captain and mission tenant | Prompt text; runtime flags per [Running agents safely](#running-agents-safely) (the resolved CLI tool permission policy: conversation, vessel override, captain policy, server defaults) | F-23 Mitigated; F-27, F-28, F-36, F-57 Fixed (O-20 closed) |
 
 ## Verification
 

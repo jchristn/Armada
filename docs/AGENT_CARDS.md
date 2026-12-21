@@ -7,12 +7,12 @@ every revision, rename and new skill. Nothing is published: `Exposure` stays `No
 `/a2a/{tenant}/{handle}/.well-known/agent-card.json`; see [A2A_API.md](A2A_API.md).
 
 ```bash
-armada employee agent-card show Judge
-armada employee agent-card show Judge --json          # the card as an A2A client reads it
-armada employee agent-card set Judge --description "Reviews payment changes" --example duty-judge="Review the retry change"
-armada employee agent-card set Judge --hide duty-test
-armada employee agent-card set Judge --reset           # back to the generated card
-armada employee agent-card lint Judge
+armada employee agent-card show "Code Reviewer"
+armada employee agent-card show "Code Reviewer" --json          # the card as an A2A client reads it
+armada employee agent-card set "Code Reviewer" --description "Reviews payment changes" --example duty-judge="Review the retry change"
+armada employee agent-card set "Code Reviewer" --hide duty-test
+armada employee agent-card set "Code Reviewer" --reset           # back to the generated card
+armada employee agent-card lint "Code Reviewer"
 ```
 
 ## What the card says

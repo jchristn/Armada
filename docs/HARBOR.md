@@ -50,8 +50,8 @@ The Harbor is the client. It dials the Admiral at a configured WebSocket path (d
 `/v1.0/harbor/connect`) over WSS and keeps that connection open. Every frame is a single JSON message; the
 Admiral pushes host work down the link and the Harbor streams output, exit codes, and git results back up.
 The Harbor token is checked when the Harbor's handshake arrives; a refused Harbor gets a `handshakeAck` with
-`accepted: false` and a reason, and the link closes. The token is not re-checked for the life of an
-accepted link. If the link drops, the Harbor app retries every few seconds and the captain processes keep
+`accepted: false` and a reason, and the link closes. The Admiral checks the token again every 30 seconds
+and ends the link when it was revoked, expired or disabled. If the link drops, the Harbor app retries every few seconds and the captain processes keep
 running on the host. See [Harbor disconnects](#harbor-disconnects) for what happens to their missions.
 
 Both ends also compare the version of the link's protocol. An Admiral and a Harbor of 2.0.0 or later speak version 2.0
@@ -121,7 +121,7 @@ PascalCase and case-sensitive: a camelCase key is ignored and replaced with the 
 | `HeartbeatIntervalMs` | Heartbeat interval in milliseconds; `0` disables heartbeats. Default 15000. |
 | `AccessKey` / `Secret` | `AccessKey` holds this Harbor's **Harbor token** (the **Harbor token** field in **Settings > General**), on the Admiral's machine too. **Pair This Harbor...** in **Settings > General** creates it and stores it here. Without the app, create it with `armada token create --kind harbor --harbor <HarborId>` (the app shows the id and the command); the Harbor registers under the tenant and user who created it. It opens this Harbor's link and answers the Status window's questions about this Harbor, and nothing else. A personal token is refused ("This is not a Harbor token"). `Secret` is sent as `x-secret-key` but not used for authentication today, and is never logged. |
 
-To increase capacity, open Harbor **Settings > General > Jobs at once**, change the limit (1–64),
+To increase capacity, open Harbor **Settings > General > Jobs at once**, change the limit (1 to 64),
 and **Save**. Saving reconnects the link to advertise the new `MaxConcurrentJobs`. Change the setting
 on the Harbor itself: a server-side capacity edit can be overwritten by the next Harbor handshake.
 Conversation turns and other interactive work consume slots as well as missions, so idle captains do not
@@ -305,8 +305,8 @@ go to a temporary folder.
 Harbor never reads what you type in the terminal or the browser sign-in. Credentials stay where the harness CLI keeps
 them. The link does not push login candidates or status to the Admiral. The Admiral discovers and verifies a Harbor's
 logins when asked and on its own schedule, through the `runtimeLogin*` messages in
-[HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md#runtime-logins). The dashboard cannot yet ask a Harbor to open the sign-in
-terminal; it shows the command to copy.
+[HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md#runtime-logins). The dashboard asks a connected Harbor to open the
+sign-in terminal (`POST /api/v1/runtime-logins/{id}/open-terminal`); for a Harbor that cannot, it shows the command to copy.
 
 **IDs and URLs.** Every ID Harbor shows (the Harbor ID, mission, captain, and job IDs in Running now and Logs, tenant
 and user IDs in General, and the Harbor ID in Status and About) is in a fixed-width font with a copy button beside it;
@@ -429,7 +429,7 @@ that turns split mode on or off. Whenever at least one Harbor is connected, each
 | `harbor.linkPath` | `/v1.0/harbor/connect` | WebSocket path Harbors connect to, on the REST port. Restart required. |
 | `harbor.requireAuth` | `false` | When true, every Harbor must present a Harbor token. When false, a Harbor without one is still accepted only if the Admiral listens on a loopback hostname and the Harbor connects from loopback. |
 | `harbor.advertisedMcpBaseUrl` | Derived: `http://<rest.hostname>:<mcpPort>/mcp` (`localhost` when listening on all interfaces) | MCP URL sent to Harbors in `handshakeAck` so captains can call home. When the file leaves it empty, the Admiral derives it from its own MCP port and hostname and writes it to `settings.json` at startup, which is right in Local mode; in split mode change it to a URL the Harbor host can reach. Conversation turns and other interactive launches on a Harbor also bind their token to this URL, so it must be a plain `http://host:port/mcp` URL the Harbor host can reach (for an Admiral in Docker, use the published host port, not the container's 7891). Left at the derived value with a Harbor on another machine, captains get the Admiral's `localhost` URL and report that the Armada MCP server failed to connect. |
-| `requireHarborForLaunch` | `false` | When true, a mission is assigned only while an eligible Harbor owned by the mission's user is connected; it stays Pending otherwise and never runs on the Admiral host or another user's Harbor. A Harbor's owner is the user who created its `AccessKey` credential. |
+| `requireHarborForLaunch` | `false` | When true, a mission is assigned only while an eligible Harbor owned by the mission's user is connected; it stays Pending otherwise and never runs on the Admiral host or another user's Harbor. A Harbor's owner is the user who created its Harbor token. |
 | `deploymentMode` | `Local` | `Local` or `Split`. Reserved and informational: nothing reads it. Routing to a Harbor happens whenever one is connected; `requireHarborForLaunch` is what keeps captains off the Admiral host. |
 
 `harbor.defaultMaxJobsPerHarbor` (4) is the capacity given to a Harbor that registers through its handshake without
@@ -495,7 +495,7 @@ buckets, the default, and 7d in 3-hour buckets, aligned to the UTC clock and end
 How the Admiral records them:
 
 - **Jobs.** Every captain launch the Admiral sends to a Harbor gets a `harbor_jobs` row: kind (`Mission`, `AskTurn`, `Wake`,
-  `Consult`, `ContextBuild`, `ModelProbe`, `Other`; 2.0.0 removed `Planning` and `Refinement`, whose work is a conversation turn in a reading
+  `Consult`, `ContextBuild`, `ModelProbe`, `UsageProbe`, `Other`; 2.0.0 removed `Planning` and `Refinement`, whose work is a conversation turn in a reading
   dock), runtime, model, mission, and captain, with the launch time. The
   row is updated when the Harbor reports `started` and `exited` (exit code, the Harbor's measured runtime and time to
   first output) or an `error` for the job (a refused launch fails). A job the Admiral asked to stop counts as Stopped.
@@ -680,7 +680,7 @@ tenant-administrator rule, and every command still writes an `audit.command` eve
 Readiness reports the vessel as having a checkout, names the Harbor and its path (`harborId`, `harborName` (the
 Harbor's name alone), `checkoutPath`, and an Info issue), and probes git state, toolchains, and command dependencies on
 the Harbor. The dashboard, the mobile app, and the TUI show it in every readiness panel as "Checkout: on Harbor
-Joels-MacBook-Pro at /Users/joel/Code/DocConverter" with the Harbor ID (a copy button in the dashboard, selectable text
+Ada-Laptop at /Users/ada/Code/DocConverter" with the Harbor ID (a copy button in the dashboard, selectable text
 in the app, and `Y` Copy Harbor ID on the TUI vessel page), as "on the Admiral at <path>" when the working directory is
 on the Admiral host, or with the reason from `checkoutErrorCode` when there is none. Vessel health on a Harbor checkout
 runs the dependency tools there and decides `RestoreRequired` from `obj/project.assets.json` in the Harbor's checkout

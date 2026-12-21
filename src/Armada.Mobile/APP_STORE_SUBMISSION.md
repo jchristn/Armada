@@ -38,7 +38,7 @@ reachable from inside the app: **More > Delete account** (the sidebar's App sect
 portal's Data page in the browser, where the account owner deletes the account (with a grace period, during which it
 can be cancelled) and can export the data first. More also has **Manage account** and **Subscription**, both portal
 pages opened in the browser. These items appear only when the connected Admiral has an account portal. On a
-self-hosted Admiral, an administrator deletes users under System > Users or in the web dashboard. A sign-in to an
+self-hosted Admiral, an administrator deletes users under Settings > Access > Users or in the web dashboard. A sign-in to an
 account that is suspended or scheduled for deletion shows a screen saying so, with a button to the portal.
 
 Google's data deletion form asks for a URL: use the portal's Data page (`<portal>/data`).
@@ -54,7 +54,7 @@ Review note (App Store "Notes" and Play "App access" instructions):
 > own server: the app connects only to the Admiral the user adds, and Lattice AI receives none of the data. To review,
 > enter the review server address below on the first screen ("Connect to an Admiral"), tap Continue, and sign in
 > with the reviewer account provided. The app does not create accounts: each server's
-> administrator manages its users and can delete any of them under System > Users. The app is free and offers no
+> administrator manages its users and can delete any of them under Settings > Access > Users. The app is free and offers no
 > purchases of any kind.
 
 The account links above appear only for an Admiral with an account portal, so the demo Admiral (which has none) does

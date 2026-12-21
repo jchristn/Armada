@@ -171,7 +171,7 @@ What moves:
 
 | In 1.x | In 2.0 |
 |---|---|
-| A persona | An employee with the same name (a built-in one takes the name of its role in [the company structure](#the-company-structure)), description, scope, prompt template, captain priorities, ladder and limits, and a first revision that holds that definition. Its duty follows from a built-in name (Worker builds, Judge judges) and is `General` for any other. An inactive persona becomes a retired employee |
+| A persona | An employee with the same name (a built-in one takes the name of its role in [the company structure](#the-company-structure)), description, scope, prompt template, captain priorities, ladder and limits, and a first revision that holds that definition. Its duty follows from a built-in name (Worker builds, Judge judges). One of your own that was built on a built-in template takes that template's duty, for example Build for `persona.worker`, and any other is `General`. An inactive persona becomes a retired employee |
 | A built-in persona, which 1.x kept in the default tenant only | The same built-in employee in every tenant, under its new name and manager. Missions, pipelines and captains of the other tenants, the administrator's own system tenant included, named the built-in personas without having them. The added ones start without the captain priorities and limits of the default tenant's, because 1.x did not apply those outside that tenant |
 | A persona without a tenant | An employee of the default tenant. When that tenant has a persona of the same name, this one becomes `Name (2)` |
 | A persona name on missions, pipeline stages, outcomes, submissions, handoffs, fleet actions and runs, battery results, model alerts and voyage assignments | The same name, and the id of the employee. A name that fits no persona of the row's tenant, or more than one, gets no id and is in the report |
@@ -334,9 +334,9 @@ tells a captain to start work through Armada's tools has to put that work in the
 A captain that was running during the upgrade holds a 1.x token, which is refused. Its mission still ends and reports
 through its output.
 
-Ask Armada turns now take a slot of their captain and wait for one like a mission does. A captain with one slot that is
-busy on a mission answers when the mission is done. Give the captain that answers in Ask Armada more than one slot, or a
-captain of its own, if you want answers while missions run. A turn that was cut off by a restart is marked as interrupted
+A turn in a conversation (in Ask Armada, before) now takes a slot of its captain and waits for one like a mission does. A
+captain with one slot that is busy on a mission answers when the mission is done. Give the captain that answers for your
+executives more than one slot, or give them a captain of their own, if you want answers while missions run. A turn that was cut off by a restart is marked as interrupted
 and is not run again.
 
 #### The What Changed page
@@ -424,7 +424,7 @@ What else changes:
   `Executive`.
 - **A captain never sees your Armada entry.** Every launch is isolated, with no setting. A Claude Code captain no longer reads
   your `~/.claude/settings.json`: if it needs an `apiKeyHelper` or `env` from there, give it a
-  [runtime login](RUNTIME_LOGINS.md). Captain chat can call no Armada tool; use Ask Armada for that. Update a Harbor together
+  [runtime login](RUNTIME_LOGINS.md). Captain chat can call no Armada tool; talk to an executive for that. Update a Harbor together
   with the Admiral, because an older Harbor does not isolate.
 - **An Antigravity captain does not start while its profile holds an Armada entry**, because `agy` would load it with your token.
   `armada doctor` names the entry. Remove it with `armada mcp remove` or give the captain a runtime login of its own.
@@ -497,6 +497,23 @@ armada token create --kind harness --name "claude on laptop" --approve Proposal,
   Or change an existing harness token with `PUT /api/v1/credentials/{id}/approvals`. Denying needs no loan. See
   [AUTHORITY.md](AUTHORITY.md#lending-an-approval-to-a-harness-token).
 
+#### Commands on hosts
+
+Running a command you choose, and storing one, are now a person's act too. In 1.x the token of a tenant admin was enough. They
+need a signed-in person with a fresh elevation:
+
+- Running one: `POST /api/v1/workspace/vessels/{vesselId}/exec`, a check with `CommandOverride` and its retry, and a fleet action
+  that runs a command. `POST /api/v1/harbors/{id}/probe` runs only for the Harbor's owner or a server admin, and only
+  a fixed list of version and status commands.
+- Storing one, or changing its text: the commands of a workflow profile, a vessel, a fleet action, a tool server, a registry
+  package, a merge entry, a battery pack, and of a program that mints a secret.
+
+A token gets `403` with `PersonOnly`, and a session without the elevation `403` with `ElevationRequired`. On an Admiral with
+several tenants, a command that can run on the Admiral's own host is for server admins only (`AdmiralHostAdminOnly`).
+A stored command then runs without a question, and a change that sets no new command stays as it was, so pipelines and most
+scripts keep working. A script that creates profiles or vessels with commands has to be run by a person. See
+[AUTHORITY.md](AUTHORITY.md#commands-on-hosts).
+
 #### Stopping everything is a freeze
 
 `stop_all` stopped captains, and the next dispatch started more. A freeze with cancel stops the running work and holds the
@@ -545,8 +562,8 @@ templates that use an old name:
 | `GET`, `PUT` and `DELETE /api/v1/personas/{name}` | `GET /api/v1/employees/by-name/{name}`, `PUT /api/v1/employees/{id}`, and `DELETE /api/v1/employees/{id}`, which retires the employee | The same |
 | `POST /api/v1/captain-selection/persona-priorities/preview` | `POST /api/v1/captain-selection/employee-priorities/preview` | The same |
 | `GET /api/v1/project-profiles/{id}/persona-preview/{persona}` | `GET /api/v1/project-profiles/{id}/employee-preview/{employee}` | The same |
-| `persona` in a query or a request body | `employee` (an id or a name), or `duty`; in a pipeline stage `EmployeeName`. The lists of missions and voyages have no filter by employee, as they had none by persona, and ignore one | `400` with the removal notice, in a query and in the body of a mission, voyage, pipeline, captain or project profile |
-| MCP tools `create_persona`, `get_persona`, `update_persona`, `delete_persona`, `preview_persona_priorities` | `create_employee`, `get_employee`, `update_employee`, `retire_employee`, `preview_employee_priorities` | The client is told that there is no such tool |
+| `persona` in a query or a request body | `employee` (an id or a name), or `duty`; in a pipeline stage `EmployeeName`. The list of missions filters by `employee`. The list of voyages has no such filter and refuses one with `UnknownFilter` | `400` with the removal notice, in a query and in the body of a mission, voyage, pipeline, captain or project profile |
+| MCP tools `create_persona`, `get_persona`, `update_persona`, `delete_persona`, `preview_persona_priorities` | `create_employee`, `get_employee`, `update_employee`, `retire_employee`, `preview_employee_priorities` | The removal notice |
 | MCP `enumerate` with `entityType` `personas` | `entityType` `employees` | An error |
 | MCP argument `persona` on `create_mission`, `update_mission`, `create_fleet_action`, `update_fleet_action`, `get_model_scorecard`, `get_reliability_summary`, `list_model_alerts`, `list_stage_outcomes`, `preview_captain_selection` and `reclassify_stage_outcomes`, and `personas` on `evaluate_captain` | `employee`, and `employees` | The removal notice |
 | WebSocket commands `create_persona`, `get_persona`, `update_persona`, `delete_persona` | `create_employee`, `get_employee`, `update_employee`, `retire_employee` | An error with the removal notice |
@@ -660,7 +677,7 @@ however many employees you have. One of the six also has a new name:
 | `Usability Engineer` | `ReviewUsability` |
 | `Judge` | `Judge` |
 | `Recorder` | `Record` |
-| A persona of your own | `General` |
+| A persona of your own | The duty of the built-in template it was built on, else `General` |
 | `none` on the two mission metrics | `Build` |
 
 The four stage metrics reported a name with a space in it as `Other`, so Product Manager, Test Engineer and Usability
@@ -838,6 +855,27 @@ the missions of a request that named no vessel. Send `Draft: true` (`draft` over
 
 A "not found" message names the id that was asked for (`Vessel not found: vsl_abc`) where the request names one. The same text
 answers for a record of another tenant. Branch on the code `NotFound`, not on the message.
+
+#### Smaller things that are refused now
+
+- **A stage or mission for an employee that does not exist.** Starting work with it is refused, where 1.x ran the stage without a
+  check. One for a duty that nobody holds answers `400` with `NoEmployeeForDuty`.
+- **`POST /api/v1/blackbox/storage/migrate` without `To`** answers `400`.
+- **A vessel's `RepoUrl`** may not start with `-` or hold spaces or control characters.
+- **A short password that an administrator sets for somebody.** It needs at least eight characters. Passwords that exist keep
+  working.
+- **A local merge or a push to a protected branch.** With `RequirePullRequestForProtectedBranches` on, set the landing mode to
+  `PullRequest` or `MergeQueue`. With `RequireMergeQueueForReleaseBranches` on, a release branch lands through the merge
+  queue only. See [MERGING.md](MERGING.md#protected-branches).
+- **A factory reset** (`POST /api/v1/server/reset`) on PostgreSQL (`400` `FactoryResetSqliteOnly`) or while a captain works (`409`
+  `FactoryResetWorkRunning`).
+- **A client of another contract version.** A request whose `X-Armada-Contract` names another major version answers `422` with
+  `ContractMismatch`. A request without the header is served.
+
+#### The CLI does not replace a server that you named
+
+If the server from `--server`, `ARMADA_SERVER_URL`, `ARMADA_URL` or a profile does not answer, a command fails and says so. 1.x
+started an Admiral in its place when the address was one of your own computer. Only a command with no server named may do that now.
 
 #### CLI commands that print no list refuse the paging options
 

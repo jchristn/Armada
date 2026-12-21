@@ -1,22 +1,22 @@
 # Harbor-Aware Runtime Tool Probe
 
-The dashboard's conversation page shows a warning when the selected captain is "not connected to Armada
-over MCP" -- computed from `CaptainToolAccessResult.ArmadaToolCount <= 0`. The probe that produces that
-number (`CaptainRuntimeToolCatalogService`) runs entirely on the **Admiral** host: it reads the runtime's
-config files from the Admiral filesystem and runs the runtime CLI (e.g. `mux probe`) as a local process.
+The dashboard's conversation page can warn that a captain is "not connected to Armada over MCP", computed
+from `CaptainToolAccessResult.ArmadaToolCount <= 0`. The probe that produces that number
+(`CaptainRuntimeToolCatalogService`) first ran entirely on the **Admiral** host: it read the runtime's config
+files from the Admiral filesystem and ran the runtime CLI (e.g. `mux probe`) as a local process.
 
 That is correct for standalone mode, where the captain runs on the Admiral. It is **wrong in split mode**,
 where the captain runs on a **Harbor** (a remote host runner). In split mode the runtime CLI, its config
-directory, and its provider auth all live on the Harbor -- so a local probe inspects the wrong machine,
+directory, and its provider auth all live on the Harbor, so a local probe inspects the wrong machine,
 fails outright (the Admiral may not even have the CLI installed), and the captain is reported as "not
 connected" regardless of its real configuration.
 
-This document describes the fix: route the probe through the existing host-command seam so it runs where
-the captain actually runs.
+This document describes the fix: route the probe through the host-command seam so it runs where
+the captain runs. It is done for Mux and Codex; see [Status](#status) for the other runtimes.
 
-> **Current state (1.0.0).** The probe no longer decides the conversation banner for most captains. Conversation turns
+> **Current state (2.0.0).** The probe no longer decides the conversation banner for most captains. Conversation turns
 > connect every Claude Code, Codex, Gemini, Cursor, Mux, OpenCode, pi, and ApiEndpoint captain to Armada's MCP
-> server with a per-turn, thread-scoped configuration (`CaptainThreadMcpPlanner`), and
+> server with a per-turn configuration of that conversation (`CaptainThreadMcpPlanner`), and
 > `GET /api/v1/captains/{id}/tools` reports `askApprovalGated: true` for those runtimes. The dashboard shows
 > the "not connected to Armada over MCP" banner only when `askApprovalGated` is false and
 > `ArmadaToolCount <= 0`, so in practice only `Custom` captains can see it. The probe described here still
@@ -27,13 +27,13 @@ the captain actually runs.
 
 Armada already has a general "run a host command where the captain lives" seam:
 
-- **`IHostCommandExecutor`** -- `RunAsync(HostCommandRequest) -> HostCommandResult` (exit code, stdout,
+- **`IHostCommandExecutor`**: `RunAsync(HostCommandRequest) -> HostCommandResult` (exit code, stdout,
   stderr, timed-out). `HostCommandRequest` carries `Executable`, `Arguments`, `WorkingDirectory`,
   `StandardInput`, and `TimeoutMs`.
-- **`LocalHostCommandExecutor`** -- runs the command in-process on the Admiral. It sets
+- **`LocalHostCommandExecutor`**: runs the command in-process on the Admiral. It sets
   `ProcessStartInfo.FileName = request.Executable` with `UseShellExecute = false` and **does not restrict
   the executable** to git/gh; the "git/gh" naming is conventional only.
-- **`RemoteHostCommandExecutor`** -- targets one Harbor by id and ships the identical request over the link
+- **`RemoteHostCommandExecutor`**: targets one Harbor by id and ships the identical request over the link
   as a `HarborGitRequest`, awaiting a correlated `HarborGitResult`.
 - On the Harbor side, **`HarborLinkClient`** receives the `HarborGitRequest` and executes it through its own
   `IHostCommandExecutor` (a `LocalHostCommandExecutor` on the Harbor), then replies with the captured
@@ -53,7 +53,8 @@ resolve which executor to use and what working directory to run in.
 ## Design
 
 Add an optional `HarborConnectionManager` to `CaptainRuntimeToolCatalogService`. For a captain being probed,
-resolve a host context:
+resolve a host context. The captain's dock decides first; a captain with no dock on a connected Harbor uses the
+Harbor that a launch would be routed to:
 
 ```
 if HarborConnectionManager present
@@ -62,6 +63,10 @@ if HarborConnectionManager present
    and HarborConnectionManager.IsConnected(dock.HarborId):
        executor        = RemoteHostCommandExecutor(manager, dock.HarborId)
        workingDirectory = dock.WorktreePath      // path on the Harbor host
+       isRemote         = true
+else if a connected Harbor would be chosen for this captain's runtime (its owner's first):
+       executor        = RemoteHostCommandExecutor(manager, that Harbor)
+       workingDirectory = null
        isRemote         = true
 else:
        executor        = LocalHostCommandExecutor()
@@ -91,17 +96,27 @@ Known limitation (see below): in split mode the probe reports *whether* MCP is c
 Armada MCP server specifically. `ArmadaToolCount` is therefore left at `0` (unknown) for remote Mux rather
 than inferred from the raw server count, and the conversation banner is not yet suppressed on that basis.
 
-### Not yet done: OpenCode
+### Implemented: Codex
+
+- For a captain on a connected Harbor, `codex mcp list` runs on that Harbor (`AvailabilitySource`
+  `codex-harbor-probe`; `codex-mcp-probe` on the Admiral).
+
+### Read on the Admiral: Claude Code, Gemini, Cursor and Antigravity
+
+These still read their configuration files on the Admiral host, so in split mode the answer is about the Admiral. A
+hosted Admiral inspects no runtime of its own host and answers `hosted-admiral`.
+
+### No probe: OpenCode and pi
 
 OpenCode has no probe branch in `CaptainRuntimeToolCatalogService` (it falls through to
 `unsupported-runtime`). Adding one needs one piece of verification this document cannot settle from the
 Admiral: whether the `opencode` CLI has a subcommand that dumps its MCP servers/tools (e.g. `opencode mcp
 ...`). If it does, run it over the seam; if not, the fallback is to read OpenCode's config over the seam.
 How an OpenCode captain reaches Armada is settled: for conversation turns `OpenCodeRuntime` passes
-`OPENCODE_CONFIG_CONTENT` with a thread-scoped Armada entry (`CaptainThreadMcpPlanner`), so approvals in a conversation
+`OPENCODE_CONFIG_CONTENT` with a conversation-scoped Armada entry (`CaptainThreadMcpPlanner`), so approvals in a conversation
 work for OpenCode captains without this probe.
 
-pi is in the same position: it has no probe branch, and for conversation turns `PiRuntime` writes a thread-scoped
+pi is in the same position: it has no probe branch, and for conversation turns `PiRuntime` writes a conversation-scoped
 `.pi/mcp.json` in the turn's working directory (`CaptainThreadMcpPlanner`), so approvals in a conversation work for pi captains
 without a probe. A future probe could run `pi mcp list --json` over the seam.
 
@@ -119,16 +134,16 @@ stdio servers as local child processes, or connecting to HTTP URLs). In split mo
 The one-shot `HarborGitRequest`/`Result` exec model is enough to *read a config file* on the Harbor, but not
 to hold an interactive MCP stdio session. Closing the gap therefore needs one of:
 
-1. **MCP-over-link proxying** -- a new Harbor message pair that opens/streams an MCP session on the Harbor
+1. **MCP-over-link proxying**: a new Harbor message pair that opens/streams an MCP session on the Harbor
    and relays JSON-RPC frames, so the Admiral's existing MCP client can probe Harbor-side servers. This is
    the complete fix and the largest.
-2. **A Harbor-side enumerator** -- have the Harbor itself probe the configured MCP servers and return a tool
+2. **A Harbor-side enumerator**: have the Harbor itself probe the configured MCP servers and return a tool
    inventory in one shot. Smaller, but duplicates MCP-client logic on the Harbor.
-3. **Config-only inference** -- read `mcp-servers.json` (or equivalent) over the link and mark the captain
+3. **Config-only inference**: read `mcp-servers.json` (or equivalent) over the link and mark the captain
    "connected to Armada" when the Armada MCP server URL is present, without live tool enumeration. Cheapest;
    trades a live check for a config check.
 
-Until one of these lands, split-mode captains get an accurate built-in-tool and MCP-configured signal, and
+Until one of these lands, split-mode captains on Mux and Codex get an accurate built-in-tool and MCP-configured signal, and
 an honest summary noting that per-server tool visibility is not yet available over the Harbor link.
 
 ## Related dashboard change
@@ -139,7 +154,7 @@ dashboard shows an accurate note for it rather than the inapplicable "add the Ar
 captain's runtime config" warning.
 
 Update: `ApiEndpoint` captains run Armada's built-in coding tools in-process, and, in a conversation,
-they also act as an MCP client against Armada's own `/mcp` endpoint -- the runtime is handed the local
+they also act as an MCP client against Armada's own `/mcp` endpoint: the runtime is handed the local
 MCP URL plus a short-lived per-caller session token and merges the discovered Armada tools into its
 tool-calling loop, scoped to the asking user. The dashboard note reflects this (it no longer states that
-orchestration tools are unavailable to `ApiEndpoint` captains in chat).
+orchestration tools are unavailable to `ApiEndpoint` captains in a conversation).

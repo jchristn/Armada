@@ -67,7 +67,7 @@ Configuration is read from the first file found among: the path passed on the co
 | `a2AOpenRequestsPerCaller` | `16` | 1-1000; A2A requests one client address may have open, streams included |
 | `a2ATimeoutSeconds` | `120` | 5-3600; how long an A2A answer may take to begin |
 | `maxRecentEvents` | `50` | 1-500; recent tunnel events kept per instance |
-| `syslogServers` | none | Optional syslog targets for proxy logging |
+| `syslogServers` | `127.0.0.1:514` | Syslog targets for proxy logging |
 
 Security settings (security review O-11):
 
@@ -259,7 +259,7 @@ Requires a proxy session (`401` otherwise). Returns `{ "count": 1, "instances": 
 
 `state` is `connected`, `stale`, or `offline`. `a2ARequestsRelayed`, `webhooksRelayed`, `teamsCallsRelayed` and `teamsCallsRefused` count what the proxy passed on to the
 instance since the proxy started, also when the instance then refused it; what the proxy refused itself is not counted. The
-portal shows both in the column Relayed requests.
+portal shows them in the column Relayed requests.
 
 ### `GET /proxy-api/v1/instances/{instanceId}/a2a`
 
@@ -275,7 +275,7 @@ does not answer or does not relay A2A. `tenantCount` counts the cards that need 
     "enabled": true,
     "publicBaseUrl": "https://proxy.example.com/instances/home",
     "addressMismatch": false,
-    "cards": [{ "name": "Judge", "path": "/a2a/default/judge" }],
+    "cards": [{ "name": "Code Reviewer", "path": "/a2a/default/code-reviewer" }],
     "publicCount": 1,
     "tenantCount": 3
   }
@@ -410,6 +410,8 @@ These paths are blocked for every method:
 - `/api/v1/server/reset`
 - `/api/v1/restore`
 - `/api/v1/account/password` (from 2.0.0)
+- `/api/v1/harbors/{id}/probe`, `/api/v1/workspace/vessels/{vesselId}/exec` and `/api/v1/standing-approvals` (from 2.0.0):
+  commands that a person chooses for a host stay at the Admiral. Listing and revoking standing approvals is allowed
 - `/api/v1/status/shutdown` and `/api/v1/status/factory-reset` (legacy paths the Admiral no longer serves; still
   blocked defensively)
 
@@ -422,6 +424,8 @@ Requests that are not reads are blocked for the families below. `GET`, `HEAD` an
 - `/api/v1/tenants*`
 - `/api/v1/users*`
 - `/api/v1/credentials*`
+- `/api/v1/secrets*`, `/api/v1/secret-grants*`, `/api/v1/secret-uses*`, `/api/v1/tool-servers*` and `/api/v1/outbound*` (from
+  2.0.0)
 
 From 2.0.0 registering an A2A peer (`POST /api/v1/a2a/peers`) is refused too, since its answer is a credential. Enumerating
 peers stays allowed.

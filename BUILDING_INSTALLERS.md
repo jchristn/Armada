@@ -187,7 +187,7 @@ from `signing.macos` in `publisher.json`):
 | `APPLE_INSTALLER_IDENTITY` | optional: the same for the Installer identity |
 
 In `publisher.json`, `signing.macos.developerIdApplication` and `signing.macos.developerIdInstaller` choose between
-several identities in the `.p12` by exact name (for example `Developer ID Application: Joel Christner (AB12CD34EF)`)
+several identities in the `.p12` by exact name (for example `Developer ID Application: Your Name (AB12CD34EF)`)
 or SHA-1. The shipped values still carry the `TEAMID` placeholder; replace it with the real Team ID. When nothing
 matches, the first identity of each type is used. The other `signing.macos` keys name the variables above and need no
 change.

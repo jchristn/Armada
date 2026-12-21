@@ -66,14 +66,14 @@ missions in it taught something (`Memory.LessonsAtLineageClose`, on by default):
 
 | Record | Key | Lesson |
 |---|---|---|
-| The Judge sent work back (`ReworkRound` above 0) | `lesson/{duty}/{vessel}/rework` | How many rounds, and to check the Judge's points and run the tests before submitting |
+| The Code Reviewer sent work back (`ReworkRound` above 0) | `lesson/{duty}/{vessel}/rework` | How many rounds, and to check the reviewer's points and run the tests before submitting |
 | A mission failed with `Compile`, `TestFail`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `InvalidOutput`, `NoOp`, `Timeout` or `MaxRuntimeExceeded` | `lesson/{duty}/{vessel}/failure/{kind}` | What to do differently |
 | Work went to a stronger captain (a tier-up) | `lesson/{duty}/{vessel}/tier-up` | To split such work or ask for a plan |
 
-A lesson is a `Procedural` note in the `lessons` topic with `SourceKind` `Lesson`, written by the Recorder employee. It is
+A lesson is a `Procedural` note in the `lessons` topic with `SourceKind` `Lesson`, written by the Technical Writer (the built-in employee with the `Record` duty). It is
 built from the mission records only, never from mission or conversation text, and is at most `Memory.LessonMaxBytes` long. A
 later lesson with the same key replaces it; the same lesson is not written again. Failures an employee cannot act on (an
-Admiral restart, an operator's act, a failed parent) teach nothing, and the Recorder's own missions are left out.
+Admiral restart, an operator's act, a failed parent) teach nothing, and missions of the `Record` duty are left out.
 
 ## Session continuity
 

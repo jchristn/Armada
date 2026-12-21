@@ -72,7 +72,7 @@ left and right along the level), Enter opens the employee, Space, + and - open a
 Clicking a card opens the employee. The outline is the same tree as an indented list: up and down move, left and right
 close and open a team. Below 769 pixels (a phone) the page shows the outline whatever was chosen.
 
-A bar at the foot of either view tells where the chosen employee came from ("Hired by VP of Product on 12 March, directed
+A bar at the foot of either view tells where the chosen employee came from ("Hired by VP Product on 12 March, directed
 by Ada Park") and what its advice means, with Hire under it, Move to... and Retire; a card has them in its menu too.
 Move to... (also the `M` key and the employee's action menu) previews the move and lists the permissions the employee
 would lose before it confirms; dragging a card onto another opens the same dialog. Hire, here and on a template, shows what the hire
@@ -212,10 +212,10 @@ went up and a dispute each have a color, an icon and a border of their own, defi
 `components/feedback/Feedback.css`.
 
 Settings, Security, Guards (`/server?tab=security&part=guards`) has four views: Freezes (the default, so the older address still opens it),
-Limits (`&view=limits`, for the tenant or for any employee), What limits stopped (`&view=trips`) and Budgets
+Limits (`&view=limits`, for the tenant or for any employee), Limits reached (`&view=trips`) and Budgets
 (`&view=budgets`, empty until somebody sets one).
 
-Needs You has three sections: what waits for a decision, what went wrong, and Good to know, which needs no answer and can
+Needs You has three sections: Waiting for your approval, Needs intervention, and Good to know, which needs no answer and can
 be dismissed. Questions, disputes and stops by a limit are answered on their cards, and items of one kind from one piece
 of work stand under one line. `/inbox?item={id}` brings one item into view; when it no longer waits, the page says so and
 links to what became of it. An employee's page offers Talk and Leave a message, each with a line that says when it is read.
@@ -223,15 +223,15 @@ links to what became of it. An employee's page offers Talk and Leave a message, 
 ## The Captains hub in 1.5.0
 
 The Captains hub is where everything about who does the work lives, so the 1.5.0 views for model reliability went
-there rather than into a new top-level section. Its tabs, in order, are Captains, Model Profiles, Reliability, Docks,
-Battery Packs and Battery Runs (`/captains?tab=profiles`, `tab=reliability`, `tab=battery-runs`). Model Profiles lists
+there rather than into a new top-level section. Its tabs, in order, are Captains, Logins, Model Profiles, Reliability,
+Docks, Battery Packs and Battery Runs (`/captains?tab=profiles`, `tab=reliability`, `tab=battery-runs`). Model Profiles lists
 the models as served; a profile opens at `/model-profiles/{id}` with the trail
 `Dashboard > Captains > Model Profiles > {model}`.
 Reliability shows the captain tier, completion, failures, repairs, tier-ups and the `Unclassified` rate per model and employee, with
 the latest gate report, and Battery Runs lists evaluation and gate runs with a Cancel action. Measure the reviewers there
 (or Measure it under Track record on an employee's Overview) shows what would run and roughly what it uses, then starts it.
-Minimum for Reviewers on the Server page is empty until a person fills it. The TUI has the same three
-tabs and the mobile app has Model Profiles; their parity manifests track what each surface covers.
+Minimum for Reviewers on the Server page is empty until a person fills it. The TUI and the mobile app
+have the same three tabs; their parity manifests track what each surface covers.
 
 ## Settings
 
@@ -326,7 +326,7 @@ read as the page of a captain called `logins`, which says that it could not be l
 
 ## Adding a page
 
-1. Register its route in `App.tsx` and add its fallback ancestry to `dashboardNavigation.ts`. Every page must be reachable through a route or a mounted hub tab.
+1. Register its route in `AppRoutes.tsx` and add its fallback ancestry to `dashboardNavigation.ts`. Every page must be reachable through a route or a mounted hub tab.
 2. For a detail page, supply the loaded entity label through `PageHeader`:
 
 ```tsx
@@ -346,7 +346,7 @@ The layout supplies Dashboard, canonical hub ancestry, and the shared rendering.
 
 ## Audit coverage
 
-The tests cover every page module, every active page-route pattern and every mounted tab of the ten hubs. They derive the actual router/page import graph and compare it with the breadcrumb registry. They reject unreachable page modules, unused router page loaders, missing route metadata, and sidebar, command-palette, or source link targets without an explicit route. A catch-all route cannot mask an invalid target in these checks.
+The tests cover every page module, every active page-route pattern and every mounted tab of the hubs. They derive the actual router/page import graph and compare it with the breadcrumb registry. They reject unreachable page modules, unused router page loaders, missing route metadata, and sidebar, command-palette, or source link targets without an explicit route. A catch-all route cannot mask an invalid target in these checks.
 
 Rendered tests cover a single global breadcrumb, router basenames, translated/static labels, loaded entity names, canonical hub links, current-page accessibility, route/query changes, StrictMode, nested detail precedence and cleanup, role-hidden tabs, lazy loading, and not-found recovery.
 

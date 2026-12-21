@@ -82,7 +82,7 @@ Null generation values use provider defaults. These controls are for inference e
 
 Armada filters definitions before sending them and rejects policy-excluded tool names if the model nevertheless returns them. The active run snapshots the endpoint settings; edits apply to subsequent runs. Endpoint policy is an additional restriction on top of existing shell permissions: it cannot grant a command refused by the captain/vessel policy. A Harbor now explicitly applies that resolved shell policy. Approve in Armada for a remote API captain currently falls back to Refuse because that runtime does not advertise a remote permission-prompt bridge; Bypass is still an explicit captain/vessel permission choice. File tools are controlled by endpoint policy and do not trigger individual CLI approval prompts.
 
-API captains expose large default MCP catalogs on demand: when more than 32 eligible remote tools are available and `allowedTools` is null, initial requests include built-ins plus `armada_discover_mcp_tools`. Search by exact tool name or task keywords to load up to four schemas per query; `query: "*"` and `offset` browse subsequent pages. Discovery only loads schemas and never executes a remote action. Loaded schemas remain available for that run. All otherwise permitted tools still route through the same caller-scoped MCP client, including direct calls to known names; this does not broaden permissions. Small catalogs, explicit allowlists and a real remote tool colliding with the discovery name retain eager exposure. Update the Harbor to apply this runtime optimization to Harbor-owned jobs. Accumulated conversation and tool-result size remain separate limits.
+An API captain gets the Admiral's budgeted tool list and finds the rest with `find_tools` (2.0.0, [MCP_API.md](MCP_API.md)). Only against an older Admiral that has no `find_tools` does the runtime load the catalog on demand itself: when more than 32 eligible remote tools are available and `allowedTools` is null, initial requests include built-ins plus `armada_discover_mcp_tools`. Search by exact tool name or task keywords to load up to four schemas per query; `query: "*"` and `offset` browse subsequent pages. Discovery only loads schemas and never executes a remote action. Loaded schemas remain available for that run. All otherwise permitted tools still route through the same caller-scoped MCP client, including direct calls to known names; this does not broaden permissions. Small catalogs, explicit allowlists and a real remote tool colliding with the discovery name retain eager exposure. Update the Harbor to apply this runtime optimization to Harbor-owned jobs. Accumulated conversation and tool-result size remain separate limits.
 
 Harbors must advertise `api-inference-policy-v1` to run endpoints with nondefault policy or generation settings. Update the Harbor alongside the Admiral. Older Harbors are excluded for these endpoints rather than silently ignoring restrictions. In the same way, an endpoint with `contextLength` runs only on Harbors that advertise `api-inference-context-v1`, and one with `streamingMode` `On` or `firstResponseTimeoutMs` only on Harbors that advertise `api-inference-streaming-v1` (`Automatic` requires nothing and falls back to blocking calls).
 
@@ -167,7 +167,7 @@ Each captain has `MaxConcurrency` slots, one per running mission: 4 by default f
 
 ## Missions without an employee
 
-A mission dispatched without an employee (a plain dispatch with no pipeline, `create_mission`, a fleet action without an employee) is routed as a **Worker**: the Worker employee's captain priorities, AllowedDuties fences, and the voyage's Worker or wildcard captain assignment apply to it. Its stored Employee stays empty.
+A mission dispatched without an employee (a plain dispatch with no pipeline, `create_mission`, a fleet action without an employee) is routed as the **Software Engineer** (called Worker before 2.0): that employee's captain priorities, the `AllowedDuties` fences for `Build`, and the voyage's Software Engineer or wildcard captain assignment apply to it. Its stored Employee stays empty.
 
 ## When a captain cannot start
 
@@ -221,15 +221,16 @@ See [Delivery operations](DELIVERY_OPERATIONS.md).
 
 ### How recovery is chosen
 
-One engine, `RecoveryPolicyEngine`, decides every recovery from where the failure happened, its kind, the
-attempts already spent and the captain's recovery policy (its model profile over the global settings). It returns the
+`UnlandedWorkRecovery` decides what happens to a stage that was interrupted, made no change, ran over its time or did not
+land, with a separate allowance for each cause ([RECOVERY.md](RECOVERY.md)). For the other failures `RecoveryPolicyEngine`
+decides from where the failure happened, its kind, the attempts already spent and the captain's recovery policy (its model profile over the global settings). It returns the
 actions to try in order; the caller carries out the first one it can and falls through to the next when it cannot (for
 example, no stronger captain is free). The decisions:
 
 | Where | Order of actions |
 |---|---|
 | Dock provisioning failure | Back to Pending with the launch backoff (30s, 60s, 2m, 4m, then every 5 minutes) and a `LaunchFailing` blocker naming the cause; fail once the same cause repeats `MaxIdenticalProvisionFailures` times (default 8, 0 retries forever) |
-| Agent exit, interrupted (negative exit code) | Redispatch while `MaxNoOpRedispatchAttempts` (at least 3) lasts, then fail |
+| Agent exit, interrupted (negative exit code) | By cause: redispatch while the allowance of that cause lasts, then tier up a work stage or fail ([RECOVERY.md](RECOVERY.md)) |
 | Agent exit, transient or task failure | Tier up first if the endpoint breaker is open (opt-in), two tool calls in a row were unparsable, or the captain stopped at its iteration limit twice in a row; resume in place within `MaxResumes` (a task failure stops resuming at `TierUpAfterResumes`; a transient outage also resumes within its grace); tier up; fail |
 | Agent exit, Unclassified | Resume within `UnclassifiedResumes`, tier up, fail |
 | Agent exit, usage limit, auth failure or crash | Fail (the captain may be quarantined) |
@@ -270,6 +271,10 @@ different stories about why a mission is waiting.
    inactive or drained), `RuntimeMissionLimit`, `EndpointMissionLimit`, `EndpointUnavailable`, `PlacementWaiting`.
 
    A mission that an employee asked for may wait with `NoCaptainInAllowedSet` (2.0.0, below).
+
+Other holds are a freeze, a suspended or full tenant, a plan's slice limits, a finding about the plan, an employee's
+parallel limit, a login that is signed out, an allowance that is used up, and a remote agent that is away.
+[SCHEDULING.md](SCHEDULING.md#why-a-mission-is-waiting) lists every code.
 
    A turn of an executive (2.0.0) uses the executive's own routing, tries its captains in order, and waits with the reason
    of the first one, or with `Frozen`, `LoginSignedOut` or `AllowanceExhausted`. A conversation that names a captain uses

@@ -7,7 +7,7 @@ how to reach it. Team connections join two teams so that their employees reach e
 
 ```bash
 armada directory search --duty Judge
-armada directory search payments --from Worker      # how Worker reaches each match
+armada directory search payments --from "Software Engineer"   # how it reaches each match
 armada directory search --skill "Security review" --json
 ```
 

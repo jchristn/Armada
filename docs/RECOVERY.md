@@ -10,9 +10,9 @@ every place that used to decide.
 - **Every interruption has a cause, and every cause has its own allowance.** An Admiral restart, a model that times
   out, an agent process that exits, and a Harbor that drops away are counted separately. Using up one never spends
   another, so restarting the Admiral cannot by itself fail a stage that still has restart allowance left.
-- **When an allowance runs out, a work stage tries a stronger captain first.** Worker and Test Engineer stages
-  move up one tier when another captain can take them; review and planning stages (Judge, Architect, Product
-  Manager, Recorder) fail instead, because a different reviewer or planner would change what is being judged. The
+- **When an allowance runs out, a work stage tries a stronger captain first.** Stages that build or test
+  move up one tier when another captain can take them; review and planning stages (the duties Judge, Plan,
+  Specify, Record) fail instead, because a different reviewer or planner would change what is being judged. The
   failure reason names the cause that ran out and the rest of the history, for example "Model timeouts used up (3 of
   3: first response over 300 s at 04:28, 04:31, 04:39). Admiral restarts: 1 of 5."
 - **A stage that runs too long is moved, not waited on.** With a stage budget or first-response timeout set, an
@@ -174,8 +174,8 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 | A4b | `PEH.DecideRuntimeExitAsync` + `RecoveryPolicyEngine.DecideRuntimeExit` | A4 | InProgress/Testing | interruption (exit < 0), transient, task failure, unclassified, repeated malformed tool call or iteration limit; usage limit, auth, model unavailable and crash get no step | redispatch: `RedispatchAttempts`; resume: `StallRecoveryAttempts` vs `MaxRecoveryAttempts`, unclassified allowance, outage grace | redispatch A6, resume A5, tier up A8, else A7 | as targets |
 | A5 | `PEH.TryResumeInPlaceAsync` / `ResumeInPlaceAsync` | A4b, A6, A12 | InProgress/Assigned/Testing only; **returns handled without acting** on any other status (Review) | caller's | via A13 | relaunch in place | `mission.resumed` |
 | A6 | `PEH.HandleInterruptedProcessExitAsync` | A2, A4b, A9 | InProgress/Assigned/Testing | interruption | caller checks; `RedispatchAttempts++` on requeue | active dock: A5; else Pending with DockId cleared | `mission.redispatched` |
-| A7 | `PEH.HandleTerminalProcessExitFailureAsync` | A2, A4, A9, A12 | moves to Failed | exhausted interruption, usage limit, auth, crash, model unavailable, stage check | crash loop quarantine | Failed; halt voyage (E2); dock reclaimed; captain quarantined, stalled or released; `Tier-up.FireAsync(MissionFailed)`; error signal | `mission.failed`, `captain.quarantined`; reason `RuntimeExitInfo.Describe()` |
-| A8 | `MissionTierUpService.ChooseAsync` / `ApplyAsync` | A4b, A12, B1 | not Judge, Architect, ProductManager, Recorder; not a strict captain override | caller's | `TierUpCount < MaxTierUps` | Pending pinned to another captain | `mission.tiered_up` |
+| A7 | `PEH.HandleTerminalProcessExitFailureAsync` | A2, A4, A9, A12 | moves to Failed | exhausted interruption, usage limit, auth, crash, model unavailable, stage check | crash loop quarantine | Failed; halt voyage (E2); dock reclaimed; captain quarantined, stalled or released | `mission.failed`, `captain.quarantined`; reason `RuntimeExitInfo.Describe()` |
+| A8 | `MissionTierUpService.ChooseAsync` / `ApplyAsync` | A4b, A12, B1 | not the duties Judge, Plan, Specify, Record; not a strict captain override | caller's | `TierUpCount < MaxTierUps` | Pending pinned to another captain | `mission.tiered_up` |
 | A9 | `CHC.HealthCheckCaptainAsync`, exit branch | health phase "captain health checks" | InProgress/Assigned/Review/Testing | dead or reused PID, reported as exit -1 | engine ProcessLost: `RedispatchAttempts` vs limit | claim the exit; A6, A4 or A7 | `captain.completed`; step `RedispatchExhausted` |
 | A10 | `CHC.FailMaxRuntimeAsync` | same phase; confirmed stop | active | max runtime | none | stop, Failed, dock reclaimed, captain released; **no voyage halt** | `mission.failed`; "Mission exceeded max runtime of N minutes" |
 | A11 | `CHC` stall branch, `FailStallRecoveryExhaustedAsync` | same phase | active, or awaiting relaunch | stall, first-output timeout | `StallRecoveryAttempts < MaxRecoveryAttempts` | under: stop and A13; over: Failed, dock retained; **no voyage halt** | `captain.stalled`, `mission.failed`; "Captain stalled, recovery exhausted. ..." |
@@ -221,13 +221,13 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 | D8 | `MergeQueueService.ProcessQueueAsync` | timer | merge entry Testing past its lease | MergeQueue | none | entry Queued | none |
 | D9 | `MergeQueueService` failure paths | D8 | WorkProduced | MergeQueue | none | LandingFailed | entry failure reason |
 | D10 | `LandingService.RetryLandingAsync` | REST, MCP, D4b, D7.4 | LandingFailed, WorkProduced, Review without review required | resolved mode | none | WorkProduced then D2 | `mission.landing_retry`; "Landing retry failed ..." |
-| D11 | `MissionHandoffService.RecoverDanglingHandoffsAsync` | health phase "dangling handoff recovery" | WorkProduced with an unprepared Pending dependent; Architect fan-out; Judge only on a substantiated PASS | none | none | re-run the handoff, else cancel dependents | none |
+| D11 | `MissionHandoffService.RecoverDanglingHandoffsAsync` | health phase "dangling handoff recovery" | WorkProduced with an unprepared Pending dependent; plan fan-out; a Judge stage only on a substantiated PASS | none | none | re-run the handoff, else cancel dependents | none |
 
 #### E. After Failed or LandingFailed
 
 | # | Site | Trigger | Handles | Budget | Action | Events |
 |---|---|---|---|---|---|---|
-| E1 | `MissionRecoveryCoordinator.MaintainCoreAsync` | timer | Failed/LandingFailed in 24 h, kind Compile, TestFail, LandingConflict, Timeout or Crash, Worker only, no dependencies | `MaxMissionRecoveryAttempts` | rescue mission; a landed rescue completes the original | `mission.rescue_deduplicated`, `Tier-up(RecoveryExhausted)` |
+| E1 | `MissionRecoveryCoordinator.MaintainCoreAsync` | timer | Failed/LandingFailed in 24 h, kind Compile, TestFail, LandingConflict, Timeout or Crash, Build duty only, no dependencies | `MaxMissionRecoveryAttempts` | rescue mission; a landed rescue completes the original | `mission.rescue_deduplicated`, `mission.recovery_exhausted` |
 | E2 | `ARP.HaltVoyageAsync` | A7 only | siblings | | pipeline: cancel or block the failed chain; otherwise cancel the voyage | `voyage.stage_failed`, `voyage.cancelled` |
 | E3 | `MissionHandoffService.SettleStagesBehindFailedDependenciesAsync`, `CancelDependentPipelineStagesAsync` | health phase; B1 | Pending dependents of a failed stage | | Blocked or Cancelled | none |
 | E4 | `ARP.RecoverOverdueReviewsAsync` | health phase | Review past its deadline | | release the captain or apply the approval default | `mission.review_overdue` |
@@ -280,8 +280,8 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 
 `RecoveryDecisionTable` (Core) is the table as data. A situation is keyed by status, landing mode, cause
 (`RecoveryCauseEnum`: ModelTimeout, ProcessExit, AdmiralRestart, HostLost, NoOp, RemoteUnavailable), whether the cause's allowance is
-left (`RecoveryBudgetStateEnum`), and stage kind (`RecoveryEmployeeKindEnum`: Work; Review is Judge; Planning is
-Architect, Product Manager, Recorder; Release is the Release duty), and whether a freeze holds the stage (`RecoveryAdmissionStateEnum`: Open,
+left (`RecoveryBudgetStateEnum`), and stage kind (`RecoveryDutyKindEnum`: Work; Review is Judge; Planning is
+Plan, Specify, Record; Release is the Release duty), and whether a freeze holds the stage (`RecoveryAdmissionStateEnum`: Open,
 Frozen), and where the stage works (`WorkspaceKindEnum`: Dock, Scratch, None). The rows above
 `frozen_stage_held` that cover stopped stages, and the two `remote_unavailable` rows, apply only when it is Open; every other row applies to both. The four
 landing rows (`restart_resume_landing`, `restart_requeue_merge_entry`, `restart_landing_held` and

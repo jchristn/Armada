@@ -10,10 +10,10 @@ agent task ([AGENT_TASKS.md](AGENT_TASKS.md)): the same record MCP's `assign_wor
 On the computer that runs the Admiral, with a captain already added ([GETTING_STARTED.md](../GETTING_STARTED.md)):
 
 ```bash
-armada employee expose Judge Tenant
+armada employee expose "Code Reviewer" Tenant
 armada token create --name "my agent"                # shows the token once
 TOKEN=<the token>
-AGENT=http://localhost:7890/a2a/default/judge
+AGENT=http://localhost:7890/a2a/default/code-reviewer
 curl -s $AGENT/.well-known/agent-card.json -H "Authorization: Bearer $TOKEN"
 curl -s -X POST $AGENT/message:send -H "Authorization: Bearer $TOKEN" -H "A2A-Version: 1.0" -H "Content-Type: application/json" \
   -d '{"message":{"role":"ROLE_USER","messageId":"first-1","parts":[{"text":"What do you check in a change?"}]}}'
@@ -32,7 +32,8 @@ returns the first answer again. [A complete exchange](#a-complete-exchange) show
 | Directory | `GET /a2a/{tenant}?maxResults=25&continuationToken=...` | A credential of the tenant |
 | Card keys | `/a2a/{tenant}/.well-known/jwks.json` | None |
 
-The handle is the employee's (see [AGENT_CARDS.md](AGENT_CARDS.md)). A missing or bad credential answers 401 with
+The handle is the employee's (see [AGENT_CARDS.md](AGENT_CARDS.md)). It is kept through a rename, so on an Admiral upgraded from 1.x
+the Code Reviewer may still answer at `judge`. A missing or bad credential answers 401 with
 `WWW-Authenticate: Bearer`, whether or not an employee has that handle. With a good one, a retired employee, an employee
 whose exposure is `None`, and every employee of another tenant answer 404. The full list is the "A2A protocol" section of [API_SURFACE_2.0.md](API_SURFACE_2.0.md).
 
@@ -44,8 +45,8 @@ lineage whose root is the peer, and is recorded in the agent audit with the peer
 ## Exposure
 
 ```bash
-armada employee expose Judge Tenant          # PUT /api/v1/employees/{id}/exposure
-armada employee expose Judge None
+armada employee expose "Code Reviewer" Tenant          # PUT /api/v1/employees/{id}/exposure
+armada employee expose "Code Reviewer" None
 ```
 
 Raising exposure is a person's act: a token, an employee's run and the MCP tool `set_employee_exposure` may only lower it
@@ -138,23 +139,23 @@ They are read from `settings.json` at start; the settings route does not change 
 ## A complete exchange
 
 The address here is an Admiral published through the proxy ([TUNNEL_OPERATIONS.md](TUNNEL_OPERATIONS.md)); on the Admiral
-itself it is `https://armada.example.com/a2a/default/judge`. Long answers are shortened.
+itself it is `https://armada.example.com/a2a/default/code-reviewer`. Long answers are shortened.
 
 The employee has to be exposed first ([Exposure](#exposure)); until then its address answers 404. `$TOKEN` is a personal
 token of the tenant, shown once by the first command below, or the credential of a [peer](PEERS.md):
 
 ```bash
 armada token create --name "my agent"                # a program of your own organization
-armada a2a peer add partner --employee Judge         # an agent of somebody else: it reaches only what you name
+armada a2a peer add partner --employee "Code Reviewer"         # an agent of somebody else: it reaches only what you name
 ```
 
 ```bash
-AGENT=https://proxy.example.com/instances/home/a2a/default/judge
+AGENT=https://proxy.example.com/instances/home/a2a/default/code-reviewer
 curl -s $AGENT/.well-known/agent-card.json -H "Authorization: Bearer $TOKEN"     # a Public employee needs no token here
 ```
 
 ```json
-{"name":"Judge","version":"1","supportedInterfaces":[{"url":"https://proxy.example.com/instances/home/a2a/default/judge","protocolBinding":"JSONRPC","protocolVersion":"1.0"}, ...],
+{"name":"Code Reviewer","version":"1","supportedInterfaces":[{"url":"https://proxy.example.com/instances/home/a2a/default/code-reviewer","protocolBinding":"JSONRPC","protocolVersion":"1.0"}, ...],
  "capabilities":{"streaming":true,"pushNotifications":true,"extendedAgentCard":true},"skills":[{"id":"duty-judge","name":"Judging", ...}],"signatures":[...]}
 ```
 
@@ -209,7 +210,7 @@ C# with Voltaic's client:
 ```csharp
 using HttpClient http = new HttpClient();
 http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-using A2AClient client = new A2AClient("https://armada.example.com/a2a/default/judge", http);
+using A2AClient client = new A2AClient("https://armada.example.com/a2a/default/code-reviewer", http);
 SendMessageRequest request = new SendMessageRequest
 {
     Message = new Message { Role = Role.User, MessageId = Guid.NewGuid().ToString("N"), Parts = new List<Part> { Part.FromText("Is the retry change safe?") } }
@@ -238,7 +239,7 @@ const factory = new ClientFactory({
   cardResolver: new DefaultAgentCardResolver({ fetchImpl: withToken }),
   transports: [new JsonRpcTransportFactory({ fetchImpl: withToken })],
 });
-const client = await factory.createFromUrl('https://armada.example.com/a2a/default/judge/.well-known/agent-card.json', '');
+const client = await factory.createFromUrl('https://armada.example.com/a2a/default/code-reviewer/.well-known/agent-card.json', '');
 const answer = await client.sendMessage({
   tenant: '', metadata: undefined, configuration: undefined,
   message: {
@@ -266,13 +267,13 @@ async def main(agent: str, token: str) -> None:
             for artifact in update.task.artifacts:
                 print(get_artifact_text(artifact))
 
-asyncio.run(main("https://armada.example.com/a2a/default/judge", token))
+asyncio.run(main("https://armada.example.com/a2a/default/code-reviewer", token))
 ```
 
 The same call over HTTP+JSON without a library, in TypeScript and Python:
 
 ```ts
-const res = await fetch('https://armada.example.com/a2a/default/judge/message:send', {
+const res = await fetch('https://armada.example.com/a2a/default/code-reviewer/message:send', {
   method: 'POST',
   headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'A2A-Version': '1.0' },
   body: JSON.stringify({ message: { role: 'ROLE_USER', messageId: crypto.randomUUID(), parts: [{ text: 'Is the retry change safe?' }] } }),
@@ -282,7 +283,7 @@ const { task } = await res.json();
 
 ```python
 import uuid, httpx
-res = httpx.post("https://armada.example.com/a2a/default/judge/message:send",
+res = httpx.post("https://armada.example.com/a2a/default/code-reviewer/message:send",
     headers={"Authorization": f"Bearer {token}", "A2A-Version": "1.0"},
     json={"message": {"role": "ROLE_USER", "messageId": uuid.uuid4().hex, "parts": [{"text": "Is the retry change safe?"}]}})
 task = res.json()["task"]
@@ -301,9 +302,9 @@ half of `a2a.maxMessageBytes` together; one that does not fit is named in a text
 From the CLI:
 
 ```bash
-armada a2a agent-card Judge                        # or any agent's URL
+armada a2a agent-card "Code Reviewer"                        # or any agent's URL
 armada a2a directory https://armada.example.com/a2a/default
-armada a2a send Judge "Is the retry change safe?" --stream
+armada a2a send "Code Reviewer" "Is the retry change safe?" --stream
 armada a2a send https://agents.example.com/reviewer "Review it" --agent-token "$TOKEN"
 armada a2a tasks
 ```
@@ -327,8 +328,8 @@ Peers and remote employees have their own names in [PEERS.md](PEERS.md) and [REM
 
 ## Metrics and traces
 
-`armada.a2a.requests.total` (by method), `armada.a2a.tasks.total` (by outcome), `armada.a2a.push.deliveries.total` (by
-outcome) and `armada.a2a.cards.total` (by kind). A request's `traceparent` is
+`armada.a2a.requests.total` (by method), `armada.a2a.tasks.total` (by direction and state), `armada.a2a.push.deliveries.total` (by
+outcome) and `armada.a2a.cards.fetches.total` (by direction and reason). A request's `traceparent` is
 the parent of the request, of the turn that works on it and of its push notifications. The "Armada A2A" dashboard and the
 alert on refused credentials are in [TELEMETRY.md](TELEMETRY.md).
 
