@@ -428,6 +428,9 @@ namespace Armada.Core.Authorization
             Add("compose_pipeline", "Pipeline", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.ChoosePipeline);
             Add("apply_manifest", "Employee", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Hire);
             Add("revert_manifest", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer, ToolAudienceEnum.PeopleOnly);
+            // The company structure: a person moves the built-in employees into it, from Needs You or by hand.
+            Add("preview_company_structure", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("adopt_company_structure", "Employee", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer, ToolAudienceEnum.PeopleOnly);
             Add("preview_move", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("move_employee", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, authority: AuthorityKindEnum.Retire);
             Add("preview_retire", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);

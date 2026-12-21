@@ -1002,7 +1002,7 @@ namespace Armada.Core.Services
                 ExecutiveId = proposal.ExecutiveId ?? proposal.EmployeeId,
                 Href = ProposalRules.HrefOf(proposal),
                 MissingKind = proposal.MissingKind,
-                Options = InboxKindCatalog.ForProposal(proposal.ToolName).Select(o => o.Name).ToList(),
+                Options = InboxKindCatalog.ForProposal(proposal.ToolName, proposal.EmployeeId != null).Select(o => o.Name).ToList(),
                 ExpiresUtc = proposal.ExpiresUtc
             }.Say(new ServerMessage(ServerMessages.InboxAskProposal, "summary", summary), new ServerMessage(ServerMessages.InboxAskProposalDetail));
         }

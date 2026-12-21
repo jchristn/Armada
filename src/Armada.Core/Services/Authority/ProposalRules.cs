@@ -146,6 +146,7 @@ namespace Armada.Core.Services.Authority
         {
             ArgumentNullException.ThrowIfNull(proposal);
             if (proposal.ConversationId.Length > 0) return "/conversations/" + proposal.ConversationId;
+            if (String.Equals(proposal.ToolName, Organization.CompanyReorganizationService.AdoptTool, StringComparison.Ordinal)) return "/organization";
             return proposal.MissionId != null ? "/missions/" + proposal.MissionId : "/inbox";
         }
 

@@ -61,6 +61,7 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/push/devices/{id}/test");
             None("POST /api/v1/employees/{id}/move", "A repeat moves the employee to where it already is, which is refused and changes nothing.");
             None("POST /api/v1/employees/{id}/restore", "A repeat finds the employee active and is refused with NotRetired.");
+            None("POST /api/v1/organization/company-structure/adopt", "A repeat finds the company structure in place and changes nothing.");
             None("POST /api/v1/trials/{id}/stop", "A repeat finds the trial ended and changes nothing.");
             None("POST /api/v1/authenticate", "Nobody is known before it, and its answer is a session.");
             None("POST /api/v1/onboarding", "Nobody is known before it.");
@@ -328,6 +329,7 @@ namespace Armada.Core.Authorization
             None("probe_tool_server", "A probe stores only the server's last health, and a repeat probes again.");
             Stores("connect_teams");
             Stores("apply_manifest");
+            None("adopt_company_structure", "A repeat finds the company structure in place and changes nothing.");
             Stores("hire_employee");
             Stores("add_remote_employee");
             Credential("create_trigger");

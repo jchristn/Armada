@@ -631,6 +631,8 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/organization/manifest/applies/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/organization/manifest/applies/{id}", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/organization/manifest/applies/{id}/revert", "Employee", ResourceOperationEnum.Update, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/organization/company-structure", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/organization/company-structure/adopt", "Employee", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin);
             Add("GET", "/api/v1/organization/advice", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/organization/advice/enumerate", "Employee", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/pipelines/{name}/resolution/preview", "Pipeline", ResourceOperationEnum.Read, PermissionLevel.Authenticated);

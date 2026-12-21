@@ -278,6 +278,7 @@ namespace Armada.Server.Mcp
                 manifests ?? new Armada.Core.Services.Organization.OrganizationManifestService(database, employees, authorityGrants, new Armada.Core.Services.Authority.AuthorityService(database), treeOperations),
                 advice ?? Armada.Core.Services.Organization.SpanLimitAdvice.Registered(Armada.Core.Services.Organization.AgentCardLintAdvice.Registered(new Armada.Core.Services.Organization.OrganizationAdviceService(database), new AgentCardService(database, settings)), settings ?? new ArmadaSettings()),
                 new Armada.Core.Services.Organization.StageResolutionPreviewService(database));
+            McpCompanyStructureTools.Register(register, new Armada.Core.Services.Organization.CompanyReorganizationService(database, employees, null, logging));
             McpRoutingTools.Register(register, assignments ?? new Armada.Core.Services.Routing.AssignmentExplainer(database), new Armada.Core.Services.Routing.PipelineComposer(database), new Armada.Core.Services.Routing.PipelineSuggester(database));
             McpFleetTools.Register(register, database);
             McpVesselTools.Register(register, database, dockService, vesselService, settings, admiral, blackBoxCapture, blackBoxHooks);

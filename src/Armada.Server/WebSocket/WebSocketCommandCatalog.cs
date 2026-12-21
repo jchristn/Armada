@@ -498,6 +498,8 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Employees and the organization", "apply_manifest", "POST", "/organization/manifest/apply"));
             list.Add(List("Employees and the organization", "list_manifest_applies", "/organization/manifest/applies/enumerate"));
             list.Add(Call("Employees and the organization", "get_manifest_apply", "GET", "/organization/manifest/applies/{id}"));
+            list.Add(Call("Employees and the organization", "preview_company_structure", "GET", "/organization/company-structure"));
+            list.Add(Call("Employees and the organization", "adopt_company_structure", "POST", "/organization/company-structure/adopt"));
             list.Add(Call("Employees and the organization", "revert_manifest", "POST", "/organization/manifest/applies/{id}/revert"));
 
             // Hiring and employee templates

@@ -145,6 +145,9 @@ namespace Armada.Server
         /// <summary>The server's employee service, the one owner of employee writes.</summary>
         internal EmployeeService Employees { get; set; } = null!;
 
+        /// <summary>The server's company structure service: the reorganization of the built-in employees and its Needs You item.</summary>
+        internal Armada.Core.Services.Organization.CompanyReorganizationService CompanyStructure { get; set; } = null!;
+
         /// <summary>The server's organization manifest service (export, preview, apply, revert).</summary>
         internal Armada.Core.Services.Organization.OrganizationManifestService OrganizationManifests { get; set; } = null!;
 

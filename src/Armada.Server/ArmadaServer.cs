@@ -457,6 +457,7 @@ namespace Armada.Server
             _Components.TreeOperations = new TreeOperationService(_Components.Database, _Components.Employees, _Components.Settings);
             _Components.OrganizationManifests = new Armada.Core.Services.Organization.OrganizationManifestService(_Components.Database, _Components.Employees, _Components.AuthorityGrants, _Components.Authority, _Components.TreeOperations, _Components.AgentCards);
             _Components.OrganizationManifests.Hiring = _Components.Hiring;
+            _Components.CompanyStructure = new Armada.Core.Services.Organization.CompanyReorganizationService(_Components.Database, _Components.Employees, null, _Components.Logging);
             _Components.OrganizationAdvice = new Armada.Core.Services.Organization.OrganizationAdviceService(_Components.Database);
             _Components.OrganizationAdvice.Register(new Armada.Core.Services.Organization.AgentCardLintAdvice(_Components.AgentCards));
             _Components.OrganizationAdvice.Register(new Armada.Core.Services.Organization.SpanLimitAdvice(_Components.Settings, missionService.Lineages.Guard.Policy));
@@ -669,6 +670,8 @@ namespace Armada.Server
             // employee whose template changed since its last one (a new built-in text, or an edit that was interrupted).
             await _Components.EmployeeSeeds.SeedAsync().ConfigureAwait(false);
             await _Components.Employees.RecordAllTemplateTextsAsync().ConfigureAwait(false);
+            // A tenant still on the built-in organization of before is asked once to move into the company structure.
+            await _Components.CompanyStructure.ProposeAsync(_Components.TokenSource.Token).ConfigureAwait(false);
             _Components.Logging.Debug(_Header + "employee seeding completed");
 
             await _Components.EnvironmentService.SeedDefaultsAsync().ConfigureAwait(false);
