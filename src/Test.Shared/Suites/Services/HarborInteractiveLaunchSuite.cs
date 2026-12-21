@@ -185,7 +185,7 @@ namespace Test.Shared.Suites.Services
                 CaptainChatTurnResult none = await s.Chat.RunTurnAsync(s.TurnOptions(captain, "usr_policy")).ConfigureAwait(false);
                 AssertFalse(none.Response.Success, "the turn failed");
                 AssertEqual(CaptainChatErrorCodeEnum.HarborRequired, none.Response.ErrorCode);
-                AssertContains("No Harbor is connected to run this captain", none.Response.Error ?? String.Empty);
+                AssertContains("No Harbor is paired with your account to run this captain", none.Response.Error ?? String.Empty);
 
                 // A Harbor owned by someone else does not count either.
                 using InProcessHarbor other = await s.ConnectHarborAsync("hbr_policy_other", Constants.DefaultTenantId, "usr_someone_else").ConfigureAwait(false);
@@ -193,6 +193,181 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(CaptainChatErrorCodeEnum.HarborRequired, foreign.Response.ErrorCode, "another user's Harbor is not eligible");
                 AssertEqual(0, other.Runner.LaunchSnapshot().Count, "nothing was sent to another user's Harbor");
                 AssertEqual(0, s.LocalLaunches, "nothing started on the Admiral host");
+            }));
+
+            cases.Add(CaseAsync("reconnect_during_wait_gets_the_launch", "A conversation turn that starts while the Harbor is reconnecting waits for it and runs there", TestTags.Positive, async () =>
+            {
+                using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
+                s.Settings.RequireHarborForLaunch = true;
+                s.Router.HarborReconnectWait = TimeSpan.FromSeconds(60);
+                AuthContext owner = AuthContext.Authenticated(Constants.DefaultTenantId, "usr_gap", false, true, "Test");
+                Captain captain = await s.CreateCaptainAsync("gap", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
+                Conversation thread = await s.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
+                using (InProcessHarbor before = await s.ConnectHarborAsync("hbr_gap", Constants.DefaultTenantId, "usr_gap").ConfigureAwait(false))
+                    await before.DisconnectAsync().ConfigureAwait(false);
+                AssertFalse(s.Manager.IsConnected("hbr_gap"), "the link is down when the turn starts");
+
+                await s.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "Still there?" }).ConfigureAwait(false);
+                await Task.Delay(500).ConfigureAwait(false);
+                AssertNotNull(s.Turns.ActiveTurnId(thread.Id), "the turn waits instead of failing");
+
+                using InProcessHarbor back = await s.ConnectHarborAsync("hbr_gap", Constants.DefaultTenantId, "usr_gap").ConfigureAwait(false);
+                await s.WaitForTurnEndAsync(thread.Id).ConfigureAwait(false);
+                ConversationMessagePage page = (await s.Threads.EnumerateMessagesAsync(owner, thread.Id, null).ConfigureAwait(false))!;
+                AssertEqual("Hello from the Harbor", page.Messages.Last().ContentText);
+                AssertEqual(1, back.Runner.LaunchSnapshot().Count, "launched once, on the Harbor that came back");
+                AssertEqual(0, s.LocalLaunches, "nothing ran on the Admiral host");
+            }));
+
+            cases.Add(CaseAsync("pinned_turn_waits_for_its_harbor", "A turn pinned to a Harbor waits for it with the policy off too, and says that it waited when the Harbor stays away", TestTags.Positive, async () =>
+            {
+                using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
+                Captain captain = await s.CreateCaptainAsync("pinned-gap", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
+                await s.DropHarborAsync("hbr_pin_gap", "usr_pin_gap").ConfigureAwait(false);
+                CaptainChatTurnOptions options = s.TurnOptions(captain, "usr_pin_gap");
+                options.HarborId = "hbr_pin_gap";
+
+                s.Router.HarborReconnectWait = TimeSpan.FromMilliseconds(300);
+                CaptainChatTurnResult away = await s.Chat.RunTurnAsync(options).ConfigureAwait(false);
+                AssertEqual(CaptainChatErrorCodeEnum.HarborRequired, away.Response.ErrorCode);
+                AssertContains("is not connected", away.Response.Error ?? String.Empty);
+                AssertContains("Armada waited for it to reconnect", away.Response.Error ?? String.Empty);
+
+                s.Router.HarborReconnectWait = TimeSpan.FromSeconds(60);
+                Task<CaptainChatTurnResult> turn = s.Chat.RunTurnAsync(options);
+                await Task.Delay(300).ConfigureAwait(false);
+                AssertFalse(turn.IsCompleted, "it waits");
+                using InProcessHarbor back = await s.ConnectHarborAsync("hbr_pin_gap", Constants.DefaultTenantId, "usr_pin_gap").ConfigureAwait(false);
+                CaptainChatTurnResult ran = await turn.ConfigureAwait(false);
+                AssertEqual("Hello from the Harbor", ran.Response.Reply, ran.Response.Error);
+                AssertEqual(1, back.Runner.LaunchSnapshot().Count, "it ran on its Harbor");
+            }));
+
+            cases.Add(CaseAsync("harbor_that_stays_away_is_disconnected", "A Harbor that does not return within the wait gives the disconnected message, and nothing runs on the Admiral host", TestTags.Negative, async () =>
+            {
+                using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
+                s.Settings.RequireHarborForLaunch = true;
+                s.Router.HarborReconnectWait = TimeSpan.FromMilliseconds(400);
+                Captain captain = await s.CreateCaptainAsync("away", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
+                await s.DropHarborAsync("hbr_away", "usr_away").ConfigureAwait(false);
+
+                Stopwatch elapsed = Stopwatch.StartNew();
+                CaptainChatTurnResult result = await s.Chat.RunTurnAsync(s.TurnOptions(captain, "usr_away")).ConfigureAwait(false);
+                AssertTrue(elapsed.ElapsedMilliseconds >= 350, "waited out the bound: " + elapsed.ElapsedMilliseconds + " ms");
+                AssertEqual(CaptainChatErrorCodeEnum.HarborRequired, result.Response.ErrorCode);
+                string error = result.Response.Error ?? String.Empty;
+                AssertContains("The Harbor hbr_away is paired but not connected", error);
+                AssertContains("Armada waited for it to reconnect", error);
+                AssertContains("try again", error);
+                AssertFalse(error.Contains("pair it", StringComparison.Ordinal), "a paired Harbor needs no pairing: " + error);
+                AssertEqual(0, s.LocalLaunches, "nothing ran on the Admiral host");
+            }));
+
+            cases.Add(CaseAsync("no_wait_without_a_recent_harbor", "No paired Harbor, or one gone for long, fails at once; one seen shortly before an Admiral restart is waited for", TestTags.Negative, async () =>
+            {
+                using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
+                s.Settings.RequireHarborForLaunch = true;
+                s.Router.HarborReconnectWait = TimeSpan.FromSeconds(60);
+                Captain captain = await s.CreateCaptainAsync("no-harbor", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
+                CaptainLaunchContext context = new CaptainLaunchContext(captain, "test") { TenantId = Constants.DefaultTenantId, UserId = "usr_recent" };
+
+                Stopwatch elapsed = Stopwatch.StartNew();
+                HarborLaunchUnavailableException none = await RefusedAsync(s.Router, context).ConfigureAwait(false);
+                AssertContains("No Harbor is paired", none.Message);
+                AssertFalse(none.WaitedForHarbor, "nothing to wait for");
+
+                await s.DropHarborAsync("hbr_recent", "usr_recent").ConfigureAwait(false);
+                s.Manager.Clock = () => DateTime.UtcNow.AddHours(1);
+                HarborLaunchUnavailableException old = await RefusedAsync(s.Router, context).ConfigureAwait(false);
+                AssertContains("is paired but not connected", old.Message);
+                AssertContains("Open Harbor on that computer", old.Message);
+                AssertFalse(old.WaitedForHarbor, "a Harbor gone for an hour is not waited for");
+                AssertTrue(elapsed.Elapsed < TimeSpan.FromSeconds(30), "neither waited");
+
+                // A new manager is a restarted Admiral: only the stored last-seen time says the Harbor was there.
+                HarborConnectionManager restarted = new HarborConnectionManager(new HarborService(s.Db.Driver, s.Logging), s.Logging, McpUrl);
+                CaptainLaunchRouter router = new CaptainLaunchRouter(s.Settings, new AgentRuntimeFactory(s.Logging), restarted, null, s.Logging) { HarborReconnectWait = TimeSpan.FromMilliseconds(200) };
+                AssertTrue((await RefusedAsync(router, context).ConfigureAwait(false)).WaitedForHarbor, "waited after the restart");
+            }));
+
+            cases.Add(CaseAsync("cancel_during_wait_stops_promptly", "Cancelling a turn that waits for a Harbor ends it at once as cancelled", TestTags.Negative, async () =>
+            {
+                using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
+                s.Settings.RequireHarborForLaunch = true;
+                s.Router.HarborReconnectWait = TimeSpan.FromSeconds(120);
+                AuthContext owner = AuthContext.Authenticated(Constants.DefaultTenantId, "usr_cancel", false, true, "Test");
+                Captain captain = await s.CreateCaptainAsync("cancel-wait", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
+                await s.DropHarborAsync("hbr_cancel", "usr_cancel").ConfigureAwait(false);
+
+                Stopwatch elapsed = Stopwatch.StartNew();
+                using CancellationTokenSource stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+                CaptainLaunchContext context = new CaptainLaunchContext(captain, "test") { TenantId = Constants.DefaultTenantId, UserId = "usr_cancel" };
+                bool cancelled = false;
+                try { await s.Router.SelectAsync(context, stop.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException) { cancelled = true; }
+                AssertTrue(cancelled, "the wait ends as cancelled, not as a refusal");
+
+                Conversation thread = await s.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
+                await s.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "Never mind." }).ConfigureAwait(false);
+                await Task.Delay(300).ConfigureAwait(false);
+                AssertEqual(200, await s.Turns.CancelAsync(owner, thread.Id).ConfigureAwait(false));
+                await s.WaitForTurnEndAsync(thread.Id).ConfigureAwait(false);
+                AssertEqual("cancelled", AskTurnEventPayload.From(s.EventsFor("usr_cancel", "turn.changed").Last().Payload).State);
+                AssertTrue(elapsed.Elapsed < TimeSpan.FromSeconds(60), "both stopped long before the bound");
+                AssertEqual(0, s.LocalLaunches, "nothing ran on the Admiral host");
+            }));
+
+            cases.Add(CaseAsync("needed_harbor_down_while_another_is_up", "A captain bound to a Harbor that is down names that Harbor, not a missing connection, while another is connected", TestTags.Negative, async () =>
+            {
+                using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
+                s.Settings.RequireHarborForLaunch = true;
+                s.Router.HarborReconnectWait = TimeSpan.FromMilliseconds(200);
+                using InProcessHarbor up = await s.ConnectHarborAsync("hbr_up", Constants.DefaultTenantId, "usr_two").ConfigureAwait(false);
+                await s.DropHarborAsync("hbr_down", "usr_two").ConfigureAwait(false);
+                Captain captain = new Captain("bound", AgentRuntimeEnum.ClaudeCode) { TenantId = Constants.DefaultTenantId, LoginId = "rlg_bound", UsageCaptureHarborId = "hbr_down" };
+                CaptainLaunchContext context = new CaptainLaunchContext(captain, "test") { TenantId = Constants.DefaultTenantId, UserId = "usr_two" };
+
+                HarborLaunchUnavailableException refused = await RefusedAsync(s.Router, context).ConfigureAwait(false);
+                AssertContains("The Harbor hbr_down is paired but not connected", refused.Message);
+                AssertContains("Connected now: hbr_up, which cannot run it because this captain must run on hbr_down", refused.Message);
+                AssertTrue(refused.WaitedForHarbor, "it waited for the Harbor it needs");
+                AssertFalse(refused.Message.Contains("No Harbor is", StringComparison.Ordinal), refused.Message);
+
+                captain.UsageCaptureHarborId = "hbr_unknown";
+                HarborLaunchUnavailableException unknown = await RefusedAsync(s.Router, context).ConfigureAwait(false);
+                AssertContains("(hbr_unknown) is not paired with this account", unknown.Message);
+                AssertFalse(unknown.WaitedForHarbor, "an unknown Harbor is not waited for");
+                AssertEqual(0, up.Runner.LaunchSnapshot().Count, "nothing was sent to the other Harbor");
+            }));
+
+            cases.Add(CaseAsync("ineligible_and_full_harbors_are_not_waited_for", "A disabled Harbor, one without the runtime, and a full one fail at once and say so", TestTags.Negative, async () =>
+            {
+                using Scenario s = await Scenario.CreateAsync().ConfigureAwait(false);
+                s.Settings.RequireHarborForLaunch = true;
+                s.Router.HarborReconnectWait = TimeSpan.FromSeconds(120);
+                Captain captain = await s.CreateCaptainAsync("unfit", AgentRuntimeEnum.ClaudeCode).ConfigureAwait(false);
+                CaptainLaunchContext context = new CaptainLaunchContext(captain, "test") { TenantId = Constants.DefaultTenantId, UserId = "usr_unfit" };
+                HarborHandshake handshake = new HarborHandshake { HarborId = "hbr_unfit", Name = "Studio", ProtocolVersion = HarborProtocol.Version, MaxConcurrentJobs = 1,
+                    Capabilities = new List<HarborCapability> { new HarborCapability { Name = "Codex", Available = true } } };
+                Stopwatch elapsed = Stopwatch.StartNew();
+
+                await s.Manager.OnHandshakeAsync(handshake, Constants.DefaultTenantId, "usr_unfit", (message, token) => Task.CompletedTask).ConfigureAwait(false);
+                AssertContains("Studio (hbr_unfit) does not have ClaudeCode", (await RefusedAsync(s.Router, context).ConfigureAwait(false)).Message);
+
+                handshake.Capabilities.Add(new HarborCapability { Name = "ClaudeCode", Available = true });
+                handshake.LiveJobIds = new List<string> { "job_busy" };
+                await s.Manager.OnHandshakeAsync(handshake, Constants.DefaultTenantId, "usr_unfit", (message, token) => Task.CompletedTask).ConfigureAwait(false);
+                AssertContains("No Harbor slot is available", (await RefusedAsync(s.Router, context).ConfigureAwait(false)).Message);
+
+                Harbor stored = (await s.Db.Driver.Harbors.ReadAsync("hbr_unfit").ConfigureAwait(false))!;
+                stored.Enabled = false;
+                await s.Db.Driver.Harbors.UpdateAsync(stored).ConfigureAwait(false);
+                AssertContains("Studio (hbr_unfit) is disabled", (await RefusedAsync(s.Router, context).ConfigureAwait(false)).Message);
+                await s.Manager.OnDisconnectedAsync("hbr_unfit").ConfigureAwait(false);
+                HarborLaunchUnavailableException off = await RefusedAsync(s.Router, context).ConfigureAwait(false);
+                AssertContains("is disabled", off.Message, "a disabled Harbor is not waited for when it is away either");
+                AssertFalse(off.WaitedForHarbor, "no wait");
+                AssertTrue(elapsed.Elapsed < TimeSpan.FromSeconds(60), "none of them waited");
             }));
 
             cases.Add(CaseAsync("local_missing_cli_fails_typed", "A chat turn on the Admiral host whose CLI is missing fails with RuntimeNotInstalled and suggests a Harbor", TestTags.Negative, async () =>
@@ -636,6 +811,20 @@ namespace Test.Shared.Suites.Services
                 tags: new List<string> { tag });
         }
 
+        private static async Task<HarborLaunchUnavailableException> RefusedAsync(CaptainLaunchRouter router, CaptainLaunchContext context)
+        {
+            try
+            {
+                await router.SelectAsync(context).ConfigureAwait(false);
+            }
+            catch (HarborLaunchUnavailableException ex)
+            {
+                return ex;
+            }
+
+            throw new InvalidOperationException("Expected the launch to be refused, but it was given a target.");
+        }
+
         #endregion
 
         #region Nested-Types
@@ -780,6 +969,13 @@ namespace Test.Shared.Suites.Services
                     harborRuntimes,
                     new List<string> { "git", "ClaudeCode", "Codex", "Pi", "Mux" },
                     Logging).ConfigureAwait(false);
+            }
+
+            public async Task DropHarborAsync(string harborId, string userId)
+            {
+                using InProcessHarbor harbor = await ConnectHarborAsync(harborId, Constants.DefaultTenantId, userId).ConfigureAwait(false);
+                await harbor.DisconnectAsync().ConfigureAwait(false);
+                AssertFalse(Manager.IsConnected(harborId), "the link of " + harborId + " is down");
             }
 
             public async Task<Captain> CreateCaptainAsync(string name, AgentRuntimeEnum runtime)

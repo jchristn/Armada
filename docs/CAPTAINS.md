@@ -232,8 +232,8 @@ Model Context builds are routed exactly like missions (see
 [HARBOR.md](HARBOR.md#dock-affinity-and-routing)): when an eligible Harbor is connected (enabled, under capacity,
 advertising the captain's runtime and the vessel's required capabilities, the vessel's preferred Harbor first, a
 pinned dock's Harbor only), the CLI runs on that Harbor and its output streams back over the link; with
-`requireHarborForLaunch` on, only the launching user's Harbors count, and with none connected the turn fails with
-"No Harbor is connected to run this captain" instead of running on the Admiral host. With the policy off and no eligible
+`requireHarborForLaunch` on, only the launching user's Harbors count, and with none connected the turn waits
+briefly for one that was connected recently, then fails with the cause instead of running on the Admiral host. With the policy off and no eligible
 Harbor, the turn runs on the Admiral host as before. On a Harbor:
 
 - A chat or conversation turn runs in a scratch directory the Harbor creates for the job and removes when it ends. A conversation turn's

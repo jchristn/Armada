@@ -412,6 +412,10 @@ Nothing. What 1.x had deprecated is removed.
   (`Paused Captains`).
 - A Harbor was asked for the repositories of the battery packs, which only the Admiral has.
 - The Executives page showed a small vertical scrollbar right of the Members tab, which looked like a button that did nothing.
+- A conversation turn that started while a Harbor was reconnecting failed at once with "No Harbor is connected". Conversation
+  turns, captain chat and other interactive launches that need a Harbor now wait up to 30 seconds for one that was connected in
+  the last 5 minutes. A launch that still fails says why: no Harbor is paired, the Harbor it needs is disconnected, or the
+  paired Harbors are disabled or lack the runtime.
 
 ### Security
 

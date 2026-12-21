@@ -648,7 +648,8 @@ namespace Armada.Server.Ask
 
                 CaptainChatTurnResult result = await _Runner.RunTurnAsync(options, handle.Cancellation.Token).ConfigureAwait(false);
                 string sessionOutcome = options.ResumeSession ? SessionTelemetry.OutcomeResumed : SessionTelemetry.OutcomeFresh;
-                if (options.ResumeSession && (result.SessionUnavailable || (!result.Response.Success && result.ToolCalls.Count == 0 && String.IsNullOrEmpty(result.Response.Reply))))
+                // A launch with no Harbor to run on says nothing about the session, and a second try would wait for the Harbor again.
+                if (options.ResumeSession && result.Response.ErrorCode != CaptainChatErrorCodeEnum.HarborRequired && (result.SessionUnavailable || (!result.Response.Success && result.ToolCalls.Count == 0 && String.IsNullOrEmpty(result.Response.Reply))))
                 {
                     // The session could not be continued (gone, or the captain cannot): run the turn fresh with the whole prompt.
                     _Logging.Info(_Header + "turn " + handle.TurnId + " could not continue session " + options.SessionId + ", running it fresh: " + result.Response.Error);
