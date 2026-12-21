@@ -93,7 +93,7 @@ namespace Armada.Harbor
                 TextWrapping = TextWrapping.Wrap
             });
             root.Children.Add(urlText);
-            root.Children.Add(HarborUi.Help("Tests whether this computer can reach the address. No access key, password, or other credential is sent."));
+            root.Children.Add(HarborUi.Help("Tests whether this computer can reach the address. No Harbor token, password, or other credential is sent."));
             root.Children.Add(_Progress);
 
             Border steps = new Border { Child = _Steps };

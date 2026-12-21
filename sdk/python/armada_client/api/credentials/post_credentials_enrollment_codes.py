@@ -54,9 +54,9 @@ def sync(
 ) -> IdempotentReplayNotice | OneTimeCode:
     """Create an enrollment code
 
-     Creates a code that a machine nobody signs in to by hand exchanges once for a token: a Harbor
-    credential when HarborId is set, otherwise a personal token. The code is returned once. Needs an
-    elevated session.
+     Creates a code that a machine nobody signs in to by hand exchanges once for a token: a Harbor token
+    when HarborId is set, otherwise a personal token. The code is returned once. Needs an elevated
+    session.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -83,9 +83,9 @@ async def asyncio(
 ) -> IdempotentReplayNotice | OneTimeCode:
     """Create an enrollment code
 
-     Creates a code that a machine nobody signs in to by hand exchanges once for a token: a Harbor
-    credential when HarborId is set, otherwise a personal token. The code is returned once. Needs an
-    elevated session.
+     Creates a code that a machine nobody signs in to by hand exchanges once for a token: a Harbor token
+    when HarborId is set, otherwise a personal token. The code is returned once. Needs an elevated
+    session.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
