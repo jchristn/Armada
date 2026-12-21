@@ -1169,43 +1169,11 @@
     },
     {
       "kind": "tab",
-      "key": "ServerHub:a2a",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "Outside Agents"
-    },
-    {
-      "kind": "tab",
       "key": "ServerHub:access",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": "Access"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:auto-approve",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "Auto-approve. Embedded dashboard page in an editor tab"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:chat",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "Chat"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:cli-permissions",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "CLI Tool Permissions"
     },
     {
       "kind": "tab",
@@ -1217,19 +1185,19 @@
     },
     {
       "kind": "tab",
-      "key": "ServerHub:guards",
+      "key": "ServerHub:integrations",
       "status": "implemented",
       "surface": "view:armadaNav",
       "milestone": "V6",
-      "notes": "Guards"
+      "notes": "Integrations: its sections in one embedded dashboard page"
     },
     {
       "kind": "tab",
-      "key": "ServerHub:notifications",
+      "key": "ServerHub:security",
       "status": "implemented",
       "surface": "view:armadaNav",
-      "milestone": "V1",
-      "notes": "Notifications"
+      "milestone": "V6",
+      "notes": "Security: its sections in one embedded dashboard page"
     },
     {
       "kind": "tab",
@@ -1238,38 +1206,6 @@
       "surface": "view:armadaNav",
       "milestone": "V6",
       "notes": "Server"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:storage",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "Storage"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:tenants",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "Tenants"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:users",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "Users"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:vault",
-      "status": "implemented",
-      "surface": "view:armadaNav",
-      "milestone": "V6",
-      "notes": "Vault"
     },
     {
       "kind": "tab",

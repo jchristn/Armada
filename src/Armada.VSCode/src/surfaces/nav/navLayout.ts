@@ -124,8 +124,15 @@ export function dashboardHubs(): NavHub[] {
       ]),
     },
     {
-      key: 'settings', label: 'Settings', icon: 'gear', section: 'Setup', route: '/server', tooltip: 'Server settings, Storage, CLI Tool Permissions, Diagnostics, and tenant, user and credential administration',
-      pages: tabs('/server', 'tab', [['server', 'Server', 'server'], ['storage', 'Storage', 'database'], ['cli-permissions', 'CLI Tool Permissions', 'shield'], ['diagnostics', 'Diagnostics', 'pulse'], ['tenants', 'Tenants', 'organization'], ['users', 'Users', 'account'], ['access', 'Access', 'key'], ['vault', 'Vault', 'lock', 'Passwords, tokens and keys that Armada keeps encrypted'], ['a2a', 'Outside Agents', 'globe', 'How agents outside Armada reach your employees, and private networks'], ['chat', 'Chat', 'comment-discussion', 'Slack and Microsoft Teams: talk to executives there, follow work, and link your own account.'], ['guards', 'Guards', 'shield'], ['auto-approve', 'Auto-approve', 'pass'], ['notifications', 'Notifications', 'bell', 'What is pushed to your phone and when, and the addresses that Armada tells what happens.'], ['what-changed', 'What Changed', 'history']]),
+      key: 'settings', label: 'Settings', icon: 'gear', section: 'Setup', route: '/server', tooltip: 'Server, Access (tokens, Users, Tenants), Security (Vault, CLI Tool Permissions, Auto-approve, Guards), Integrations (Chat, Notifications, Outside Agents) and Diagnostics (checks, Storage) as tabs',
+      pages: tabs('/server', 'tab', [
+        ['server', 'Server', 'server', 'Server settings, version, health, backups, and stopping the Admiral.'],
+        ['access', 'Access', 'key', 'Sign-ins and tokens, the people who can sign in, and the tenants they belong to.'],
+        ['security', 'Security', 'shield', 'The vault, CLI tool permissions, auto-approve, and the guards that stop runaway work.'],
+        ['integrations', 'Integrations', 'plug', 'Slack and Microsoft Teams, notifications, and agents outside Armada.'],
+        ['diagnostics', 'Diagnostics', 'pulse', 'Checks that find configuration and connectivity problems, and the storage the server uses.'],
+        ['what-changed', 'What Changed', 'history'],
+      ]),
     },
     { key: 'apiExplorer', label: 'API Explorer', icon: 'symbol-interface', section: 'Setup', route: '/api-explorer', pages: [], tooltip: 'Call any Armada REST endpoint and see the response' },
   ];
