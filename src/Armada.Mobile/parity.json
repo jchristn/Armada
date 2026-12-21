@@ -891,7 +891,7 @@
       "kind": "tab",
       "key": "CliPermissions:requests",
       "status": "implemented",
-      "mobile": "/server?tab=cli-permissions&section=requests",
+      "mobile": "/server?tab=security&part=cli-permissions&section=requests",
       "workstream": "W4.4",
       "notes": "Requests"
     },
@@ -899,7 +899,7 @@
       "kind": "tab",
       "key": "CliPermissions:rules",
       "status": "implemented",
-      "mobile": "/server?tab=cli-permissions&section=rules",
+      "mobile": "/server?tab=security&part=cli-permissions&section=rules",
       "workstream": "W4.4",
       "notes": "Rules"
     },
@@ -1241,43 +1241,11 @@
     },
     {
       "kind": "tab",
-      "key": "ServerHub:a2a",
-      "status": "not-applicable",
-      "mobile": "",
-      "workstream": "AG-4.29",
-      "notes": "A2A settings are changed at a desk."
-    },
-    {
-      "kind": "tab",
       "key": "ServerHub:access",
       "status": "implemented",
       "mobile": "/server?tab=access",
       "workstream": "W4.4",
-      "notes": "Access"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:auto-approve",
-      "status": "implemented",
-      "mobile": "src/screens/system/StandingApprovalsTab.tsx",
-      "workstream": "AG-11.1",
-      "notes": "Auto-approve: the standing approvals with what each allows, and revoking one; turning one on is done at a desk"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:chat",
-      "status": "implemented",
-      "mobile": "src/screens/system/ChatTab.tsx",
-      "workstream": "AG-16.17",
-      "notes": "Chat"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:cli-permissions",
-      "status": "implemented",
-      "mobile": "src/screens/system/CliPermissionsHub.tsx",
-      "workstream": "W4.4",
-      "notes": "CliPermissionsTab: Requests and Rules sub-sections in ?section=, ?request= highlights one request; /cli-permissions redirects here"
+      "notes": "Access: sign-ins and tokens, Users and Tenants as sections (?part=)"
     },
     {
       "kind": "tab",
@@ -1285,23 +1253,23 @@
       "status": "implemented",
       "mobile": "/server?tab=diagnostics",
       "workstream": "W4.4",
-      "notes": "Diagnostics"
+      "notes": "Diagnostics: the checks and Storage as sections (?part=)"
     },
     {
       "kind": "tab",
-      "key": "ServerHub:guards",
+      "key": "ServerHub:integrations",
       "status": "implemented",
-      "mobile": "src/screens/system/FreezesTab.tsx",
+      "mobile": "/server?tab=integrations",
       "workstream": "W4.4",
-      "notes": "Guards: the freezes"
+      "notes": "Integrations: Chat (notifications are in the phone's preferences; outside agents are changed at a desk)"
     },
     {
       "kind": "tab",
-      "key": "ServerHub:notifications",
+      "key": "ServerHub:security",
       "status": "implemented",
-      "mobile": "src/push/DeliveryPreferencesSection.tsx",
-      "workstream": "AG-5.25",
-      "notes": "The address opens the preferences of the app, where what is sent to a person stands above the switches of the phone; notification addresses are set up at a desk"
+      "mobile": "/server?tab=security",
+      "workstream": "W4.4",
+      "notes": "Security: Vault, CLI Tool Permissions, Auto-approve and Guards as sections (?part=)"
     },
     {
       "kind": "tab",
@@ -1310,38 +1278,6 @@
       "mobile": "/server?tab=server",
       "workstream": "W4.4",
       "notes": "Server"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:storage",
-      "status": "implemented",
-      "mobile": "src/screens/system/StorageTab.tsx",
-      "workstream": "W4.4",
-      "notes": "Read-only global-administrator storage inventory and explicit bounded collection, using the shared API client."
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:tenants",
-      "status": "implemented",
-      "mobile": "/server?tab=tenants",
-      "workstream": "W4.4",
-      "notes": "Tenants"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:users",
-      "status": "implemented",
-      "mobile": "/server?tab=users",
-      "workstream": "W4.4",
-      "notes": "Users"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:vault",
-      "status": "implemented",
-      "mobile": "src/screens/system/VaultTab.tsx",
-      "workstream": "AG-4.29",
-      "notes": "Secrets by name and kind, never a value"
     },
     {
       "kind": "tab",

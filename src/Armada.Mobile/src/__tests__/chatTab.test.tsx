@@ -30,7 +30,7 @@ it('gives a person a code for their own account, and leaves the setup to the das
   await fireEvent.press(screen.getByTestId('chat-code-chc_1'));
   expect(await screen.findByText('link K7PM2XQ9')).toBeOnTheScreen();
   await fireEvent.press(screen.getByTestId('chat-setup'));
-  expect(open).toHaveBeenCalledWith(expect.stringContaining('/dashboard/server?tab=chat'));
+  expect(open).toHaveBeenCalledWith(expect.stringContaining('/dashboard/server?tab=integrations&part=chat'));
 });
 
 it('unlinks only the own account, after a question, and shows no setup to a person who may not', async () => {

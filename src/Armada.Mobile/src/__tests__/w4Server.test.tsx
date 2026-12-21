@@ -253,6 +253,17 @@ describe('Settings > Server', () => {
   });
 });
 
+describe('Settings tabs (lib/settingsLayout)', () => {
+  it('has five tabs, and an old tab address opens its section of the new tab', async () => {
+    api.getDoctor.mockResolvedValue([] as never);
+    const h = await renderW4Routes(ROUTES, '/server?tab=users');
+    await waitFor(() => expect(h.getSearchParams()).toEqual(expect.objectContaining({ tab: 'access', part: 'users' })));
+    for (const key of ['server', 'access', 'security', 'integrations', 'diagnostics']) expect(screen.getByTestId(`server-tab-${key}`)).toBeTruthy();
+    expect(screen.queryByTestId('server-tab-vault')).toBeNull();
+    expect(screen.getByTestId('server-access-tab-users')).toBeTruthy();
+  });
+});
+
 describe('Settings > Diagnostics', () => {
   it('runs the checks on open and shows the verdict', async () => {
     api.getDoctor.mockResolvedValue([
