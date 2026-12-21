@@ -126,7 +126,10 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
     if (typeof MutationObserver === 'undefined') return undefined;
     const observer = new MutationObserver(pin);
     observer.observe(el, { childList: true, subtree: true, characterData: true });
-    return () => observer.disconnect();
+    // The notice above the message box takes height from the transcript.
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(pin);
+    resize?.observe(el);
+    return () => { observer.disconnect(); resize?.disconnect(); };
   }, []);
 
   // After older messages are prepended, keep the reader on the message they were looking at.
