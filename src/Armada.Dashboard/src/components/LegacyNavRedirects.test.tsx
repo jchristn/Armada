@@ -107,8 +107,8 @@ describe('redirects kept in 2.x', () => {
   });
 
   it('link helpers build the new tab URLs', () => {
-    expect(cliPermissionsHref()).toBe('/server?tab=cli-permissions');
-    expect(cliPermissionsHref({ requestId: 'cpr_1', section: 'rules' })).toBe('/server?tab=cli-permissions&section=rules&request=cpr_1');
+    expect(cliPermissionsHref()).toBe('/server?tab=security&part=cli-permissions');
+    expect(cliPermissionsHref({ requestId: 'cpr_1', section: 'rules' })).toBe('/server?tab=security&part=cli-permissions&section=rules&request=cpr_1');
     expect(blackBoxHref()).toBe('/missions?tab=blackbox');
     expect(blackBoxHref('entries', { path: 'src/a b', vesselId: null, tab: 'x' })).toBe('/missions?tab=blackbox&bbtab=entries&path=src%2Fa+b');
   });

@@ -43,7 +43,7 @@ describe('FreezeBanner', () => {
     open();
     expect(await screen.findByRole('link', { name: 'Builder' })).toHaveAttribute('href', '/employees/emp_1');
     expect(screen.getByText(/The release must wait\./)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'See freezes' })).toHaveAttribute('href', '/server?tab=guards');
+    expect(screen.getByRole('link', { name: 'See freezes' })).toHaveAttribute('href', '/server?tab=security&part=guards');
     await userEvent.click(screen.getByRole('button', { name: 'Release Freeze' }));
     await userEvent.type(screen.getByLabelText('Note (optional)'), 'Done');
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Release Freeze' }));

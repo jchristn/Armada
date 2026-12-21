@@ -134,7 +134,7 @@ export default function ChatConnectionDetail() {
           {remedy === 'turn-on' && <button type="button" className="btn btn-sm btn-primary" onClick={turnOn}>{t('Turn on')}</button>}
           {remedy === 'credentials' && <button type="button" className="btn btn-sm btn-primary" onClick={() => setEditing(true)}>{teams ? t('Replace the client secret') : t('Replace the tokens')}</button>}
           {remedy === 'app' && <div className="chat-buttons"><a className="btn btn-sm btn-primary" href={chatAppUrl(connection)} target="_blank" rel="noopener noreferrer">{t('Open the app in {{service}}', { service })}</a>{again}</div>}
-          {remedy === 'address' && <Link className="btn btn-sm btn-primary" to="/server?tab=a2a">{t('Open the allowed addresses')}</Link>}
+          {remedy === 'address' && <Link className="btn btn-sm btn-primary" to="/server?tab=integrations&part=a2a">{t('Open the allowed addresses')}</Link>}
           {remedy === 'https' && (
             <div className="chat-buttons">
               <a className="btn btn-sm" href={chatAppUrl(connection)} target="_blank" rel="noopener noreferrer">{t('Open the Teams Developer Portal')}</a>

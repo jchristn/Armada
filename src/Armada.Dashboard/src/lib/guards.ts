@@ -6,8 +6,8 @@ import type { Translate } from './deploymentApprovalLabel';
  * read the guard table. English catalog keys, translated with t(). No React and no DOM: every client reads this file.
  */
 
-export const GUARD_LIMITS_PATH = '/server?tab=guards&view=limits';
-export const GUARD_TRIPS_PATH = '/server?tab=guards&view=trips';
+export const GUARD_LIMITS_PATH = '/server?tab=security&part=guards&view=limits';
+export const GUARD_TRIPS_PATH = '/server?tab=security&part=guards&view=trips';
 export const GUARD_EVENT_PREFIX = 'guard.';
 
 /** What each guard limits, as a short name. */

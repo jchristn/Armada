@@ -31,6 +31,10 @@ vi.mock('./admin/Users', () => ({ default: () => <div>users panel</div> }));
 vi.mock('./admin/Credentials', () => ({ default: () => <div>credentials panel</div> }));
 vi.mock('./NotificationSettings', () => ({ default: () => <div>notifications panel</div> }));
 vi.mock('./Guards', () => ({ default: () => <div>guards panel</div> }));
+vi.mock('./Vault', () => ({ default: () => <div>vault panel</div> }));
+vi.mock('./StandingApprovals', () => ({ default: () => <div>auto-approve panel</div> }));
+vi.mock('./ChatSettings', () => ({ default: () => <div>chat panel</div> }));
+vi.mock('./A2ASettings', () => ({ default: () => <div>outside agents panel</div> }));
 
 function renderAt(path: string, node: ReactElement) {
   return render(<MemoryRouter initialEntries={[path]}>{node}</MemoryRouter>);
@@ -81,22 +85,49 @@ describe('v1.2.0 hub tabs', () => {
     expect(await screen.findByText('events panel')).toBeInTheDocument();
   });
 
-  it('Settings hosts Storage and CLI Tool Permissions as tabs', async () => {
-    renderAt('/server?tab=cli-permissions&request=cpr_1', <ServerHub />);
-    expect(tabNames('Settings sections')).toEqual(['Server', 'Storage', 'CLI Tool Permissions', 'Diagnostics', 'Tenants', 'Users', 'Access', 'Vault', 'Outside Agents', 'Chat', 'Guards', 'Auto-approve', 'Notifications']);
+  function SettingsAt({ path }: { path: string }) {
+    function Where() {
+      const location = useLocation();
+      return <div data-testid="where">{location.pathname + location.search}</div>;
+    }
+    return <MemoryRouter initialEntries={[path]}><ServerHub /><Where /></MemoryRouter>;
+  }
+
+  it('Settings has five tabs; an old tab address opens its section on the new tab and keeps its other values', async () => {
+    render(<SettingsAt path="/server?tab=cli-permissions&request=cpr_1" />);
     expect(await screen.findByText('cli permissions panel')).toBeInTheDocument();
+    expect(tabNames('Settings sections')).toEqual(['Server', 'Access', 'Security', 'Integrations', 'Diagnostics']);
+    expect(screen.getByRole('tab', { name: 'Security' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('where')).toHaveTextContent('/server?tab=security&request=cpr_1&part=cli-permissions');
+    // The other sections of the tab are there too, under an index of links, not a second tab strip.
+    expect(screen.getByText('vault panel')).toBeInTheDocument();
+    expect(screen.getByText('guards panel')).toBeInTheDocument();
+    const index = screen.getByRole('navigation', { name: 'Sections on this tab' });
+    expect(within(index).getAllByRole('link').map((link) => link.textContent)).toEqual(['Vault', 'CLI Tool Permissions', 'Auto-approve', 'Guards']);
+    expect(within(index).getByRole('link', { name: 'CLI Tool Permissions' })).toHaveAttribute('aria-current', 'location');
   });
 
-  it('Settings opens Storage from ?tab=storage for global admins', async () => {
-    renderAt('/server?tab=storage', <ServerHub />);
-    expect(await screen.findByText('storage panel')).toBeInTheDocument();
+  it.each([
+    ['/server?tab=storage', '/server?tab=diagnostics&part=storage', 'storage panel'],
+    ['/server?tab=guards&view=limits', '/server?tab=security&view=limits&part=guards', 'guards panel'],
+    ['/server?tab=budgets', '/server?tab=security&part=guards&view=budgets', 'guards panel'],
+    ['/server?tab=chat', '/server?tab=integrations&part=chat', 'chat panel'],
+    ['/server?tab=users', '/server?tab=access&part=users', 'users panel'],
+    ['/server?tab=credentials', '/server?tab=access', 'credentials panel'],
+    ['/server?tab=diagnostics', '/server?tab=diagnostics', 'diagnostics panel'],
+  ])('Settings opens the old address %s at %s', async (from, to, text) => {
+    render(<SettingsAt path={from} />);
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.getByTestId('where')).toHaveTextContent(to);
   });
 
-  it('CLI Tool Permissions, Access and Guards are visible to every user; Storage stays global-admin only', async () => {
+  it('Access, Security and Integrations are there for every user; the admin sections and Storage are not', async () => {
     authValue.isAdmin = false;
-    renderAt('/server?tab=storage', <ServerHub />);
-    expect(tabNames('Settings sections')).toEqual(['Server', 'CLI Tool Permissions', 'Diagnostics', 'Access', 'Vault', 'Chat', 'Guards', 'Notifications']);
-    // An unknown or hidden tab falls back to the default Server tab.
-    expect(await screen.findByText('server panel')).toBeInTheDocument();
+    render(<SettingsAt path="/server?tab=storage" />);
+    expect(await screen.findByText('diagnostics panel')).toBeInTheDocument();
+    expect(tabNames('Settings sections')).toEqual(['Server', 'Access', 'Security', 'Integrations', 'Diagnostics']);
+    expect(screen.queryByText('storage panel')).toBeNull();
+    // With one section left the tab has no index.
+    expect(screen.queryByRole('navigation', { name: 'Sections on this tab' })).toBeNull();
   });
 });

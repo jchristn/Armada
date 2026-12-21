@@ -32,7 +32,7 @@ describe('hire and retune requests in Needs You', () => {
   it('a request approved by auto-approve says so and links to it', async () => {
     show(proposal({ toolName: 'run_check', status: 'Executed', standingApprovalId: 'sap_1', decidedByUserId: 'usr_1', summaryText: 'Run make test' }));
     expect(await screen.findByText(/Approved at once by auto-approve/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'See auto-approve' })).toHaveAttribute('href', '/server?tab=auto-approve');
+    expect(screen.getByRole('link', { name: 'See auto-approve' })).toHaveAttribute('href', '/server?tab=security&part=auto-approve');
   });
 
   it('a hire request shows the employee it would hire, and can be approved as changed', async () => {

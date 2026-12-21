@@ -7044,7 +7044,8 @@ thead tr.column-filter-row td input.col-filter::placeholder {
 .wizard-answer { margin-top: 1rem; padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-hover); overflow-wrap: anywhere; }
 .wizard-answer h3 { margin: 0 0 0.5rem; font-size: 0.95rem; }
 
-.what-changed { display: flex; flex-direction: column; gap: 1rem; max-width: 60rem; }
+.what-changed { display: flex; flex-direction: column; gap: 1rem; width: 100%; min-width: 0; }
+.what-changed > .card { width: 100%; box-sizing: border-box; margin: 0; }
 .what-changed .card { padding: 1rem 1.25rem; overflow-wrap: anywhere; }
 .what-changed-list { display: flex; flex-direction: column; gap: 0.75rem; margin: 0.5rem 0; padding: 0; list-style: none; }
 .what-changed ul:not(.what-changed-list) { padding-left: 1.25rem; }
@@ -7334,6 +7335,16 @@ thead tr.column-filter-row td input.col-filter::placeholder {
 .page-tab-panel {
     min-height: 0;
 }
+
+/* ── Settings: the sections of a tab, one under the other, with an index of links (components/settings/SettingsSections) ── */
+.settings-sections { display: flex; flex-direction: column; gap: 2rem; }
+.settings-section-index { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 1rem; font-size: 0.86rem; padding-bottom: 0.25rem; }
+.settings-section-index-label { color: var(--text-dim); font-weight: 600; }
+.settings-section-index a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.settings-section-index a:hover { text-decoration: underline; }
+.settings-section-index a[aria-current] { text-decoration: underline; text-underline-offset: 0.2em; }
+.settings-part { scroll-margin-top: 1rem; min-width: 0; }
+.settings-part + .settings-part { border-top: 1px solid var(--border); padding-top: 1.5rem; }
 
 /* ── Notification bell (top bar) ── */
 .notif-bell {

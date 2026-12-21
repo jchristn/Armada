@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { getUpgradeReport } from 'armada-ai-client';
+import SettingsSections, { type SettingsSection } from '../components/settings/SettingsSections';
 import Tabs, { type TabDef } from '../components/shared/Tabs';
 import { useAuth } from '../context/AuthContext';
+import { movedSettingsSearch, SETTINGS_GROUPS } from '../lib/settingsLayout';
 
 const Server = lazy(() => import('./Server'));
 const Storage = lazy(() => import('./Storage'));
@@ -24,17 +26,19 @@ function panel(node: ReactNode): ReactNode {
 }
 
 /**
- * Settings hub. System-level administration belongs together: server settings,
- * Storage, CLI Tool Permissions, one-screen Diagnostics (formerly Doctor), and
- * the tenant and user admin surfaces, Access (sign-ins and tokens), Vault (secrets), Outside Agents (A2A), Chat (Slack and Teams), Guards (freezes, limits, what they stopped, budgets) and Auto-approve (standing approvals of commands on hosts) as tabs. The admin tabs are
- * role-gated (client-side UI only; the backend still enforces authorization).
- * What Changed is there only on a server that was upgraded.
- * /storage and /cli-permissions redirect to their tabs.
+ * Settings hub: five tabs, each holding sections one under the other (lib/settingsLayout.ts says which). Server
+ * (server settings), Access (sign-ins and tokens, users, tenants), Security (vault, CLI Tool Permissions, auto-approve,
+ * guards), Integrations (chat, notifications, outside agents) and Diagnostics (checks, storage). What Changed is a tab
+ * of its own, there only on a server that was upgraded. Admin sections are role-gated (client-side UI only; the backend
+ * still enforces authorization). The addresses of the tabs Settings had before 2.0 (`?tab=vault` and so on) open their
+ * section in the new tab; the address bar then shows the new address, so back and refresh stay there.
  */
 export default function ServerHub() {
   const { isAdmin, isTenantAdmin } = useAuth();
   const admin = isAdmin || isTenantAdmin;
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [upgraded, setUpgraded] = useState(false);
 
   useEffect(() => {
@@ -43,31 +47,43 @@ export default function ServerHub() {
     return () => { mounted = false; };
   }, []);
 
-  // The Credentials tab of 1.x became Access; a bookmark to it keeps working.
-  const oldAccess = params.get('tab') === 'credentials';
+  // A tab of Settings before 2.0 (or the Credentials tab of 1.x) is now a section of another tab.
+  const moved = movedSettingsSearch(location.search);
   useEffect(() => {
-    if (!oldAccess) return;
-    const next = new URLSearchParams(params);
-    next.set('tab', 'access');
-    setParams(next, { replace: true });
-  }, [oldAccess, params, setParams]);
+    if (moved) navigate({ pathname: location.pathname, search: moved, hash: location.hash }, { replace: true });
+  }, [moved, location.pathname, location.hash, navigate]);
+
+  const parts: Record<string, Omit<SettingsSection, 'id' | 'title'>> = {
+    server: { render: () => panel(<Server />) },
+    access: { render: () => panel(<Credentials />) },
+    users: { hidden: !admin, render: () => panel(<Users />) },
+    tenants: { hidden: !isAdmin, render: () => panel(<Tenants />) },
+    vault: { render: () => panel(<Vault />) },
+    'cli-permissions': { render: () => panel(<CliPermissions />) },
+    'auto-approve': { hidden: !admin, render: () => panel(<StandingApprovals />) },
+    guards: { render: () => panel(<Guards />) },
+    chat: { render: () => panel(<ChatSettings />) },
+    notifications: { render: () => panel(<NotificationSettings />) },
+    a2a: { hidden: !admin, render: () => panel(<A2ASettings />) },
+    diagnostics: { render: () => panel(<Doctor />) },
+    storage: { hidden: !isAdmin, render: () => panel(<Storage />) },
+  };
+  const group = (id: string) => {
+    const def = SETTINGS_GROUPS.find((g) => g.id === id);
+    const sections: SettingsSection[] = (def?.parts ?? []).map((part) => ({ ...part, ...parts[part.id] }));
+    return sections.length === 1 ? sections[0].render() : <SettingsSections sections={sections} />;
+  };
 
   const tabs: TabDef[] = [
-    { key: 'server', label: 'Server', tooltip: 'Server settings, version, health, backups, and stopping the Admiral.', render: () => panel(<Server />) },
-    { key: 'storage', label: 'Storage', tooltip: 'Inspect storage utilization, database sizes and record counts.', hidden: !isAdmin, render: () => panel(<Storage />) },
-    { key: 'cli-permissions', label: 'CLI Tool Permissions', tooltip: 'Approve or deny CLI tool requests from captains, and manage the allow and deny rules that answer them.', render: () => panel(<CliPermissions />) },
-    { key: 'diagnostics', label: 'Diagnostics', tooltip: 'Checks that find configuration and connectivity problems, with how to fix each one.', render: () => panel(<Doctor />) },
-    { key: 'tenants', label: 'Tenants', tooltip: 'Organizations on this server. Each tenant\'s data is kept separate from the others.', hidden: !isAdmin, render: () => panel(<Tenants />) },
-    { key: 'users', label: 'Users', tooltip: 'People who can sign in, their tenant, and whether they are an admin.', hidden: !admin, render: () => panel(<Users />) },
-    { key: 'access', label: 'Access', tooltip: 'Sign-ins and the tokens that people, agents and computers use to call the REST API and MCP server.', render: () => panel(<Credentials />) },
-    { key: 'vault', label: 'Vault', tooltip: 'Passwords, tokens and keys that Armada keeps encrypted, and who can read them.', render: () => panel(<Vault />) },
-    { key: 'a2a', label: 'Outside Agents', tooltip: 'How agents outside Armada reach your employees, the keys that sign their cards, and private networks.', hidden: !admin, render: () => panel(<A2ASettings />) },
-    { key: 'chat', label: 'Chat', tooltip: 'Slack and Microsoft Teams: talk to executives there, follow work, and link your own account.', render: () => panel(<ChatSettings />) },
-    { key: 'guards', label: 'Guards', tooltip: 'What is frozen, the limits that stop work, what they stopped, and budgets.', render: () => panel(<Guards />) },
-    { key: 'auto-approve', label: 'Auto-approve', tooltip: 'Whether the employees\' requests to run or store commands on your hosts are approved at once. Off unless an admin turns it on.', hidden: !admin, render: () => panel(<StandingApprovals />) },
-    { key: 'notifications', label: 'Notifications', tooltip: 'What is pushed to your phone and when, and the addresses that Armada tells what happens.', render: () => panel(<NotificationSettings />) },
+    { key: 'server', label: 'Server', tooltip: 'Server settings, version, health, backups, and stopping the Admiral.', render: () => group('server') },
+    { key: 'access', label: 'Access', tooltip: 'Sign-ins and tokens, the people who can sign in, and the tenants they belong to.', render: () => group('access') },
+    { key: 'security', label: 'Security', tooltip: 'The vault, CLI tool permissions, auto-approve, and the guards that stop runaway work.', render: () => group('security') },
+    { key: 'integrations', label: 'Integrations', tooltip: 'Slack and Microsoft Teams, notifications, and agents outside Armada.', render: () => group('integrations') },
+    { key: 'diagnostics', label: 'Diagnostics', tooltip: 'Checks that find configuration and connectivity problems, and the storage the server uses.', render: () => group('diagnostics') },
     { key: 'what-changed', label: 'What Changed', tooltip: 'What the last update changed, and what you may want to do about it.', hidden: !upgraded && params.get('tab') !== 'what-changed', render: () => panel(<WhatChanged />) },
   ];
 
+  // Nothing is drawn for the one render before the old address is replaced, so no other tab flashes by.
+  if (moved) return null;
   return <Tabs tabs={tabs} defaultTabKey="server" ariaLabel="Settings sections" />;
 }

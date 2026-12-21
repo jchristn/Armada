@@ -6,7 +6,7 @@ import { dateField, endOfDay } from './secrets';
 // Slack and Microsoft Teams: the words for a connection and a linked channel, what is wrong and what to do, and the forms.
 // Shared by the clients. Pure; every string is an English catalog key.
 
-export const CHAT_PATH = '/server?tab=chat';
+export const CHAT_PATH = '/server?tab=integrations&part=chat';
 
 export function chatConnectionHref(id: string): string {
   return `/chat/connections/${encodeURIComponent(id)}`;

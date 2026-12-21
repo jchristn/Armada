@@ -33,7 +33,7 @@ describe('secrets', () => {
     expect(secretChange({ ...draft, expires: '' }, stored)).toMatchObject({ removeExpiry: true });
     expect(cannotShowReason({ location: 'Harbor', hasValue: true })).toMatch(/that Harbor/);
     expect(cannotShowReason({ location: 'Admiral', hasValue: true })).toBeNull();
-    expect(secretHref('sec_1')).toBe('/server?tab=vault&secret=sec_1');
+    expect(secretHref('sec_1')).toBe('/server?tab=security&part=vault&secret=sec_1');
   });
 });
 
@@ -116,7 +116,7 @@ describe('releases', () => {
     const lines = readyChecklist({ preview, registries: [registry], settings: { locations: [] }, toolchains, publisher: 'Agent' });
     expect(lines.filter((entry) => entry.met !== true).every((entry) => entry.fix)).toBe(true);
     expect(lines.find((entry) => entry.key === 'authority')?.fix?.href).toBe('/employees/emp_1?tab=authority&give=Publish&registry=reg_1');
-    expect(lines.find((entry) => entry.key === 'secret')?.fix?.href).toBe('/server?tab=vault&give=1&secret=sec_1&employee=emp_1&registry=reg_1&vessel=vsl_1');
+    expect(lines.find((entry) => entry.key === 'secret')?.fix?.href).toBe('/server?tab=security&part=vault&give=1&secret=sec_1&employee=emp_1&registry=reg_1&vessel=vsl_1');
     expect(lines.find((entry) => entry.key === 'host')).toMatchObject({ met: false, params: { tools: 'dotnet' } });
     expect(missingTools([registry], [])).toEqual([]);
     const workflow = readyChecklist({ preview: { ...preview, conditions: [] }, registries: [registry], settings: null, toolchains, publisher: 'WorkflowOnTag' });

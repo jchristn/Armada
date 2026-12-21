@@ -4,6 +4,7 @@ import { apiErrorMessage, enumerateEmployees, getUpgradeReport, markUpgradeRepor
 import type { CredentialClient, Employee, UpgradeReportPage } from 'armada-ai-client/types/models';
 import GrantAuthorityDialog from '../components/executives/GrantAuthorityDialog';
 import CopyButton from '../components/shared/CopyButton';
+import PageHeader from '../components/shared/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../components/shared/StateBlocks';
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -52,10 +53,10 @@ export default function WhatChanged() {
 
   return (
     <div className="what-changed">
-      <h2>{t('What Changed')}</h2>
-      <p className="text-dim">
-        {t('Armada was updated to version {{version}} on {{date}}. This page opens by itself once. You can always find it under Settings.', { version: report.toProductVersion ?? '-', date: formatDateTime(report.completedUtc) })}
-      </p>
+      <PageHeader
+        title={t('What Changed')}
+        subtitle={t('Armada was updated to version {{version}} on {{date}}. This page opens by itself once. You can always find it under Settings.', { version: report.toProductVersion ?? '-', date: formatDateTime(report.completedUtc) })}
+      />
 
       <section className="card">
         <h3>{t('What moved')}</h3>
