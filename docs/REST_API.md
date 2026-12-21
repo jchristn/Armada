@@ -151,7 +151,7 @@ Authorization: Bearer <token>
 | `Provisioning` | `POST /api/v1/credentials/provisioning`, in hosted mode | The [calls of the account portal](HOSTED_PLATFORM_CONTRACT.md#the-provisioning-credential) on REST, and no others |
 
 The route decides the kind. A value is shown once, when it is created. The Admiral stores its SHA-256 hash, and for
-personal, harness and Harbor credentials an encrypted copy. Lists and reads show neither. A session of the CLI or the
+personal, harness and Harbor tokens an encrypted copy. Lists and reads show neither. A session of the CLI or the
 TUI lasts 30 days, any other 24 hours. `DELETE /api/v1/account/session` ends it.
 
 The Admiral also gives its own captains narrower tokens: one for a conversation turn and one for each mission launch. Only
@@ -1461,9 +1461,9 @@ These create the other kinds in the same way:
 | Route | Creates |
 |---|---|
 | `POST /api/v1/credentials/harness` | A harness token, for MCP only |
-| `POST /api/v1/credentials/harbor` | The credential of the Harbor named by `HarborId` (required) |
+| `POST /api/v1/credentials/harbor` | The Harbor token of the Harbor named by `HarborId` (required) |
 | `POST /api/v1/credentials/provisioning` | Hosted mode, global admins: a credential for the account portal, which makes [the portal's calls](HOSTED_PLATFORM_CONTRACT.md#the-provisioning-credential) and nothing else |
-| `POST /api/v1/credentials/enrollment-codes` | A code that yields one personal token or Harbor credential, once. 24 hours unless `ExpiresUtc` says otherwise |
+| `POST /api/v1/credentials/enrollment-codes` | A code that yields one personal token or Harbor token, once. 24 hours unless `ExpiresUtc` says otherwise |
 
 ---
 
@@ -14676,7 +14676,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | POST | `/api/v1/credentials/enroll` | Exchange an enrollment code | `EnrollRequest` | NoAuthRequired |
 | POST | `/api/v1/credentials/enrollment-codes` | Create an enrollment code | `CredentialIssueRequest` | Authenticated |
 | POST | `/api/v1/credentials/enumerate` | Enumerate credentials | `EnumerationQuery` | Authenticated |
-| POST | `/api/v1/credentials/harbor` | Create a Harbor credential | `CredentialIssueRequest` | Authenticated |
+| POST | `/api/v1/credentials/harbor` | Create a Harbor token | `CredentialIssueRequest` | Authenticated |
 | POST | `/api/v1/credentials/harness` | Create a harness token | `CredentialIssueRequest` | Authenticated |
 | POST | `/api/v1/credentials/provisioning` | Create a provisioning credential | `CredentialIssueRequest` | AdminOnly |
 | POST | `/api/v1/credentials/rotate-issued-before-upgrade` | Replace every token issued before 2.0 |  | TenantAdmin |

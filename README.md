@@ -1098,7 +1098,7 @@ Split mode is **experimental**: the link, the Harbor REST routes and MCP tools, 
 |---|---|
 | `ServerLinkUrl` | The Admiral's Harbor link: `ws://<admiral-host>:7890/v1.0/harbor/connect` (the Admiral port, not the MCP port). Use `wss://` behind a TLS proxy. |
 | `DashboardUrl` | Opened by the app's Dashboard button. Default `http://127.0.0.1:7890/dashboard`. |
-| `AccessKey` | The credential of this Harbor, from `armada token create --kind harbor --harbor <HarborId>`. The Harbor registers under the tenant and user who created it. A personal token is refused. |
+| `AccessKey` | This Harbor's Harbor token (the **Harbor token** field in Settings > General), from **Pair This Harbor...** or `armada token create --kind harbor --harbor <HarborId>`. The Harbor registers under the tenant and user who created it. A personal token is refused. |
 | `Capabilities` | Runtimes and tools this host offers (for example `git`, `claude`, `codex`); used for routing. Default `["git"]`. |
 | `MaxConcurrentJobs` | Jobs this Harbor accepts at once. Default 4. |
 | `Name`, `HarborId`, `HeartbeatIntervalMs`, `Appearance` | Display name, id (`hbr_`), heartbeat (default 15000 ms), and window color scheme. |
@@ -1111,7 +1111,7 @@ mkdir -m 700 secrets && openssl rand -base64 32 > secrets/master.key   # once: t
 ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-password' ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-password' docker compose -f compose.split.yaml up -d
 ```
 
-Run `armada login` and `armada token create --kind harbor --harbor <HarborId>`, put the credential in the Harbor's `AccessKey`, start Harbor on the host, and check that it shows Connected on `Configuration > Harbors`. The Harbor self-registers on its first handshake. Captains launched by the Harbor call Armada's MCP server at `harbor.advertisedMcpBaseUrl`, which must be reachable from the Harbor host.
+Run `armada login` and `armada token create --kind harbor --harbor <HarborId>`, put the Harbor token in the Harbor's **Harbor token** field (`AccessKey`), start Harbor on the host, and check that it shows Connected on `Configuration > Harbors`. The Harbor self-registers on its first handshake. Captains launched by the Harbor call Armada's MCP server at `harbor.advertisedMcpBaseUrl`, which must be reachable from the Harbor host.
 
 Harbors are managed over REST at `/api/v1/harbors` and over MCP (`get_harbor`, `create_harbor`, `update_harbor`, `delete_harbor`, `set_harbor_enabled`, and `enumerate` with entityType `harbors`). Routing (dock affinity, preferred Harbor, capabilities, least load) is in [docs/HARBOR.md](docs/HARBOR.md), the wire contract in [docs/HARBOR_PROTOCOL.md](docs/HARBOR_PROTOCOL.md), and troubleshooting in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 

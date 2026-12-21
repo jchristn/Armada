@@ -57,7 +57,7 @@ namespace Armada.Harbor
             sb.AppendLine("Harbor settings:  " + HarborAppSettings.DefaultPath());
             sb.AppendLine("Link URL:         " + settings.ServerLinkUrl);
             sb.AppendLine("Dashboard URL:    " + settings.DashboardUrl);
-            sb.AppendLine("Credential:       " + (String.IsNullOrWhiteSpace(settings.AccessKey) ? "none" : "configured"));
+            sb.AppendLine("Harbor token:     " + (String.IsNullOrWhiteSpace(settings.AccessKey) ? "none" : "configured"));
             sb.AppendLine("Tenant:           " + (String.IsNullOrWhiteSpace(settings.TenantId) ? "none" : settings.TenantId));
             sb.AppendLine("Max jobs:         " + settings.MaxConcurrentJobs);
             sb.AppendLine("Link state:       " + linkState);

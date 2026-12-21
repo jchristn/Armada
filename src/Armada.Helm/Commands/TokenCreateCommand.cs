@@ -31,7 +31,7 @@ namespace Armada.Helm.Commands
 
             if ((kind == CredentialKindEnum.Harbor) != !String.IsNullOrWhiteSpace(settings.Harbor))
             {
-                HelmConsole.Error.MarkupLine(kind == CredentialKindEnum.Harbor ? "[red]A Harbor credential needs --harbor <id>.[/]" : "[red]--harbor goes with --kind harbor.[/]");
+                HelmConsole.Error.MarkupLine(kind == CredentialKindEnum.Harbor ? "[red]A Harbor token needs --harbor <id>.[/]" : "[red]--harbor goes with --kind harbor.[/]");
                 return 1;
             }
 

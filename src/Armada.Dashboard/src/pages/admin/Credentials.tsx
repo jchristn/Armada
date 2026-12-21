@@ -30,7 +30,7 @@ type CreateKind = Exclude<CredentialKind, 'Session'> | 'EnrollmentCode';
 
 /** English words for each kind; the text is the translation key. */
 const KIND_LABELS: Record<CreateKind | 'Session', string> = {
-  Session: 'Session', Personal: 'Personal', Harness: 'Agent', Harbor: 'Harbor', Provisioning: 'Provisioning', EnrollmentCode: 'Enrollment code',
+  Session: 'Session', Personal: 'Personal', Harness: 'Agent', Harbor: 'Harbor token', Provisioning: 'Provisioning', EnrollmentCode: 'Enrollment code',
 };
 
 const KIND_HELP: Record<CreateKind, string> = {

@@ -377,7 +377,7 @@ In the Harbor app's settings ([HARBOR.md](HARBOR.md#installing-and-running-the-h
 | Harbor setting | Value |
 |---|---|
 | `ServerLinkUrl` | `wss://armada.example.com/v1.0/harbor/connect` (or `ws://<host>:7890/v1.0/harbor/connect` without TLS) |
-| `AccessKey` | this Harbor's own credential, created by the user whose missions it should run: **Pair This Harbor...** in Harbor's **Settings > General**, or `armada token create --kind harbor --harbor <HarborId>` |
+| `AccessKey` | this Harbor's Harbor token (the **Harbor token** field), created by the user whose missions it should run: **Pair This Harbor...** in Harbor's **Settings > General**, or `armada token create --kind harbor --harbor <HarborId>` |
 | `Repositories` / `RepositoryRoots` | where this machine has each vessel's checkout: named per vessel, or found under root folders by remote URL (Harbor > Settings > Repositories) |
 | `DocksDirectory` / `ReposDirectory` | where the Harbor creates mission docks and its own clones (defaults `~/.armada-harbor/docks` and `~/.armada-harbor/repos`) |
 

@@ -282,6 +282,7 @@ namespace Test.Shared.Suites.E2E
                 HarborHandshakeAck ack = (HarborHandshakeAck)HarborProtocol.Deserialize(reply!);
                 AssertFalse(ack.Accepted, "refused before the Harbor says anything");
                 AssertContains("armada token create --kind harbor", ack.Reason ?? "", "and told what to do");
+                AssertContains("Pair This Harbor...", ack.Reason ?? "", "or how to pair it in the Harbor app");
                 AssertNull(await link.ReceiveAsync(soon.Token).ConfigureAwait(false), "then the link closes");
             }
             finally

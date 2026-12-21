@@ -226,7 +226,7 @@ order, at:
 
 1. **Harbor**: `~/.armada-harbor/settings.json` (or `$ARMADA_HARBOR_HOME`). `ServerLinkUrl` names the Admiral Harbor
    links to, whose REST API is the same host and port over http or https. A running Harbor puts its Admiral first.
-   Harbor's own credential is not used: it connects that Harbor and is no person's sign-in.
+   The Harbor token is not used: it connects that Harbor and is no person's sign-in.
 2. **The TUI's server profiles**: `~/.armada/tui.json`, with the session that the TUI and `armada login` keep for each
    in the credential store (the macOS Keychain or libsecret, else `tui-credentials.json`).
 3. **An Admiral on this machine**: `http://127.0.0.1:7890`, when neither of the above names one here. For another port,

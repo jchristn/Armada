@@ -29,10 +29,10 @@ Every message carries an optional `correlationId` (tying a response to its reque
 
 ## Authentication
 
-The Harbor presents its credential as headers on the WebSocket upgrade, and the Admiral checks them when the first
+The Harbor presents its Harbor token as headers on the WebSocket upgrade, and the Admiral checks them when the first
 message arrives. That first message must be a `handshake`; anything else gets an `error` and the link closes. It must come within 15 seconds.
 
-- A credential is either `x-access-key: <token>` or an `Authorization` header. It must be a
+- The Harbor token is sent as either `x-access-key: <token>` or an `Authorization` header. It must be a
   credential of the kind `Harbor` whose scope is the id in the handshake (`armada token create --kind harbor --harbor
   <id>`). A person's token or session, and another Harbor's credential, are refused. The Harbor registers under that
   credential's tenant and user. A registration that 1.x made without a user, or for the API key, accepts the credential

@@ -1065,7 +1065,7 @@ single box, `~/.armada/dashboard`). Re-run `scripts/common/deploy-dashboard.sh`,
 
 **Missions sit in Pending forever in split mode.** With `requireHarborForLaunch: true`, a mission waits for a
 connected Harbor owned by the same user that advertises the requested runtime. A Harbor's owner comes only from the
-credential it presents (`AccessKey` in the Harbor app): the user who created it. Create it as the mission's user, with
+Harbor token it presents (the **Harbor token** field in the Harbor app): the user who created it. Create it as the mission's user, with
 `armada token create --kind harbor --harbor <id>`. Check the Harbors page; a Harbor shows Disconnected once its
 link closes or stays silent for more than 45 seconds. Missions that were already running on a Harbor when it
 disconnected are not moved to another Harbor: the stall watchdog (`stallThresholdMinutes`) relaunches them on that Harbor
