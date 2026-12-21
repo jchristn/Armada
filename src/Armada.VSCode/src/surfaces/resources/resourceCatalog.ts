@@ -546,7 +546,7 @@ export function resourceCatalog(deps: CatalogDeps): ResourceSpec[] {
       createFields: [
         { key: 'name', label: 'Name', type: 'text', required: true },
         { key: 'description', label: 'Description', type: 'textarea' },
-        { key: 'stages', label: 'Stages', type: 'textarea', kind: 'json', value: '[\n  { "employeeName": "Worker", "order": 1 }\n]', hint: STAGES_HINT },
+        { key: 'stages', label: 'Stages', type: 'textarea', kind: 'json', value: '[\n  { "employeeName": "Software Engineer", "order": 1 }\n]', hint: STAGES_HINT },
       ],
       route: (r) => `/pipelines/${id(r)}`,
     },

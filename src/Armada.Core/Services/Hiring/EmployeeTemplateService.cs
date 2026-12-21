@@ -66,7 +66,8 @@ namespace Armada.Core.Services.Hiring
             return EmployeeSeedService.Staff.Select(member => new EmployeeTemplate
             {
                 Id = BuiltInIdPrefix + member.Duty.ToString().ToLowerInvariant(),
-                Name = EmployeeTemplateMarkdown.NameOf(member.Name),
+                // The name requests and manifests give stays that of 1.x: "software-engineer" is a role of the library.
+                Name = EmployeeTemplateMarkdown.NameOf(DutyCatalog.For(member.Duty).PreviousBuiltInEmployeeName ?? member.Name),
                 Title = member.Name,
                 Description = member.Description,
                 Duties = new List<DutyEnum> { member.Duty },

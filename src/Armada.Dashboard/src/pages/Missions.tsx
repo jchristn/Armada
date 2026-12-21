@@ -46,7 +46,7 @@ type SortField = 'title' | 'status' | 'priority' | 'createdUtc' | 'startedUtc' |
 
 const MISSION_STATUSES = MISSION_LIST_STATUSES;
 
-const MISSION_EMPLOYEE_TIP = 'Employee (role) the mission runs as, which decides its instructions and which captains can take it. Default runs it as a Worker.';
+const MISSION_EMPLOYEE_TIP = 'Employee (role) the mission runs as, which decides its instructions and which captains can take it. Default runs it as a Software Engineer.';
 
 export default function Missions() {
   const navigate = useNavigate();
@@ -482,7 +482,7 @@ export default function Missions() {
             </label>
             <DispatchPreview compact vesselId={formData.vesselId} title={formData.title} description={formData.description} enabled={!saving} />
             <label title={t(MISSION_EMPLOYEE_TIP)}>{t('Employee')}
-              <EmployeeSelect employees={employees} value={formData.employee} emptyLabel={t('Default (Worker)')} title={t(MISSION_EMPLOYEE_TIP)}
+              <EmployeeSelect employees={employees} value={formData.employee} emptyLabel={t('Default (Software Engineer)')} title={t(MISSION_EMPLOYEE_TIP)}
                 onChange={name => setFormData({ ...formData, employee: name, duty: null })} />
             </label>
             {formData.employee && (

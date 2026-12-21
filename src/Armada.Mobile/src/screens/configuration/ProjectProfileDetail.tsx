@@ -205,7 +205,7 @@ export function ProjectProfileDetailView({ id, embedded, onDeleted, onChanged }:
         testID="project-preview-form"
         open={previewOpen}
         title={t('Employee Prompt Diff')}
-        initial={{ employee: 'Architect' }}
+        initial={{ employee: 'Principal Architect' }}
         fields={() => [{ kind: 'select', key: 'employee', label: t('Employee'), options: employeeChoices.map((n) => ({ value: n, label: n })) }]}
         submitLabel={t('Preview')}
         onClose={() => setPreviewOpen(false)}

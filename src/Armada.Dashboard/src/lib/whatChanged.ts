@@ -17,7 +17,7 @@ export interface WhatMoved {
 
 export const WHAT_MOVED: readonly WhatMoved[] = [
   { title: 'Ask Armada', text: 'You now talk to an executive: an agent that answers, plans and sends out work. Your old conversations are still there.', action: 'Open Conversations', path: '/executives' },
-  { title: 'Employees', text: 'Roles such as Worker and Judge are now employees, with the same instructions. You find them under Organization, on the Employees tab.', action: 'Open Employees', path: '/organization?tab=employees' },
+  { title: 'Employees', text: 'Roles are now employees of a company, with the same instructions: Ask Armada is the CEO, Worker the Software Engineer and Judge the Code Reviewer. Old names keep working. You find everyone under Organization, on the Employees tab.', action: 'Open Employees', path: '/organization?tab=employees' },
   { title: 'Planning sessions', text: 'You plan in a conversation. Ask your executive for a plan, then say what to change or tell it to start.', action: 'Open Conversations', path: '/executives' },
 ];
 

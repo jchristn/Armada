@@ -103,6 +103,11 @@ namespace Armada.Core.Authorization
         public string? Version { get; set; } = null;
 
         /// <summary>
+        /// Whether the call only asks what would change.
+        /// </summary>
+        public bool? DryRun { get; set; } = null;
+
+        /// <summary>
         /// Whether a credential works. Turning one off takes a right away, which needs no proof.
         /// </summary>
         public bool? Active { get; set; } = null;

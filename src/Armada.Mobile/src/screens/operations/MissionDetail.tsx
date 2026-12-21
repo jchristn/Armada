@@ -378,12 +378,12 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
         <KeyValueRow label={t('Actual Captain')} value={mission.captainId ? names.captainName(mission.captainId) : null} onPress={mission.captainId ? link(`/captains/${mission.captainId}`) : undefined} />
         {mission.rescueOfMissionId ? <KeyValueRow label={t('Rescue of')} value={mission.rescueOfMissionId} mono onPress={link(`/missions/${mission.rescueOfMissionId}`)} /> : null}
         <KeyValueRow label={t('Parent Mission')} value={mission.parentMissionId} mono onPress={mission.parentMissionId ? link(`/missions/${mission.parentMissionId}`) : undefined} />
-        <KeyValueRow label={t('Employee')} value={mission.employeeName || t('Worker')} />
+        <KeyValueRow label={t('Employee')} value={mission.employeeName || t('Software Engineer')} />
         {mission.duty ? <KeyValueRow label={t('Duty')} value={dutyName(mission.duty, t)} testID="mission-duty" /> : null}
         {mission.dependsOnMissionId ? (
           <KeyValueRow label={t('Depends On')} value={mission.dependsOnMissionId} mono onPress={link(`/missions/${mission.dependsOnMissionId}`)} />
         ) : null}
-        {mission.status === 'WorkProduced' && mission.dependsOnMissionId === null && mission.employeeName && mission.employeeName !== 'Worker' ? (
+        {mission.status === 'WorkProduced' && mission.dependsOnMissionId === null && mission.duty && mission.duty !== 'Build' ? (
           <KeyValueRow label={t('Pipeline Status')} value={t('Work complete -- handed off to the next pipeline stage')} />
         ) : null}
         {inRepository ? <KeyValueRow label={t('Branch Name')} value={mission.branchName} mono /> : null}

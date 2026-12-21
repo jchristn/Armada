@@ -14,7 +14,7 @@ import ScopeSelect from '../shared/ScopeSelect';
 import StageTimeFields from '../shared/StageTimeFields';
 import DutyPicker from './DutyPicker';
 
-const NAME_TIP = 'Unique name that missions, pipelines and captains refer to, for example Reviewer or Test Engineer. Required. Missions and stages keep following the employee when it is renamed.';
+const NAME_TIP = 'Unique name that missions, pipelines and captains refer to, for example Reviewer or QA Engineer. Required. Missions and stages keep following the employee when it is renamed.';
 const BUILT_IN_NAME_TIP = 'A built-in employee cannot be renamed.';
 const TITLE_TIP = 'Optional job title, shown beside the name in the org chart, for example Senior Reviewer.';
 const DESCRIPTION_TIP = 'Optional note on what this employee is for. Shown in lists and pickers; it is not sent to the captain.';

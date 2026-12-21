@@ -229,8 +229,8 @@ export function inputReferencePlaceholder(input: WorkflowInputReference): string
 // ---------------------------------------------------------------- Project profiles
 
 /** Built-in employees offered for overrides and the employee prompt preview. */
-export const KNOWN_EMPLOYEES = ['Product Manager', 'Architect', 'Worker', 'Test Engineer', 'Judge', 'Usability Engineer'];
+export const KNOWN_EMPLOYEES = ['Product Manager', 'Principal Architect', 'Software Engineer', 'QA Engineer', 'Code Reviewer', 'UX Designer'];
 
 export function blankEmployeeOverride(): EmployeeOverride {
-  return { employeeName: 'Architect', promptTemplateName: null, additionalInstructions: null, enabled: true };
+  return { employeeName: 'Principal Architect', promptTemplateName: null, additionalInstructions: null, enabled: true };
 }

@@ -50,7 +50,7 @@ namespace Test.Shared.Suites.Services
                     await new EmployeeSeedService(testDb.Driver, new EmployeeService(testDb.Driver, new OrganizationTreeService(testDb.Driver)), logging).SeedAsync().ConfigureAwait(false);
 
                     Employee? productManager = await testDb.Driver.Employees.ReadByNameAsync("Product Manager").ConfigureAwait(false);
-                    Employee? usabilityEngineer = await testDb.Driver.Employees.ReadByNameAsync("Usability Engineer").ConfigureAwait(false);
+                    Employee? usabilityEngineer = await testDb.Driver.Employees.ReadByNameAsync(BuiltInEmployeeNames.UxDesigner).ConfigureAwait(false);
                     AssertNotNull(productManager, "Product Manager employee should be seeded");
                     AssertNotNull(usabilityEngineer, "Usability Engineer employee should be seeded");
                     AssertEqual("employee.product_manager", productManager!.PromptTemplateName, "Product Manager prompt template");

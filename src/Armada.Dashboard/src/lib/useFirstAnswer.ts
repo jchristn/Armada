@@ -29,7 +29,7 @@ const IDLE: FirstAnswer = { state: 'idle', conversationId: '', text: '', error: 
  * stored error counts as a failure: a slow or a queued turn keeps waiting, and a failed poll is tried again.
  */
 export function useFirstAnswer(): { executive: string; answer: FirstAnswer; ask: (vesselId: string | null, captainId: string, question: string) => Promise<void>; reset: () => void } {
-  const [executive, setExecutive] = useState('Ask Armada');
+  const [executive, setExecutive] = useState('CEO');
   const [answer, setAnswer] = useState<FirstAnswer>(IDLE);
   const [messageId, setMessageId] = useState('');
   const opened = useRef({ key: '', id: '' });

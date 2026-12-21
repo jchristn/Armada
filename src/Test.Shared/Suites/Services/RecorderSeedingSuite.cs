@@ -36,7 +36,7 @@ namespace Test.Shared.Suites.Services
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 await new EmployeeSeedService(testDb.Driver, new EmployeeService(testDb.Driver, new OrganizationTreeService(testDb.Driver)), CreateLogging()).SeedAsync().ConfigureAwait(false);
 
-                Employee? recorder = await testDb.Driver.Employees.ReadByNameAsync(LegacyPersonaDuties.Recorder).ConfigureAwait(false);
+                Employee? recorder = await testDb.Driver.Employees.ReadByNameAsync(BuiltInEmployeeNames.TechnicalWriter).ConfigureAwait(false);
                 AssertNotNull(recorder, "Expected the Recorder employee to be seeded.");
                 AssertTrue(recorder!.IsBuiltIn, "Expected Recorder to be a built-in employee.");
                 AssertEqual("employee.recorder", recorder.PromptTemplateName);

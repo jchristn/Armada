@@ -210,7 +210,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task<EmployeeRevision> CurrentAsync(DatabaseDriver db, string tenantId)
         {
-            Employee judge = (await db.Employees.ReadByNameAsync(tenantId, "Judge"))!;
+            Employee judge = (await db.Employees.ReadByNameAsync(tenantId, BuiltInEmployeeNames.CodeReviewer))!;
             return (await db.EmployeeRevisions.ReadAsync(tenantId, judge.CurrentRevisionId!))!;
         }
 

@@ -165,6 +165,11 @@ namespace Armada.Core.Authorization
             return !Same(a.Action, nameof(CliPermissionRuleActionEnum.Deny));
         }
 
+        private static bool ChangesSomething(PersonOnlyArguments a)
+        {
+            return a.DryRun != true;
+        }
+
         private static bool UnknownDecision(PersonOnlyArguments a)
         {
             return !Same(a.Decision, nameof(CliPermissionDecisionEnum.Deny)) && !Same(a.Decision, nameof(CliPermissionDecisionEnum.AllowOnce)) && !Same(a.Decision, nameof(CliPermissionDecisionEnum.AllowForConversation));
@@ -246,7 +251,7 @@ namespace Armada.Core.Authorization
                 Act(authority, "RevertManifest", "Revert an organization manifest apply.")
                     .Route("POST /api/v1/organization/manifest/applies/{id}/revert"),
                 Act(authority, "AdoptCompanyStructure", "Reorganize the built-in employees into the company structure. An employee's call becomes a proposal.")
-                    .Route("POST /api/v1/organization/company-structure/adopt").Tool("adopt_company_structure"),
+                    .Route("POST /api/v1/organization/company-structure/adopt", ChangesSomething).Tool("adopt_company_structure", ChangesSomething),
                 Act(authority, "WriteTrigger", "Create, change, test or delete a trigger: what it starts runs with part of an employee's authority. An employee's tool call becomes a proposal (no authority kind covers it).")
                     .Route("POST /api/v1/triggers").Route("PUT /api/v1/triggers/{id}").Route("DELETE /api/v1/triggers/{id}").Route("POST /api/v1/triggers/{id}/test"),
                 Act(outside, "ConnectChat", "Connect Slack or Teams, change or delete a connection, or change its credentials.")

@@ -160,7 +160,7 @@ namespace Armada.Tui.Screens.Configuration
         public static void EditOverride(TuiContext context, EmployeeOverride? existing, IEnumerable<string> employeeNames, Action<EmployeeOverride> onDone)
         {
             EntityForm form = new EntityForm(context);
-            string current = existing?.EmployeeName ?? "Architect";
+            string current = existing?.EmployeeName ?? "Principal Architect";
             List<string> names = ProfileFormSupport.KnownEmployees.Concat(employeeNames ?? Enumerable.Empty<string>()).Concat(new[] { current }).Distinct(StringComparer.Ordinal).ToList();
             SelectField<string> employee = form.Select("Employee", names.Select(n => new SelectOption<string>(n, n)), current, null, true);
             InputField template = form.Text("Prompt Template Name", existing?.PromptTemplateName, "employee.architect");

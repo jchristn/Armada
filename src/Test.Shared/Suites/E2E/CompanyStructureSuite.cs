@@ -80,6 +80,8 @@ namespace Test.Shared.Suites.E2E
             using HttpResponseMessage preview = await token.GetAsync(_Route).ConfigureAwait(false);
             AssertEqual(HttpStatusCode.OK, preview.StatusCode);
             AssertFalse((await JsonHelper.DeserializeAsync<CompanyReorganizationPlan>(preview).ConfigureAwait(false)).InPlace);
+            using HttpResponseMessage dryRun = await token.PostAsync(_Route + "/adopt", JsonHelper.ToJsonContent(new { DryRun = true })).ConfigureAwait(false);
+            AssertEqual(HttpStatusCode.OK, dryRun.StatusCode, "a token's dry run");
             using HttpResponseMessage refused = await token.PostAsync(_Route + "/adopt", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false);
             AssertEqual(HttpStatusCode.Forbidden, refused.StatusCode, "a token");
 

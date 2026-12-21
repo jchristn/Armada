@@ -116,7 +116,7 @@ export default function Employees() {
       ),
     },
     {
-      key: 'name', label: t('Name'), required: true, sortKey: 'name', headerTitle: t('Employee name, as missions and pipeline stages show it, such as Worker or Judge. Click to sort.'), cellClassName: 'cell-ident',
+      key: 'name', label: t('Name'), required: true, sortKey: 'name', headerTitle: t('Employee name, as missions and pipeline stages show it, such as Software Engineer or Code Reviewer. Click to sort.'), cellClassName: 'cell-ident',
       filter: textFilter('name', 'Name', 'Show only employees whose name contains this text (not case sensitive).'),
       render: (e) => <strong><EmployeeRef name={e.name} id={e.id} /></strong>,
     },

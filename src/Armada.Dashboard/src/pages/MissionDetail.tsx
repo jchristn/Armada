@@ -937,8 +937,8 @@ export default function MissionDetail() {
             : <span>-</span>}
         </div>
         <div className="detail-field">
-          <span className="detail-label" title={t('The employee this mission runs as, with the duty it has here. It sets the instructions and which captains may take it. Blank means Worker.')}>{t('Employee')}</span>
-          <EmployeeRef name={mission.employeeName} id={mission.employeeId} duty={mission.duty} empty={t('Worker')} />
+          <span className="detail-label" title={t('The employee this mission runs as, with the duty it has here. It sets the instructions and which captains may take it. Blank means Software Engineer.')}>{t('Employee')}</span>
+          <EmployeeRef name={mission.employeeName} id={mission.employeeId} duty={mission.duty} empty={t('Software Engineer')} />
         </div>
         {mission.dependsOnMissionId && (
           <div className="detail-field">
@@ -946,7 +946,7 @@ export default function MissionDetail() {
             <Link to={`/missions/${mission.dependsOnMissionId}`} className="mono">{mission.dependsOnMissionId}</Link>
           </div>
         )}
-        {mission.status === 'WorkProduced' && mission.dependsOnMissionId === null && mission.employeeName && mission.employeeName !== 'Worker' && (
+        {mission.status === 'WorkProduced' && mission.dependsOnMissionId === null && mission.duty && mission.duty !== 'Build' && (
           <div className="detail-field" style={{ gridColumn: '1 / -1' }}>
             <span className="detail-label" title={t('Where this stage stands in its pipeline.')}>{t('Pipeline Status')}</span>
             <span className="text-dim">{t('Work complete -- handed off to the next pipeline stage')}</span>

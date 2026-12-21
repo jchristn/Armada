@@ -596,7 +596,7 @@ namespace Armada.Tui.Screens.Operations
             doc.Field("Actual Captain", CaptainRef(m.CaptainId));
             if (m.RescueOfMissionId != null) doc.Field("Rescue of", m.RescueOfMissionId);
             doc.Field("Parent Mission", m.ParentMissionId);
-            doc.Field("Employee", String.IsNullOrEmpty(m.EmployeeName) ? Tr("Worker") : m.EmployeeName);
+            doc.Field("Employee", String.IsNullOrEmpty(m.EmployeeName) ? Tr("Software Engineer") : m.EmployeeName);
             if (!String.IsNullOrEmpty(m.DependsOnMissionId)) doc.Field("Depends On", m.DependsOnMissionId);
             if (m.Status == MissionStatusEnum.WorkProduced && m.DependsOnMissionId == null && DutyResolver.OfOrBuild(m) != DutyEnum.Build)
                 doc.Field("Pipeline Status", Tr("Work complete -- handed off to the next pipeline stage"));

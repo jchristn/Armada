@@ -52,8 +52,20 @@ export const DUTY_EXPLANATION = 'A duty is the kind of work a stage asks for. It
 
 /** The built-in employee that holds each duty; General has none. */
 export const DUTY_BUILT_IN_EMPLOYEE: Partial<Record<Duty, string>> = {
-  Plan: 'Architect',
+  Plan: 'Principal Architect',
   Specify: 'Product Manager',
+  Build: 'Software Engineer',
+  Test: 'QA Engineer',
+  Lint: 'Code Quality Engineer',
+  ReviewUsability: 'UX Designer',
+  Judge: 'Code Reviewer',
+  Record: 'Technical Writer',
+  Release: 'Release Engineer',
+};
+
+/** The name each had before the company structure. Pipelines and organizations of before still use them. */
+const DUTY_EARLIER_EMPLOYEE: Partial<Record<Duty, string>> = {
+  Plan: 'Architect',
   Build: 'Worker',
   Test: 'Test Engineer',
   Lint: 'Linter',
@@ -102,7 +114,7 @@ export function makeDefaultDuty(duties: readonly Duty[], duty: Duty): Duty[] {
 export function employeeAllowed(name: string, allowed: readonly Duty[] | null | undefined, employees: readonly Pick<Employee, 'name' | 'duties'>[] = []): boolean {
   if (!allowed || allowed.length === 0) return true;
   const known = employees.find((e) => e.name.toLowerCase() === name.toLowerCase());
-  const builtIn = DUTIES.filter((duty) => sameName(DUTY_BUILT_IN_EMPLOYEE[duty], name));
+  const builtIn = DUTIES.filter((duty) => sameName(DUTY_BUILT_IN_EMPLOYEE[duty], name) || sameName(DUTY_EARLIER_EMPLOYEE[duty], name));
   const duties = builtIn.length > 0 ? builtIn : known?.duties ?? ['General'];
   return duties.some((duty) => allowed.includes(duty as Duty));
 }

@@ -41,7 +41,7 @@ const SKILLS_TIP = 'Skills to add to every mission prompt for these vessels, one
 const DEFAULT_TIP = 'When several active profiles match the same vessel at the same scope, the default one is used. Otherwise the most recently updated wins.';
 const ACTIVE_TIP = 'On: Armada can use this profile. Off: it is never chosen, even when a vessel names it.';
 const OVERRIDE_DUTY_TIP = 'The duty this override applies to, for an employee that has several. Every duty applies it to all its work.';
-const OVERRIDE_EMPLOYEE_TIP = 'Name of the employee to customize, for example Worker or Architect. It must match the employee name exactly.';
+const OVERRIDE_EMPLOYEE_TIP = 'Name of the employee to customize, for example Software Engineer or Principal Architect. It must match the employee name exactly.';
 const OVERRIDE_TEMPLATE_TIP = 'Prompt template to use for this employee on these vessels instead of its own, for example employee.architect.strict. Blank keeps the employee\'s template.';
 const OVERRIDE_ENABLED_TIP = 'On: the override is applied. Off: it is kept here but ignored.';
 const OVERRIDE_INSTRUCTIONS_TIP = 'Extra text added to the end of the employee\'s prompt for these vessels, for example Always update the API docs. Optional.';
@@ -83,7 +83,7 @@ export default function ProjectProfileDetail() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [jsonOpen, setJsonOpen] = useState(false);
 
-  const [previewEmployee, setPreviewEmployee] = useState('Architect');
+  const [previewEmployee, setPreviewEmployee] = useState('Principal Architect');
   const [preview, setPreview] = useState<EmployeePromptPreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
 
@@ -374,7 +374,7 @@ export default function ProjectProfileDetail() {
           <div className="view-header" style={{ marginBottom: '0.5rem' }}>
             <h3 title={t('Compare an employee\'s normal prompt with the prompt this profile produces for it, using the saved overrides.')}>{t('Employee Prompt Diff')}</h3>
             <div className="view-actions">
-              <input list="known-employees" type="text" aria-label={t('Employee')} title={t('Employee name to preview, for example Worker or Architect.')} value={previewEmployee} onChange={(e) => setPreviewEmployee(e.target.value)} />
+              <input list="known-employees" type="text" aria-label={t('Employee')} title={t('Employee name to preview, for example Software Engineer or Principal Architect.')} value={previewEmployee} onChange={(e) => setPreviewEmployee(e.target.value)} />
               <button className="btn" onClick={loadPreview} disabled={previewLoading} title={t('Show the base and effective prompt for this employee. Uses the saved profile, so save your changes first.')}>
                 {previewLoading ? t('Loading...') : t('Preview')}
               </button>
