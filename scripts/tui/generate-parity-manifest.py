@@ -147,12 +147,9 @@ def main():
             ("OrganizationHub:directory", "DirectoryScreen", "AG-3.23", "Directory: find employees by words, duty, skill or tag, with how to reach each (the dashboard tab comes with AG-3.24)"),
             ("OrganizationHub:peers", "PeersScreen", "AG-4.27", "Peers: agent systems of others that may send tasks, what each may ask for" + tab),
             ("Activity:tasks", "AgentTasksScreen", "AG-4.27", "Tasks employees were given, with who asked and where each stands" + tab),
-            ("ServerHub:vault", "VaultScreen", "AG-4.27", "Vault: secrets by name and kind; a value is shown after a reason" + tab),
-            ("ServerHub:a2a", "A2AScreen", "AG-4.27", "The keys that sign Agent Cards" + tab),
             ("OrganizationHub:orders", "StandingOrdersScreen", "AG-5.23", "Standing Orders: what employees look after by themselves, and when they look next. Wakes and Triggers are views of the same tab" + tab),
             ("Configuration:tool-servers", "ToolServersScreen", "AG-6.24", "Tool Servers: programs that give employees more tools" + tab),
             ("OrganizationHub:reports", "ReportsScreen", "AG-5.23", "Reports and briefs" + executives),
-            ("ServerHub:notifications", "NotificationsScreen", "AG-5.23", "Notifications: what reaches you, webhooks and their deliveries" + tab),
             ("DeliveryHub:registries", "RegistriesScreen", "AG-8.29", "Registries: where releases publish packages, and the key for each" + tab)]:
         if not any(e["kind"] == "tab" and e["key"] == key for e in entries):
             add("tab", key, "extension", screen, workstream, notes)

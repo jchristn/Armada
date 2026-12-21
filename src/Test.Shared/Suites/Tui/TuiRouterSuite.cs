@@ -111,20 +111,21 @@ namespace Test.Shared.Suites.Tui
 
                 RouteMatch storage = Router.Resolve("/storage");
                 AssertEqual("/server", storage.Path, "storage path");
-                AssertEqual("storage", storage.Tab?.Key, "storage tab");
+                AssertEqual("diagnostics", storage.Tab?.Key, "storage tab");
+                AssertEqual("storage", storage.Query["part"], "storage section");
 
                 RouteMatch cli = Router.Resolve("/cli-permissions");
                 AssertEqual("/server", cli.Path, "cli path");
-                AssertEqual("cli-permissions", cli.Tab?.Key, "cli tab");
-                AssertEqual("CliPermissionsScreen", cli.Tab?.ScreenName, "cli screen");
+                AssertEqual("security", cli.Tab?.Key, "cli tab");
+                AssertEqual("cli-permissions", cli.Query["part"], "cli section of Security");
                 AssertFalse(cli.Query.ContainsKey("section"), "no section by default");
 
                 RouteMatch rules = Router.Resolve("/cli-permissions?tab=rules&request=cpr_1");
-                AssertEqual("/server?request=cpr_1&section=rules&tab=cli-permissions", rules.FullPath, "old tab carried as section, request kept");
-                AssertEqual("cli-permissions", rules.Tab?.Key, "rules lands on the cli tab");
+                AssertEqual("/server?part=cli-permissions&request=cpr_1&section=rules&tab=security", rules.FullPath, "old tab carried as section, request kept");
+                AssertEqual("security", rules.Tab?.Key, "rules lands on the Security tab");
 
                 RouteMatch request = Router.Resolve("/cli-permissions?request=cpr_9");
-                AssertEqual("/server?request=cpr_9&tab=cli-permissions", request.FullPath, "request deep link");
+                AssertEqual("/server?part=cli-permissions&request=cpr_9&tab=security", request.FullPath, "request deep link");
 
                 // 2.0.0 (AG-3.17): planning happens in a conversation. /planning opens the executives; a session's address
                 // opens the conversation it became, with the same id.
@@ -180,7 +181,7 @@ namespace Test.Shared.Suites.Tui
             {
                 Dictionary<string, string> expected = new Dictionary<string, string>
                 {
-                    ["go.storage"] = "/server?tab=storage", ["go.clipermissions"] = "/server?tab=cli-permissions",
+                    ["go.storage"] = "/server?part=storage&tab=diagnostics", ["go.clipermissions"] = "/server?part=cli-permissions&tab=security",
                     ["go.blackbox"] = "/missions?tab=blackbox",
                 };
                 using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/inbox"))
@@ -200,10 +201,11 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "consolidated_tab_links", "TabLinks builds the new tab URLs and they open the right tab", () =>
             {
-                AssertEqual("/server?tab=cli-permissions", TabLinks.CliPermissions(), "cli");
-                AssertEqual("/server?request=cpr_1&section=rules&tab=cli-permissions", TabLinks.CliPermissions("cpr_1", "rules"), "cli section and request");
+                AssertEqual("/server?part=cli-permissions&tab=security", TabLinks.CliPermissions(), "cli");
+                AssertEqual("/server?part=cli-permissions&request=cpr_1&section=rules&tab=security", TabLinks.CliPermissions("cpr_1", "rules"), "cli section and request");
                 AssertEqual("jobs", Router.Resolve(TabLinks.JobsPath).Tab?.Key, "jobs link");
-                AssertEqual("storage", Router.Resolve(TabLinks.StoragePath).Tab?.Key, "storage link");
+                AssertEqual("diagnostics", Router.Resolve(TabLinks.StoragePath).Tab?.Key, "storage link");
+                AssertEqual("storage", Router.Resolve(TabLinks.StoragePath).Query["part"], "storage section");
                 AssertEqual("blackbox", Router.Resolve(TabLinks.BlackBoxPath).Tab?.Key, "black box link");
                 AssertEqual("/missions?fingerprint=fp%201&tab=blackbox", TabLinks.BlackBox("fp 1"), "black box fingerprint link");
                 AssertEqual("/missions?bbtab=fingerprints&tab=blackbox&vesselId=vsl_1", Router.Resolve("/blackbox?tab=fingerprints&vesselId=vsl_1").FullPath, "/blackbox keeps its filters; its old tab becomes bbtab");
@@ -211,9 +213,30 @@ namespace Test.Shared.Suites.Tui
                 AssertEqual("/executives", Router.Resolve("/dispatch?tab=planning").Path, "the planning tab opens the executives");
                 AssertEqual("/conversations/psn_2", Router.Resolve("/planning/psn_2").FullPath, "/planning/{id} opens the conversation");
                 AssertEqual("/executives", Router.Resolve("/planning").Path, "/planning opens the executives");
-                AssertEqual("cli-permissions", Router.Resolve(TabLinks.CliPermissions("cpr_1")).Tab?.Key, "cli link");
+                AssertEqual("security", Router.Resolve(TabLinks.CliPermissions("cpr_1")).Tab?.Key, "cli link");
                 AssertEqual("/conversations/", Armada.Tui.Modals.CommandPaletteModal.EntityRoutes["psn_"], "palette psn_ jump");
                 AssertEqual("/conversations/", Armada.Tui.Modals.CommandPaletteModal.EntityRoutes["ors_"], "palette ors_ jump");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "settings_old_tabs_open_their_section", "Every tab Settings had before 2.0 opens its section of the five tabs, with its other values kept", () =>
+            {
+                Dictionary<string, string> moved = new Dictionary<string, string>
+                {
+                    ["/server?tab=users"] = "/server?part=users&tab=access",
+                    ["/server?tab=tenants"] = "/server?part=tenants&tab=access",
+                    ["/server?tab=credentials"] = "/server?tab=access",
+                    ["/server?tab=vault&secret=sec_1"] = "/server?part=vault&secret=sec_1&tab=security",
+                    ["/server?tab=cli-permissions&request=cpr_1"] = "/server?part=cli-permissions&request=cpr_1&tab=security",
+                    ["/server?tab=auto-approve"] = "/server?part=auto-approve&tab=security",
+                    ["/server?tab=guards&view=limits"] = "/server?part=guards&tab=security&view=limits",
+                    ["/server?tab=chat"] = "/server?part=chat&tab=integrations",
+                    ["/server?tab=notifications"] = "/server?part=notifications&tab=integrations",
+                    ["/server?tab=a2a"] = "/server?part=a2a&tab=integrations",
+                    ["/server?tab=storage"] = "/server?part=storage&tab=diagnostics",
+                    ["/server?tab=diagnostics"] = "/server?tab=diagnostics",
+                };
+                foreach (KeyValuePair<string, string> kvp in moved) AssertEqual(kvp.Value, Router.Resolve(kvp.Key).FullPath, kvp.Key);
+                AssertEqual("/server?part=users&tab=access", Router.Resolve("/admin/users").FullPath, "/admin/users");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "every_route_resolves", "Every route pattern in the table resolves to itself or its redirect", () =>

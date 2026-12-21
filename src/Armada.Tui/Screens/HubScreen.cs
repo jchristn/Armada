@@ -121,6 +121,7 @@ namespace Armada.Tui.Screens
             Tabs.SelectedChanged += (s, e) =>
             {
                 Context.KeepSectionTabFocus = Tabs.IsFocused;
+                Context.SectionTabFocusParam = sections.QueryParam;
                 RouteMatch? current = Context.Router.Current;
                 if (current == null) return;
                 Dictionary<string, string> query = new Dictionary<string, string>(current.Query, StringComparer.Ordinal);
@@ -129,9 +130,15 @@ namespace Armada.Tui.Screens
             };
             AddChild(Tabs);
             Content = AddChild(contentFactory(route, SelectedTab));
-            if (Context.KeepSectionTabFocus) Scope.Focus(Tabs);
+            // A strip nested in another (Settings, Security, Vault) keeps the focus only when it was the one that switched.
+            bool mine = Context.SectionTabFocusParam == null || String.Equals(Context.SectionTabFocusParam, sections.QueryParam, StringComparison.Ordinal);
+            if (Context.KeepSectionTabFocus && mine) Scope.Focus(Tabs);
             else Scope.Focus(Content);
-            Context.KeepSectionTabFocus = false;
+            if (mine)
+            {
+                Context.KeepSectionTabFocus = false;
+                Context.SectionTabFocusParam = null;
+            }
         }
 
         #endregion

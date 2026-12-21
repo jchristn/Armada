@@ -18,7 +18,7 @@ namespace Armada.Tui.Screens.Admin
     using Armada.Tui.Widgets;
 
     /// <summary>
-    /// Settings, Vault tab (<c>/server?tab=vault</c>): the secrets the Admiral keeps, by name and kind, with who wrote each. An
+    /// Settings, Vault tab (<c>/server?tab=security&amp;part=vault</c>): the secrets the Admiral keeps, by name and kind, with who wrote each. An
     /// administrator can see a value after a reason, store, replace and delete (<see cref="SecretDialogs"/>). Not thread-safe.
     /// </summary>
     public class VaultScreen : GridScreen<Secret>

@@ -14,7 +14,7 @@ namespace Armada.Tui.Screens.Admin
     using Armada.Tui.Widgets;
 
     /// <summary>
-    /// Settings, A2A tab (<c>/server?tab=a2a</c>, administrators): the keys that sign this tenant's Agent Cards, and making a new
+    /// Settings, A2A tab (<c>/server?tab=integrations&amp;part=a2a</c>, administrators): the keys that sign this tenant's Agent Cards, and making a new
     /// one. Not thread-safe.
     /// </summary>
     public class A2AScreen : GridScreen<A2ASigningKey>

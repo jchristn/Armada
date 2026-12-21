@@ -223,7 +223,7 @@ namespace Test.Shared.Suites.Tui
                 using (TuiTestHost host = TuiCase.SignedIn(170, 48, "/cli-permissions?request=cpr_1", stub))
                 {
                     CliPermissionRequestsScreen screen = Content<CliPermissionRequestsScreen>(host);
-                    AssertEqual("/server?request=cpr_1&tab=cli-permissions", host.Tui.Context.Router.Current!.FullPath, "the legacy deep link lands on the Settings tab");
+                    AssertEqual("/server?part=cli-permissions&request=cpr_1&tab=security", host.Tui.Context.Router.Current!.FullPath, "the legacy deep link lands on the Settings section");
                     AssertTrue(host.WaitForText("Bash: git push origin main"), "listed\n" + host.Screen());
                     CliPermissionRequestEnumerateRequest sent = stub.LastBody<CliPermissionRequestEnumerateRequest>("POST", RequestsListPath);
                     AssertEqual("Pending", sent.Status, "pending by default");
@@ -250,7 +250,8 @@ namespace Test.Shared.Suites.Tui
                 AssertTrue(settings.Tooltip.Contains("CLI Tool Permissions", StringComparison.Ordinal), "Settings tooltip names the tab");
                 Armada.Tui.Routing.RouteMatch match = Armada.Tui.Routing.Router.Resolve("/cli-permissions?tab=rules");
                 AssertEqual("/server", match.Path, "redirected to Settings");
-                AssertEqual("cli-permissions", match.Tab?.Key, "CLI Tool Permissions tab");
+                AssertEqual("security", match.Tab?.Key, "Security tab");
+                AssertEqual("cli-permissions", match.Query["part"], "CLI Tool Permissions section");
                 AssertEqual("rules", match.Query["section"], "old tab became the section");
                 AssertEqual("rules", Armada.Tui.Routing.RouteTable.CliPermissionSections.Find(match.Query["section"])?.Key, "rules section");
                 using (TuiTestHost host = TuiCase.SignedIn(170, 48, "/missions", RulesStub()))
@@ -258,7 +259,7 @@ namespace Test.Shared.Suites.Tui
                     Armada.Tui.Input.ArmadaCommand? go = host.Tui.Context.Commands.All().FirstOrDefault(c => c.Id == "go.clipermissions");
                     AssertNotNull(go, "go command");
                     go!.Handler();
-                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath == "/server?tab=cli-permissions"), "go opens the Settings tab: " + host.Tui.Context.Router.Current!.FullPath);
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.FullPath == "/server?part=cli-permissions&tab=security"), "go opens the Settings section: " + host.Tui.Context.Router.Current!.FullPath);
                     Content<CliPermissionRequestsScreen>(host);
                 }
             }));
@@ -266,24 +267,28 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "settings_tab_sections", "Settings, CLI Tool Permissions shows Requests and Rules sections; switching sections keeps the Settings tab", () =>
             {
                 StubHttpHandler stub = RulesStub();
-                using (TuiTestHost host = TuiCase.SignedIn(170, 48, "/server?tab=cli-permissions", stub))
+                using (TuiTestHost host = TuiCase.SignedIn(170, 48, "/server?tab=security&part=cli-permissions", stub))
                 {
                     HubScreen outer = (HubScreen)host.Tui.Shell.Screen!;
-                    AssertEqual("cli-permissions", outer.SelectedTab.Key, "outer tab");
-                    HubScreen sections = (HubScreen)outer.Content;
+                    AssertEqual("security", outer.SelectedTab.Key, "outer tab");
+                    HubScreen group = (HubScreen)outer.Content;
+                    AssertTrue(group.IsNested, "Security's section strip");
+                    AssertEqual("cli-permissions", group.SelectedTab.Key, "CLI Tool Permissions section of Security");
+                    HubScreen sections = (HubScreen)group.Content;
                     AssertTrue(sections.IsNested, "nested section strip");
                     AssertEqual("requests", sections.SelectedTab.Key, "requests by default");
                     AssertTrue(sections.Content is CliPermissionRequestsScreen, "requests content");
                     AssertTrue(host.WaitForText("CLI Tool Permissions"), "settings tab strip\n" + host.Screen());
                     TuiCase.Contains(host.Screen(), "Requests", "requests section label");
                     TuiCase.Contains(host.Screen(), "Rules", "rules section label");
-                    host.Tui.Context.Router.Navigate("/server?section=rules&tab=cli-permissions", true);
+                    host.Tui.Context.Router.Navigate("/server?part=cli-permissions&section=rules&tab=security", true);
                     CliPermissionRulesScreen rules = Content<CliPermissionRulesScreen>(host);
                     AssertTrue(WaitForRules(host, rules), "rules listed\n" + host.Screen());
                     AssertEqual("/server", host.Tui.Context.Router.Current!.Path, "still on Settings");
-                    AssertEqual("cli-permissions", host.Tui.Context.Router.Current!.Tab?.Key, "still on the CLI tab");
+                    AssertEqual("security", host.Tui.Context.Router.Current!.Tab?.Key, "still on the Security tab");
+                    AssertEqual("cli-permissions", host.Tui.Context.Router.Current!.Query["part"], "still on the CLI section");
                     host.Press("]");
-                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.Tab?.Key != "cli-permissions"), "] switches the outer Settings tab, not the section: " + host.Tui.Context.Router.Current!.FullPath);
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Router.Current!.Tab?.Key != "security"), "] switches the outer Settings tab, not the section: " + host.Tui.Context.Router.Current!.FullPath);
                 }
             }));
 

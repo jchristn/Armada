@@ -78,6 +78,41 @@ namespace Armada.Tui.Routing
             new HubTab("budgets", "Budgets", "BudgetsScreen", "AG-7.24"));
 
         /// <summary>
+        /// Sections of Settings, Access (query parameter <c>part</c>, as in the dashboard): sign-ins and tokens, the people who
+        /// can sign in, and the tenants.
+        /// </summary>
+        public static HubDefinition AccessSections { get; } = new HubDefinition(TabLinks.PartParam,
+            new HubTab("access", "Access", "AccessScreen", "AG-2.38"),
+            new HubTab("users", "Users", "UsersScreen", "W7.9", false, true),
+            new HubTab("tenants", "Tenants", "TenantsScreen", "W7.9", true, false));
+
+        /// <summary>
+        /// Sections of Settings, Security (query parameter <c>part</c>): the vault, CLI Tool Permissions, auto-approve and
+        /// the guards.
+        /// </summary>
+        public static HubDefinition SecuritySections { get; } = new HubDefinition(TabLinks.PartParam,
+            new HubTab("vault", "Vault", "VaultSectionsScreen", "AG-8.29"),
+            new HubTab("cli-permissions", "CLI Tool Permissions", "CliPermissionsScreen", "W3.3"),
+            new HubTab("auto-approve", "Auto-approve", "StandingApprovalsScreen", "AG-11.1", false, true),
+            new HubTab("guards", "Guards", "GuardSectionsScreen", "AG-7.24"));
+
+        /// <summary>
+        /// Sections of Settings, Integrations (query parameter <c>part</c>): Slack and Microsoft Teams, notifications, and
+        /// agents outside Armada.
+        /// </summary>
+        public static HubDefinition IntegrationSections { get; } = new HubDefinition(TabLinks.PartParam,
+            new HubTab("chat", "Chat", "ChatConnectionsScreen", "AG-16.17"),
+            new HubTab("notifications", "Notifications", "NotificationsScreen", "AG-5.23"),
+            new HubTab("a2a", "Outside Agents", "A2AScreen", "AG-4.27", false, true));
+
+        /// <summary>
+        /// Sections of Settings, Diagnostics (query parameter <c>part</c>): the checks, and the storage the server uses.
+        /// </summary>
+        public static HubDefinition DiagnosticsSections { get; } = new HubDefinition(TabLinks.PartParam,
+            new HubTab("diagnostics", "Diagnostics", "DiagnosticsScreen", "W7.8"),
+            new HubTab("storage", "Storage", "StorageScreen", "Storage", true, false));
+
+        /// <summary>
         /// Sections of Settings, Vault: the secrets, who may use them, and which run received one.
         /// </summary>
         public static HubDefinition VaultSections { get; } = new HubDefinition(TabLinks.SectionParam,
@@ -181,18 +216,10 @@ namespace Armada.Tui.Routing
                 new HubTab("runs", "Runs", "FleetActionRunsScreen", "W3.7"));
             HubDefinition server = new HubDefinition("tab",
                 new HubTab("server", "Server", "ServerSettingsScreen", "W7.7"),
-                new HubTab("storage", "Storage", "StorageScreen", "Storage", true, false),
-                new HubTab("cli-permissions", "CLI Tool Permissions", "CliPermissionsScreen", "W3.3"),
-                new HubTab("diagnostics", "Diagnostics", "DiagnosticsScreen", "W7.8"),
-                new HubTab("tenants", "Tenants", "TenantsScreen", "W7.9", true, false),
-                new HubTab("users", "Users", "UsersScreen", "W7.9", false, true),
-                new HubTab("access", "Access", "AccessScreen", "AG-2.38"),
-                new HubTab("vault", "Vault", "VaultSectionsScreen", "AG-8.29"),
-                new HubTab("a2a", "Outside Agents", "A2AScreen", "AG-4.27", false, true),
-                new HubTab("chat", "Chat", "ChatConnectionsScreen", "AG-16.17"),
-                new HubTab("guards", "Guards", "GuardSectionsScreen", "AG-7.24"),
-                new HubTab("auto-approve", "Auto-approve", "StandingApprovalsScreen", "AG-11.1", false, true),
-                new HubTab("notifications", "Notifications", "NotificationsScreen", "AG-5.23"),
+                new HubTab("access", "Access", "SettingsAccessScreen", "AG-2.38"),
+                new HubTab("security", "Security", "SettingsSecurityScreen", "AG-8.29"),
+                new HubTab("integrations", "Integrations", "SettingsIntegrationsScreen", "AG-16.17"),
+                new HubTab("diagnostics", "Diagnostics", "SettingsDiagnosticsScreen", "W7.8"),
                 new HubTab("what-changed", "What Changed", "WhatChangedScreen", "AG-2.31") { UpgradedOnly = true });
 
             r.Add(Screen("/", "Dashboard", "HomeScreen", "W3.1"));
@@ -324,8 +351,8 @@ namespace Armada.Tui.Routing
             r.Add(Redirect("/notifications", "/inbox"));
             r.Add(new RouteDefinition("/cli-permissions", "", "", "", TabLinks.CliPermissionsPath, null, false, null,
                 new Dictionary<string, string>(StringComparer.Ordinal) { ["tab"] = TabLinks.SectionParam }));
-            r.Add(Redirect("/admin/tenants", "/server?tab=tenants"));
-            r.Add(Redirect("/admin/users", "/server?tab=users"));
+            r.Add(Redirect("/admin/tenants", TabLinks.TenantsPath));
+            r.Add(Redirect("/admin/users", TabLinks.UsersPath));
             r.Add(Redirect("/admin/credentials", TabLinks.AccessPath));
             r.Add(Redirect("/storage", TabLinks.StoragePath));
             r.Add(Hub("/server", "Settings", server));

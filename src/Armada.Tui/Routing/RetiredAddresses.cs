@@ -32,6 +32,18 @@ namespace Armada.Tui.Routing
         {
             ["/configuration?tab=personas"] = TabLinks.EmployeesPath,
             ["/server?tab=credentials"] = TabLinks.AccessPath,
+            // The tabs Settings had before 2.0 are sections of five tabs (docs/DASHBOARD_NAVIGATION.md, "Settings moved").
+            ["/server?tab=users"] = TabLinks.UsersPath,
+            ["/server?tab=tenants"] = TabLinks.TenantsPath,
+            ["/server?tab=vault"] = TabLinks.VaultPath,
+            ["/server?tab=cli-permissions"] = TabLinks.CliPermissionsPath,
+            ["/server?tab=auto-approve"] = TabLinks.AutoApprovePath,
+            ["/server?tab=guards"] = TabLinks.FreezesPath,
+            ["/server?tab=budgets"] = FeedbackLinks.BudgetsPath,
+            ["/server?tab=chat"] = TabLinks.ChatPath,
+            ["/server?tab=notifications"] = TabLinks.NotificationsPath,
+            ["/server?tab=a2a"] = TabLinks.OutsideAgentsPath,
+            ["/server?tab=storage"] = TabLinks.StoragePath,
             ["/dispatch?tab=planning"] = TabLinks.ExecutivesPath,
             ["/activity?source=signals"] = "/activity?source=events"
         };

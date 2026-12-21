@@ -77,7 +77,8 @@ namespace Test.Shared.Suites.Tui
                     string? actual = m.Tab?.Key;
                     // CLI Tool Permissions is a Settings tab whose Requests and Rules are nested sections; its old
                     // /cli-permissions?tab= links redirect there with the old tab carried as the section.
-                    if (m.Tab?.ScreenName == "CliPermissionsScreen" && m.Query.TryGetValue("section", out string? section))
+                    // Since 2.0 it is a section (part=cli-permissions) of the Security tab.
+                    if (m.Tab?.Key == "security" && m.Query.TryGetValue("part", out string? part) && part == "cli-permissions" && m.Query.TryGetValue("section", out string? section))
                         actual = RouteTable.CliPermissionSections.Find(section)?.Key;
                     // The Credentials tab is Access in 2.0; its old address opens it.
                     if (m.Tab?.ScreenName == "AccessScreen" && key == "credentials") actual = key;

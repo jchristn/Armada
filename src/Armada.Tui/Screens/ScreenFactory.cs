@@ -46,18 +46,28 @@ namespace Armada.Tui.Screens
         /// <returns>Screen.</returns>
         public ScreenBase Create(RouteMatch match, TuiContext context)
         {
-            if (match.Route.Hub != null && match.Tab != null)
-            {
-                return new HubScreen(match, context, (m, tab) =>
-                    _Builders.TryGetValue(tab.ScreenName, out Func<RouteMatch, TuiContext, ScreenBase>? tb)
-                        ? tb(m, context)
-                        : new PlaceholderScreen(m, context, tab.ScreenName, tab.Workstream, tab.Label));
-            }
+            if (match.Route.Hub != null && match.Tab != null) return new HubScreen(match, context, (m, tab) => CreateTab(m, tab, context));
 
             if (_Builders.TryGetValue(match.Route.ScreenName, out Func<RouteMatch, TuiContext, ScreenBase>? builder)) return builder(match, context);
             if (ReferenceEquals(match.Route, RouteTable.NotFound))
                 return new PlaceholderScreen(match, context, "NotFoundScreen", "-", "No screen at this path");
             return new PlaceholderScreen(match, context);
+        }
+
+        /// <summary>
+        /// Build the screen of one tab or section, by the screen name it names; a placeholder when there is none.
+        /// </summary>
+        /// <param name="match">Route match.</param>
+        /// <param name="tab">The tab or section.</param>
+        /// <param name="context">TUI context.</param>
+        /// <returns>The screen.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="tab"/> is null.</exception>
+        public ScreenBase CreateTab(RouteMatch match, HubTab tab, TuiContext context)
+        {
+            if (tab == null) throw new ArgumentNullException(nameof(tab));
+            return _Builders.TryGetValue(tab.ScreenName, out Func<RouteMatch, TuiContext, ScreenBase>? builder)
+                ? builder(match, context)
+                : new PlaceholderScreen(match, context, tab.ScreenName, tab.Workstream, tab.Label);
         }
 
         #endregion

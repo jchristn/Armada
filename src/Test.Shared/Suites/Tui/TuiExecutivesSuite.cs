@@ -118,7 +118,7 @@ namespace Test.Shared.Suites.Tui
                 stub.Json("POST", "/api/v1/credentials/crd_1/reveal", "{\"RevealId\":\"rvl_1\",\"CredentialId\":\"crd_1\",\"BearerToken\":\"secret-token-123\"}");
                 using (TuiTestHost host = TuiCase.SignedIn(100, 30, "/server?tab=access", stub))
                 {
-                    AccessScreen screen = (AccessScreen)((HubScreen)host.Tui.Shell.Screen!).Content!;
+                    AccessScreen screen = (AccessScreen)((HubScreen)((HubScreen)host.Tui.Shell.Screen!).Content!).Content!;
                     AssertTrue(host.WaitForText("CI token"), "listed\n" + host.Screen());
                     TuiCase.Contains(host.Screen(), "Agent", "the kind");
                     screen.Tokens.ShownFor = TimeSpan.FromMilliseconds(400);

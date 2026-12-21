@@ -4,7 +4,7 @@ namespace Armada.Tui.Screens.Admin
     using Armada.Tui.Routing;
 
     /// <summary>
-    /// Settings, CLI Tool Permissions (<c>/server?tab=cli-permissions</c>): a nested section strip over the pending and
+    /// Settings, CLI Tool Permissions (<c>/server?tab=security&amp;part=cli-permissions</c>): a nested section strip over the pending and
     /// past Requests (<c>section=requests</c>, the default; <c>request=&lt;id&gt;</c> selects one) and the allow and
     /// deny Rules (<c>section=rules</c>). The old <c>/cli-permissions?tab=...</c> links redirect here. Not thread-safe.
     /// </summary>
