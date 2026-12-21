@@ -128,7 +128,7 @@ namespace Armada.Core.Services.Localization
         public const string SignInFirst = "Sign in to the Admiral first.";
 
         /// <summary>The pairing answer had no credential.</summary>
-        public const string NoCredential = "The Admiral returned no credential.";
+        public const string NoCredential = "The Admiral returned no Harbor token.";
 
         /// <summary>The person session ended.</summary>
         public const string SessionEnded = "The session has ended. Sign in again.";
@@ -137,7 +137,7 @@ namespace Armada.Core.Services.Localization
         public const string PairRefused = "The Admiral did not pair this Harbor: {{error}}";
 
         /// <summary>Revoking refused.</summary>
-        public const string RevokeRefused = "The Admiral did not revoke this Harbor's credential: {{error}}";
+        public const string RevokeRefused = "The Admiral did not revoke the Harbor token: {{error}}";
 
         /// <summary>Log source: an Admiral log group.</summary>
         public const string AdmiralLogs = "Admiral: {{category}}";
@@ -164,13 +164,13 @@ namespace Armada.Core.Services.Localization
         public const string MetricsNoHarborId = "This Harbor has no ID yet. Save its settings once to create one.";
 
         /// <summary>Charts: not signed in, local Admiral.</summary>
-        public const string MetricsUnauthorizedLocal = "The Admiral needs this Harbor's own sign-in. Choose Pair This Harbor in Settings > General, or set its credential there as the access key.";
+        public const string MetricsUnauthorizedLocal = "The Admiral needs this Harbor's own sign-in. Choose Pair This Harbor in Settings > General, or enter its Harbor token there.";
 
         /// <summary>Charts: not signed in.</summary>
         public const string MetricsUnauthorized = "The Admiral needs this Harbor's own sign-in. Choose Pair This Harbor in Settings > General.";
 
         /// <summary>Charts: forbidden.</summary>
-        public const string MetricsForbidden = "Harbor's credential may not read this Harbor's charts. Use an access key of the user who owns this Harbor, or of a tenant administrator.";
+        public const string MetricsForbidden = "This Harbor token may not read this Harbor's charts. Use a Harbor token made by the user who owns this Harbor, or by a tenant administrator.";
 
         /// <summary>Charts: the Admiral does not know this Harbor.</summary>
         public const string MetricsNotRegistered = "The Admiral has no Harbor with ID {{id}} yet. Charts appear once this Harbor has connected to the Admiral.";

@@ -83,6 +83,40 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
+        /// The folder under an Admiral data directory that holds the fixture repositories.
+        /// </summary>
+        /// <param name="dataDirectory">The Admiral's data directory.</param>
+        /// <returns>The folder (DATA/battery).</returns>
+        /// <exception cref="ArgumentNullException">Thrown when dataDirectory is null or empty.</exception>
+        public static string RootFor(string dataDirectory)
+        {
+            if (String.IsNullOrWhiteSpace(dataDirectory)) throw new ArgumentNullException(nameof(dataDirectory));
+            return Path.Combine(dataDirectory, "battery");
+        }
+
+        /// <summary>
+        /// Whether a vessel is a battery fixture vessel of the Admiral with this data directory: its repository is a path
+        /// under the fixture folder. Such a vessel exists only on the Admiral host, so it is never prepared on or routed to
+        /// a Harbor.
+        /// </summary>
+        /// <param name="vessel">Vessel, or null.</param>
+        /// <param name="dataDirectory">The Admiral's data directory, or null.</param>
+        /// <returns>True for a fixture vessel.</returns>
+        public static bool IsFixtureVessel(Vessel? vessel, string? dataDirectory)
+        {
+            if (vessel == null || String.IsNullOrWhiteSpace(dataDirectory)) return false;
+            if (!GitRemoteUrl.TryGetLocalPath(vessel.RepoUrl, out string path)) return false;
+            try
+            {
+                return Armada.Core.Harbor.HarborDockSettings.IsSameOrUnder(path, RootFor(dataDirectory!));
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Path of a pack's fixture repository (a bare repository; the fixture vessel's remote).
         /// </summary>
         /// <param name="packId">Pack identifier.</param>

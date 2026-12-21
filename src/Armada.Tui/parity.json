@@ -1327,67 +1327,35 @@
     },
     {
       "kind": "tab",
-      "key": "ServerHub:a2a",
-      "status": "implemented",
-      "tui": "A2AScreen",
-      "workstream": "AG-4.27",
-      "notes": "Outside Agents"
-    },
-    {
-      "kind": "tab",
       "key": "ServerHub:access",
       "status": "implemented",
-      "tui": "AccessScreen",
+      "tui": "SettingsGroupScreen",
       "workstream": "AG-2.38",
-      "notes": "Access"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:auto-approve",
-      "status": "implemented",
-      "tui": "StandingApprovalsScreen",
-      "workstream": "AG-11.1",
-      "notes": "Auto-approve: standing approvals of commands on hosts, turned on after a question in sentences, and revoked"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:chat",
-      "status": "implemented",
-      "tui": "ChatConnectionsScreen",
-      "workstream": "AG-16.17",
-      "notes": "Chat"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:cli-permissions",
-      "status": "implemented",
-      "tui": "CliPermissionsScreen",
-      "workstream": "W3.3",
-      "notes": "CLI Tool Permissions"
+      "notes": "Access: sign-ins and tokens, Users and Tenants as sections (part=)"
     },
     {
       "kind": "tab",
       "key": "ServerHub:diagnostics",
       "status": "implemented",
-      "tui": "DiagnosticsScreen",
+      "tui": "SettingsGroupScreen",
       "workstream": "W7.8",
-      "notes": "Diagnostics"
+      "notes": "Diagnostics: the checks and Storage as sections (part=)"
     },
     {
       "kind": "tab",
-      "key": "ServerHub:guards",
+      "key": "ServerHub:integrations",
       "status": "implemented",
-      "tui": "GuardSectionsScreen",
-      "workstream": "AG-7.24",
-      "notes": "Guards: freezes, the limits in force, what they stopped, and budgets"
+      "tui": "SettingsGroupScreen",
+      "workstream": "AG-16.17",
+      "notes": "Integrations: Chat, Notifications and Outside Agents as sections (part=)"
     },
     {
       "kind": "tab",
-      "key": "ServerHub:notifications",
+      "key": "ServerHub:security",
       "status": "implemented",
-      "tui": "NotificationsScreen",
-      "workstream": "AG-5.23",
-      "notes": "Notifications: what reaches you, webhooks and their deliveries"
+      "tui": "SettingsGroupScreen",
+      "workstream": "AG-8.29",
+      "notes": "Security: Vault, CLI Tool Permissions, Auto-approve and Guards as sections (part=)"
     },
     {
       "kind": "tab",
@@ -1396,38 +1364,6 @@
       "tui": "ServerSettingsScreen",
       "workstream": "W7.7",
       "notes": "Server"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:storage",
-      "status": "implemented",
-      "tui": "StorageScreen",
-      "workstream": "Storage",
-      "notes": "Read-only administrator inventory, cached refresh, explicit collection and exact counts."
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:tenants",
-      "status": "implemented",
-      "tui": "TenantsScreen",
-      "workstream": "W7.9",
-      "notes": "Tenants"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:users",
-      "status": "implemented",
-      "tui": "UsersScreen",
-      "workstream": "W7.9",
-      "notes": "Users"
-    },
-    {
-      "kind": "tab",
-      "key": "ServerHub:vault",
-      "status": "implemented",
-      "tui": "VaultSectionsScreen",
-      "workstream": "AG-4.27, AG-8.29",
-      "notes": "Vault: secrets, who may use them, and where they were used"
     },
     {
       "kind": "tab",

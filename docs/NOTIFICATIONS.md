@@ -13,7 +13,7 @@ under the same delivery preferences.
 
 This page covers the last two. Reports and briefs, which a push can announce, are in [REPORTS_AND_BRIEFS.md](REPORTS_AND_BRIEFS.md).
 
-In the dashboard both are under Settings > Notifications.
+In the dashboard both are under Settings > Integrations > Notifications.
 
 ## Notification endpoints
 

@@ -35,7 +35,9 @@ namespace Test.Shared.Suites.Services
                 Case("versions", "The version is read from the first line, and a tool that is not there is missing", TestTags.Positive, VersionsAsync),
                 Case("sweep", "A host is asked once while its answer is fresh, and keeps its answer when it goes away", TestTags.Negative, SweepAsync),
                 Case("required", "The tools come from the release commands of the workflow profile", TestTags.Positive, RequiredAsync),
-                Case("unfit", "A host that lacks a tool a release needs is left out and says why", TestTags.Negative, UnfitAsync)
+                Case("unfit", "A host that lacks a tool a release needs is left out and says why", TestTags.Negative, UnfitAsync),
+                Case("missing_tool_is_quiet", "A tool that is not installed is an inventory answer: no probe command of it is a failure in the Harbor log, and twine is looked for without running a module that is not there", TestTags.Negative, MissingToolIsQuietAsync),
+                Case("broken_tool_stays_visible", "A tool that is installed but fails is a failure in the Harbor log, and its row says so", TestTags.Negative, BrokenToolStaysVisibleAsync)
             });
         }
 
@@ -87,6 +89,82 @@ namespace Test.Shared.Suites.Services
             AssertEqual(harbor.Id, unfit.Keys.Single());
             AssertContains("Bare host lacks dotnet", unfit[harbor.Id]);
             AssertEqual(0, (await service.UnfitHostsAsync(fx.Vessel, new[] { "make release" })).Count, "a command Armada does not know leaves no host out");
+        }
+
+        private static async Task MissingToolIsQuietAsync(CancellationToken ct)
+        {
+            RecordingToolHost host = new RecordingToolHost(Host());
+            List<HostToolchain> tools = await ToolchainService.ReadHostAsync(new Harbor { Id = "hbr_mac", Name = "Mac" }, host, false);
+            AssertFalse(tools.Single(t => t.Tool == "twine").Available, "twine is not installed");
+            AssertContains("not installed", tools.Single(t => t.Tool == "twine").Message ?? "");
+            AssertTrue(tools.Single(t => t.Tool == "python").Available, "python is");
+            HarborLogClassifier classifier = new HarborLogClassifier();
+            foreach (RecordingToolHost.Run run in host.Runs)
+            {
+                HarborLogEntry entry = classifier.GitResult(AsHarborRequest(run.Request), run.Result);
+                AssertTrue(entry.Outcome != HarborLogOutcomeEnum.Failed, "not a failure: " + entry.Summary);
+                AssertEqual(HarborLogLevelEnum.Detail, entry.Level, "collapsed in the log: " + entry.Summary);
+            }
+
+            AssertFalse(host.Runs.Any(r => String.Join(" ", r.Request.Arguments).Contains("-m twine", StringComparison.Ordinal)), "python3 -m twine is not run to find out twine is missing");
+        }
+
+        private static async Task BrokenToolStaysVisibleAsync(CancellationToken ct)
+        {
+            StubToolHost inner = Host();
+            RecordingToolHost host = new RecordingToolHost(inner);
+            host.Broken["npm --version"] = "npm ERR! cannot find module 'semver'";
+            List<HostToolchain> tools = await ToolchainService.ReadHostAsync(new Harbor { Id = "hbr_mac", Name = "Mac" }, host, false);
+            HostToolchain npm = tools.Single(t => t.Tool == "npm");
+            AssertFalse(npm.Available);
+            AssertContains("cannot find module", npm.Message ?? "", "the row says why the installed tool failed");
+            RecordingToolHost.Run broken = host.Runs.Single(r => String.Join(" ", r.Request.Arguments).EndsWith("npm --version", StringComparison.Ordinal));
+            HarborLogEntry entry = new HarborLogClassifier().GitResult(AsHarborRequest(broken.Request), broken.Result);
+            AssertEqual(HarborLogOutcomeEnum.Failed, entry.Outcome, entry.Summary);
+        }
+
+        private static Armada.Core.Harbor.HarborGitRequest AsHarborRequest(HostCommandRequest request)
+        {
+            return new Armada.Core.Harbor.HarborGitRequest
+            {
+                RequestId = "req",
+                Executable = request.Executable,
+                Arguments = request.Arguments,
+                ExpectedExitCodes = request.ExpectedExitCodes.Count > 0 ? new List<int>(request.ExpectedExitCodes) : null,
+                Kind = request.Kind == HostCommandKindEnum.Routine ? null : request.Kind
+            };
+        }
+
+        private sealed class RecordingToolHost : IHostCommandExecutor
+        {
+            private readonly StubToolHost _Inner;
+
+            public RecordingToolHost(StubToolHost inner)
+            {
+                _Inner = inner;
+            }
+
+            public Dictionary<string, string> Broken { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            public List<Run> Runs { get; } = new List<Run>();
+
+            public async Task<HostCommandResult> RunAsync(HostCommandRequest request, CancellationToken token = default)
+            {
+                string line = String.Join(" ", request.Arguments);
+                string? broken = Broken.Keys.FirstOrDefault(k => line.EndsWith(k, StringComparison.Ordinal));
+                HostCommandResult result = broken != null
+                    ? new HostCommandResult { ExitCode = 1, StandardError = Broken[broken] }
+                    : await _Inner.RunAsync(request, token);
+                Runs.Add(new Run { Request = request, Result = result });
+                return result;
+            }
+
+            public sealed class Run
+            {
+                public HostCommandRequest Request { get; set; } = new HostCommandRequest();
+
+                public HostCommandResult Result { get; set; } = new HostCommandResult();
+            }
         }
 
         private static StubToolHost Host()

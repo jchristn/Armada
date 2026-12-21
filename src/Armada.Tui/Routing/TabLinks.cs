@@ -17,7 +17,7 @@ namespace Armada.Tui.Routing
         /// <summary>
         /// Settings, Vault, Who uses them.
         /// </summary>
-        public const string SecretGrantsPath = "/server?tab=vault&section=grants";
+        public const string SecretGrantsPath = "/server?tab=security&part=vault&section=grants";
 
         /// <summary>
         /// Delivery, Registries.
@@ -62,7 +62,7 @@ namespace Armada.Tui.Routing
         /// <summary>
         /// What reaches a person, and the addresses Armada posts to.
         /// </summary>
-        public const string NotificationsPath = "/server?tab=notifications";
+        public const string NotificationsPath = "/server?tab=integrations&part=notifications";
 
         /// <summary>
         /// The peers of the organization.
@@ -77,7 +77,7 @@ namespace Armada.Tui.Routing
         /// <summary>
         /// The secrets the Admiral keeps.
         /// </summary>
-        public const string VaultPath = "/server?tab=vault";
+        public const string VaultPath = "/server?tab=security&part=vault";
 
         /// <summary>
         /// The Employees tab of Organization.
@@ -107,7 +107,7 @@ namespace Armada.Tui.Routing
         /// <summary>
         /// Settings, Freezes tab.
         /// </summary>
-        public const string FreezesPath = "/server?tab=guards";
+        public const string FreezesPath = "/server?tab=security&part=guards";
 
         /// <summary>
         /// Activity, Lineages tab.
@@ -132,17 +132,42 @@ namespace Armada.Tui.Routing
         /// <summary>
         /// Settings, Storage tab.
         /// </summary>
-        public const string StoragePath = "/server?tab=storage";
+        public const string StoragePath = "/server?tab=diagnostics&part=storage";
 
         /// <summary>
         /// Settings, CLI Tool Permissions tab.
         /// </summary>
-        public const string CliPermissionsPath = "/server?tab=cli-permissions";
+        public const string CliPermissionsPath = "/server?tab=security&part=cli-permissions";
 
         /// <summary>
         /// Query parameter naming the CLI Tool Permissions section (<c>requests</c> or <c>rules</c>).
         /// </summary>
         public const string SectionParam = "section";
+
+        /// <summary>
+        /// Query parameter naming the section of a Settings tab (for example <c>vault</c> on Security), as in the dashboard.
+        /// </summary>
+        public const string PartParam = "part";
+
+        /// <summary>
+        /// Settings, Access, Users.
+        /// </summary>
+        public const string UsersPath = "/server?tab=access&part=users";
+
+        /// <summary>
+        /// Settings, Access, Tenants.
+        /// </summary>
+        public const string TenantsPath = "/server?tab=access&part=tenants";
+
+        /// <summary>
+        /// Settings, Security, Auto-approve.
+        /// </summary>
+        public const string AutoApprovePath = "/server?tab=security&part=auto-approve";
+
+        /// <summary>
+        /// Settings, Integrations, Outside Agents.
+        /// </summary>
+        public const string OutsideAgentsPath = "/server?tab=integrations&part=a2a";
 
         #endregion
 
@@ -151,7 +176,7 @@ namespace Armada.Tui.Routing
         /// <summary>
         /// Settings, Chat.
         /// </summary>
-        public const string ChatPath = "/server?tab=chat";
+        public const string ChatPath = "/server?tab=integrations&part=chat";
 
         /// <summary>
         /// One chat connection.
@@ -335,7 +360,7 @@ namespace Armada.Tui.Routing
         /// <returns>Path and query.</returns>
         public static string CliPermissions(string? requestId = null, string? section = null)
         {
-            Dictionary<string, string> query = new Dictionary<string, string>(StringComparer.Ordinal) { ["tab"] = "cli-permissions" };
+            Dictionary<string, string> query = new Dictionary<string, string>(StringComparer.Ordinal) { ["tab"] = "security", [PartParam] = "cli-permissions" };
             if (!String.IsNullOrEmpty(section)) query[SectionParam] = section!;
             if (!String.IsNullOrEmpty(requestId)) query["request"] = requestId!;
             return "/server" + RouteMatch.BuildQuery(query);

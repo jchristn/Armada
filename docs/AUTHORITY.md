@@ -218,8 +218,8 @@ for a server admin. Before, the approval was used up and the act then failed.
 ### Standing approval of commands on hosts (auto-approve)
 
 Off by default. A tenant admin who wants the employees' requests to run or store commands on hosts approved without being
-asked each time can turn on a standing approval in Settings, Auto-approve (also `armada auto-approve on`, the TUI's
-Settings, Auto-approve, and `POST /api/v1/standing-approvals`). It names:
+asked each time can turn on a standing approval in Settings, Security, Auto-approve (also `armada auto-approve on`, the TUI's
+Settings, Security, Auto-approve, and `POST /api/v1/standing-approvals`). It names:
 
 - whose requests: every employee of the tenant, one employee and everyone below it, or one employee;
 - which kinds of act: storing a command (`StoreCommand`), a check with a command of its own or its retry (`CheckCommand`),

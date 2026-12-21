@@ -96,7 +96,7 @@ downloaded; reading the upgrade check comes on top. Where that run stumbled:
 
 1. Follow the runbook of the Admiral's own installation, up to its first sign-in. Missions that need a Harbor wait from now on.
 2. On each computer, quit the Harbor app, install Harbor 2.0.0 and start it.
-3. In **Settings** > **General**, choose **Pair This Harbor...**. The old access key, a personal token or the API key, is refused.
+3. In **Settings** > **General**, choose **Pair This Harbor...**. It fills in the **Harbor token** field (called "Access key" in 1.x). The old value, a personal token or the API key, is refused.
 4. The window says **Connected**. When it says **Refused**, the reason is under it ([what each means](HARBOR.md#refused-links)).
 5. Check that the waiting missions start.
 
@@ -356,8 +356,9 @@ program has a token of its own. Do this after the first start:
    the Admiral printed a one-time code at its first start and keeps it in `first-sign-in.txt` in the data directory.
    Use `armada login --code`, then choose a password. Or set `ARMADA_INITIAL_ADMIN_PASSWORD` for the next start.
 2. **Give each program a token.** `armada token create --name <name>`. Use the table below to find the programs.
-3. **Give each Harbor its credential**, on the Admiral's machine too: `armada token create --kind harbor --harbor <id>`,
-   pasted as the access key in the Harbor's settings. The Harbor shows its id and this command. A 1.x access key was a
+3. **Give each Harbor its Harbor token**, on the Admiral's machine too: **Pair This Harbor...** in the Harbor's
+   **Settings > General**, or `armada token create --kind harbor --harbor <id>` pasted in the **Harbor token** field
+   there. The Harbor shows its id and this command. A 1.x access key was a
    person's token or the API key, and the link refuses both.
 4. **Connect the MCP clients again:** `armada mcp install`, after `armada login`. It makes one harness token and replaces every
    entry of 1.x, none of which works any more. Do this on each machine and, for Cursor, in each project.
@@ -376,14 +377,14 @@ Every request that 1.x sent with `X-Api-Key` or without a credential:
 | CLI (`armada ...`) on the Admiral's machine | `apiKey` from `settings.json` | The session of `armada login`. A script gives `--token` or `ARMADA_TOKEN` |
 | `armada server stop`, `restart`, `reset` | The same | The same; a global administrator |
 | TUI | `apiKey` from `settings.json`, filled in at sign-in | The session that it shares with `armada login` |
-| Harbor, its link | The `AccessKey`, a person's token or the API key | A Harbor credential that names this Harbor. A Harbor on the Admiral's machine may still connect without one while `harbor.requireAuth` is off |
-| Harbor, the Status window | `apiKey` found in the `settings.json` beside it | The same Harbor credential, which reads only what concerns this Harbor. For the Admiral's settings, its restart and its login records, sign in under Settings > Admiral |
+| Harbor, its link | The `AccessKey`, a person's token or the API key | A Harbor token that names this Harbor. A Harbor on the Admiral's machine may still connect without one while `harbor.requireAuth` is off |
+| Harbor, the Status window | `apiKey` found in the `settings.json` beside it | The same Harbor token, which reads only what concerns this Harbor. For the Admiral's settings, its restart and its login records, sign in under Settings > Admiral |
 | VS Code extension | `apiKey` from `settings.json` | Sign in with email and password or a one-time code, or enter a personal token. It no longer reads `settings.json`: an Admiral on another port than 7890 comes from a TUI profile or the URL you enter |
 | MCP clients over HTTP on the same machine | Nothing | The harness token that `armada mcp install` writes. By hand, a personal or harness token as `Authorization: Bearer`; the guide of each harness shows where it goes |
 | `armada mcp stdio` | Opened the database itself | A bridge to the running Admiral. It sends the harness token that `armada mcp install` stored, or `--token` or `ARMADA_TOKEN` |
 | .NET, Python and TypeScript clients | `ApiKey`, `api_key`, or a token | A token, or a sign-in |
 | `armada-gate` | The token `default` | `--token`, `ARMADA_TOKEN` or `--email` |
-| `scripts/common/e2e-split-mode.sh` | A key written to `settings.json` | `ARMADA_INITIAL_ADMIN_PASSWORD`, a sign-in, and a token and a Harbor credential made with it |
+| `scripts/common/e2e-split-mode.sh` | A key written to `settings.json` | `ARMADA_INITIAL_ADMIN_PASSWORD`, a sign-in, and a token and a Harbor token made with it |
 | `scripts/common/install-verify` | A sign-in | Unchanged |
 | The test fixtures in `src/Test.Shared` | A generated API key | `TestAdmin`: a token, a session and its elevation |
 | Your own scripts | `X-Api-Key` or `Authorization: Bearer default` | `Authorization: Bearer <token>` |
@@ -852,6 +853,10 @@ with `--json`, a command without `--yes` changes nothing and exits 1.
 
 - `/ask` and `/ask/{id}` open `/executives` and `/conversations/{id}`, in the dashboard, the mobile app and VS Code.
 - Settings > Credentials is now Settings > Access; `?tab=credentials` still opens it.
+- Settings has five tabs, each holding sections: Server, Access (tokens, Users, Tenants), Security (Vault, CLI Tool
+  Permissions, Auto-approve, Guards), Integrations (Chat, Notifications, Outside Agents) and Diagnostics (the checks,
+  Storage). A bookmark to an old tab, such as `/server?tab=vault`, opens its section; the table is in
+  [DASHBOARD_NAVIGATION.md](DASHBOARD_NAVIGATION.md#settings-moved).
 - "Ask an Executive About This Failure" in VS Code, and the other prompts that open a conversation, fill in the message
   and wait for you to press Send.
 - The mobile app never shows a token. Create, show and replace tokens in the dashboard, the CLI or the TUI.

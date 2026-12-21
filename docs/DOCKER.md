@@ -225,8 +225,8 @@ export ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-strong-password'
 docker compose -f compose.split.yaml up -d
 ```
 
-Then start Armada Harbor on the same host, set its `ServerLinkUrl` to `ws://127.0.0.1:7890/v1.0/harbor/connect`, and set its `AccessKey` to
-the credential from `armada token create --kind harbor --harbor <its id>` (the app shows the id). The advertised MCP URL
+Then start Armada Harbor on the same host, set its `ServerLinkUrl` to `ws://127.0.0.1:7890/v1.0/harbor/connect`, and set its Harbor token (`AccessKey`) to
+the token from `armada token create --kind harbor --harbor <its id>` (the app shows the id), or choose **Pair This Harbor...** in its **Settings > General**. The advertised MCP URL
 uses `127.0.0.1`, which works only when the Harbor runs on the Docker host; change it in `armada.split.json` for a
 Harbor on another machine. See [HARBOR.md](HARBOR.md).
 

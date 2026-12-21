@@ -3,7 +3,7 @@ import { INBOX_KINDS } from './inboxKinds';
 
 /** Delivery preferences and notification endpoints: words and forms. No React and no DOM. */
 
-export const NOTIFICATIONS_PATH = '/server?tab=notifications';
+export const NOTIFICATIONS_PATH = '/server?tab=integrations&part=notifications';
 
 export const DELIVERY_MODES: readonly DeliveryMode[] = ['PushNow', 'HeldForBrief', 'InAppOnly'];
 

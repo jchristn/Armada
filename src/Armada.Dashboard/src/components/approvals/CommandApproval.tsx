@@ -134,7 +134,7 @@ export default function CommandApproval({ request, onDecided, onSnoozed, highlig
                 )}
                 <p className="text-dim">{everything
                   ? t('This applies only to this conversation. Change it back any time in the conversation header (CLI tools).')
-                  : <>{t('You can take this back at any time.')} <Link to="/server?tab=cli-permissions">{t('See the saved rules')}</Link></>}</p>
+                  : <>{t('You can take this back at any time.')} <Link to="/server?tab=security&part=cli-permissions">{t('See the saved rules')}</Link></>}</p>
               </>
             ),
           } : null}

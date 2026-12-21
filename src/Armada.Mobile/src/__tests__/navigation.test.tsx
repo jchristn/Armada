@@ -101,8 +101,8 @@ describe('navigation model mirrors the dashboard', () => {
 
 describe('routes that became hub tabs', () => {
   it('builds the new tab links', () => {
-    expect(cliPermissionsHref()).toBe('/server?tab=cli-permissions');
-    expect(cliPermissionsHref({ requestId: 'cpr_1', section: 'requests' })).toBe('/server?tab=cli-permissions&section=requests&request=cpr_1');
+    expect(cliPermissionsHref()).toBe('/server?tab=security&part=cli-permissions');
+    expect(cliPermissionsHref({ requestId: 'cpr_1', section: 'requests' })).toBe('/server?tab=security&part=cli-permissions&section=requests&request=cpr_1');
     expect(conversationHref('psn 1')).toBe('/conversations/psn%201');
     expect(conversationHref('cnv_1', { prompt: 'a b', empty: '', none: null })).toBe('/conversations/cnv_1?prompt=a%20b');
   });

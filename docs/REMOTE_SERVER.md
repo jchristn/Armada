@@ -155,7 +155,7 @@ Behind the proxy, clients use `https://armada.example.com` for REST and `https:/
 Give every person and every machine its own bearer token, so each can be revoked alone and actions are attributed to
 a user. Tokens belong to a user; the user's role (admin, tenant admin, member) decides what the token may do.
 
-Dashboard: sign in, open **Server**, tab **Credentials** (`/dashboard/server?tab=credentials`), and create a
+Dashboard: sign in, open **Settings**, tab **Access** (`/dashboard/server?tab=access`), and create a
 credential; copy the bearer token when it is shown. (The page and route exist in the dashboard source; creating a
 credential through the browser was **not run here**.)
 
@@ -377,7 +377,7 @@ In the Harbor app's settings ([HARBOR.md](HARBOR.md#installing-and-running-the-h
 | Harbor setting | Value |
 |---|---|
 | `ServerLinkUrl` | `wss://armada.example.com/v1.0/harbor/connect` (or `ws://<host>:7890/v1.0/harbor/connect` without TLS) |
-| `AccessKey` | this Harbor's own credential, created by the user whose missions it should run: **Pair This Harbor...** in Harbor's **Settings > General**, or `armada token create --kind harbor --harbor <HarborId>` |
+| `AccessKey` | this Harbor's Harbor token (the **Harbor token** field), created by the user whose missions it should run: **Pair This Harbor...** in Harbor's **Settings > General**, or `armada token create --kind harbor --harbor <HarborId>` |
 | `Repositories` / `RepositoryRoots` | where this machine has each vessel's checkout: named per vessel, or found under root folders by remote URL (Harbor > Settings > Repositories) |
 | `DocksDirectory` / `ReposDirectory` | where the Harbor creates mission docks and its own clones (defaults `~/.armada-harbor/docks` and `~/.armada-harbor/repos`) |
 

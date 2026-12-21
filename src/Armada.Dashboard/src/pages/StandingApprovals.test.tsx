@@ -8,7 +8,7 @@ import pageSource from './StandingApprovals.tsx?raw';
 import dialogSource from '../components/standingApprovals/StandingApprovalDialog.tsx?raw';
 import tableSource from '../lib/standingApprovals.ts?raw';
 import cardSource from '../components/approvals/ProposalApproval.tsx?raw';
-import hubSource from './ServerHub.tsx?raw';
+import hubSource from '../lib/settingsLayout.ts?raw';
 import type { I18nCatalog } from '../i18n/runtime';
 import { translateTemplate } from '../i18n/runtime';
 import StandingApprovals from './StandingApprovals';
@@ -102,7 +102,7 @@ describe('Settings > Auto-approve', () => {
     const keys = new Set<string>(['Auto-approve', 'Whether the employees\' requests to run or store commands on your hosts are approved at once. Off unless an admin turns it on.']);
     for (const source of [pageSource, dialogSource, cardSource]) for (const match of source.matchAll(CALL)) keys.add(match[1].replace(/\\'/g, "'"));
     for (const match of tableSource.matchAll(TABLE)) keys.add(match[1].replace(/\\'/g, "'"));
-    expect(hubSource).toContain("label: 'Auto-approve'");
+    expect(hubSource).toContain("title: 'Auto-approve'");
     const catalog = JSON.parse(catalogSource) as I18nCatalog;
     const slots = (text: string) => (text.match(/\{\{\w+\}\}/g) ?? []).sort().join();
     const wrong: string[] = [];

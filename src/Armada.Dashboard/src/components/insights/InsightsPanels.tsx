@@ -138,7 +138,7 @@ function GuardsPanel({ query, words, turn, nameOf }: InsightsPanelProps) {
     <>
       <Tiles read={read} ids={['guardTrips', 'lineagesFrozen', 'falseTripRate']} words={words} />
       <div className="insight-grid">
-        <ChartCard chart="guardTrips" read={read} query={query} words={words} rowLabel={t('Guard')}>{(table, label) => <BarRows label={label} rows={table.rows.map((row) => ({ key: row.key, label: insightPart(t, 'guardTrips', row.key), to: '/server?tab=guards&view=limits', value: row.values.guardTrips }))} />}</ChartCard>
+        <ChartCard chart="guardTrips" read={read} query={query} words={words} rowLabel={t('Guard')}>{(table, label) => <BarRows label={label} rows={table.rows.map((row) => ({ key: row.key, label: insightPart(t, 'guardTrips', row.key), to: '/server?tab=security&part=guards&view=limits', value: row.values.guardTrips }))} />}</ChartCard>
         <ChartCard chart="guardTrend" read={read} query={query} words={words} rowLabel={t('Date')}>{(table, label) => <TrendPanels table={table} label={label} panels={panels(['guardTrips', 'columns'], ['lineagesFrozen', 'columns'])} />}</ChartCard>
         <TableCard read={read} query={query} table="by_employee" words={words} title={t('Who tripped them')} rowLabel={t('Employee')} nameOf={nameOf} />
       </div>

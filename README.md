@@ -729,12 +729,12 @@ armada tui --server http://127.0.0.1:7890  # a specific server (saved as a profi
 armada tui --profile work --route /missions
 ```
 
-Every dashboard screen opens a real TUI screen (Executives, Home, Needs You, Dispatch with its Planning and Backlog tabs, Fleet Actions, Missions, Voyages, Merge Queue, Activity, Vessels, Captains and Docks, Delivery, Configuration, API Explorer, Settings with its Storage and CLI Tool Permissions tabs), plus an Approvals center. Profiles live in `~/.armada/tui.json` with tokens in the OS keychain, and are shared with `armada profile`.
+Every dashboard screen opens a real TUI screen (Executives, Home, Needs You, Dispatch with its Planning and Backlog tabs, Fleet Actions, Missions, Voyages, Merge Queue, Activity, Vessels, Captains and Docks, Delivery, Configuration, API Explorer, Settings with its Server, Access, Security, Integrations and Diagnostics tabs), plus an Approvals center. Profiles live in `~/.armada/tui.json` with tokens in the OS keychain, and are shared with `armada profile`.
 
 | Key | Does |
 |-----|------|
 | `Ctrl+K` | Command palette: every screen, tab, and command; type an id (`msn_...`, `vsl_...`) to open it |
-| `g` then a letter | Go to: `g a` Executives, `g h` Home, `g i` Needs You, `g m` Missions, `g v` Vessels, `g c` Captains, `g d` Delivery, `g s` Settings, `g k` Settings > CLI Tool Permissions |
+| `g` then a letter | Go to: `g a` Executives, `g h` Home, `g i` Needs You, `g m` Missions, `g v` Vessels, `g c` Captains, `g d` Delivery, `g s` Settings, `g k` Settings > Security > CLI Tool Permissions |
 | `Ctrl+A` | Approvals center |
 | `Ctrl+J` | Conversation dock on any screen |
 | `Alt+A` | Ask about this: a new conversation about the current screen's subject |
@@ -1101,7 +1101,7 @@ Split mode is **experimental**: the link, the Harbor REST routes and MCP tools, 
 |---|---|
 | `ServerLinkUrl` | The Admiral's Harbor link: `ws://<admiral-host>:7890/v1.0/harbor/connect` (the Admiral port, not the MCP port). Use `wss://` behind a TLS proxy. |
 | `DashboardUrl` | Opened by the app's Dashboard button. Default `http://127.0.0.1:7890/dashboard`. |
-| `AccessKey` | The credential of this Harbor, from `armada token create --kind harbor --harbor <HarborId>`. The Harbor registers under the tenant and user who created it. A personal token is refused. |
+| `AccessKey` | This Harbor's Harbor token (the **Harbor token** field in Settings > General), from **Pair This Harbor...** or `armada token create --kind harbor --harbor <HarborId>`. The Harbor registers under the tenant and user who created it. A personal token is refused. |
 | `Capabilities` | Runtimes and tools this host offers (for example `git`, `claude`, `codex`); used for routing. Default `["git"]`. |
 | `MaxConcurrentJobs` | Jobs this Harbor accepts at once. Default 4. |
 | `Name`, `HarborId`, `HeartbeatIntervalMs`, `Appearance` | Display name, id (`hbr_`), heartbeat (default 15000 ms), and window color scheme. |
@@ -1114,7 +1114,7 @@ mkdir -m 700 secrets && openssl rand -base64 32 > secrets/master.key   # once: t
 ARMADA_INITIAL_ADMIN_PASSWORD='choose-a-password' ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-password' docker compose -f compose.split.yaml up -d
 ```
 
-Run `armada login` and `armada token create --kind harbor --harbor <HarborId>`, put the credential in the Harbor's `AccessKey`, start Harbor on the host, and check that it shows Connected on `Configuration > Harbors`. The Harbor self-registers on its first handshake. Captains launched by the Harbor call Armada's MCP server at `harbor.advertisedMcpBaseUrl`, which must be reachable from the Harbor host.
+Run `armada login` and `armada token create --kind harbor --harbor <HarborId>`, put the Harbor token in the Harbor's **Harbor token** field (`AccessKey`), start Harbor on the host, and check that it shows Connected on `Configuration > Harbors`. The Harbor self-registers on its first handshake. Captains launched by the Harbor call Armada's MCP server at `harbor.advertisedMcpBaseUrl`, which must be reachable from the Harbor host.
 
 Harbors are managed over REST at `/api/v1/harbors` and over MCP (`get_harbor`, `create_harbor`, `update_harbor`, `delete_harbor`, `set_harbor_enabled`, and `enumerate` with entityType `harbors`). Routing (dock affinity, preferred Harbor, capabilities, least load) is in [docs/HARBOR.md](docs/HARBOR.md), the wire contract in [docs/HARBOR_PROTOCOL.md](docs/HARBOR_PROTOCOL.md), and troubleshooting in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
@@ -1279,7 +1279,7 @@ The file uses camelCase keys (for example `mcp.toolCallsPerSecond`). The full li
 
 ### Administrator storage inventory
 
-System administrators can open **Settings > Storage** (`/server?tab=storage`; the old `/storage` URL redirects there) to inspect managed file sizes, log categories, database allocation and record counts, host coverage, containing volumes, largest-file samples, retention policies and recent growth. Use **Collect now** for a bounded background scan, or **Count records exactly** to opt in to database table scans. Normal page refreshes only read cached data.
+System administrators can open **Settings > Diagnostics > Storage** (`/server?tab=diagnostics&part=storage`; the old `/storage` URL redirects there) to inspect managed file sizes, log categories, database allocation and record counts, host coverage, containing volumes, largest-file samples, retention policies and recent growth. Use **Collect now** for a bounded background scan, or **Count records exactly** to opt in to database table scans. Normal page refreshes only read cached data.
 
 Storage includes configured roots outside the default data directory. Updated Harbors collect on their own machines and attach cached reports to heartbeats; older or offline Harbors show unavailable or stale coverage. File bytes describe logical lengths, database allocation is separate, and volume usage includes unrelated files. Recent history resets on Admiral restart. The limits and the settings are under [Storage inventory](docs/REST_API.md#storage-inventory) in the REST reference.
 

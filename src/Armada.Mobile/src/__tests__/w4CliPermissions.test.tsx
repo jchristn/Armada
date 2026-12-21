@@ -106,14 +106,16 @@ describe('CLI Tool Permissions', () => {
     expect(api.deleteCliPermissionRule).toHaveBeenCalledWith('cpl_1');
   });
 
-  it('is a Settings tab with Requests and Rules sub-sections in ?section=', async () => {
+  it('is a section of Settings, Security with Requests and Rules sub-sections in ?section=', async () => {
     const h = await renderW4Routes(ROUTES, '/server?tab=cli-permissions');
     await waitFor(() => expect(screen.getByTestId('cli-permission-cpr_1')).toBeTruthy());
-    expect(screen.getByTestId('server-tab-cli-permissions')).toBeTruthy();
+    // A tab of Settings before 2.0: it opens its section of the Security tab.
+    expect(screen.getByTestId('server-tab-security')).toBeTruthy();
+    expect(screen.getByTestId('server-security-tab-cli-permissions')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('cli-permissions-tab-rules'));
     await waitFor(() => expect(screen.getByTestId('cli-rule-row-cpl_1')).toBeTruthy());
     expect(h.getPathname()).toBe('/server');
-    expect(h.getSearchParams()).toEqual(expect.objectContaining({ tab: 'cli-permissions', section: 'rules' }));
+    expect(h.getSearchParams()).toEqual(expect.objectContaining({ tab: 'security', part: 'cli-permissions', section: 'rules' }));
   });
 
   it('regular users cannot create or edit rules', async () => {

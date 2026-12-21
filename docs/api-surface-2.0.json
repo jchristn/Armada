@@ -3286,7 +3286,7 @@
       "tags": [
         "Credentials"
       ],
-      "summary": "Create a Harbor credential",
+      "summary": "Create a Harbor token",
       "experimental": false
     },
     {

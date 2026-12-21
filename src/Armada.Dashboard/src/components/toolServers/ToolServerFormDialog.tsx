@@ -123,7 +123,7 @@ export default function ToolServerFormDialog({ server, onClose, onSaved }: ToolS
               <button type="button" className="btn btn-sm" onClick={() => change({ secrets: draft.secrets.filter((_, at) => at !== index) })} disabled={busy} aria-label={t('Remove {{name}}', { name: entry.name || String(index + 1) })}>{t('Remove')}</button>
             </div>
           ))}
-          <div><button type="button" className="btn btn-sm" onClick={() => change({ secrets: [...draft.secrets, { name: '', secret: '' }] })} disabled={busy}>{t('Add one')}</button>{secrets?.length === 0 && <span className="text-dim"> {t('The vault is empty.')} <Link to="/server?tab=vault">{t('Open the vault')}</Link></span>}</div>
+          <div><button type="button" className="btn btn-sm" onClick={() => change({ secrets: [...draft.secrets, { name: '', secret: '' }] })} disabled={busy}>{t('Add one')}</button>{secrets?.length === 0 && <span className="text-dim"> {t('The vault is empty.')} <Link to="/server?tab=security&part=vault">{t('Open the vault')}</Link></span>}</div>
         </div>
       </form>
     </DialogShell>

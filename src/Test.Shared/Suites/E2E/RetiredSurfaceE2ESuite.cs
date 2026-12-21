@@ -248,7 +248,7 @@ namespace Test.Shared.Suites.E2E
         private async Task OldHarborAsync(E2EServerFixture fx)
         {
             AssertContains("Install Armada Harbor 2.0.0 or later", await RefusalAsync(fx, "1.0").ConfigureAwait(false));
-            AssertContains("not a Harbor credential", await RefusalAsync(fx, HarborProtocol.Version).ConfigureAwait(false));
+            AssertContains("This is not a Harbor token", await RefusalAsync(fx, HarborProtocol.Version).ConfigureAwait(false));
         }
 
         private static async Task<string> RefusalAsync(E2EServerFixture fx, string version)

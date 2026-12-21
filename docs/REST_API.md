@@ -151,7 +151,7 @@ Authorization: Bearer <token>
 | `Provisioning` | `POST /api/v1/credentials/provisioning`, in hosted mode | The [calls of the account portal](HOSTED_PLATFORM_CONTRACT.md#the-provisioning-credential) on REST, and no others |
 
 The route decides the kind. A value is shown once, when it is created. The Admiral stores its SHA-256 hash, and for
-personal, harness and Harbor credentials an encrypted copy. Lists and reads show neither. A session of the CLI or the
+personal, harness and Harbor tokens an encrypted copy. Lists and reads show neither. A session of the CLI or the
 TUI lasts 30 days, any other 24 hours. `DELETE /api/v1/account/session` ends it.
 
 The Admiral also gives its own captains narrower tokens: one for a conversation turn and one for each mission launch. Only
@@ -1461,9 +1461,9 @@ These create the other kinds in the same way:
 | Route | Creates |
 |---|---|
 | `POST /api/v1/credentials/harness` | A harness token, for MCP only |
-| `POST /api/v1/credentials/harbor` | The credential of the Harbor named by `HarborId` (required) |
+| `POST /api/v1/credentials/harbor` | The Harbor token of the Harbor named by `HarborId` (required) |
 | `POST /api/v1/credentials/provisioning` | Hosted mode, global admins: a credential for the account portal, which makes [the portal's calls](HOSTED_PLATFORM_CONTRACT.md#the-provisioning-credential) and nothing else |
-| `POST /api/v1/credentials/enrollment-codes` | A code that yields one personal token or Harbor credential, once. 24 hours unless `ExpiresUtc` says otherwise |
+| `POST /api/v1/credentials/enrollment-codes` | A code that yields one personal token or Harbor token, once. 24 hours unless `ExpiresUtc` says otherwise |
 
 ---
 
@@ -6182,7 +6182,7 @@ turns), or `Employee` (one employee, whichever captain it runs on).
 | PUT | `/api/v1/employees/{id}/cli-permission-policy` | `CliPermissionPolicyUpdateRequest` | `200` `Employee`. `null` inherits the captain's policy, then the server default. TenantAdmin; `Bypass` needs a signed-in person. Updating the employee keeps the stored policy |
 | PUT | `/api/v1/conversations/{id}` | `ConversationUpdateRequest` with `CliPermissionPolicy` | `200` `Conversation`; see [Conversations](#conversations) |
 
-Every list and decision is the same set of rows the dashboard's Settings > CLI Tool Permissions tab, the TUI Approvals center,
+Every list and decision is the same set of rows the dashboard's Settings > Security > CLI Tool Permissions section, the TUI Approvals center,
 the inbox (`cli_permission`), MCP, and WebSocket show. Events: `cli_permission.requested` and `cli_permission.resolved`
 (see [WEBSOCKET_API.md](WEBSOCKET_API.md)).
 
@@ -8034,7 +8034,7 @@ appear on the lock screen. `data` is `{ "url": "/missions/msn_...", "kind": "fai
 "Mission \"{{mission}}\" failed.", "messageParams": { "mission": "..." } }`, plus `conversationId` for the owner of a proposal or
 conversation's permission request. `deviceId` is the registered device the message was built for, so an app signed in to more
 than one Admiral can tell which server a notification came from. `url` is a dashboard path (`/missions/{id}`, `/voyages/{id}`, `/captains/{id}`, `/deployments/{id}`,
-`/ask/{conversationId}`, `/server?tab=cli-permissions&request={id}`; before v1.2.0 this was `/cli-permissions?request={id}`, which still redirects). `badge` is the recipient's pending approvals (mission reviews,
+`/ask/{conversationId}`, `/server?tab=cli-permissions&request={id}`, which opens Settings > Security > CLI Tool Permissions since 2.0; before v1.2.0 this was `/cli-permissions?request={id}`, which still redirects). `badge` is the recipient's pending approvals (mission reviews,
 deployment approvals, proposals, and CLI permission requests in their inbox), `sound` is `default`, and recipients
 who may approve or deny a proposal or CLI permission request get the iOS `categoryId` `armada_approve_deny`; the
 app performs the action through the existing approve, deny, and decide routes. Because the text is a truncated
@@ -14676,7 +14676,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | POST | `/api/v1/credentials/enroll` | Exchange an enrollment code | `EnrollRequest` | NoAuthRequired |
 | POST | `/api/v1/credentials/enrollment-codes` | Create an enrollment code | `CredentialIssueRequest` | Authenticated |
 | POST | `/api/v1/credentials/enumerate` | Enumerate credentials | `EnumerationQuery` | Authenticated |
-| POST | `/api/v1/credentials/harbor` | Create a Harbor credential | `CredentialIssueRequest` | Authenticated |
+| POST | `/api/v1/credentials/harbor` | Create a Harbor token | `CredentialIssueRequest` | Authenticated |
 | POST | `/api/v1/credentials/harness` | Create a harness token | `CredentialIssueRequest` | Authenticated |
 | POST | `/api/v1/credentials/provisioning` | Create a provisioning credential | `CredentialIssueRequest` | AdminOnly |
 | POST | `/api/v1/credentials/rotate-issued-before-upgrade` | Replace every token issued before 2.0 |  | TenantAdmin |

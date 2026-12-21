@@ -2,6 +2,7 @@ namespace Armada.Tui.Screens
 {
     using System;
     using Armada.Core.Enums;
+    using Armada.Tui.Routing;
     using Armada.Tui.Screens.Activity;
     using Armada.Tui.Screens.Admin;
     using Armada.Tui.Screens.Feedback;
@@ -43,6 +44,11 @@ namespace Armada.Tui.Screens
             screens.Register("ApiExplorerScreen", (m, c) => new ApiExplorerScreen(m, c));
             screens.Register("ServerSettingsScreen", (m, c) => new ServerSettingsScreen(m, c));
             screens.Register("StorageScreen", (m, c) => new StorageScreen(m, c));
+            // The Settings tabs that hold sections (as in the dashboard): a section strip over the screens they hold.
+            screens.Register("SettingsAccessScreen", (m, c) => new SettingsGroupScreen(m, c, RouteTable.AccessSections, screens));
+            screens.Register("SettingsSecurityScreen", (m, c) => new SettingsGroupScreen(m, c, RouteTable.SecuritySections, screens));
+            screens.Register("SettingsIntegrationsScreen", (m, c) => new SettingsGroupScreen(m, c, RouteTable.IntegrationSections, screens));
+            screens.Register("SettingsDiagnosticsScreen", (m, c) => new SettingsGroupScreen(m, c, RouteTable.DiagnosticsSections, screens));
             screens.Register("DiagnosticsScreen", (m, c) => new DiagnosticsScreen(m, c));
             screens.Register("WhatChangedScreen", (m, c) => new WhatChangedScreen(m, c));
             screens.Register("TenantsScreen", (m, c) => new TenantsScreen(m, c));

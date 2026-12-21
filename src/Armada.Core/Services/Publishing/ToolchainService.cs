@@ -36,6 +36,8 @@ namespace Armada.Core.Services.Publishing
         public static readonly IReadOnlyList<string> Tools = new[] { "dotnet", "node", "npm", "docker", "docker-buildx", "git", "gh", "python", "twine" };
 
         private const int _TimeoutMs = 20000;
+        private const int NotInstalledExitCode = 127;
+        private const string _TwineScript = "import importlib.util, sys; importlib.util.find_spec('twine') or sys.exit(127); from importlib.metadata import version; print('twine ' + version('twine'))";
         private static readonly Regex _Number = new Regex(@"\d+(?:\.\d+)+[A-Za-z0-9.+-]*", RegexOptions.Compiled);
         private readonly string _Header = "[ToolchainService] ";
         private readonly DatabaseDriver _Database;
@@ -221,6 +223,9 @@ namespace Armada.Core.Services.Publishing
                     List<HostToolchain> tools = await ReadHostAsync(host, commands, windows, token).ConfigureAwait(false);
                     await _Database.HostToolchains.ReplaceForHostAsync(host.Id, tools, token).ConfigureAwait(false);
                     answered++;
+                    // One quiet line per host and probe: a missing optional tool is an answer, not an error.
+                    List<string> missing = tools.Where(t => !t.Available).Select(t => t.Tool).ToList();
+                    if (missing.Count > 0) _Logging.Debug(_Header + host.Id + " does not have " + String.Join(", ", missing));
                 }
                 catch (Exception e) when (!(e is OperationCanceledException))
                 {
@@ -235,13 +240,24 @@ namespace Armada.Core.Services.Publishing
         private static async Task<HostToolchain> ProbeToolAsync(Harbor host, IHostCommandExecutor commands, bool windows, string tool, CancellationToken token)
         {
             HostToolchain row = new HostToolchain { TenantId = host.TenantId, HostId = host.Id, HostName = host.Name, Tool = tool };
+            // twine is found by asking python3 whether the module is there (exit 127 when not), so a host without it is not
+            // made to run a module that does not exist.
             string[][] attempts = tool == "docker-buildx" ? new[] { new[] { "docker", "buildx", "version" } }
                 : tool == "python" ? new[] { new[] { "python3", "--version" }, new[] { "python", "--version" } }
-                : tool == "twine" ? new[] { new[] { "twine", "--version" }, new[] { "python3", "-m", "twine", "--version" } }
+                : tool == "twine" ? new[] { new[] { "twine", "--version" }, new[] { "python3", "-c", _TwineScript } }
                 : new[] { new[] { tool, "--version" } };
+            string? broken = null;
             foreach (string[] attempt in attempts)
             {
-                HostCommandRequest request = new HostCommandRequest { TimeoutMs = _TimeoutMs, Executable = windows ? attempt[0] : "/bin/sh", Arguments = windows ? attempt.Skip(1).ToList() : new List<string> { "-lc", "\"$0\" \"$@\"" } };
+                // A shell says a program is not there with exit 127: an inventory answer, which a Harbor does not log as a
+                // failure. Any other non-zero exit means the tool is there and broken, and stays a failure.
+                HostCommandRequest request = new HostCommandRequest
+                {
+                    TimeoutMs = _TimeoutMs,
+                    Executable = windows ? attempt[0] : "/bin/sh",
+                    Arguments = windows ? attempt.Skip(1).ToList() : new List<string> { "-lc", "\"$0\" \"$@\"" },
+                    ExpectedExitCodes = new List<int> { NotInstalledExitCode }
+                };
                 if (!windows) request.Arguments.AddRange(attempt);
                 HostCommandResult result;
                 try
@@ -255,17 +271,33 @@ namespace Armada.Core.Services.Publishing
                 }
 
                 if (result.TimedOut) throw new InvalidOperationException(attempt[0] + " did not answer in time.");
-                if (!result.Success) continue;
-                string text = String.IsNullOrWhiteSpace(result.StandardOutput) ? result.StandardError : result.StandardOutput;
-                string line = text.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? "";
+                if (!result.Success)
+                {
+                    if (result.ExitCode != NotInstalledExitCode && broken == null)
+                    {
+                        string detail = FirstLine(String.IsNullOrWhiteSpace(result.StandardError) ? result.StandardOutput : result.StandardError);
+                        string command = attempt[1] == "-c" ? attempt[0] + " (looking for the " + tool + " module)" : String.Join(" ", attempt);
+                        broken = attempt[0] + " is installed, but " + command + " failed (exit " + result.ExitCode + ")" + (detail.Length > 0 ? ": " + detail : "");
+                    }
+
+                    continue;
+                }
+
+                string line = FirstLine(String.IsNullOrWhiteSpace(result.StandardOutput) ? result.StandardError : result.StandardOutput);
                 Match number = _Number.Match(line);
                 row.Available = true;
-                row.Version = number.Success ? number.Value : line.Length > 100 ? line.Substring(0, 100) : line;
+                row.Version = number.Success ? number.Value : line;
                 return row;
             }
 
-            row.Message = tool + " was not found on this host.";
+            row.Message = broken ?? tool + " is not installed on this host.";
             return row;
+        }
+
+        private static string FirstLine(string? text)
+        {
+            string line = (text ?? "").Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? "";
+            return line.Length > 100 ? line.Substring(0, 100) : line;
         }
     }
 }

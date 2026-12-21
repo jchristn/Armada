@@ -3,7 +3,7 @@ import type { Translate } from './deploymentApprovalLabel';
 import { ownTeamIds } from './employees';
 
 /** Settings tab that lists the freezes. */
-export const FREEZES_PATH = '/server?tab=guards';
+export const FREEZES_PATH = '/server?tab=security&part=guards';
 
 /** Event the server sends when a freeze is placed or released. */
 export const FREEZE_EVENT_PREFIX = 'freeze.';

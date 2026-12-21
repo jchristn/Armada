@@ -81,7 +81,7 @@ describe('the words of the guards', () => {
     expect(canSwitchOff('objectiveAge')).toBe(false);
   });
 
-  it('keeps the address of the freezes', () => expect(FREEZES_PATH).toBe('/server?tab=guards'));
+  it('keeps the address of the freezes', () => expect(FREEZES_PATH).toBe('/server?tab=security&part=guards'));
 });
 
 describe('a budget draft', () => {

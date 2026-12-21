@@ -86,6 +86,29 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("hbr_mapped", mappedPlacement.HarborId, "a Harbor with its own checkout of the vessel still serves it");
             }));
 
+            cases.Add(CaseAsync("battery_fixture_vessel_runs_on_admiral", "A battery fixture vessel's mission dock goes on the Admiral host without asking any Harbor, even one that maps a checkout to its name; with requireHarborForLaunch on it waits and says why", TestTags.Negative, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                using Scenario s = await Scenario.CreateAsync(git).ConfigureAwait(false);
+                s.Settings.DataDirectory = git.AdmiralData;
+                HarborDockSettings mapped = git.Settings.Clone();
+                mapped.Repositories.Add(new HarborRepositoryMapping("app", git.Checkout));
+                using InProcessHarbor harbor = await s.ConnectAsync("hbr_battery_mapped", mapped).ConfigureAwait(false);
+                Vessel vessel = await s.CreateVesselAsync(Path.Combine(BatteryFixtureService.RootFor(git.AdmiralData), "csharp", "origin.git"), LandingModeEnum.None).ConfigureAwait(false);
+                Captain captain = await s.CreateCaptainAsync().ConfigureAwait(false);
+
+                DockPlacement placement = await s.Handler.Placement.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), captain, vessel).ConfigureAwait(false);
+                AssertFalse(placement.Wait, placement.Reason);
+                AssertNull(placement.HarborId, "a battery run is not routed to a Harbor");
+                AssertContains("battery fixture", placement.Reason, "the reason names the battery fixture");
+
+                s.Settings.RequireHarborForLaunch = true;
+                DockPlacement required = await s.Handler.Placement.ResolveDockPlacementAsync(await s.CreateMissionAsync(vessel).ConfigureAwait(false), captain, vessel).ConfigureAwait(false);
+                AssertTrue(required.Wait, "policy forbids the Admiral host, and no Harbor can serve a battery fixture");
+                AssertNull(required.HarborId);
+                AssertContains("battery fixture", required.Reason);
+            }));
+
             cases.Add(CaseAsync("harbor_refuses_path_that_does_not_exist_here", "A Harbor asked to serve a vessel whose repository is a path that does not exist on its machine says so instead of offering a clone that cannot work", TestTags.Negative, async () =>
             {
                 using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);

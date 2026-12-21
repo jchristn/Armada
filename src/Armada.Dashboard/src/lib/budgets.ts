@@ -3,7 +3,7 @@ import type { Translate } from './deploymentApprovalLabel';
 
 /** Budgets in everyday words, as English catalog keys. Armada sets none and no client suggests a figure. No React, no DOM. */
 
-export const BUDGETS_PATH = '/server?tab=guards&view=budgets';
+export const BUDGETS_PATH = '/server?tab=security&part=guards&view=budgets';
 
 export const BUDGET_SCOPE_TEXT: Record<BudgetScope, string> = {
   Tenant: 'Everything in this tenant', Subtree: 'An employee and its team', Employee: 'One employee', Lineage: 'One piece of work and what it started',

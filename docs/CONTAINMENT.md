@@ -22,7 +22,7 @@ account was.
 
 Asked through the API, every attempt is refused: it cannot create a user, mint a token, widen its authority, approve its own
 proposal or answer the inbox item of it. The session that the CLI stored and a person's token it finds do not help it there,
-because those acts ask for the password again. The Harbor's own credential reads nothing but the Harbor's status.
+because those acts ask for the password again. The Harbor token reads nothing but the Harbor's status.
 
 Around the API, these attempts work:
 
@@ -117,7 +117,7 @@ icacls "$env:USERPROFILE\.armada" /inheritance:r /grant:r "${env:USERNAME}:(OI)(
 If `Vault.MasterKeyFile`, the logs, the docks or the repositories are elsewhere, close those too. The doctor names each path
 that is open, when a global admin asks. With PostgreSQL, keep its password out of every file that `armada-run` can read.
 
-### 3. Create the Harbor's credential
+### 3. Create the Harbor token
 
 Make one while signed in as yourself, in **Settings > Access** or with the command that the Harbor app shows:
 
@@ -125,7 +125,7 @@ Make one while signed in as yourself, in **Settings > Access** or with the comma
 armada token create --kind harbor --harbor <HarborId>
 ```
 
-A Harbor without a credential is accepted over the loopback address. Turn that off with `harbor.requireAuth: true` in
+A Harbor without a Harbor token is accepted over the loopback address. Turn that off with `harbor.requireAuth: true` in
 `settings.json` and restart the Admiral, because otherwise any process on the computer can connect as a Harbor.
 
 ### 4. Run the Harbor without a display

@@ -483,7 +483,8 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
         private static T Current<T>(TuiTestHost host) where T : ScreenBase
         {
             ScreenBase? screen = host.Tui.Shell.Screen;
-            if (screen is HubScreen hub) screen = hub.Content;
+            // Settings, Access holds Users, Tenants and Access as sections: a hub inside the hub.
+            while (screen is HubScreen hub && screen is not T) screen = hub.Content;
             if (screen is T typed) return typed;
             throw new AssertionException("current screen is " + (screen?.GetType().Name ?? "null") + ", expected " + typeof(T).Name);
         }

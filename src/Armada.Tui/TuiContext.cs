@@ -74,6 +74,12 @@ namespace Armada.Tui
         public bool KeepSectionTabFocus { get; set; } = false;
 
         /// <summary>
+        /// The query parameter of the section strip that set <see cref="KeepSectionTabFocus"/>, so that of two nested strips
+        /// only that one takes the focus back. Null when it is not known.
+        /// </summary>
+        public string? SectionTabFocusParam { get; set; } = null;
+
+        /// <summary>
         /// Session.
         /// </summary>
         public SessionService Session { get; }

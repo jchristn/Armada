@@ -15,4 +15,4 @@ export const STANDING_SCOPE_TEXT: Record<StandingApprovalScope, string> = {
 };
 
 /** The Settings tab where standing approvals are kept. */
-export const STANDING_APPROVALS_PATH = '/server?tab=auto-approve';
+export const STANDING_APPROVALS_PATH = '/server?tab=security&part=auto-approve';

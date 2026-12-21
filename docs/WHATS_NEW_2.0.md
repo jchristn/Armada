@@ -90,7 +90,9 @@ Try it:
    armada org apply examples/organizations/platform-team.yaml --dry-run
    ```
 
-4. In the dashboard, open **Organization** (`/organization?tab=chart`) for the org chart.
+4. In the dashboard, open **Organization** (`/organization?tab=chart`) for the org chart: each manager with its direct
+   reports in a row below it, a team that opens and closes at every level, and a canvas that pans and zooms. **Outline**
+   shows the same tree as an indented list, and a phone shows that list.
 
 More: [EMPLOYEES.md](EMPLOYEES.md), [DUTIES.md](DUTIES.md), [HIRING.md](HIRING.md), [ORG_MANIFESTS.md](ORG_MANIFESTS.md).
 
@@ -138,7 +140,7 @@ again (a fresh elevation). Among them:
   an account that was changed from outside the tenant. On an Admiral that holds several tenants, a command on the Admiral's
   own host is for server admins only.
 - Auto-approve (off by default): a tenant admin can have the employees' requests to run or store commands on hosts
-  approved at once in their name, for one employee, a team or the tenant, in Settings, Auto-approve or with
+  approved at once in their name, for one employee, a team or the tenant, in Settings, Security, Auto-approve or with
   `armada auto-approve on`. It takes a fresh elevation to turn on, never applies under a freeze, to relayed requests, while
   the account is held or, on a server with several tenants, on the Admiral's own host unless a server admin turned it on.
 
@@ -213,7 +215,7 @@ Try it:
 1. Print the Slack app manifest and create the app from it: `armada chat manifest Slack`.
 2. Connect it. The tokens are asked for without echo: `armada chat connection add acme --provider Slack`.
 3. Link the app's direct messages to Needs You: `armada chat link add acme direct --kind NeedsYou`.
-4. Or do all of it in the dashboard under **Settings**, **Chat** (`/server?tab=chat`), which ends with a test message.
+4. Or do all of it in the dashboard under **Settings**, **Integrations**, **Chat** (`/server?tab=integrations&part=chat`), which ends with a test message.
 
 More: [CHAT.md](CHAT.md), and when to use chat, A2A or an MCP tool: [A2A_MCP_AND_CHAT.md](A2A_MCP_AND_CHAT.md).
 
@@ -246,7 +248,7 @@ Try it:
 
 1. Store a secret. The value is asked for without echo: `armada secret add DEPLOY_TOKEN`.
 2. Preview a grant: `armada secret grant DEPLOY_TOKEN --employee "Product" --vessel my-app --preview`.
-3. See the secrets and who receives each in the dashboard under **Settings**, **Vault** (`/server?tab=vault`).
+3. See the secrets and who receives each in the dashboard under **Settings**, **Security**, **Vault** (`/server?tab=security&part=vault`).
 
 More: [VAULT.md](VAULT.md), [UNTRUSTED_CONTENT.md](UNTRUSTED_CONTENT.md).
 
@@ -258,6 +260,9 @@ More: [VAULT.md](VAULT.md), [UNTRUSTED_CONTENT.md](UNTRUSTED_CONTENT.md).
 - **The setup wizard** in the dashboard, the TUI and the phone ends with a first answer of your executive. If you have no
   repository yet, choose **No Repository Yet**: the first question then needs no repository, and you add one later under
   Vessels.
+- **Settings in five tabs.** Settings has Server, Access, Security, Integrations and Diagnostics, each holding its sections
+  one under the other with links at the top, in place of fourteen tabs. A bookmark to an old tab opens its section
+  ([DASHBOARD_NAVIGATION.md](DASHBOARD_NAVIGATION.md#settings-moved)).
 - **Languages.** The dashboard, the phone, the TUI and the Harbor app are in English, Spanish (es), Simplified Chinese
   (zh-Hans), Traditional Chinese (zh-Hant), Cantonese (yue-Hant), Japanese (ja), German (de), French (fr) and Italian (it).
   English is reviewed; the other eight are marked beta until a native speaker reviews them.
@@ -284,6 +289,9 @@ Try it: `armada a2a agent-card`, then see [A2A_API.md](A2A_API.md), [REMOTE_EMPL
 The upgrade is breaking. Personas become employees and Ask threads become conversations, on every surface. Page numbers,
 planning sessions, signals, `X-Api-Key` and the default password are gone. Everyone signs in again, each script needs a token
 of its own, and each MCP client is connected again with `armada mcp install`.
+
+After the upgrade, the first sign-in opens **What Changed** (Settings, `/server?tab=what-changed`): what moved, how to sign in
+again, which Harbors to update, and what the upgrade could not settle by itself, as cards across the page.
 
 1. With the 2.0 CLI and 1.7 still installed, see what the upgrade would do. It changes nothing:
    `armada doctor --upgrade-check`.

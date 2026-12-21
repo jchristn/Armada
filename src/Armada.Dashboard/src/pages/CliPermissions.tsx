@@ -432,11 +432,11 @@ const SECTIONS: Array<{ key: Section; label: string; tooltip: string }> = [
 ];
 
 /**
- * CLI Tool Permissions, a tab of Settings (`/server?tab=cli-permissions`): the CLI tool calls captains asked Armada to
+ * CLI Tool Permissions, a tab of Settings (`/server?tab=security&part=cli-permissions`): the CLI tool calls captains asked Armada to
  * approve (Requests) and the allow / deny rules that decide matching calls without asking (Rules), as two compact
  * sub-sections under the Settings tab strip (no page header of its own). The sub-section lives in `?section=`
  * (`requests` by default) and the inbox and push notifications link here with `?request={id}`; the old
- * `/server?tab=cli-permissions` address opens it. Default policies and timeouts stay in the Server tab's settings.
+ * `/server?tab=security&part=cli-permissions` address opens it. Default policies and timeouts stay in the Server tab's settings.
  */
 export default function CliPermissions() {
   const { t } = useLocale();

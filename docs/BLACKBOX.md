@@ -323,7 +323,7 @@ paged viewer that reads 64 KB at a time; `]` and `[` move between chunks), Notes
 screen's Reservations and Black Box Doctor tabs are described in section 12.
 
 **Settings and Storage.** Settings has a **Black Box Retention** section (retention days, resolved retention, max
-entries per vessel, max total size, GC interval, keep latest, delete with mission or vessel). The Storage tab lists the
+entries per vessel, max total size, GC interval, keep latest, delete with mission or vessel). The Storage section of Settings, Diagnostics lists the
 storage target, health, usage, retention and garbage collection runs, and `G` runs a garbage collection dry run.
 Storage target credentials are edited in the dashboard or the settings file.
 

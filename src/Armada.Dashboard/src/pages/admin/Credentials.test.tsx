@@ -102,6 +102,7 @@ describe('Credentials table', () => {
     await screen.findByText('CI token');
     fireEvent.click(screen.getByRole('button', { name: /\+ Credential/ }));
     fireEvent.change(screen.getByRole('combobox', { name: /^Kind/ }), { target: { value: 'Harbor' } });
+    expect(screen.getAllByRole('option', { name: 'Harbor token' }).length).toBeGreaterThan(0);
     fireEvent.change(screen.getByPlaceholderText('hbr_...'), { target: { value: 'hbr_1' } });
     fireEvent.submit(screen.getByRole('button', { name: 'Create' }).closest('form')!);
     expect(await screen.findByDisplayValue('ahb_value')).toBeInTheDocument();

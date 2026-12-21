@@ -52,10 +52,10 @@ def sync(
     body: CredentialIssueRequest,
     idempotency_key: str | Unset = UNSET,
 ) -> Credential | IdempotentReplayNotice:
-    """Create a Harbor credential
+    """Create a Harbor token
 
-     Creates the credential of one Harbor. It is accepted by the Harbor link for that Harbor, and for the
-    reads of its own status window. Needs an elevated session.
+     Creates the Harbor token of one Harbor. It is accepted by the Harbor link for that Harbor, and for
+    the reads of its own status window. Needs an elevated session.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the
@@ -80,10 +80,10 @@ async def asyncio(
     body: CredentialIssueRequest,
     idempotency_key: str | Unset = UNSET,
 ) -> Credential | IdempotentReplayNotice:
-    """Create a Harbor credential
+    """Create a Harbor token
 
-     Creates the credential of one Harbor. It is accepted by the Harbor link for that Harbor, and for the
-    reads of its own status window. Needs an elevated session.
+     Creates the Harbor token of one Harbor. It is accepted by the Harbor link for that Harbor, and for
+    the reads of its own status window. Needs an elevated session.
 
     Args:
         idempotency_key (str | Unset): A key the caller chooses for this call. A repeat with the

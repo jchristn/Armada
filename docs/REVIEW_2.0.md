@@ -92,9 +92,11 @@ Elsewhere: `armada inbox`. In the terminal UI, each card shows the key of each a
 
 ### 4. The people: Organization > Org Chart
 
-The VP of Product leads an Engineering Director, a QA Lead and their teams. The orange dots are employees without work in
-thirty days. Switch between **Outline** and **Chart**. Click a name to open that
-employee. Or press the arrow keys to select one and **M** to see what a move would change; cancel it.
+The VP of Product leads an Engineering Director, a QA Lead and their teams. Each team is a row of cards below its
+manager; open the Engineering Director's team with the **+5** under its card, or click **Expand all**. **Needs attention**
+marks employees without work in thirty days. Drag the background to pan and use **Fit to window** to see everyone; switch
+to **Outline** for an indented list. Click a card to open that employee. Or press the arrow keys to select one and **M**
+to see what a move would change; cancel it.
 
 **Export** writes the organization as a file; **Apply a manifest** reads one and shows the difference first. The files of
 this one and of thirteen others are in [examples/organizations](../examples/organizations).

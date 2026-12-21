@@ -99,18 +99,10 @@ export const dashboardHubs = [
     path: '/server', label: 'Settings', param: 'tab', defaultTab: 'server',
     tabs: [
       { key: 'server', label: 'Server' },
-      { key: 'storage', label: 'Storage' },
-      { key: 'cli-permissions', label: 'CLI Tool Permissions' },
-      { key: 'diagnostics', label: 'Diagnostics' },
-      { key: 'tenants', label: 'Tenants' },
-      { key: 'users', label: 'Users' },
       { key: 'access', label: 'Access' },
-      { key: 'vault', label: 'Vault' },
-      { key: 'a2a', label: 'Outside Agents' },
-      { key: 'chat', label: 'Chat' },
-      { key: 'guards', label: 'Guards' },
-      { key: 'auto-approve', label: 'Auto-approve' },
-      { key: 'notifications', label: 'Notifications' },
+      { key: 'security', label: 'Security' },
+      { key: 'integrations', label: 'Integrations' },
+      { key: 'diagnostics', label: 'Diagnostics' },
       { key: 'what-changed', label: 'What Changed' },
     ],
   },
@@ -144,7 +136,7 @@ export const dashboardCollections: Record<string, { label: string; to: string }>
   environments: { label: 'Environments', to: '/delivery?tab=environments' },
   deployments: { label: 'Deployments', to: '/delivery?tab=deployments' },
   releases: { label: 'Releases', to: '/delivery?tab=releases' },
-  chat: { label: 'Chat', to: '/server?tab=chat' },
+  chat: { label: 'Chat', to: '/server?tab=integrations&part=chat' },
   registries: { label: 'Registries', to: '/delivery?tab=registries' },
   incidents: { label: 'Incidents', to: '/delivery?tab=incidents' },
   runbooks: { label: 'Runbooks', to: '/delivery?tab=runbooks' },
@@ -306,7 +298,7 @@ export function dashboardBreadcrumbs(pathname: string, search = '', t: Translate
   }
   if (pathname === '/vessels/health') return [home(t), { label: t('Vessels'), to: '/vessels' }, { label: t('Health') }];
   if (pathname === '/executives/new') return [...collectionTrail('/executives', t), { label: t('New executive') }];
-  if (pathname === '/chat/connections/new') return [...collectionTrail('/server?tab=chat', t), { label: t('New connection') }];
+  if (pathname === '/chat/connections/new') return [...collectionTrail('/server?tab=integrations&part=chat', t), { label: t('New connection') }];
   if (pathname === '/vessels/import') return [home(t), { label: t('Vessels'), to: '/vessels' }, { label: t('Import') }];
   if (pathname === '/evaluations') {
     const captainId = params.get('captainId');

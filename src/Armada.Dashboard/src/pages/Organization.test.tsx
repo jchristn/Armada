@@ -97,6 +97,8 @@ beforeEach(() => {
 });
 
 describe('Org Chart', () => {
+  // The outline: the chart, the default, has its own tests in OrgChartCanvas.test.tsx.
+  beforeEach(() => localStorage.setItem('armada_org_chart_layout', 'outline'));
   const rows = () => screen.getAllByRole('treeitem').map((row) => within(row).getByRole('link', { hidden: true }).textContent);
 
   it('is the first tab, and shows everyone below their manager with duties and status', async () => {

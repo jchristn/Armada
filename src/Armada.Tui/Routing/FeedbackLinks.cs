@@ -18,12 +18,12 @@ namespace Armada.Tui.Routing
         /// <summary>
         /// The Guards tab of Settings.
         /// </summary>
-        public const string GuardsPath = "/server?tab=guards&view=limits";
+        public const string GuardsPath = "/server?tab=security&part=guards&view=limits";
 
         /// <summary>
         /// The budgets, in the Guards tab of Settings.
         /// </summary>
-        public const string BudgetsPath = "/server?tab=guards&view=budgets";
+        public const string BudgetsPath = "/server?tab=security&part=guards&view=budgets";
 
         /// <summary>
         /// Query parameter that picks a section of either tab.

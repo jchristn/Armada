@@ -54,6 +54,9 @@ function renderChart() {
 
 beforeEach(() => {
   localStorage.clear();
+  // Most of these use the outline with every team open; the chart is the default and opens only the top two levels.
+  localStorage.setItem('armada_org_chart_layout', 'outline');
+  localStorage.setItem('armada_org_chart_open', JSON.stringify({ emp_dir: true }));
   vi.clearAllMocks();
   vi.mocked(getOrganizationTree).mockResolvedValue(page(trees));
   vi.mocked(getOrganizationAdvice).mockResolvedValue(page([{ kind: 'Idle', employeeId: 'emp_other', employeeName: 'Other', relatedEmployeeId: null, relatedEmployeeName: null, message: 'Other has had no work in thirty days.', suggestion: 'Retire it.' }]));
@@ -115,8 +118,8 @@ describe('Org Chart as the working view', () => {
     renderChart();
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Chart' }));
-    expect(screen.queryByRole('tree')).toBeNull();
-    const box = (name: string) => screen.getByRole('link', { name }).closest('.org-box') as HTMLElement;
+    expect(screen.getByRole('tree')).toHaveClass('org-tree');
+    const box = (name: string) => screen.getByRole('link', { name }).closest('.org-card') as HTMLElement;
     const data = { setData: vi.fn(), effectAllowed: '', dropEffect: '' };
     fireEvent.dragStart(box('Engineer'), { dataTransfer: data });
     const overDirector = createEvent.dragOver(box('Director'), { dataTransfer: data });
@@ -128,7 +131,7 @@ describe('Org Chart as the working view', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Move Engineer' });
     expect(within(dialog).getByRole('combobox', { name: 'New manager' })).toHaveValue('emp_other');
     await waitFor(() => expect(previewMove).toHaveBeenCalledWith('emp_eng', { managerId: 'emp_other' }));
-    expect(localStorage.getItem('armada_org_chart_view')).toBe('chart');
+    expect(localStorage.getItem('armada_org_chart_layout')).toBe('chart');
   });
 });
 

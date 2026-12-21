@@ -35,7 +35,7 @@ export function networkError(value: string): string | null {
 }
 
 /** Where the vault is, and one secret in it. */
-export const VAULT_PATH = '/server?tab=vault';
+export const VAULT_PATH = '/server?tab=security&part=vault';
 
 export function secretHref(id: string): string {
   return `${VAULT_PATH}&secret=${encodeURIComponent(id)}`;

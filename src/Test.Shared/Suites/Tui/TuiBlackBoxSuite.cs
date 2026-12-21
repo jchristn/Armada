@@ -454,8 +454,10 @@ namespace Test.Shared.Suites.Tui
 
         private static StorageScreen? Storage(TuiTestHost host)
         {
-            if (host.Tui.Shell.Screen is StorageScreen direct) return direct;
-            return (host.Tui.Shell.Screen as Armada.Tui.Screens.HubScreen)?.Content as StorageScreen;
+            Armada.Tui.Screens.ScreenBase? screen = host.Tui.Shell.Screen;
+            // Storage is a section of Settings, Diagnostics: a hub inside the hub.
+            while (screen is Armada.Tui.Screens.HubScreen hub) screen = hub.Content;
+            return screen as StorageScreen;
         }
 
         private static void Settle(TuiTestHost host)

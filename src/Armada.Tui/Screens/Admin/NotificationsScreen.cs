@@ -4,7 +4,7 @@ namespace Armada.Tui.Screens.Admin
     using Armada.Tui.Routing;
 
     /// <summary>
-    /// Settings, Notifications (<c>/server?tab=notifications</c>): what reaches the person (<c>section=mine</c>, the
+    /// Settings, Notifications (<c>/server?tab=integrations&amp;part=notifications</c>): what reaches the person (<c>section=mine</c>, the
     /// default), and for administrators the addresses Armada posts to (<c>section=endpoints</c>) and what it posted
     /// (<c>section=deliveries</c>). Not thread-safe.
     /// </summary>

@@ -296,6 +296,9 @@ meaning in the TUI, the CLI, the APIs and the docs.
   acts as its person and is refused the person-only acts, with two exceptions a person can turn on: kinds of
   approval lent to a harness token by its owner, and named secrets a tenant admin lets a personal token reveal. A
   harness token works over MCP only.
+- **Harbor token.** The credential of one Harbor, made by **Pair This Harbor...** in the Harbor app or with
+  `armada token create --kind harbor --harbor <id>`. It opens that Harbor's link and reads its own status, and nothing else.
+  A personal token is refused on the link.
 - **Elevation.** Proof that a session's person is present now: the password again, or a secret the device releases
   only to its user. It lasts minutes, lives in the client's memory, and is needed for the acts listed in [Authority
   and autonomy](#authority-and-autonomy).

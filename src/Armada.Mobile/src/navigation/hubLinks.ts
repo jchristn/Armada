@@ -36,9 +36,9 @@ function build(path: string, head: Record<string, string>, rest: Params, skip: s
   return `${path}?${pairs.map(([key, v]) => `${encodeURIComponent(key)}=${encodeURIComponent(v)}`).join('&')}`;
 }
 
-/** Link to the CLI Tool Permissions tab, optionally at one request or on a sub-section (requests | rules). */
+/** Link to the CLI Tool Permissions section of Settings, Security, optionally at one request or on a sub-section (requests | rules). */
 export function cliPermissionsHref(options: { requestId?: string | null; section?: 'requests' | 'rules' } = {}): string {
-  const head: Record<string, string> = { tab: 'cli-permissions' };
+  const head: Record<string, string> = { tab: 'security', part: 'cli-permissions' };
   if (options.section) head.section = options.section;
   if (options.requestId) head.request = options.requestId;
   return build('/server', head, {}, []);

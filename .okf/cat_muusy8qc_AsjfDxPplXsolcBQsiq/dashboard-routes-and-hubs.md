@@ -1,7 +1,7 @@
 ---
 type: "Reference"
 title: "Dashboard routes and hub pages (App.tsx)"
-description: "App.tsx declares about 85 routes (pages lazy-loaded) including redirects such as /admin/users to /server?tab=users; hubs (CaptainsHub, DeliveryHub, DispatchHub, MissionsHub, ServerHub, VesselsHub, Configuration, Activity, FleetActions) keep the tab in ?tab=."
+description: "App.tsx declares about 85 routes (pages lazy-loaded) including redirects such as /admin/users to /server?tab=access&part=users; hubs (CaptainsHub, DeliveryHub, DispatchHub, MissionsHub, ServerHub, VesselsHub, Configuration, Activity, FleetActions) keep the tab in ?tab=."
 timestamp: "2026-10-05T05:41:05.8164090Z"
 created: "2026-10-05T05:41:05.4676490Z"
 slug: "dashboard-routes-and-hubs"

@@ -11,7 +11,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Kind: personal (default), harbor, harness or provisioning.
         /// </summary>
-        [Description("Kind: personal (default), harbor, harness or provisioning")]
+        [Description("Kind: personal (default), harbor (a Harbor token), harness or provisioning")]
         [CommandOption("--kind <KIND>")]
         public string? Kind { get; set; }
 
@@ -25,7 +25,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Harbor the credential belongs to.
         /// </summary>
-        [Description("Harbor the credential belongs to")]
+        [Description("Harbor ID (hbr_...) the Harbor token belongs to; required with --kind harbor")]
         [CommandOption("--harbor <ID>")]
         public string? Harbor { get; set; }
 
