@@ -5,6 +5,7 @@ namespace Armada.Server.Mcp
     using System.Text.Json.Nodes;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core.Database;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Authority;
@@ -36,19 +37,21 @@ namespace Armada.Server.Mcp
         /// <param name="server">Server, before it starts to listen.</param>
         /// <param name="authority">Authority service.</param>
         /// <param name="employees">Employees offered as tools.</param>
+        /// <param name="database">Database driver, to read the duty of a mission's stage.</param>
         /// <returns>False when the library's methods could not be read, and then every caller sees every tool and the check at the
         /// call still holds.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public static bool Install(McpHttpServer server, AuthorityService authority, EmployeeToolService employees)
+        public static bool Install(McpHttpServer server, AuthorityService authority, EmployeeToolService employees, DatabaseDriver database)
         {
             ArgumentNullException.ThrowIfNull(server);
             ArgumentNullException.ThrowIfNull(authority);
             ArgumentNullException.ThrowIfNull(employees);
+            ArgumentNullException.ThrowIfNull(database);
             Func<RpcParameters, CancellationToken, Task<object>>? list = VoltaicMethodTable.Find(server, ToolsListMethod);
             Func<RpcParameters, CancellationToken, Task<object>>? call = VoltaicMethodTable.Find(server, McpRequiredArgumentGuard.ToolsCallMethod);
             if (list == null || call == null) return false;
 
-            McpToolCatalog catalog = new McpToolCatalog(list, authority, employees);
+            McpToolCatalog catalog = new McpToolCatalog(list, authority, employees, database);
             server.RegisterMethod(ToolsListMethod, async (RpcParameters? parameters, CancellationToken token) =>
                 (object)await catalog.PageAsync(McpToolHelpers.ResolveCallerContext(), parameters?.HasValue == true ? parameters.GetString("cursor") : null, server.PageSize, token).ConfigureAwait(false));
             server.RegisterMethod(McpRequiredArgumentGuard.ToolsCallMethod, (RpcParameters? parameters, CancellationToken token) => CallAsync(catalog, call, parameters!, token));

@@ -59,7 +59,7 @@ namespace Armada.Server.Mcp.Tools
         public const string ConsultTool = "consult_employee";
 
         /// <summary>
-        /// Tools a mission's employee may call to read.
+        /// Tools every mission's employee may call to read. The duty of its stage may add more (<see cref="DutyToolsAsync"/>).
         /// </summary>
         public static readonly IReadOnlyList<string> ReadTools = new List<string>
         {
@@ -67,6 +67,7 @@ namespace Armada.Server.Mcp.Tools
             "enumerate",
             "find_employees",
             "get_agent_card",
+            "get_artifact",
             "get_attention_summary",
             "get_captain",
             "get_consult",
@@ -141,12 +142,28 @@ namespace Armada.Server.Mcp.Tools
         /// </summary>
         /// <param name="caller">Caller.</param>
         /// <param name="toolName">Tool.</param>
+        /// <param name="dutyTools">What the duty of the run's stage gives it (<see cref="DutyToolsAsync"/>).</param>
         /// <returns>True for a read that is refused.</returns>
-        /// <exception cref="ArgumentNullException">Caller is null.</exception>
-        public static bool IsReadOutsideRun(AuthContext caller, string toolName)
+        /// <exception cref="ArgumentNullException">Caller or dutyTools is null.</exception>
+        public static bool IsReadOutsideRun(AuthContext caller, string toolName, IReadOnlyList<string> dutyTools)
         {
-            return IsMissionRun(caller) && !ReadTools.Contains(toolName, StringComparer.Ordinal)
+            if (dutyTools == null) throw new ArgumentNullException(nameof(dutyTools));
+            return IsMissionRun(caller) && !ReadTools.Contains(toolName, StringComparer.Ordinal) && !dutyTools.Contains(toolName, StringComparer.Ordinal)
                 && McpToolAuthorizationRegistry.GetOrDefault(toolName).ActionClass == ToolActionClassEnum.Read;
+        }
+
+        /// <summary>
+        /// The tools that the duty of a mission's stage names in <see cref="DutyCatalog"/>, such as <c>check_published</c> of a
+        /// Release stage. They are open to that stage and to no other mission.
+        /// </summary>
+        /// <param name="database">Database driver.</param>
+        /// <param name="caller">Caller.</param>
+        /// <returns>The tools; empty for a caller that is no mission's run.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        public static async Task<IReadOnlyList<string>> DutyToolsAsync(DatabaseDriver database, AuthContext caller)
+        {
+            Mission? own = await ReadOwnMissionAsync(database, caller).ConfigureAwait(false);
+            return own == null ? Array.Empty<string>() : DutyCatalog.For(DutyResolver.OfOrBuild(own)).ToolScope;
         }
 
         /// <summary>
@@ -168,7 +185,7 @@ namespace Armada.Server.Mcp.Tools
         /// <param name="caller">Caller.</param>
         /// <param name="toolName">Tool name.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <param name="database">Database driver, to find a shadow run; null skips that check.</param>
+        /// <param name="database">Database driver, to find a shadow run and the duty of the stage; null skips both.</param>
         /// <returns>The refusal, or null.</returns>
         /// <exception cref="ArgumentNullException">Thrown when freezes or caller is null.</exception>
         public static async Task<McpToolError?> FindRefusalAsync(IFreezeGate freezes, AuthContext caller, string toolName, CancellationToken token = default, DatabaseDriver? database = null)
@@ -180,8 +197,11 @@ namespace Armada.Server.Mcp.Tools
             bool finishes = FinishTools.Contains(toolName, StringComparer.Ordinal);
             bool reads = IsMissionRun(caller) ? ReadTools.Contains(toolName, StringComparer.Ordinal) : AskToolPolicy.IsReadOnly(toolName);
             // The authority gate decides about every act. A read is confined here, because only these reads know the scope of a run.
-            if (IsReadOutsideRun(caller, toolName))
+            if (IsReadOutsideRun(caller, toolName, Array.Empty<string>())
+                && (database == null || IsReadOutsideRun(caller, toolName, await DutyToolsAsync(database, caller).ConfigureAwait(false))))
                 return McpToolError.Forbidden("A mission cannot call " + toolName + ". It may read its work, record what it learned and submit its result; put follow-up work in the result.");
+            // What is left of a mission's reads comes from its duty, and stays open as every read does.
+            reads = reads || (IsMissionRun(caller) && McpToolAuthorizationRegistry.GetOrDefault(toolName).ActionClass == ToolActionClassEnum.Read);
             if (finishes || reads) return null;
 
             // A turn without a conversation answers a consult: it reads, and may ask somebody else.

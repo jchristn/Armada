@@ -90,6 +90,22 @@ namespace Test.Shared.Suites.E2E
                 AssertFalse(employees.IsError, "what is shared: " + employees.Text);
             }));
 
+            cases.Add(CaseAsync("reads_only_its_own_files", "It reads the files of its own work with get_artifact, and not a file of a mission out of its view", async () =>
+            {
+                using McpToolClient client = await ConnectAsync(_Token).ConfigureAwait(false);
+                string peer;
+                using (DatabaseDriver db = await OpenDatabaseAsync().ConfigureAwait(false))
+                    peer = await RunTokenFixture.ForMissionAsync(db, _ReportMissionId).ConfigureAwait(false);
+                using McpToolClient other = await ConnectAsync(peer).ConfigureAwait(false);
+                string mine = JsonHelper.Deserialize<Artifact>((await client.CallToolResultAsync("put_artifact", "{\"name\":\"mine.txt\",\"text\":\"mine\"}").ConfigureAwait(false)).Text).Id;
+                string theirs = JsonHelper.Deserialize<Artifact>((await other.CallToolResultAsync("put_artifact", "{\"name\":\"theirs.txt\",\"text\":\"theirs\"}").ConfigureAwait(false)).Text).Id;
+                AssertTrue((await client.ListToolsAsync().ConfigureAwait(false)).Any(t => t.Name == "get_artifact") || (await client.ListEveryToolAsync().ConfigureAwait(false)).Any(t => t.Name == "get_artifact"), "it is offered the tool");
+                McpToolCallResult read = await client.CallToolResultAsync("get_artifact", JsonHelper.Serialize(new { artifactId = mine })).ConfigureAwait(false);
+                AssertFalse(read.IsError, "its own file: " + read.Text);
+                AssertContains("mine", read.Text);
+                AssertEqual(McpToolErrorCodeEnum.NotFound, McpToolResultProbe.From(await client.CallToolResultAsync("get_artifact", JsonHelper.Serialize(new { artifactId = theirs })).ConfigureAwait(false)).ErrorCode, "a file of other work");
+            }));
+
             cases.Add(CaseAsync("every_other_tool_is_refused", "Every tool that is not for reading its work, recording or submitting is refused, though the person is an admin", async () =>
             {
                 // An employee that directs nobody: one that does may propose what it cannot do (AG-2.14), and a proposal parks its mission.
