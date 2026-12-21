@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import MissionDetail from './MissionDetail';
-import { deleteMission, getHarbor, getMissionDiff, getMission, getMissionBlackBox, getMissionLandingPreview, listCaptains, listCheckRuns, listDeployments, listVessels, purgeMission, retryMissionLanding } from 'armada-ai-client';
+import { deleteMission, getHarbor, getMissionDiff, getMission, getMissionBlackBox, getMissionLandingPreview, listCaptains, listCheckRuns, listDeployments, listVessels, purgeMission, retryMissionLanding, setVoyageLandingMode } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import type { Captain, Harbor, LandingPreviewResult, Mission } from 'armada-ai-client/types/models';
 import { blackBoxEntryFixture } from '../test/fixtures/blackbox';
@@ -30,6 +30,7 @@ vi.mock('armada-ai-client', () => ({
   getMissionLog: vi.fn(),
   getMissionInstructions: vi.fn(),
   getMissionLandingPreview: vi.fn(),
+  setVoyageLandingMode: vi.fn(),
   restartMission: vi.fn(),
   retryMissionLanding: vi.fn(),
   transitionMission: vi.fn(),
@@ -93,6 +94,23 @@ function renderPage() {
 }
 
 describe('MissionDetail waiting and landing', () => {
+  it('saves the voyage mode and reloads the mission and preview', async () => {
+    const manual = preview({ effectiveLandingMode: 'None', effectiveLandingModeSource: 'Voyage', voyageId: 'vyg_1', issues: [{ code: 'manual_landing_only', severity: 'Warning', title: 'Manual work', message: 'Manual work' }] } as never);
+    vi.mocked(getMission).mockResolvedValue(mission({ status: 'WorkProduced' }));
+    vi.mocked(getMissionLandingPreview).mockResolvedValue(manual);
+    vi.mocked(setVoyageLandingMode).mockImplementation(async () => {
+      vi.mocked(getMissionLandingPreview).mockResolvedValue(preview({ effectiveLandingMode: 'MergeAndPush', effectiveLandingModeSource: 'Voyage', voyageId: 'vyg_1' }));
+      return { landingMode: 'MergeAndPush' };
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Set landing mode' }));
+    const reads = vi.mocked(getMission).mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(setVoyageLandingMode).toHaveBeenCalledWith('vyg_1', 'MergeAndPush'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Set landing mode' })).toBeNull());
+    expect(vi.mocked(getMission).mock.calls.length).toBeGreaterThan(reads);
+  });
+
   it('keeps a failed diff read distinct from an empty successful diff', async () => {
     vi.mocked(getMission).mockResolvedValue(mission({ status: 'Complete' }));
     vi.mocked(getMissionLandingPreview).mockResolvedValue(preview({ missionStatus: 'Complete' }));

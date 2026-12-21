@@ -20,7 +20,19 @@ namespace Armada.Core.Services
         /// <returns>The mode.</returns>
         public static LandingModeEnum Configured(Voyage? voyage, Vessel? vessel, ArmadaSettings? settings)
         {
-            return voyage?.LandingMode ?? vessel?.LandingMode ?? settings?.LandingMode ?? LandingModeEnum.MergeAndPush;
+            return Resolve(voyage, vessel, settings).Mode;
+        }
+
+        /// <summary>Resolve the configured mode and its source together, in precedence order.</summary>
+        public static LandingModeResolution Resolve(Voyage? voyage, Vessel? vessel, ArmadaSettings? settings)
+        {
+            if (voyage?.LandingMode is LandingModeEnum voyageMode)
+                return new LandingModeResolution { Mode = voyageMode, Source = "Voyage" };
+            if (vessel?.LandingMode is LandingModeEnum vesselMode)
+                return new LandingModeResolution { Mode = vesselMode, Source = "Vessel" };
+            if (settings?.LandingMode is LandingModeEnum serverMode)
+                return new LandingModeResolution { Mode = serverMode, Source = "Server" };
+            return new LandingModeResolution { Mode = LandingModeEnum.MergeAndPush, Source = "BuiltInDefault" };
         }
 
         /// <summary>

@@ -154,7 +154,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Reconcile one mission: when it is WorkProduced, its effective landing mode is None, and its work is contained
+        /// Reconcile one mission: when it is WorkProduced, its effective landing mode is None (or was when it finished), and its work is contained
         /// in the vessel's target branch, mark it Complete.
         /// </summary>
         /// <param name="mission">Mission.</param>
@@ -179,7 +179,7 @@ namespace Armada.Core.Services
 
             Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
             LandingModeEnum effectiveMode = EffectiveLanding.For(mission, voyage, vessel, _Settings);
-            if (effectiveMode != LandingModeEnum.None) return false;
+            if (effectiveMode != LandingModeEnum.None && !await ParkedWork.IsParkedAsync(_Database, mission, token).ConfigureAwait(false)) return false;
 
             IRepositoryInspector git = _Git;
             string? repoPath = ResolveRepoPath(vessel);

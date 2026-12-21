@@ -1,3 +1,4 @@
+import LandingModeAction from '../components/shared/LandingModeAction';
 import { splitVoyageResponse } from '../lib/voyageDetail';
 import CliPermissionCountdown from '../components/cliPermissions/CliPermissionCountdown';
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
@@ -622,6 +623,7 @@ export default function MissionDetail() {
                       <span className={`readiness-issue-severity ${issue.severity.toLowerCase()}`} title={t('Error blocks landing; Warning is worth checking but does not block it.')}>{issue.severity}</span>
                     </div>
                     <div className="text-dim">{issue.message}</div>
+                    <LandingModeAction issueCode={issue.code} preview={landingPreview} onSaved={loadMission} />
                   </div>
                 ))}
               </div>

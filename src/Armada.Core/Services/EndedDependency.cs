@@ -44,7 +44,7 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Whether finished work stays on its branch: its voyage is complete, the landing mode is None and nobody asked for a merge.
+        /// Whether finished work stays on its branch: its voyage is complete, the landing mode is None (or was when it finished) and nobody asked for a merge.
         /// </summary>
         /// <param name="database">Database driver.</param>
         /// <param name="mission">The mission.</param>
@@ -58,7 +58,7 @@ namespace Armada.Core.Services
             ArgumentNullException.ThrowIfNull(database);
             ArgumentNullException.ThrowIfNull(mission);
             if (mission.Status != MissionStatusEnum.WorkProduced || voyage?.Status != VoyageStatusEnum.Complete) return false;
-            if ((voyage.LandingMode ?? vessel?.LandingMode) != LandingModeEnum.None) return false;
+            if ((voyage.LandingMode ?? vessel?.LandingMode) != LandingModeEnum.None && !await ParkedWork.IsParkedAsync(database, mission, token).ConfigureAwait(false)) return false;
             EnumerationResult<MergeEntry> merges = await database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = mission.Id, MaxResults = 100 }, token).ConfigureAwait(false);
             return !merges.Objects.Any(m => m.Status == MergeStatusEnum.Queued || m.Status == MergeStatusEnum.Testing || m.Status == MergeStatusEnum.Passed);
         }

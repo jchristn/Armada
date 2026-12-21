@@ -7017,6 +7017,22 @@
     },
     {
       "kind": "api",
+      "key": "setVesselLandingMode",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Landing Preview quick action is dashboard-only in this slice; dedicated Armada.VSCode UI is a follow-up. Shared SDK endpoint is available."
+    },
+    {
+      "kind": "api",
+      "key": "setVoyageLandingMode",
+      "status": "not-applicable",
+      "surface": "",
+      "milestone": "",
+      "notes": "Landing Preview quick action is dashboard-only in this slice; dedicated Armada.VSCode UI is a follow-up. Shared SDK endpoint is available."
+    },
+    {
+      "kind": "api",
       "key": "settleFreeze",
       "status": "implemented",
       "surface": "view:armadaNav",

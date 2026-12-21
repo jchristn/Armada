@@ -131,6 +131,10 @@ When a mission's agent exits successfully, Armada sets the mission to `WorkProdu
 | `MergeQueue` | Enqueue the mission branch into Armada's merge queue (target: the vessel's default branch) for serialized testing and landing. The mission stays `WorkProduced` while the entry is `Queued` or `Testing`, and its voyage stays `InProgress` (not `Complete`) until the entry settles: `Landed` moves the mission to `Complete`, a failure moves it to `LandingFailed`. |
 | `None` | No automated landing. The mission stays at `WorkProduced` for manual handling: merge its branch yourself (the dashboard and TUI mission pages offer **Merge in Manage Branches** instead of Land). Once the mission's commit is contained in the vessel's target branch (`git merge-base --is-ancestor`, checked right after a Manage Branches merge and on every health check), Armada moves the mission to `Complete`. |
 
+Work that finished under `None` keeps waiting for a person when the landing mode changes later, at any level and also after
+an Admiral restart: press **Land** on the mission, or merge its branch yourself. Only work that finishes after the change
+lands by itself. A held landing stays held.
+
 ### Protected branches
 
 A vessel's branch policy holds for every landing: the automatic one, **Land** and **Retry landing** on a mission, and a push
@@ -161,7 +165,7 @@ and lands the work. That covers the run you saw; another run is held and propose
 One reconciler (`LandingReconciler.SweepAsync`) runs on every health check. It reads the unlanded missions once (`WorkProduced`, `LandingFailed`, `Review`, `PullRequestOpen`, a page of up to 500 per status, continuing with the next page on the next check) and runs these cases on that one scan, in order; a mission one case changed is skipped by the later ones:
 
 1. **Landed entry.** A `WorkProduced` or `LandingFailed` mission whose latest merge entry is `Landed` is completed (an Admiral that stopped between marking the entry `Landed` and completing the mission leaves it that way).
-2. **Merged by hand.** A `WorkProduced` mission with landing mode `None` whose branch is contained in the target is completed (up to 25 per check).
+2. **Merged by hand.** A `WorkProduced` mission with landing mode `None` (now, or when its work finished) whose branch is contained in the target is completed (up to 25 per check).
 3. **Missing dock.** The missing worktree of an unlanded mission's dock is recreated from its branch.
 4. **Deferred landing.** A `LocalMerge` landing deferred on a dirty checkout is retried once the checkout is clean.
 5. **Landed elsewhere.** The stale `LandingFailed` check below.
@@ -182,8 +186,13 @@ Content that landed as a different commit without the trailer is not matched. Gi
 | Scope | Dashboard | TUI | CLI | REST |
 |---|---|---|---|---|
 | Global default | Settings > Server > Agent Settings > **Default Landing Mode** | Server settings > Agent Settings > Default Landing Mode | `armada config set landingMode MergeAndPush` (edits this machine's `settings.json`; restart the Admiral) | `PUT /api/v1/settings` with `{"LandingMode": "MergeAndPush"}` |
-| Vessel | Vessels > Edit > **Landing Mode** | Vessels > edit vessel > Landing Mode | n/a | `PUT /api/v1/vessels/{id}` with `LandingMode` |
-| Voyage | Missions > Voyages > **+ Voyage** > **Landing Mode** | New voyage > Landing Mode | `armada go --landing-mode MergeAndPush ...` | `POST /api/v1/voyages` with `LandingMode` |
+| Vessel | Vessels > Edit > **Landing Mode**, or **Set landing mode** in Landing Preview | Vessels > edit vessel > Landing Mode | n/a | `PUT /api/v1/vessels/{id}/landing-mode`, or `PUT /api/v1/vessels/{id}` with `LandingMode` |
+| Voyage | Missions > Voyages > **+ Voyage** > **Landing Mode**, or **Set landing mode** in Landing Preview | New voyage > Landing Mode | `armada go --landing-mode MergeAndPush ...` | `POST /api/v1/voyages` with `LandingMode`, later `PUT /api/v1/voyages/{id}/landing-mode` |
+
+**Set landing mode** is in the Landing Preview of a mission, a vessel and a merge queue entry, next to the issue that says that
+landing is manual. A tenant administrator sees it. It saves at the level that decides now: the voyage when the voyage sets the
+mode, otherwise the vessel. When the server default decides, it saves an override on the vessel and leaves the default alone.
+Saving lands nothing.
 
 The global default lives in `settings.json` as `landingMode`. `AutoMergePullRequests` still applies to the `PullRequest` mode.
 

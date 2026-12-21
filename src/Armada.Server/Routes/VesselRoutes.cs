@@ -313,6 +313,49 @@ namespace Armada.Server.Routes
                 .WithResponse(200, OpenApiJson.For<Vessel>("Vessel details"))
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
+            app.Put<LandingModeChangeRequest>("/api/v1/vessels/{id}/landing-mode", async (ApiRequest req) =>
+            {
+                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
+                if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
+                {
+                    req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
+                    return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
+                }
+                string id = req.Parameters["id"];
+                Vessel? existing = ctx.IsAdmin
+                    ? await _database.Vessels.ReadAsync(id).ConfigureAwait(false)
+                    : ctx.IsTenantAdmin
+                        ? await _database.Vessels.ReadAsync(ctx.TenantId!, id).ConfigureAwait(false)
+                        : await _database.Vessels.ReadAsync(ctx.TenantId!, ctx.UserId!, id).ConfigureAwait(false);
+                if (existing == null) { req.Http.Response.StatusCode = 404; return new ApiErrorResponse { Error = ApiResultEnum.NotFound, Message = "Vessel not found" }; }
+                LandingModeChangeRequest? change;
+                try { change = JsonSerializer.Deserialize<LandingModeChangeRequest>(req.Http.Request.DataAsString, _jsonOptions); }
+                catch (JsonException)
+                { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Supply LandingMode as None, LocalMerge, MergeAndPush, PullRequest, MergeQueue, or null to inherit." }; }
+                if (change == null || change.LandingMode.HasValue && !Enum.IsDefined(change.LandingMode.Value))
+                { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Unknown landing mode." }; }
+                if (change.LandingMode == LandingModeEnum.LocalMerge)
+                {
+                    if (String.IsNullOrWhiteSpace(existing.WorkingDirectory) || String.IsNullOrWhiteSpace(existing.LocalPath))
+                    { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Local Merge needs a working directory and local path." }; }
+                }
+                existing.LandingMode = change.LandingMode;
+                // Configuration only: no mission transition, landing dispatch, or release of a landing hold.
+                await _database.Vessels.UpdateAsync(existing).ConfigureAwait(false);
+                await _emitEvent("vessel.landing_mode_changed", "Landing mode changed to " + (change.LandingMode?.ToString() ?? "Inherited"),
+                    null, null, existing.Id, null, existing.TenantId, existing.UserId).ConfigureAwait(false);
+                return (object)change;
+            },
+            api => api
+                .WithTag("Vessels")
+                .WithSummary("Set vessel landing mode")
+                .WithDescription("Changes only the vessel landing mode. LandingMode is required; null inherits. Does not land finished work or release held landings. Use the existing mission Land action afterwards. LocalMerge requires a working directory and local path on the affected vessels.")
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Vessel ID"))
+                .WithRequestBody(OpenApiJson.BodyFor<LandingModeChangeRequest>("Landing mode override, or null to inherit", true))
+                .WithResponse(200, OpenApiJson.For<LandingModeChangeRequest>("Saved landing mode"))
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
+
             app.Put<Vessel>("/api/v1/vessels/{id}", async (ApiRequest req) =>
             {
                 AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);

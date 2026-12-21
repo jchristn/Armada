@@ -32,6 +32,17 @@ namespace Armada.Client
 
         #region Public-Methods
 
+        /// <summary>Set only the vessel landing override. Null inherits; this does not land or release work.</summary>
+        /// <param name="id">Vessel identifier.</param>
+        /// <param name="mode">Override, or null to inherit.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The saved override.</returns>
+        [DashboardExport("setVesselLandingMode")]
+        public Task<LandingModeChangeRequest?> SetLandingModeAsync(string id, LandingModeEnum? mode, CancellationToken token = default)
+        {
+            return _Transport.PutAsync<LandingModeChangeRequest>($"/api/v1/vessels/{ArmadaQueryString.Escape(id)}/landing-mode", new LandingModeChangeRequest { LandingMode = mode }, null, token);
+        }
+
         /// <summary>
         /// Dashboard <c>listVessels</c>: GET `/api/v1/vessels${buildQuery(params)}`.
         /// </summary>

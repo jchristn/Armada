@@ -132,11 +132,13 @@ namespace Armada.Core.Services
             // None is nothing waiting on it.
             Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await _Database.Vessels.ReadAsync(mission.VesselId!, token).ConfigureAwait(false);
             Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId!, token).ConfigureAwait(false);
+            bool landsNothing = EffectiveLanding.Configured(voyage, vessel, _Context.Settings) == LandingModeEnum.None;
             int released = 0;
             foreach (Mission holder in scope.Where(m => m.Id != mission.Id && !String.IsNullOrEmpty(m.DockId)
                 && String.Equals(m.BranchName, mission.BranchName, StringComparison.Ordinal)
-                && (m.Status == MissionStatusEnum.Complete || (m.Status == MissionStatusEnum.WorkProduced && EffectiveLanding.Configured(voyage, vessel, _Context.Settings) == LandingModeEnum.None))))
+                && (m.Status == MissionStatusEnum.Complete || m.Status == MissionStatusEnum.WorkProduced)))
             {
+                if (holder.Status == MissionStatusEnum.WorkProduced && !landsNothing && !await ParkedWork.IsParkedAsync(_Database, holder, token).ConfigureAwait(false)) continue;
                 Dock? dock = await _Database.Docks.ReadAsync(holder.DockId!, token).ConfigureAwait(false);
                 if (dock == null || !dock.Active) continue;
                 if (await _Context.Docks.ReclaimAsync(dock.Id, token: token, forceReason: "child mission " + mission.Id + " continues branch " + mission.BranchName).ConfigureAwait(false))

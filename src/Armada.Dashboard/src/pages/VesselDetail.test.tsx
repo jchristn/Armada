@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import VesselDetail from './VesselDetail';
-import { getVessel, listFleets, listMissionSummaries, listPipelines, getVesselReadiness, getVesselLandingPreview, updateVessel } from 'armada-ai-client';
+import { getVessel, listFleets, listMissionSummaries, listPipelines, getVesselReadiness, getVesselLandingPreview, updateVessel, setVesselLandingMode } from 'armada-ai-client';
 import { translateTemplate } from '../i18n/runtime';
 import type { Vessel } from 'armada-ai-client/types/models';
 
@@ -15,6 +15,7 @@ vi.mock('armada-ai-client', () => ({
   deleteVessel: vi.fn(),
   getVesselReadiness: vi.fn(),
   getVesselLandingPreview: vi.fn(),
+  setVesselLandingMode: vi.fn(),
 }));
 
 const localeValue = {
@@ -57,6 +58,24 @@ describe('VesselDetail Edit (F13)', () => {
     vi.mocked(getVesselReadiness).mockResolvedValue(null as never);
     vi.mocked(getVesselLandingPreview).mockResolvedValue(null as never);
     vi.mocked(updateVessel).mockResolvedValue(vessel);
+  });
+
+  it('saves only the landing override and reloads vessel data', async () => {
+    const manual = { vesselId: 'vsl_1', effectiveLandingMode: 'None', effectiveLandingModeSource: 'Vessel', issues: [{ code: 'manual_landing_only', severity: 'Warning', title: 'Manual work', message: 'Manual work' }] };
+    vi.mocked(getVesselLandingPreview).mockResolvedValue(manual as never);
+    vi.mocked(setVesselLandingMode).mockImplementation(async () => {
+      vi.mocked(getVesselLandingPreview).mockResolvedValue({ ...manual, effectiveLandingMode: 'MergeAndPush', issues: [] } as never);
+      return { landingMode: 'MergeAndPush' };
+    });
+    render(<MemoryRouter initialEntries={['/vessels/vsl_1']}><Routes><Route path="/vessels/:id" element={<VesselDetail />} /></Routes></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Set landing mode' }));
+    const reads = vi.mocked(getVessel).mock.calls.length;
+    const writes = vi.mocked(updateVessel).mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(setVesselLandingMode).toHaveBeenCalledWith('vsl_1', 'MergeAndPush'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Set landing mode' })).toBeNull());
+    expect(vi.mocked(getVessel).mock.calls.length).toBeGreaterThan(reads);
+    expect(vi.mocked(updateVessel).mock.calls.length).toBe(writes);
   });
 
   it('shows the landing settings and keeps them on save', async () => {

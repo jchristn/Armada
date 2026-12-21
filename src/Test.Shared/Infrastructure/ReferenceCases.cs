@@ -207,6 +207,7 @@ namespace Test.Shared.Infrastructure
             [@"PUT /api/v1/cli-permissions/rules/\{id\} CreatedByUserId"] = "Written by the server",
             [@"(POST|PUT) /api/v1/registries\S* Packages\.RegistryId"] = "Written by the server",
             [@"POST /api/v1/pipelines/compose Stages\.PipelineId"] = "Written by the server",
+            [@"POST /api/v1/conversations/\{id\}/captain-reassign CaptainId"] = "ConversationService.RequireCaptainIdAsync, as PUT /api/v1/conversations/{id}",
             [@"POST /api/v1/captains/\{id\}/(evaluate|usage/capture) CaptainId"] = "The captain of the path wins",
             [@"POST /api/v1/secret-grants/preview (WorkflowProfileId|SourceGrantId)"] = "The same checks as POST /api/v1/secret-grants",
             [@"POST /api/v1/vessels/import (BatchId|FleetId)"] = "VesselImportService looks both up in the tenant, the batch first",

@@ -935,6 +935,8 @@ if TYPE_CHECKING:
     from .job_status_enum import JobStatusEnum
     from .join_policy_enum import JoinPolicyEnum
     from .judge_strength_policy_enum import JudgeStrengthPolicyEnum
+    from .landing_mode_change_request import LandingModeChangeRequest
+    from .landing_mode_change_request_input import LandingModeChangeRequestInput
     from .landing_mode_enum import LandingModeEnum
     from .landing_preview_issue import LandingPreviewIssue
     from .landing_preview_result import LandingPreviewResult
@@ -2881,6 +2883,8 @@ _MODULES = {
     "JobStatusEnum": ".job_status_enum",
     "JoinPolicyEnum": ".join_policy_enum",
     "JudgeStrengthPolicyEnum": ".judge_strength_policy_enum",
+    "LandingModeChangeRequest": ".landing_mode_change_request",
+    "LandingModeChangeRequestInput": ".landing_mode_change_request_input",
     "LandingModeEnum": ".landing_mode_enum",
     "LandingPreviewIssue": ".landing_preview_issue",
     "LandingPreviewResult": ".landing_preview_result",
@@ -4816,6 +4820,8 @@ __all__ = (
     "JobStatusEnum",
     "JoinPolicyEnum",
     "JudgeStrengthPolicyEnum",
+    "LandingModeChangeRequest",
+    "LandingModeChangeRequestInput",
     "LandingModeEnum",
     "LandingPreviewIssue",
     "LandingPreviewResult",

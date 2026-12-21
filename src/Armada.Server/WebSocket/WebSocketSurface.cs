@@ -254,6 +254,8 @@ namespace Armada.Server.WebSocket
                 "mission.batch_deleted", "mission.completed", "mission.deleted", "mission.landing_failed", "mission.manual_complete_no_dock",
                 "mission.pull_request_open", "mission.restarted", "mission.review_approved", "mission.review_denied",
                 "mission.work_produced",
+                "vessel.landing_mode_changed",
+                "voyage.landing_mode_changed",
                 "mission.stage_tiered_up_for_time", "mission.stage_over_budget", "mission.stage_rerouted", "mission.waiting_for_approval", "mission.awaiting_answer", "mission.awaiting_amendment", "mission.answer_received", "mission.amendment_received", "mission.waiting_long", "mission.approval_answered",
                 "vessel.batch_deleted",
                 "voyage.batch_deleted", "voyage.deleted"

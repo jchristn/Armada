@@ -337,6 +337,12 @@ Nothing. What 1.x had deprecated is removed.
   all together; the task stays in Activity, and a later failure appears again. A failed usage capture also goes by itself once no
   captain is captured under its old name, for example after the captain was bound to a runtime login.
 - Explicit Complete for manually landed WorkProduced missions now verifies the recorded commit and current dock work against a freshly fetched integration branch, then completes the mission and releases its dock and captain. REST and MCP accept optional TargetBranch/targetBranch for targets such as feature/v2.0.0, use the owning Harbor for remote repositories, refuse unverified work with Conflict, and report asynchronous landing as in_progress instead of falsely reporting completion. REST preserves ordinary Review lifecycle transitions and read-only completion while protecting explicit RequiresReview gates.
+- **Set landing mode in Landing Preview.** When landing is manual, the Landing Preview of a mission, a vessel and a merge queue
+  entry has a button that sets the landing mode where it is decided, on the voyage or the vessel, and changes nothing else
+  (`PUT /api/v1/voyages/{id}/landing-mode`, `PUT /api/v1/vessels/{id}/landing-mode`). Saving lands nothing.
+- **Changing the landing mode no longer lands work that was left for you.** Work that finished under `None` was taken for a lost
+  landing once the mode changed, and was landed, queued or marked LandingFailed about five minutes later. It now waits until
+  you press Land or merge its branch, also after a restart. Work that finished before this version is not marked and behaves as before.
 
 - A deployment approved twice at once could run twice, and one whose call was cut off stayed Running. The second call is now
   refused, and the cut-off one ends as Failed.

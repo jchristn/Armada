@@ -50,7 +50,9 @@ namespace Test.Shared.Suites.E2E
                                 "create returns once the mission is admitted: " + mission.Status);
                         }
                         // Create returns after admission; dock provisioning and launch finish in the background.
-                        for (int attempt = 0; attempt < 100; attempt++)
+                        // Only the start is awaited here, so a busy machine gets time for three git worktrees.
+                        DateTime startedBy = DateTime.UtcNow.AddSeconds(60);
+                        while (DateTime.UtcNow < startedBy)
                         {
                             missions.Clear();
                             foreach (string id in missionIds) missions.Add(await Get<Mission>(client, "/api/v1/missions/" + id));

@@ -1325,7 +1325,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(branchName) || !String.Equals(earlier.BranchName, branchName, StringComparison.Ordinal)) return false;
             Voyage? voyage = String.IsNullOrEmpty(earlier.VoyageId) ? null : await _Database.Voyages.ReadAsync(earlier.VoyageId, token).ConfigureAwait(false);
             Vessel? vessel = String.IsNullOrEmpty(earlier.VesselId) ? null : await _Database.Vessels.ReadAsync(earlier.VesselId, token).ConfigureAwait(false);
-            if (EffectiveLanding.Configured(voyage, vessel, _Settings) != LandingModeEnum.None) return false;
+            if (EffectiveLanding.Configured(voyage, vessel, _Settings) != LandingModeEnum.None && !await ParkedWork.IsParkedAsync(_Database, earlier, token).ConfigureAwait(false)) return false;
             EnumerationResult<MergeEntry> entries = await _Database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = earlier.Id, MaxResults = 100 }, token).ConfigureAwait(false);
             return !entries.Objects.Any(e => e.Status == MergeStatusEnum.Queued || e.Status == MergeStatusEnum.Testing || e.Status == MergeStatusEnum.Passed);
         }

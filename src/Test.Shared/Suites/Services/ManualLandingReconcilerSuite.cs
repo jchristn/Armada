@@ -94,6 +94,29 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("parked_work_reconciled_after_mode_change", "Work that finished under None is completed once its branch is merged by hand, also after the mode changed", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    string repo = TestGitRepoHelper.CreateWorkingRepoCopy();
+                    try
+                    {
+                        CommitOnBranch(repo, "armada/parked-work");
+                        Mission mission = await CreateMissionAsync(testDb, repo, LandingModeEnum.MergeAndPush, "armada/parked-work");
+                        await ParkedWork.RecordAsync(testDb.Driver, mission.Id, LandingModeEnum.None);
+                        ManualLandingReconciler reconciler = CreateReconciler(testDb);
+                        AssertEqual(0, await reconciler.ReconcileAsync(), "not merged yet");
+                        RunGit(repo, "merge", "--no-ff", "--no-edit", "armada/parked-work");
+                        AssertEqual(1, await reconciler.ReconcileAsync(), "nothing else would ever complete it");
+                        AssertEqual(MissionStatusEnum.Complete, (await testDb.Driver.Missions.ReadAsync(mission.Id))!.Status);
+                    }
+                    finally
+                    {
+                        TestTemp.TryDelete(repo);
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("completing_stage_not_reconciled", "A mission whose stage still holds its dock is left until the stage has ended", TestTags.Negative, async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())

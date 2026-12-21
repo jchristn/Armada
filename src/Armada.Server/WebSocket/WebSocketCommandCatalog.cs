@@ -218,6 +218,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Vessels", "preview_vessel_scaffold", "POST", "/vessels/scaffold/preview"));
             list.Add(Call("Vessels", "update_vessel", "PUT", "/vessels/{id}"));
             list.Add(Call("Vessels", "update_vessel_context", "PATCH", "/vessels/{id}/context"));
+            list.Add(Call("Vessels", "set_vessel_landing_mode", "PUT", "/vessels/{id}/landing-mode"));
             list.Add(Call("Vessels", "build_vessel_context", "POST", "/vessels/{id}/build-context"));
             list.Add(Call("Vessels", "delete_vessel", "DELETE", "/vessels/{id}"));
             list.Add(Call("Vessels", "delete_vessels", "POST", "/vessels/delete/multiple"));
@@ -274,6 +275,7 @@ namespace Armada.Server.WebSocket
             list.Add(List("Voyages", "list_voyage_progress", "/voyages/progress/enumerate").BodyFrom("status"));
             list.Add(Call("Voyages", "get_voyage", "GET", "/voyages/{id}"));
             list.Add(Call("Voyages", "create_voyage", "POST", "/voyages"));
+            list.Add(Call("Voyages", "set_voyage_landing_mode", "PUT", "/voyages/{id}/landing-mode"));
             list.Add(Call("Voyages", "cancel_voyage", "DELETE", "/voyages/{id}"));
             list.Add(Call("Voyages", "purge_voyage", "DELETE", "/voyages/{id}/purge"));
             list.Add(Call("Voyages", "delete_voyages", "POST", "/voyages/delete/multiple"));

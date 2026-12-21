@@ -7121,6 +7121,22 @@
     },
     {
       "kind": "api",
+      "key": "setVesselLandingMode",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "W3.1",
+      "notes": "Landing Preview quick action is dashboard-only in this slice; dedicated Armada.Mobile UI is a follow-up. Shared SDK endpoint is available."
+    },
+    {
+      "kind": "api",
+      "key": "setVoyageLandingMode",
+      "status": "not-applicable",
+      "mobile": "",
+      "workstream": "W2.3",
+      "notes": "Landing Preview quick action is dashboard-only in this slice; dedicated Armada.Mobile UI is a follow-up. Shared SDK endpoint is available."
+    },
+    {
+      "kind": "api",
       "key": "settleFreeze",
       "status": "not-applicable",
       "mobile": "",

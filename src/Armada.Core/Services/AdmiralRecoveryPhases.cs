@@ -175,6 +175,8 @@ namespace Armada.Core.Services
                         _Logging.Info(_Header + "finished mission " + mission.Id + ", which had produced its work in a " + mission.WorkspaceKind + " workspace");
                     continue;
                 }
+                // Work that mode None left for a person is not lost either, whatever the mode is now.
+                if (await ParkedWork.IsParkedAsync(_Database, mission, token).ConfigureAwait(false)) continue;
                 // A held landing is not lost. A proposal that could not be filed is filed here.
                 if (await _Admiral.HeldLandings.HoldAsync(mission, token).ConfigureAwait(false)) continue;
                 if (mergeQueue)
@@ -232,6 +234,8 @@ namespace Armada.Core.Services
                     }, token).ConfigureAwait(false);
                 }
             }
+
+            await ParkedWork.ForgetEndedAsync(_Database, produced, token).ConfigureAwait(false);
         }
 
         // Run the landing of a mission whose handoff was lost again, unless it has been run again MergeQueueRequeueLimit

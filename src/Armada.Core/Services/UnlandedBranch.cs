@@ -34,7 +34,7 @@ namespace Armada.Core.Services
             if (mission.Status != MissionStatusEnum.WorkProduced && mission.Status != MissionStatusEnum.Complete) return false;
             if (String.IsNullOrWhiteSpace(mission.BranchName) || MissionModeContract.IsReadOnly(mission.Mode)) return false;
             Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
-            if (EffectiveLanding.Configured(voyage, vessel, settings) != LandingModeEnum.None) return false;
+            if (EffectiveLanding.Configured(voyage, vessel, settings) != LandingModeEnum.None && !await ParkedWork.IsParkedAsync(database, mission, token).ConfigureAwait(false)) return false;
             if (mission.Status == MissionStatusEnum.WorkProduced) return true;
             // A merge of any mission of the branch carries the ones below it.
             List<Mission> sharing = voyage == null ? new List<Mission> { mission } : await database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false);

@@ -105,6 +105,53 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(before, after, "origin main did not move");
             }));
 
+            foreach (LandingModeEnum requestedMode in new[] { LandingModeEnum.MergeAndPush, LandingModeEnum.MergeQueue })
+            {
+                LandingModeEnum mode = requestedMode;
+                cases.Add(CaseAsync("explicit_land_parked_" + mode, "Explicit Land publishes parked WorkProduced work using " + mode + " and preserves a hold", async () =>
+                {
+                    using LandingScenario scenario = await LandingScenario.CreateAsync(LandingModeEnum.None).ConfigureAwait(false);
+                    Mission parked = scenario.Missions[0];
+                    // The handler records the decision of mode None, also when the mode became None after the work was produced.
+                    await scenario.Landing.HandleMissionCompleteAsync(parked, scenario.Docks[0]).ConfigureAwait(false);
+                    AssertTrue(await ParkedWork.IsParkedAsync(scenario.Database, (await scenario.Database.Missions.ReadAsync(parked.Id).ConfigureAwait(false))!).ConfigureAwait(false), "None parks the work");
+                    Vessel vessel = scenario.VesselList[0];
+                    vessel.LandingMode = mode;
+                    await scenario.Database.Vessels.UpdateAsync(vessel).ConfigureAwait(false);
+                    LoggingModule logging = new LoggingModule();
+                    logging.Settings.EnableConsole = false;
+                    LandingService explicitLand = new LandingService(logging, scenario.Database, scenario.Settings, scenario.GitService);
+                    List<string> requests = new List<string>();
+                    explicitLand.OnPerformLanding = async (mission, dock) =>
+                    {
+                        requests.Add(mission.Id);
+                        await scenario.Landing.HandleMissionCompleteAsync(mission, dock).ConfigureAwait(false);
+                    };
+                    // Exercise the same WorkProduced entry point as POST missions/{id}/retry-landing.
+                    AssertEqual(MissionStatusEnum.WorkProduced, (await scenario.Database.Missions.ReadAsync(parked.Id).ConfigureAwait(false))!.Status);
+                    await explicitLand.RetryLandingAsync(parked.Id).ConfigureAwait(false);
+                    AssertEqual(1, requests.Count, "capture sees exactly one explicit request");
+                    AssertEqual(parked.Id, requests[0]);
+                    AssertNull(await scenario.Database.RecoveryState.ReadAsync(RecoveryStateKinds.ParkedWork, parked.Id).ConfigureAwait(false), "a landing that was asked for is recovered like any other");
+                    if (mode == LandingModeEnum.MergeQueue)
+                    {
+                        AssertEqual(1, (await scenario.Database.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = parked.Id }).ConfigureAwait(false)).Objects.Count);
+                        await scenario.MergeQueue.ProcessQueueAsync().ConfigureAwait(false);
+                    }
+                    AssertEqual(MissionStatusEnum.Complete, (await scenario.Database.Missions.ReadAsync(parked.Id).ConfigureAwait(false))!.Status);
+                    AssertContains("work of vessel 0", await SharedCloneGitFixture.RunGitAsync(scenario.Git.OriginPath, CancellationToken.None, "log", "--format=%s", "main").ConfigureAwait(false));
+                    Mission held = scenario.Missions[1];
+                    await scenario.Database.DispatchTerms.ApplyToMissionAsync(held.Id, new DispatchTerms { LandingHeld = true }).ConfigureAwait(false);
+                    Vessel heldVessel = scenario.VesselList[1];
+                    heldVessel.LandingMode = mode;
+                    await scenario.Database.Vessels.UpdateAsync(heldVessel).ConfigureAwait(false);
+                    AssertTrue(EffectiveLanding.IsHeld((await scenario.Database.Missions.ReadAsync(held.Id).ConfigureAwait(false))!));
+                    AssertFalse(await explicitLand.RetryLandingAsync(held.Id).ConfigureAwait(false), "Land refuses a hold");
+                    AssertEqual(1, requests.Count, "held work never reaches landing");
+                    AssertEqual(MissionStatusEnum.WorkProduced, (await scenario.Database.Missions.ReadAsync(held.Id).ConfigureAwait(false))!.Status);
+                }));
+            }
+
             foreach (LandingModeEnum landingMode in new[] { LandingModeEnum.MergeAndPush, LandingModeEnum.LocalMerge, LandingModeEnum.PullRequest, LandingModeEnum.MergeQueue, LandingModeEnum.None })
             {
                 LandingModeEnum mode = landingMode;

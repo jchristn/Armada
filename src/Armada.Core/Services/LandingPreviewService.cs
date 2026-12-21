@@ -44,7 +44,8 @@ namespace Armada.Core.Services
             if (vessel == null) throw new ArgumentNullException(nameof(vessel));
 
             // Same order as mission landing: vessel, then the Admiral default, then MergeAndPush. A vessel preview has no voyage.
-            LandingModeEnum effectiveLandingMode = ResolveEffectiveLandingMode(vessel, null);
+            LandingModeResolution resolution = EffectiveLanding.Resolve(null, vessel, _Settings);
+            LandingModeEnum effectiveLandingMode = resolution.Mode;
             bool landingModeInherited = !vessel.LandingMode.HasValue;
 
             LandingPreviewResult result = new LandingPreviewResult
@@ -54,6 +55,7 @@ namespace Armada.Core.Services
                 TargetBranch = !String.IsNullOrWhiteSpace(vessel.DefaultBranch) ? vessel.DefaultBranch : "main",
                 LandingMode = vessel.LandingMode,
                 EffectiveLandingMode = effectiveLandingMode,
+                EffectiveLandingModeSource = resolution.Source,
                 BranchCleanupPolicy = vessel.BranchCleanupPolicy,
                 RequirePassingChecksToLand = vessel.RequirePassingChecksToLand,
                 RequirePullRequestForProtectedBranches = vessel.RequirePullRequestForProtectedBranches,
@@ -85,17 +87,20 @@ namespace Armada.Core.Services
 
             // Same order as MissionLandingHandler: voyage, then vessel, then the Admiral default, then MergeAndPush.
             Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
-            LandingModeEnum effectiveLandingMode = ResolveEffectiveLandingMode(vessel, voyage);
+            LandingModeResolution resolution = EffectiveLanding.Resolve(voyage, vessel, _Settings);
+            LandingModeEnum effectiveLandingMode = resolution.Mode;
             bool landingModeInherited = !vessel.LandingMode.HasValue && voyage?.LandingMode == null;
 
             LandingPreviewResult result = new LandingPreviewResult
             {
                 VesselId = vessel.Id,
                 MissionId = mission.Id,
+                VoyageId = voyage?.Id,
                 SourceBranch = NormalizeEmpty(mission.BranchName),
                 TargetBranch = !String.IsNullOrWhiteSpace(vessel.DefaultBranch) ? vessel.DefaultBranch : "main",
                 LandingMode = vessel.LandingMode,
                 EffectiveLandingMode = effectiveLandingMode,
+                EffectiveLandingModeSource = resolution.Source,
                 ManualLandingOnly = effectiveLandingMode == LandingModeEnum.None,
                 BranchCleanupPolicy = vessel.BranchCleanupPolicy,
                 RequirePassingChecksToLand = vessel.RequirePassingChecksToLand,
@@ -154,11 +159,6 @@ namespace Armada.Core.Services
             }
 
             result.HasPassingChecks = ordered.Any(run => run.Status == CheckRunStatusEnum.Passed);
-        }
-
-        private LandingModeEnum ResolveEffectiveLandingMode(Vessel vessel, Voyage? voyage)
-        {
-            return EffectiveLanding.Configured(voyage, vessel, _Settings);
         }
 
         private static void EvaluateCommonIssues(LandingPreviewResult result, bool landingModeInherited)
