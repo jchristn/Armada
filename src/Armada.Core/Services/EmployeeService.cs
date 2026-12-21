@@ -125,7 +125,7 @@ namespace Armada.Core.Services
         {
             if (caller == null) throw new ArgumentNullException(nameof(caller));
             if (String.IsNullOrEmpty(name)) return null;
-            Employee? employee = await _Database.Employees.ReadByNameAsync(TenantOf(caller), name, token).ConfigureAwait(false);
+            Employee? employee = await EmployeeNameLookup.ReadAsync(_Database, TenantOf(caller), name, token).ConfigureAwait(false);
             return employee != null && CanView(caller, employee) ? employee : null;
         }
 
@@ -552,6 +552,60 @@ namespace Armada.Core.Services
                 try
                 {
                     if (await _Database.Employees.UpdateAsync(employee, null, _Tree.MaxDepth, token).ConfigureAwait(false)) return EmployeeWriteResult.Success(employee, null);
+                }
+                catch (OrganizationTreeException ex)
+                {
+                    return TreeRefused(ex);
+                }
+            }
+
+            return Conflict(employeeId);
+        }
+
+        /// <summary>
+        /// Give a built-in employee its place in the company structure on the server's own behalf, as the seeding of a tenant
+        /// that comes from 1.x does: a new name, title and description, and a manager when it has none. A new description
+        /// writes a revision of origin Upgrade with the reason. Never call it for a request.
+        /// </summary>
+        /// <param name="employeeId">Employee id.</param>
+        /// <param name="name">New name, or null to keep it.</param>
+        /// <param name="title">New title, or null to keep it.</param>
+        /// <param name="description">New description, or null to keep it.</param>
+        /// <param name="managerId">Manager to place it under when it has none, or null.</param>
+        /// <param name="reason">Why, recorded on the revision.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The result. NotFound when the employee is gone; refused when the tree does not allow the place.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the employee id is missing.</exception>
+        /// <exception cref="DuplicateEntityException">Thrown when another employee of the tenant has the new name.</exception>
+        public async Task<EmployeeWriteResult> ReshapeBuiltInAsync(string employeeId, string? name, string? title, string? description, string? managerId, string reason, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(employeeId)) throw new ArgumentNullException(nameof(employeeId));
+            for (int attempt = 0; attempt < MaxWriteAttempts; attempt++)
+            {
+                Employee? employee = await _Database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false);
+                if (employee == null) return EmployeeWriteResult.Fail(EmployeeWriteStatusEnum.NotFound, "Employee not found: " + employeeId + ". List the employees to see their names and ids.");
+                string before = EmployeeDefinition.From(employee, await TemplateTextAsync(employee, token).ConfigureAwait(false)).ComputeHash();
+                if (!String.IsNullOrEmpty(name) && !String.Equals(employee.Name, name, StringComparison.Ordinal))
+                {
+                    employee.Name = name;
+                    await DuplicateEntityGuard.EnsureEmployeeNameAvailableAsync(_Database, employee, token).ConfigureAwait(false);
+                }
+
+                if (title != null) employee.Title = title;
+                if (description != null) employee.Description = description;
+                if (managerId != null && employee.ParentEmployeeId == null)
+                {
+                    employee.ParentEmployeeId = managerId;
+                    employee.OwnerUserId = null;
+                    employee.Shared = employee.Scope == ScopeEnum.TenantWide;
+                }
+
+                EmployeeRevision? revision = new EmployeeRevision(employee, EmployeeRevisionOriginEnum.Upgrade, await TemplateTextAsync(employee, token).ConfigureAwait(false)) { Reason = reason };
+                if (String.Equals(revision.ContentHash, before, StringComparison.Ordinal)) revision = null;
+                try
+                {
+                    if (await _Database.Employees.UpdateAsync(employee, revision, _Tree.MaxDepth, token).ConfigureAwait(false))
+                        return Stored(EmployeeWriteResult.Success(employee, revision), EmployeeChangeKindEnum.Updated);
                 }
                 catch (OrganizationTreeException ex)
                 {

@@ -56,7 +56,7 @@ namespace Armada.Core.Services
             string key = idOrName.Trim();
             Employee? employee = await _Database.Employees.ReadAsync(key, token).ConfigureAwait(false);
             if (employee == null && !key.StartsWith(Constants.EmployeeIdPrefix, StringComparison.Ordinal))
-                employee = await _Database.Employees.ReadByNameAsync(caller.TenantId ?? Constants.DefaultTenantId, key, token).ConfigureAwait(false);
+                employee = await EmployeeNameLookup.ReadAsync(_Database, caller.TenantId ?? Constants.DefaultTenantId, key, token).ConfigureAwait(false);
             if (employee == null || !await CanReadAsync(caller, employee, token).ConfigureAwait(false)) return null;
             return employee;
         }

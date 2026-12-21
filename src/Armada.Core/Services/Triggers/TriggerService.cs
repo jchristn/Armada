@@ -395,7 +395,7 @@ namespace Armada.Core.Services.Triggers
             {
                 string key = request.Employee.Trim();
                 Employee? employee = await _Database.Employees.ReadAsync(trigger.TenantId, key, token).ConfigureAwait(false)
-                    ?? await _Database.Employees.ReadByNameAsync(trigger.TenantId, key, token).ConfigureAwait(false);
+                    ?? await EmployeeNameLookup.ReadAsync(_Database, trigger.TenantId, key, token).ConfigureAwait(false);
                 if (employee == null) throw new ArgumentException("No employee " + key + " in the tenant.", nameof(request));
                 if (employee.Status == EmployeeStatusEnum.Retired) throw new ArgumentException("The employee " + employee.Name + " is retired.", nameof(request));
                 string? remote = RemoteWakeRule.Refusal(employee);

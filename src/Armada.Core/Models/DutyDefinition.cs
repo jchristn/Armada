@@ -23,6 +23,12 @@ namespace Armada.Core.Models
         public string? BuiltInEmployeeName { get; init; } = null;
 
         /// <summary>
+        /// The name the built-in employee had in 1.x and before the company structure, or null when it had none. Pipelines,
+        /// missions and people may still name it, and the name keeps finding the employee.
+        /// </summary>
+        public string? PreviousBuiltInEmployeeName { get; init; } = null;
+
+        /// <summary>
         /// Prompt template of the duty, or null when the template follows the employee's own name.
         /// </summary>
         public string? PromptTemplateName { get; init; } = null;

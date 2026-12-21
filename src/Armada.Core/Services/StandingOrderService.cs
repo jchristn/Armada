@@ -184,7 +184,7 @@ namespace Armada.Core.Services
             if (!String.IsNullOrWhiteSpace(request.EmployeeId) && !String.Equals(request.EmployeeId.Trim(), order.EmployeeId, StringComparison.Ordinal))
             {
                 Employee? named = await _Database.Employees.ReadAsync(order.TenantId, request.EmployeeId.Trim(), token).ConfigureAwait(false)
-                    ?? await _Database.Employees.ReadByNameAsync(order.TenantId, request.EmployeeId.Trim(), token).ConfigureAwait(false);
+                    ?? await EmployeeNameLookup.ReadAsync(_Database, order.TenantId, request.EmployeeId.Trim(), token).ConfigureAwait(false);
                 if (named == null || named.Id != order.EmployeeId) throw new ArgumentException("An order's employee cannot change. Create an order on the other employee and pause this one.", "EmployeeId");
             }
 
@@ -569,7 +569,7 @@ namespace Armada.Core.Services
         {
             string tenant = String.IsNullOrEmpty(caller.TenantId) ? Constants.DefaultTenantId : caller.TenantId;
             Employee? employee = await _Database.Employees.ReadAsync(idOrName, token).ConfigureAwait(false)
-                ?? await _Database.Employees.ReadByNameAsync(tenant, idOrName, token).ConfigureAwait(false);
+                ?? await EmployeeNameLookup.ReadAsync(_Database, tenant, idOrName, token).ConfigureAwait(false);
             if (employee == null || !CanSee(caller, employee.TenantId ?? Constants.DefaultTenantId, employee))
                 throw new KeyNotFoundException("Employee not found: " + idOrName + ". List the employees to see their names and ids.");
             return employee;

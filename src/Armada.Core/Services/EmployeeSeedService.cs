@@ -9,12 +9,15 @@ namespace Armada.Core.Services
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Organization;
 
     /// <summary>
-    /// Gives each tenant its built-in organization (AG-1.8): one executive named Ask Armada, the built-in employees below
-    /// it, and below it as well whatever the upgrade made from employees. It only adds what is missing, so it runs at every
-    /// start and after a tenant is created. Where a person put an employee, and what they changed on it, stays.
-    /// Thread-safe.
+    /// Gives each tenant its built-in organization, the company structure of <see cref="CompanyStructure"/>: a CEO that people
+    /// talk to, the VPs and the Engineering Manager, and the built-in employees below them. A new tenant, and one that comes
+    /// from 1.x (its built-in personas are renamed and placed in place), gets the whole structure. A 2.0 tenant that has not
+    /// adopted it keeps its shape and is asked once (<see cref="CompanyReorganizationService"/>). Whatever the upgrade made
+    /// from other personas goes below the CEO. It only adds what is missing, so it runs at every start and after a tenant is
+    /// created. Where a person put an employee, and what they changed on it, stays. Thread-safe.
     /// </summary>
     public class EmployeeSeedService
     {
@@ -23,7 +26,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// Name of the built-in executive.
         /// </summary>
-        public const string ExecutiveName = "Ask Armada";
+        public const string ExecutiveName = BuiltInEmployeeNames.Ceo;
 
         /// <summary>
         /// Prompt template of the built-in executive, and the text every executive's turns start with.
@@ -31,25 +34,17 @@ namespace Armada.Core.Services
         public const string ExecutiveTemplateName = "executive.system";
 
         /// <summary>
-        /// The built-in employees that report to the executive, in the order they are created.
+        /// The built-in employees that hold a duty, in the order they are created.
         /// </summary>
-        public static IReadOnlyList<BuiltInEmployee> Staff { get; } = new List<BuiltInEmployee>
-        {
-            new BuiltInEmployee(DutyEnum.Build, "Standard mission executor -- writes code, makes changes, commits work."),
-            new BuiltInEmployee(DutyEnum.Plan, "Plans voyages and decomposes work into right-sized missions."),
-            new BuiltInEmployee(DutyEnum.Specify, "Shapes the whole product picture, clarifies user outcomes, and turns dispatched work into durable requirements."),
-            new BuiltInEmployee(DutyEnum.ReviewUsability, "Improves usability, edge-case experience, and consistency with the surrounding product."),
-            new BuiltInEmployee(DutyEnum.Judge, "Reviews completed mission diffs for correctness and completeness."),
-            new BuiltInEmployee(DutyEnum.Test, "Writes and updates tests for mission changes."),
-            new BuiltInEmployee(DutyEnum.Lint, "Evaluates changed code and documentation for style and correctness, corrects clear in-scope violations, and reports findings."),
-            new BuiltInEmployee(DutyEnum.Record, "Reviews the voyage conversation and distills durable memories (episodic/semantic/procedural) into the vessel model context, the Armada memory store, and external memory facilities.")
-        }.AsReadOnly();
+        public static IReadOnlyList<BuiltInEmployee> Staff { get; } = CompanyStructure.Roles.Where(r => r.StaffDuty.HasValue)
+            .Select(r => new BuiltInEmployee(r.StaffDuty!.Value, r.Description) { Title = r.Title }).ToList().AsReadOnly();
 
         #endregion
 
         #region Private-Members
 
         private const string _Reason = "Built in.";
+        private const string _CompanyReason = "Placed in the company structure by the upgrade to 2.0.";
         private const int _MaxNames = 100;
         private readonly string _Header = "[EmployeeSeedService] ";
         private readonly DatabaseDriver _Database;
@@ -123,34 +118,46 @@ namespace Armada.Core.Services
             List<Employee> builtIn = await _Database.Employees.EnumerateAsync(tenant, new EmployeeCriteria { IsBuiltIn = true }, token).ConfigureAwait(false);
             int written = 0;
 
-            Employee? executive = builtIn.Where(e => e.HasOffice).OrderBy(e => e.CreatedUtc).FirstOrDefault();
+            CompanyRole ceo = CompanyStructure.Find(CompanyStructure.CeoKey)!;
+            Employee? executive = CompanyStructure.FindHolder(ceo, builtIn);
+            // No executive yet: a new tenant, or one the upgrade from 1.x just made. Either gets the whole company structure.
+            bool fresh = executive == null;
             if (executive == null)
             {
-                executive = await CreateAsync(new Employee(ExecutiveName, ExecutiveTemplateName)
-                {
-                    TenantId = tenantId,
-                    Description = "The built-in executive. The built-in employees report to it.",
-                    HasOffice = true
-                }, token).ConfigureAwait(false);
+                executive = await CreateAsync(New(ceo, tenantId, null), token).ConfigureAwait(false);
                 if (executive == null) return written;
                 written++;
             }
 
             await _Database.Conversations.AssignExecutiveAsync(tenantId, executive.Id, token).ConfigureAwait(false);
 
-            foreach (BuiltInEmployee member in Staff)
+            bool company = fresh || CompanyStructure.IsAdopted(builtIn);
+            Dictionary<string, Employee> holders = new Dictionary<string, Employee>(StringComparer.Ordinal) { [ceo.Key] = executive };
+            foreach (CompanyRole role in CompanyStructure.Roles.Where(r => !r.IsExecutive))
             {
-                // Found by name as well, because a person may have given a built-in employee other duties.
-                if (builtIn.Any(e => !e.HasOffice && (e.Duties.Contains(member.Duty) || LegacyPersonaDuties.Matches(e.Name, member.Name)))) continue;
-                Employee? created = await CreateAsync(new Employee(member.Name, member.PromptTemplateName)
+                Employee? holder = CompanyStructure.FindHolder(role, builtIn);
+                // Before a tenant adopts the company structure its built-in employees report to the executive, as in 2.0.
+                string managerId = company && role.ManagerKey != null && holders.TryGetValue(role.ManagerKey, out Employee? manager) ? manager.Id : executive.Id;
+                if (holder == null)
                 {
-                    TenantId = tenantId,
-                    Description = member.Description,
-                    Duties = new List<DutyEnum> { member.Duty },
-                    ParentEmployeeId = executive.Id,
-                    Shared = true
-                }, token).ConfigureAwait(false);
-                if (created != null) written++;
+                    if (role.AddedByCompanyStructure && !company) continue;
+                    Employee? created = await CreateAsync(New(role, tenantId, managerId), token).ConfigureAwait(false);
+                    if (created == null) continue;
+                    holders[role.Key] = created;
+                    written++;
+                    continue;
+                }
+
+                holders[role.Key] = holder;
+                if (holder.ParentEmployeeId != null && !fresh) continue;
+                // A built-in persona of 1.x takes its new name in place, unless someone else's employee has that name already.
+                bool rename = fresh && !String.Equals(holder.Name, role.Name, StringComparison.Ordinal) && LegacyPersonaDuties.Matches(holder.Name, role.PreviousName ?? role.Name);
+                if (rename && await _Database.Employees.ReadByNameAsync(tenantId, role.Name, token).ConfigureAwait(false) != null) rename = false;
+                if (!rename && holder.ParentEmployeeId != null) continue;
+                EmployeeWriteResult placed = await _Employees.ReshapeBuiltInAsync(holder.Id, rename ? role.Name : null, rename ? role.Title : null, rename ? role.Description : null,
+                    holder.ParentEmployeeId == null ? managerId : null, _CompanyReason, token).ConfigureAwait(false);
+                if (placed.Status == EmployeeWriteStatusEnum.Ok) written++;
+                else _Logging.Warn(_Header + "could not place built-in employee " + holder.Name + " in tenant " + tenantId + ": " + placed.Message);
             }
 
             List<Employee> roots = await _Database.Employees.EnumerateAsync(tenant, new EmployeeCriteria { RootsOnly = true }, token).ConfigureAwait(false);
@@ -173,6 +180,20 @@ namespace Armada.Core.Services
             if (refused > 0) _Logging.Warn(_Header + refused + " employees of tenant " + tenantId + " keep no manager, because they could not be placed under " + executive.Name + ": " + why);
             if (written > 0) _Logging.Info(_Header + "created or placed " + written + " employees in tenant " + tenantId);
             return written;
+        }
+
+        private static Employee New(CompanyRole role, string tenantId, string? managerId)
+        {
+            return new Employee(role.Name, role.PromptTemplateName)
+            {
+                TenantId = tenantId,
+                Title = role.Title,
+                Description = role.Description,
+                Duties = role.Duties.ToList(),
+                HasOffice = role.IsExecutive,
+                ParentEmployeeId = managerId,
+                Shared = !role.IsExecutive
+            };
         }
 
         // Built in, or made from an employee by the upgrade, and not made a root by a person since: that names an owner.

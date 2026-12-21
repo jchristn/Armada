@@ -41,7 +41,7 @@ namespace Armada.Core.Services
                 if (byId != null) return byId;
             }
 
-            Employee? byName = await _Database.Employees.ReadByNameAsync(tenantId, wanted, token).ConfigureAwait(false);
+            Employee? byName = await EmployeeNameLookup.ReadAsync(_Database, tenantId, wanted, token).ConfigureAwait(false);
             if (byName != null) return byName;
             if (!EmployeeHandles.IsValid(wanted)) return null;
             return (await _Database.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(tenantId), null, token).ConfigureAwait(false))

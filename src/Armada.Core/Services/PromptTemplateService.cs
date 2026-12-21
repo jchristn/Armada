@@ -11,6 +11,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Organization;
     using Armada.Core.Services.Untrusted;
 
     /// <summary>
@@ -1031,6 +1032,19 @@ namespace Armada.Core.Services
                 Content = EmployeePromptImprovements.OriginalDefaults["employee.linter"]
             };
 
+            defaults[DutyCatalog.ReleaseTemplateName] = new EmbeddedTemplate
+            {
+                Name = DutyCatalog.ReleaseTemplateName,
+                Description = "Release engineer employee: prepares releases and publishes what another employee verified.",
+                Category = "employee",
+                Content = DutyCatalog.ReleasePrompt
+            };
+
+            // The managers of the company structure, with the instructions of their role templates (examples/employee-templates).
+            defaults[CompanyStructure.VpEngineeringTemplate] = RoleTemplate(CompanyStructure.VpEngineeringTemplate, "vp-engineering", "VP Engineering of the company structure: hands engineering work to the Engineering Manager and the Release Engineer.");
+            defaults[CompanyStructure.EngineeringManagerTemplate] = RoleTemplate(CompanyStructure.EngineeringManagerTemplate, "engineering-manager", "Engineering Manager of the company structure: assigns work to the engineers, the architect, QA, code quality and review.");
+            defaults[CompanyStructure.VpProductTemplate] = RoleTemplate(CompanyStructure.VpProductTemplate, "chief-product-officer", "VP Product of the company structure: hands work to the Product Manager, the UX Designer and the Technical Writer.");
+
             // Structure/layout templates -- control how sections are framed in the CLAUDE.md
             defaults["mission.captain_instructions_wrapper"] = new EmbeddedTemplate
             {
@@ -1167,6 +1181,14 @@ namespace Armada.Core.Services
             }
 
             return defaults;
+        }
+
+        private static EmbeddedTemplate RoleTemplate(string name, string role, string description)
+        {
+            EmployeeTemplateLibraryEntry entry = Armada.Core.Services.Hiring.EmployeeTemplateLibrary.Find(role)
+                ?? throw new InvalidOperationException("The role template " + role + " is not in the library.");
+            string? instructions = Armada.Core.Services.Hiring.EmployeeTemplateMarkdown.Parse(entry.Markdown!).Instructions;
+            return new EmbeddedTemplate { Name = name, Description = description, Category = "employee", Content = instructions ?? entry.Description ?? description };
         }
 
         #endregion

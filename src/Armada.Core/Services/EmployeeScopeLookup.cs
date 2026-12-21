@@ -43,7 +43,7 @@ namespace Armada.Core.Services
             string tenant = Tenant(tenantId);
             string wanted = employee.Trim();
             Employee? found = IsId(wanted) ? await database.Employees.ReadAsync(tenant, wanted, token).ConfigureAwait(false) : null;
-            found ??= await database.Employees.ReadByNameAsync(tenant, wanted, token).ConfigureAwait(false);
+            found ??= await EmployeeNameLookup.ReadAsync(database, tenant, wanted, token).ConfigureAwait(false);
             return found != null && Visible(found, userId) ? found : null;
         }
 

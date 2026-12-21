@@ -348,7 +348,7 @@ namespace Armada.Core.Services.Secrets
             }
 
             string key = request.Employee!.Trim();
-            Employee? employee = await _Database.Employees.ReadAsync(grant.TenantId, key, token).ConfigureAwait(false) ?? await _Database.Employees.ReadByNameAsync(grant.TenantId, key, token).ConfigureAwait(false);
+            Employee? employee = await _Database.Employees.ReadAsync(grant.TenantId, key, token).ConfigureAwait(false) ?? await EmployeeNameLookup.ReadAsync(_Database, grant.TenantId, key, token).ConfigureAwait(false);
             if (employee == null) return Fail<SecretGrant>(EmployeeWriteStatusEnum.NotFound, "Employee not found: " + key + ". List the employees to see their names and ids.");
             if (employee.RuntimeKind != EmployeeRuntimeKindEnum.Local) return Invalid(employee.Name + " runs outside Armada. A remote employee never receives a secret.");
             if (employee.Status == EmployeeStatusEnum.Retired) return Invalid(employee.Name + " is retired.");

@@ -8,6 +8,7 @@ namespace Armada.Server
     using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
 
@@ -155,7 +156,7 @@ namespace Armada.Server
                 string wanted = request.Employee.Trim();
                 string tenant = String.IsNullOrEmpty(request.TenantId) ? Constants.DefaultTenantId : request.TenantId;
                 employee = wanted.StartsWith(Constants.EmployeeIdPrefix, StringComparison.Ordinal) ? await _Database.Employees.ReadAsync(tenant, wanted, token).ConfigureAwait(false) : null;
-                employee ??= await _Database.Employees.ReadByNameAsync(tenant, wanted, token).ConfigureAwait(false);
+                employee ??= await EmployeeNameLookup.ReadAsync(_Database, tenant, wanted, token).ConfigureAwait(false);
                 if (employee == null || !ScopedVisibility.CanView(caller, employee.Scope, employee.TenantId, employee.UserId)) throw new KeyNotFoundException("Employee " + wanted + " was not found.");
             }
 

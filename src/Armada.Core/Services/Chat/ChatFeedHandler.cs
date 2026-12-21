@@ -94,7 +94,8 @@ namespace Armada.Core.Services.Chat
             }
 
             List<Employee> team = link.EmployeeId == null ? known : await _Database.Employees.EnumerateSubtreeAsync(link.TenantId, link.EmployeeId, token).ConfigureAwait(false);
-            List<string> named = team.Concat(known).Where(e => Names(text, e.Handle) || Names(text, e.Name)).Select(e => e.Id).Distinct(StringComparer.Ordinal).ToList();
+            List<Employee> builtIn = team.Concat(known).Where(e => e.IsBuiltIn).ToList();
+            List<string> named = team.Concat(known).Where(e => Names(text, e.Handle) || EmployeeNameLookup.NamesOf(e, builtIn).Any(n => Names(text, n))).Select(e => e.Id).Distinct(StringComparer.Ordinal).ToList();
             List<string> to = named.Count > 0 ? named : known.Where(e => e.Status == EmployeeStatusEnum.Active && e.RuntimeKind != EmployeeRuntimeKindEnum.Remote).Select(e => e.Id).ToList();
             if (to.Count == 0 && link.EmployeeId != null) to.Add(link.EmployeeId);
             return to.Take(AgentMessageService.MaxRecipients).ToList();

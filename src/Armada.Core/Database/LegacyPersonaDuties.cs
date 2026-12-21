@@ -1,7 +1,10 @@
 namespace Armada.Core.Database
 {
     using System;
+    using System.Linq;
     using Armada.Core.Enums;
+    using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// The built-in persona names of 1.x, their normalization, and the duty each one implies. The upgrade gives a persona's
@@ -88,7 +91,26 @@ namespace Armada.Core.Database
             if (String.IsNullOrEmpty(normalizedLeft) || String.IsNullOrEmpty(normalizedRight))
                 return false;
 
-            return String.Equals(normalizedLeft, normalizedRight, StringComparison.OrdinalIgnoreCase);
+            if (String.Equals(normalizedLeft, normalizedRight, StringComparison.OrdinalIgnoreCase)) return true;
+
+            // A built-in employee's name of today and the one it had before the company structure name the same employee.
+            DutyEnum? duty = BuiltInDutyOf(normalizedLeft);
+            return duty.HasValue && duty == BuiltInDutyOf(normalizedRight);
+        }
+
+        /// <summary>
+        /// The duty of a built-in employee's name: a 1.x persona name or the name the company structure gives it.
+        /// </summary>
+        /// <param name="name">Name, or null.</param>
+        /// <returns>The duty, or null for any other name.</returns>
+        public static DutyEnum? BuiltInDutyOf(string? name)
+        {
+            string normalized = NormalizeName(name);
+            if (normalized.Length == 0) return null;
+            DutyDefinition? row = DutyCatalog.Rows.FirstOrDefault(r =>
+                String.Equals(r.BuiltInEmployeeName, normalized, StringComparison.OrdinalIgnoreCase)
+                || String.Equals(r.PreviousBuiltInEmployeeName, normalized, StringComparison.OrdinalIgnoreCase));
+            return row?.Duty;
         }
 
         /// <summary>
@@ -107,7 +129,7 @@ namespace Armada.Core.Database
             if (Matches(personaName, UsabilityEngineer)) return DutyEnum.ReviewUsability;
             if (Matches(personaName, Judge)) return DutyEnum.Judge;
             if (Matches(personaName, Recorder)) return DutyEnum.Record;
-            return DutyEnum.General;
+            return BuiltInDutyOf(personaName) ?? DutyEnum.General;
         }
 
         /// <summary>

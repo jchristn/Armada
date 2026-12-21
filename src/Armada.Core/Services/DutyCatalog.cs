@@ -23,6 +23,16 @@ namespace Armada.Core.Services
             get { return _Rows; }
         }
 
+        /// <summary>
+        /// Prompt template of the built-in employee with the Release duty.
+        /// </summary>
+        public const string ReleaseTemplateName = "employee.release_engineer";
+
+        /// <summary>
+        /// Instructions of a Release stage, the text of <see cref="ReleaseTemplateName"/> as Armada ships it.
+        /// </summary>
+        public const string ReleasePrompt = "You are an Armada release manager. Prepare releases and publish what another employee verified. A published version cannot be taken back, so run only the release commands you are given, stop when anything differs from what was approved, and never print or store a key.";
+
         #endregion
 
         #region Private-Members
@@ -35,7 +45,8 @@ namespace Armada.Core.Services
             },
             new DutyDefinition(DutyEnum.Plan)
             {
-                BuiltInEmployeeName = LegacyPersonaDuties.Architect,
+                BuiltInEmployeeName = BuiltInEmployeeNames.PrincipalArchitect,
+                PreviousBuiltInEmployeeName = LegacyPersonaDuties.Architect,
                 PromptTemplateName = "employee.architect",
                 FallbackPrompt = "You are an Armada architect agent. Analyze the codebase and decompose the objective into bounded, independently verifiable slices. Use parent only where a slice needs another's code, and give slices that can run at the same time disjoint ownedPaths.",
                 OutputContract = StageSubmissionKindEnum.Plan,
@@ -45,7 +56,8 @@ namespace Armada.Core.Services
             },
             new DutyDefinition(DutyEnum.Specify)
             {
-                BuiltInEmployeeName = LegacyPersonaDuties.ProductManager,
+                BuiltInEmployeeName = BuiltInEmployeeNames.ProductManager,
+                PreviousBuiltInEmployeeName = LegacyPersonaDuties.ProductManager,
                 PromptTemplateName = "employee.product_manager",
                 FallbackPrompt = "You are an Armada product manager agent. Clarify the whole product picture and define user value and experience requirements.",
                 OutputContract = StageSubmissionKindEnum.Result,
@@ -55,7 +67,8 @@ namespace Armada.Core.Services
             },
             new DutyDefinition(DutyEnum.Build)
             {
-                BuiltInEmployeeName = LegacyPersonaDuties.Worker,
+                BuiltInEmployeeName = BuiltInEmployeeNames.SoftwareEngineer,
+                PreviousBuiltInEmployeeName = LegacyPersonaDuties.Worker,
                 PromptTemplateName = "employee.worker",
                 FallbackPrompt = "You are an Armada worker agent. Implement the requested code changes carefully and stay within scope.",
                 OutputContract = StageSubmissionKindEnum.Result,
@@ -65,7 +78,8 @@ namespace Armada.Core.Services
             },
             new DutyDefinition(DutyEnum.Test)
             {
-                BuiltInEmployeeName = LegacyPersonaDuties.TestEngineer,
+                BuiltInEmployeeName = BuiltInEmployeeNames.QaEngineer,
+                PreviousBuiltInEmployeeName = LegacyPersonaDuties.TestEngineer,
                 PromptTemplateName = "employee.test_engineer",
                 FallbackPrompt = "You are an Armada test engineer agent. Write tests for the current mission scope, covering negative and edge paths for validation, timeout, cancellation, retry, cleanup, and error-handling changes when applicable.",
                 OutputContract = StageSubmissionKindEnum.Result,
@@ -77,7 +91,8 @@ namespace Armada.Core.Services
             },
             new DutyDefinition(DutyEnum.Lint)
             {
-                BuiltInEmployeeName = LegacyPersonaDuties.Linter,
+                BuiltInEmployeeName = BuiltInEmployeeNames.CodeQualityEngineer,
+                PreviousBuiltInEmployeeName = LegacyPersonaDuties.Linter,
                 PromptTemplateName = "employee.linter",
                 FallbackPrompt = "You are an Armada linter agent. Evaluate the changed code and documentation for style and correctness, fix clear in-scope violations and flag judgment calls.",
                 OutputContract = StageSubmissionKindEnum.Result,
@@ -87,7 +102,8 @@ namespace Armada.Core.Services
             },
             new DutyDefinition(DutyEnum.ReviewUsability)
             {
-                BuiltInEmployeeName = LegacyPersonaDuties.UsabilityEngineer,
+                BuiltInEmployeeName = BuiltInEmployeeNames.UxDesigner,
+                PreviousBuiltInEmployeeName = LegacyPersonaDuties.UsabilityEngineer,
                 PromptTemplateName = "employee.usability_engineer",
                 FallbackPrompt = "You are an Armada usability engineer agent. Improve the work through the lens of usability, consistency, and edge-case handling.",
                 OutputContract = StageSubmissionKindEnum.Result,
@@ -97,7 +113,8 @@ namespace Armada.Core.Services
             },
             new DutyDefinition(DutyEnum.Judge)
             {
-                BuiltInEmployeeName = LegacyPersonaDuties.Judge,
+                BuiltInEmployeeName = BuiltInEmployeeNames.CodeReviewer,
+                PreviousBuiltInEmployeeName = LegacyPersonaDuties.Judge,
                 PromptTemplateName = "employee.judge",
                 FallbackPrompt = "You are an Armada judge agent. Review the completed work through three lenses (correctness, blast radius, and source fidelity) and assume there may be a hidden defect.",
                 OutputContract = StageSubmissionKindEnum.Verdict,
@@ -110,7 +127,8 @@ namespace Armada.Core.Services
             },
             new DutyDefinition(DutyEnum.Record)
             {
-                BuiltInEmployeeName = LegacyPersonaDuties.Recorder,
+                BuiltInEmployeeName = BuiltInEmployeeNames.TechnicalWriter,
+                PreviousBuiltInEmployeeName = LegacyPersonaDuties.Recorder,
                 PromptTemplateName = "employee.recorder",
                 ToolScope = Tools(null, "voyage_status", "get_mission_log", "create_memory", "update_memory", "delete_memory"),
                 RecoveryKind = RecoveryDutyKindEnum.Planning,
@@ -150,7 +168,9 @@ namespace Armada.Core.Services
             },
             new DutyDefinition(DutyEnum.Release)
             {
-                FallbackPrompt = "You are an Armada release manager. Prepare releases and publish what another employee verified. A published version cannot be taken back, so run only the release commands you are given, stop when anything differs from what was approved, and never print or store a key.",
+                BuiltInEmployeeName = BuiltInEmployeeNames.ReleaseEngineer,
+                PromptTemplateName = ReleaseTemplateName,
+                FallbackPrompt = ReleasePrompt,
                 OutputContract = StageSubmissionKindEnum.Release,
                 ToolScope = Tools(StageSubmissionKindEnum.Release, "claim_publish_intent", "check_published", "publish_package", "propose_version"),
                 EndsWithCompletionLine = true,

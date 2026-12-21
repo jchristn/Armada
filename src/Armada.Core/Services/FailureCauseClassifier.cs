@@ -88,7 +88,7 @@ namespace Armada.Core.Services
             if (match == null || outcome == null || !HasCriteria(match)) return false;
 
             if (match.Employees.Count > 0
-                && !match.Employees.Any(p => String.Equals(p?.Trim(), outcome.EmployeeName ?? LegacyPersonaDuties.Worker, StringComparison.OrdinalIgnoreCase)))
+                && !match.Employees.Any(p => LegacyPersonaDuties.Matches(p, outcome.EmployeeName ?? LegacyPersonaDuties.Worker)))
                 return false;
             if (match.Runtimes.Count > 0 && (outcome.Runtime == null || !match.Runtimes.Contains(outcome.Runtime.Value))) return false;
             if (match.FailureKinds.Count > 0 && (outcome.FailureKind == null || !match.FailureKinds.Contains(outcome.FailureKind.Value))) return false;

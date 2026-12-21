@@ -270,7 +270,7 @@ namespace Armada.Core.Services.Authority
 
             Employee? target = String.IsNullOrEmpty(targetId) ? null : await _Database.Employees.ReadAsync(tenantId, targetId, token).ConfigureAwait(false);
             if (target == null && !String.IsNullOrEmpty(targetId) && String.IsNullOrEmpty(args.StandingOrderId))
-                target = await _Database.Employees.ReadByNameAsync(tenantId, targetId, token).ConfigureAwait(false);
+                target = await EmployeeNameLookup.ReadAsync(_Database, tenantId, targetId, token).ConfigureAwait(false);
             if (target != null && String.Equals(target.Id, selfId, StringComparison.Ordinal))
             {
                 needs.Demands.Add(new AuthorityDemand(AuthorityKindEnum.SetStandingOrders).With(AuthorityScopeKindEnum.Subtree, target.Id));

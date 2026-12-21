@@ -46,6 +46,13 @@ namespace Armada.Core.Services
             Employee? found = _Directory.ById.TryGetValue(wanted, out Employee? byId) ? byId
                 : _Directory.ById.Values.Where(e => e.Status != EmployeeStatusEnum.Retired && (String.Equals(e.Name, wanted, StringComparison.OrdinalIgnoreCase) || String.Equals(e.Handle, handle, StringComparison.OrdinalIgnoreCase)))
                     .OrderBy(e => e.Id, StringComparer.Ordinal).FirstOrDefault();
+            // A built-in employee is still found by the name it had before the company structure.
+            if (found == null)
+            {
+                List<Employee> builtIn = _Directory.ById.Values.Where(e => e.IsBuiltIn).ToList();
+                found = builtIn.Where(e => e.Status != EmployeeStatusEnum.Retired && EmployeeNameLookup.NamesOf(e, builtIn).Skip(1).Any(n => String.Equals(n, wanted, StringComparison.OrdinalIgnoreCase)))
+                    .OrderBy(e => e.Id, StringComparer.Ordinal).FirstOrDefault();
+            }
             if (found == null || !(caller.IsAdmin || caller.IsTenantAdmin || EmployeeScopeLookup.Visible(found, caller.UserId)))
                 throw new KeyNotFoundException("Employee not found: " + wanted + ". Look it up with find_employees or in the organization.");
             return found;

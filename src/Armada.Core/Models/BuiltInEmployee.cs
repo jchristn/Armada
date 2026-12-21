@@ -26,6 +26,11 @@ namespace Armada.Core.Models
         public string Description { get; }
 
         /// <summary>
+        /// Job title, or null for none.
+        /// </summary>
+        public string? Title { get; init; } = null;
+
+        /// <summary>
         /// Name of its prompt template.
         /// </summary>
         public string PromptTemplateName { get; }
