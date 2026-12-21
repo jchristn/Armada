@@ -511,7 +511,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/missions/{id}/retry-landing` | TenantAdmin |  | 200 `MissionLandingResult`, 400, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/missions/{id}/review/approve` | TenantAdmin | `MissionReviewDecisionRequest` (optional) | 200 `Mission`, 400, 404 |  |
 | POST | `/api/v1/missions/{id}/review/deny` | TenantAdmin | `MissionReviewDecisionRequest` (optional) | 200 `Mission`, 400, 404 |  |
-| PUT | `/api/v1/missions/{id}/status` | TenantAdmin | `StatusTransitionRequest` | 200 `Mission`, 400, 404 |  |
+| PUT | `/api/v1/missions/{id}/status` | TenantAdmin | `StatusTransitionRequest` | 200 `Mission`, 202 `MissionLandingResult`, 400, 404, 409 `ApiErrorResponse` |  |
 | GET | `/api/v1/missions/{id}/submissions` | Authenticated |  | 200 `List<StageSubmission>`, 404 |  |
 | GET | `/api/v1/missions/{id}/waits` | Authenticated |  | 200 `EnumerationResult<MissionWaitInterval>`, 404 |  |
 | POST | `/api/v1/missions/{id}/waits/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<MissionWaitInterval>`, 404 |  |
@@ -1291,7 +1291,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `test_notification_endpoint` | TenantAdmin | `endpointId*: string`, `idempotencyKey: string` |  |
 | `test_trigger` | Authenticated | `eventName: string`, `fire: boolean`, `idempotencyKey: string`, `payload: string`, `triggerId*: string` |  |
 | `token_usage_summary` | Authenticated | `bucketMinutes: number`, `captainId: string`, `fromUtc: string`, `harborId: string`, `model: string`, `modelLimit: integer`, `runtime: string`, `sinceHours: integer`, `source: string`, `sourceId: string`, `toUtc: string`, `vesselId: string` |  |
-| `transition_mission_status` | TenantAdmin | `missionId*: string`, `status*: string` |  |
+| `transition_mission_status` | TenantAdmin | `missionId*: string`, `status*: string`, `targetBranch: string` |  |
 | `unfreeze` | Authenticated | `action: string`, `freezeId*: string`, `limit: integer`, `reason: string` |  |
 | `unstick_dock` | TenantAdmin | `dockId*: string`, `idempotencyKey: string` |  |
 | `update_agent_card` | Authenticated | `defaultInputModes: array<string>`, `defaultOutputModes: array<string>`, `description: string`, `documentationUrl: string`, `employeeId*: string`, `iconUrl: string`, `providerOrganization: string`, `providerUrl: string`, `skills: array<object>` |  |
