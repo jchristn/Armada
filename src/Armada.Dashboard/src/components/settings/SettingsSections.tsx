@@ -18,6 +18,22 @@ interface SettingsSectionsProps {
 const STOP_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
 
 /**
+ * Scroll the nearest scrolling box (the page's main column, or the window on a phone) so that the element stands at its
+ * top. Unlike scrollIntoView it moves no other box, so the top bar and the sidebar stay where they are.
+ */
+function bringToTop(element: HTMLElement) {
+  let box = element.parentElement;
+  while (box && box !== document.body) {
+    const overflow = getComputedStyle(box).overflowY;
+    if ((overflow === 'auto' || overflow === 'scroll') && box.scrollHeight > box.clientHeight) break;
+    box = box.parentElement;
+  }
+  const margin = parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
+  if (box && box !== document.body) box.scrollTop += element.getBoundingClientRect().top - box.getBoundingClientRect().top - margin;
+  else window.scrollTo?.(0, window.scrollY + element.getBoundingClientRect().top - margin);
+}
+
+/**
  * The sections of one Settings tab, one under the other, each under its own heading, with an index of links at the top
  * when there is more than one. `?part=` names the section the page opens at: it is scrolled into view and kept there
  * while the sections above it load, until the person scrolls or clicks.
@@ -34,7 +50,7 @@ export default function SettingsSections({ sections }: SettingsSectionsProps) {
     const target = requested ? document.getElementById(`settings-part-${requested}`) : null;
     if (!target || !box.current) return undefined;
     let stopped = false;
-    const place = () => { if (!stopped) target.scrollIntoView?.({ block: 'start' }); };
+    const place = () => { if (!stopped) bringToTop(target); };
     place();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
     observer?.observe(box.current);
@@ -50,7 +66,8 @@ export default function SettingsSections({ sections }: SettingsSectionsProps) {
 
   const open = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     event.preventDefault();
-    if (id === requested) document.getElementById(`settings-part-${id}`)?.scrollIntoView?.({ block: 'start' });
+    const element = document.getElementById(`settings-part-${id}`);
+    if (id === requested && element) bringToTop(element);
     else setParams((current) => { const next = new URLSearchParams(current); next.set(SETTINGS_PART_PARAM, id); return next; }, { replace: true });
   };
 
