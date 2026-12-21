@@ -177,7 +177,7 @@ describe('needs you and the status bar', () => {
     assert.ok(frozen.visible);
     assert.strictEqual(frozen.text, '$(debug-pause) 2 freezes');
     assert.match(String(frozen.tooltip), /Reason: The release must wait\./);
-    assert.deepStrictEqual(frozen.command, { command: 'armada.page.open', title: 'See freezes', arguments: ['/server?tab=guards'] });
+    assert.deepStrictEqual(frozen.command, { command: 'armada.page.open', title: 'See freezes', arguments: ['/server?tab=security&part=guards'] });
     bar.dispose();
   });
 });

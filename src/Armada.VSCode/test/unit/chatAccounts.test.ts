@@ -39,7 +39,7 @@ describe('Slack and Teams', () => {
     await fake.registered.get('armada.chat.accounts')!();
     command.dispose();
     assert.deepStrictEqual(fake.messages, []);
-    assert.deepStrictEqual(opened, ['/server?tab=chat']);
+    assert.deepStrictEqual(opened, ['/server?tab=integrations&part=chat']);
   });
 
   it('marks a message written in a channel', () => {
