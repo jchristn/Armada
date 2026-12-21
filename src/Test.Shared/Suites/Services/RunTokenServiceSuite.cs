@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
@@ -149,6 +150,23 @@ namespace Test.Shared.Suites.Services
                 gate.Hold = null;
                 AssertNull(await McpRunScope.FindRefusalAsync(gate, turn, "dispatch").ConfigureAwait(false), "after the freeze");
                 AssertNotNull(await McpRunScope.FindRefusalAsync(gate, mission, "get_deployment").ConfigureAwait(false), "a mission reads only what is scoped to its run");
+            }));
+
+            cases.Add(CaseAsync("reads_what_it_is_told_to", "A mission may call every tool that its instructions and its duty name, and another duty's reads stay closed", async fx =>
+            {
+                StubFreezeGate gate = new StubFreezeGate();
+                RunTokenService tokens = new RunTokenService(fx.Db, fx.Logging, gate);
+                AuthContext mission = (await tokens.ResolveAsync(await RunTokenFixture.ForMissionAsync(fx.Db, fx.Mission.Id).ConfigureAwait(false)).ConfigureAwait(false)).Caller!;
+                foreach (DutyEnum duty in Enum.GetValues<DutyEnum>().Where(d => DutyCatalog.For(d).RunsAs == DutyRunKindEnum.Mission))
+                {
+                    Mission own = (await fx.Db.Missions.ReadAsync(fx.Mission.Id).ConfigureAwait(false))!;
+                    own.Duty = duty;
+                    await fx.Db.Missions.UpdateAsync(own).ConfigureAwait(false);
+                    foreach (string tool in DutyCatalog.For(duty).ToolScope.Concat(DutyToolScope.ArtifactTools))
+                        AssertNull(await McpRunScope.FindRefusalAsync(gate, mission, tool, default, fx.Db).ConfigureAwait(false), duty + " may call " + tool);
+                    AssertEqual(duty == DutyEnum.Release, await McpRunScope.FindRefusalAsync(gate, mission, "check_published", default, fx.Db).ConfigureAwait(false) == null, duty + " and check_published");
+                    AssertNotNull(await McpRunScope.FindRefusalAsync(gate, mission, "get_deployment", default, fx.Db).ConfigureAwait(false), duty + " reads nothing else");
+                }
             }));
 
             cases.Add(CaseAsync("cancelling_freeze_revokes", "A freeze that cancels running work revokes the token for good", async fx =>

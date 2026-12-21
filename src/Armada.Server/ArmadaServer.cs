@@ -1155,7 +1155,7 @@ namespace Armada.Server
             _Components.EmployeeTools.IsServerTool = name => ToolOffers.IsReach(name) || Armada.Core.Authorization.McpToolAuthorizationRegistry.TryGet(name, out _);
             Armada.Server.Mcp.McpEmployeeToolHost.Install(_Components.McpServer, _Components.EmployeeTools);
             // Outermost, so a call through the search tool passes every check as the tool it names.
-            if (!Armada.Server.Mcp.McpToolListFilter.Install(_Components.McpServer, _Components.Authority, _Components.EmployeeTools))
+            if (!Armada.Server.Mcp.McpToolListFilter.Install(_Components.McpServer, _Components.Authority, _Components.EmployeeTools, _Components.Database))
                 _Components.Logging.Warn(_Header + "MCP tool list filter not installed; every caller sees every tool, and the check at each call still applies");
             // Black box resources and prompts (Voltaic resource templates and prompts; plan 8.2).
             if (_Components.BlackBox != null) Armada.Server.Mcp.Tools.McpBlackBoxResources.Register(_Components.McpServer, _Components.BlackBox.Service);

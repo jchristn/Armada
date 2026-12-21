@@ -8,6 +8,7 @@ namespace Armada.Server.Mcp
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Authorization;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -66,6 +67,7 @@ namespace Armada.Server.Mcp
         private readonly Func<RpcParameters, CancellationToken, Task<object>> _Registered;
         private readonly AuthorityService _Authority;
         private readonly EmployeeToolService _Employees;
+        private readonly DatabaseDriver _Database;
 
         private static object CallSchema => new
         {
@@ -88,12 +90,14 @@ namespace Armada.Server.Mcp
         /// <param name="registered">The library's tools/list, which pages every registered tool.</param>
         /// <param name="authority">Authority service.</param>
         /// <param name="employees">Employees offered as tools.</param>
+        /// <param name="database">Database driver, to read the duty of a mission's stage.</param>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public McpToolCatalog(Func<RpcParameters, CancellationToken, Task<object>> registered, AuthorityService authority, EmployeeToolService employees)
+        public McpToolCatalog(Func<RpcParameters, CancellationToken, Task<object>> registered, AuthorityService authority, EmployeeToolService employees, DatabaseDriver database)
         {
             _Registered = registered ?? throw new ArgumentNullException(nameof(registered));
             _Authority = authority ?? throw new ArgumentNullException(nameof(authority));
             _Employees = employees ?? throw new ArgumentNullException(nameof(employees));
+            _Database = database ?? throw new ArgumentNullException(nameof(database));
         }
 
         #endregion
@@ -191,7 +195,8 @@ namespace Armada.Server.Mcp
         {
             ArgumentNullException.ThrowIfNull(caller);
             List<ToolDefinition> registered = await RegisteredAsync(token).ConfigureAwait(false);
-            HashSet<string> shown = await _Authority.ListToolsAsync(caller, registered.Select(t => t.Name).Where(name => !McpRunScope.IsReadOutsideRun(caller, name)), token).ConfigureAwait(false);
+            IReadOnlyList<string> dutyTools = await McpRunScope.DutyToolsAsync(_Database, caller).ConfigureAwait(false);
+            HashSet<string> shown = await _Authority.ListToolsAsync(caller, registered.Select(t => t.Name).Where(name => !McpRunScope.IsReadOutsideRun(caller, name, dutyTools)), token).ConfigureAwait(false);
             if (await _Authority.IsConsultAsync(caller, token).ConfigureAwait(false)) shown.RemoveWhere(name => !IsForConsult(name));
             List<ToolDefinition> allowed = registered.Where(t => shown.Contains(t.Name)).ToList();
             HashSet<string> names = registered.Select(t => t.Name).ToHashSet(StringComparer.Ordinal);

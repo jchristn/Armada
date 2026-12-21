@@ -162,7 +162,8 @@ namespace Armada.Core.Services
             string? submit = mission == null ? null : StageSubmissionTools.ToolForDuty(DutyResolver.OfOrBuild(mission));
             if (submit != null) first.Add(submit);
             first.AddRange(duty);
-            first.Add("put_artifact");
+            // Its instructions name both: a stage is handed files, and hands files on.
+            first.AddRange(DutyToolScope.ArtifactTools);
             first.AddRange(held);
             return new ToolOfferPlan(ContributorTokens, first.Distinct(StringComparer.Ordinal).ToList(), false);
         }
