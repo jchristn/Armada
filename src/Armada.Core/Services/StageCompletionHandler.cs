@@ -196,6 +196,17 @@ namespace Armada.Core.Services
                     _Logging.Debug(_Header + "mission " + missionId + " is " + observedStatus + ", which cannot produce work -- skipping completion handler");
                     return false;
                 }
+                // Persist the decision before WorkProduced, not when verification starts: configuration may
+                // change while checks run. Completion can also arrive without a mechanical check. In that case
+                // record a skipped result, never a passing one. Unlike best-effort check telemetry, this write
+                // must succeed before work is parked; resumption keeps the original mode after a restart.
+                Vessel? producedVessel = String.IsNullOrEmpty(mission.VesselId) ? null
+                    : await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false);
+                Voyage? producedVoyage = String.IsNullOrEmpty(mission.VoyageId) ? null
+                    : await _Database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
+                lastCheck ??= StageCheckResult.Skip(StageCheckReasonEnum.None);
+                lastCheck.WorkProducedLandingMode = EffectiveLanding.Configured(producedVoyage, producedVessel, _Settings);
+                await _Database.Events.CreateAsync(StageCheckEvents.Build(mission, captain, lastCheck), token).ConfigureAwait(false);
                 mission.FailureReason = null;
                 mission.FailureKind = null;
                 mission.ProcessId = null;
@@ -687,6 +698,10 @@ namespace Armada.Core.Services
                 _Logging.Debug(_Header + "skipping landing for mission " + mission.Id +
                     " because it is not a terminal landed stage yet (status: " + mission.Status + ")");
             }
+
+            // None was an intentional stop, including when a restart interrupted completion and configuration
+            // changed before these checks resumed. Explicit Land bypasses this automatic completion path.
+            if (lastCheck?.WorkProducedLandingMode == LandingModeEnum.None) shouldAttemptLanding = false;
 
             // Invoke OnMissionComplete synchronously (Phase A: push branch, create PR, or enqueue).
             // Captain stays in Working state until the handoff completes, preventing the captain

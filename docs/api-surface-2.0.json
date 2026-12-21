@@ -15335,6 +15335,24 @@
       "experimental": false
     },
     {
+      "method": "PUT",
+      "route": "/api/v1/vessels/{id}/landing-mode",
+      "auth": "TenantAdmin",
+      "resource": "Vessel:Update",
+      "requestType": "LandingModeChangeRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "LandingModeChangeRequest",
+        "400": "",
+        "404": ""
+      },
+      "tags": [
+        "Vessels"
+      ],
+      "summary": "Set vessel landing mode",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/vessels/{id}/landing-preview",
       "auth": "Authenticated",
@@ -15661,6 +15679,24 @@
         "Voyages"
       ],
       "summary": "Why a voyage is not finished",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/voyages/{id}/landing-mode",
+      "auth": "TenantAdmin",
+      "resource": "Voyage:Update",
+      "requestType": "LandingModeChangeRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "LandingModeChangeRequest",
+        "400": "",
+        "404": ""
+      },
+      "tags": [
+        "Voyages"
+      ],
+      "summary": "Set voyage landing mode",
       "experimental": false
     },
     {
@@ -33496,6 +33532,21 @@
         "generic": true
       },
       {
+        "type": "vessel.landing_mode_changed",
+        "scope": "tenant",
+        "hasMessage": true,
+        "payloadType": null,
+        "fields": [
+          "entityType",
+          "entityId",
+          "captainId",
+          "missionId",
+          "vesselId",
+          "voyageId"
+        ],
+        "generic": true
+      },
+      {
         "type": "voyage.batch_deleted",
         "scope": "tenant",
         "hasMessage": true,
@@ -33532,6 +33583,21 @@
       },
       {
         "type": "voyage.deleted",
+        "scope": "tenant",
+        "hasMessage": true,
+        "payloadType": null,
+        "fields": [
+          "entityType",
+          "entityId",
+          "captainId",
+          "missionId",
+          "vesselId",
+          "voyageId"
+        ],
+        "generic": true
+      },
+      {
+        "type": "voyage.landing_mode_changed",
         "scope": "tenant",
         "hasMessage": true,
         "payloadType": null,

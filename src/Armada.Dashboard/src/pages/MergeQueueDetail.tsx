@@ -1,6 +1,7 @@
+import LandingModeAction from '../components/shared/LandingModeAction';
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { apiErrorMessage, getMergeEntry, deleteMergeEntry, processMergeEntry, cancelMergeEntry, listVessels, getMissionDiff, getMissionLog, getVesselLandingPreview } from 'armada-ai-client';
+import { apiErrorMessage, getMergeEntry, deleteMergeEntry, processMergeEntry, cancelMergeEntry, listVessels, getMissionDiff, getMissionLog, getVesselLandingPreview, getMissionLandingPreview } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { MergeEntry, Vessel, LandingPreviewResult } from 'armada-ai-client/types/models';
 import ActionMenu from '../components/shared/ActionMenu';
@@ -57,7 +58,7 @@ export default function MergeQueueDetail() {
       setVessels(vResult.objects);
       if (e.vesselId) {
         setLoadingLandingPreview(true);
-        getVesselLandingPreview(e.vesselId, e.branchName)
+        (e.missionId ? getMissionLandingPreview(e.missionId) : getVesselLandingPreview(e.vesselId, e.branchName))
           .then((result) => setLandingPreview(result))
           .catch(() => setLandingPreview(null))
           .finally(() => setLoadingLandingPreview(false));
@@ -260,6 +261,7 @@ export default function MergeQueueDetail() {
                       <span className={`readiness-issue-severity ${issue.severity.toLowerCase()}`} title={t('Error blocks landing; Warning is worth checking but does not block it.')}>{issue.severity}</span>
                     </div>
                     <div className="text-dim">{issue.message}</div>
+                    <LandingModeAction issueCode={issue.code} preview={landingPreview} onSaved={load} />
                   </div>
                 ))}
               </div>

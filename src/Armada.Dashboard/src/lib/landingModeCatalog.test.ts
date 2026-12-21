@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import actionSource from '../components/shared/LandingModeAction.tsx?raw';
 import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
 import { getLandingModes, getVoyageLandingModes } from './vesselForm';
 import { SETUP_LANDING_MODES, SETUP_LANDING_MODE_HINTS, setupLandingWorkingDirectoryError } from './setupLanding';
@@ -7,6 +8,8 @@ import type { I18nCatalog } from '../i18n/runtime';
 /** Every landing mode string the dashboard and the TUI show (both read the same catalog). */
 function landingKeys(): string[] {
   const keys = new Set<string>();
+  for (const match of actionSource.matchAll(/\bt\('([^']+)'/g)) keys.add(match[1]);
+  keys.add('Local Merge needs a local path.');
   for (const m of [...getLandingModes((text) => text), ...getVoyageLandingModes((text) => text)]) {
     keys.add(m.label);
     keys.add(m.short);
@@ -46,6 +49,7 @@ describe('Landing mode i18n catalog', () => {
     expect(keys).toContain('Default (use vessel or global setting)');
     expect(keys).toContain('None -- manual integration');
     expect(keys).toContain('Finished work is queued; processing the merge queue tests and merges it.');
+    expect(keys).toContain('Set landing mode');
     expect(keys.length).toBeGreaterThan(40);
   });
 

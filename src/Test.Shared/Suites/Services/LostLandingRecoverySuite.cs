@@ -43,27 +43,45 @@ namespace Test.Shared.Suites.Services
             foreach (LandingModeEnum landingMode in new[] { LandingModeEnum.MergeAndPush, LandingModeEnum.LocalMerge, LandingModeEnum.PullRequest, LandingModeEnum.MergeQueue })
             {
                 LandingModeEnum mode = landingMode;
-                cases.Add(CaseAsync("lost_landing_resumes_" + mode, "A " + mode + " landing lost to a restart runs again and spends one Admiral restart", async ct =>
+                foreach (bool recorded in new[] { false, true })
                 {
-                    using LostLandingScenario s = await LostLandingScenario.CreateAsync(mode).ConfigureAwait(false);
-                    await s.Admiral.Recovery.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), ct).ConfigureAwait(false);
+                    cases.Add(CaseAsync("lost_landing_resumes_" + mode + "_recorded_" + recorded, "A " + mode + " landing lost to a restart runs again (recorded mode=" + recorded + ")", async ct =>
+                    {
+                        using LostLandingScenario s = await LostLandingScenario.CreateAsync(mode, recorded: recorded).ConfigureAwait(false);
+                        await s.Admiral.Recovery.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), ct).ConfigureAwait(false);
 
-                    Mission stored = (await s.Db.Missions.ReadAsync(s.Mission.Id, ct).ConfigureAwait(false))!;
-                    AssertEqual(1, stored.AdmiralRestartRecoveries, "one restart spent");
-                    if (mode == LandingModeEnum.MergeQueue)
-                    {
-                        EnumerationResult<MergeEntry> entries = await s.Db.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = s.Mission.Id }, ct).ConfigureAwait(false);
-                        AssertEqual(1, entries.Objects.Count, "enqueued again");
-                        AssertEqual(MissionStatusEnum.WorkProduced, stored.Status, "waits on its entry");
-                    }
-                    else
-                    {
-                        AssertEqual(1, s.Resumed.Count, "the landing ran again");
-                        AssertEqual(mode == LandingModeEnum.PullRequest ? MissionStatusEnum.PullRequestOpen : MissionStatusEnum.Complete, stored.Status,
-                            "the landing's own outcome stands, never LandingFailed");
-                    }
-                }));
+                        Mission stored = (await s.Db.Missions.ReadAsync(s.Mission.Id, ct).ConfigureAwait(false))!;
+                        AssertEqual(1, stored.AdmiralRestartRecoveries, "one restart spent");
+                        if (mode == LandingModeEnum.MergeQueue)
+                        {
+                            EnumerationResult<MergeEntry> entries = await s.Db.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = s.Mission.Id }, ct).ConfigureAwait(false);
+                            AssertEqual(1, entries.Objects.Count, "enqueued again");
+                            AssertEqual(MissionStatusEnum.WorkProduced, stored.Status, "waits on its entry");
+                        }
+                        else
+                        {
+                            AssertEqual(1, s.Resumed.Count, "the landing ran again");
+                            AssertEqual(mode == LandingModeEnum.PullRequest ? MissionStatusEnum.PullRequestOpen : MissionStatusEnum.Complete, stored.Status,
+                                "the landing's own outcome stands, never LandingFailed");
+                        }
+                    }));
+                }
             }
+
+            cases.Add(CaseAsync("manual_work_ignores_cancelled_entry", "A prior cancelled queue entry cannot fail newly parked manual work", async ct =>
+            {
+                using LostLandingScenario s = await LostLandingScenario.CreateAsync(LandingModeEnum.MergeQueue).ConfigureAwait(false);
+                await s.Db.Events.CreateAsync(StageCheckEvents.Build(s.Mission, new Captain(),
+                    new StageCheckResult { Status = StageCheckStatusEnum.Passed, WorkProducedLandingMode = LandingModeEnum.None }), ct).ConfigureAwait(false);
+                await s.Db.MergeEntries.CreateAsync(new MergeEntry("armada/lost", "main")
+                    { MissionId = s.Mission.Id, VesselId = s.Mission.VesselId, Status = MergeStatusEnum.Cancelled }, ct).ConfigureAwait(false);
+                await s.Admiral.Recovery.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), ct).ConfigureAwait(false);
+                Mission stored = (await s.Db.Missions.ReadAsync(s.Mission.Id, ct).ConfigureAwait(false))!;
+                AssertEqual(MissionStatusEnum.WorkProduced, stored.Status);
+                AssertEqual(0, stored.AdmiralRestartRecoveries);
+                AssertEqual(0, s.Resumed.Count);
+                AssertEqual(1, (await s.Db.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = stored.Id }, ct).ConfigureAwait(false)).Objects.Count);
+            }));
 
             cases.Add(CaseAsync("running_landing_is_not_lost", "A landing that runs longer than five minutes is not taken for lost", async ct =>
             {
@@ -160,7 +178,7 @@ namespace Test.Shared.Suites.Services
 
             public List<string> Resumed { get; } = new List<string>();
 
-            public static async Task<LostLandingScenario> CreateAsync(LandingModeEnum mode, int restartsUsed = 0)
+            public static async Task<LostLandingScenario> CreateAsync(LandingModeEnum mode, int restartsUsed = 0, bool recorded = false)
             {
                 LostLandingScenario s = new LostLandingScenario();
                 s.Database = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -195,7 +213,7 @@ namespace Test.Shared.Suites.Services
                     AdmiralRestartRecoveries = restartsUsed, LastUpdateUtc = DateTime.UtcNow.AddMinutes(-10)
                 }).ConfigureAwait(false);
                 await s.Db.Events.CreateAsync(StageCheckEvents.Build(s.Mission, new Captain("check", AgentRuntimeEnum.Mux),
-                    new StageCheckResult { Status = StageCheckStatusEnum.Passed, CheckedUtc = DateTime.UtcNow })).ConfigureAwait(false);
+                    new StageCheckResult { Status = StageCheckStatusEnum.Passed, CheckedUtc = DateTime.UtcNow, WorkProducedLandingMode = recorded ? mode : null })).ConfigureAwait(false);
                 return s;
             }
 

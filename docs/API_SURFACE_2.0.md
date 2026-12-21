@@ -880,6 +880,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | PUT | `/api/v1/vessels/{id}/health/overrides/{criterion}` | TenantAdmin | `VesselHealthOverrideRequest` | 200 `VesselHealthDetail`, 404 |  |
 | GET | `/api/v1/vessels/{id}/history/activity` | Authenticated |  | 200 `VesselCommitActivity`, 400 `ApiErrorResponse`, 404, 503 `ApiStatusErrorResponse` |  |
 | GET | `/api/v1/vessels/{id}/history/commits` | Authenticated |  | 200 `VesselCommitPage`, 400 `ApiErrorResponse`, 404, 503 `ApiStatusErrorResponse` |  |
+| PUT | `/api/v1/vessels/{id}/landing-mode` | TenantAdmin | `LandingModeChangeRequest` | 200 `LandingModeChangeRequest`, 400, 404 |  |
 | GET | `/api/v1/vessels/{id}/landing-preview` | Authenticated |  | 200 `LandingPreviewResult`, 404 |  |
 | POST | `/api/v1/vessels/{id}/overlap-preview` | Authenticated | `MissionOverlapPreviewRequest` | 200 `MissionOverlapPreview`, 400, 404 |  |
 | GET | `/api/v1/vessels/{id}/readiness` | Authenticated |  | 200 `VesselReadinessResult`, 400, 404 |  |
@@ -899,6 +900,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/voyages/{id}/blackbox/brief` | Authenticated |  | 200 `string`, 304, 400 `ApiErrorResponse`, 404 `ApiErrorResponse` |  |
 | GET | `/api/v1/voyages/{id}/blackbox/cascade` | Authenticated |  | 200 `BlackBoxCascadeGraph`, 404 |  |
 | GET | `/api/v1/voyages/{id}/blockers` | Authenticated |  | 200 `VoyageBlockerReport`, 404 |  |
+| PUT | `/api/v1/voyages/{id}/landing-mode` | TenantAdmin | `LandingModeChangeRequest` | 200 `LandingModeChangeRequest`, 400, 404 |  |
 | DELETE | `/api/v1/voyages/{id}/purge` | TenantAdmin |  | 200 `VoyageDeleteResult`, 404, 409 `ApiErrorResponse` |  |
 | GET | `/api/v1/voyages/{id}/tree` | Authenticated |  | 200 `VoyageTree`, 404 |  |
 | POST | `/api/v1/wakes` | Authenticated | `ScheduleWakeRequest` | 201 `Wake`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
@@ -1478,10 +1480,12 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `turn.changed` | user | `conversationId`, `turnId`, `state`, `messageId`, `error` |
 | `usage.snapshot` | tenant | `tenantId`, `snapshotId`, `hostId`, `runtime`, `provider`, `captainIds`, `capturedUtc`, `status` |
 | `vessel.batch_deleted` | tenant | generic |
+| `vessel.landing_mode_changed` | tenant | generic |
 | `voyage.batch_deleted` | tenant | generic |
 | `voyage.blockers_changed` | tenant | `VoyageBlockersChange` |
 | `voyage.changed` | tenant | `id`, `title`, `status` |
 | `voyage.deleted` | tenant | generic |
+| `voyage.landing_mode_changed` | tenant | generic |
 | `wake.changed` | tenant | `id`, `standingOrderId`, `employeeId`, `state`, `outcome`, `orderState` |
 
 ## CLI

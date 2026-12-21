@@ -2983,6 +2983,33 @@ workflow profile's environments (at most 256). When the vessel has no working di
 
 ---
 
+#### PUT /api/v1/vessels/{id}/landing-mode and PUT /api/v1/voyages/{id}/landing-mode
+
+Set only a landing-mode override with `{ "LandingMode": "PullRequest" }`. The required
+field accepts `None`, `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or
+explicit `null` to inherit. Missing fields, invalid values and malformed bodies return
+400. LocalMerge requires a working directory and local path on the affected vessel
+(or every repository vessel in the voyage). Both routes require TenantAdmin, with the
+same tenant/owner scope as other changing routes; inaccessible IDs return 404.
+The 200 response contains the saved `LandingMode`. No other vessel fields, including
+secrets and stored commands, are replaced. Each change records a
+`vessel.landing_mode_changed` or `voyage.landing_mode_changed` event.
+
+This is configuration only: it never lands finished work or releases a held landing.
+Completion records `WorkProducedLandingMode` in the stage-check event before entering
+WorkProduced, including skipped and could-not-run checks. Recovery and interrupted
+completion preserve work recorded under None after voyage, vessel, MCP, full vessel
+update, or server-default changes and after an Admiral restart. Records from before
+this change have no recorded mode and retain the existing recovery behavior. Lost
+landings recorded under an automatic mode are still recovered.
+Use the existing mission Land action afterwards; it uses the current mode even for
+parked WorkProduced work. Held landings stay held. Protected branch rules still apply.
+Preview responses include `EffectiveLandingModeSource` (`Voyage`, `Vessel`, `Server`,
+`BuiltInDefault`) and `VoyageId` for mission previews with a voyage, even when it inherits.
+The precedence remains voyage, vessel, server, then built-in MergeAndPush. The dashboard
+sets a vessel override when the server default decides; it never changes the global setting.
+Mobile, TUI and VS Code quick-action UI are follow-ups; the shared SDK calls are available.
+
 #### GET /api/v1/vessels/{id}/landing-preview
 
 Predict how Armada would land a branch for this vessel, including branch policy, check requirements, and likely blockers.
@@ -15527,6 +15554,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | PUT | `/api/v1/vessels/{id}/health/overrides/{criterion}` | Set a vessel health override | `VesselHealthOverrideRequest` | TenantAdmin |
 | GET | `/api/v1/vessels/{id}/history/activity` | Get vessel commit activity |  | Authenticated |
 | GET | `/api/v1/vessels/{id}/history/commits` | List vessel commits |  | Authenticated |
+| PUT | `/api/v1/vessels/{id}/landing-mode` | Set vessel landing mode | `LandingModeChangeRequest` | TenantAdmin |
 | GET | `/api/v1/vessels/{id}/landing-preview` | Preview landing readiness |  | Authenticated |
 | POST | `/api/v1/vessels/{id}/overlap-preview` | Preview a mission's overlaps | `MissionOverlapPreviewRequest` | Authenticated |
 | GET | `/api/v1/vessels/{id}/readiness` | Get vessel readiness |  | Authenticated |
@@ -15546,6 +15574,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | GET | `/api/v1/voyages/{id}/blackbox/brief` | Get the FIX THIS brief of a voyage's current black box entry |  | Authenticated |
 | GET | `/api/v1/voyages/{id}/blackbox/cascade` | Get a voyage's black box cascade graph |  | Authenticated |
 | GET | `/api/v1/voyages/{id}/blockers` | Why a voyage is not finished |  | Authenticated |
+| PUT | `/api/v1/voyages/{id}/landing-mode` | Set voyage landing mode | `LandingModeChangeRequest` | TenantAdmin |
 | DELETE | `/api/v1/voyages/{id}/purge` | Permanently delete a voyage |  | TenantAdmin |
 | GET | `/api/v1/voyages/{id}/tree` | Get a voyage's mission tree |  | Authenticated |
 | POST | `/api/v1/wakes` | Ask for a one-time wake | `ScheduleWakeRequest` | Authenticated |
