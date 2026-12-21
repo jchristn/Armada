@@ -58,7 +58,7 @@ namespace Test.Shared.Suites.Database
                 new TestCaseDescriptor(suite, "membership_expiry_tenant_cascade", "Last-member closure expires metadata and tenant deletion removes every retained usage row", async token =>
                 {
                     using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                    DateTime old = DateTime.UtcNow.AddDays(-100);
+                    DateTime old = UtcClock.NowToMicroseconds().AddDays(-100); // PostgreSQL keeps whole microseconds
                     await db.Driver.Tenants.CreateAsync(new TenantMetadata { Id = "ten_rollup", Name = "Rollup tenant" }, token).ConfigureAwait(false);
                     await AddAsync(db.Driver, old, 20, token).ConfigureAwait(false);
                     await db.Driver.UsageSnapshots.UpsertLatestStateAsync(new UsageLatestState { TenantId = "ten_rollup", HostId = "host_rollup", Runtime = AgentRuntimeEnum.ClaudeCode, AccountKey = "account_rollup", LastGoodSnapshotId = "original", LastGoodCapturedUtc = old }, token).ConfigureAwait(false);

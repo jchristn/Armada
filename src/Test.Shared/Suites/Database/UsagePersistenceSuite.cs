@@ -334,6 +334,7 @@ namespace Test.Shared.Suites.Database
 
                     UsageSnapshot good = new UsageSnapshot();
                     good.TenantId = "ten_usage_latest";
+                    good.CapturedUtc = UtcClock.NowToMicroseconds(); // PostgreSQL keeps whole microseconds
                     good.HostId = "host_1";
                     good.Runtime = AgentRuntimeEnum.ClaudeCode;
                     good.AccountKey = "usage-hmac-key-latest";
@@ -863,7 +864,7 @@ namespace Test.Shared.Suites.Database
                 using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("usage_restart", token: ct).ConfigureAwait(false);
                 LoggingModule logging = new LoggingModule();
                 logging.Settings.EnableConsole = false;
-                UsageSnapshot snapshot = new UsageSnapshot { TenantId = "ten_restart", HostId = "host", AccountKey = "account", Provider = "anthropic", CapturedUtc = DateTime.UtcNow.AddDays(-8), ReceivedUtc = DateTime.UtcNow.AddDays(-8), Status = UsageSnapshotStatusEnum.Ok, WindowsJson = "[]" };
+                UsageSnapshot snapshot = new UsageSnapshot { TenantId = "ten_restart", HostId = "host", AccountKey = "account", Provider = "anthropic", CapturedUtc = UtcClock.NowToMicroseconds().AddDays(-8), ReceivedUtc = UtcClock.NowToMicroseconds().AddDays(-8), Status = UsageSnapshotStatusEnum.Ok, WindowsJson = "[]" };
                 UsageLatestState state = new UsageLatestState { TenantId = snapshot.TenantId, HostId = snapshot.HostId, Runtime = snapshot.Runtime, AccountKey = snapshot.AccountKey!, Provider = snapshot.Provider, LastGoodSnapshotId = snapshot.Id, LastGoodCapturedUtc = snapshot.CapturedUtc, LastGoodWindowsJson = snapshot.WindowsJson, RequestedIntervalSeconds = 120, EffectiveIntervalSeconds = 180, CaptureContextKey = "restart-context" };
                 using (DatabaseDriver first = DatabaseDriverFactory.Create(isolated.Settings, logging))
                 {
@@ -901,8 +902,8 @@ namespace Test.Shared.Suites.Database
                 logging.Settings.EnableConsole = false;
                 if (isolated.Type == DatabaseTypeEnum.Sqlite) await ApplyMigrationsUpToV110(isolated.SqlitePath!, ct, 115).ConfigureAwait(false);
                 else await ApplyServerMigrationsUpToV110(isolated.Settings, logging, ct, 115).ConfigureAwait(false);
-                UsageSnapshot good = new UsageSnapshot { TenantId = "ten_recover", HostId = "host", AccountKey = "account", Provider = "anthropic", Status = UsageSnapshotStatusEnum.Ok, CapturedUtc = DateTime.UtcNow.AddHours(-2), WindowsJson = "[]" };
-                UsageSnapshot error = new UsageSnapshot { TenantId = good.TenantId, HostId = good.HostId, AccountKey = good.AccountKey, Status = UsageSnapshotStatusEnum.Failed, CapturedUtc = DateTime.UtcNow.AddHours(-1), ErrorCode = "HostUnavailable" };
+                UsageSnapshot good = new UsageSnapshot { TenantId = "ten_recover", HostId = "host", AccountKey = "account", Provider = "anthropic", Status = UsageSnapshotStatusEnum.Ok, CapturedUtc = UtcClock.NowToMicroseconds().AddHours(-2), WindowsJson = "[]" };
+                UsageSnapshot error = new UsageSnapshot { TenantId = good.TenantId, HostId = good.HostId, AccountKey = good.AccountKey, Status = UsageSnapshotStatusEnum.Failed, CapturedUtc = UtcClock.NowToMicroseconds().AddHours(-1), ErrorCode = "HostUnavailable" };
                 using DatabaseDriver driver = DatabaseDriverFactory.Create(isolated.Settings, logging);
                 // Seed the historical schema through its historical shape, not today's post-migration writer.
                 // Current snapshot writes also persist capture-start timing introduced in migration 124.

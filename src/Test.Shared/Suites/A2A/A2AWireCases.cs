@@ -46,6 +46,11 @@ namespace Test.Shared.Suites.A2A
             AssertEqual("nope", missing.Metadata["taskId"], "and keeps its detail");
             AssertEqual("NotFound", missing.Metadata["armadaCode"], "with Armada's code");
 
+            // Work is refused for the vessel it names only by an employee that does work on vessels.
+            Employee executive = (await world.Db.Employees.ReadAsync(world.Executive.Id).ConfigureAwait(false))!;
+            executive.Duties.Add(DutyEnum.Build);
+            await world.Db.Employees.UpdateAsync(executive, null, null).ConfigureAwait(false);
+
             string Work() => "{\"message\":{\"role\":\"ROLE_USER\",\"messageId\":\"" + Guid.NewGuid().ToString("N") + "\",\"parts\":[{\"text\":\"Work\"}],\"metadata\":{\"vesselId\":\"vsl_nowhere\"}}}";
             A2AErrorInfo refused = await RpcErrorAsync(http, world, "SendMessage", Work()).ConfigureAwait(false);
             AssertEqual("INVALID_PARAMS", refused.Reason, "Armada's refusal");

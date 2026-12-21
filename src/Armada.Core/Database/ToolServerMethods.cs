@@ -39,7 +39,7 @@ namespace Armada.Core.Database
         public async Task<ToolServer> UpdateAsync(ToolServer server, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(server);
-            server.LastUpdateUtc = DateTime.UtcNow;
+            server.LastUpdateUtc = UtcClock.NowToMicroseconds();
             string set = String.Join(", ", _Columns.Split(", ").Where(c => c != "id" && c != "tenant_id" && c != "created_utc" && c != "created_by_user_id").Select(c => c + " = @" + c));
             await _Sql.WriteAsync((DbConnection conn, DbTransaction tx) => _Sql.ExecuteAsync(conn, tx, "UPDATE " + _Table + " SET " + set
                 + " WHERE id = @id AND tenant_id = @tenant_id;", cmd => Bind(cmd, server), token), token).ConfigureAwait(false);

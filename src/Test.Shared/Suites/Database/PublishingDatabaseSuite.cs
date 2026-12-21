@@ -200,7 +200,7 @@ namespace Test.Shared.Suites.Database
                 TenantId = tenant, ReleaseId = releaseId, SourceVesselId = "vsl_s", SourceVesselName = "source", Version = "2.0.0", Packages = new List<string> { "Core" }, CauseLineageId = "lin_c", RootLineageId = "lin_r",
                 Hop = 1, Depth = 2, BatchWidth = 3, UserId = "usr_a", TargetCount = 1, CreatedUtc = at, LastUpdateUtc = at
             };
-            propagation.Targets.Add(new PropagationTarget { PropagationId = propagation.Id, TenantId = tenant, VesselId = "vsl_t", VesselName = "target" });
+            propagation.Targets.Add(new PropagationTarget { PropagationId = propagation.Id, TenantId = tenant, VesselId = "vsl_t", VesselName = "target", CreatedUtc = at, LastUpdateUtc = at });
             return propagation;
         }
 
