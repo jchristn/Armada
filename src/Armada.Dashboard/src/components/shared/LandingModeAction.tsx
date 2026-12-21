@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { getMissionLandingPreview, getVessel, getVesselLandingPreview, setVesselLandingMode, setVoyageLandingMode } from 'armada-ai-client';
 import type { LandingPreviewResult } from 'armada-ai-client/types/models';
 import { useAuth } from '../../context/AuthContext';
@@ -22,6 +22,12 @@ export default function LandingModeAction({ issueCode, preview, onSaved }: Props
   const [mode, setMode] = useState('MergeAndPush');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  // The button leaves with its issue once the new mode is read, which would drop the keyboard focus.
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    return () => { if (button && button === document.activeElement) document.getElementById('main-content')?.focus({ preventScroll: true }); };
+  }, []);
   const voyage = current.effectiveLandingModeSource === 'Voyage';
   const modes = voyage ? getVoyageLandingModes(t) : getLandingModes(t);
 
@@ -32,6 +38,7 @@ export default function LandingModeAction({ issueCode, preview, onSaved }: Props
     : getVesselLandingPreview(preview.vesselId, preview.sourceBranch);
 
   async function save() {
+    if (busy) return;
     setBusy(true);
     setError('');
     try {
@@ -66,28 +73,30 @@ export default function LandingModeAction({ issueCode, preview, onSaved }: Props
   }
 
   return <>
-    <button type="button" className="btn btn-sm" onClick={() => { setCurrent(preview); setMode('MergeAndPush'); setError(''); setOpen(true); }}>
+    <button ref={buttonRef} type="button" className="btn btn-sm landing-mode-action" onClick={() => { setCurrent(preview); setMode('MergeAndPush'); setError(''); setOpen(true); }}>
       {t('Set landing mode')}
     </button>
     <DialogShell open={open} title={t('Set landing mode')} onClose={() => { if (!busy) setOpen(false); }} dismissible={!busy}
       footer={<>
         <button type="button" className="btn" disabled={busy} onClick={() => setOpen(false)}>{t('Cancel')}</button>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => { void save(); }}>{t('Save')}</button>
+        <button type="button" className="btn btn-primary" aria-disabled={busy} aria-busy={busy} onClick={() => { void save(); }}>{t('Save')}</button>
       </>}>
-      <p>{voyage
-        ? t('The landing mode comes from this voyage. This change affects every mission of the voyage.')
-        : current.effectiveLandingModeSource === 'Vessel'
-          ? t('The landing mode comes from this vessel. This change affects every mission on the vessel without a voyage override.')
-          : t('The landing mode comes from the server default. This saves an override on this vessel for missions without a voyage override; the server default stays unchanged.')}</p>
-      <p>{t('Saving does not land finished work or release a held landing. Use the existing Land action afterwards.')}</p>
-      <label className="form-group">
-        <span>{t('Landing mode')}</span>
-        <select value={mode} onChange={e => setMode(e.target.value)} disabled={busy}>
-          {modes.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
-      </label>
-      <p className="text-dim">{findLandingMode(modes, mode).description}</p>
-      {error && <div role="alert" className="error-message">{error}</div>}
+      <div className="form-stack">
+        <p>{voyage
+          ? t('The landing mode comes from this voyage. This change affects every mission of the voyage.')
+          : current.effectiveLandingModeSource === 'Vessel'
+            ? t('The landing mode comes from this vessel. This change affects every mission on the vessel without a voyage override.')
+            : t('The landing mode comes from the server default. This saves an override on this vessel for missions without a voyage override; the server default stays unchanged.')}</p>
+        <p>{t('Saving does not land finished work or release a held landing. Use the existing Land action afterwards.')}</p>
+        <label className="form-field">
+          <span>{t('Landing mode')}</span>
+          <select value={mode} onChange={e => setMode(e.target.value)} disabled={busy}>
+            {modes.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        </label>
+        <p className="text-dim">{findLandingMode(modes, mode).description}</p>
+      </div>
+      {error && <div role="alert" className="alert alert-error">{error}</div>}
     </DialogShell>
   </>;
 }

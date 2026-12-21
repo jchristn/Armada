@@ -70,8 +70,33 @@ describe('LandingModeAction', () => {
     const reload = open();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Permission changed on server');
+    expect(screen.getByRole('alert')).toHaveClass('alert-error');
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('keeps the keyboard on Save when saving fails, and saves once however often it is pressed', async () => {
+    let fail!: (reason: Error) => void;
+    api.setVoyageLandingMode.mockReturnValue(new Promise((_resolve, reject) => { fail = reject; }));
+    open();
+    const save = screen.getByRole('button', { name: 'Save' });
+    save.focus();
+    fireEvent.click(save);
+    fireEvent.click(save);
+    await waitFor(() => expect(api.setVoyageLandingMode).toHaveBeenCalledOnce());
+    expect(save).toHaveAttribute('aria-disabled', 'true');
+    fail(new Error('Refused'));
+    await screen.findByRole('alert');
+    expect(save).toHaveFocus();
+    expect(api.setVoyageLandingMode).toHaveBeenCalledOnce();
+  });
+
+  it('gives the keyboard to the page when the button leaves with its issue', () => {
+    const page = (issue: boolean) => <main id="main-content" tabIndex={-1}>{issue && <LandingModeAction issueCode="manual_landing_only" preview={preview()} onSaved={vi.fn()} />}</main>;
+    const { rerender } = render(page(true));
+    screen.getByRole('button', { name: 'Set landing mode' }).focus();
+    rerender(page(false));
+    expect(screen.getByRole('main')).toHaveFocus();
   });
 
   it('requires a new review if the deciding level changed', async () => {

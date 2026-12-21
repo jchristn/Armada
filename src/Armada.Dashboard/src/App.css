@@ -7899,6 +7899,7 @@ thead tr.column-filter-row td input.col-filter::placeholder {
 /* Generic form layout used by the new modals */
 .form-stack { display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 0.85rem; }
 .form-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.landing-mode-action { margin-top: 0.5rem; }
 .form-label { font-size: 0.82rem; font-weight: 600; color: var(--text-dim); }
 .form-help { font-size: 0.78rem; margin: 0; }
 .field-error { color: var(--red); font-size: 0.8rem; }
