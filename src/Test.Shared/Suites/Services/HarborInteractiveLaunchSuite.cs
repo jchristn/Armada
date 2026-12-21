@@ -285,7 +285,7 @@ namespace Test.Shared.Suites.Services
 
                 AssertFalse(result.Response.Success, "the turn failed");
                 string error = result.Response.Error ?? String.Empty;
-                AssertContains("No endpoint named homedns-qwen was found in /home/u/.mux/endpoints.json.", error, "carries Mux's message");
+                AssertContains("No endpoint named lab-qwen was found in /home/u/.mux/endpoints.json.", error, "carries Mux's message");
                 AssertContains("endpoint_not_found", error, "carries Mux's code");
                 AssertEqual(1, harbor.Runner.LaunchSnapshot().Count, "it ran on the Harbor");
             }));

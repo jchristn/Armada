@@ -42,7 +42,7 @@ namespace Test.Shared.Suites.Services
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 HarborConnectionManager manager = new HarborConnectionManager(new HarborService(testDb.Driver, CreateLogging()), CreateLogging(), null);
                 List<string> asked = new List<string>();
-                string json = "{\"contractVersion\":1,\"success\":true,\"endpoints\":[{\"name\":\"homedns-gpt-oss-20b\"}]}";
+                string json = "{\"contractVersion\":1,\"success\":true,\"endpoints\":[{\"name\":\"lab-gpt-oss-20b\"}]}";
                 await LinkAsync(manager, "hbr_other", "usr_other", asked, json).ConfigureAwait(false);
                 await LinkAsync(manager, "hbr_mine", "usr_me", asked, json).ConfigureAwait(false);
 
@@ -52,7 +52,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("hbr_mine", host.HarborId, "the caller's Harbor is chosen");
                 MuxEndpointListResult result = await new MuxCliService(CreateLogging(), host.Executor).ListEndpointsAsync(null).ConfigureAwait(false);
                 AssertTrue(result.Success, "the Harbor's mux answered");
-                AssertEqual("homedns-gpt-oss-20b", result.Endpoints[0].Name);
+                AssertEqual("lab-gpt-oss-20b", result.Endpoints[0].Name);
                 AssertEqual(1, asked.Count, "one Harbor was asked");
                 AssertEqual("hbr_mine:mux:Command:Mux endpoint list", asked[0], "mux ran on the caller's Harbor as a labeled command its log shows at summary level");
             }));

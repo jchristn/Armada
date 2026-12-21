@@ -64,7 +64,7 @@ const WEB = vessel({ id: 'vsl_2', name: 'web', repoUrl: 'https://git/web.git', l
 
 function readiness(over: Partial<VesselReadinessResult> = {}): VesselReadinessResult {
   return {
-    vesselId: 'vsl_1', hasWorkingDirectory: true, checkoutPath: '/Users/joel/Code/api', harborId: 'hbr_mac', harborName: 'Joels-MacBook-Pro', checkoutErrorCode: null,
+    vesselId: 'vsl_1', hasWorkingDirectory: true, checkoutPath: '/Users/dev/Code/api', harborId: 'hbr_mac', harborName: 'macbook', checkoutErrorCode: null,
     hasRepositoryContext: true, workflowProfileId: null, workflowProfileName: 'Default',
     workflowProfileScope: null, requestedCheckType: null, requestedEnvironmentName: null, availableCheckTypes: ['Build'], currentBranch: 'main',
     hasUncommittedChanges: false, isDetachedHead: false, commitsAhead: 1, commitsBehind: 0, detectedToolchains: ['dotnet'], toolchainProbes: [],
@@ -242,7 +242,7 @@ describe('Vessel detail', () => {
     expect(within(screen.getByTestId('vessel-detail-landing-mode')).getByText('LocalMerge')).toBeTruthy();
     await waitFor(() => expect(screen.getByText('Needs Attention')).toBeTruthy());
     expect(screen.getByText('TOKEN (1Password)')).toBeTruthy();
-    expect(screen.getByTestId('readiness-checkout').props.children).toBe('on Harbor Joels-MacBook-Pro at /Users/joel/Code/api');
+    expect(screen.getByTestId('readiness-checkout').props.children).toBe('on Harbor macbook at /Users/dev/Code/api');
     expect(screen.getByTestId('readiness-checkout-harbor-id').props.children).toBe('hbr_mac');
     expect(screen.getByTestId('readiness-checkout-harbor-id').props.selectable).toBe(true);
     expect(screen.getByText('Ready To Land')).toBeTruthy();

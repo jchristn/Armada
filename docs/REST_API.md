@@ -6242,7 +6242,7 @@ turns), or `Employee` (one employee, whichever captain it runs on).
 | PUT | `/api/v1/employees/{id}/cli-permission-policy` | `CliPermissionPolicyUpdateRequest` | `200` `Employee`. `null` inherits the captain's policy, then the server default. TenantAdmin; `Bypass` needs a signed-in person. Updating the employee keeps the stored policy |
 | PUT | `/api/v1/conversations/{id}` | `ConversationUpdateRequest` with `CliPermissionPolicy` | `200` `Conversation`; see [Conversations](#conversations) |
 
-Every list and decision is the same set of rows the dashboard's Settings > Security > CLI Tool Permissions section, the TUI Approvals center,
+Every list and decision is the same set of rows the dashboard's Settings > Security > CLI Tool Permissions section, Needs You in the dashboard and the TUI,
 the inbox (`cli_permission`), MCP, and WebSocket show. Events: `cli_permission.requested` and `cli_permission.resolved`
 (see [WEBSOCKET_API.md](WEBSOCKET_API.md)).
 
@@ -8053,7 +8053,7 @@ latest gate report, or one by ID).
 ### Push Notifications
 
 The Armada mobile apps register their Expo push token so the Admiral can push the things that need a person: the same
-occurrences the inbox and the Approvals center show. Delivery goes out from the Admiral to the Expo Push Service
+occurrences Needs You shows. Delivery goes out from the Admiral to the Expo Push Service
 (`https://exp.host/--/api/v2/push/send`, batches of at most 100), which relays to APNs and FCM, so it also works when
 the app reaches the Admiral through Armada.Proxy. Receipts are fetched about 15 minutes later; a device the push service
 reports as `DeviceNotRegistered` (on the ticket or the receipt) is deactivated until the app registers it again.

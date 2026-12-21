@@ -751,7 +751,7 @@ namespace Armada.Helm
                 a2a.SetDescription("A2A: call any A2A agent, read Agent Cards and directories, and list the work asked of employees");
                 a2a.AddCommand<A2AAgentCardCommand>("agent-card")
                     .WithDescription("Read the Agent Card an A2A agent serves")
-                    .WithExample("a2a", "agent-card", "https://armada.example.com/a2a/default/judge");
+                    .WithExample("a2a", "agent-card", "https://armada.example.com/a2a/default/code-reviewer");
                 a2a.AddCommand<A2ADirectoryCommand>("directory")
                     .WithDescription("List the Agent Cards an Admiral's tenant shows you")
                     .WithExample("a2a", "directory", "https://armada.example.com/a2a/default");

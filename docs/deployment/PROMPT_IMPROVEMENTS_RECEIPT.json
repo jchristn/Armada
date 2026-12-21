@@ -51,7 +51,7 @@
       "afterSha256": "c2649952965ec8f5409742b1f163d585941952dc07aa5bf45213d62e5defeb7d"
     }
   ],
-  "target": "http://view.homedns.org:8710",
+  "target": "http://admiral.example.com:8710",
   "verifiedUtc": "2026-10-13T22:04:49.011240+00:00",
   "application": "Existing live template contents preserved; canonical additions appended through REST. No binary replacement or restart."
 }

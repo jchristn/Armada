@@ -65,11 +65,14 @@ downloaded; reading the upgrade check comes on top. Where that run stumbled:
 
 #### Docker Compose
 
+[DOCKER.md](DOCKER.md#upgrading-from-1x-to-200) has the same steps command by command, for Linux, macOS and Windows, with the
+`git pull` conflict in `armada.json` and how to go back.
+
 1. Copy `docker/armada/db` and `docker/armada/armada.json` to a safe place while the stack is stopped.
 2. `git pull`. Merge your own changes into the new `docker/armada/compose.yaml`: 2.0.0 adds the volume `admiral-data` and the
    secret `armada-master-key`, and both are needed.
-3. Set `ARMADA_INITIAL_ADMIN_PASSWORD`. Compose does not start without it. An existing password other than `password` stays.
-4. `docker/update.sh`. It makes the master key when there is none. Copy `docker/armada/secrets/master.key` to a place apart from
+3. Set `ARMADA_INITIAL_ADMIN_PASSWORD` and `ARMADA_GRAFANA_ADMIN_PASSWORD`. Compose does not start without them. An existing password other than `password` stays.
+4. `docker/update.sh`, or `docker\update.bat` on Windows. It makes the master key when there is none. Copy `docker/armada/secrets/master.key` to a place apart from
    the database.
 5. Read `docker compose -f docker/armada/compose.yaml logs armada-server`. The Admiral logs the upgrade check before it migrates
    and one line about the result after. On PostgreSQL it stops there until you confirm the dump. Add

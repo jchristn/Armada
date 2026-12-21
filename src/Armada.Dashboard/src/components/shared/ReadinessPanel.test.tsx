@@ -71,12 +71,12 @@ describe('ReadinessPanel checkout', () => {
   it('names the Harbor, its path, and a copyable Harbor ID', () => {
     render(
       <MemoryRouter>
-        <ReadinessPanel title="Readiness" readiness={{ ...readiness([]), harborId: 'hbr_mac', harborName: 'Joels-MacBook-Pro', checkoutPath: '/Users/joel/Code/DocConverter' }} />
+        <ReadinessPanel title="Readiness" readiness={{ ...readiness([]), harborId: 'hbr_mac', harborName: 'macbook', checkoutPath: '/Users/dev/Code/DocConverter' }} />
       </MemoryRouter>,
     );
     const line = screen.getByTestId('readiness-checkout');
     expect(line.textContent).toContain('Checkout:');
-    expect(line.textContent).toContain('on Harbor Joels-MacBook-Pro at /Users/joel/Code/DocConverter');
+    expect(line.textContent).toContain('on Harbor macbook at /Users/dev/Code/DocConverter');
     expect(within(line).getByText('hbr_mac').tagName).toBe('CODE');
     expect(within(line).getByTitle('Copy Harbor ID')).toBeTruthy();
   });

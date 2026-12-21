@@ -319,7 +319,8 @@ What is not done, not measured or limited in this release. [READINESS_2.0.md](RE
   trusted.
 - **The organization in real use is not measured.** The run of an organization on the maintainer's own repositories, the
   reliability gate on 2.0 and the first-time journeys with people who do not know Armada are still to come.
-- **Leaked secret values are not measured** by a full publish run with planted values.
+- **Leaked secret values are measured only in part.** No planted value leaked in what was run, but a full publish run with
+  planted values was not done.
 - **Clients.** The TypeScript and Python clients are not in a public registry yet. In the run with a 1.7 Admiral, the phone app
   ran as a web export; an iOS or Android build and a delivered push were not tested there. The VS Code extension 2.0 works only
   with a 2.x Admiral.

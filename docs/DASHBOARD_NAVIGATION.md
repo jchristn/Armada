@@ -257,7 +257,7 @@ VS Code tree lists the same tabs.
 
 ### Settings moved
 
-Before 2.0, Settings had a tab for each of these. Every old address still works: it opens the section on its new tab,
+Early 2.0 builds and 1.x had these pages elsewhere. Every old address still works: it opens the section on its new tab,
 and the address bar then shows the new address, so back and refresh stay there. Other values in the address are kept.
 
 | Old address | Opens |

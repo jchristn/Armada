@@ -45,7 +45,7 @@ namespace Test.Shared.Suites.Services
                     AssertContains("Harbor", note!);
                 }
                 AssertNull(ModelEndpointService.LocalAddressNote("https://ollama.com:443"));
-                AssertNull(ModelEndpointService.LocalAddressNote("http://view.homedns.org:8900/v1.0/api/x/"));
+                AssertNull(ModelEndpointService.LocalAddressNote("http://admiral.example.com:8900/v1.0/api/x/"));
                 AssertNull(ModelEndpointService.LocalAddressNote(null));
                 AssertNull(ModelEndpointService.LocalAddressNote("not a url"));
                 return Task.CompletedTask;

@@ -9,9 +9,9 @@ local model has to be before the hybrid split pays off. Add a column to the comp
 
 | Item | Value |
 |---|---|
-| Admiral | view.homedns.org, server build 222d6ae7 (no post-stage build check; see [Caveats](#caveats)) |
+| Admiral | admiral.example.com, server build 222d6ae7 (no post-stage build check; see [Caveats](#caveats)) |
 | Harbor | Developer MacBook Pro, split mode; Mux v1.4.0 |
-| Local inference | Ollama on the GB10 behind the view.homedns.org:8900 proxy (the proxy times out requests after 60 s) |
+| Local inference | Ollama on the GB10 behind the admiral.example.com:8900 proxy (the proxy times out requests after 60 s) |
 | Vessel | jchristn/Timestamps, reset to 4db8e40 content before every run |
 | Pipeline | FullPipeline: Product Manager, Architect, Worker, Usability Engineer, Test Engineer, Linter, Judge, Recorder; no review gates |
 | Persona routing | PM and Architect: Claude Code, then Codex. Judge and Recorder: Codex, then Claude Code. Worker, Usability Engineer, Test Engineer, Linter: Mux (one captain) |

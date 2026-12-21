@@ -32,8 +32,8 @@ capabilities it relies on (`tools`, `mcp`). It is set per duty and tier, or per 
 envelope applies: one for the slice's captain target, then one for its tier, then one for its duty.
 
 ```bash
-armada employee envelope set Engineer --duty Build --tier Economy --files 3 --steps 12 --context 32000
-armada employee envelope show Engineer
+armada employee envelope set "Software Engineer" --duty Build --tier Economy --files 3 --steps 12 --context 32000
+armada employee envelope show "Software Engineer"
 ```
 
 The limit of a slice is the smallest of three: the employee's envelope, the vessel's `WorkerEnvelope` and the slice's own
@@ -53,7 +53,7 @@ First time means one attempt, with no rework, and every check and review passed.
 answer shows the sample count. A measured envelope changes nothing until someone accepts it:
 
 ```bash
-armada employee envelope set Engineer --duty Build --tier Economy --accept-measured
+armada employee envelope set "Software Engineer" --duty Build --tier Economy --accept-measured
 ```
 
 ## The fit check
@@ -92,7 +92,7 @@ It exits 0 when the plan fits and 1 when it does not, so a build can run it. JSO
 its line, and each finding names the slice and the field:
 
 ```text
-mission 2: missions[2].estimate: too large for Engineer on Economy captains: Estimated 9 files, over the limit of 3. ...
+mission 2: missions[2].estimate: too large for Software Engineer on Economy captains: Estimated 9 files, over the limit of 3. ...
 ```
 
 The same check is `POST /api/v1/plans/fit/preview` over REST and `preview_fit` over MCP and the WebSocket.

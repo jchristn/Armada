@@ -81,7 +81,7 @@ namespace Test.Shared.Infrastructure
         {
             List<string> events = new List<string>
             {
-                "{\"contractVersion\":2,\"eventType\":\"error\",\"code\":\"endpoint_not_found\",\"errorCode\":\"endpoint_not_found\",\"message\":\"No endpoint named homedns-qwen was found in /home/u/.mux/endpoints.json.\",\"failureCategory\":\"configuration\"}"
+                "{\"contractVersion\":2,\"eventType\":\"error\",\"code\":\"endpoint_not_found\",\"errorCode\":\"endpoint_not_found\",\"message\":\"No endpoint named lab-qwen was found in /home/u/.mux/endpoints.json.\",\"failureCategory\":\"configuration\"}"
             };
             return WriteShim(directory, "mux", recordDirectory, events, null, null, false);
         }

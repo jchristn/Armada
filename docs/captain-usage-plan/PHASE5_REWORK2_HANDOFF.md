@@ -109,12 +109,12 @@ Commands ran at repository root unless --prefix supplies the dashboard directory
   actual 2. Source restored in a Python finally block before final verification.
 - Diagnostic prerequisite: same dotnet command with --results usage-edit-prerequisite-results.json
   and temporary case described above: exit 1, 21 passed/1 failed. Source restored.
-- PATH=/Users/joelchristner/.nvm/versions/node/v24.21.0/bin:$PATH npm ci --prefix src/Armada.Dashboard
+- PATH=~/.nvm/versions/node/v24.21.0/bin:$PATH npm ci --prefix src/Armada.Dashboard
   Exit 0. Existing dependency audit reports 2 moderate and 2 high vulnerabilities;
   no package changes or audit repair was attempted.
-- PATH=/Users/joelchristner/.nvm/versions/node/v24.21.0/bin:$PATH npm run build --prefix src/Armada.Dashboard
+- PATH=~/.nvm/versions/node/v24.21.0/bin:$PATH npm run build --prefix src/Armada.Dashboard
   Final unchanged dashboard: exit 0, TypeScript and Vite build passed.
-- PATH=/Users/joelchristner/.nvm/versions/node/v24.21.0/bin:$PATH npm --prefix src/Armada.Dashboard run test:run -- src/pages/TokenUsage.test.tsx
+- PATH=~/.nvm/versions/node/v24.21.0/bin:$PATH npm --prefix src/Armada.Dashboard run test:run -- src/pages/TokenUsage.test.tsx
   Exit 0, 1 file / 2 tests passed. This is limited existing token-chart evidence.
 - PATH=/usr/local/share/dotnet:$PATH bash scripts/common/generate-api-surface.sh -f net10.0
   Exit 0: 518 REST routes, 264 MCP tools, 65 WebSocket commands, 77 events,

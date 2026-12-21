@@ -682,7 +682,7 @@ original 2026-11-29 build (NuGet does not replace a published version).
 ### Fixed
 
 - **A failed Ask turn said only "The captain exited with code 1 before producing a response."** The turn now carries the
-  harness's own error: a Mux `error` event (for example `No endpoint named 'homedns-qwen3-8-27b' was found in
+  harness's own error: a Mux `error` event (for example `No endpoint named 'lab-qwen3-8-27b' was found in
   ~/.mux/endpoints.json. (endpoint_not_found)`), a Codex `error` event, or else the captain's last few readable output
   lines. The Ask page, the REST turn result and the Admiral log show it. On a Harbor, the job's exit line ("Ask turn
   exited with code 1 in 166ms: ...") and a failed command's result line (for example `mux probe` -> `failed (exit 1):
@@ -3038,7 +3038,7 @@ Armada can now run one job across Claude Code, Codex, and a local model through 
 - A leading `//` sends a message that starts with a slash (a file path, for example) as text with a single `/`, in every client.
 
 ### Readiness shows where the checkout lives; health and check-run parsing fixes
-- Every readiness panel (dashboard, mobile app, TUI) now says where the vessel's checkout is: "Checkout: on Harbor Joels-MacBook-Pro at /Users/joel/Code/DocConverter" with the Harbor ID (dashboard copy button, selectable text in the app, `Y` Copy Harbor ID on the TUI vessel page), "on the Admiral at <path>", or the reason from `CheckoutErrorCode` when there is none. Readiness `HarborName` is now the Harbor's name alone; the ID is `HarborId`.
+- Every readiness panel (dashboard, mobile app, TUI) now says where the vessel's checkout is: "Checkout: on Harbor macbook at /Users/dev/Code/DocConverter" with the Harbor ID (dashboard copy button, selectable text in the app, `Y` Copy Harbor ID on the TUI vessel page), "on the Admiral at <path>", or the reason from `CheckoutErrorCode` when there is none. Readiness `HarborName` is now the Harbor's name alone; the ID is `HarborId`.
 - Vessel health on a Harbor checkout decided `RestoreRequired` by looking for `obj/project.assets.json` on the Admiral's disk. It now asks the Harbor (a `Stat` file request in its checkout), so a restored checkout on a Harbor is no longer reported as needing a restore, and an unrestored one is.
 - Check-run console parsing: Jest's `Tests:       7 passed, 7 total` line (with the colon) now parses, and the `Tests` line is used instead of Jest's `Test Suites:` or Vitest's `Test Files` line. Vitest's indented ` Tests  7 passed (7)` takes its total from the parentheses. Failed, skipped, and todo counts (todo counts as skipped) and CRLF output are handled, and the duration comes from Jest's `Time:` or the first value on Vitest's `Duration` line rather than the sum of Vitest's phase timings.
 

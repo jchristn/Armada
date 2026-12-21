@@ -734,7 +734,7 @@ call is interrupted, and the request is resolved at once). An allowed call runs 
 returns a message that tells the model not to retry. On a permission card, the conversation's owner (when an admin)
 can also choose **Allow for this conversation**: the call is allowed, the thread's policy becomes `Bypass` for later turns,
 and the rest of the running turn's prompts are allowed without asking (`DecisionSource` `ConversationBypass`). Requests are listed in Settings > Security > CLI Tool Permissions (`/server?tab=security&part=cli-permissions`) in the dashboard and the
-TUI (also in the TUI Approvals center). Decided, expired, and cancelled requests are deleted after
+TUI (also in the TUI's Needs You). Decided, expired, and cancelled requests are deleted after
 `Retention.CliPermissionRequestRetentionDays` (default 90; 0 keeps them), and a thread's requests are deleted with the
 thread.
 
