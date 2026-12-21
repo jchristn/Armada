@@ -117,6 +117,10 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **A dispatch answer says who got each mission** (`Assigned`), and whom it was chosen over (`ChosenOver`).
 - **A new repository in one step.** `armada vessel scaffold` creates the repository, pushes its first commit, from a template if
   you name one, and registers it as a vessel. See `docs/NEW_REPOSITORIES.md`.
+- **The flow of a mission.** A mission page starts with a flowchart of every employee the work passed through, what each handed
+  over, every rework, retry and rescue as an arrow back, and the result, with time, tokens and cost. Select a card or an arrow
+  for its inputs, output, telemetry and result. `GET /api/v1/missions/{id}/flow` returns the same. See
+  `docs/DASHBOARD_NAVIGATION.md`.
 
 #### Slack and Microsoft Teams
 

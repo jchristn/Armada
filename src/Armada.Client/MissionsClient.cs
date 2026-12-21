@@ -100,6 +100,19 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// Dashboard <c>getMissionFlow</c>: GET `/api/v1/missions/${encodeURIComponent(id)}/flow`.
+        /// </summary>
+        /// <param name="id">Mission ID, any stage of the journey.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The journey of the logical mission: its stages, runs, reworks, rescues and linked missions.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("getMissionFlow")]
+        public Task<MissionFlow?> GetFlowAsync(string id, CancellationToken token = default)
+        {
+            return _Transport.GetAsync<MissionFlow>($"/api/v1/missions/{ArmadaQueryString.Escape(id)}/flow", null, token);
+        }
+
+        /// <summary>
         /// Dashboard <c>getMissionLandingPreview</c>: GET `/api/v1/missions/${encodeURIComponent(id)}/landing-preview`.
         /// </summary>
         /// <param name="id">id.</param>

@@ -59,6 +59,7 @@ import MissionScratchLink from '../components/workspace/MissionScratchLink';
 import { usesRepository, WORKSPACE_KIND_HELP_TEXT, WORKSPACE_KIND_TEXT } from '../lib/workspaceKinds';
 import MissionHierarchyCard from '../components/missions/MissionHierarchyCard';
 import VerificationStatusCard from '../components/missions/VerificationStatusCard';
+import MissionFlowView from '../components/missions/flow/MissionFlowView';
 import BlackBoxPanel from '../components/blackbox/BlackBoxPanel';
 import BranchesModal from '../components/vessels/BranchesModal';
 import { useLocale } from '../context/LocaleContext';
@@ -542,6 +543,8 @@ export default function MissionDetail() {
       <ConfirmDialog open={confirm.open} title={confirm.title} message={confirm.message}
         onConfirm={confirm.onConfirm} onCancel={() => setConfirm(c => ({ ...c, open: false }))} />
       {deletion.dialog}
+
+      <MissionFlowView mission={mission} />
 
       {mission.status === 'Verifying' && <VerificationStatusCard />}
 

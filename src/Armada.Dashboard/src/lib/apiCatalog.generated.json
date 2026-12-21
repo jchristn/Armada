@@ -3587,6 +3587,14 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/missions/{id}/flow",
+   "summary": "Get a mission's journey",
+   "tag": "Missions",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/missions/{id}/github/pull-request",
    "summary": "Get GitHub pull-request evidence for a mission",
    "tag": "Missions",

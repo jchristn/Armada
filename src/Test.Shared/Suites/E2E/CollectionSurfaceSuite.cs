@@ -83,6 +83,7 @@ namespace Test.Shared.Suites.E2E
             ["GET /api/v1/captains/{id}/log"] = "Log read bounded by lines (1-5000) with offset paging",
             ["GET /api/v1/harbors/{id}/metrics"] = "One Harbor's metrics",
             ["GET /api/v1/missions/{id}/attempts"] = "One mission's attempt history (MissionAttemptHistory), bounded by its recovery and tier-up budget",
+            ["GET /api/v1/missions/{id}/flow"] = "One mission's journey (MissionFlow), at most 100 stages with Truncated and 50 linked missions with LinkCount",
             ["GET /api/v1/missions/{id}/submissions"] = "One mission's newest 200 stage submissions (StageSubmissionAccessService.MaxSubmissions)",
             ["GET /api/v1/notification-endpoints/events"] = "Fixed catalog of the events an endpoint subscribes to, defined in code (NotificationEventCatalog)",
             ["GET /api/v1/runtime-logins/discover"] = "One host's untracked login candidates, at most 256 (CollectionLimits.MaxConfigItems)",

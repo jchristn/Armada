@@ -1736,7 +1736,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-736 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+737 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2047,6 +2047,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `get_mission_instructions` | `GET /api/v1/missions/{id}/instructions` | `id` |  | Authenticated |
 | `get_mission_landing_preview` | `GET /api/v1/missions/{id}/landing-preview` | `id` |  | Authenticated |
 | `evaluate_autoland` | `GET /api/v1/missions/{id}/evaluate-autoland` | `id` |  | Authenticated |
+| `get_mission_flow` | `GET /api/v1/missions/{id}/flow` | `id` |  | Authenticated |
 | `get_mission_attempts` | `GET /api/v1/missions/{id}/attempts` | `id` |  | Authenticated |
 | `get_mission_submissions` | `GET /api/v1/missions/{id}/submissions` | `id` |  | Authenticated |
 | `list_mission_waits` | `POST /api/v1/missions/{id}/waits/enumerate` | `id` | `EnumerationQuery` | Authenticated |
