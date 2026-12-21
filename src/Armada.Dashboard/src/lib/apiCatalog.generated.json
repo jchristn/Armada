@@ -1564,7 +1564,7 @@
   {
    "method": "post",
    "path": "/api/v1/credentials/harbor",
-   "summary": "Create a Harbor credential",
+   "summary": "Create a Harbor token",
    "tag": "Credentials",
    "requestType": "CredentialIssueRequest",
    "auth": "Authenticated"

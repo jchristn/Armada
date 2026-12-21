@@ -174,6 +174,14 @@ namespace Armada.Core.Services
             bool hosted = Policy.IsHosted;
             if (!hosted && HasAdmiralWorkingDirectory(vessel)) return VesselHostResolution.Found(Local(vessel, _Logging));
 
+            // A battery fixture's repository lives in the Admiral's data folder; no Harbor has it, so none is asked.
+            if (IsBatteryFixture(vessel))
+            {
+                string fixtureMessage = "Vessel " + vessel.Name + " is a battery fixture: its repository " + vessel.RepoUrl
+                    + " lives on the Admiral host and has no checkout to open; battery runs work in their own docks there.";
+                return VesselHostResolution.Unavailable(VesselCheckoutErrorCodeEnum.NoHarborCheckout, fixtureMessage, new List<string>());
+            }
+
             string admiralNote = hosted ? HostedNote : AdmiralNote(vessel);
 
             HarborConnectionManager? harbors = Harbors;
@@ -269,6 +277,7 @@ namespace Armada.Core.Services
             if (vessel == null) throw new ArgumentNullException(nameof(vessel));
             HarborConnectionManager? harbors = Harbors;
             if (String.IsNullOrWhiteSpace(harborId) || harbors == null || !harbors.IsConnected(harborId) || !harbors.HostsCheckouts(harborId)) return new HarborCheckoutLookup();
+            if (IsBatteryFixture(vessel)) return new HarborCheckoutLookup { Answered = true };
 
             string? cached = ReadCache(harborId, vessel);
             if (cached != null) return new HarborCheckoutLookup { Answered = true, Path = cached };
@@ -290,6 +299,17 @@ namespace Armada.Core.Services
                 _Logging.Debug(_Header + "could not find a checkout of vessel " + vessel.Name + " on Harbor " + harborId + ": " + ex.Message);
                 return new HarborCheckoutLookup();
             }
+        }
+
+        /// <summary>
+        /// Whether a vessel is a battery fixture of this Admiral (see <see cref="BatteryFixtureService.IsFixtureVessel"/>):
+        /// its repository exists only on the Admiral host, so no Harbor is asked about it.
+        /// </summary>
+        /// <param name="vessel">Vessel, or null.</param>
+        /// <returns>True for a battery fixture vessel.</returns>
+        public bool IsBatteryFixture(Vessel? vessel)
+        {
+            return BatteryFixtureService.IsFixtureVessel(vessel, _Settings.DataDirectory);
         }
 
         /// <summary>
