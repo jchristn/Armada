@@ -664,7 +664,7 @@ namespace Armada.Core.Services.Releases
 
         private async Task ChooseEmployeesAsync(ReleaseRun run, string? employee, CancellationToken token)
         {
-            List<Employee> everybody = (await Parts.Database.Employees.EnumerateAsync(new ScopedEnumerationFilter { TenantId = run.TenantId }, null, token).ConfigureAwait(false)).Where(e => e.Status == EmployeeStatusEnum.Active).ToList();
+            List<Employee> everybody = (await Parts.Database.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(run.TenantId), null, token).ConfigureAwait(false)).Where(e => e.Status == EmployeeStatusEnum.Active).ToList();
             if (!String.IsNullOrWhiteSpace(employee))
             {
                 Employee named = everybody.FirstOrDefault(e => e.Id == employee.Trim()) ?? LegacyPersonaDuties.Find(employee, everybody) ?? throw new ArgumentException("Employee " + employee + " was not found or is not active.", nameof(employee));

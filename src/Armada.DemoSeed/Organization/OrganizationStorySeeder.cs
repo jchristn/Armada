@@ -71,7 +71,7 @@ namespace Armada.DemoSeed.Organization
             }
 
             DeliverySeeder delivery = new DeliverySeeder(_Db, _Settings, _Logging, _Options.DataDirectory);
-            Dictionary<string, Employee> employees = (await _Db.Employees.EnumerateAsync(new ScopedEnumerationFilter { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false)).ToDictionary(e => e.Name, StringComparer.Ordinal);
+            Dictionary<string, Employee> employees = (await _Db.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(Constants.DefaultTenantId)).ConfigureAwait(false)).ToDictionary(e => e.Name, StringComparer.Ordinal);
             DemoStory prepared = await StoryAsync(null, now, employees).ConfigureAwait(false);
             await delivery.PrepareAsync(prepared, _Protector).ConfigureAwait(false);
 
@@ -105,7 +105,7 @@ namespace Armada.DemoSeed.Organization
             foreach (KeyValuePair<string, Employee> employee in employees) story.Employees[employee.Key] = employee.Value;
             foreach (Vessel vessel in await _Db.Vessels.EnumerateAsync().ConfigureAwait(false)) story.Vessels[vessel.Name] = vessel;
             foreach (Captain captain in await _Db.Captains.EnumerateAsync().ConfigureAwait(false)) story.Captains[captain.Name] = captain;
-            foreach (StandingOrder order in (await _Db.StandingOrders.EnumeratePageAsync(new EnumerationQuery { MaxResults = 50 }, new ScopedEnumerationFilter { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false)).Objects) story.Orders[order.Definition.Title] = order;
+            foreach (StandingOrder order in (await _Db.StandingOrders.EnumeratePageAsync(new EnumerationQuery { MaxResults = 50 }, ScopedEnumerationFilter.ForTenant(Constants.DefaultTenantId)).ConfigureAwait(false)).Objects) story.Orders[order.Definition.Title] = order;
             return story;
         }
 

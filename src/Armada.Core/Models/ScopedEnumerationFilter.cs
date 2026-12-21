@@ -17,9 +17,18 @@ namespace Armada.Core.Models
         public bool RestrictTenant { get; set; } = false;
 
         /// <summary>
-        /// Tenant the rows must belong to when <see cref="RestrictTenant"/> is true.
+        /// Tenant the rows must belong to. Naming one always sets <see cref="RestrictTenant"/>, so a caller that names a tenant
+        /// never reads the rows of another.
         /// </summary>
-        public string? TenantId { get; set; } = null;
+        public string? TenantId
+        {
+            get => _TenantId;
+            set
+            {
+                _TenantId = value;
+                if (value != null) RestrictTenant = true;
+            }
+        }
 
         /// <summary>
         /// Tenant whose rows are left out, or null for none. Read when <see cref="RestrictTenant"/> is false.
@@ -36,6 +45,12 @@ namespace Armada.Core.Models
         /// Viewer whose user-specific rows are included when <see cref="RestrictToViewer"/> is true.
         /// </summary>
         public string? ViewerUserId { get; set; } = null;
+
+        #endregion
+
+        #region Private-Members
+
+        private string? _TenantId = null;
 
         #endregion
 

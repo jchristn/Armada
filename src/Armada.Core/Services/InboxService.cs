@@ -849,7 +849,7 @@ namespace Armada.Core.Services
             };
             ServerMessage title = kind == InboxItemKinds.LineageRenewal ? new ServerMessage(ServerMessages.InboxLineageRenewal)
                 : new ServerMessage(lineageId != null ? ServerMessages.InboxGuardFroze : ServerMessages.InboxGuardFrozeOrganization, "subject", subject);
-            EnumerationResult<GuardEvent> trips = await _Database.GuardEvents.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, new ScopedEnumerationFilter { TenantId = freeze.TenantId }, new GuardEventCriteria { FreezeId = freeze.Id }, token).ConfigureAwait(false);
+            EnumerationResult<GuardEvent> trips = await _Database.GuardEvents.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1 }, ScopedEnumerationFilter.ForTenant(freeze.TenantId), new GuardEventCriteria { FreezeId = freeze.Id }, token).ConfigureAwait(false);
             GuardEvent? trip = trips.Objects.FirstOrDefault();
             if (trip == null) return item.SayOrQuote(title, freeze.Reason, new ServerMessage(ServerMessages.InboxFreezeDetail));
             return item.Say(title, new ServerMessage(lineageId != null ? ServerMessages.InboxGuardFrozeDetail : ServerMessages.InboxGuardFrozeOrganizationDetail,

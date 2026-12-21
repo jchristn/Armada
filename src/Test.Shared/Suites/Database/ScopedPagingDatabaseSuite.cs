@@ -89,6 +89,10 @@ namespace Test.Shared.Suites.Database
 
                 EnumerationResult<Harbor> all = await db.Harbors.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1000 }, new ScopedEnumerationFilter()).ConfigureAwait(false);
                 AssertTrue(all.TotalRecords >= 7, "an unrestricted filter sees every tenant");
+
+                // A release once chose from the employees of every tenant, because it named the tenant and nothing else.
+                EnumerationResult<Harbor> named = await db.Harbors.EnumeratePageAsync(new EnumerationQuery { MaxResults = 1000 }, new ScopedEnumerationFilter { TenantId = tpa }).ConfigureAwait(false);
+                AssertEqual(6L, named.TotalRecords, "a filter that only names a tenant is limited to it");
             }));
 
             cases.Add(CaseAsync("model_endpoints_page_with_viewer_scope", "A regular user's endpoint page counts tenant-wide endpoints plus their own only; a tenant admin sees the tenant", async () =>
