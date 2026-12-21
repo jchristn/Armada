@@ -96,6 +96,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Needs You link: the kinds of items that a linked person may answer with a button. None unless an admin names some.
         /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "One per kind of answer")]
         public List<string> AnswerKinds { get; set; } = new List<string>();
 
         /// <summary>

@@ -3,6 +3,7 @@ namespace Armada.Core.Services
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Text.Json;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -14,6 +15,8 @@ namespace Armada.Core.Services
     /// </summary>
     public static class EmployeeRoutingAudit
     {
+        private const int _MaxNamed = 20;
+
         /// <summary>
         /// Describe every active employee priority that matches none of the active captains in the employee's tenant.
         /// </summary>
@@ -38,6 +41,42 @@ namespace Armada.Core.Services
             }
 
             return unmatched;
+        }
+
+        /// <summary>
+        /// Say why priorities match no captain, one line per cause with the priorities it concerns, for example
+        /// "there is no active Codex captain (Worker priority 2, Judge priority 2)".
+        /// </summary>
+        /// <param name="employees">Employees to check.</param>
+        /// <param name="captains">Captains to match against.</param>
+        /// <returns>One line per cause, in the order of the employees.</returns>
+        /// <exception cref="ArgumentNullException">A parameter is null.</exception>
+        public static List<string> ExplainUnmatchedPriorities(IEnumerable<Employee> employees, IReadOnlyList<Captain> captains)
+        {
+            if (employees == null) throw new ArgumentNullException(nameof(employees));
+            if (captains == null) throw new ArgumentNullException(nameof(captains));
+            List<string> causes = new List<string>();
+            Dictionary<string, List<string>> concerned = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            foreach (Employee employee in employees.Where(p => p != null && p.Status == EmployeeStatusEnum.Active).OrderBy(p => p.Name, StringComparer.Ordinal))
+            {
+                List<Captain> candidates = captains.Where(c => c.Active && SameTenant(employee.TenantId, c.TenantId)).ToList();
+                for (int i = 0; i < employee.CaptainPriorities.Count; i++)
+                {
+                    EmployeeCaptainPriority priority = employee.CaptainPriorities[i];
+                    if (candidates.Any(c => EmployeeCaptainPrioritySelector.Matches(priority, c))) continue;
+                    string cause = Cause(priority, candidates);
+                    if (!concerned.TryGetValue(cause, out List<string>? names))
+                    {
+                        names = new List<string>();
+                        concerned[cause] = names;
+                        causes.Add(cause);
+                    }
+
+                    names.Add(employee.Name + " priority " + (i + 1));
+                }
+            }
+
+            return causes.Select(c => c + " (" + String.Join(", ", concerned[c].Take(_MaxNamed)) + (concerned[c].Count > _MaxNamed ? " and " + (concerned[c].Count - _MaxNamed) + " more" : "") + ")").ToList();
         }
 
         /// <summary>
@@ -71,6 +110,25 @@ namespace Armada.Core.Services
         {
             // A built-in employee with no tenant can route to any tenant's captains.
             return String.IsNullOrEmpty(employeeTenant) || String.Equals(employeeTenant, captainTenant, StringComparison.Ordinal);
+        }
+
+        private static string Cause(EmployeeCaptainPriority priority, List<Captain> candidates)
+        {
+            if (priority.Runtime.HasValue && !candidates.Any(c => c.Runtime == priority.Runtime.Value)) return "there is no active " + priority.Runtime.Value + " captain";
+            if (priority.Endpoint != null && priority.Runtime == AgentRuntimeEnum.Mux && priority.Model == null && priority.CaptainId == null && priority.LoginId == null)
+            {
+                List<string> used = candidates.Where(c => c.Runtime == AgentRuntimeEnum.Mux).Select(MuxEndpointOf).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(e => e, StringComparer.Ordinal).ToList();
+                if (!used.Contains(priority.Endpoint, StringComparer.OrdinalIgnoreCase))
+                    return "no Mux captain uses the endpoint " + priority.Endpoint + (used.Count == 0 ? "" : ", they use " + String.Join(", ", used.Take(_MaxNamed)));
+            }
+
+            return "no active captain is " + Describe(priority);
+        }
+
+        private static string? MuxEndpointOf(Captain captain)
+        {
+            try { return CaptainRuntimeOptions.Deserialize<MuxCaptainOptions>(captain.RuntimeOptionsJson)?.Endpoint; }
+            catch (JsonException) { return null; }
         }
 
         private static string Describe(EmployeeCaptainPriority priority)

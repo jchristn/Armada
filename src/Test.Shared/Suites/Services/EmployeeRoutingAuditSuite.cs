@@ -40,6 +40,12 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(2, unmatched.Count, String.Join(" | ", unmatched));
                 AssertEqual("Worker priority 2 (Runtime Codex)", unmatched[0]);
                 AssertEqual("Worker priority 3 (Runtime Mux, Endpoint homedns-qwen-3-8-27b)", unmatched[1]);
+
+                Employee judge = new Employee("Judge", "employee.judge") { TenantId = "ten_a" };
+                judge.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Codex });
+                judge.CaptainPriorities.Add(new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.ClaudeCode, Model = "opus" });
+                AssertEqual("there is no active Codex captain (Judge priority 1, Worker priority 2) | no active captain is Runtime ClaudeCode, Model opus (Judge priority 2) | "
+                    + "no Mux captain uses the endpoint homedns-qwen-3-8-27b, they use qwen3-8-27b (Worker priority 3)", String.Join(" | ", EmployeeRoutingAudit.ExplainUnmatchedPriorities(new[] { worker, judge }, captains)), "why, one line per cause");
             }));
 
             cases.Add(Case("inactive_and_other_tenant_captains_do_not_count", "Only active captains in the employee's tenant satisfy a priority; a built-in employee with no tenant matches any tenant", () =>

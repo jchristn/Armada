@@ -295,6 +295,10 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **The built-in employees are now a company:** a CEO (formerly Ask Armada), VP Engineering with an Engineering Manager and a
   Release Engineer, and VP Product. New installs and upgrades from 1.x start with it. A server already on 2.0 asks once in Needs
   You, or use the Organization page or `armada org adopt-company`. Ids, prompts and history stay, and old names keep working.
+- **Fixed: Diagnostics looks for the agent CLIs on the Harbors too.** An Admiral in Docker reported Claude Code, Codex and the
+  others as missing although a connected Harbor had them. Each row now says where the CLI is, and warns only when a captain has
+  no host to start on. `Employee Routing` says why a priority matches no captain, and `Paused Captains` lists captains that
+  Armada paused, with the reason and the end.
 - **Fixed: on PostgreSQL a guarded change of a mission** is refused when the mission has moved on. It was reported as done, so a
   late write could move a cancelled mission. SQLite was not affected.
 - **TUI:** the key for "Link your chat account" is `a`, because `c` opens the columns of the list.

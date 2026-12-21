@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System;
     using System.Collections.Generic;
+    using Armada.Core.Services;
 
     /// <summary>
     /// What a Needs You item looks like in a channel (AG-16.10). A decision is made with one of its buttons, by a linked person who
@@ -32,11 +33,13 @@ namespace Armada.Core.Models
         /// <summary>
         /// Who asks and what waits, one fact a line.
         /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<string> Facts { get; set; } = new List<string>();
 
         /// <summary>
         /// The answers that can be given with a button.
         /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems)]
         public List<ChatCardOption> Options { get; set; } = new List<ChatCardOption>();
 
         /// <summary>

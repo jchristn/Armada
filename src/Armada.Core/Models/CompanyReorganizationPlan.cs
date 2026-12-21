@@ -4,6 +4,7 @@ namespace Armada.Core.Models
     using System.Collections.Generic;
     using System.Linq;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// What reorganizing a tenant into the company structure changes (renames, new managers, new employees, moves), and
@@ -19,6 +20,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// The steps, in the order an apply runs them: each role after the one it reports to.
         /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "One per built-in employee")]
         public List<CompanyReorganizationStep> Steps
         {
             get => _Steps;

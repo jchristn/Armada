@@ -1840,7 +1840,7 @@ the login store cannot be read.
 
 #### GET /api/v1/doctor
 
-Runs a set of system health diagnostics and returns the results as a JSON array. The checks cover the settings file, git availability, the database file, the Admiral server, stalled captains, failed missions, each optional agent runtime (Claude Code, Codex, Gemini CLI, Cursor, Mux), black box storage, containment and harness entries.
+Runs a set of system health diagnostics and returns the results as a JSON array. The checks cover the settings file, git availability, the database file, the Admiral server, stalled captains, failed missions, captains that Armada paused, each agent CLI (Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi, Antigravity), black box storage, containment and harness entries.
 
 **Permission:** Authenticated
 
@@ -1854,8 +1854,8 @@ Runs a set of system health diagnostics and returns the results as a JSON array.
   { "Name": "Admiral Server", "Status": "Pass", "Message": "Server is healthy" },
   { "Name": "Stalled Captains", "Status": "Pass", "Message": "No stalled captains" },
   { "Name": "Failed Missions", "Status": "Warn", "Message": "2 mission(s) have failed" },
-  { "Name": "Employee Routing", "Status": "Warn", "Message": "1 employee captain priority matches no captain and is skipped at dispatch: Worker priority 3 (Runtime Mux, Endpoint homedns-qwen-3-8-27b)" },
-  { "Name": "Claude Code", "Status": "Pass", "Message": "Claude Code found at /usr/local/bin/claude" },
+  { "Name": "Employee Routing", "Status": "Warn", "Message": "1 employee captain priority matches no captain and is skipped at dispatch: no Mux captain uses the endpoint homedns-qwen-3-8-27b, they use qwen3-8-27b (Software Engineer priority 3). An installed CLI is not a captain: add a captain, or change the priority on the employee's page." },
+  { "Name": "Claude Code", "Status": "Pass", "Message": "Claude Code found on Harbor macbook at /Users/dev/.local/bin/claude" },
   { "Name": "Black Box Storage", "Status": "Pass", "Message": "Database target healthy (0 ms): Database store reachable." },
   { "Name": "Containment", "Status": "Pass", "Message": "Level: Shared account. Captains may run under the Admiral's own account, because Armada does not require a Harbor for them. ..." }
 ]
@@ -1875,7 +1875,7 @@ Chat adds up to three rows: `Chat Connections` (down, or without a permission), 
 level cannot be told. `Harness entries` fails when a captain that runs on the Admiral host uses an Antigravity profile with an Armada entry in it: such a
 captain is refused at launch, and the message names the captain and the file. `Containment Recommendation` and `Shared Harbor` are present only when they have something to warn about.
 
-Each result has a `Status` of `Pass`, `Warn`, or `Fail`. Stalled-captain and failed-mission counts are scoped to the caller's tenant for non-admin callers. The `Employee Routing` check warns when an employee captain priority matches no active captain in its tenant (a misspelled Mux endpoint, a deleted captain or login, a runtime with no captain); dispatch skips such a priority silently, so a fallback the operator configured never runs. The `Black Box Storage` check passes when the configured storage target (`blackBox.storage.target`) is valid and reachable, warns when the black box is disabled or not running, and fails otherwise; the message names the target and the reason (never a secret) and says whether writes fall back to the database.
+Each result has a `Status` of `Pass`, `Warn`, or `Fail`. Stalled-captain and failed-mission counts are scoped to the caller's tenant for non-admin callers. The `Employee Routing` check warns when an employee captain priority matches no active captain in its tenant (a misspelled Mux endpoint, a deleted captain or login, a runtime with no captain); dispatch skips such a priority silently, so a fallback the operator configured never runs. The rows of the agent CLIs say where each CLI is: on the Harbors, as each reported when it connected, and on the Admiral's own host (in Docker, the container). They warn only when an active captain has no host to start on: its Harbor is not connected or lacks the CLI, or no host has it. A CLI that no captain uses passes. A caller who is not an admin reads "on a Harbor" for a Harbor of somebody else, with no name or path. `Paused Captains` is present only when Armada paused a captain, for example because its usage is used up, and says why and until when. The `Black Box Storage` check passes when the configured storage target (`blackBox.storage.target`) is valid and reachable, warns when the black box is disabled or not running, and fails otherwise; the message names the target and the reason (never a secret) and says whether writes fall back to the database.
 
 ---
 

@@ -3,6 +3,7 @@ namespace Armada.Core.Models
     using System;
     using System.Collections.Generic;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// One place in the company structure every tenant starts with (the CEO, a VP, a manager or a built-in employee with a
@@ -42,6 +43,7 @@ namespace Armada.Core.Models
         /// <summary>
         /// Duties of a new holder.
         /// </summary>
+        [CollectionBound(CollectionLimits.MaxConfigItems, Reason = "One per DutyEnum value")]
         public IReadOnlyList<DutyEnum> Duties { get; init; } = Array.Empty<DutyEnum>();
 
         /// <summary>

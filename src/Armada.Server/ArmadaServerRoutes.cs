@@ -124,6 +124,7 @@ namespace Armada.Server
                 Triggers = _Components.Triggers,
                 Chat = new ChatDoctorCheck(_Components.Database, _Components.Chat.Links),
                 BlackBox = _Components.BlackBox,
+                HarborConnected = id => _Components.HarborConnectionManager?.IsConnected(id) ?? false,
                 Containment = _Components.Containment,
                 ToolServers = _Components.ToolServers,
                 Budgets = _Components.Budgets,

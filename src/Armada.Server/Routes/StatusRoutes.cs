@@ -62,6 +62,11 @@ namespace Armada.Server.Routes
         public Armada.Core.Services.Containment.ContainmentService? Containment { get; set; } = null;
 
         /// <summary>
+        /// Whether a Harbor has a live link now, for the doctor rows about the agent CLIs.
+        /// </summary>
+        public Func<string, bool> HarborConnected { get; set; } = _ => false;
+
+        /// <summary>
         /// Probes the granted tool servers for the doctor, or null to leave that check out.
         /// </summary>
         public Armada.Core.Services.ToolServerService? ToolServers { get; set; } = null;
@@ -332,6 +337,22 @@ namespace Armada.Server.Routes
                     results.Add(new DoctorCheckResult { Name = "Stalled Captains", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking captains: " + ex.Message });
                 }
 
+                // 5b. Captains that Armada paused, with why and until when. Only shown when there is one.
+                try
+                {
+                    List<Captain> pausedCaptains = ctx.IsAdmin
+                        ? await _database.Captains.EnumerateByStateAsync(CaptainStateEnum.Quarantined).ConfigureAwait(false)
+                        : await _database.Captains.EnumerateByStateAsync(ctx.TenantId!, CaptainStateEnum.Quarantined).ConfigureAwait(false);
+                    if (pausedCaptains.Count > 0)
+                        results.Add(new DoctorCheckResult { Name = "Paused Captains", Status = DoctorCheckStatusEnum.Warn, Message = pausedCaptains.Count + " captain(s) take no work now: "
+                            + String.Join("; ", pausedCaptains.OrderBy(c => c.Name, StringComparer.Ordinal).Take(10).Select(c => c.Name + (c.QuarantineUntilUtc.HasValue ? " until " + c.QuarantineUntilUtc.Value.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC" : "")
+                                + (String.IsNullOrWhiteSpace(c.QuarantineReason) ? "" : " (" + c.QuarantineReason + ")"))) + (pausedCaptains.Count > 10 ? "; and " + (pausedCaptains.Count - 10) + " more" : "") });
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    results.Add(new DoctorCheckResult { Name = "Paused Captains", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking paused captains: " + ex.Message });
+                }
+
                 // 6. Failed Missions
                 try
                 {
@@ -366,7 +387,8 @@ namespace Armada.Server.Routes
                     if (unmatched.Count == 0)
                         results.Add(new DoctorCheckResult { Name = "Employee Routing", Status = DoctorCheckStatusEnum.Pass, Message = "Every employee captain priority matches at least one captain" });
                     else
-                        results.Add(new DoctorCheckResult { Name = "Employee Routing", Status = DoctorCheckStatusEnum.Warn, Message = unmatched.Count + " employee captain priorit" + (unmatched.Count == 1 ? "y matches no captain and is" : "ies match no captain and are") + " skipped at dispatch: " + String.Join("; ", unmatched.Take(20)) });
+                        results.Add(new DoctorCheckResult { Name = "Employee Routing", Status = DoctorCheckStatusEnum.Warn, Message = unmatched.Count + " employee captain priorit" + (unmatched.Count == 1 ? "y matches no captain and is" : "ies match no captain and are") + " skipped at dispatch: " + String.Join("; ", EmployeeRoutingAudit.ExplainUnmatchedPriorities(employees, routingCaptains))
+                            + ". An installed CLI is not a captain: add a captain, or change the priority on the employee's page." });
                     List<string> unknownStages = EmployeeRoutingAudit.FindUnknownStages(routingPipelines, employees);
                     if (unknownStages.Count > 0)
                         results.Add(new DoctorCheckResult { Name = "Pipeline Employees", Status = DoctorCheckStatusEnum.Warn, Message = unknownStages.Count + " pipeline stage" + (unknownStages.Count == 1 ? " names an employee that does" : "s name employees that do") + " not exist: " + String.Join("; ", unknownStages.Take(20)) });
@@ -376,58 +398,20 @@ namespace Armada.Server.Routes
                     results.Add(new DoctorCheckResult { Name = "Employee Routing", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking employee routing: " + ex.Message });
                 }
 
-                // 7. Agent Runtimes
-                string[] runtimeCommands = new string[] { "claude", "codex", "gemini", "cursor-agent", "mux", "opencode", "pi", "agy" };
-                string[] runtimeNames = new string[] { "Claude Code", "Codex", "Gemini CLI", "Cursor", "Mux", "OpenCode", "Pi", "Antigravity" };
-                bool isWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
-                for (int i = 0; i < runtimeCommands.Length; i++)
+                // 7. Agent runtimes: where each CLI is, on this host and on the Harbors, and whether the captains that need it can start.
+                try
                 {
-                    try
-                    {
-                        // Use 'where' on Windows, 'command -v' (POSIX standard) on Unix.
-                        // 'which' is deprecated on Debian and missing on some distros.
-                        ProcessStartInfo rtPsi;
-                        if (isWindows)
-                        {
-                            rtPsi = new ProcessStartInfo("where");
-                            rtPsi.ArgumentList.Add(runtimeCommands[i]);
-                        }
-                        else
-                        {
-                            rtPsi = new ProcessStartInfo("/bin/sh");
-                            rtPsi.ArgumentList.Add("-c");
-                            rtPsi.ArgumentList.Add("command -v " + runtimeCommands[i]);
-                        }
-                        rtPsi.RedirectStandardOutput = true;
-                        rtPsi.RedirectStandardError = true;
-                        rtPsi.UseShellExecute = false;
-                        rtPsi.CreateNoWindow = true;
-                        using (Process? rtProc = Process.Start(rtPsi))
-                        {
-                            if (rtProc != null)
-                            {
-                                string rtOutput = rtProc.StandardOutput.ReadToEnd().Trim();
-                                rtProc.WaitForExit(5000);
-                                if (rtProc.ExitCode == 0 && !string.IsNullOrEmpty(rtOutput))
-                                {
-                                    string path = rtOutput.Split('\n')[0].Trim();
-                                    results.Add(new DoctorCheckResult { Name = runtimeNames[i], Status = DoctorCheckStatusEnum.Pass, Message = runtimeNames[i] + " found at " + path });
-                                }
-                                else
-                                {
-                                    results.Add(new DoctorCheckResult { Name = runtimeNames[i], Status = DoctorCheckStatusEnum.Warn, Message = runtimeNames[i] + " not found on PATH (optional)" });
-                                }
-                            }
-                            else
-                            {
-                                results.Add(new DoctorCheckResult { Name = runtimeNames[i], Status = DoctorCheckStatusEnum.Warn, Message = runtimeNames[i] + " not found (optional)" });
-                            }
-                        }
-                    }
-                    catch
-                    {
-                        results.Add(new DoctorCheckResult { Name = runtimeNames[i], Status = DoctorCheckStatusEnum.Warn, Message = runtimeNames[i] + " not found (optional)" });
-                    }
+                    string? hostTenant = ctx.IsAdmin && !_settings.HostedMode ? null : ctx.TenantId;
+                    List<Harbor> hosts = hostTenant == null ? await _database.Harbors.EnumerateAsync(req.Http.Token).ConfigureAwait(false) : await _database.Harbors.EnumerateAsync(hostTenant, req.Http.Token).ConfigureAwait(false);
+                    List<Captain> runtimeCaptains = hostTenant == null ? await _database.Captains.EnumerateAsync(req.Http.Token).ConfigureAwait(false) : await _database.Captains.EnumerateAsync(hostTenant, req.Http.Token).ConfigureAwait(false);
+                    // Detection runs CLI lookups (and pi --help), so it runs off the request thread.
+                    List<HarborCapability> own = await Task.Run(() => new Armada.Core.Harbor.HarborRuntimeDetector().Detect()).ConfigureAwait(false);
+                    results.AddRange(new RuntimeHostCheck(own, hosts, HarborConnected, _settings.RequireHarborForLaunch || _settings.HostedMode)
+                        .Inspect(runtimeCaptains, h => ctx.IsAdmin || ctx.IsTenantAdmin || h.UserId == ctx.UserId));
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    results.Add(new DoctorCheckResult { Name = "Agent Runtimes", Status = DoctorCheckStatusEnum.Fail, Message = "Error checking the agent runtimes: " + ex.Message });
                 }
 
                 // 12. Black box storage: the configured target's settings and reachability.
@@ -555,7 +539,7 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Status")
                 .WithSummary("Run system health diagnostics")
-                .WithDescription("Runs up to 30 system health checks (settings, git, database, server, stalled captains, failed missions, the eight agent runtimes Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi and Antigravity, black box storage, the migration ledger, the containment level harness entries in the profile of a captain that cannot be kept away from them, the tokens that may approve for their owner, for admins the readers of the master key and the executives no captain can run, whether an Admiral holds the wake scheduler's lease, how late the oldest due wake is, scratch workspaces near their storage limits, the granted tool servers, triggers that need a person: no signing secret, or their last deliveries all refused or unable to start, and for admins the address Agent Cards name) and returns results as a JSON array. Budgets in force add a row that lists them, and chat connections a row that says whether they work, with more for a client secret that runs out and for a linked channel that is gone. Containment adds a line for authority that should wait for a separate account and one for wide authority on a shared Harbor, when it finds any.")
+                .WithDescription("Runs up to 31 system health checks (settings, git, database, server, stalled captains, captains paused for a time, failed missions, for each of the eight agent CLIs (Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, Pi and Antigravity) the Harbors and the Admiral host that have it and whether the captains that need it can start, black box storage, the migration ledger, the containment level harness entries in the profile of a captain that cannot be kept away from them, the tokens that may approve for their owner, for admins the readers of the master key and the executives no captain can run, whether an Admiral holds the wake scheduler's lease, how late the oldest due wake is, scratch workspaces near their storage limits, the granted tool servers, triggers that need a person: no signing secret, or their last deliveries all refused or unable to start, and for admins the address Agent Cards name) and returns results as a JSON array. Budgets in force add a row that lists them, and chat connections a row that says whether they work, with more for a client secret that runs out and for a linked channel that is gone. Containment adds a line for authority that should wait for a separate account and one for wide authority on a shared Harbor, when it finds any.")
                 .WithResponse(200, OpenApiJson.For<List<DoctorCheckResult>>("The checks")));
 
             app.Post("/api/v1/server/stop", async (ApiRequest req) =>
