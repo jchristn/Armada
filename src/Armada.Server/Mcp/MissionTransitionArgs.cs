@@ -14,5 +14,8 @@ namespace Armada.Server.Mcp
         /// Target status: Pending, Assigned, InProgress, WorkProduced, Testing, Review, Complete, Failed, LandingFailed, Cancelled.
         /// </summary>
         public string Status { get; set; } = "";
+
+        /// <summary>Published integration branch for Complete with landing mode None; defaults to the vessel default branch.</summary>
+        public string? TargetBranch { get; set; } = null;
     }
 }

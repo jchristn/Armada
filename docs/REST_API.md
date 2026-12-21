@@ -4450,15 +4450,21 @@ Transition a mission to a new status. Only valid transitions are allowed.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `Status` | string | yes | Target status name |
+| `TargetBranch` | string | no | Published integration branch on origin for Complete of WorkProduced work with landing mode None. Defaults to the vessel default branch; use e.g. `feature/v2.0.0` when integration happens there. Armada mission branches and revision expressions are refused. |
 
 **Response:** `200 OK` - [Mission](#mission)
+**Response:** `202 Accepted` - `{ "Status": "in_progress", "MissionId": "msn_...", "MissionStatus": "WorkProduced" }` when the merge queue or a pull request is still landing the work. This is not completion.
 **Error:** `400` - Invalid transition or invalid status name
 **Error:** `404` - Mission not found
 **Error:** `409` - The agent or its exit handling owns the mission, its work cannot be landed, or its status changed meanwhile
 
 Stage checks persist `Verifying` while queued or executing, including in `mission_status`. The mission event log records `mission.stage_check_started` and `mission.stage_check` with outcome and duration. `CouldNotRun` is an unverified warning and permits handoff; only a confirmed regression blocks it.
 
-Manual `WorkProduced` or `Complete` returns HTTP 409 (MCP `Conflict`) while the agent or exit/check handoff owns the mission. Otherwise, implementation work requires an active dock and a resolvable commit, then uses the normal vessel landing mode. A raw status write cannot mark unlanded implementation work Complete. Audit/Research may complete without code landing. A late check cannot replace a newer row version or terminal result.
+Manual `WorkProduced` or `Complete` returns HTTP 409 (MCP `Conflict`) while the agent or exit/check handoff owns the mission. For WorkProduced work with landing mode None, Complete verifies the recorded commit, any surviving mission branch, and any active dock HEAD against the freshly fetched origin target. The active dock must be clean. Verification runs on the owning Harbor when applicable. Successful verification sets CompletedUtc, emits the usual completion events, reevaluates the voyage, reclaims the dock, and releases the captain using the existing ownership checks. If the commit, branch, host, or remote cannot be verified, it returns Conflict and retains the work. Merge and push the work, connect its host, and retry with the correct TargetBranch. Other implementation handoffs require an active dock and a resolvable commit, then use the normal vessel landing mode. A raw status write cannot mark unlanded implementation work Complete. Audit/Research may complete without code landing. A late check cannot replace a newer row version or terminal result.
+
+MCP `transition_mission_status` uses the same contract, with optional `targetBranch`. It returns `Conflict` for refusal, or a landing result with `Status: "in_progress"` and the actual `MissionStatus` while landing continues. Review gates and held landings still require their existing approval actions. TargetBranch is a verification target only; it does not change landing configuration or request a merge.
+
+REST distinguishes an explicit review gate (`Status: Review` with `RequiresReview: true`) from ordinary Review lifecycle transitions. Without an explicit gate, returning to InProgress, failing, and completing a read-only mission remain available. Implementation missions still require landing evidence to complete. MCP retains its existing restriction on leaving Review through this tool.
 
 `StageCheckTimeoutMinutes` is one shared execution budget for head and baseline commands. `StageCheckConcurrencyPerHarbor` in server settings defaults to 1 (range 1-64); set it before starting the server. Queue time is excluded. Baseline outcomes are cached in memory by vessel, commit, and command; timeouts and unavailable commands are not cached as failures. Existing vessel workflow overrides are preserved. New Armada defaults run the `Services` suites through `Test.Automated`; the xUnit/NUnit hosts aggregate all shared suites and would still include end-to-end tests.
 
