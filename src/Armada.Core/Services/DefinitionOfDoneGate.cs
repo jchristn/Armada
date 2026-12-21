@@ -187,8 +187,7 @@ namespace Armada.Core.Services
                 };
                 if (isWindows)
                 {
-                    startInfo.ArgumentList.Add("/c");
-                    startInfo.ArgumentList.Add(command);
+                    startInfo.Arguments = WindowsCommandPrompt.RawArguments(command);
                 }
                 else
                 {

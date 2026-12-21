@@ -160,7 +160,7 @@ namespace Armada.Core.Services
         /// <summary>
         /// A request that runs a command line through the host's shell in the checkout: <c>cmd.exe /c</c> on Windows, and
         /// <c>/bin/sh -c</c> (or <c>-lc</c> for a login shell, which loads the user's PATH) elsewhere. The command line is
-        /// one argument, so no quoting is involved.
+        /// one argument, so no quoting is involved (for cmd.exe see <see cref="WindowsCommandPrompt"/>).
         /// </summary>
         /// <param name="commandText">Command line.</param>
         /// <param name="timeoutMs">Timeout in milliseconds; 0 for none.</param>

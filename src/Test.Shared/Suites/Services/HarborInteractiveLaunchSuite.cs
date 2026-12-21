@@ -252,7 +252,9 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("hbr_second", (await s.Router.DecideAsync(context).ConfigureAwait(false)).HarborId, "its Harbor is back");
                 List<Armada.Core.Services.Containment.ContainmentHarbor> hosts = s.Manager.ReadHosts();
                 AssertEqual(2, hosts.Count, "both Harbors");
-                AssertTrue(hosts.All(h => h.Host != null && h.Host.Account == Environment.UserName), "each says which account it runs under");
+                // A Windows account is only unique with its domain or computer.
+                string account = OperatingSystem.IsWindows() ? Environment.UserDomainName + "\\" + Environment.UserName : Environment.UserName;
+                AssertTrue(hosts.All(h => h.Host != null && h.Host.Account == account), "each says which account it runs under");
             }));
 
             cases.Add(CaseAsync("harbor_missing_cli_fails_fast_with_harbor_reason", "A Harbor whose CLI is missing fails the turn at once with the Harbor's reason", TestTags.Negative, async () =>

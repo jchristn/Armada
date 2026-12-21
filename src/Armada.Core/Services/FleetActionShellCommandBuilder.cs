@@ -6,12 +6,13 @@ namespace Armada.Core.Services
     /// <summary>
     /// Builds the <see cref="HostCommandRequest"/> that runs a fleet action command through the platform shell.
     /// <para>
-    /// On the Admiral host the command text is fed to the shell on standard input, never as an argument string, so
-    /// no quoting is involved and nothing is written to disk: <c>/bin/sh -s</c> on Linux and macOS, and
-    /// <c>powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command -</c> on Windows. PowerShell reads
-    /// standard input line by line, so a multi-line block statement needs a blank line after it, and the process exit
-    /// code reflects only whether the last statement succeeded; end the command with <c>exit $LASTEXITCODE</c> to
-    /// propagate a native tool's exit code.
+    /// On a Linux or macOS Admiral host the command text is fed to <c>/bin/sh -s</c> on standard input, so no quoting is
+    /// involved and nothing is written to disk. On Windows it is one argument of
+    /// <c>powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command</c>: PowerShell reads a script on standard
+    /// input line by line, skips a line it cannot parse and still ends with 0, so a command that never ran was recorded as
+    /// succeeded. As an argument it parses the whole script first and ends with 1. Only a command too long for a Windows
+    /// command line goes through standard input. The process exit code reflects only whether the last statement succeeded;
+    /// end the command with <c>exit $LASTEXITCODE</c> to propagate a native tool's exit code.
     /// </para>
     /// <para>
     /// The Harbor link does not carry standard input, so a command routed to a Harbor is passed as a single
@@ -23,6 +24,13 @@ namespace Armada.Core.Services
     /// </summary>
     public static class FleetActionShellCommandBuilder
     {
+        #region Private-Members
+
+        // Windows allows 32,767 characters for the whole command line, and every quote of the command takes a second one.
+        private const int _MaxArgumentCharacters = 12000;
+
+        #endregion
+
         #region Public-Methods
 
         /// <summary>Select the optional Windows command, otherwise the portable/POSIX command.</summary>
@@ -47,14 +55,20 @@ namespace Armada.Core.Services
             if (commandText == null) throw new ArgumentNullException(nameof(commandText));
             if (workingDirectory == null) throw new ArgumentNullException(nameof(workingDirectory));
 
-            if (OperatingSystem.IsWindows())
+            return BuildLocal(commandText, workingDirectory, timeoutMs, OperatingSystem.IsWindows());
+        }
+
+        internal static HostCommandRequest BuildLocal(string commandText, string workingDirectory, int timeoutMs, bool windows)
+        {
+            if (windows)
             {
+                bool asArgument = commandText.Length <= _MaxArgumentCharacters;
                 return new HostCommandRequest
                 {
                     Executable = "powershell.exe",
                     WorkingDirectory = workingDirectory,
-                    Arguments = new List<string> { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "-" },
-                    StandardInput = commandText + Environment.NewLine,
+                    Arguments = new List<string> { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", asArgument ? commandText : "-" },
+                    StandardInput = asArgument ? String.Empty : commandText + "\r\n",
                     TimeoutMs = timeoutMs
                 };
             }

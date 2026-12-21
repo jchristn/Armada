@@ -477,6 +477,7 @@ namespace Test.Shared.Suites.Services
                     .Replace("<root>\\logs\\missions\\", "<root>/logs/missions/", StringComparison.Ordinal)
                     .Replace("<root>\\logs\\final-messages\\", "<root>/logs/final-messages/", StringComparison.Ordinal)
                     .Replace("<root>\\worktree", "<root>/worktree", StringComparison.Ordinal)
+                    .Replace("<root>\\\\worktree", "<root>/worktree", StringComparison.Ordinal)
                     .Trim();
             }
 

@@ -66,6 +66,53 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("command_prompt_arguments", "A command line for cmd.exe is passed as it was written, and every other argument list is left alone", TestTags.Positive, () =>
+            {
+                AssertEqual("/s /c \"git add -- \"a b.txt\"\"", WindowsCommandPrompt.RawArgumentsFor("cmd.exe", new List<string> { "/c", "git add -- \"a b.txt\"" }));
+                AssertEqual("/s /c \"\"C:\\Program Files\\x.exe\" \"a b\"\"", WindowsCommandPrompt.RawArgumentsFor("C:\\Windows\\System32\\CMD.EXE", new List<string> { "/C", "\"C:\\Program Files\\x.exe\" \"a b\"" }), "a quoted program keeps its quotes");
+                AssertEqual("/d /s /c \"npm ci\"", WindowsCommandPrompt.RawArgumentsFor("cmd", new List<string> { "/d", "/s", "/c", "npm ci" }), "/s is there once");
+                AssertNull(WindowsCommandPrompt.RawArgumentsFor("cmd.exe", new List<string> { "/d", "/c", "type", "C:\\a b.txt" }), "a program with its own arguments");
+                AssertNull(WindowsCommandPrompt.RawArgumentsFor("/bin/sh", new List<string> { "/c", "ls" }));
+                AssertNull(WindowsCommandPrompt.RawArgumentsFor("cmd.exe", new List<string> { "/c" }));
+
+                System.Diagnostics.ProcessStartInfo prompt = new System.Diagnostics.ProcessStartInfo("cmd.exe");
+                WindowsCommandPrompt.SetArguments(prompt, new List<string> { "/c", "echo \"a\"" });
+                AssertEqual("/s /c \"echo \"a\"\"", prompt.Arguments);
+                AssertEqual(0, prompt.ArgumentList.Count, "a process takes one or the other");
+                System.Diagnostics.ProcessStartInfo git = new System.Diagnostics.ProcessStartInfo("git");
+                WindowsCommandPrompt.SetArguments(git, new List<string> { "commit", "-m", "a \"b\"" });
+                AssertEqual(3, git.ArgumentList.Count);
+                AssertEqual(String.Empty, git.Arguments);
+
+                AssertEqual("if exist \"C:\\a b\" (exit 0) else (exit 1)", WindowsCommandPrompt.PathExists("C:\\a b"));
+                AssertEqual("if defined API_KEY (exit 0) else (exit 1)", WindowsCommandPrompt.VariableDefined("API_KEY"));
+                AssertEqual("exit 1", WindowsCommandPrompt.VariableDefined("A&calc"), "not a name");
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(CaseAsync("shell_command_keeps_its_quotes", "Quotes in a command line of the host's shell group words and do not reach the program", TestTags.Positive, async () =>
+            {
+                string dir = CreateTempDir("hostcmd-quotes");
+                try
+                {
+                    LocalHostCommandExecutor executor = new LocalHostCommandExecutor();
+                    string command = "git init \"a b\" && git -C \"a b\" -c \"armada.probe=two words\" config --get armada.probe";
+                    HostCommandResult result = await executor.RunAsync(new HostCommandRequest
+                    {
+                        Executable = OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh",
+                        WorkingDirectory = dir,
+                        Arguments = new List<string> { OperatingSystem.IsWindows() ? "/c" : "-c", command }
+                    }).ConfigureAwait(false);
+                    AssertEqual(0, result.ExitCode, result.StandardError);
+                    AssertTrue(result.StandardOutput.TrimEnd().EndsWith("two words", StringComparison.Ordinal), result.StandardOutput);
+                    AssertTrue(Directory.Exists(Path.Combine(dir, "a b", ".git")), "the folder has the name without quotes");
+                }
+                finally
+                {
+                    TryDeleteDir(dir);
+                }
+            }));
+
             cases.Add(CaseAsync("failing_subcommand_nonzero_exit", "RunAsync returns a non-zero exit for a failing command", TestTags.Negative, async () =>
             {
                 LocalHostCommandExecutor executor = new LocalHostCommandExecutor();

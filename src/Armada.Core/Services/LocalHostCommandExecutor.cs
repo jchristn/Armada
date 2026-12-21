@@ -62,8 +62,7 @@ namespace Armada.Core.Services
                 CreateNoWindow = true
             };
 
-            foreach (string argument in request.Arguments)
-                startInfo.ArgumentList.Add(argument);
+            WindowsCommandPrompt.SetArguments(startInfo, request.Arguments);
             LaunchEnvironment.Strip(startInfo.Environment);
 
             // git and gh run under the C locale so callers that read their text output see stable wording.

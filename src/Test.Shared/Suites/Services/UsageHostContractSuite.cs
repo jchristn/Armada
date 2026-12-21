@@ -249,8 +249,7 @@ namespace Test.Shared.Suites.Services
                 AssertContains("could not start", startFailed.RawExcerpt!, "the diagnostic names the start failure");
 
                 // A non-zero exit is a command failure whose stderr is redacted and bounded, never raw.
-                string shell = "printf '" + Leak + "\\n' >&2; exit 3";
-                UsageProbeHost failing = NewCustomHost("host-contract-4", CommandJson("/bin/sh", "-c", shell));
+                UsageProbeHost failing = NewCustomHost("host-contract-4", ProbeCommands.Fail(Leak, 3));
                 UsageProbeResult commandFailed = await runner.CaptureAsync(failing).ConfigureAwait(false);
                 AssertEqual(UsageSnapshotStatusEnum.Failed, commandFailed.Status, "a non-zero exit is a failed attempt");
                 AssertEqual("CommandFailed", commandFailed.ErrorCode, "the failure names the command");

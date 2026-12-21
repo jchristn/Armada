@@ -98,7 +98,9 @@ namespace Armada.Runtimes.Logins
             if (platform == null) throw new ArgumentNullException(nameof(platform));
             if (RuntimeLoginSettings.IsDefaultManagedRoot(managedRoot) && !String.IsNullOrWhiteSpace(dataDirectory))
                 return Path.Combine(Path.GetFullPath(platform.ExpandPath(dataDirectory!)), "logins");
-            return platform.ExpandPath(String.IsNullOrWhiteSpace(managedRoot) ? RuntimeLoginSettings.DefaultManagedRoot : managedRoot!);
+            string expanded = platform.ExpandPath(String.IsNullOrWhiteSpace(managedRoot) ? RuntimeLoginSettings.DefaultManagedRoot : managedRoot!);
+            // The default is written with forward slashes: on Windows this turns them into the host's separator.
+            return Path.IsPathFullyQualified(expanded) ? Path.GetFullPath(expanded) : expanded;
         }
 
         #endregion

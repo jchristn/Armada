@@ -88,7 +88,13 @@ namespace Test.Shared.Infrastructure
                 script.Append("echo run>>\"" + counter + "\"\r\n");
                 script.Append("echo %*>\"" + args + "\"\r\n");
                 script.Append("set>\"" + env + "\"\r\n");
-                if (sleepSeconds > 0) script.Append("ping -n " + (sleepSeconds + 1) + " 127.0.0.1 >nul\r\n");
+                // The caller may give no environment at all: ping needs its full path then, and SystemRoot for its sockets.
+                if (sleepSeconds > 0)
+                {
+                    script.Append("set \"SystemRoot=" + Environment.GetFolderPath(Environment.SpecialFolder.Windows) + "\"\r\n");
+                    script.Append("\"" + System.IO.Path.Combine(Environment.SystemDirectory, "ping.exe") + "\" -n " + (sleepSeconds + 1) + " 127.0.0.1 >nul\r\n");
+                }
+
                 script.Append("type \"" + stdoutPath + "\"\r\n");
                 script.Append("type \"" + stderrPath + "\" 1>&2\r\n");
                 script.Append("exit /b " + exitCode + "\r\n");
