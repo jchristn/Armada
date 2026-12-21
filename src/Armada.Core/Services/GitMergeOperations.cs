@@ -355,7 +355,7 @@ namespace Armada.Core.Services
             finally
             {
                 try { await _Git.Processes.RunGitAsync(repoPath, "worktree", "remove", "--force", worktreePath).ConfigureAwait(false); } catch { }
-                try { if (_Git.CommandsExecutor == null && Directory.Exists(worktreePath)) Directory.Delete(worktreePath, true); } catch { }
+                try { if (_Git.CommandsExecutor == null) DirectoryRemoval.Delete(worktreePath); } catch { }
             }
         }
 

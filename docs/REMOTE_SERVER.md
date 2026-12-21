@@ -367,7 +367,7 @@ The `Host` rule, precisely: when the Admiral binds `0.0.0.0` (or `*`, `+`), the 
 clients may use whatever name or address reaches the machine. When it binds `localhost` or a loopback address, `localhost`,
 `127.0.0.1` and `[::1]` all work, on the machine itself only. When it binds a specific address, clients must use
 exactly that address in the URL. Behind a proxy, the proxy must send the `Host` the Admiral is bound to (section 3).
-A mismatch is an HTTP 404, not a 401.
+A mismatch is an HTTP 404 (403 on Windows, where Armada makes this check itself), not a 401.
 
 ### Harbors on other machines
 

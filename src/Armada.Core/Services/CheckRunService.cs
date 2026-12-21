@@ -803,7 +803,7 @@ namespace Armada.Core.Services
             {
                 try
                 {
-                    if (Directory.Exists(copyRoot)) Directory.Delete(copyRoot, true);
+                    DirectoryRemoval.Delete(copyRoot);
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {

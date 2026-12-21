@@ -199,7 +199,8 @@ namespace Test.Shared.Suites.Services
             AssertEqual(1, ended.Count(v => v != null), "published once");
             AssertFalse(File.Exists(marker), "the captain's hooks did not run");
             AssertContains("app.txt", await rig.FilesAsync(stored.RemoteUrl!, "main"));
-            AssertEqual(outside, (await rig.GitAsync(stored.RemoteUrl!, "show", "main:link.txt")).Trim(), "the link is stored as a link");
+            // Git for Windows stores the target of a link with forward slashes.
+            AssertEqual(OperatingSystem.IsWindows() ? outside.Replace('\\', '/') : outside, (await rig.GitAsync(stored.RemoteUrl!, "show", "main:link.txt")).Trim(), "the link is stored as a link");
             AssertFalse(Directory.Exists(directory + "-publish"), "the copy is removed");
         }
 

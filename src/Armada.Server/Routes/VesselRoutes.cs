@@ -1077,7 +1077,7 @@ namespace Armada.Server.Routes
                     else
                     {
                         if (!Hosted && !String.IsNullOrEmpty(dock.WorktreePath) && Directory.Exists(dock.WorktreePath))
-                            Directory.Delete(dock.WorktreePath, true);
+                            DirectoryRemoval.Delete(dock.WorktreePath);
                         await _database.Docks.DeleteAsync(dock.Id).ConfigureAwait(false);
                     }
                 }
@@ -1100,7 +1100,7 @@ namespace Armada.Server.Routes
                     errors.Add("Dock dir left in place (outside the managed docks directory): " + vesselDockDir);
                 else
                 {
-                    try { Directory.Delete(vesselDockDir, true); }
+                    try { DirectoryRemoval.Delete(vesselDockDir); }
                     catch (Exception ex) { errors.Add("Dock dir: " + ex.Message); }
                 }
             }
@@ -1112,7 +1112,7 @@ namespace Armada.Server.Routes
                     errors.Add("Bare repo left in place (outside the managed repos directory): " + vessel.LocalPath);
                 else
                 {
-                    try { Directory.Delete(vessel.LocalPath, true); }
+                    try { DirectoryRemoval.Delete(vessel.LocalPath); }
                     catch (Exception ex) { errors.Add("Bare repo: " + ex.Message); }
 
                     if (Directory.Exists(vessel.LocalPath))

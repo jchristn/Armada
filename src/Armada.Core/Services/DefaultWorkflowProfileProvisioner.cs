@@ -191,7 +191,7 @@ namespace Armada.Core.Services
                 }
                 finally
                 {
-                    try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch { }
+                    try { DirectoryRemoval.Delete(temp); } catch { }
                 }
             }
 

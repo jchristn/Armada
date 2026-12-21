@@ -254,7 +254,7 @@ namespace Armada.Server
         {
             try
             {
-                if (Directory.Exists(workingDirectory)) Directory.Delete(workingDirectory, true);
+                DirectoryRemoval.Delete(workingDirectory);
                 if (File.Exists(finalMessageFilePath)) File.Delete(finalMessageFilePath);
                 string? runDirectory = Path.GetDirectoryName(workingDirectory);
                 if (runDirectory != null && Directory.Exists(runDirectory) && Directory.GetFileSystemEntries(runDirectory).Length == 0)

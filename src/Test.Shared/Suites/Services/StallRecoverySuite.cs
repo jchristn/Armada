@@ -329,7 +329,7 @@ namespace Test.Shared.Suites.Services
                         AssertEqual("uncommitted tracked edits", File.ReadAllText(tracked));
                         AssertContains("tracked.txt", await HarborDockGitFixture.GitAsync(dock.WorktreePath!, "diff", "--name-only").ConfigureAwait(false));
                     }
-                    finally { if (Directory.Exists(dock.WorktreePath!)) Directory.Delete(dock.WorktreePath!, true); }
+                    finally { DirectoryRemoval.Delete(dock.WorktreePath!); }
                 }
             }));
 

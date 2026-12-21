@@ -35,8 +35,8 @@ namespace Armada.Server.Mcp
             ArgumentNullException.ThrowIfNull(server);
             List<string> failed = new List<string>();
             if (!ArmadaMcpConfigBuilder.IsLoopbackHost(hostname)) return failed;
-            FieldInfo? field = typeof(McpHttpServer).GetField(_FieldName, BindingFlags.Instance | BindingFlags.NonPublic);
-            if (field?.GetValue(server) is not HttpListener listener)
+            HttpListener? listener = ListenerOf(server);
+            if (listener == null)
             {
                 failed.Add("the listener of the MCP library could not be read");
                 return failed;
@@ -56,6 +56,16 @@ namespace Armada.Server.Mcp
             }
 
             return failed;
+        }
+
+        /// <summary>
+        /// The listener a server holds.
+        /// </summary>
+        /// <param name="server">The server.</param>
+        /// <returns>The listener, or null when this version of the library keeps it elsewhere.</returns>
+        internal static HttpListener? ListenerOf(McpHttpServer server)
+        {
+            return typeof(McpHttpServer).GetField(_FieldName, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(server) as HttpListener;
         }
     }
 }

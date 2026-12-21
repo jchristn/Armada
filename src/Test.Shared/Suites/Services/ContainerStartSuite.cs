@@ -38,6 +38,12 @@ namespace Test.Shared.Suites.Services
                     () => PostgresqlReadiness.WaitAsync(connectionString, TimeSpan.FromSeconds(2), reasons.Add)).ConfigureAwait(false);
                 AssertTrue(elapsed.Elapsed >= TimeSpan.FromSeconds(2), "it tried until the limit");
                 AssertEqual(1, reasons.Count, "the reason is told once");
+
+                // As on Windows, where a refusal alone takes about two seconds: the first attempt uses up the limit.
+                reasons.Clear();
+                await AssertThrowsAsync<DatabaseUnreachableException>(
+                    () => PostgresqlReadiness.WaitAsync(connectionString, TimeSpan.Zero, reasons.Add)).ConfigureAwait(false);
+                AssertEqual(1, reasons.Count, "the reason is told when the first attempt was the last");
             }));
 
             cases.Add(Case("sqlite_needs_no_wait", "The onboarding service on SQLite does not wait for anything", TestTags.Positive, () =>

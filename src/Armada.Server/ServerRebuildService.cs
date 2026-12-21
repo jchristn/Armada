@@ -409,7 +409,7 @@ namespace Armada.Server
                 HostCommandResult result = await RunGitAsync(worktree, status, _GitTimeoutMs, "worktree", "remove", "--force", worktree).ConfigureAwait(false);
                 if (!result.Success && Directory.Exists(worktree))
                 {
-                    try { Directory.Delete(worktree, true); }
+                    try { DirectoryRemoval.Delete(worktree); }
                     catch (Exception e) { _Logging.Warn(_Header + "could not delete worktree " + worktree + ": " + e.Message); }
                 }
             }

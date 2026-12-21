@@ -115,8 +115,7 @@ namespace Armada.Helm.Commands
             {
                 try
                 {
-                    ClearReadOnlyAttributes(armadaSettings.DocksDirectory);
-                    Directory.Delete(armadaSettings.DocksDirectory, recursive: true);
+                    Armada.Core.Services.DirectoryRemoval.Delete(armadaSettings.DocksDirectory);
                     AnsiConsole.MarkupLine("[green]Deleted[/] docks");
                 }
                 catch (Exception ex)
@@ -131,8 +130,7 @@ namespace Armada.Helm.Commands
             {
                 try
                 {
-                    ClearReadOnlyAttributes(armadaSettings.ReposDirectory);
-                    Directory.Delete(armadaSettings.ReposDirectory, recursive: true);
+                    Armada.Core.Services.DirectoryRemoval.Delete(armadaSettings.ReposDirectory);
                     AnsiConsole.MarkupLine("[green]Deleted[/] bare repos");
                 }
                 catch (Exception ex)
@@ -157,26 +155,6 @@ namespace Armada.Helm.Commands
             }
 
             return errors > 0 ? 1 : 0;
-        }
-
-        /// <summary>
-        /// Recursively clear read-only attributes on all files in a directory.
-        /// Git pack files and index files are often marked read-only on Windows.
-        /// </summary>
-        private static void ClearReadOnlyAttributes(string directory)
-        {
-            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
-            {
-                try
-                {
-                    FileAttributes attrs = File.GetAttributes(file);
-                    if ((attrs & FileAttributes.ReadOnly) != 0)
-                    {
-                        File.SetAttributes(file, attrs & ~FileAttributes.ReadOnly);
-                    }
-                }
-                catch { }
-            }
         }
     }
 }

@@ -449,7 +449,7 @@ namespace Armada.Server.Mcp.Tools
                     else
                     {
                         if (!(settings?.HostedMode ?? false) && !String.IsNullOrEmpty(dock.WorktreePath) && Directory.Exists(dock.WorktreePath))
-                            Directory.Delete(dock.WorktreePath, true);
+                            DirectoryRemoval.Delete(dock.WorktreePath);
                         await database.Docks.DeleteAsync(dock.Id).ConfigureAwait(false);
                     }
                 }
@@ -471,7 +471,7 @@ namespace Armada.Server.Mcp.Tools
                     errors.Add("Dock directory left in place (outside the managed docks directory): " + vesselDockDir);
                 else
                 {
-                    try { Directory.Delete(vesselDockDir, true); }
+                    try { DirectoryRemoval.Delete(vesselDockDir); }
                     catch (Exception ex) { errors.Add("Failed to delete dock directory " + vesselDockDir + ": " + ex.Message); }
                 }
             }
@@ -484,7 +484,7 @@ namespace Armada.Server.Mcp.Tools
                 }
                 else
                 {
-                    try { Directory.Delete(vessel.LocalPath, true); }
+                    try { DirectoryRemoval.Delete(vessel.LocalPath); }
                     catch (Exception ex) { errors.Add("Failed to delete bare repo " + vessel.LocalPath + ": " + ex.Message); }
 
                     // If the bare repo STILL exists after deletion attempt, that's a hard failure

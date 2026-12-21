@@ -46,6 +46,9 @@ namespace Test.Shared.Infrastructure
 
         #region Private-Methods
 
+        // Lines end in CRLF on Windows. Cases that join wrapped lines again look for LF.
+        private static string Lines(StringWriter writer) => writer.ToString().Replace("\r\n", "\n");
+
         private static async Task<HelmCliRun> RunAsync(bool handleFailures, string[] args)
         {
             string[] names = new[] { AdmiralTargetResolver.ServerUrlEnvironmentVariable, AdmiralTargetResolver.LegacyServerUrlEnvironmentVariable, AdmiralTargetResolver.TokenEnvironmentVariable };
@@ -102,9 +105,9 @@ namespace Test.Shared.Infrastructure
 
                 HelmCliRun run = new HelmCliRun();
                 run.ExitCode = exit;
-                run.Output = console.ToString();
-                run.StandardOutput = stdout.ToString();
-                run.StandardError = stderr.ToString();
+                run.Output = Lines(console);
+                run.StandardOutput = Lines(stdout);
+                run.StandardError = Lines(stderr);
                 return run;
             }
             finally

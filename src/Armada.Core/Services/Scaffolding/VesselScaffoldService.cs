@@ -505,8 +505,7 @@ namespace Armada.Core.Services.Scaffolding
             if (String.IsNullOrEmpty(directory) || !Directory.Exists(directory)) return;
             try
             {
-                foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
-                Directory.Delete(directory, true);
+                DirectoryRemoval.Delete(directory);
             }
             catch (Exception ex)
             {

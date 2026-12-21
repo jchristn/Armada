@@ -116,7 +116,7 @@ namespace Test.Shared.Infrastructure
             Git(_Root, "clone", "--quiet", "--branch", request.Vessel.DefaultBranch, request.Vessel.RepoUrl!, worktree);
 
             string? output = Captain?.Invoke(request, worktree);
-            if (ReclaimWorktree) Directory.Delete(worktree, true);
+            if (ReclaimWorktree) Armada.Core.Services.DirectoryRemoval.Delete(worktree);
             Mission mission = new Mission(request.Title, request.Description)
             {
                 VesselId = request.Vessel.Id,
@@ -168,7 +168,7 @@ namespace Test.Shared.Infrastructure
         {
             try
             {
-                if (Directory.Exists(_Root)) Directory.Delete(_Root, true);
+                Armada.Core.Services.DirectoryRemoval.Delete(_Root);
             }
             catch (IOException)
             {

@@ -1134,7 +1134,7 @@ namespace Test.Shared.Suites.Services
             {
                 try
                 {
-                    if (Directory.Exists(Path)) Directory.Delete(Path, true);
+                    DirectoryRemoval.Delete(Path);
                 }
                 catch (IOException)
                 {

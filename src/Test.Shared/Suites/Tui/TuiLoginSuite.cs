@@ -138,7 +138,7 @@ namespace Test.Shared.Suites.Tui
                     ActivitySystem.TuiScreenDump.Write("login-first-sign-in", frame);
                     TuiCase.Contains(frame, "First sign-in? The password is in", "the hint");
                     string hint = host.Tui.Shell.Login.FirstSignInHint() ?? "";
-                    TuiCase.Contains(hint, System.IO.Path.Combine(Armada.Core.Constants.DefaultDataDirectory, "first-sign-in.txt").Replace(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "/", "~/"), "the file in this Admiral's data directory");
+                    TuiCase.Contains(hint, System.IO.Path.Combine(Armada.Core.Constants.DefaultDataDirectory, "first-sign-in.txt").Replace(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + System.IO.Path.DirectorySeparatorChar, "~" + System.IO.Path.DirectorySeparatorChar), "the file in this Admiral's data directory");
                     TuiCase.Contains(frame.Replace("\n", "").Replace(" ", ""), "first-sign-in.txt", "the file is on screen, even when a long path wraps\n" + frame);
                     TuiCase.Contains(frame, "Sign In", "the button still fits");
                     TuiCase.Contains(frame, "Ctrl+Q", "the key line still fits");

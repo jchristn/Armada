@@ -558,7 +558,7 @@ namespace Armada.Runtimes
         private static void TryDeleteDirectory(string? path)
         {
             if (String.IsNullOrEmpty(path)) return;
-            try { if (Directory.Exists(path)) Directory.Delete(path, true); }
+            try { Armada.Core.Services.DirectoryRemoval.Delete(path); }
             catch { }
         }
 

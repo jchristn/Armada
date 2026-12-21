@@ -1239,7 +1239,7 @@ namespace Armada.Core.Services
         {
             try
             {
-                if (Directory.Exists(directory)) Directory.Delete(directory, true);
+                DirectoryRemoval.Delete(directory);
             }
             catch (Exception ex)
             {
