@@ -682,10 +682,9 @@ body {
 }
 .top-bar-health:hover { color: var(--text); }
 
-/* Collapse toggle: first child of the top bar, pushed to the far left (just right of the
-   sidebar/workspace divider) via margin-right:auto so everything else stays right-aligned. */
+/* Collapse toggle: first child of the top bar, at the far left (just right of the sidebar/workspace
+   divider). The server URL group after it takes the free space, so everything else stays right-aligned. */
 .top-bar-collapse-btn {
-    margin-right: auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -701,6 +700,32 @@ body {
     transition: color 0.15s, border-color 0.15s;
 }
 .top-bar-collapse-btn:hover { color: var(--text); border-color: var(--text-dim); }
+
+/* Server URL and its copy button. The group's base width is 0, so it only ever gets the space the other
+   controls leave: the URL truncates in it, and both parts hide when too little is left to be useful. The
+   negative margin cancels the bar's gap, so an empty group takes no room; the URL carries that gap instead. */
+.top-bar-server-url {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-left: -0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    container: top-bar-server-url / inline-size;
+}
+.top-bar-server-url-text {
+    min-width: 0;
+    margin-left: 0.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    user-select: text;
+}
+@container top-bar-server-url (max-width: 7rem) {
+    .top-bar .top-bar-server-url > * { display: none; }
+}
 
 /* Logout: icon-only, far right of the top bar. */
 .top-bar-logout-btn {
