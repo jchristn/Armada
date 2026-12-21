@@ -1245,6 +1245,8 @@ namespace Armada.Core.Database.Postgresql.Implementations
                     VALUES (@id, @tenant_id, @user_id, @voyage_id, @vessel_id, @captain_id, @requested_captain_id, @captain_target_kind, @captain_target_captain_id, @captain_target_login_id, @captain_target_runtime, @captain_target_model, @captain_target_strategy, @captain_target_strict, @captain_target_source, @tiered_up_from_login_id, @assigned_harbor_id, @title, @description,
                     @status, @mode, @workspace_kind, @priority, @stall_recovery_attempts, @parent_mission_id, @rescue_of_mission_id, @tier_up_count, @tiered_up_from_captain_id, @tiered_up_from_model, @fan_out_completed_utc, @architect_source_mission_id, @architect_plan_index, @launch_intent_utc, @launch_job_id, @notes_json, @base_branch_name, @ready_utc, @assigned_utc, @owned_paths_json, @reads_paths_json, @depth, @branch_strategy, @branch_name, @dock_id, @process_id,
                     @pr_url, @commit_hash, @diff_snapshot, @agent_output, @employee_name, @depends_on_mission_id, @failure_reason, @failure_kind, @last_blackbox_entry_id, @start_commit, @wait_for_voyage_workers, @requires_review, @review_deny_action, @review_comment, @reviewed_by_user_id, @review_requested_utc, @reviewed_utc, @review_deadline_utc, @total_runtime_ms, @redispatch_attempts, @output_repair_attempts, @noop_redispatch_attempts, @model_timeout_recoveries, @process_exit_recoveries, @admiral_restart_recoveries, @host_lost_recoveries, @stage_first_response_timeout_ms, @stage_budget_minutes, @stage_overrun_action, @stage_elapsed_ms, @stage_segment_started_utc, @first_response_timeouts, @stage_reroutes, @employee_id, @revision_id, @duty, @lineage_id, @hop, @lineage_depth, @requested_by_employee_id, @allowed_captain_set_id, @landing_held, @is_rescue, @is_evaluation, @worker_envelope_json, @rework_round, @rework_tiered_up, @tier, @created_utc, @started_utc, @completed_utc, @last_update_utc, @last_heartbeat_utc);";
+                // Only here: a second statement on an update would add its row to the count that says whether the guard held.
+                Armada.Core.Database.AttributionColumns.StampMission(cmd);
                 AddMissionParameters(cmd, mission);
                 PostgresqlCommandHelper.AddDate(cmd, "@last_heartbeat_utc", mission.LastHeartbeatUtc);
                 await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
@@ -1326,7 +1328,6 @@ namespace Armada.Core.Database.Postgresql.Implementations
 
         private static void AddMissionParameters(NpgsqlCommand cmd, Mission mission)
         {
-            Armada.Core.Database.AttributionColumns.StampMission(cmd);
             cmd.Parameters.AddWithValue("@id", mission.Id);
             cmd.Parameters.AddWithValue("@tenant_id", (object?)mission.TenantId ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@user_id", (object?)mission.UserId ?? DBNull.Value);

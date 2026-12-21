@@ -36,7 +36,7 @@ namespace Armada.Tui.Screens.ChatSetup
             bool manage = ChatDialogs.CanManage(context);
             if (manage) Header.AddButton("Connect Slack or Microsoft Teams", OnCreate, "n");
             if (manage) Header.AddButton("Create the app in Slack", _Dialogs.SlackApp, "m");
-            Header.AddButton("Link your chat account", LinkAccount, "c");
+            Header.AddButton("Link your chat account", LinkAccount, "a");
             Header.AddButton("Refresh", Refresh, "F5");
             AddFixed(Header, w => Header.HeightFor(w));
             Grid.AddColumn(new GridColumn<ChatConnection>("name", "Name", c => c.Name) { Weight = 2, MinWidth = 12, Primary = true, Style = (c, t) => t.Link });
@@ -93,7 +93,7 @@ namespace Armada.Tui.Screens.ChatSetup
         /// <inheritdoc />
         protected override IEnumerable<ActionMenuItem> RowMenu(ChatConnection row)
         {
-            List<ActionMenuItem> items = new List<ActionMenuItem> { new ActionMenuItem("Open|verb", () => OnActivate(row), "Enter"), new ActionMenuItem("Link your chat account", () => _Dialogs.LinkAccount(row), "c") };
+            List<ActionMenuItem> items = new List<ActionMenuItem> { new ActionMenuItem("Open|verb", () => OnActivate(row), "Enter"), new ActionMenuItem("Link your chat account", () => _Dialogs.LinkAccount(row), "a") };
             if (ChatDialogs.CanManage(Context))
             {
                 items.Add(new ActionMenuItem("Edit", () => _Dialogs.Connection(row, _ => Refresh()), "e"));
@@ -152,7 +152,7 @@ namespace Armada.Tui.Screens.ChatSetup
         {
             return new List<ArmadaCommand>
             {
-                Command(ScreenKey + ".account", "Link your chat account", LinkAccount, () => Grid.Current != null, "c"),
+                Command(ScreenKey + ".account", "Link your chat account", LinkAccount, () => Grid.Current != null, "a"),
                 Command(ScreenKey + ".slack", "Create the app in Slack", _Dialogs.SlackApp, CanCreate, "m"),
                 Command(ScreenKey + ".edit", "Edit", () => { if (Grid.Current != null) _Dialogs.Connection(Grid.Current, _ => Refresh()); }, CanDeleteRows, "e"),
                 Command(ScreenKey + ".switch", "Turn on or off", () => { if (Grid.Current != null) _Dialogs.Switch(Grid.Current, _ => Refresh()); }, CanDeleteRows, "t")

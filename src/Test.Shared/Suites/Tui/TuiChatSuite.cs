@@ -249,7 +249,7 @@ namespace Test.Shared.Suites.Tui
                 StubHttpHandler stub = TuiChatFixtures.Server();
                 using TuiTestHost host = TuiEntityFixtures.Open(stub, "/chat/connections/" + TuiChatFixtures.Slack);
                 AssertTrue(host.WaitForText("Acme Corporation"), "page\n" + host.Screen());
-                host.Press("c");
+                host.Press("a");
                 AssertTrue(host.WaitForText("link " + TuiChatFixtures.Code), "code\n" + host.Screen());
                 host.Press("esc");
                 ((ChatConnectionScreen)host.Tui.Shell.Screen!).ShowPanel("people");

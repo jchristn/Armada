@@ -266,7 +266,7 @@ namespace Test.Shared.Suites.Upgrade
             {
                 string tenant = table == "pipeline_stages" ? "(SELECT p.tenant_id FROM pipelines p WHERE p.id = m.pipeline_id)" : "m.tenant_id";
                 string seeded = table == "missions" ? "msn_scale_%" : table == "stage_outcomes" ? "sto_scale_%" : "pps_scale_%";
-                await ExpectAsync(database, wrong, table + " without the employee of its name and tenant", 0, "SELECT COUNT(*) FROM " + table + " m WHERE m.id LIKE '" + seeded + "' AND NOT EXISTS (SELECT 1 FROM employees e WHERE e.id = m.employee_id AND (e.name = m.employee_name OR (e.is_built_in AND m.employee_name IN ('Worker', 'Judge', 'Architect'))) AND e.tenant_id = " + tenant + ")", ct).ConfigureAwait(false);
+                await ExpectAsync(database, wrong, table + " without the employee of its name and tenant", 0, "SELECT COUNT(*) FROM " + table + " m WHERE m.id LIKE '" + seeded + "' AND NOT EXISTS (SELECT 1 FROM employees e WHERE e.id = m.employee_id AND (e.name = m.employee_name OR (e.is_built_in = 1 AND m.employee_name IN ('Worker', 'Judge', 'Architect'))) AND e.tenant_id = " + tenant + ")", ct).ConfigureAwait(false);
                 await ExpectAsync(database, wrong, table + " without a duty", 0, "SELECT COUNT(*) FROM " + table + " WHERE id LIKE '" + seeded + "' AND duty IS NULL", ct).ConfigureAwait(false);
             }
 

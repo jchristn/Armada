@@ -92,7 +92,7 @@ namespace Armada.Tui.Screens.ChatSetup
         /// <inheritdoc />
         protected override void BuildActions()
         {
-            AddAction("account", "Link Your Account", () => _Dialogs.LinkAccount(Entity!, Reload), () => Entity != null, "c");
+            AddAction("account", "Link Your Account", () => _Dialogs.LinkAccount(Entity!, Reload), () => Entity != null, "a");
             AddAction("link", "Link a Channel", () => _Dialogs.Link(Entity!, null, Reload), Changeable, "n");
             AddAction("test", "Test Channel", () => _Dialogs.Test(Links.Current!, Reload), OnLink, "k");
             AddAction("change-link", "Change Channel", () => _Dialogs.Link(Entity!, Links.Current, Reload), OnLink, "w");

@@ -135,17 +135,17 @@ describe('project profile detail', () => {
   it('adds an employee override and previews the employee prompt', async () => {
     api.getProjectProfile.mockResolvedValue(PROJECT);
     api.updateProjectProfile.mockImplementation(async (_id, body) => ({ ...PROJECT, employeeOverrides: body.employeeOverrides ?? [] }));
-    api.previewEmployeePrompt.mockResolvedValue({ employeeName: 'Architect', baseTemplateName: 'a', effectiveTemplateName: 'b', basePrompt: 'BASE', effectivePrompt: 'EFFECTIVE', additionalInstructions: null, isOverridden: true });
+    api.previewEmployeePrompt.mockResolvedValue({ employeeName: 'Principal Architect', baseTemplateName: 'a', effectiveTemplateName: 'b', basePrompt: 'BASE', effectivePrompt: 'EFFECTIVE', additionalInstructions: null, isOverridden: true });
     await renderW4Routes(ROUTES, '/project-profiles/prp_1');
     await waitFor(() => expect(screen.getByTestId('project-title')).toHaveTextContent('Web'));
     await fireEvent.press(screen.getByTestId('project-add-override'));
     await waitFor(() => expect(screen.getByTestId('override-form-additionalInstructions')).toBeTruthy());
     await fireEvent.changeText(screen.getByTestId('override-form-additionalInstructions'), 'Prefer small PRs');
     await act(async () => { await fireEvent.press(screen.getByTestId('override-form-submit')); });
-    expect(api.updateProjectProfile).toHaveBeenCalledWith('prp_1', expect.objectContaining({ skills: ['tdd'], employeeOverrides: [{ employeeName: 'Architect', promptTemplateName: null, additionalInstructions: 'Prefer small PRs', enabled: true }] }));
+    expect(api.updateProjectProfile).toHaveBeenCalledWith('prp_1', expect.objectContaining({ skills: ['tdd'], employeeOverrides: [{ employeeName: 'Principal Architect', promptTemplateName: null, additionalInstructions: 'Prefer small PRs', enabled: true }] }));
     await fireEvent.press(screen.getByTestId('project-preview'));
     await act(async () => { await fireEvent.press(screen.getByTestId('project-preview-form-submit')); });
-    expect(api.previewEmployeePrompt).toHaveBeenCalledWith('prp_1', 'Architect');
+    expect(api.previewEmployeePrompt).toHaveBeenCalledWith('prp_1', 'Principal Architect');
     await waitFor(() => expect(screen.getByText('EFFECTIVE')).toBeTruthy());
   });
 });

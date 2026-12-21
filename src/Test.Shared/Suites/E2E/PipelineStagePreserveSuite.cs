@@ -86,8 +86,9 @@ namespace Test.Shared.Suites.E2E
             }
 
             Pipeline after = await ReadAsync(fx, name).ConfigureAwait(false);
-            PipelineStage worker = after.Stages.Single(s => s.EmployeeName == "Worker");
-            PipelineStage judge = after.Stages.Single(s => s.EmployeeName == "Judge");
+            // Sent under their old names, stored under the names the built-in employees have now.
+            PipelineStage worker = after.Stages.Single(s => s.EmployeeName == "Software Engineer");
+            PipelineStage judge = after.Stages.Single(s => s.EmployeeName == "Code Reviewer");
             AssertEqual("Write the change", worker.Description, surface + ": the Worker description is kept");
             AssertNotNull(worker.CaptainTarget, surface + ": the Worker target is kept");
             AssertEqual(CaptainTargetKindEnum.Runtime, worker.CaptainTarget!.Kind, surface + ": target kind");
@@ -111,7 +112,7 @@ namespace Test.Shared.Suites.E2E
             PipelineStage second = after.Stages.Single(s => s.Order == 2);
             AssertEqual("New words", worker.Description, "a sent description wins");
             AssertNull(worker.CaptainTarget, "an explicit null target clears it");
-            AssertEqual("Architect", second.EmployeeName);
+            AssertEqual("Principal Architect", second.EmployeeName);
             AssertNull(second.Description, "a stage with another employee inherits no description");
             AssertFalse(second.RequiresReview, "nor the review flag");
         }
