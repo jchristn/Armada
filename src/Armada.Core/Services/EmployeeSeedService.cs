@@ -131,7 +131,7 @@ namespace Armada.Core.Services
 
             await _Database.Conversations.AssignExecutiveAsync(tenantId, executive.Id, token).ConfigureAwait(false);
 
-            bool company = fresh || CompanyStructure.IsAdopted(builtIn);
+            bool company = fresh || CompanyStructure.IsAdopted(builtIn) || await WasMadeForCompanyAsync(executive, token).ConfigureAwait(false);
             Dictionary<string, Employee> holders = new Dictionary<string, Employee>(StringComparer.Ordinal) { [ceo.Key] = executive };
             foreach (CompanyRole role in CompanyStructure.Roles.Where(r => !r.IsExecutive))
             {
@@ -195,6 +195,14 @@ namespace Armada.Core.Services
             };
         }
 
+        // An executive made with the company structure manages from its first revision, so a tenant that has no manager yet is
+        // one whose seeding another Admiral has just started, or a crash cut short. The executive of an earlier 2.0 did not.
+        private async Task<bool> WasMadeForCompanyAsync(Employee executive, CancellationToken token)
+        {
+            EmployeeRevision? first = await _Database.EmployeeRevisions.ReadByNumberAsync(executive.TenantId!, executive.Id, 1, token).ConfigureAwait(false);
+            return first != null && first.Definition.Duties.Contains(DutyEnum.Manage);
+        }
+
         // Built in, or made from an employee by the upgrade, and not made a root by a person since: that names an owner.
         private async Task<bool> IsUnplacedAsync(Employee root, CancellationToken token)
         {
@@ -204,8 +212,8 @@ namespace Armada.Core.Services
             return first != null && first.Origin == EmployeeRevisionOriginEnum.Upgrade;
         }
 
-        // Creates the employee under its name, or under "Name (built-in)" when someone else's employee has the name. Null
-        // when another Admiral created it in the meantime or the write was refused.
+        // Creates the employee under its name, or under "Name (built-in)" when someone else's employee has the name. The other
+        // one when another Admiral created it in the meantime, since its reports go under it; null when the write was refused.
         private async Task<Employee?> CreateAsync(Employee employee, CancellationToken token)
         {
             string name = employee.Name;
@@ -222,7 +230,7 @@ namespace Armada.Core.Services
                 catch (DuplicateEntityException)
                 {
                     Employee? holder = await _Database.Employees.ReadByNameAsync(employee.TenantId!, employee.Name, token).ConfigureAwait(false);
-                    if (holder != null && holder.IsBuiltIn && holder.HasOffice == employee.HasOffice) return employee.HasOffice ? holder : null;
+                    if (holder != null && holder.IsBuiltIn && holder.HasOffice == employee.HasOffice) return holder;
                 }
             }
 

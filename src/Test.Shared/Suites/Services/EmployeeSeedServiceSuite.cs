@@ -37,7 +37,8 @@ namespace Test.Shared.Suites.Services
                 Case("choices_of_a_person_stay", "What a person moved, unshared, gave other duties or made a root stays as it is", TestTags.Negative, ChoicesStayAsync),
                 Case("taken_names", "An employee of the tenant that already has a built-in name keeps it, and the built-in one takes another", TestTags.Negative, TakenNamesAsync),
                 Case("later_tenant", "A tenant created with its owner gets its organization at once", TestTags.Positive, LaterTenantAsync),
-                Case("concurrent_seeding", "Two Admirals that seed the same tenant at once leave one organization", TestTags.Reliability, ConcurrentAsync)
+                Case("concurrent_seeding", "Two Admirals that seed the same tenant at once leave one organization", TestTags.Reliability, ConcurrentAsync),
+                Case("interrupted_seeding", "A seeding that finds only the executive of another one completes the company structure", TestTags.Reliability, InterruptedAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Built-in executive and its staff (AG-1.8)", cases);
         }
@@ -153,6 +154,17 @@ namespace Test.Shared.Suites.Services
             await CompanyAsync(fx, EmployeeFixture.TenantA);
             List<Employee> all = await fx.Db.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(EmployeeFixture.TenantA));
             AssertEqual(CompanyStructure.Roles.Count, all.Count, String.Join(", ", all.Select(e => e.Name)));
+        }
+
+        // What a second Admiral reads just after the first one made the executive, and what a crash there leaves.
+        private static async Task InterruptedAsync(EmployeeFixture fx)
+        {
+            CompanyRole ceo = CompanyStructure.Find(CompanyStructure.CeoKey)!;
+            Employee executive = new Employee(ceo.Name, ceo.PromptTemplateName) { TenantId = EmployeeFixture.TenantA, Duties = ceo.Duties.ToList(), HasOffice = true };
+            EmployeeWriteResult made = await fx.Employees.CreateBuiltInAsync(executive, "Built in.");
+            AssertEqual(EmployeeWriteStatusEnum.Ok, made.Status, made.Message);
+            await Seeds(fx).SeedTenantAsync(EmployeeFixture.TenantA);
+            await CompanyAsync(fx, EmployeeFixture.TenantA);
         }
 
         // An employee as the move of the employees leaves it: built in, no manager, revision 1 by the upgrade.
