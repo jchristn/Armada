@@ -316,7 +316,7 @@ in About) has a **Validate** button. It tests the URL from this computer, one st
 address), the TCP connection, TLS for `https://` and `wss://` (the certificate must be trusted and match the host),
 then an HTTP `GET` for `http(s)://` or a WebSocket upgrade for `ws(s)://`. It shows each stage with its time and a
 success or failure reason (for example "Connection refused ... nothing is listening on that port"). It never sends
-credentials: no access key, secret, API key, or cookie, and a user name or password in the URL is ignored. A server
+credentials: no Harbor token, secret, API key, or cookie, and a user name or password in the URL is ignored. A server
 that answers 401 or 403 is reported as reachable and asking for credentials. The test gives up after 10 seconds, and
 Cancel stops it. The probe is `Armada.Core.Connectivity.UrlProbe`.
 

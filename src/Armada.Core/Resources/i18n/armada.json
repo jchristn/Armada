@@ -20702,7 +20702,6 @@
         "Logs": "Registros",
         "Test Again": "Probar de nuevo",
         "Validate {{what}}": "Validar {{what}}",
-        "Tests whether this computer can reach the address. No access key, password, or other credential is sent.": "Comprueba si este equipo puede llegar a la dirección. No se envía ninguna clave de acceso, contraseña ni otra credencial.",
         "Try reaching the address again from this computer": "Volver a intentar llegar a la dirección desde este equipo",
         "Close without using the result": "Cerrar sin usar el resultado",
         "Testing {{url}}...": "Probando {{url}}...",
@@ -20974,7 +20973,8 @@
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "El Admiral revoca el token de Harbor, y Harbor lo quita de este equipo y se desconecta. No se envía trabajo aquí mientras esté desconectado. Los cambios sin guardar de esta página se descartan. Puedes volver a vincularlo en cualquier momento; este Harbor conserva su ID.",
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. {count, plural, one {One job is running on this computer; the Admiral loses sight of it.} other {# jobs are running on this computer; the Admiral loses sight of them.}} No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "El Admiral revoca el token de Harbor, y Harbor lo quita de este equipo y se desconecta. {count, plural, one {Hay un trabajo en ejecución en este equipo; el Admiral pierde su rastro.} other {Hay # trabajos en ejecución en este equipo; el Admiral pierde su rastro.}} No se envía trabajo aquí mientras esté desconectado. Los cambios sin guardar de esta página se descartan. Puedes volver a vincularlo en cualquier momento; este Harbor conserva su ID.",
         "Could not connect to the Admiral at {{address}}: {{error}} Check that the Admiral is running, and the Admiral address and Harbor token in Settings. Trying again in {{delay}}.": "No se pudo conectar con el Admiral en {{address}}: {{error}} Comprueba que el Admiral está en ejecución, y la dirección del Admiral y el token de Harbor en Ajustes. Se reintentará en {{delay}}.",
-        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "Vincular este Harbor, cambiar los ajustes del Admiral, reiniciarlo y administrar los inicios de sesión se hace en tu nombre, no con el token propio de este Harbor. Harbor también cuenta en la bandeja lo que espera por ti. Conserva la sesión hasta que se cierra."
+        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "Vincular este Harbor, cambiar los ajustes del Admiral, reiniciarlo y administrar los inicios de sesión se hace en tu nombre, no con el token propio de este Harbor. Harbor también cuenta en la bandeja lo que espera por ti. Conserva la sesión hasta que se cierra.",
+        "Tests whether this computer can reach the address. No Harbor token, password, or other credential is sent.": "Comprueba si este equipo puede llegar a la dirección. No se envía ningún token de Harbor, contraseña ni otra credencial."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41220,7 +41220,6 @@
         "Logs": "日志",
         "Test Again": "重新测试",
         "Validate {{what}}": "验证{{what}}",
-        "Tests whether this computer can reach the address. No access key, password, or other credential is sent.": "测试这台计算机能否访问该地址。不会发送访问密钥、密码或其他凭据。",
         "Try reaching the address again from this computer": "从这台计算机再次尝试访问该地址",
         "Close without using the result": "关闭，不使用结果",
         "Testing {{url}}...": "正在测试 {{url}}...",
@@ -41493,7 +41492,8 @@
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "上将会撤销 Harbor 令牌，Harbor 会将其从这台计算机移除并断开连接。断开期间不会有工作发送到这里。此页面上未保存的更改将被丢弃。你可以随时重新配对；此 Harbor 会保留其 ID。",
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. {count, plural, one {One job is running on this computer; the Admiral loses sight of it.} other {# jobs are running on this computer; the Admiral loses sight of them.}} No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "上将会撤销 Harbor 令牌，Harbor 会将其从这台计算机移除并断开连接。{count, plural, other {这台计算机上有 # 个作业正在运行；上将将无法再看到它们。}}断开期间不会有工作发送到这里。此页面上未保存的更改将被丢弃。你可以随时重新配对；此 Harbor 会保留其 ID。",
         "Could not connect to the Admiral at {{address}}: {{error}} Check that the Admiral is running, and the Admiral address and Harbor token in Settings. Trying again in {{delay}}.": "无法连接到位于 {{address}} 的上将：{{error}} 请检查上将是否正在运行，以及设置中的上将地址和Harbor 令牌。{{delay}}后重试。",
-        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "配对此 Harbor、更改上将的设置、重启上将以及管理登录都以你的名义进行，而不是使用此 Harbor 自己的令牌。Harbor 还会在托盘中统计等待你处理的事项。它会保留会话直到退出。"
+        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "配对此 Harbor、更改上将的设置、重启上将以及管理登录都以你的名义进行，而不是使用此 Harbor 自己的令牌。Harbor 还会在托盘中统计等待你处理的事项。它会保留会话直到退出。",
+        "Tests whether this computer can reach the address. No Harbor token, password, or other credential is sent.": "测试这台计算机能否访问该地址。不会发送Harbor 令牌、密码或其他凭据。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -61717,7 +61717,6 @@
         "Logs": "記錄",
         "Test Again": "重新測試",
         "Validate {{what}}": "驗證{{what}}",
-        "Tests whether this computer can reach the address. No access key, password, or other credential is sent.": "測試這台電腦能否連到該位址。不會傳送存取金鑰、密碼或其他憑證。",
         "Try reaching the address again from this computer": "從這台電腦再次嘗試連到該位址",
         "Close without using the result": "關閉且不使用結果",
         "Testing {{url}}...": "正在測試 {{url}}...",
@@ -61990,7 +61989,8 @@
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "上將會撤銷 Harbor 權杖，Harbor 會從這台電腦移除它並中斷連線。中斷連線期間不會有工作傳送到這裡。此頁面上未儲存的變更會被捨棄。你隨時可以重新配對；此 Harbor 會保留其 ID。",
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. {count, plural, one {One job is running on this computer; the Admiral loses sight of it.} other {# jobs are running on this computer; the Admiral loses sight of them.}} No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "上將會撤銷 Harbor 權杖，Harbor 會從這台電腦移除它並中斷連線。{count, plural, other {這台電腦上有 # 個作業正在執行；上將將無法再看到它們。}} 中斷連線期間不會有工作傳送到這裡。此頁面上未儲存的變更會被捨棄。你隨時可以重新配對；此 Harbor 會保留其 ID。",
         "Could not connect to the Admiral at {{address}}: {{error}} Check that the Admiral is running, and the Admiral address and Harbor token in Settings. Trying again in {{delay}}.": "無法連線到位於 {{address}} 的上將：{{error}} 請確認上將正在執行，並檢查「設定」中的上將位址與Harbor 權杖。{{delay}}後重試。",
-        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "配對此 Harbor、變更上將的設定、重新啟動上將及管理登入，都是以你的名義進行，而不是使用此 Harbor 專屬的權杖。Harbor 也會在系統匣中計算等待你處理的項目。它會保留工作階段直到結束為止。"
+        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "配對此 Harbor、變更上將的設定、重新啟動上將及管理登入，都是以你的名義進行，而不是使用此 Harbor 專屬的權杖。Harbor 也會在系統匣中計算等待你處理的項目。它會保留工作階段直到結束為止。",
+        "Tests whether this computer can reach the address. No Harbor token, password, or other credential is sent.": "測試這台電腦能否連到該位址。不會傳送Harbor 權杖、密碼或其他憑證。"
       },
       "sections": {}
     },
@@ -82199,7 +82199,6 @@
         "Logs": "日誌",
         "Test Again": "再測試",
         "Validate {{what}}": "驗證{{what}}",
-        "Tests whether this computer can reach the address. No access key, password, or other credential is sent.": "測試呢部電腦連唔連得到嗰個位址。唔會傳送存取金鑰、密碼或者其他憑證。",
         "Try reaching the address again from this computer": "由呢部電腦再試一次連嗰個位址",
         "Close without using the result": "關閉，唔用個結果",
         "Testing {{url}}...": "測試緊 {{url}}...",
@@ -82471,7 +82470,8 @@
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "提督會撤銷 Harbor 權杖，Harbor 會由呢部電腦移除佢並斷線。斷線期間唔會有工作送嚟呢度。呢頁未儲存嘅改動會被捨棄。你隨時可以再配對；呢個 Harbor 會保留佢嘅 ID。",
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. {count, plural, one {One job is running on this computer; the Admiral loses sight of it.} other {# jobs are running on this computer; the Admiral loses sight of them.}} No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "提督會撤銷 Harbor 權杖，Harbor 會由呢部電腦移除佢並斷線。{count, plural, other {呢部電腦有 # 個作業行緊；提督會睇唔到佢哋。}} 斷線期間唔會有工作送嚟呢度。呢頁未儲存嘅改動會被捨棄。你隨時可以再配對；呢個 Harbor 會保留佢嘅 ID。",
         "Could not connect to the Admiral at {{address}}: {{error}} Check that the Admiral is running, and the Admiral address and Harbor token in Settings. Trying again in {{delay}}.": "連線唔到 {{address}} 嘅提督：{{error}} 確認提督行緊，再檢查「設定」入面嘅提督位址同Harbor 權杖。{{delay}}之後再試。",
-        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "配對呢個 Harbor、改提督嘅設定、重新啟動佢同管理登入，都係用你嘅名義做，唔係用呢個 Harbor 自己嘅權杖。Harbor 仲會喺系統匣數住有幾多嘢等你處理。佢會保留工作階段直到結束。"
+        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "配對呢個 Harbor、改提督嘅設定、重新啟動佢同管理登入，都係用你嘅名義做，唔係用呢個 Harbor 自己嘅權杖。Harbor 仲會喺系統匣數住有幾多嘢等你處理。佢會保留工作階段直到結束。",
+        "Tests whether this computer can reach the address. No Harbor token, password, or other credential is sent.": "測試呢部電腦連唔連得到嗰個位址。唔會傳送Harbor 權杖、密碼或者其他憑證。"
       },
       "sections": {}
     },
@@ -102686,7 +102686,6 @@
         "Logs": "ログ",
         "Test Again": "再テスト",
         "Validate {{what}}": "{{what}}を検証",
-        "Tests whether this computer can reach the address. No access key, password, or other credential is sent.": "このコンピューターがそのアドレスに到達できるかをテストします。アクセスキー、パスワード、その他の資格情報は送信されません。",
         "Try reaching the address again from this computer": "このコンピューターからアドレスへの到達を再度試す",
         "Close without using the result": "結果を使わずに閉じる",
         "Testing {{url}}...": "{{url}} をテスト中...",
@@ -102959,7 +102958,8 @@
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "提督が Harbor トークンを取り消し、Harbor はそれをこのコンピューターから削除して切断します。切断中はここに作業が送られません。このページの保存していない変更は破棄されます。いつでも再ペアリングできます。この Harbor の ID は保持されます。",
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. {count, plural, one {One job is running on this computer; the Admiral loses sight of it.} other {# jobs are running on this computer; the Admiral loses sight of them.}} No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "提督が Harbor トークンを取り消し、Harbor はそれをこのコンピューターから削除して切断します。{count, plural, other {このコンピューターで # 件のジョブが実行中です。提督はそれらを把握できなくなります。}}切断中はここに作業が送られません。このページの保存していない変更は破棄されます。いつでも再ペアリングできます。この Harbor の ID は保持されます。",
         "Could not connect to the Admiral at {{address}}: {{error}} Check that the Admiral is running, and the Admiral address and Harbor token in Settings. Trying again in {{delay}}.": "{{address}} の提督に接続できませんでした: {{error}} 提督が実行中であること、および設定の提督のアドレスとHarbor トークンを確認してください。{{delay}}後に再試行します。",
-        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "この Harbor のペアリング、提督の設定の変更、提督の再起動、ログインの管理は、この Harbor 自身のトークンではなく、あなたの名前で行われます。Harbor は、あなたの対応を待っている項目の数もトレイに表示します。セッションは終了するまで保持されます。"
+        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "この Harbor のペアリング、提督の設定の変更、提督の再起動、ログインの管理は、この Harbor 自身のトークンではなく、あなたの名前で行われます。Harbor は、あなたの対応を待っている項目の数もトレイに表示します。セッションは終了するまで保持されます。",
+        "Tests whether this computer can reach the address. No Harbor token, password, or other credential is sent.": "このコンピューターがそのアドレスに到達できるかをテストします。Harbor トークン、パスワード、その他の資格情報は送信されません。"
       },
       "sections": {}
     },
@@ -123170,7 +123170,6 @@
         "Logs": "Protokolle",
         "Test Again": "Erneut testen",
         "Validate {{what}}": "{{what}} validieren",
-        "Tests whether this computer can reach the address. No access key, password, or other credential is sent.": "Prüft, ob dieser Computer die Adresse erreichen kann. Es werden weder Zugriffsschlüssel noch Passwort noch andere Zugangsdaten gesendet.",
         "Try reaching the address again from this computer": "Erneut versuchen, die Adresse von diesem Computer aus zu erreichen",
         "Close without using the result": "Schließen, ohne das Ergebnis zu verwenden",
         "Testing {{url}}...": "{{url}} wird getestet...",
@@ -123442,7 +123441,8 @@
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "Der Admiral widerruft das Harbor-Token, und Harbor entfernt es von diesem Computer und trennt die Verbindung. Solange die Verbindung getrennt ist, wird keine Arbeit hierher gesendet. Nicht gespeicherte Änderungen auf dieser Seite werden verworfen. Sie können jederzeit erneut koppeln; dieser Harbor behält seine ID.",
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. {count, plural, one {One job is running on this computer; the Admiral loses sight of it.} other {# jobs are running on this computer; the Admiral loses sight of them.}} No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "Der Admiral widerruft das Harbor-Token, und Harbor entfernt es von diesem Computer und trennt die Verbindung. {count, plural, one {Ein Job läuft auf diesem Computer; der Admiral verliert ihn aus dem Blick.} other {# Jobs laufen auf diesem Computer; der Admiral verliert sie aus dem Blick.}} Solange die Verbindung getrennt ist, wird keine Arbeit hierher gesendet. Nicht gespeicherte Änderungen auf dieser Seite werden verworfen. Sie können jederzeit erneut koppeln; dieser Harbor behält seine ID.",
         "Could not connect to the Admiral at {{address}}: {{error}} Check that the Admiral is running, and the Admiral address and Harbor token in Settings. Trying again in {{delay}}.": "Keine Verbindung zum Admiral unter {{address}}: {{error}} Prüfen Sie, ob der Admiral läuft, sowie die Admiral-Adresse und das Harbor-Token in den Einstellungen. Neuer Versuch in {{delay}}.",
-        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "Das Koppeln dieses Harbors, das Ändern der Einstellungen des Admirals, sein Neustart und die Verwaltung von Anmeldungen geschehen in Ihrem Namen, nicht mit dem eigenen Token dieses Harbors. Harbor zählt außerdem in der Taskleiste, was auf Sie wartet. Die Sitzung bleibt bis zum Beenden erhalten."
+        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "Das Koppeln dieses Harbors, das Ändern der Einstellungen des Admirals, sein Neustart und die Verwaltung von Anmeldungen geschehen in Ihrem Namen, nicht mit dem eigenen Token dieses Harbors. Harbor zählt außerdem in der Taskleiste, was auf Sie wartet. Die Sitzung bleibt bis zum Beenden erhalten.",
+        "Tests whether this computer can reach the address. No Harbor token, password, or other credential is sent.": "Prüft, ob dieser Computer die Adresse erreichen kann. Es werden weder Harbor-Token noch Passwort noch andere Zugangsdaten gesendet."
       },
       "sections": {}
     },
@@ -143651,7 +143651,6 @@
         "Logs": "Journaux",
         "Test Again": "Tester à nouveau",
         "Validate {{what}}": "Valider {{what}}",
-        "Tests whether this computer can reach the address. No access key, password, or other credential is sent.": "Teste si cet ordinateur peut joindre l'adresse. Aucune clé d'accès, aucun mot de passe ni aucun autre identifiant n'est envoyé.",
         "Try reaching the address again from this computer": "Réessayer de joindre l'adresse depuis cet ordinateur",
         "Close without using the result": "Fermer sans utiliser le résultat",
         "Testing {{url}}...": "Test de {{url}}...",
@@ -143923,7 +143922,8 @@
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "L'Admiral révoque le jeton Harbor, et Harbor le retire de cet ordinateur et se déconnecte. Aucun travail n'est envoyé ici tant qu'il est déconnecté. Les modifications non enregistrées de cette page sont abandonnées. Vous pouvez associer à nouveau à tout moment ; ce Harbor conserve son ID.",
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. {count, plural, one {One job is running on this computer; the Admiral loses sight of it.} other {# jobs are running on this computer; the Admiral loses sight of them.}} No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "L'Admiral révoque le jeton Harbor, et Harbor le retire de cet ordinateur et se déconnecte. {count, plural, one {Une tâche tourne sur cet ordinateur ; l'Admiral la perd de vue.} other {# tâches tournent sur cet ordinateur ; l'Admiral les perd de vue.}} Aucun travail n'est envoyé ici tant qu'il est déconnecté. Les modifications non enregistrées de cette page sont abandonnées. Vous pouvez associer à nouveau à tout moment ; ce Harbor conserve son ID.",
         "Could not connect to the Admiral at {{address}}: {{error}} Check that the Admiral is running, and the Admiral address and Harbor token in Settings. Trying again in {{delay}}.": "Impossible de se connecter à l'Admiral à {{address}} : {{error}} Vérifiez que l'Admiral tourne, ainsi que l'adresse de l'Admiral et le jeton Harbor dans les Paramètres. Nouvelle tentative dans {{delay}}.",
-        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "L'association de ce Harbor, la modification des paramètres de l'Admiral, son redémarrage et la gestion des connexions se font en votre nom, pas avec le jeton propre à ce Harbor. Harbor compte aussi dans la barre d'état ce qui vous attend. Il conserve la session jusqu'à ce qu'il quitte."
+        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "L'association de ce Harbor, la modification des paramètres de l'Admiral, son redémarrage et la gestion des connexions se font en votre nom, pas avec le jeton propre à ce Harbor. Harbor compte aussi dans la barre d'état ce qui vous attend. Il conserve la session jusqu'à ce qu'il quitte.",
+        "Tests whether this computer can reach the address. No Harbor token, password, or other credential is sent.": "Teste si cet ordinateur peut joindre l'adresse. Aucun jeton Harbor, aucun mot de passe ni aucun autre identifiant n'est envoyé."
       },
       "sections": {}
     },
@@ -164132,7 +164132,6 @@
         "Logs": "Log",
         "Test Again": "Prova di nuovo",
         "Validate {{what}}": "Convalida {{what}}",
-        "Tests whether this computer can reach the address. No access key, password, or other credential is sent.": "Verifica se questo computer riesce a raggiungere l'indirizzo. Non viene inviata alcuna chiave di accesso, password o altra credenziale.",
         "Try reaching the address again from this computer": "Prova di nuovo a raggiungere l'indirizzo da questo computer",
         "Close without using the result": "Chiudi senza usare il risultato",
         "Testing {{url}}...": "Test di {{url}}...",
@@ -164404,7 +164403,8 @@
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "L'Admiral revoca il token Harbor, e Harbor lo rimuove da questo computer e si disconnette. Nessun lavoro viene inviato qui finché è disconnesso. Le modifiche non salvate in questa pagina vengono scartate. Puoi abbinarlo di nuovo in qualsiasi momento; questo Harbor mantiene il suo ID.",
         "The Admiral revokes the Harbor token, and Harbor removes it from this computer and disconnects. {count, plural, one {One job is running on this computer; the Admiral loses sight of it.} other {# jobs are running on this computer; the Admiral loses sight of them.}} No work is sent here while it is disconnected. Unsaved changes on this page are discarded. Pair again at any time; this Harbor keeps its ID.": "L'Admiral revoca il token Harbor, e Harbor lo rimuove da questo computer e si disconnette. {count, plural, one {Un job è in esecuzione su questo computer; l'Admiral ne perde traccia.} other {# job sono in esecuzione su questo computer; l'Admiral ne perde traccia.}} Nessun lavoro viene inviato qui finché è disconnesso. Le modifiche non salvate in questa pagina vengono scartate. Puoi abbinarlo di nuovo in qualsiasi momento; questo Harbor mantiene il suo ID.",
         "Could not connect to the Admiral at {{address}}: {{error}} Check that the Admiral is running, and the Admiral address and Harbor token in Settings. Trying again in {{delay}}.": "Impossibile connettersi all'Admiral su {{address}}: {{error}} Verifica che l'Admiral sia in esecuzione, e l'indirizzo dell'Admiral e il token Harbor nelle impostazioni. Nuovo tentativo tra {{delay}}.",
-        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "L'abbinamento di questo Harbor, la modifica delle impostazioni dell'Admiral, il suo riavvio e la gestione degli accessi avvengono a tuo nome, non con il token proprio di questo Harbor. Harbor conta anche nell'area di notifica ciò che ti aspetta. Conserva la sessione finché non viene chiuso."
+        "Pairing this Harbor, changing the Admiral's settings, restarting it and managing logins is done in your name, not with this Harbor's own token. Harbor also counts what waits for you in the tray. It keeps the session until it quits.": "L'abbinamento di questo Harbor, la modifica delle impostazioni dell'Admiral, il suo riavvio e la gestione degli accessi avvengono a tuo nome, non con il token proprio di questo Harbor. Harbor conta anche nell'area di notifica ciò che ti aspetta. Conserva la sessione finché non viene chiuso.",
+        "Tests whether this computer can reach the address. No Harbor token, password, or other credential is sent.": "Verifica se questo computer riesce a raggiungere l'indirizzo. Non viene inviata alcun token Harbor, password o altra credenziale."
       },
       "sections": {}
     }
