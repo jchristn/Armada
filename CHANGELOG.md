@@ -411,6 +411,7 @@ Nothing. What 1.x had deprecated is removed.
   has no host to start on. New rows say why a captain priority matches nobody (`Employee Routing`) and which captains Armada paused
   (`Paused Captains`).
 - A Harbor was asked for the repositories of the battery packs, which only the Admiral has.
+- The Executives page showed a small vertical scrollbar right of the Members tab, which looked like a button that did nothing.
 
 ### Security
 
