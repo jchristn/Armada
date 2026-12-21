@@ -143,8 +143,7 @@ namespace Armada.Core.Services
             foreach (MissionSummary mission in running)
             {
                 if (!mission.StartedUtc.HasValue) continue;
-                List<TimeSpan> own = samples.Where(s => !String.IsNullOrEmpty(mission.EmployeeName)
-                    && String.Equals(s.EmployeeName, mission.EmployeeName, StringComparison.OrdinalIgnoreCase)).Select(s => s.Duration).ToList();
+                List<TimeSpan> own = samples.Where(s => LegacyPersonaDuties.Matches(s.EmployeeName, mission.EmployeeName)).Select(s => s.Duration).ToList();
                 TimeSpan typical = own.Count >= minimumEmployeeSamples ? Median(own) : overall;
                 DateTime end = mission.StartedUtc.Value + typical;
                 if (!earliest.HasValue || end < earliest.Value) earliest = end;

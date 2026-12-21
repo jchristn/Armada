@@ -30,7 +30,7 @@ are in [GLOSSARY.md](GLOSSARY.md).
 
 | | 1.7 | 2.0 |
 |---|---|---|
-| Who you talk to | One assistant, Ask Armada, in Ask threads | Executives, in conversations. Ask Armada is still there, as the executive every tenant starts with. You can create more, share a conversation with the members of an office, and talk to one from Slack or Teams |
+| Who you talk to | One assistant, Ask Armada, in Ask threads | Executives, in conversations. Ask Armada is still there, as the CEO every tenant starts with. You can create more, share a conversation with the members of an office, and talk to one from Slack or Teams |
 | Roles | Personas: a prompt for a pipeline stage | Employees: a prompt, duties, a manager, authority, skills, notes and a track record. Every change is a revision you can roll back |
 | Who breaks work down | You, an Architect stage of a pipeline, or your own agent over MCP | An executive and its managers, who give their reports questions, objectives, missions and voyages |
 | What an agent may do | Auto-approve switches on captains, vessels and conversations | Authority per employee, narrowed to fleets, vessels or pipelines, with an expiry. The rest becomes a proposal |
@@ -57,7 +57,7 @@ Try it:
 2. Ask the built-in executive a question:
 
    ```bash
-   armada executive say "Ask Armada" "What is running, and what did the last mission change?" --follow
+   armada executive say CEO "What is running, and what did the last mission change?" --follow
    ```
 
 3. Create one for a product from a template. It starts with no authority:
@@ -76,7 +76,9 @@ More: [EXECUTIVES.md](EXECUTIVES.md), [ORGANIZATIONS.md](ORGANIZATIONS.md).
 ## Employees with roles
 
 Personas became employees. An employee has a prompt, one or more duties, a manager and authority. Duties say what a stage
-owes: Plan, Build, Judge and others. You hire from 31 job descriptions, from your own, or from an organization manifest.
+owes: Plan, Build, Judge and others. Every tenant starts as a company: a CEO, a VP Engineering and a VP Product with the
+Software Engineer, the Code Reviewer and the other built-in employees below them. The old names (Ask Armada, Worker, Judge) keep
+working, and a 2.0.0 tenant from before is asked once in Needs You ([UPGRADING.md](UPGRADING.md#the-company-structure)). You hire from 31 job descriptions, from your own, or from an organization manifest.
 
 Try it:
 

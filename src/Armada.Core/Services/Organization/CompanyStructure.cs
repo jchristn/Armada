@@ -3,6 +3,7 @@ namespace Armada.Core.Services.Organization
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
@@ -98,7 +99,7 @@ namespace Armada.Core.Services.Organization
             if (role.StaffDuty.HasValue)
             {
                 return staff.FirstOrDefault(e => e.Duties.Contains(role.StaffDuty.Value))
-                    ?? staff.FirstOrDefault(e => Armada.Core.Database.LegacyPersonaDuties.BuiltInDutyOf(e.Name) == role.StaffDuty.Value);
+                    ?? staff.FirstOrDefault(e => LegacyPersonaDuties.Matches(e.Name, role.PreviousName ?? role.Name));
             }
 
             return staff.FirstOrDefault(e => String.Equals(e.PromptTemplateName, role.PromptTemplateName, StringComparison.Ordinal));

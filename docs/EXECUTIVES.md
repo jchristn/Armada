@@ -5,14 +5,15 @@ when it wants to start work it either does so, because a person gave it the auth
 covers what you can do with one: talk to it, create another, choose who may talk to it and who approves for it, and follow
 the work it starts. What it may do without asking is in [AUTHORITY.md](AUTHORITY.md).
 
-Every tenant starts with one executive, named Ask Armada. In 1.x that was the Ask Armada chat. It is now an employee with an
-office: conversations belong to it, its instructions come from its own definition, and its captain priorities decide which
+Every tenant starts with one executive, the CEO. In 1.x that was the Ask Armada chat, and the name Ask Armada still finds it. It
+is an employee with an office: conversations belong to it, its instructions come from its own definition, and its captain priorities decide which
 captain answers a turn.
 
-## Ask Armada, the built-in executive
+## The CEO, the built-in executive
 
-Armada creates Ask Armada for each tenant on the first start of 2.0.0, and for a new tenant when the tenant is created. The
-built-in employees sit under it in the [organization tree](EMPLOYEES.md#the-organization-tree). It cannot be retired.
+Armada creates the CEO for each tenant on the first start of 2.0.0, and for a new tenant when the tenant is created. A VP
+Engineering and a VP Product report to it, and the other built-in employees sit under them in the
+[company structure](EMPLOYEES.md#the-company-structure). It cannot be retired.
 
 After an upgrade it has no owner and holds no authority. Until somebody changes that:
 
@@ -60,7 +61,7 @@ OpenCode, pi or an API endpoint. Antigravity and Custom captains cannot, so a co
 message that says so. `armada doctor` warns, under **Executive Captains**, about an executive that has no captain it can use.
 
 A turn runs for the person who writes, so it may use a captain that belongs to nobody, to that person, or to the executive's
-owner. The built-in Ask Armada has no owner: a member without a captain of their own gets no answer from it while every
+owner. The built-in CEO has no owner: a member without a captain of their own gets no answer from it while every
 captain belongs to somebody else. An administrator changes that with an executive that the administrator owns: its members are
 answered by the owner's captains (see [Owners and members](#owners-and-members)).
 

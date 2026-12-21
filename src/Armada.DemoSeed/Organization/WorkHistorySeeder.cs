@@ -5,6 +5,7 @@ namespace Armada.DemoSeed.Organization
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Seeds six weeks of finished work: missions with their reviews, what they cost, what they waited for, and what people decided.
@@ -66,8 +67,8 @@ namespace Armada.DemoSeed.Organization
         {
             DemoTask task = DemoTasks.All[number % DemoTasks.All.Count];
             // The local model began badly on work that was too large for it. Its instructions changed two weeks ago.
-            string who = task.Vessel == "help-center" ? "Technical Writer" : (number % 5) switch { 0 or 3 => "Senior Engineer", 1 or 4 => "Engineer", _ => "Local Engineer" };
-            double quality = who switch { "Senior Engineer" => 0.92, "Engineer" => 0.84, "Technical Writer" => 0.95, _ => day > 14 ? 0.42 : 0.82 };
+            string who = task.Vessel == "help-center" ? "Docs Writer" : (number % 5) switch { 0 or 3 => "Senior Engineer", 1 or 4 => "Engineer", _ => "Local Engineer" };
+            double quality = who switch { "Senior Engineer" => 0.92, "Engineer" => 0.84, "Docs Writer" => 0.95, _ => day > 14 ? 0.42 : 0.82 };
             string captain = who switch { "Senior Engineer" => number % 2 == 0 ? "claude-1" : "claude-2", "Engineer" => "codex-1", "Local Engineer" => "local-1", _ => "claude-2" };
             string repeat = number >= DemoTasks.All.Count ? number >= 2 * DemoTasks.All.Count ? " on phones" : " in the second shop" : "";
             string title = task.Title + repeat;
@@ -82,7 +83,7 @@ namespace Armada.DemoSeed.Organization
             DateTime begun = done.AddMilliseconds(-worked - (sentBack ? 3600000 : 900000));
             Row by = _Story.By(who, DutyEnum.Build, lineage, trigger);
             // A third of the history came through the built-in executive, so that the logins are shared by more than one.
-            string executive = number % 3 == 2 ? _Story.IdOf("Ask Armada") : _Story.IdOf(DemoStory.Executive);
+            string executive = number % 3 == 2 ? _Story.IdOf(EmployeeSeedService.ExecutiveName) : _Story.IdOf(DemoStory.Executive);
             by["executive_id"] = executive;
 
             await _Story.Rows.AddAsync("lineages", new Row

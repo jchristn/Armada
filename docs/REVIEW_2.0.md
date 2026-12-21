@@ -155,7 +155,7 @@ one in dispute.
 
 ### 10. A release: Delivery > Releases
 
-Open **Release of design-kit**. The Release Engineer proposes 2.4.0 and says why, what changed, where it goes and what
+Open **Release of design-kit**. The Release Lead proposes 2.4.0 and says why, what changed, where it goes and what
 cannot be undone. Click **Approve 2.4.0 and publish**, then enter the password. In about a minute the steps turn green: the
 package is built, tested, published to a feed in the review folder, and tagged. Then the two repositories that use it,
 **storefront** and **help-center**, get the new version. The page follows along by itself.

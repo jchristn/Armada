@@ -171,8 +171,8 @@ What moves:
 
 | In 1.x | In 2.0 |
 |---|---|
-| A persona | An employee with the same name, description, scope, prompt template, captain priorities, ladder and limits, and a first revision that holds that definition. Its duty follows from a built-in name (Worker builds, Judge judges) and is `General` for any other. An inactive persona becomes a retired employee |
-| A built-in persona, which 1.x kept in the default tenant only | The same built-in employee in every tenant. Missions, pipelines and captains of the other tenants, the administrator's own system tenant included, named the built-in personas without having them. The added ones start without the captain priorities and limits of the default tenant's, because 1.x did not apply those outside that tenant |
+| A persona | An employee with the same name (a built-in one takes the name of its role in [the company structure](#the-company-structure)), description, scope, prompt template, captain priorities, ladder and limits, and a first revision that holds that definition. Its duty follows from a built-in name (Worker builds, Judge judges) and is `General` for any other. An inactive persona becomes a retired employee |
+| A built-in persona, which 1.x kept in the default tenant only | The same built-in employee in every tenant, under its new name and manager. Missions, pipelines and captains of the other tenants, the administrator's own system tenant included, named the built-in personas without having them. The added ones start without the captain priorities and limits of the default tenant's, because 1.x did not apply those outside that tenant |
 | A persona without a tenant | An employee of the default tenant. When that tenant has a persona of the same name, this one becomes `Name (2)` |
 | A persona name on missions, pipeline stages, outcomes, submissions, handoffs, fleet actions and runs, battery results, model alerts and voyage assignments | The same name, and the id of the employee. A name that fits no persona of the row's tenant, or more than one, gets no id and is in the report |
 | `AllowedPersonas` on a captain | Allowed duties. Several personas can share a duty, so a captain may be allowed more than before; the report names each such captain. A list that was empty or unreadable allowed nothing and becomes `General` only, because a captain with no allowed duties takes any |
@@ -677,17 +677,60 @@ No metric names an employee. See the reliability page of the dashboard for numbe
 
 #### The built-in organization
 
-On its first start 2.0.0 gives each tenant an executive named Ask Armada and places the built-in employees under it. A
-tenant created later gets them when it is created. If one of your employees already has such a name, the built-in one is
-named `<name> (built-in)`. Employees that you moved, or that you made a root, stay where they are.
+On its first start 2.0.0 gives each tenant [the company structure](#the-company-structure): a CEO, which was Ask Armada, the
+managers below it, and the built-in employees below them. A tenant created later gets it when it is created. If one of your
+employees already has such a name, the built-in one keeps its old name, or is named `<name> (built-in)` when it is new. Your own
+personas report to the CEO. Employees that you moved, or that you made a root, stay where they are.
 
 The template `ask.system` is now `executive.system`, and every executive reads it at the start of a turn. Your text is kept,
 and executives and project-profile overrides that name it follow. If you already had a template called `executive.system`,
 yours moves to `executive.system.custom`.
 
+#### The company structure
+
+The built-in employees are organized as a company ([EMPLOYEES.md](EMPLOYEES.md#the-company-structure)):
+
+| Before | Now | Reports to |
+|---|---|---|
+| Ask Armada | CEO | |
+| (new) | VP Engineering | CEO |
+| (new) | Engineering Manager | VP Engineering |
+| Worker | Software Engineer | Engineering Manager |
+| Architect | Principal Architect | Engineering Manager |
+| Test Engineer | QA Engineer | Engineering Manager |
+| Linter | Code Quality Engineer | Engineering Manager |
+| Judge | Code Reviewer | Engineering Manager |
+| (new) | Release Engineer | VP Engineering |
+| (new) | VP Product | CEO |
+| Product Manager | Product Manager | VP Product |
+| Usability Engineer | UX Designer | VP Product |
+| Recorder | Technical Writer | VP Product |
+
+- **From 1.x** you do nothing: the first start of 2.0.0 makes it.
+- **A tenant that already runs 2.0.0** with the built-in employees directly below Ask Armada is asked once. On the next start of the
+  Admiral, Needs You shows "Reorganize into the company structure" with every change it would make. Approve it to make them, or deny
+  it to keep the organization as it is. A denial is remembered and Armada does not ask again.
+- **At any time** a tenant admin can do it in the dashboard, at the top of **Organization**, or from the CLI:
+
+  ```bash
+  armada org adopt-company --server https://armada.example.com --dry-run   # lists the changes and makes none
+  armada org adopt-company --server https://armada.example.com
+  ```
+
+The reorganization changes employees in place. They keep their ids, prompts, captain priorities, ladders, limits, history and
+conversations, and a title or description that you wrote stays. A built-in employee whose name is not one that Armada gave, or
+whose new name another employee has, keeps its name and still moves to its manager. Your own employees stay where they are. A
+retired built-in employee is not added again. It is a signed-in person's act and needs a tenant admin; the CLI and the TUI ask for
+the password. While a [freeze](FREEZES.md) holds the tenant or the server it is refused and the item keeps waiting. An employee
+under a freeze of its own keeps its name and place, and the answer says so: release the freeze and run it again.
+
+Old names keep working: `armada executive say "Ask Armada" ...`, `Worker` on a pipeline stage and `@judge` in a chat find the same
+employee as before. A script that compares the name in an answer needs the new one. Compare the `duty` of a mission or the id of
+the employee instead.
+
 #### Ask threads are conversations
 
-In 2.0.0 people talk to executives ([EXECUTIVES.md](EXECUTIVES.md)). A thread of Ask Armada is a conversation with the built-in executive, and its id, messages,
+In 2.0.0 people talk to executives ([EXECUTIVES.md](EXECUTIVES.md)). A thread of Ask Armada is a conversation with the built-in executive, the CEO, and its id, messages,
 proposals and tracked work are kept. Links to `/ask/{id}` still open it.
 
 | 1.x | 2.0.0 |

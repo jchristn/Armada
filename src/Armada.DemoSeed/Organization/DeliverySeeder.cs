@@ -118,7 +118,7 @@ namespace Armada.DemoSeed.Organization
             {
                 TenantId = Constants.DefaultTenantId, UserId = story.People.OwnerId, Name = "Design kit", Description = "Packs the design kit", Scope = WorkflowProfileScopeEnum.Vessel, VesselId = kit.Id, IsDefault = true, PackageCommand = "dotnet pack -c Release -o dist --nologo"
             }).ConfigureAwait(false);
-            AuthorityResult<AuthorityItem> publish = await new AuthorityGrantService(_Db, authority).GrantAsync(person, story.IdOf("Release Engineer"), new AuthorityGrantRequest
+            AuthorityResult<AuthorityItem> publish = await new AuthorityGrantService(_Db, authority).GrantAsync(person, story.IdOf("Release Lead"), new AuthorityGrantRequest
             {
                 Kind = AuthorityKindEnum.Publish, Reason = "Publishes the design kit to the feed of the team.", Scopes = new List<AuthorityScope> { new AuthorityScope(AuthorityScopeKindEnum.Registry, registry.Id), new AuthorityScope(AuthorityScopeKindEnum.Vessel, kit.Id) }
             }).ConfigureAwait(false);
@@ -214,13 +214,13 @@ namespace Armada.DemoSeed.Organization
                 }).ConfigureAwait(false);
                 await story.Rows.AddAsync("release_runs", new Row
                 {
-                    ["release_id"] = release, ["user_id"] = story.People.OwnerId, ["vessel_id"] = vessel, ["employee_id"] = story.IdOf("Release Engineer"), ["verifier_employee_id"] = story.IdOf("Quality Judge"), ["stage"] = ReleaseStageEnum.Finished, ["state"] = ReleaseRunStateEnum.Completed, ["dry_run"] = false,
+                    ["release_id"] = release, ["user_id"] = story.People.OwnerId, ["vessel_id"] = vessel, ["employee_id"] = story.IdOf("Release Lead"), ["verifier_employee_id"] = story.IdOf("Quality Judge"), ["stage"] = ReleaseStageEnum.Finished, ["state"] = ReleaseRunStateEnum.Completed, ["dry_run"] = false,
                     ["previous_version"] = i == 0 ? "2.0.0" : versions[i - 1], ["proposed_version"] = versions[i], ["approved_version"] = versions[i], ["approved_by_user_id"] = story.People.OwnerId, ["proposal_reason"] = i == 1 ? "Only a correction." : "A new feature, and nothing that breaks who uses it.",
                     ["publish_registry_id"] = _Registry, ["publish_attempts"] = 1, ["publish_consent"] = false, ["confirm_attempts"] = 1, ["message"] = "Published.", ["created_utc"] = at, ["stage_entered_utc"] = at.AddMinutes(95), ["tag_pushed_utc"] = at.AddMinutes(94), ["completed_utc"] = at.AddMinutes(95)
                 }).ConfigureAwait(false);
                 await story.Rows.AddAsync("publish_intents", new Row
                 {
-                    ["id"] = intent, ["registry_id"] = _Registry, ["vessel_id"] = vessel, ["package"] = "Larkspur.DesignKit", ["version"] = versions[i], ["claim_key"] = intent, ["release_id"] = release, ["employee_id"] = story.IdOf("Release Engineer"), ["state"] = PublishIntentStateEnum.Confirmed,
+                    ["id"] = intent, ["registry_id"] = _Registry, ["vessel_id"] = vessel, ["package"] = "Larkspur.DesignKit", ["version"] = versions[i], ["claim_key"] = intent, ["release_id"] = release, ["employee_id"] = story.IdOf("Release Lead"), ["state"] = PublishIntentStateEnum.Confirmed,
                     ["already_published"] = false, ["push_started_utc"] = at.AddMinutes(80), ["pushed_utc"] = at.AddMinutes(81), ["confirmed_utc"] = at.AddMinutes(84), ["attempts"] = 1, ["created_utc"] = at.AddMinutes(78)
                 }).ConfigureAwait(false);
                 await story.Rows.AddAsync("release_packages", new Row
@@ -278,7 +278,7 @@ namespace Armada.DemoSeed.Organization
             for (int i = 0; i < pages.Length; i++)
                 await story.Rows.AddAsync("agent_tasks", new Row
                 {
-                    ["id"] = story.Id("tsk_"), ["kind"] = AgentTaskKindEnum.Question, ["state"] = AgentTaskStateEnum.Completed, ["caller_kind"] = AgentTaskCallerKindEnum.Employee, ["caller_employee_id"] = story.IdOf("Technical Writer"), ["title"] = pages[i], ["instructions"] = pages[i] + ". Keep the tone.",
+                    ["id"] = story.Id("tsk_"), ["kind"] = AgentTaskKindEnum.Question, ["state"] = AgentTaskStateEnum.Completed, ["caller_kind"] = AgentTaskCallerKindEnum.Employee, ["caller_employee_id"] = story.IdOf("Docs Writer"), ["title"] = pages[i], ["instructions"] = pages[i] + ". Keep the tone.",
                     ["result_text"] = "Translated, 340 words.", ["remote_task_id"] = "lingua-" + (4411 + i), ["hop"] = 1, ["depth"] = 1, ["created_utc"] = story.Ago(17 - (6 * i)), ["completed_utc"] = story.Ago(17 - (6 * i), 0, -14)
                 }, story.By("Translator", DutyEnum.Converse, null, WorkTriggerKindEnum.Employee)).ConfigureAwait(false);
         }

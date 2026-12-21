@@ -703,7 +703,7 @@ namespace Armada.Core.Services
                 if (builder != null)
                 {
                     Pipeline? pipeline = String.IsNullOrEmpty(voyage.PipelineId) ? null : await _Database.Pipelines.ReadAsync(voyage.PipelineId, token).ConfigureAwait(false);
-                    bool namedByStage = pipeline != null && pipeline.Stages.Any(s => s.EmployeeId == builder.Id || String.Equals(s.EmployeeName, builder.Name, StringComparison.OrdinalIgnoreCase));
+                    bool namedByStage = pipeline != null && pipeline.Stages.Any(s => s.EmployeeId == builder.Id || LegacyPersonaDuties.Find(s.EmployeeName, new[] { builder }) != null);
                     scope.BuildEmployees = namedByStage ? new List<Employee> { builder }
                         : await _Resolver.EnumerateConsideredAsync(tenantId, architect.UserId, scope.ExecutiveId, DutyEnum.Build, builder, token).ConfigureAwait(false);
                 }

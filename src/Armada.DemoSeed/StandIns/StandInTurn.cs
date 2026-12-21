@@ -5,6 +5,7 @@ namespace Armada.DemoSeed.StandIns
     using System.Text.Json.Nodes;
     using System.Text.RegularExpressions;
     using System.Threading.Tasks;
+    using Armada.Core.Services;
     using Armada.Runtimes.Mcp;
 
     /// <summary>
@@ -64,7 +65,7 @@ namespace Armada.DemoSeed.StandIns
                 return;
             }
 
-            string me = _Self.Match(_Prompt) is Match found && found.Success ? found.Groups[1].Value : "Ask Armada";
+            string me = _Self.Match(_Prompt) is Match found && found.Success ? found.Groups[1].Value : EmployeeSeedService.ExecutiveName;
             if (_Prompt.Contains("armada_submit_wake_outcome", StringComparison.Ordinal)) await WakeAsync().ConfigureAwait(false);
             else await AnswerAsync(me, Request()).ConfigureAwait(false);
         }
@@ -168,8 +169,8 @@ namespace Armada.DemoSeed.StandIns
             else if (me == "Engineering Director")
             {
                 string vessel = await VesselAsync("help-center").ConfigureAwait(false);
-                McpToolCallResult given = await _Tools.CallAsync("assign_work", new { employee = "Technical Writer", kind = "Mission", title = "Help page about the empty cart", vesselId = vessel, instructions = "Write in docs/changes what an empty cart does." }).ConfigureAwait(false);
-                Report(given, "The Technical Writer does the help page. The rest needs a decision of the product first.", "I asked whether I may hand that over.");
+                McpToolCallResult given = await _Tools.CallAsync("assign_work", new { employee = "Docs Writer", kind = "Mission", title = "Help page about the empty cart", vesselId = vessel, instructions = "Write in docs/changes what an empty cart does." }).ConfigureAwait(false);
+                Report(given, "The Docs Writer does the help page. The rest needs a decision of the product first.", "I asked whether I may hand that over.");
             }
             else
             {

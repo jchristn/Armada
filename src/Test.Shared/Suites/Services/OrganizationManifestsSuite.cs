@@ -52,6 +52,7 @@ namespace Test.Shared.Suites.Services
                 new TestCaseDescriptor(_Suite, "executive_asks_first", "AG-12.4: a person whose client needs an elevation is asked before anything is written, and the apply then creates the executive and its team", ExecutiveAsksFirstAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "standing_orders_and_envelopes", "Standing orders and envelopes are set, exported, applied twice as once, changed and reverted, and a run without authority asks for them", WorkAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "template_fills_the_entry", "An entry that names an employee template gets its title, duties and instructions, and an unknown template is an error on its line", TemplateAsync, tags: stored),
+                new TestCaseDescriptor(_Suite, "earlier_built_in_names", "A manifest from before the company structure finds the built-in employees by their earlier names", EarlierNamesAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "export_leaves_remote_out", "AG-3.33: a remote employee is not exported as a local one, and the notes name it", RemoteLeftOutAsync, tags: stored),
                 new TestCaseDescriptor(_Suite, "advice", "Advice names idle employees, two with the same definition and one no captain may serve, and a run sees only its subtree", AdviceAsync, tags: stored)
             };
@@ -253,6 +254,27 @@ namespace Test.Shared.Suites.Services
             await ThrowsAsync<InvalidOperationException>(() => services.Manifests.RevertAsync(person, apply.Id, null, ct), "reverted once");
             await ThrowsAsync<ManifestInvalidException>(() => services.Manifests.ApplyAsync(person, new ManifestApplyRequest { Manifest = _Head + "employees:\n  - nam: x\n" }, ct), "a broken file");
             await ThrowsAsync<PersonOnlyException>(() => services.Manifests.RevertAsync(new AuthContext { IsAuthenticated = true, TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, CredentialKind = CredentialKindEnum.Personal }, apply.Id, null, ct), "a token reverts nothing");
+        }
+
+        private static async Task EarlierNamesAsync(CancellationToken ct)
+        {
+            using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("manifestnames", token: ct);
+            using DatabaseDriver db = await OpenAsync(isolated, ct);
+            LoggingModule logging = new LoggingModule();
+            logging.Settings.EnableConsole = false;
+            await new EmployeeSeedService(db, new EmployeeService(db, new OrganizationTreeService(db)), logging).SeedAsync(ct);
+            Services services = new Services(db);
+            ManifestApplyRequest request = new ManifestApplyRequest
+            {
+                Manifest = _Head + "employees:\n  - name: Tool Builder\n    manager: Ask Armada\n    duties: [Build]\n  - name: Worker\n    description: Builds the tools.\n"
+            };
+            ManifestApply apply = await services.Manifests.ApplyAsync(Person(), request, ct);
+            AssertEqual(ManifestApplyStatusEnum.Applied, apply.Status, String.Join(" | ", apply.Steps.Select(s => s.Kind + " " + s.Outcome + " " + s.Message)));
+            Employee ceo = (await db.Employees.ReadByNameAsync(Constants.DefaultTenantId, BuiltInEmployeeNames.Ceo, ct))!;
+            AssertEqual(ceo.Id, (await db.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Tool Builder", ct))!.ParentEmployeeId, "Ask Armada is the CEO");
+            AssertEqual("Builds the tools.", (await db.Employees.ReadByNameAsync(Constants.DefaultTenantId, BuiltInEmployeeNames.SoftwareEngineer, ct))!.Description, "Worker is the Software Engineer");
+            AssertNull(await db.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Worker", ct), "and no second one was hired");
+            AssertEqual(0, (await services.Manifests.PreviewAsync(Person(), request, ct)).Steps.Count, "applying it again changes nothing");
         }
 
         private static async Task RemoteLeftOutAsync(CancellationToken ct)

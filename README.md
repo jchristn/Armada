@@ -118,7 +118,7 @@ Agent CLIs are good at a single task in a single checkout. The work around them 
 Armada addresses each one:
 
 - **State lives outside your head.** Missions, voyages, logs, diffs, status changes, and landing results are stored by the Admiral and shown on every surface. Dispatch, walk away, and come back to a current picture.
-- **Memory that agents can use too.** Each repository (vessel) carries project context, a style guide, and model-maintained notes that Armada includes in mission prompts. The Recorder employee distills durable memories that later agents recall through the `search_memory` MCP tool.
+- **Memory that agents can use too.** Each repository (vessel) carries project context, a style guide, and model-maintained notes that Armada includes in mission prompts. The Technical Writer distills durable memories that later agents recall through the `search_memory` MCP tool.
 - **Parallel by default, isolated by construction.** Every mission gets its own dock (a git worktree on its own branch). Agents cannot step on each other or on your checkout until work lands.
 - **Pipelines make quality repeatable.** Built-in and custom pipelines chain employees (Architect, Worker, TestEngineer, Linter, Judge, and your own) with optional human review gates between stages.
 
@@ -168,7 +168,7 @@ The [mobile app](#mobile-app) for iOS and Android pushes the things that need a 
 
 ### Conversational operations: run Armada by asking
 
-Open an [executive](#executives) (Ask Armada is there from the start) and type "What failed overnight on my-api? Restart it and add rate limiting." The executive answers from live fleet state and turns each state-changing step it has no authority for into a proposal with the exact arguments. Approve, and the conversation tracks the work through to landing.
+Open an [executive](#executives) (the CEO is there from the start) and type "What failed overnight on my-api? Restart it and add rate limiting." The executive answers from live fleet state and turns each state-changing step it has no authority for into a proposal with the exact arguments. Approve, and the conversation tracks the work through to landing.
 
 ### Agents on your machine, Admiral elsewhere (experimental)
 
@@ -235,7 +235,7 @@ Armada does not replace your agent. It runs it. The comparison is with the work 
 **Memory and context**
 - Every mission's log, diff, status history, and landing result, queryable from every surface.
 - Vessel context: project context, style guide, and model-maintained notes; **Build Context** launches a captain to write them.
-- Agent memory (episodic, semantic, procedural) written by the Recorder employee and recalled through MCP.
+- Agent memory (episodic, semantic, procedural) written by the Technical Writer and recalled through MCP.
 - Activity timeline across missions, voyages, checks, deployments, merges, events, and request history.
 - Papercuts: captains report friction (stale docs, flaky tests, contradictory briefs) as structured, groupable events.
 
@@ -330,10 +330,10 @@ In the dashboard, open `http://localhost:7890/dashboard` and sign in. On an empt
 From the terminal:
 
 ```bash
-armada executive say "Ask Armada" "What is running, and what did the last mission change?" --follow
+armada executive say CEO "What is running, and what did the last mission change?" --follow
 ```
 
-Ask Armada is the executive every installation starts with. It reads without asking. What it wants to change comes to you as a proposal: `armada inbox` lists what waits, and `armada inbox answer <id> approve` or `deny` answers it. The same conversation is open under **Executives** at `http://localhost:7890/dashboard/executives` and in `armada tui`. To give a product an executive of its own, see [Organizations of agents](#organizations-of-agents).
+The CEO is the executive every installation starts with. It reads without asking. What it wants to change comes to you as a proposal: `armada inbox` lists what waits, and `armada inbox answer <id> approve` or `deny` answers it. The same conversation is open under **Executives** at `http://localhost:7890/dashboard/executives` and in `armada tui`. To give a product an executive of its own, see [Organizations of agents](#organizations-of-agents).
 
 ### Your First Dispatch
 
@@ -517,7 +517,7 @@ Armada recovers from these kinds of trouble without you:
 | **Voyage** | Batch | A group of related missions dispatched together. |
 | **Dock** | Worktree | The git worktree provisioned for a mission so its work stays isolated on its own branch. A dock lives on one host's filesystem. |
 | **Finding** | Feedback | A defect one employee raises about another's work. Its addressee answers, and its author checks the answer. |
-| **Employee** | Role | A named member of the organization (Worker, Architect, Judge, or one you hire) with a prompt, duties, a manager and limits. |
+| **Employee** | Role | A named member of the organization (Software Engineer, Principal Architect, Code Reviewer, or one you hire) with a prompt, duties, a manager and limits. |
 | **Pipeline** | Workflow | An ordered sequence of employee stages, set per fleet or vessel and overridable per dispatch. |
 | **Prompt Template** | Instructions | A user-editable template; every prompt Armada sends is template-driven with `{Placeholder}` parameters. |
 | **Playbook** | Reusable guidance | A markdown document attached to missions at dispatch time. |
@@ -533,7 +533,7 @@ Armada recovers from these kinds of trouble without you:
 
 ## Executives
 
-An [executive](docs/EXECUTIVES.md) is an employee you talk to. Ask Armada is the one every tenant starts with, and you [create others](#organizations-of-agents) when a product or a team needs its own. You find them under **Executives** in the dashboard (`http://localhost:7890/dashboard/executives`), in the TUI (`armada tui`), in the mobile app, and with `armada executive say`. All of them work on the same server-side conversations, so you can start in the browser and continue in a terminal or on your phone.
+An [executive](docs/EXECUTIVES.md) is an employee you talk to. The CEO is the one every tenant starts with, and you [create others](#organizations-of-agents) when a product or a team needs its own. You find them under **Executives** in the dashboard (`http://localhost:7890/dashboard/executives`), in the TUI (`armada tui`), in the mobile app, and with `armada executive say`. All of them work on the same server-side conversations, so you can start in the browser and continue in a terminal or on your phone.
 
 **Conversations.** Create one by typing (it is named after your first message), or press `n` in the TUI list. Search, rename, pin, summarize, archive, and delete; unread counts and a "working" marker show activity. A conversation is private to the user who created it unless they turn on **Shared** (another user, even an admin, gets 404), but the work it starts is ordinary tenant work visible on the normal pages. Idle conversations are archived after 90 days (pinned ones never); see [data retention](docs/UPGRADING.md#data-retention).
 
@@ -622,14 +622,17 @@ Pipelines run work through explicit stages instead of treating every task as one
 
 | Employee | Role | What it does |
 |---------|------|-------------|
-| **ProductManager** | Shape | Clarifies the user outcome and turns the request into durable requirements before design starts |
-| **Architect** | Plan | Reads the codebase and decomposes a goal into concrete missions with file lists and dependency ordering |
-| **Worker** | Implement | Writes code. The default; this is what you get without a pipeline |
-| **UsabilityEngineer** | Usability | Improves usability, edge-case experience, and consistency with the surrounding product |
-| **TestEngineer** | Test | Receives the Worker's diff, finds gaps in coverage, and writes tests |
-| **Linter** | Lint | Checks changed code and docs for style and correctness, fixes clear in-scope violations, and flags the rest |
-| **Judge** | Review | Checks the diff against the original mission for completeness, correctness, scope, and style, and returns a verdict |
-| **Recorder** | Record | Distills durable memories from the voyage into the vessel context and the memory store. Runs as a non-gating final stage |
+| **Product Manager** | Shape | Clarifies the user outcome and turns the request into durable requirements before design starts |
+| **Principal Architect** | Plan | Reads the codebase and decomposes a goal into concrete missions with file lists and dependency ordering |
+| **Software Engineer** | Implement | Writes code. The default; this is what you get without a pipeline |
+| **UX Designer** | Usability | Improves usability, edge-case experience, and consistency with the surrounding product |
+| **QA Engineer** | Test | Receives the Software Engineer's diff, finds gaps in coverage, and writes tests |
+| **Code Quality Engineer** | Lint | Checks changed code and docs for style and correctness, fixes clear in-scope violations, and flags the rest |
+| **Code Reviewer** | Review | Checks the diff against the original mission for completeness, correctness, scope, and style, and returns a verdict |
+| **Technical Writer** | Record | Distills durable memories from the voyage into the vessel context and the memory store. Runs as a non-gating final stage |
+| **Release Engineer** | Release | Prepares releases and publishes what another employee verified, once a person allows it |
+
+They report to an Engineering Manager, a VP Engineering and a VP Product below the CEO: [the company structure](docs/EMPLOYEES.md#the-company-structure). The built-in pipelines still show their earlier names (Worker, Architect, TestEngineer, Linter, Judge, UsabilityEngineer, Recorder), and those names keep working everywhere.
 
 Every working employee is also told to recall the vessel's existing memory (the `search_memory` MCP tool and the vessel context) before it starts.
 
@@ -712,7 +715,7 @@ Use them for architecture rules, coding standards, migration checklists, release
 
 ## Agent Memory
 
-When included in a pipeline, the Recorder employee writes durable **memory** that survives across sessions: episodic (what happened), semantic (standalone facts), and procedural (how-to) records with provenance, tags, and a salience used to order recall. Manage it over MCP (`search_memory`, `create_memory`, `update_memory`, `delete_memory`), REST (`/api/v1/memories`), or the dashboard under `Configuration > Memory`.
+When included in a pipeline, the Technical Writer writes durable **memory** that survives across sessions: episodic (what happened), semantic (standalone facts), and procedural (how-to) records with provenance, tags, and a salience used to order recall. Manage it over MCP (`search_memory`, `create_memory`, `update_memory`, `delete_memory`), REST (`/api/v1/memories`), or the dashboard under `Configuration > Memory`.
 
 ---
 

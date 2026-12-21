@@ -643,7 +643,7 @@ namespace Armada.Core.Services
                 throw new KeyNotFoundException("Fleet not found: " + request.FleetId + ".");
             ProjectProfile? profile = await FindProfileAsync(target, request, token).ConfigureAwait(false);
             preview.ProjectProfileId = profile?.Id;
-            EmployeeOverride? existing = profile?.EmployeeOverrides.FirstOrDefault(o => o.EmployeeId == target.Id || String.Equals(o.EmployeeName, target.Name, StringComparison.Ordinal));
+            EmployeeOverride? existing = profile?.EmployeeOverrides.FirstOrDefault(o => o.EmployeeId == target.Id || LegacyPersonaDuties.Find(o.EmployeeName, new[] { target }) != null);
             preview.Changes.Clear();
             if (request.PromptTemplateName != null && request.PromptTemplateName != existing?.PromptTemplateName)
                 preview.Changes.Add(new DefinitionChange { Field = "PromptTemplateName", Class = RetuneClassEnum.Instructions, Before = existing?.PromptTemplateName, After = request.PromptTemplateName });
@@ -678,7 +678,7 @@ namespace Armada.Core.Services
                 VesselId = request.VesselId,
                 FleetId = request.FleetId
             };
-            EmployeeOverride? entry = profile.EmployeeOverrides.FirstOrDefault(o => o.EmployeeId == target.Id || String.Equals(o.EmployeeName, target.Name, StringComparison.Ordinal));
+            EmployeeOverride? entry = profile.EmployeeOverrides.FirstOrDefault(o => o.EmployeeId == target.Id || LegacyPersonaDuties.Find(o.EmployeeName, new[] { target }) != null);
             if (entry == null)
             {
                 entry = new EmployeeOverride { EmployeeName = target.Name, EmployeeId = target.Id };

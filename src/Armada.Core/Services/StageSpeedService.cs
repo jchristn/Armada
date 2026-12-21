@@ -164,7 +164,7 @@ namespace Armada.Core.Services
             StageSpeedReport report = new StageSpeedReport { Window = window, MinimumSamples = MinimumSamples, SlowFactor = SlowFactor, ComputedUtc = nowUtc };
             List<StageDurationObservation> observations = new List<StageDurationObservation>();
             foreach (IGrouping<string, StageDurationSample> group in samples.Where(s => s != null && !String.IsNullOrEmpty(s.CaptainId) && !String.IsNullOrEmpty(s.EmployeeName))
-                .GroupBy(s => s.CaptainId + "\n" + s.EmployeeName.ToLowerInvariant(), StringComparer.Ordinal))
+                .GroupBy(s => s.CaptainId + "\n" + LegacyPersonaDuties.KeyOf(s.EmployeeName), StringComparer.Ordinal))
             {
                 List<long> sorted = group.Select(s => s.DurationMs).OrderBy(d => d).ToList();
                 StageDurationSample first = group.First();
@@ -181,7 +181,7 @@ namespace Armada.Core.Services
                 });
             }
 
-            foreach (IGrouping<string, StageDurationObservation> employee in observations.GroupBy(o => o.EmployeeName, StringComparer.OrdinalIgnoreCase))
+            foreach (IGrouping<string, StageDurationObservation> employee in observations.GroupBy(o => LegacyPersonaDuties.KeyOf(o.EmployeeName), StringComparer.Ordinal))
             {
                 List<long> p50s = employee.Where(o => o.Ranked && o.P50Ms.HasValue).Select(o => o.P50Ms!.Value).OrderBy(p => p).ToList();
                 if (p50s.Count < 2) continue;
@@ -224,7 +224,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(employee)) return result;
             foreach (CaptainStageSpeed captain in report.Captains)
             {
-                StageDurationObservation? observation = captain.Employees.FirstOrDefault(o => String.Equals(o.EmployeeName, employee, StringComparison.OrdinalIgnoreCase));
+                StageDurationObservation? observation = captain.Employees.FirstOrDefault(o => LegacyPersonaDuties.Matches(o.EmployeeName, employee));
                 if (observation != null && observation.Ranked && observation.P50Ms.HasValue) result[captain.CaptainId] = observation.P50Ms.Value;
             }
 

@@ -4,6 +4,7 @@ namespace Armada.DemoSeed.Organization
     using System.Linq;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
+    using Armada.Core.Services;
 
     /// <summary>
     /// Seeds conversations with employees that have an office.
@@ -34,7 +35,7 @@ namespace Armada.DemoSeed.Organization
                 "Good. Please make the voucher limit count for each customer.",
                 "Done: I gave it to the Engineer with the steps to see the problem. It is the first thing in the backlog."
             }).ConfigureAwait(false);
-            await SmallAsync("Ask Armada", "Where do I see what a change cost?", 12, new[]
+            await SmallAsync(EmployeeSeedService.ExecutiveName, "Where do I see what a change cost?", 12, new[]
             {
                 "Where do I see what a change cost?",
                 "Open the mission and look at **Cost and timing**. For a whole request, open its lineage: it adds up every mission and every answer. Over weeks, **Insights > Capacity** shows it for each employee, model and login."

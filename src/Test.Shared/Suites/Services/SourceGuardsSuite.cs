@@ -247,6 +247,8 @@ namespace Test.Shared.Suites.Services
                     "if (LegacyPersonaDuties.Architect != employee) return;",
                     "if (employee is \"Linter\" or \"Judge\") return;",
                     "case LegacyPersonaDuties.Recorder:",
+                    "if (employee.Name == BuiltInEmployeeNames.Ceo) return;",
+                    "if (mission.EmployeeName == \"Software Engineer\") return;",
                     "    LegacyPersonaDuties.Worker => 1,",
                     "if (employee == DutyCatalog.BuiltInEmployeeName(DutyEnum.Judge)) return;"
                 })

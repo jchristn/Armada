@@ -93,7 +93,7 @@ namespace Armada.Core.Services.Organization
                     if (change != null) changes.Add(change);
                     string? manager = String.IsNullOrWhiteSpace(entry.Manager) ? null : entry.Manager.Trim();
                     Employee? currentManager = context.Employee(existing.ParentEmployeeId);
-                    bool sameManager = manager == null ? existing.ParentEmployeeId == null : currentManager != null && String.Equals(currentManager.Name, manager, StringComparison.OrdinalIgnoreCase);
+                    bool sameManager = manager == null ? existing.ParentEmployeeId == null : currentManager != null && String.Equals(currentManager.Id, context.Employee(manager)?.Id, StringComparison.Ordinal);
                     if (!sameManager && (manager != null || document.Has(path + ".manager")))
                     {
                         ManifestPlannedStep move = new ManifestPlannedStep(Step(ManifestStepKindEnum.Move, entry, existing, line), entry) { ManagerName = manager };

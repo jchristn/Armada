@@ -55,9 +55,9 @@ namespace Test.Shared.Suites.Services
                     AssertNotNull(usabilityEngineer, "Usability Engineer employee should be seeded");
                     AssertEqual("employee.product_manager", productManager!.PromptTemplateName, "Product Manager prompt template");
                     AssertEqual("employee.usability_engineer", usabilityEngineer!.PromptTemplateName, "Usability Engineer prompt template");
-                    Employee? testEngineer = await testDb.Driver.Employees.ReadByNameAsync(LegacyPersonaDuties.TestEngineer).ConfigureAwait(false);
+                    Employee? testEngineer = await testDb.Driver.Employees.ReadByNameAsync(BuiltInEmployeeNames.QaEngineer).ConfigureAwait(false);
                     AssertNotNull(testEngineer, "Test Engineer employee should be seeded");
-                    Employee? linter = await testDb.Driver.Employees.ReadByNameAsync(LegacyPersonaDuties.Linter).ConfigureAwait(false);
+                    Employee? linter = await testDb.Driver.Employees.ReadByNameAsync(BuiltInEmployeeNames.CodeQualityEngineer).ConfigureAwait(false);
                     AssertNotNull(linter, "Linter employee should be seeded");
                     AssertTrue(linter!.IsBuiltIn, "Linter should be a built-in employee");
                     AssertEqual("employee.linter", linter.PromptTemplateName, "Linter prompt template");

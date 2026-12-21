@@ -51,9 +51,9 @@ namespace Armada.DemoSeed.Organization
             string plan = await MissionAsync("Plan partial refunds", "Software Architect", DutyEnum.Plan, "claude-1", vessel, 2.75, 22, specify, Plan()).ConfigureAwait(false);
             string build = await MissionAsync("Refund a part of an order", "Senior Engineer", DutyEnum.Build, "claude-2", vessel, 2.5, 41, plan, "The endpoint takes an amount and refuses more than what is left.").ConfigureAwait(false);
             string ledger = await MissionAsync("Write the refund to the ledger", "Engineer", DutyEnum.Build, "codex-1", vessel, 2.4, 27, plan, "Every refund has its own row.").ConfigureAwait(false);
-            await MissionAsync("Test partial refunds", "QA Engineer", DutyEnum.Test, "claude-2", vessel, 1.9, 19, build, "Seven cases: part, all, too much, zero, twice at once, old orders, no reason.").ConfigureAwait(false);
+            await MissionAsync("Test partial refunds", "QA Tester", DutyEnum.Test, "claude-2", vessel, 1.9, 19, build, "Seven cases: part, all, too much, zero, twice at once, old orders, no reason.").ConfigureAwait(false);
             string judge = await MissionAsync("Review partial refunds", "Quality Judge", DutyEnum.Judge, "judge-1", vessel, 1.5, 16, build, "[ARMADA:VERDICT] PASS").ConfigureAwait(false);
-            await MissionAsync("Explain partial refunds to customers", "Technical Writer", DutyEnum.Build, "claude-2", _Story.Vessels["help-center"].Id, 1.4, 12, build, "Changed docs/returns.md.").ConfigureAwait(false);
+            await MissionAsync("Explain partial refunds to customers", "Docs Writer", DutyEnum.Build, "claude-2", _Story.Vessels["help-center"].Id, 1.4, 12, build, "Changed docs/returns.md.").ConfigureAwait(false);
             await SlicesAsync(plan, build, ledger).ConfigureAwait(false);
             await TasksAsync(specify, plan, build).ConfigureAwait(false);
             await FindingsAsync(judge, build, ledger, vessel).ConfigureAwait(false);
@@ -223,7 +223,7 @@ namespace Armada.DemoSeed.Organization
                 }, _Story.By(to, DutyEnum.Converse, _Lineage, WorkTriggerKindEnum.Employee)).ConfigureAwait(false);
             }
 
-            await Consult("Senior Engineer", "Technical Writer", "Where is it written down how long a customer may send something back?", "In docs/returns.md. It is thirty days.", 2.48).ConfigureAwait(false);
+            await Consult("Senior Engineer", "Docs Writer", "Where is it written down how long a customer may send something back?", "In docs/returns.md. It is thirty days.", 2.48).ConfigureAwait(false);
             await Consult("Engineer", "Software Architect", "May I add a column to the ledger export?", "No. Decision 1 of the plan keeps the columns as they are, because finance reads them.", 2.39).ConfigureAwait(false);
         }
 

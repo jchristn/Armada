@@ -18,12 +18,12 @@ Files: [manifest.yaml](manifest.yaml) is the organization, [scenario.json](scena
 | Senior Engineer | Build | Hard and risky work, on Claude Code |
 | Engineer | Build | Well described work, on Codex |
 | Local Engineer | Build | Small work, on a local model through Mux |
-| Technical Writer | Build | The documentation of a change |
+| Docs Writer | Build | The documentation of a change |
 | QA Lead | Manage | Looks at what comes back, and why |
-| QA Engineer, Lint Engineer | Test, Lint | Tests and style |
+| QA Tester, Lint Engineer | Test, Lint | Tests and style |
 | Usability Reviewer | ReviewUsability | Reads a change as a user, on Antigravity |
 | Quality Judge | Judge | Passes or sends back, on another login than the engineers |
-| Release Engineer | Release | Publishes what you approved, once you let it |
+| Release Lead | Release | Publishes what you approved, once you let it |
 
 ## What it may do without asking you
 
@@ -85,10 +85,10 @@ armada org apply examples/organizations/vp-of-product/manifest.yaml --grant-auth
 
    `--authority Dispatch` lets what a stranger wrote lead to a mission without asking you. Leave it out, and each one waits in Needs You.
 5. **Publishing, when you want it.** Nobody here may publish. Set up a registry and its key as in
-   [PUBLISHING.md](../../../docs/PUBLISHING.md#the-first-release-of-a-repository), then let the Release Engineer publish one package:
+   [PUBLISHING.md](../../../docs/PUBLISHING.md#the-first-release-of-a-repository), then let the Release Lead publish one package:
 
    ```bash
-   armada authority grant "Release Engineer" Publish --scope Registry=nuget --scope Vessel=storefront
+   armada authority grant "Release Lead" Publish --scope Registry=nuget --scope Vessel=storefront
    ```
 
    To build and publish on your own computer, keep the key on its Harbor; the release then runs there.

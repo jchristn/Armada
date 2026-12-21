@@ -39,6 +39,9 @@ For example, a captain evaluation uses `Dashboard > Captains > {captain name} > 
 
 ## The Organization hub
 
+A tenant whose built-in employees are not in [the company structure](EMPLOYEES.md#the-company-structure) yet shows a notice above the
+tabs to its admins: **Show the changes** lists them and **Reorganize** makes them.
+
 Organization is the first entry of the AGENTS section, above Captains. It is where the employees live: who they are, whom
 they report to, and what each may be asked to do. Its tabs are Org Chart (`/organization?tab=chart`, the default),
 Employees (`/organization?tab=employees`), Directory (`/organization?tab=directory`), Templates

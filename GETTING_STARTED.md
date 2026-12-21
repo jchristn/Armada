@@ -101,10 +101,10 @@ Repository opens the checklist that gets the repository ready for more work.
 ```bash
 armada vessel add hello ~/code/hello                     # the repository; a clone URL works too
 armada captain add claude-1 --runtime claude             # the agent that does the thinking
-armada executive say "Ask Armada" "What is in the hello repository, and what would you improve first?" --follow
+armada executive say CEO "What is in the hello repository, and what would you improve first?" --follow
 ```
 
-Ask Armada is the executive that every installation starts with. It reads without asking. When it wants to change something it
+The CEO is the executive that every installation starts with. It reads without asking. When it wants to change something it
 makes a proposal: `armada inbox` lists what waits for you, and `armada inbox answer <id> approve` or `deny` answers it.
 
 To have an executive of your own for one product, see [Your first organization from a file](#your-first-organization-from-a-file), or
@@ -210,7 +210,7 @@ These commands took 25 seconds together on a Mac with a small SQLite database, 1
 start. A large database takes longer ([timing](docs/UPGRADING.md#one-machine)).
 
 Settings > What Changed in the dashboard lists what the upgrade did to your data. Personas are now employees, Ask threads are
-conversations, Ask Armada is an executive, and it holds no authority, so it asks you before it starts work. The whole procedure, with Docker, Kubernetes and
+conversations, the CEO (Ask Armada before) is an executive, and it holds no authority, so it asks you before it starts work. The whole procedure, with Docker, Kubernetes and
 Harbors, is in [docs/UPGRADING.md](docs/UPGRADING.md#runbooks-for-200).
 
 ---

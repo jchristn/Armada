@@ -12,19 +12,19 @@ Every duty is one value of `DutyEnum` (`src/Armada.Core/Enums/DutyEnum.cs`) and 
 | Duty | Built-in employee | The stage delivers | Required sections | Recovery |
 |---|---|---|---|---|
 | `General` | none | Anything. It has no contract | | Work |
-| `Plan` | Architect | A plan | | Planning |
+| `Plan` | Principal Architect | A plan | | Planning |
 | `Specify` | Product Manager | A result | Product Vision, Use Cases, Experience Requirements, Validation, Future Readiness | Planning |
-| `Build` | Worker | A result | | Work |
-| `Test` | Test Engineer | A result | Coverage Added, Negative Paths, Residual Risks | Work |
-| `Lint` | Linter | A result | Code Style, Code Correctness, Documentation, Fixes Applied, Residual Issues | Work |
-| `ReviewUsability` | Usability Engineer | A result | Usability, Consistency, Edge Cases, Residual Risks | Work |
-| `Judge` | Judge | A verdict | Correctness, Blast Radius, Source Fidelity, Verdict | Review |
-| `Record` | Recorder | Anything. It has no contract | | Planning |
-| `Manage` | none | Runs as turns, not stages | | |
-| `Converse` | none | Runs as turns, not stages | | |
+| `Build` | Software Engineer | A result | | Work |
+| `Test` | QA Engineer | A result | Coverage Added, Negative Paths, Residual Risks | Work |
+| `Lint` | Code Quality Engineer | A result | Code Style, Code Correctness, Documentation, Fixes Applied, Residual Issues | Work |
+| `ReviewUsability` | UX Designer | A result | Usability, Consistency, Edge Cases, Residual Risks | Work |
+| `Judge` | Code Reviewer | A verdict | Correctness, Blast Radius, Source Fidelity, Verdict | Review |
+| `Record` | Technical Writer | Anything. It has no contract | | Planning |
+| `Manage` | CEO, VP Engineering, Engineering Manager, VP Product | Runs as turns, not stages | | |
+| `Converse` | CEO | Runs as turns, not stages | | |
 | `Research` | none | A report | Summary, Report, Sources, Confidence | Work |
 | `Triage` | none | A triage decision | Classification, Priority, Routing | Work |
-| `Release` | none | A release | Version, Artifacts, Tag, Notes, Evidence | Release |
+| `Release` | Release Engineer | A release | Version, Artifacts, Tag, Notes, Evidence | Release |
 
 A plan is submitted with `armada_submit_plan`, a result with `armada_submit_result`, a verdict with
 `armada_submit_verdict`, a report with `armada_submit_report`, a triage decision with
@@ -44,7 +44,7 @@ Four more properties differ by duty:
 | Property | Duties | Effect |
 |---|---|---|
 | `Verifies` | `Judge` | The stage reviews other work, and its verdict decides whether that work lands |
-| `CanReportBlocked` | `Test`, `Lint`, `ReviewUsability` | The stage may end with `[ARMADA:STAGE-OUTCOME] BLOCKED` and an affected case. The finding goes back to the Worker as rework |
+| `CanReportBlocked` | `Test`, `Lint`, `ReviewUsability` | The stage may end with `[ARMADA:STAGE-OUTCOME] BLOCKED` and an affected case. The finding goes back to the employee that built it as rework |
 | `ProvenByRepository` | `Build`, `Test` | When the output lacks the completion line, the commits and checks decide |
 | `ReadsPriorStageByReference` | `Build`, `Test`, `Judge` | The prompt may point at the previous stage's output on disk instead of quoting it |
 
@@ -159,8 +159,9 @@ called Translator.
    workspace. A duty that no built-in employee holds leaves out the first two, and then the template follows the employee's
    name.
 
-3. Add the built-in employee. Put `new BuiltInEmployee(DutyEnum.Translate, "...")` in `EmployeeSeedService.Staff`, and add an
-   `employee.translator` entry to `BuildEmbeddedDefaults` in `PromptTemplateService`, with `Category = "employee"`. Every
+3. Add the built-in employee. Name it in `BuiltInEmployeeNames` and in the row (`BuiltInEmployeeName`), give it a line
+   `Staff("translator", DutyEnum.Translate, "vp-product", "Translator", "...")` in `CompanyStructure.Roles`, below the manager
+   it reports to, and add an `employee.translator` entry to `BuildEmbeddedDefaults` in `PromptTemplateService`, with `Category = "employee"`. Every
    tenant gets the employee at the next start, and battery tasks may name it. Skip this step for a duty that no built-in
    employee holds.
 

@@ -58,7 +58,7 @@ namespace Armada.DemoSeed.Organization
             Conversation hiring = (await person.Conversations.CreateAsync(new ConversationCreateRequest { EmployeeId = executive.Id, Title = "Who is missing in the team", Shared = true }).ConfigureAwait(false))!;
             await person.Conversations.SendMessageAsync(hiring.Id, "More and more people shop with the keyboard only. Please hire somebody for accessibility.").ConfigureAwait(false);
 
-            ReleaseRun run = (await person.Releases.StartAsync(new ReleaseStartRequest { VesselId = vessels.Objects.Single(v => v.Name == "design-kit").Id, EmployeeId = employees.Objects.Single(e => e.Name == "Release Engineer").Id }).ConfigureAwait(false))!;
+            ReleaseRun run = (await person.Releases.StartAsync(new ReleaseStartRequest { VesselId = vessels.Objects.Single(v => v.Name == "design-kit").Id, EmployeeId = employees.Objects.Single(e => e.Name == "Release Lead").Id }).ConfigureAwait(false))!;
             Stopwatch watch = Stopwatch.StartNew();
             while (run.State == ReleaseRunStateEnum.Running && watch.Elapsed < TimeSpan.FromMinutes(2))
             {

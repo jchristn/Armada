@@ -38,7 +38,7 @@ namespace Armada.DemoSeed.Organization
                 ["reason"] = "Say so when a week gets expensive.", ["set_by_user_id"] = _Story.People.OwnerId, ["created_utc"] = _Story.Ago(30)
             }).ConfigureAwait(false);
             await _Story.Rows.ExecuteAsync("INSERT INTO employee_tool_grants (employee_id, tool_server_id, tenant_id, granted_by_user_id, created_utc) SELECT @employee, id, tenant_id, @user, @at FROM tool_servers WHERE name = 'order-search'",
-                new Row { ["employee"] = _Story.IdOf("QA Engineer"), ["user"] = _Story.People.OwnerId, ["at"] = _Story.Ago(30) }).ConfigureAwait(false);
+                new Row { ["employee"] = _Story.IdOf("QA Tester"), ["user"] = _Story.People.OwnerId, ["at"] = _Story.Ago(30) }).ConfigureAwait(false);
 
             // The Local Engineer got less time two weeks ago. A trial showed that it helps.
             await _Story.Rows.ExecuteAsync("INSERT INTO retune_trials (id, tenant_id, employee_id, kind, state, outcome, revision_id, revision_number, baseline_revision_id, origin, share_percent, window_missions, candidate_runs, candidate_passed, baseline_runs, baseline_passed, summary, started_by_user_id, reason, created_utc, finished_utc, last_update_utc)"
@@ -68,9 +68,9 @@ namespace Armada.DemoSeed.Organization
             await Act("Quality Judge", DutyEnum.Judge, "file_finding", "statement=The ledger export does not say why money was given back", 1.8).ConfigureAwait(false);
             await Act("Engineer", DutyEnum.Build, "answer_finding", "answer=Rejected, the columns must not change before the audit", 1.6).ConfigureAwait(false);
             await Act("QA Lead", DutyEnum.Manage, "file_report", "title=The same two doubts come back", 1.2).ConfigureAwait(false);
-            await Act("Technical Writer", DutyEnum.Build, "publish_package", "package=Larkspur.DesignKit, version=2.3.1", 4.2, AgentActDecisionEnum.Refused, AgentActResultEnum.NotPerformed).ConfigureAwait(false);
+            await Act("Docs Writer", DutyEnum.Build, "publish_package", "package=Larkspur.DesignKit, version=2.3.1", 4.2, AgentActDecisionEnum.Refused, AgentActResultEnum.NotPerformed).ConfigureAwait(false);
             await Act(DemoStory.Executive, DutyEnum.Manage, "create_employee", "name=Translator, duty=Converse", 19.2, AgentActDecisionEnum.NeedsApproval, AgentActResultEnum.NotPerformed).ConfigureAwait(false);
-            await Act("Release Engineer", DutyEnum.Release, "publish_package", "package=Larkspur.DesignKit, version=2.3.0", 4.95).ConfigureAwait(false);
+            await Act("Release Lead", DutyEnum.Release, "publish_package", "package=Larkspur.DesignKit, version=2.3.0", 4.95).ConfigureAwait(false);
         }
 
         // Both sites take their styles from the design kit, so a release of it updates them.

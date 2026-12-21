@@ -63,7 +63,7 @@ namespace Armada.Core.Services
             if (name == null) return null;
             string tenant = Tenant(tenantId);
             Employee? found = await database.Employees.ReadByNameAsync(tenant, name, token).ConfigureAwait(false);
-            if (found == null || !found.Duties.Contains(duty))
+            if (found == null || !found.IsBuiltIn || !found.Duties.Contains(duty))
                 found = (await database.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(tenant), new EmployeeCriteria { Duty = duty, IsBuiltIn = true, ExcludeRetired = true }, token).ConfigureAwait(false)).FirstOrDefault();
             return found == null || found.Status == EmployeeStatusEnum.Retired || !Visible(found, null) ? null : found;
         }

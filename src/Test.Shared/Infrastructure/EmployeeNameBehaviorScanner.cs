@@ -6,13 +6,15 @@ namespace Test.Shared.Infrastructure
 
     /// <summary>
     /// Finds code that decides by a built-in employee's name instead of by its duty: a comparison, a switch arm or a pattern
-    /// against one of the names, written as text, as a <c>LegacyPersonaDuties</c> constant or through
+    /// against one of the names, written as text, as a <c>LegacyPersonaDuties</c> or <c>BuiltInEmployeeNames</c> constant or through
     /// <c>DutyCatalog.BuiltInEmployeeName</c>, and a name turned into a duty outside the one resolver.
     /// </summary>
     public static class EmployeeNameBehaviorScanner
     {
         private const string _Name = @"(?:(?:Database\.)?LegacyPersonaDuties\.(?:Worker|Architect|ProductManager|UsabilityEngineer|TestEngineer|LegacyTestEngineer|Judge|Linter|Recorder)\b"
             + @"|""(?:Worker|Architect|Product Manager|Usability Engineer|Test Engineer|TestEngineer|Judge|Linter|Recorder)"""
+            + @"|BuiltInEmployeeNames\.[A-Z]\w*"
+            + @"|""(?:Ask Armada|CEO|VP Engineering|Engineering Manager|VP Product|Software Engineer|Principal Architect|QA Engineer|Code Quality Engineer|Code Reviewer|Release Engineer|UX Designer|Technical Writer)"""
             + @"|DutyCatalog\.BuiltInEmployeeName\()";
 
         // A default for a missing name (x ?? Worker) is not a comparison with that name.
@@ -23,7 +25,7 @@ namespace Test.Shared.Infrastructure
             + "|" + _Name + @"\.(?:Equals|Contains|StartsWith)\(",
             RegexOptions.Compiled);
 
-        private static readonly Regex _Resolution = new Regex(@"\bLegacyPersonaDuties\.DutyFor\b", RegexOptions.Compiled);
+        private static readonly Regex _Resolution = new Regex(@"\bLegacyPersonaDuties\.(?:DutyFor|BuiltInDutyOf)\b", RegexOptions.Compiled);
 
         /// <summary>
         /// Lines that decide by an employee's name.

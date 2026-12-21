@@ -102,7 +102,7 @@
           ]
         },
         {
-          "who": "QA Engineer",
+          "who": "QA Tester",
           "do": [
             {"commit": "tests/checkout.txt", "content": "empty: refused\none item: opens\n"},
             {"call": "armada_submit_result", "with": {"status": "complete", "summary": "An empty cart is refused, a cart with one item opens.", "sections": [{"heading": "Coverage Added", "body": "An empty cart and a cart with one item."}, {"heading": "Negative Paths", "body": "The empty cart does not open the checkout."}, {"heading": "Residual Risks", "body": "None."}]}},
@@ -150,8 +150,8 @@
           "do": [
             {"call": "assign_work", "with": {"employee": "Engineer", "kind": "Mission", "title": "Limit the size of a cart", "vesselId": "{{vessel:storefront}}", "instructions": "A cart holds at most 100 items. Change src/limit.txt only."}},
             {"call": "assign_work", "with": {"employee": "Local Engineer", "kind": "Mission", "title": "Shorten the title", "vesselId": "{{vessel:storefront}}", "instructions": "The title of the page is Shop. Change src/title.txt only."}},
-            {"call": "assign_work", "with": {"employee": "Technical Writer", "kind": "Mission", "title": "Help page for the empty cart", "vesselId": "{{vessel:storefront}}", "instructions": "Say in docs/checkout.txt what an empty cart does."}},
-            {"say": "The Engineer limits the cart, the Local Engineer shortens the title, the Technical Writer does the page."}
+            {"call": "assign_work", "with": {"employee": "Docs Writer", "kind": "Mission", "title": "Help page for the empty cart", "vesselId": "{{vessel:storefront}}", "instructions": "Say in docs/checkout.txt what an empty cart does."}},
+            {"say": "The Engineer limits the cart, the Local Engineer shortens the title, the Docs Writer does the page."}
           ]
         },
         {
@@ -183,7 +183,7 @@
       "decide": {"kind": "proposal", "contains": null, "option": "approve"},
       "parts": [
         {
-          "who": "Technical Writer",
+          "who": "Docs Writer",
           "do": [
             {"commit": "docs/checkout.txt", "content": "An empty cart does not open the checkout.\n"},
             {"call": "armada_submit_result", "with": {"status": "complete", "summary": "The page says what an empty cart does."}},
@@ -249,20 +249,20 @@
     }
   ],
   "end": {
-    "idle": ["Release Engineer"],
+    "idle": ["Release Lead"],
     "missions": {
       "Triage Lead": 1,
       "Product Lead": 1,
       "Software Architect": 1,
       "Senior Engineer": 1,
       "Usability Reviewer": 1,
-      "QA Engineer": 1,
+      "QA Tester": 1,
       "Lint Engineer": 1,
       "Quality Judge": 1,
       "Recorder": 1,
       "Engineer": 1,
       "Local Engineer": 1,
-      "Technical Writer": 1
+      "Docs Writer": 1
     },
     "wakes": {"Acted": 2, "Quiet": 1},
     "runtimes": ["ClaudeCode", "Codex", "Mux", "Antigravity"],

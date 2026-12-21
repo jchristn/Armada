@@ -140,9 +140,9 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(FindingVerificationEnum.Verified, finding.Verification);
             AssertContains("empty input is refused now", finding.VerificationEvidence ?? "");
             AssertNotNull(finding.CommitHash, "the commit of the rework");
-            AssertEqual("Judge", finding.AuthorEmployeeName);
-            AssertEqual("Worker", finding.AddresseeEmployeeName);
-            Mission rework = missions.Single(m => m.ReworkRound == 1 && m.EmployeeName == "Worker");
+            AssertEqual("Code Reviewer", finding.AuthorEmployeeName);
+            AssertEqual("Software Engineer", finding.AddresseeEmployeeName);
+            Mission rework = missions.Single(m => m.ReworkRound == 1 && m.Duty == DutyEnum.Build);
             AssertEqual(rework.Id, finding.DisposedMissionId);
             AssertEqual(2, _Reworks, "the result without an answer was asked again once: " + detail);
             AssertTrue(_Launches.Any(l => l == "judge 2 checks " + finding.Id), detail);
@@ -200,7 +200,7 @@ namespace Test.Shared.Suites.E2E
             ChatComponents chat = fx.Server.Components.Chat;
             fx.Chat.Channels[channel] = new ChatChannel { Id = channel, Name = "team", AppIsIn = true };
             AuthContext admin = AuthorityFixture.AsPerson(AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, true, true, "Session"));
-            Employee worker = (await fx.Server.Database!.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Worker").ConfigureAwait(false))!;
+            Employee worker = (await fx.Server.Database!.Employees.ReadByNameAsync(Constants.DefaultTenantId, "Software Engineer").ConfigureAwait(false))!;
             // One workspace holds one connection: a second case links another channel of the same one.
             ChatConnection connection = (await fx.Server.Database.ChatConnections.EnumerateEnabledAsync().ConfigureAwait(false)).FirstOrDefault(cc => cc.Name.StartsWith("findings-feed", StringComparison.Ordinal))
                 ?? await chat.Connections.CreateAsync(admin, new ChatConnectionRequest { Name = "findings-feed" + ClientContract.Suffix(), Provider = ChatProviderEnum.Slack, BotToken = "xoxb-scripted-findings", AppToken = "xapp-scripted-findings" }).ConfigureAwait(false);

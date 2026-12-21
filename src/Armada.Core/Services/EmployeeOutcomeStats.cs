@@ -25,7 +25,7 @@ namespace Armada.Core.Services
         /// <returns>The key.</returns>
         public static string Key(string profileKey, string? employee)
         {
-            return (profileKey ?? "") + "\n" + LegacyPersonaDuties.NormalizeName(employee).ToLowerInvariant();
+            return (profileKey ?? "") + "\n" + LegacyPersonaDuties.KeyOf(employee);
         }
 
         /// <summary>

@@ -61,7 +61,7 @@ namespace Test.Shared.Suites.E2E
             List<Mission> built = new List<Mission>();
             await LiveServerSetup.WaitUntilAsync(async () =>
             {
-                built = (await fx.Server.Database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false)).Where(m => m.EmployeeName == "Worker").ToList();
+                built = (await fx.Server.Database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false)).Where(m => m.Duty == DutyEnum.Build).ToList();
                 return built.Count == 2 && built.All(m => m.StartedUtc.HasValue);
             }, 90000).ConfigureAwait(false);
             string state = String.Join("; ", (await fx.Server.Database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false)).Select(m => m.Title + " " + m.Status + " " + m.FailureReason)) + String.Join("; ", _Behavior.Errors);

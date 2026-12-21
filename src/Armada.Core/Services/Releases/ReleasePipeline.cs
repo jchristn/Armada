@@ -104,7 +104,8 @@ namespace Armada.Core.Services.Releases
         public static Employee? Named(PipelineStage? stage, IEnumerable<Employee> employees)
         {
             ArgumentNullException.ThrowIfNull(employees);
-            return stage == null ? null : employees.FirstOrDefault(e => stage.EmployeeId != null ? e.Id == stage.EmployeeId : String.Equals(e.Name, stage.EmployeeName, StringComparison.OrdinalIgnoreCase));
+            if (stage == null) return null;
+            return stage.EmployeeId != null ? employees.FirstOrDefault(e => e.Id == stage.EmployeeId) : LegacyPersonaDuties.Find(stage.EmployeeName, employees);
         }
     }
 }

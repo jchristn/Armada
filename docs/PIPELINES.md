@@ -130,18 +130,24 @@ fields are in [EMPLOYEES.md](EMPLOYEES.md#fields).
 
 ### Employees (seeded on startup by `EmployeeSeedService`)
 
-| Name | Template | Description |
-|------|----------|-------------|
-| Worker | `employee.worker` | Standard mission executor: writes code, makes changes, commits |
-| Architect | `employee.architect` | Plans work, decomposes goals into missions in one `armada-plan` JSON block (contract version 5) |
-| Product Manager | `employee.product_manager` | Shapes the product picture, clarifies user outcomes, turns work into durable requirements |
-| Usability Engineer | `employee.usability_engineer` | Improves usability, edge-case experience, and consistency with the surrounding product |
-| Test Engineer | `employee.test_engineer` | Writes tests for changes, follows existing test patterns |
-| Linter | `employee.linter` | Evaluates changed code and documentation for style and correctness; fixes clear in-scope violations and flags the rest |
-| Judge | `employee.judge` | Reviews diffs for correctness, completeness, scope, and style |
-| Recorder | `employee.recorder` | Distills durable memories (episodic/semantic/procedural) from the voyage into the vessel context and memory store |
+| Name | Name before | Template | Description |
+|------|------|----------|-------------|
+| Software Engineer | Worker | `employee.worker` | Standard mission executor: writes code, makes changes, commits |
+| Principal Architect | Architect | `employee.architect` | Plans work, decomposes goals into missions in one `armada-plan` JSON block (contract version 5) |
+| Product Manager | Product Manager | `employee.product_manager` | Shapes the product picture, clarifies user outcomes, turns work into durable requirements |
+| UX Designer | Usability Engineer | `employee.usability_engineer` | Improves usability, edge-case experience, and consistency with the surrounding product |
+| QA Engineer | Test Engineer | `employee.test_engineer` | Writes tests for changes, follows existing test patterns |
+| Code Quality Engineer | Linter | `employee.linter` | Evaluates changed code and documentation for style and correctness; fixes clear in-scope violations and flags the rest |
+| Code Reviewer | Judge | `employee.judge` | Reviews diffs for correctness, completeness, scope, and style |
+| Technical Writer | Recorder | `employee.recorder` | Distills durable memories (episodic/semantic/procedural) from the voyage into the vessel context and memory store |
+| Release Engineer | | `employee.release_engineer` | Prepares releases and publishes what another employee verified |
+
+Their managers are in [EMPLOYEES.md](EMPLOYEES.md#the-company-structure).
 
 ### Pipelines (seeded on startup by `PipelineSeedService`)
+
+The stages carry the earlier names. A stage goes to the employee that holds its duty, so a Worker stage is a mission of the
+Software Engineer.
 
 | Name | Stages | Description |
 |------|--------|-------------|
@@ -288,15 +294,15 @@ For a 3-stage pipeline (Architect, Worker, Judge) dispatching one mission descri
 
 ```
 Mission 1: "[Architect] Add caching"
-  employee: "Architect"
+  employee: "Principal Architect"
   dependsOnMissionId: null        <-- assigned immediately
 
 Mission 2: "[Worker] Add caching"
-  employee: "Worker"
+  employee: "Software Engineer"
   dependsOnMissionId: Mission 1   <-- waits for Architect
 
 Mission 3: "[Judge] Add caching"
-  employee: "Judge"
+  employee: "Code Reviewer"
   dependsOnMissionId: Mission 2   <-- waits for Worker
 ```
 

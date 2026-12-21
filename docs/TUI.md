@@ -65,7 +65,7 @@ The status bar hints follow the control that has keyboard focus, not just the sc
 
 ## Executives
 
-An executive is an agent you talk to: Ask Armada is the built-in one, and you can create more. The Executives screen (`/executives`, `g a`) is where the TUI starts and where most of the work happens. It is the dashboard's conversation page laid out for a terminal: the conversation list on the left, the open conversation on the right, and the composer at the bottom. Everything lives in one session object, so you can jump to another screen and come back to the same conversation, its draft (each conversation keeps its own), and a reply that kept streaming while you were away.
+An executive is an agent you talk to: the CEO is the built-in one, and you can create more. The Executives screen (`/executives`, `g a`) is where the TUI starts and where most of the work happens. It is the dashboard's conversation page laid out for a terminal: the conversation list on the left, the open conversation on the right, and the composer at the bottom. Everything lives in one session object, so you can jump to another screen and come back to the same conversation, its draft (each conversation keeps its own), and a reply that kept streaming while you were away.
 
 ![A conversation with an executive, at 120x40 with the sidebar hidden](../assets/screenshot-tui-1.png)
 

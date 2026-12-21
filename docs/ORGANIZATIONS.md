@@ -14,8 +14,8 @@ flowchart TB
     subgraph Organization
         Executive["Executive<br/>talks to people, hands out work"]
         Manager["Manager<br/>runs a team"]
-        Builder["Worker<br/>duty: Build"]
-        Reviewer["Judge<br/>duty: Judge"]
+        Builder["Software Engineer<br/>duty: Build"]
+        Reviewer["Code Reviewer<br/>duty: Judge"]
         Executive -->|"assigns, hires"| Manager
         Manager -->|"dispatches a pipeline"| Builder
         Builder -->|"finished change"| Reviewer
@@ -35,14 +35,15 @@ Solid arrows are work going down and across. Dotted arrows are questions and ans
 ## Employees
 
 An employee is who does a piece of work. It has a name, one or more **duties** (plan, build, judge, test, and so on), its own
-instructions, and a place in the tree. A duty fixes what a finished run has to deliver, so a Judge ends with a verdict and an
-Architect with a plan.
+instructions, and a place in the tree. A duty fixes what a finished run has to deliver, so a Code Reviewer ends with a verdict and
+a Principal Architect with a plan.
 
 An employee is not a process. A **captain** is: an agent harness such as Claude Code or Codex that carries out the employee's
 turn. One captain serves many employees, and an employee keeps its record when you change the captain or the model beneath it.
 
-Every tenant starts with one executive, Ask Armada, and eight employees that report to it. See them with `armada org tree`. You
-add to them by hiring, from a template or from a definition you write, or by applying a file that describes a whole
+Every tenant starts as a small company: a CEO, whom you talk to, a VP Engineering and a VP Product, and the employees that build,
+plan, test, review, release, design and document below them. See them with `armada org tree`, and read
+[the company structure](EMPLOYEES.md#the-company-structure) for who reports to whom. You add to them by hiring, from a template or from a definition you write, or by applying a file that describes a whole
 organization.
 
 Read [EMPLOYEES.md](EMPLOYEES.md) for the fields and the tree, [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md) for step-by-step tasks,
@@ -114,9 +115,9 @@ Read [GUARDS.md](GUARDS.md), [FREEZES.md](FREEZES.md) and [BUDGETS.md](BUDGETS.m
 1. You write to the executive: "Sign-in fails when the email has a capital letter. Fix it."
 2. The executive reads the repository and wants to dispatch a voyage. It has no authority for that yet, so you get a proposal.
    You approve it and allow it for this vessel from now on.
-3. The Worker changes the code in its own git worktree. The Judge reviews the change and files a finding: the same fault is in
+3. The Software Engineer changes the code in its own git worktree. The Code Reviewer reviews the change and files a finding: the same fault is in
    password reset.
-4. The Worker fixes that too and answers the finding. The Judge verifies it and passes the change.
+4. The Software Engineer fixes that too and answers the finding. The Code Reviewer verifies it and passes the change.
 5. The change lands the way the vessel says: a merge, a pull request, or a merge and push.
 6. The executive tells you what was done, with the missions and checks behind it. All of it is one lineage.
 
@@ -127,7 +128,7 @@ These commands only read:
 ```bash
 armada org tree                        # who reports to whom
 armada executive list                  # whom you can talk to
-armada authority show "Ask Armada"     # what it may do without asking
+armada authority show CEO              # what it may do without asking
 armada inbox                           # what waits for you
 armada lineage list                    # what was asked for, and its state
 armada guard show                      # the limits

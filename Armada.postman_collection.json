@@ -14748,6 +14748,56 @@
                     }
                 },
                 {
+                    "name": "Preview Company Structure",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/organization/company-structure",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "organization",
+                                "company-structure"
+                            ]
+                        },
+                        "description": "What reorganizing the built-in employees into the company structure would change, and whether it waits in Needs You or was declined."
+                    }
+                },
+                {
+                    "name": "Adopt Company Structure",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/organization/company-structure/adopt",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "organization",
+                                "company-structure",
+                                "adopt"
+                            ]
+                        },
+                        "description": "Renames and moves the built-in employees in place, and adds the missing ones. DryRun true changes nothing. Without it, a signed-in person who may administer the tenant only.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"DryRun\": true\n}"
+                        }
+                    }
+                },
+                {
                     "name": "Revert Manifest Apply",
                     "request": {
                         "method": "POST",

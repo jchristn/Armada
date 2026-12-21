@@ -77,11 +77,10 @@ namespace Test.Shared.Suites.E2E
         {
             E2ETenantUser admin = await EarlierTenantAsync(fx, "org-cli").ConfigureAwait(false);
             using HttpClient token = admin.CreateClient(fx.BaseUrl);
-            using HttpResponseMessage preview = await token.GetAsync(_Route).ConfigureAwait(false);
-            AssertEqual(HttpStatusCode.OK, preview.StatusCode);
-            AssertFalse((await JsonHelper.DeserializeAsync<CompanyReorganizationPlan>(preview).ConfigureAwait(false)).InPlace);
-            using HttpResponseMessage dryRun = await token.PostAsync(_Route + "/adopt", JsonHelper.ToJsonContent(new { DryRun = true })).ConfigureAwait(false);
-            AssertEqual(HttpStatusCode.OK, dryRun.StatusCode, "a token's dry run");
+            using ArmadaClient client = new ArmadaClient(new ArmadaClientOptions(fx.BaseUrl) { BearerToken = admin.BearerToken });
+            AssertFalse((await client.Manifest.PreviewCompanyStructureAsync().ConfigureAwait(false))!.InPlace);
+            CompanyReorganizationPlan dryRun = (await client.Manifest.AdoptCompanyStructureAsync(new CompanyReorganizationRequest { DryRun = true }).ConfigureAwait(false))!;
+            AssertTrue(!dryRun.Applied && dryRun.Steps.Count > 0, "a token's dry run");
             using HttpResponseMessage refused = await token.PostAsync(_Route + "/adopt", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false);
             AssertEqual(HttpStatusCode.Forbidden, refused.StatusCode, "a token");
 

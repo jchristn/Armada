@@ -128,6 +128,7 @@ namespace Test.Shared.Suites.Services
             CompanyReorganizationPlan plan = await service.PreviewAsync(fx.AdminA);
             AssertTrue(plan.Declined, "the plan says it was declined");
             AssertFalse(plan.InPlace);
+            AssertEqual("Ask Armada", (await EmployeeNameLookup.ReadAsync(fx.Db, _Tenant, "CEO"))?.Name, "the new name finds the executive before the change too");
             AssertNotNull((await AllAsync(fx)).SingleOrDefault(e => e.Name == "Ask Armada"), "the organization stays");
             AssertTrue((await service.AdoptAsync(Person(fx), null)).Applied, "a person can still apply it");
         }

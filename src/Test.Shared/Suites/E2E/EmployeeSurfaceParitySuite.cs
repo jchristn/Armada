@@ -74,7 +74,7 @@ namespace Test.Shared.Suites.E2E
                 Employee mine = (await stored.Employees.ReadByNameAsync("mine", ct).ConfigureAwait(false))!;
                 string edit = await McpTestCalls.CallToolAsync(mcp, "update_employee", new { employeeId = mine.Id, description = "edited" }).ConfigureAwait(false);
                 AssertContains("edited", edit);
-                string worker = await McpTestCalls.CallToolAsync(mcp, "update_employee", new { employeeId = (await stored.Employees.ReadByNameAsync("Worker", ct).ConfigureAwait(false))!.Id, description = "hijack" }).ConfigureAwait(false);
+                string worker = await McpTestCalls.CallToolAsync(mcp, "update_employee", new { employeeId = (await stored.Employees.ReadByNameAsync("Software Engineer", ct).ConfigureAwait(false))!.Id, description = "hijack" }).ConfigureAwait(false);
                 AssertContains("Forbidden", worker, "a tenant-wide built-in employee needs a tenant admin");
             }));
 

@@ -61,7 +61,7 @@ namespace Test.Shared.Suites.Client
 
         private static async Task RevisionAndLineageAsync(ArmadaClient c, E2EServerFixture fx)
         {
-            Employee worker = (await c.Employees.GetByNameAsync("Worker"))!;
+            Employee worker = (await c.Employees.GetByNameAsync("Software Engineer"))!;
             AssertEqual(worker.Id, (await c.Employees.GetRevisionEffectAsync(worker.Id, 1))!.EmployeeId);
             Mission mission = (await c.Missions.CreateAsync(new Mission("insights", "work")))!;
             AssertEqual(1L, (await c.Lineages.GetSummaryAsync(mission.LineageId!))!.Missions);

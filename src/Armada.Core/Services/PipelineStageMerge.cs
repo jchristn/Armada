@@ -3,6 +3,7 @@ namespace Armada.Core.Services
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Core.Database;
     using Armada.Core.Models;
 
     /// <summary>
@@ -37,7 +38,7 @@ namespace Armada.Core.Services
                 PipelineStage? match = Match(ordered, incoming[i], sent, i);
                 if (match == null) continue;
                 PipelineStage target = incoming[i];
-                if (String.Equals(match.EmployeeName, target.EmployeeName, StringComparison.OrdinalIgnoreCase))
+                if (LegacyPersonaDuties.Matches(match.EmployeeName, target.EmployeeName))
                 {
                     // Both belong to the employee: a stage given to another one must not keep them.
                     if (!sent.EmployeeIdSent) target.EmployeeId = match.EmployeeId;
@@ -70,7 +71,7 @@ namespace Armada.Core.Services
             if (sent.OrderSent && sent.Order.HasValue) candidate = ordered.FirstOrDefault(s => s.Order == sent.Order.Value);
             else if (index < ordered.Count) candidate = ordered[index];
             if (candidate == null) return null;
-            return String.Equals(candidate.EmployeeName, incoming.EmployeeName, StringComparison.OrdinalIgnoreCase) ? candidate : null;
+            return LegacyPersonaDuties.Matches(candidate.EmployeeName, incoming.EmployeeName) ? candidate : null;
         }
 
         #endregion

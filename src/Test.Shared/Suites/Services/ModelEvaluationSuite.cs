@@ -259,7 +259,7 @@ namespace Test.Shared.Suites.Services
 
                 ModelProbeRun run = (await h.Probes.WaitAsync((await h.Probes.StartCaptainAsync(judgeOnly, null, ModelProbeDepthEnum.Full, new ModelEvaluationOptions { RunCount = 1 }, null, null).ConfigureAwait(false)).Id).ConfigureAwait(false))!;
                 AssertEqual(ModelProbeRunStatusEnum.Completed, run.Status, "completed: " + run.FailureReason);
-                AssertEqual("Judge", String.Join(",", run.Report!.Employees), "employees default to those allowed");
+                AssertEqual("Code Reviewer", String.Join(",", run.Report!.Employees), "employees default to those allowed");
                 AssertEqual(PackId, String.Join(",", run.Report.Packs), "fallback pack");
                 AssertTrue(run.Report.Notes.Any(n => n.Contains("No repository language matched")), "fallback noted");
                 AssertTrue(h.Dispatcher.Requests.All(r => r.EmployeeName == "Judge"), "only Judge tasks dispatched");

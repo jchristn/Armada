@@ -136,7 +136,7 @@ namespace Test.Shared.Suites.E2E
             Mission? planned = null;
             await LiveServerSetup.WaitUntilAsync(async () =>
             {
-                planned = (await fx.Server.Database.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false)).Single(m => m.EmployeeName == "Architect");
+                planned = (await fx.Server.Database.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false)).Single(m => m.Duty == DutyEnum.Plan);
                 return planned.Status == MissionStatusEnum.Review || MissionStateMachine.IsTerminal(planned.Status);
             }, 60000).ConfigureAwait(false);
             AssertEqual(MissionStatusEnum.Review, planned!.Status, planned.FailureReason + " " + String.Join("; ", _Behavior.Errors));

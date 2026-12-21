@@ -75,7 +75,7 @@ namespace Test.Shared.Suites.E2E
                 AssertTrue(scenario.Overlapped, "both slice Workers were live at the same time: " + String.Join("; ", scenario.Launches));
                 AssertEqual(2, scenario.WorkerDocks.Count, "two slice Workers ran");
                 AssertNotEqual(scenario.WorkerDocks["A"], scenario.WorkerDocks["B"], "each slice ran in its own dock");
-                List<Mission> roots = missions.Where(m => m.ArchitectPlanIndex.HasValue && m.EmployeeName == "Worker").OrderBy(m => m.ArchitectPlanIndex).ToList();
+                List<Mission> roots = missions.Where(m => m.ArchitectPlanIndex.HasValue && m.Duty == DutyEnum.Build).OrderBy(m => m.ArchitectPlanIndex).ToList();
                 AssertTrue(roots.Count >= 2, "two slice roots");
                 AssertNotEqual(roots[0].BranchName, roots[1].BranchName, "each slice has its own branch");
                 AssertTrue(roots[0].StartedUtc < roots[1].CompletedUtc && roots[1].StartedUtc < roots[0].CompletedUtc, "their wall-clock windows overlap");
@@ -96,7 +96,7 @@ namespace Test.Shared.Suites.E2E
                 bool blocked = await LiveServerSetup.WaitUntilAsync(async () =>
                 {
                     List<Mission> now = await VoyageMissionsAsync(c, voyage.Id).ConfigureAwait(false);
-                    waiting = now.FirstOrDefault(m => m.ArchitectPlanIndex == 1 && m.EmployeeName == "Worker");
+                    waiting = now.FirstOrDefault(m => m.ArchitectPlanIndex == 1 && m.Duty == DutyEnum.Build);
                     if (waiting == null) return false;
                     Mission? read = await c.Missions.GetAsync(waiting.Id).ConfigureAwait(false);
                     waiting = read;

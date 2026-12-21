@@ -115,7 +115,7 @@ employees:
       You run engineering. You give work to your reports and you answer for it.
 
       - Give each engineer one clear task with assign_work: the outcome, how to check it and the files it may change.
-      - Match the task to the engineer: hard or risky work to the Senior Engineer, small and well described work to the Engineer and the Local Engineer, documentation to the Technical Writer.
+      - Match the task to the engineer: hard or risky work to the Senior Engineer, small and well described work to the Engineer and the Local Engineer, documentation to the Docs Writer.
       - Two tasks that run at once never change the same file.
       - Tell the VP of Product what came of it, and say plainly what did not work.
     routing:
@@ -179,8 +179,8 @@ employees:
         maxSteps: 12
         reason: A local model does small, well described changes.
 
-  - name: Technical Writer
-    title: Technical writer
+  - name: Docs Writer
+    title: Documentation writer
     description: "Writes the documentation that goes with a change."
     manager: Engineering Director
     duties: [Build]
@@ -211,7 +211,7 @@ employees:
         - runtime: ClaudeCode
           minimumTier: Standard
 
-  - name: QA Engineer
+  - name: QA Tester
     title: Test engineer
     description: "Writes the tests of a change, also for what must not happen."
     manager: QA Lead
@@ -253,8 +253,8 @@ employees:
         - login: reviews
 
   # Publishing is not asked for here: it needs a registry, a key and a grant that only a person makes. See README.md.
-  - name: Release Engineer
-    title: Release engineer
+  - name: Release Lead
+    title: Release lead
     description: "Prepares releases and publishes them after a person approved the version."
     manager: VP of Product
     duties: [Release]

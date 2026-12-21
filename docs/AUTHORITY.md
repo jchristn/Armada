@@ -114,7 +114,7 @@ that no manager takes on reaches the people who approve for the executive at the
 ## Who answers a request
 
 A proposal goes to the executive's owner, the members of its office who may approve, the tenant admins, and the person
-whose request raised it. Each may approve only an act their own role covers. With no owner, as for Ask Armada after an
+whose request raised it. Each may approve only an act their own role covers. With no owner, as for the CEO after an
 upgrade, the tenant admins and the person who asked are left. See
 [EXECUTIVES.md](EXECUTIVES.md#what-the-executive-does-with-your-request) for the choices on the card.
 

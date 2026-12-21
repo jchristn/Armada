@@ -48,9 +48,9 @@ namespace Armada.DemoSeed.Organization
             await new ConversationSeeder(_Story).AddAsync(conversation, DemoStory.Executive, "Questions about partial refunds", null, _Story.Ago(0, 3), new[]
             {
                 "Customers asked about partial refunds before the help center explained them. How do we stop that?",
-                "The page came a day after the change, and nobody here reads what customers ask. A Support Analyst could read the support questions every week and tell the Technical Writer what is missing.\n\nI may hire builders, testers and judges, but not for research, so I asked you. It is in **Needs You**.",
+                "The page came a day after the change, and nobody here reads what customers ask. A Support Analyst could read the support questions every week and tell the Docs Writer what is missing.\n\nI may hire builders, testers and judges, but not for research, so I asked you. It is in **Needs You**.",
                 "What would it do exactly?",
-                "Read the week's support questions on Friday, group them, and give the Technical Writer the three that the help center does not answer. It reads only; it changes no repository."
+                "Read the week's support questions on Friday, group them, and give the Docs Writer the three that the help center does not answer. It reads only; it changes no repository."
             }).ConfigureAwait(false);
 
             string arguments = JsonSerializer.Serialize(new
@@ -59,7 +59,7 @@ namespace Armada.DemoSeed.Organization
                 title = "Support Analyst",
                 description = "Reads what customers ask support each week and says what the help center does not answer yet.",
                 duties = new[] { "Research" },
-                instructions = "Every Friday, group the week's support questions. Give the Technical Writer the three that the help center does not answer, with an example of each. Change no repository."
+                instructions = "Every Friday, group the week's support questions. Give the Docs Writer the three that the help center does not answer, with an example of each. Change no repository."
             });
             await _Story.Rows.AddAsync("proposals", new Row
             {

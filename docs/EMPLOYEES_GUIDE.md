@@ -32,24 +32,25 @@ Fleet
 ```
 
 Any captain can run any employee unless the captain's `AllowedDuties` leaves the duty out. A mission that names no employee
-is treated as a Worker mission.
+is treated as a mission of the Software Engineer.
 
-Employees report to each other in an organization tree. The built-in ones report to the executive, Ask Armada. The tree has
-no effect on which captain runs a mission.
+Employees report to each other in an organization tree. The built-in ones form a
+[company structure](EMPLOYEES.md#the-company-structure) below the CEO. The tree has no effect on which captain runs a mission.
 
 ---
 
 ## 2. The built-in employees
 
-Armada creates eight built-in employees in every tenant, next to the executive. They cannot be renamed or retired, but you
-can edit their settings and their prompt templates. The older name `TestEngineer` is still accepted for Test Engineer.
+Armada creates these built-in employees in every tenant, with the CEO, the VP Engineering, the Engineering Manager and the VP
+Product above them. They cannot be renamed or retired, but you can edit their settings and their prompt templates. Each older
+name in parentheses is still accepted.
 
-### Worker
+### Software Engineer (Worker)
 
 Writes code, fixes bugs and commits. Its duty is `Build`, its template `employee.worker`. Use it for any mission that
 changes code.
 
-### Architect
+### Principal Architect (Architect)
 
 Reads the codebase and breaks a goal into missions of a workable size. It submits a structured plan with
 `armada_submit_plan`, or prints an `armada-plan` block. Its duty is `Plan`, its template `employee.architect`. It usually
@@ -61,12 +62,12 @@ Turns the request into requirements before anyone plans it: user value, success 
 experience and what to validate, within the dispatched scope. Its duty is `Specify`, its template
 `employee.product_manager`. It is the first stage of `FullPipeline`.
 
-### Usability Engineer
+### UX Designer (Usability Engineer)
 
 Improves the finished change from the user's side, including edge cases and consistency with the rest of the product. Its
 duty is `ReviewUsability`, its template `employee.usability_engineer`. It comes after the Worker and before tests and review.
 
-### Judge
+### Code Reviewer (Judge)
 
 Reviews the work and decides whether it lands. Its duty is `Judge`, its template `employee.judge`.
 
@@ -84,21 +85,26 @@ Reviews the work and decides whether it lands. Its duty is `Judge`, its template
 - A pipeline can require the Judge to be at least as strong as the captains whose work it reviews. See
   [Judge strength](#judge-strength).
 
-### Test Engineer
+### QA Engineer (Test Engineer)
 
 Reads the Worker's diff, finds missing coverage and writes tests in the style the repository already uses. Its duty is
 `Test`, its template `employee.test_engineer`.
 
-### Linter
+### Code Quality Engineer (Linter)
 
 Checks the changed code and documentation for style and correctness: naming, formatting, import order, obvious defects,
 broken links, and examples that no longer match the code. It fixes clear violations in the files the mission changed and
 reports the rest as findings. Its duty is `Lint`, its template `employee.linter`. Place it before the Judge.
 
-### Recorder
+### Technical Writer (Recorder)
 
 Reads what happened in the voyage and stores what is worth remembering in the vessel's model context and the memory store.
 Its duty is `Record`, its template `employee.recorder`. It is the last stage of `FullPipeline` and `Recorded`.
+
+### Release Engineer
+
+Prepares releases and publishes what another employee verified. Its duty is `Release`, its template `employee.release_engineer`.
+It publishes nothing until a person grants it the authority. See [PUBLISHING.md](PUBLISHING.md).
 
 ---
 
@@ -113,6 +119,9 @@ previous one.
 
 ### Built-in Pipelines
 
+The stages carry the earlier names of the built-in employees. Each goes to the employee that holds its duty, so a Worker stage is
+done by the Software Engineer and a Judge stage by the Code Reviewer.
+
 | Pipeline | Stages | Description |
 |---|---|---|
 | **WorkerOnly** | Worker | The default. Single-stage, backward-compatible behavior. |
@@ -120,7 +129,7 @@ previous one.
 | **Tested** | Worker -> Test Engineer -> Judge | Work is implemented, tests are written, then everything is reviewed. |
 | **FullPipeline** | Product Manager -> Architect -> Worker -> Usability Engineer -> Test Engineer -> Linter -> Judge -> Recorder | Full lifecycle: frame, plan, implement, refine, test, lint, review, and record durable memory. |
 | **Recorded** | Worker -> Recorder | Do the work, then distill durable memories from it. |
-| **Release** | Prepare -> Judge -> Publish | The captain stages of a [release](PUBLISHING.md#the-release-pipeline). It runs as a release, not as a dispatch. Its `Release` duty has no built-in employee: hire one. |
+| **Release** | Prepare -> Judge -> Publish | The captain stages of a [release](PUBLISHING.md#the-release-pipeline). It runs as a release, not as a dispatch. The Release Engineer does the first and the last. |
 
 ### Judge strength
 

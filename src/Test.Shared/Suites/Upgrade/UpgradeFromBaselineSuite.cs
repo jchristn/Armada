@@ -716,7 +716,15 @@ namespace Test.Shared.Suites.Upgrade
             AssertEqual("upgrade-test", persisted.CaptainPriorities[0].Endpoint, "new relational hierarchy persists after legacy migration");
             AssertEqual(EmployeePriorityAvailabilityEnum.WaitForFirstPriority, persisted.PriorityAvailability);
             Employee recorder = await GetAsync<Employee>(api, "/api/v1/employees/by-name/Recorder").ConfigureAwait(false);
-            AssertEqual("Recorder", recorder.Name, "new built-in persona seeded");
+            AssertEqual("Technical Writer", recorder.Name, "the old name finds the built-in persona under its new name");
+
+            // The upgrade gives the company structure, and asks nobody about it.
+            Armada.Core.Models.CompanyReorganizationPlan company = await GetAsync<Armada.Core.Models.CompanyReorganizationPlan>(api, "/api/v1/organization/company-structure").ConfigureAwait(false);
+            AssertTrue(company.InPlace, "every built-in employee has its place: " + company.Describe());
+            AssertNull(company.ProposalId, "and there is no Needs You item");
+            Employee ceo = await GetAsync<Employee>(api, "/api/v1/employees/by-name/CEO").ConfigureAwait(false);
+            AssertEqual(ceo.Id, legacy.ParentEmployeeId, "a custom persona reports to the CEO");
+            AssertEqual("Principal Architect", editedPersona.Name, "the edited built-in persona has its new name");
 
             EnumerationResult<FleetAction> actions = await SendAsync<EnumerationResult<FleetAction>>(api, HttpMethod.Post, "/api/v1/fleet-actions/enumerate", new { MaxResults = 100 }).ConfigureAwait(false);
             AssertTrue(actions.Objects.Any(a => a.IsBuiltIn), "built-in fleet actions seeded for existing tenants");

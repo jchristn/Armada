@@ -69,6 +69,15 @@ namespace Test.Shared.Suites.Services
                 AssertThrows<ArgumentNullException>(() => EmployeeRoutingAudit.FindUnmatchedPriorities(null!, new List<Captain>()));
             }));
 
+            cases.Add(Case("stages_with_earlier_names_are_known", "A stage that names a built-in employee by its earlier name is known; one that names nobody is reported", () =>
+            {
+                Pipeline pipeline = new Pipeline("Reviewed") { TenantId = "ten_a" };
+                pipeline.Stages.Add(new PipelineStage(1, "Worker"));
+                pipeline.Stages.Add(new PipelineStage(2, "Security Judge"));
+                Employee builder = new Employee(BuiltInEmployeeNames.SoftwareEngineer, "employee.worker") { TenantId = "ten_a", IsBuiltIn = true };
+                AssertEqual("Reviewed stage 2 (Security Judge)", String.Join(" | ", EmployeeRoutingAudit.FindUnknownStages(new[] { pipeline }, new[] { builder })));
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Employee Routing Audit", cases: cases);
         }
 

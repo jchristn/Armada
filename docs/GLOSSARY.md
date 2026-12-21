@@ -57,7 +57,8 @@ organization tree, and state that outlives any one run (revisions, memory, inbox
 person in Needs You. See [ESCALATIONS.md](ESCALATIONS.md).
 
 **Executive**. An employee with an office. People talk to it, it holds standing orders, and it can be given the right to hire.
-"VP of Product" is a title one executive carries. Ask Armada is the built-in executive. See [EXECUTIVES.md](EXECUTIVES.md).
+"VP of Product" is a title one executive carries. The CEO is the built-in executive; it was called Ask Armada, and that name
+still finds it. See [EXECUTIVES.md](EXECUTIVES.md).
 
 **Exposure**. Who outside its organization may reach an employee: None, Tenant or Public. Only a person raises it. See
 [AGENT_CARDS.md](AGENT_CARDS.md).
@@ -187,7 +188,7 @@ directories as well. See [WORKSPACES.md](WORKSPACES.md).
 | Persona (`prs_`, referenced by name) | Employee (`emp_`, referenced by id; the name is kept for display) |
 | Persona name on a pipeline stage | A duty, resolved to an employee when the stage is dispatched |
 | Built-in personas | Built-in employees that report to the built-in executive and are shared with every organization |
-| Ask Armada | The built-in executive, still called Ask Armada |
+| Ask Armada | The built-in executive, now called CEO. The old name still finds it |
 | Ask thread | A conversation in an executive's office |
 | Proposal approved by the thread owner | Proposal raised only for acts outside the executive's authority, answered by its approvers |
 | `PersonaOutcomeScore` | Track record per employee, duty and captain |

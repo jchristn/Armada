@@ -3,6 +3,7 @@ namespace Armada.Core.Services
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
@@ -58,7 +59,7 @@ namespace Armada.Core.Services
                 {
                     if (String.IsNullOrWhiteSpace(stage.EmployeeName)) continue;
                     bool known = employees.Any(e => SameTenant(e.TenantId, pipeline.TenantId ?? Constants.DefaultTenantId)
-                        && (e.Id == stage.EmployeeId || String.Equals(e.Name, stage.EmployeeName.Trim(), StringComparison.OrdinalIgnoreCase)));
+                        && (e.Id == stage.EmployeeId || LegacyPersonaDuties.Find(stage.EmployeeName, new[] { e }) != null));
                     if (!known) unknown.Add(pipeline.Name + " stage " + stage.Order + " (" + stage.EmployeeName + ")");
                 }
             }

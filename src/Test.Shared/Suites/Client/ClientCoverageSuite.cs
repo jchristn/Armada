@@ -36,6 +36,8 @@ namespace Test.Shared.Suites.Client
             ["AgentAudit.EnumerateAsync"] = "Its rows come from calls of employees, which the live contract suites do not make; live client reads, filters, scope and export are covered by E2E.Records",
             ["AgentAudit.ExportAsync"] = "Its rows come from calls of employees, which the live contract suites do not make; live client reads, filters, scope and export are covered by E2E.Records",
             ["AgentAudit.GetAsync"] = "Its rows come from calls of employees, which the live contract suites do not make; live client reads, filters, scope and export are covered by E2E.Records",
+            ["Manifest.AdoptCompanyStructureAsync"] = "Live client calls against a tenant with the earlier organization, which the shared contract server does not hold, covered by E2E.CompanyStructure",
+            ["Manifest.PreviewCompanyStructureAsync"] = "Live client calls against a tenant with the earlier organization, which the shared contract server does not hold, covered by E2E.CompanyStructure",
             ["Manifest.ApplyAsync"] = "Live client calls against a server with employees and applies of their own, which the shared contract server does not hold, covered by E2E.Manifests",
             ["Manifest.EnumerateAppliesAsync"] = "Live client calls against a server with employees and applies of their own, which the shared contract server does not hold, covered by E2E.Manifests",
             ["Manifest.ExportAsync"] = "Live client calls against a server with employees and applies of their own, which the shared contract server does not hold, covered by E2E.Manifests",

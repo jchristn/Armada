@@ -35,8 +35,8 @@ For step-by-step tasks see [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md). What each d
 
 ## The organization tree
 
-Every tenant has a built-in executive named Ask Armada, and the built-in employees report to it. An employee with no
-manager is a root and answers to a person instead. The tree may be five levels deep, and one manager may have 1,000 direct
+Every tenant starts with a [company structure](#the-company-structure): a CEO, which is the built-in executive, with a VP
+Engineering and a VP Product below it and the other built-in employees below them. An employee with no manager is a root and answers to a person instead. The tree may be five levels deep, and one manager may have 1,000 direct
 reports. What employees hire is held to a lower number, 12 reports unless you change the `Span` [guard](GUARDS.md). A write that would break a limit, or put an employee below itself, is refused with a
 [code that names the reason](REST_API.md#employees).
 
@@ -85,23 +85,55 @@ compares the newest revision with the one before it.
 
 At startup Armada makes sure that each tenant has these. They are tenant-wide, and all but the executive are shared.
 
-| Name | Duty | Prompt template |
-|---|---|---|
-| Ask Armada | `General` | `executive.system` |
-| Worker | `Build` | `employee.worker` |
-| Architect | `Plan` | `employee.architect` |
-| Product Manager | `Specify` | `employee.product_manager` |
-| Usability Engineer | `ReviewUsability` | `employee.usability_engineer` |
-| Judge | `Judge` | `employee.judge` |
-| Test Engineer | `Test` | `employee.test_engineer` |
-| Linter | `Lint` | `employee.linter` |
-| Recorder | `Record` | `employee.recorder` |
-| (none) | `Manage`, `Converse` | Give either duty to an employee of yours; it then runs turns of its own ([AGENT_TASKS.md](AGENT_TASKS.md)) |
-| (none) | `Research`, `Triage` | Give either duty to an employee of yours; it submits a report or a triage decision ([DUTIES.md](DUTIES.md)) |
-| (none) | `Release` | Give it to the employee that publishes; it runs the release pipeline ([PUBLISHING.md](PUBLISHING.md)) |
+| Name | Reports to | Duty | Prompt template | Name before |
+|---|---|---|---|---|
+| CEO | | `Converse`, `Manage` | `executive.system` | Ask Armada |
+| VP Engineering | CEO | `Manage` | `employee.vp_engineering` | |
+| Engineering Manager | VP Engineering | `Manage` | `employee.engineering_manager` | |
+| Software Engineer | Engineering Manager | `Build` | `employee.worker` | Worker |
+| Principal Architect | Engineering Manager | `Plan` | `employee.architect` | Architect |
+| QA Engineer | Engineering Manager | `Test` | `employee.test_engineer` | Test Engineer |
+| Code Quality Engineer | Engineering Manager | `Lint` | `employee.linter` | Linter |
+| Code Reviewer | Engineering Manager | `Judge` | `employee.judge` | Judge |
+| Release Engineer | VP Engineering | `Release` | `employee.release_engineer` | |
+| VP Product | CEO | `Manage` | `employee.vp_product` | |
+| Product Manager | VP Product | `Specify` | `employee.product_manager` | Product Manager |
+| UX Designer | VP Product | `ReviewUsability` | `employee.usability_engineer` | Usability Engineer |
+| Technical Writer | VP Product | `Record` | `employee.recorder` | Recorder |
+| (none) | | `General`, `Research`, `Triage` | Give one of these duties to an employee of yours | |
 
-When an employee of yours already has one of the names, the built-in one is created as `<name> (built-in)`. Work that gives
-the name `TestEngineer` still reaches Test Engineer.
+An employee with `Research` or `Triage` submits a report or a triage decision ([DUTIES.md](DUTIES.md)). `Manage` and `Converse`
+run turns of their own ([AGENT_TASKS.md](AGENT_TASKS.md)), and `Release` runs the release pipeline
+([PUBLISHING.md](PUBLISHING.md)). The managers and the Release Engineer hold no [authority](AUTHORITY.md) until you grant it,
+like every other employee.
+
+When an employee of yours already has one of the names, the built-in one is created as `<name> (built-in)`.
+
+### The company structure
+
+```
+CEO
+  VP Engineering
+    Engineering Manager
+      Software Engineer
+      Principal Architect
+      QA Engineer
+      Code Quality Engineer
+      Code Reviewer
+    Release Engineer
+  VP Product
+    Product Manager
+    UX Designer
+    Technical Writer
+```
+
+A new tenant gets it when it is created, and an upgrade from 1.x gives it to every tenant: the built-in personas take their
+new names, and your own ones report to the CEO. A tenant whose built-in employees still report directly to Ask Armada is asked
+once, in Needs You; see [UPGRADING.md](UPGRADING.md#the-company-structure).
+
+**Old names keep working.** Where a request, a mention or a command names an employee, `Ask Armada`, `Worker`, `Judge` and the
+other earlier names find the built-in employee, unless an employee of yours has that name now. The handles (`@worker`) did not
+change. The stages of the built-in pipelines still carry the earlier names, and each goes to the employee that holds its duty.
 
 ## Who does a stage
 
@@ -119,7 +151,7 @@ when the work is created, and the first line that fits decides:
 6. If the work names only a duty, the built-in employee of that duty.
 7. The employee of the pipeline stage (a built-in one).
 8. The built-in employee of the stage's duty.
-9. Nobody. Armada then treats the mission as `Build` and routes it like the Worker's.
+9. Nobody. Armada then treats the mission as `Build` and routes it like the Software Engineer's.
 
 Rules 4 and 5 apply only when an employee dispatches. Work a person dispatches resolves as before. The explanation on the
 mission says which rule chose the employee, for example "Area Tester (Test): the nearest employee with the duty below the

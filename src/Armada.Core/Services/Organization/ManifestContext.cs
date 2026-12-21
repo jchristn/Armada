@@ -82,7 +82,11 @@ namespace Armada.Core.Services.Organization
         {
             if (String.IsNullOrWhiteSpace(nameOrId)) return null;
             string key = nameOrId.Trim();
-            return _ById.TryGetValue(key, out Employee? byId) ? byId : _ByName.TryGetValue(key, out Employee? byName) ? byName : null;
+            if (_ById.TryGetValue(key, out Employee? byId)) return byId;
+            if (_ByName.TryGetValue(key, out Employee? byName)) return byName;
+            // A manifest exported or written before the company structure names a built-in employee by its earlier name.
+            CompanyRole? role = CompanyStructure.ForPreviousName(key);
+            return role == null ? null : CompanyStructure.FindHolder(role, Employees);
         }
 
         internal void Remember(Employee employee)

@@ -1,6 +1,7 @@
 namespace Armada.Core.Database
 {
     using System;
+    using System.Collections.Generic;
     using System.Linq;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -99,6 +100,35 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// One key for all names of an employee, to group records by: a built-in employee's records from before the company
+        /// structure carry its earlier name and count together with those after it.
+        /// </summary>
+        /// <param name="name">Name, or null.</param>
+        /// <returns>The key, in lower case; empty for a blank name.</returns>
+        public static string KeyOf(string? name)
+        {
+            DutyEnum? duty = BuiltInDutyOf(name);
+            return (duty.HasValue ? DutyCatalog.BuiltInEmployeeName(duty.Value) : NormalizeName(name)).ToLowerInvariant();
+        }
+
+        /// <summary>
+        /// The employee that has a name, or else the built-in one that has it under its earlier or its present name.
+        /// </summary>
+        /// <param name="name">Name, or null.</param>
+        /// <param name="employees">Employees to look among.</param>
+        /// <returns>The employee, or null.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when employees is null.</exception>
+        public static Employee? Find(string? name, IEnumerable<Employee> employees)
+        {
+            ArgumentNullException.ThrowIfNull(employees);
+            string normalized = NormalizeName(name);
+            if (normalized.Length == 0) return null;
+            List<Employee> list = employees.ToList();
+            return list.FirstOrDefault(e => String.Equals(e.Name, normalized, StringComparison.OrdinalIgnoreCase))
+                ?? list.FirstOrDefault(e => e.IsBuiltIn && Matches(e.Name, normalized));
+        }
+
+        /// <summary>
         /// The duty of a built-in employee's name: a 1.x persona name or the name the company structure gives it.
         /// </summary>
         /// <param name="name">Name, or null.</param>
@@ -114,22 +144,24 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
-        /// The duty a persona name of 1.x implies. This is the only place a name becomes a duty; running code asks
+        /// The duty a persona name of 1.x implies, for the upgrade. Only the names of 1.x count: a person's own persona that
+        /// happens to have a name of the company structure (<c>QA Engineer</c>) stays custom. Running code asks
         /// <see cref="Armada.Core.Services.DutyResolver"/>.
         /// </summary>
         /// <param name="personaName">Persona name, or null.</param>
         /// <returns>The built-in persona's duty, or <see cref="DutyEnum.General"/> for a custom or blank name.</returns>
         public static DutyEnum DutyFor(string? personaName)
         {
-            if (Matches(personaName, Worker)) return DutyEnum.Build;
-            if (Matches(personaName, Architect)) return DutyEnum.Plan;
-            if (Matches(personaName, ProductManager)) return DutyEnum.Specify;
-            if (Matches(personaName, TestEngineer)) return DutyEnum.Test;
-            if (Matches(personaName, Linter)) return DutyEnum.Lint;
-            if (Matches(personaName, UsabilityEngineer)) return DutyEnum.ReviewUsability;
-            if (Matches(personaName, Judge)) return DutyEnum.Judge;
-            if (Matches(personaName, Recorder)) return DutyEnum.Record;
-            return BuiltInDutyOf(personaName) ?? DutyEnum.General;
+            string name = NormalizeName(personaName);
+            if (Is(name, Worker)) return DutyEnum.Build;
+            if (Is(name, Architect)) return DutyEnum.Plan;
+            if (Is(name, ProductManager)) return DutyEnum.Specify;
+            if (Is(name, TestEngineer)) return DutyEnum.Test;
+            if (Is(name, Linter)) return DutyEnum.Lint;
+            if (Is(name, UsabilityEngineer)) return DutyEnum.ReviewUsability;
+            if (Is(name, Judge)) return DutyEnum.Judge;
+            if (Is(name, Recorder)) return DutyEnum.Record;
+            return DutyEnum.General;
         }
 
         /// <summary>
@@ -172,6 +204,11 @@ namespace Armada.Core.Database
                 case "recorder": return DutyEnum.Record;
                 default: return DutyEnum.General;
             }
+        }
+
+        private static bool Is(string name, string persona)
+        {
+            return String.Equals(name, persona, StringComparison.OrdinalIgnoreCase);
         }
     }
 }

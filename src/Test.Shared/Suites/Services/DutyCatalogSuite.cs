@@ -171,6 +171,16 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(DutyEnum.Test, LegacyPersonaDuties.DutyFor("TestEngineer"), "old spelling");
                 AssertEqual(DutyEnum.Judge, LegacyPersonaDuties.DutyFor(" judge "), "case and spaces");
                 AssertEqual(DutyEnum.General, LegacyPersonaDuties.DutyFor("Judge2"), "a name that only starts like a built-in one is custom");
+                AssertEqual(DutyEnum.General, LegacyPersonaDuties.DutyFor(BuiltInEmployeeNames.QaEngineer), "a persona of 1.x with a name of the company structure was somebody's own");
+                AssertEqual(DutyEnum.Build, LegacyPersonaDuties.DutyFor(BuiltInEmployeeNames.QaEngineer, "persona.worker"), "and keeps the duty of its template");
+                AssertEqual(DutyEnum.Test, DutyResolver.OfName(BuiltInEmployeeNames.QaEngineer), "in 2.0 the name implies the duty");
+                AssertEqual(LegacyPersonaDuties.KeyOf("Worker"), LegacyPersonaDuties.KeyOf(BuiltInEmployeeNames.SoftwareEngineer), "records from before and after the rename count together");
+                AssertEqual("house judge", LegacyPersonaDuties.KeyOf(" House Judge "), "a custom name is its own key");
+                Employee reviewer = new Employee(BuiltInEmployeeNames.CodeReviewer, "employee.judge") { IsBuiltIn = true };
+                Employee own = new Employee("Judge", "custom");
+                AssertEqual(reviewer.Id, LegacyPersonaDuties.Find("Judge", new[] { reviewer })?.Id, "the earlier name finds the built-in employee");
+                AssertEqual(own.Id, LegacyPersonaDuties.Find("Judge", new[] { reviewer, own })?.Id, "unless somebody has the name now");
+                AssertNull(LegacyPersonaDuties.Find("Judge", new[] { new Employee(BuiltInEmployeeNames.CodeReviewer, "custom") }), "a person's own employee has no earlier name");
                 AssertEqual(DutyEnum.Plan, DutyResolver.Of(new PipelineStage(1, "Architect")), "pipeline stage");
                 AssertEqual(DutyEnum.Record, DutyResolver.Of(new StageOutcome { EmployeeName = "Recorder" }), "stage outcome");
                 AssertEqual(DutyEnum.Lint, DutyResolver.Of(new MissionSummary { EmployeeName = "Linter" }), "mission summary");
@@ -196,7 +206,7 @@ namespace Test.Shared.Suites.Services
             new KeyValuePair<string, string>("src/Armada.Helm/Commands/MissionCreateSettings.cs", "[Description(\"Kind of work the mission is:"),
             new KeyValuePair<string, string>("src/Armada.Helm/Commands/VoyageCreateSettings.cs", "[Description(\"Kind of work every mission is:"),
             new KeyValuePair<string, string>("docs/DUTIES.md", "| Duty | Built-in employee |"),
-            new KeyValuePair<string, string>("docs/EMPLOYEES.md", "| Name | Duty | Prompt template |"),
+            new KeyValuePair<string, string>("docs/EMPLOYEES.md", "| Name | Reports to | Duty |"),
             new KeyValuePair<string, string>("docs/REST_API.md", "| `Duties` | `General`"),
             new KeyValuePair<string, string>("docs/TELEMETRY.md", "The `duty` label says")
         };

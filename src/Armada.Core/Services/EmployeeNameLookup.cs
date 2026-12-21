@@ -2,6 +2,7 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
@@ -11,7 +12,8 @@ namespace Armada.Core.Services
     /// <summary>
     /// Finds an employee of a tenant by its name, and a built-in employee also by the name it had before the company structure
     /// (<c>Ask Armada</c> finds the CEO, <c>Worker</c> the Software Engineer), so commands, pipelines, mentions and scripts
-    /// written with the old names keep working. An employee that has the name itself always comes first.
+    /// written with the old names keep working. The new names find them too in a tenant that has not taken the structure on yet,
+    /// so a command from the documentation works there. An employee that has the name itself always comes first.
     /// </summary>
     public static class EmployeeNameLookup
     {
@@ -31,7 +33,7 @@ namespace Armada.Core.Services
             string wanted = name.Trim();
             Employee? found = await database.Employees.ReadByNameAsync(tenantId, wanted, token).ConfigureAwait(false);
             if (found != null) return found;
-            CompanyRole? role = CompanyStructure.ForPreviousName(wanted);
+            CompanyRole? role = CompanyStructure.ForPreviousName(wanted) ?? CompanyStructure.Roles.FirstOrDefault(r => String.Equals(r.Name, wanted, StringComparison.OrdinalIgnoreCase));
             if (role == null) return null;
             List<Employee> builtIn = await database.Employees.EnumerateAsync(ScopedEnumerationFilter.ForTenant(tenantId), new EmployeeCriteria { IsBuiltIn = true }, token).ConfigureAwait(false);
             return CompanyStructure.FindHolder(role, builtIn);

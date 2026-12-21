@@ -80,7 +80,7 @@ namespace Armada.Core.Services
         /// <returns>The duty, or <see cref="DutyEnum.General"/> for a custom or blank name.</returns>
         public static DutyEnum OfName(string? name)
         {
-            return LegacyPersonaDuties.DutyFor(name);
+            return LegacyPersonaDuties.BuiltInDutyOf(name) ?? DutyEnum.General;
         }
 
         /// <summary>

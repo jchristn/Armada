@@ -241,7 +241,7 @@ namespace Test.Shared.Suites.E2E
         {
             using ArmadaClient client = new ArmadaClient(new ArmadaClientOptions(fx.BaseUrl) { BearerToken = fx.AdminToken });
             EnumerationResult<Employee> all = (await client.Employees.EnumerateAsync(new EmployeeEnumerateRequest { MaxResults = 1000 }).ConfigureAwait(false))!;
-            AssertTrue(all.Objects.Any(e => e.Name == "Worker"), "the server has employees");
+            AssertTrue(all.Objects.Any(e => e.Name == "Software Engineer"), "the server has employees");
             return String.Join("\n", all.Objects.OrderBy(e => e.Id, StringComparer.Ordinal).Select(e => e.Id + " " + e.Name + " " + e.Status + " " + e.ChangeNumber));
         }
 
