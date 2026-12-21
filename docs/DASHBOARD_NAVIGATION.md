@@ -216,7 +216,8 @@ Limits (`&view=limits`, for the tenant or for any employee), Limits reached (`&v
 (`&view=budgets`, empty until somebody sets one).
 
 Needs You has three sections: Waiting for your approval, Needs intervention, and Good to know, which needs no answer and can
-be dismissed. Questions, disputes and stops by a limit are answered on their cards, and items of one kind from one piece
+be dismissed. A failed background task can be dismissed too: it leaves your list for good, the task stays in Activity, and a
+later failure appears again. Questions, disputes and stops by a limit are answered on their cards, and items of one kind from one piece
 of work stand under one line. `/inbox?item={id}` brings one item into view; when it no longer waits, the page says so and
 links to what became of it. An employee's page offers Talk and Leave a message, each with a line that says when it is read.
 

@@ -487,6 +487,17 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(0, await db.InboxSnoozes.DeletePastAsync(now).ConfigureAwait(false), "a live one stays");
                 AssertEqual(1, await db.InboxSnoozes.DeletePastAsync(now.AddHours(4)).ConfigureAwait(false), "a past one is pruned");
                 AssertFalse(await db.InboxSnoozes.DeleteAsync("usr_a", "msn_s", InboxItemKinds.Failed).ConfigureAwait(false), "nothing left");
+
+                const string tasks = InboxItemKinds.BackgroundJobFailed;
+                Job job = await db.Jobs.CreateAsync(new Job("dismissed", JobKindEnum.Sync) { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+                await db.InboxSnoozes.SetAsync(new InboxSnooze { UserId = "usr_a", TenantId = Constants.DefaultTenantId, EntityId = job.Id, Kind = tasks, UntilUtc = InboxSnooze.Never }).ConfigureAwait(false);
+                await db.InboxSnoozes.SetAsync(new InboxSnooze { UserId = "usr_a", TenantId = Constants.DefaultTenantId, EntityId = "job_later", Kind = tasks, UntilUtc = now.AddHours(1) }).ConfigureAwait(false);
+                AssertEqual(2, (await db.InboxSnoozes.ReadActiveIdsAsync("usr_a", tasks, now).ConfigureAwait(false)).Count, "both are away");
+                AssertEqual("job_later", (await db.InboxSnoozes.ReadAsideIdsAsync("usr_a", tasks, now).ConfigureAwait(false)).Single(), "only the snoozed one comes back");
+                AssertEqual(1, await db.InboxSnoozes.DeletePastAsync(now.AddYears(10)).ConfigureAwait(false), "a dismissal does not pass");
+                AssertEqual(job.Id, (await db.InboxSnoozes.ReadActiveIdsAsync("usr_a", tasks, now.AddYears(10)).ConfigureAwait(false)).Single(), "it holds");
+                await db.Jobs.DeleteAsync(job.Id).ConfigureAwait(false);
+                AssertEqual(1, await db.InboxSnoozes.DeletePastAsync(now).ConfigureAwait(false), "it goes with its job");
             }));
 
             cases.Add(CaseAsync("proposal_roundtrip_and_cas", "Proposals round-trip and transitions are compare-and-set", TestTags.Positive, async () =>

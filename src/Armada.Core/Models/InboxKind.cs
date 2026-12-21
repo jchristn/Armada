@@ -11,6 +11,8 @@ namespace Armada.Core.Models
     /// </summary>
     public sealed class InboxKind
     {
+        private readonly bool _Dismissible = false;
+
         /// <summary>
         /// Kind, one of <see cref="InboxItemKinds"/>.
         /// </summary>
@@ -36,6 +38,12 @@ namespace Armada.Core.Models
         /// for each of them.
         /// </summary>
         public bool GroupAnswer { get; init; } = false;
+
+        /// <summary>
+        /// Whether a person may take its items off their own list without settling them. Always so for a notice. A kind that is no
+        /// notice is dismissed for good, and only by naming the item.
+        /// </summary>
+        public bool Dismissible { get => _Dismissible || Tier == InboxTierEnum.Notice; init => _Dismissible = value; }
 
         /// <summary>
         /// Clients in which it can be answered.

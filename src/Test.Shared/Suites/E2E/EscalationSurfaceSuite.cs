@@ -31,7 +31,8 @@ namespace Test.Shared.Suites.E2E
             {
                 Case("run_asks_person_answers", "A run escalates over MCP, its own token cannot answer, and a person answers once in Needs You", TestTags.Positive, EscalationAsync),
                 Case("frozen_manager", "A frozen manager answers no question and decides no dispute, over MCP or REST, for every scope of a freeze", TestTags.Negative, FrozenAsync),
-                Case("person_decides", "A person decides a dispute once over REST, with a reason", TestTags.Positive, DisputeAsync)
+                Case("person_decides", "A person decides a dispute once over REST, with a reason", TestTags.Positive, DisputeAsync),
+                Case("failed_task_dismissed", "A failed background task is dismissed over REST by its id, by the person who sees it", TestTags.Positive, DismissTaskAsync)
             });
         }
 
@@ -78,6 +79,35 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(HttpStatusCode.Conflict, (await PostAsync(person, path + "/answer", new { Option = 1 })).StatusCode, "once");
             InboxDismissResult dismissed = await JsonHelper.DeserializeAsync<InboxDismissResult>(await PostAsync(person, "/api/v1/inbox/dismiss", new { Ids = new[] { raised.Id } }));
             AssertEqual(raised.Id, dismissed.Kept.Single());
+        }
+
+        private static async Task DismissTaskAsync(E2EServerFixture fx)
+        {
+            E2ETenantUser owner = await E2ETenantUser.CreateAsync(fx.AuthClient, "dismissown");
+            E2ETenantUser stranger = await E2ETenantUser.CreateAsync(fx.AuthClient, "dismissother");
+            using HttpClient person = owner.CreateSessionClient(fx);
+            using HttpClient outside = stranger.CreateSessionClient(fx);
+            string id;
+            using (DatabaseDriver db = await OpenAsync(fx))
+            {
+                Job job = await db.Jobs.CreateAsync(new Job("Dismiss me", JobKindEnum.Sync) { TenantId = owner.TenantId, UserId = owner.UserId, Status = JobStatusEnum.Failed, ErrorReason = "network down" });
+                id = job.Id;
+            }
+
+            object named = new { Ids = new[] { id } };
+            AssertEqual(id, (await JsonHelper.DeserializeAsync<InboxDismissResult>(await PostAsync(outside, "/api/v1/inbox/dismiss", named))).Kept.Single(), "another tenant");
+            await PostAsync(person, "/api/v1/inbox/dismiss", new { Ids = Array.Empty<string>() });
+            AssertEqual(1, await ListedAsync(person, id, null), "no ids takes notices only");
+            AssertEqual(id, (await JsonHelper.DeserializeAsync<InboxDismissResult>(await PostAsync(person, "/api/v1/inbox/dismiss", named))).Dismissed.Single());
+            AssertEqual(0, await ListedAsync(person, id, null), "gone from the list");
+            AssertEqual(0, await ListedAsync(person, id, "Snoozed"), "and not put aside");
+            AssertEqual(HttpStatusCode.OK, (await person.GetAsync("/api/v1/jobs/" + id)).StatusCode, "the task stays");
+        }
+
+        private static async Task<int> ListedAsync(HttpClient client, string id, string? status)
+        {
+            EnumerationResult<InboxItem> page = await JsonHelper.DeserializeAsync<EnumerationResult<InboxItem>>(await PostAsync(client, "/api/v1/inbox/enumerate", new { MaxResults = 100, Status = status }));
+            return page.Objects.Count(i => i.Id == id);
         }
 
         private static async Task DisputeAsync(E2EServerFixture fx)

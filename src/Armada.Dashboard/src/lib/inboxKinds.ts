@@ -55,6 +55,9 @@ export const APPROVAL_KINDS: ReadonlySet<string> = new Set([
 /** Kinds that need no answer: something to know, which a person may dismiss. */
 export const NOTICE_KINDS: ReadonlySet<string> = new Set([INBOX_KINDS.budgetWarning, INBOX_KINDS.orgAlert]);
 
+/** Kinds a person may take off their own list for good: the notices, and a failed background task, which is still a problem. */
+export const DISMISSIBLE_KINDS: ReadonlySet<string> = new Set([...NOTICE_KINDS, INBOX_KINDS.backgroundJobFailed]);
+
 export function isApprovalKind(kind: string | null | undefined): boolean {
   return !!kind && APPROVAL_KINDS.has(kind);
 }

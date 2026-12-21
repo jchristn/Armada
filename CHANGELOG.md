@@ -326,6 +326,9 @@ Nothing. What 1.x had deprecated is removed.
 
 ### Fixed
 
+- A failed background task could not be removed from Needs You. **Dismiss** now takes it off your list for good, one at a time or
+  all together; the task stays in Activity, and a later failure appears again. A failed usage capture also goes by itself once no
+  captain is captured under its old name, for example after the captain was bound to a runtime login.
 - A deployment approved twice at once could run twice, and one whose call was cut off stayed Running. The second call is now
   refused, and the cut-off one ends as Failed.
 - A mission whose run had ended when the Admiral stopped could stay unfinished, because its checks never ran. They run again

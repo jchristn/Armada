@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Text;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -19,6 +20,12 @@ namespace Armada.Core.Models
 
         /// <summary>Server-set filter: job ids to leave out, applied before counting.</summary>
         internal IReadOnlyCollection<string>? ExcludeIds { get; set; } = null;
+
+        /// <summary>Server-set filter: only jobs whose name starts with this text.</summary>
+        internal string? NamePrefix { get; set; } = null;
+
+        /// <summary>Server-set filter: only jobs created after the last change of this job.</summary>
+        internal string? CreatedAfterJobId { get; set; } = null;
 
         #region Public-Members
 
@@ -148,6 +155,17 @@ namespace Armada.Core.Models
             {
                 clauses.Add("kind = @kind");
                 parameters.Add(new KeyValuePair<string, object>("@kind", Kind.Value.ToString()));
+            }
+            if (!String.IsNullOrEmpty(NamePrefix))
+            {
+                // Not LIKE: an underscore in an id is a wildcard there.
+                clauses.Add("SUBSTR(name, 1, " + NamePrefix.Length.ToString(CultureInfo.InvariantCulture) + ") = @name_prefix");
+                parameters.Add(new KeyValuePair<string, object>("@name_prefix", NamePrefix));
+            }
+            if (!String.IsNullOrEmpty(CreatedAfterJobId))
+            {
+                clauses.Add("created_utc > (SELECT earlier.last_update_utc FROM jobs earlier WHERE earlier.id = @created_after_job)");
+                parameters.Add(new KeyValuePair<string, object>("@created_after_job", CreatedAfterJobId));
             }
             List<KeyValuePair<string, object>> bound = parameters;
             string? excluded = ExcludedIds.Condition("id", ExcludeIds, (name, value) => bound.Add(new KeyValuePair<string, object>(name, value)));

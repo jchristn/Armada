@@ -185,6 +185,47 @@ describe('Needs You background failures', () => {
   });
 });
 
+describe('Needs You failed background tasks that are dismissed', () => {
+  const task = (id: string, title: string) => ({ ...item('background_job_failed', title, '/activity'), id, entityId: id, tier: 'Problem' } as InboxItem);
+  const mission = { ...item('failed', 'Failed: Append line', '/missions/msn_1'), id: 'msn_1', entityId: 'msn_1', tier: 'Problem' } as InboxItem;
+
+  it('takes one off the list by its id, and moves the focus on', async () => {
+    vi.mocked(getInbox).mockResolvedValueOnce([task('job_1', 'Codex capture failed')]).mockResolvedValue([]);
+    vi.mocked(dismissInboxNotices).mockResolvedValueOnce({ dismissed: ['job_1'], kept: [] });
+    render(<MemoryRouter><Inbox /></MemoryRouter>);
+    const button = await screen.findByRole('button', { name: 'Dismiss' });
+    expect(button).toHaveAttribute('title', expect.stringContaining('The task stays in Activity'));
+    expect(screen.getByRole('button', { name: 'Open|verb' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Dismiss failed background tasks' })).toBeNull();
+    await userEvent.click(button);
+    expect(dismissInboxNotices).toHaveBeenLastCalledWith({ ids: ['job_1'] });
+    await waitFor(() => expect(screen.getByText('You are all caught up.')).toHaveFocus());
+  });
+
+  it('takes all of them by their ids, and never a failed mission', async () => {
+    vi.mocked(getInbox).mockResolvedValue([task('job_1', 'Codex capture failed'), mission, task('job_2', 'Claude capture failed')]);
+    render(<MemoryRouter><Inbox /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Dismiss failed background tasks' }));
+    expect(dismissInboxNotices).toHaveBeenLastCalledWith({ ids: ['job_1', 'job_2'] });
+    expect(screen.getAllByRole('button', { name: 'Dismiss' })).toHaveLength(2);
+  });
+
+  it('has no Dismiss for a failed mission', async () => {
+    vi.mocked(getInbox).mockResolvedValue([mission]);
+    render(<MemoryRouter><Inbox /></MemoryRouter>);
+    expect(await screen.findByText('Failed: Append line')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Dismiss/ })).toBeNull();
+  });
+
+  it('says which item the server kept', async () => {
+    vi.mocked(getInbox).mockResolvedValue([task('job_1', 'Codex capture failed')]);
+    vi.mocked(dismissInboxNotices).mockResolvedValueOnce({ dismissed: [], kept: ['job_1'] });
+    render(<MemoryRouter><Inbox /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    expect(await screen.findByText('The server did not dismiss: Codex capture failed')).toBeInTheDocument();
+  });
+});
+
 describe('Needs You wakes that hold a standing order', () => {
   it('answers resume and pause in place, with the keyboard, and says what each does', async () => {
     const held = { ...item('wake_attention', 'Director needs you: Keep main green', '/standing-orders/sor_1'), id: 'wak_1', entityId: 'wak_1' };

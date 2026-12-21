@@ -2996,7 +2996,7 @@
   {
    "method": "post",
    "path": "/api/v1/inbox/dismiss",
-   "summary": "Dismiss notices",
+   "summary": "Dismiss notices and failed background tasks",
    "tag": "Inbox",
    "requestType": "InboxDismissRequest",
    "auth": "Authenticated"

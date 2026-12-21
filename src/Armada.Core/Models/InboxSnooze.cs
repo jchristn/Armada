@@ -8,6 +8,11 @@ namespace Armada.Core.Models
     public sealed class InboxSnooze
     {
         /// <summary>
+        /// The time of an item that was dismissed for good: it never comes back. Both providers can store it.
+        /// </summary>
+        public static readonly DateTime Never = new DateTime(9999, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        /// <summary>
         /// Person.
         /// </summary>
         public string UserId { get; set; } = "";
@@ -28,7 +33,7 @@ namespace Armada.Core.Models
         public string Kind { get; set; } = "";
 
         /// <summary>
-        /// When it comes back (UTC).
+        /// When it comes back (UTC), or <see cref="Never"/>.
         /// </summary>
         public DateTime UntilUtc { get; set; } = DateTime.UtcNow;
 

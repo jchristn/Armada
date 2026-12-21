@@ -4011,7 +4011,7 @@ export const getDispute = (id: string, opts?: RequestOptions) => get<Dispute>(`/
 export const decideDispute = (id: string, request: DisputeDecisionRequest, opts?: RequestOptions) =>
   post<Dispute>(`/api/v1/disputes/${encodeURIComponent(id)}/decide`, request, opts);
 
-/** Dismiss notices together; no ids dismisses every notice. Items that need an answer come back in kept. */
+/** Dismiss notices, and failed background tasks that are named; no ids dismisses every notice. What stays comes back in kept. */
 export const dismissInboxNotices = (request: InboxDismissRequest = {}, opts?: RequestOptions) =>
   post<InboxDismissResult>('/api/v1/inbox/dismiss', request, opts);
 

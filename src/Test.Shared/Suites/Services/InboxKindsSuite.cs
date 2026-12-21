@@ -36,7 +36,9 @@ namespace Test.Shared.Suites.Services
                 Case("dispute_item", "A dispute shows both positions and is decided in place", TestTags.Positive, DisputeAsync),
                 Case("guard_freeze_item", "The freeze of a guard waits for someone who may release it; a lineage that ran too long is a renewal", TestTags.Positive, FreezeAsync),
                 Case("groups", "Items of one kind from one lineage share a group", TestTags.Positive, GroupsAsync),
-                Case("notices_dismissed_together", "Notices go together and nothing that needs an answer goes with them", TestTags.Positive, DismissAsync)
+                Case("notices_dismissed_together", "Notices go together and nothing that needs an answer goes with them", TestTags.Positive, DismissAsync),
+                Case("failed_task_dismissed_for_good", "A failed background task is dismissed by its id, for one person, for good, and only that failure", TestTags.Positive, DismissTaskAsync),
+                Case("other_problems_kept", "No other problem and no item of somebody else can be dismissed", TestTags.Negative, KeptAsync)
             });
         }
 
@@ -199,6 +201,77 @@ namespace Test.Shared.Suites.Services
             AssertEqual(alert.Id, all.Dismissed.Single());
             AssertEqual(0, all.Kept.Count, "only notices were taken");
             AssertEqual(EscalationStateEnum.Open, (await rig.Db.Escalations.ReadAsync(raised.Id))!.State);
+        }
+
+        private static async Task DismissTaskAsync(EscalationRig rig)
+        {
+            string[] kind = new[] { InboxItemKinds.BackgroundJobFailed };
+            AuthContext owner = AuthorityFixture.AsPerson(rig.Fx.Employees.UserA);
+            InboxService inbox = new InboxService(rig.Db, rig.Logging, rig.Settings);
+            InboxAnswers answers = Answers(rig);
+            AttentionSignals signals = AttentionSignals.Read(_ => null, null);
+            Job failed = await FailAsync(rig, owner);
+            AssertEqual(0, (await answers.DismissAsync(owner, inbox, new InboxDismissRequest(), signals)).Value!.Dismissed.Count, "no ids means notices only");
+            AssertEqual(failed.Id, (await ItemsAsync(rig, owner)).Single().Id);
+
+            AssertNotNull((await answers.SnoozeAsync(owner, failed.Id, 60)).Value);
+            AssertEqual(failed.Id, (await AsideAsync(inbox, owner)).Single().Id, "a snoozed one is put aside");
+            AssertNotNull((await answers.SnoozeAsync(owner, failed.Id, 0)).Value);
+
+            InboxDismissResult result = (await answers.DismissAsync(owner, inbox, new InboxDismissRequest { Ids = new List<string> { failed.Id } }, signals)).Value!;
+            AssertEqual(failed.Id, result.Dismissed.Single());
+            AssertEqual(0, result.Kept.Count);
+            AssertEqual(0, (await ItemsAsync(rig, owner)).Count, "it left the list");
+            AssertEqual(0L, await inbox.CountAsync(owner, kind), "and the count");
+            AssertEqual(0L, (await inbox.ReadBacklogAsync(owner)).Items, "and the backlog");
+            AssertEqual(0, (await AsideAsync(inbox, owner)).Count, "and it is not put aside");
+            AssertEqual(failed.Id, (await ItemsAsync(rig, rig.Fx.Admin)).Single(i => i.Kind == kind[0]).Id, "somebody else still sees it");
+            AssertEqual(JobStatusEnum.Failed, (await rig.Db.Jobs.ReadAsync(failed.Id))!.Status, "the task did not change");
+
+            DateTime later = DateTime.UtcNow.AddYears(5);
+            await rig.Db.InboxSnoozes.DeletePastAsync(later);
+            AssertEqual(failed.Id, (await rig.Db.InboxSnoozes.ReadActiveIdsAsync(owner.UserId!, kind[0], later)).Single(), "it does not come back after years");
+
+            Job again = await FailAsync(rig, owner);
+            AssertEqual(again.Id, (await ItemsAsync(rig, owner)).Single().Id, "a later failure of the same task shows");
+        }
+
+        private static async Task KeptAsync(EscalationRig rig)
+        {
+            AssertEqual(InboxItemKinds.BackgroundJobFailed, InboxKindCatalog.All.Single(k => k.Dismissible && k.Tier != InboxTierEnum.Notice).Name, "the only one that is no notice");
+            AssertTrue(InboxKindCatalog.All.Where(k => k.Tier == InboxTierEnum.Notice).All(k => k.Dismissible), "every notice");
+            AuthContext owner = AuthorityFixture.AsPerson(rig.Fx.Employees.UserA);
+            AuthContext other = AuthorityFixture.AsPerson(rig.Fx.Employees.OtherA);
+            InboxService inbox = new InboxService(rig.Db, rig.Logging, rig.Settings);
+            Mission mission = await rig.Db.Missions.CreateAsync(new Mission("Broken") { TenantId = owner.TenantId, UserId = owner.UserId, Status = MissionStatusEnum.Failed });
+            Job failed = await FailAsync(rig, owner);
+            Job running = await new JobService(rig.Db, rig.Logging).EnqueueAsync("still going", JobKindEnum.Sync, owner.TenantId, owner.UserId);
+            AttentionSignals signals = AttentionSignals.Read(_ => null, null);
+            InboxDismissResult own = (await Answers(rig).DismissAsync(owner, inbox, new InboxDismissRequest { Ids = new List<string> { mission.Id, running.Id } }, signals)).Value!;
+            AssertEqual(0, own.Dismissed.Count);
+            AssertEqual(2, own.Kept.Count, "a failed mission and a task that did not fail");
+            foreach (AuthContext stranger in new[] { other, AuthorityFixture.AsPerson(rig.Fx.Employees.AdminB) })
+            {
+                InboxDismissResult refused = (await Answers(rig).DismissAsync(stranger, inbox, new InboxDismissRequest { Ids = new List<string> { failed.Id } }, signals)).Value!;
+                AssertEqual(failed.Id, refused.Kept.Single(), "not theirs to see");
+                AssertEqual(0, (await rig.Db.InboxSnoozes.ReadActiveIdsAsync(stranger.UserId!, InboxItemKinds.BackgroundJobFailed, DateTime.UtcNow)).Count, "nothing was stored");
+            }
+
+            AssertEqual(2, (await ItemsAsync(rig, owner)).Count, "both still wait");
+        }
+
+        private static async Task<Job> FailAsync(EscalationRig rig, AuthContext owner)
+        {
+            JobService jobs = new JobService(rig.Db, rig.Logging);
+            Job job = await jobs.EnqueueAsync("nightly sync", JobKindEnum.Sync, owner.TenantId, owner.UserId);
+            AssertTrue(await jobs.TryStartAsync(job));
+            AssertTrue(await jobs.TryFinishAsync(job.Id, JobStatusEnum.Failed, null, "network down"));
+            return job;
+        }
+
+        private static async Task<List<InboxItem>> AsideAsync(InboxService inbox, AuthContext caller)
+        {
+            return (await inbox.EnumerateAsync(caller, new EnumerationQuery { Status = nameof(InboxStatusEnum.Snoozed) })).Objects;
         }
 
         private static TestCaseDescriptor Case(string id, string name, string tag, Func<EscalationRig, Task> body)

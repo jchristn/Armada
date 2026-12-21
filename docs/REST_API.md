@@ -9227,7 +9227,7 @@ executive's owner, the approvers of its office, tenant admins, and whoever asked
 requests are visible to global admins, the tenant's tenant admins, and the owner of the conversation or mission; the owner can
 decide only when `Permissions.AllowOwnerApproval` is on, otherwise `Detail` ends with "An admin must decide it."
 
-Background task items are interventions, not approval requests. Successful/cancelled tasks and expected usage-capture discards stay out of Needs You. A newer attempt of the same `(TenantId, UserId, Kind, Name)` supersedes a failure, including while the retry is queued/running. Counts and pages are filtered in the database, not capped or collected into an unbounded history list. `Href` opens the existing usage, vessel-health, import or Events view; capture failures retain the runtime in the title and the host filter in their destination. This is a server policy, not a new Jobs API query option.
+Background task items are interventions, not approval requests. Successful/cancelled tasks and expected usage-capture discards stay out of Needs You. A newer attempt of the same `(TenantId, UserId, Kind, Name)` supersedes a failure, including while the retry is queued/running. A failed usage capture also goes when no captain is captured under its name any more (the name holds the runtime login), or when it failed with `HostUnavailable` and a later capture of the same tenant, host and runtime succeeded. Counts and pages are filtered in the database, not capped or collected into an unbounded history list. `Href` opens the existing usage, vessel-health, import or Events view; capture failures retain the runtime in the title and the host filter in their destination. This is a server policy, not a new Jobs API query option.
 
 #### POST /api/v1/inbox/enumerate
 
@@ -9319,9 +9319,16 @@ Hides an item from the caller's own inbox. Body: `{ "Minutes": 1440 }`, 0 to 432
 
 #### POST /api/v1/inbox/dismiss
 
-Takes notices (tier `Notice`) out of the caller's inbox. Body: `InboxDismissRequest` with `Ids`; leave it empty for all notices.
-Items that wait for an answer are never dismissed.
-**Response:** `200` `InboxDismissResult`: `Dismissed[]`, and `Kept[]` with the ids that are not notices of the caller.
+Takes notices (tier `Notice`) and failed background tasks (`background_job_failed`) out of the caller's inbox. Body:
+`InboxDismissRequest` with `Ids`; leave it empty for all notices. A failed background task goes only when it is named.
+
+- A model alert is ignored, and any other notice is hidden from the caller for 30 days.
+- A failed background task is hidden from the caller for good. The task and what others see do not change, and it is not
+  listed with `Status` `Snoozed`. A later failure of the same task is a new item.
+
+No other item is ever dismissed.
+**Response:** `200` `InboxDismissResult`: `Dismissed[]`, and `Kept[]` with the ids that cannot be dismissed, are gone, or are
+not the caller's to see.
 
 ---
 
@@ -15033,7 +15040,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | POST | `/api/v1/hire-requests/{id}/deny` | Deny a hire request | `HireRequestAnswer` | Authenticated |
 | GET | `/api/v1/history` | List historical timeline entries |  | Authenticated |
 | POST | `/api/v1/history/enumerate` | Enumerate historical timeline entries | `HistoricalTimelineQuery` | Authenticated |
-| POST | `/api/v1/inbox/dismiss` | Dismiss notices | `InboxDismissRequest` | Authenticated |
+| POST | `/api/v1/inbox/dismiss` | Dismiss notices and failed background tasks | `InboxDismissRequest` | Authenticated |
 | POST | `/api/v1/inbox/enumerate` | Enumerate the needs-you inbox | `EnumerationQuery` | Authenticated |
 | GET | `/api/v1/inbox/preferences` | Get your delivery preferences |  | Authenticated |
 | PUT | `/api/v1/inbox/preferences` | Set your delivery preferences | `DeliveryPreferences` | Authenticated |

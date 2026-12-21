@@ -4,12 +4,12 @@ namespace Armada.Core.Models
     using Armada.Core.Services;
 
     /// <summary>
-    /// Which notices of the inbox to dismiss.
+    /// Which items of the inbox to dismiss.
     /// </summary>
     public sealed class InboxDismissRequest
     {
         /// <summary>
-        /// Ids of the notices, at most 1000. Empty dismisses every notice the caller has now.
+        /// Ids of notices and failed background tasks, at most 1000. Empty dismisses every notice the caller has now, and no failed task.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxPageSize, Reason = "One page of the inbox")]
         public List<string> Ids { get; set; } = new List<string>();
