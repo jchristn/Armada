@@ -7939,7 +7939,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 
 <!-- BEGIN GENERATED: tools (scripts/common/generate-api-surface.sh) -->
 
-394 tools. A `*` marks an argument that is required.
+396 tools. A `*` marks an argument that is required.
 
 | Tool | What it does | Arguments | Auth |
 |---|---|---|---|
@@ -7948,6 +7948,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `add_registry` | Add a package registry that vessels publish to: its address, the secret that holds its key, and the packages. | `kind`*, `name`*, `url`*, `brokered`, `enabled`, `idempotencyKey`, `keyExpiresUtc`, `keyIssuedUtc`, `keyPageUrl`, `keyReach`, `packages`, `publishUrl`, `registryId`, `secretId` | TenantAdmin |
 | `add_remote_employee` | Hire an agent outside Armada as a remote employee, or accept one a peer announced (give its employeeId). | `credentialSecretId`, `description`, `duties`, `employeeId`, `endpoint`, `idempotencyKey`, `mcpTool`, `name`, `parentEmployeeId`, `protocol`, `reason` | Authenticated |
 | `add_vessel` | Register a new vessel (git repository) in a fleet | `fleetId`*, `name`*, `repoUrl`*, `auditCommand`, `defaultBranch`, `defaultPipelineId`, `enableModelContext`, `gitHubTokenOverride`, `idempotencyKey`, `lintCommand`, `maxParallelMissionsPerVoyage`, `maxParallelVoyages`, `projectContext`, `serializeOverlappingMissions`, `styleGuide`, `testCommand`, `workerEnvelope`, `workingDirectory` | TenantAdmin |
+| `adopt_company_structure` | Reorganize the built-in employees into the company structure, in place: they keep their ids, prompts, captain priorities, ladders, limits and history and take their new names (an employee a person renamed keeps its name), the managers are added, and everyone moves under its manager. | `dryRun`, `reason` | TenantAdmin |
 | `annotate_blackbox` | Add a note to a black box entry (body 1-8000 characters; recorded with authorKind Agent, or AskArmada from an Ask Armada conversation). | `body`*, `entryId`, `idempotencyKey`, `missionId`, `voyageId` | Authenticated |
 | `answer_escalation` | Answer an escalation that waits for you, with option (its number), answer (words) or both. | `escalationId`*, `answer`, `idempotencyKey`, `language`, `option`, `options`, `passUp`, `question`, `reason`, `recommendation` | Authenticated |
 | `answer_inbox_item` | Answer an item of your inbox (enumerate inbox lists them with the options each takes). review: approve, deny. landing_failed: retry_landing, cancel. deployment_approval: approve, deny. proposal: approve, approve_and_allow, deny. cli_permission: allow_once, allow_for_conversation, allow_and_remember, deny. wake_attention: resume, pause. dispute: uphold, overrule, amend_plan, amend_specification. guard_freeze: release, raise_limit, close_lineage. escalation: choose, answer. lineage_renewal: release, raise_limit, close_lineage. failed: restart. model_alert: apply, ignore. | `itemId`*, `option`*, `choice`, `idempotencyKey`, `reason` | Authenticated |
@@ -8197,6 +8198,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `post_to_chat` | Write in a linked channel of Slack or Teams: report, ask or warn, when somebody there has to know. | `channel`*, `text`*, `idempotencyKey`, `mention`, `replyTo`, `to` | TenantAdmin |
 | `preview_authority` | Say in plain words what an employee may do without asking and what it would ask for. | `arguments`, `drafts`, `employeeId`, `reach`, `startingPoint`, `tool` | Authenticated |
 | `preview_captain_selection` | Read-only current-state comparison using the configured strategy and shared routing/eligibility. | `continuationToken`, `employee`, `maxResults`, `missionId`, `skip`, `target`, `tier`, `vesselId` | Authenticated |
+| `preview_company_structure` | Say what reorganizing the built-in employees into the company structure (a CEO, VP Engineering with an Engineering Manager, VP Product) would change: each rename, new manager or employee, and move, and whether Needs You asked about it and how it was answered. |  | Authenticated |
 | `preview_employee_priorities` | For each captain priority of an employee, or of an unsaved list: how many captains match, may do the work now, and are free. selectedIndex is the row dispatch would draw from. | `captainPriorities`, `duty`, `employee`, `priorityAvailability`, `priorityExhaustion`, `tenantId`, `tier`, `vesselId` | Authenticated |
 | `preview_fit` | Check whether a draft plan fits before you submit or dispatch it. | `plan`*, `executive`, `vesselId` | Authenticated |
 | `preview_freeze` | List the work a freeze would hold, and the running work that cancel would stop. | `scope`*, `scopeId`, `tenantId` | Authenticated |

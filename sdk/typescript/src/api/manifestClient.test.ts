@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  adoptCompanyStructure,
   ApiError,
   applyManifest,
   composePipeline,
@@ -10,6 +11,7 @@ import {
   exportManifest,
   getManifestApply,
   getOrganizationAdvice,
+  previewCompanyStructure,
   previewManifest,
   previewStageResolution,
   revertManifest,
@@ -45,6 +47,8 @@ describe('organization manifests, advice and stage resolution', () => {
     ['lists applies', () => enumerateManifestApplies(), 'POST', '/api/v1/organization/manifest/applies/enumerate'],
     ['reads an apply', () => getManifestApply('mfa_1'), 'GET', '/api/v1/organization/manifest/applies/mfa_1'],
     ['reverts', () => revertManifest('mfa_1', 'wrong file'), 'POST', '/api/v1/organization/manifest/applies/mfa_1/revert'],
+    ['previews the company structure', () => previewCompanyStructure(), 'GET', '/api/v1/organization/company-structure'],
+    ['adopts the company structure', () => adoptCompanyStructure({ dryRun: true }), 'POST', '/api/v1/organization/company-structure/adopt'],
     ['reads advice', () => getOrganizationAdvice({ kind: 'Idle', maxResults: 10 }), 'GET', '/api/v1/organization/advice?maxResults=10&kind=Idle'],
     ['lists advice', () => enumerateOrganizationAdvice({ kind: 'NoCaptain' }), 'POST', '/api/v1/organization/advice/enumerate'],
     ['previews stage resolution', () => previewStageResolution('Full Review', { dispatchingEmployee: 'Head of Platform' }), 'POST', '/api/v1/pipelines/Full%20Review/resolution/preview'],

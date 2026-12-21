@@ -4075,6 +4075,22 @@
   },
   {
    "method": "get",
+   "path": "/api/v1/organization/company-structure",
+   "summary": "Preview the company structure",
+   "tag": "Organization",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/organization/company-structure/adopt",
+   "summary": "Reorganize into the company structure",
+   "tag": "Organization",
+   "requestType": "CompanyReorganizationRequest",
+   "auth": "TenantAdmin"
+  },
+  {
+   "method": "get",
    "path": "/api/v1/organization/manifest",
    "summary": "Export the organization as a manifest",
    "tag": "Organization",

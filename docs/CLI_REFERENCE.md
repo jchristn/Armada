@@ -214,7 +214,7 @@ armada a2a send <url-or-employee> <text> [options]
 | `--timeout <SECONDS>` | Request timeout in seconds (default 120) |
 
 ```bash
-armada a2a send Judge "Is the retry change safe?" --stream
+armada a2a send "Code Reviewer" "Is the retry change safe?" --stream
 ```
 
 ### armada a2a tasks
@@ -712,7 +712,7 @@ armada battery reviewers [options]
 
 ```bash
 armada battery reviewers --dry-run
-armada battery reviewers --employee Judge --runs 5
+armada battery reviewers --employee "Code Reviewer" --runs 5
 ```
 
 ### armada battery runs
@@ -1782,7 +1782,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 ```bash
 armada directory search --duty Judge
-armada directory search payments --from Worker
+armada directory search payments --from "Software Engineer"
 ```
 
 ## armada dispute
@@ -1853,7 +1853,7 @@ armada employee agent-card lint <name>
 | `name` | Employee ID or name (for example Worker or Judge) |
 
 ```bash
-armada employee agent-card lint Judge
+armada employee agent-card lint "Code Reviewer"
 ```
 
 #### armada employee agent-card set
@@ -1875,7 +1875,7 @@ armada employee agent-card set <name> [options]
 | `--reset` | Remove every override, restoring the generated card, before applying the other options |
 
 ```bash
-armada employee agent-card set Judge --description "Reviews payment changes" --example "duty-judge="Review the retry change""
+armada employee agent-card set "Code Reviewer" --description "Reviews payment changes" --example "duty-judge="Review the retry change""
 ```
 
 #### armada employee agent-card show
@@ -1891,7 +1891,7 @@ armada employee agent-card show <name>
 | `name` | Employee ID or name (for example Worker or Judge) |
 
 ```bash
-armada employee agent-card show Judge
+armada employee agent-card show "Code Reviewer"
 ```
 
 ### armada employee envelope
@@ -1961,7 +1961,7 @@ armada employee expose <name> <exposure>
 | `exposure` | Who outside the tree may reach the employee over A2A: None, Tenant or Public |
 
 ```bash
-armada employee expose Judge Tenant
+armada employee expose "Code Reviewer" Tenant
 ```
 
 ### armada employee hire
@@ -2023,8 +2023,8 @@ armada employee ladder <name> [options]
 | `--rung <SPEC>` | Ladder rung as key=value pairs: captain=, login= (ID or name), runtime=, model=, endpoint=, tier= (Economy, Standard, Premium); repeat in order |
 
 ```bash
-armada employee ladder Worker --rung model=qwen3.8,tier=Standard --rung runtime=ClaudeCode,tier=Premium
-armada employee ladder Worker --clear
+armada employee ladder "Software Engineer" --rung model=qwen3.8,tier=Standard --rung runtime=ClaudeCode,tier=Premium
+armada employee ladder "Software Engineer" --clear
 ```
 
 ### armada employee list
@@ -2052,7 +2052,7 @@ armada employee lock <name> [options]
 | `--reason <TEXT>` | Why, kept on the record |
 
 ```bash
-armada employee lock Judge --field Ladder --reason "Tuned by hand"
+armada employee lock "Code Reviewer" --field Ladder --reason "Tuned by hand"
 ```
 
 ### armada employee memory
@@ -2087,7 +2087,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
-armada employee memory add Worker --content "Run the linter before committing" --key lint --pin
+armada employee memory add "Software Engineer" --content "Run the linter before committing" --key lint --pin
 armada employee memory add CTO --scope Organization --content "Every change needs a test"
 ```
 
@@ -2119,7 +2119,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
-armada employee memory list Worker --reads --pinned
+armada employee memory list "Software Engineer" --reads --pinned
 ```
 
 #### armada employee memory pin
@@ -2150,7 +2150,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
-armada employee memory pin Worker mem_abc
+armada employee memory pin "Software Engineer" mem_abc
 ```
 
 #### armada employee memory remove
@@ -2181,7 +2181,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
-armada employee memory remove Worker mem_abc
+armada employee memory remove "Software Engineer" mem_abc
 ```
 
 #### armada employee memory show
@@ -2212,7 +2212,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
-armada employee memory show Worker mem_abc
+armada employee memory show "Software Engineer" mem_abc
 ```
 
 #### armada employee memory unpin
@@ -2243,7 +2243,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
-armada employee memory unpin Worker mem_abc
+armada employee memory unpin "Software Engineer" mem_abc
 ```
 
 #### armada employee memory update
@@ -2274,7 +2274,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `-y, --yes` | For remove: do not ask (required without a terminal) |
 
 ```bash
-armada employee memory update Worker mem_abc --content "Run lint and tests"
+armada employee memory update "Software Engineer" mem_abc --content "Run lint and tests"
 ```
 
 ### armada employee move
@@ -2295,7 +2295,7 @@ armada employee move <name> [options]
 | `-y, --yes` | Go ahead without asking first |
 
 ```bash
-armada employee move Worker --manager Lead --dry-run
+armada employee move "Software Engineer" --manager Lead --dry-run
 ```
 
 ### armada employee priorities
@@ -2314,8 +2314,8 @@ armada employee priorities <name> [options]
 | `--strategy <STRATEGY>` | Selection strategy for this employee: lowest-usage, first-available, drain, fastest, or server (use the server setting) |
 
 ```bash
-armada employee priorities Worker --priority login=personal --priority runtime=ClaudeCode --strategy lowest-usage
-armada employee priorities Judge --strategy server
+armada employee priorities "Software Engineer" --priority login=personal --priority runtime=ClaudeCode --strategy lowest-usage
+armada employee priorities "Code Reviewer" --strategy server
 ```
 
 ### armada employee restore
@@ -2349,7 +2349,7 @@ armada employee retire <name> [options]
 | `-y, --yes` | Go ahead without asking first |
 
 ```bash
-armada employee retire Worker --successor Lead --dry-run
+armada employee retire "Software Engineer" --successor Lead --dry-run
 ```
 
 ### armada employee retune
@@ -2376,8 +2376,8 @@ armada employee retune <name> [options]
 | `--vessel <ID>` | Write the instructions as an override on one vessel |
 
 ```bash
-armada employee retune Worker --instructions-file worker.md --trial --reason "Run the tests first"
-armada employee retune Worker --instructions "Use pnpm" --vessel vsl_web --dry-run
+armada employee retune "Software Engineer" --instructions-file worker.md --trial --reason "Run the tests first"
+armada employee retune "Software Engineer" --instructions "Use pnpm" --vessel vsl_web --dry-run
 ```
 
 ### armada employee revisions
@@ -2399,10 +2399,10 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 | `--number <N>` | Read this revision instead of listing them |
 
 ```bash
-armada employee revisions Worker
-armada employee revisions Worker --number 3
-armada employee revisions Worker --number 3 --diff
-armada employee revisions Worker --effect
+armada employee revisions "Software Engineer"
+armada employee revisions "Software Engineer" --number 3
+armada employee revisions "Software Engineer" --number 3 --diff
+armada employee revisions "Software Engineer" --effect
 ```
 
 ### armada employee rollback
@@ -2421,7 +2421,7 @@ armada employee rollback <name> <number> [options]
 | `--reason <TEXT>` | Why, kept on the new revision |
 
 ```bash
-armada employee rollback Worker 3 --reason "Revision 4 skips the tests"
+armada employee rollback "Software Engineer" 3 --reason "Revision 4 skips the tests"
 ```
 
 ### armada employee say
@@ -2442,7 +2442,7 @@ armada employee say <name> <message> [options]
 | `--vessel <VESSEL>` | Give a new conversation this vessel (id or name) to read, in a reading dock that lands nothing |
 
 ```bash
-armada employee say Worker "Why do the payment tests fail?" --vessel my-app --follow
+armada employee say "Software Engineer" "Why do the payment tests fail?" --vessel my-app --follow
 ```
 
 ### armada employee show
@@ -2473,8 +2473,8 @@ armada employee stage-time <name> [options]
 | `--stage-budget <MINUTES>` | Minutes a stage may run across relaunches (1 to 1440), or inherit to clear |
 
 ```bash
-armada employee stage-time Worker --stage-budget 30 --overrun-action reroute
-armada employee stage-time Worker --first-response-timeout inherit
+armada employee stage-time "Software Engineer" --stage-budget 30 --overrun-action reroute
+armada employee stage-time "Software Engineer" --first-response-timeout inherit
 ```
 
 ### armada employee unlock
@@ -4150,6 +4150,25 @@ armada order wake <order> [options]
 
 The organization: who reports to whom, and the connections between teams
 
+### armada org adopt-company
+
+Reorganize the built-in employees into the company structure; --dry-run prints what it would change
+
+```
+armada org adopt-company [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `--dry-run` | Print what would change and change nothing |
+| `--reason <TEXT>` | Why; recorded on every revision it writes |
+| `-y, --yes` | Do not ask (required without a terminal, and with --json) |
+
+```bash
+armada org adopt-company --dry-run
+armada org adopt-company --yes
+```
+
 ### armada org advice
 
 Show advice about the organization; changes nothing
@@ -4280,7 +4299,7 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 
 ```bash
 armada org tree
-armada org tree "Ask Armada" --json
+armada org tree CEO --json
 ```
 
 ## armada password
@@ -5647,7 +5666,7 @@ armada trial start <name> <revision> [options]
 | `--share <PERCENT>` | Share of real missions, 1 to 100 (default 20) |
 
 ```bash
-armada trial start Worker 5 --shadow
+armada trial start "Software Engineer" 5 --shadow
 ```
 
 ### armada trial stop

@@ -15,7 +15,7 @@ import type { ChatAppManifest, ChatChannelCheck, ChatConnection, ChatConnectionR
 import type { Trigger, TriggerFire, TriggerQuery, TriggerTestResult, TriggerWriteRequest, TriggerWriteResult } from '../types/models.ts';
 import type { AgentCardDetail, AgentCardLint, AgentCardOverrides, DirectoryEntry, DirectorySearchQuery, EmployeeSkills, TeamConnection, TeamConnectionQuery, TeamConnectionRequest } from '../types/models.ts';
 import type { MissionAssignmentExplanation, PipelineComposeRequest, PipelineComposition, PipelineSuggestions, PipelineSuggestRequest } from '../types/models.ts';
-import type { ManifestApply, ManifestApplyQuery, ManifestApplyRequest, ManifestExport, ManifestPlan, OrganizationAdvice, OrganizationAdviceQuery, StageResolutionPreview, StageResolutionPreviewRequest } from '../types/models.ts';
+import type { CompanyReorganizationPlan, CompanyReorganizationRequest, ManifestApply, ManifestApplyQuery, ManifestApplyRequest, ManifestExport, ManifestPlan, OrganizationAdvice, OrganizationAdviceQuery, StageResolutionPreview, StageResolutionPreviewRequest } from '../types/models.ts';
 import type { EmployeeEnvelopeRequest, EmployeeEnvelopeView, EmployeeLocks, EvaluationSetApproval, MovePreview, MoveRequest, PlanFitPreviewRequest, PlanFitReport, RetirePreview, RetireRequest, RetunePreview, RetuneRequest, RetuneResult, RetuneTrial, SliceTargetRequest, TreeOperationResult, TrialQuery, TrialStartRequest } from '../types/models.ts';
 import type { CaptainStageSpeed, FirstResponseObservation, MissionAttemptHistory, StageSpeedReport, StageSubmission } from '../types/models.ts';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models.ts';
@@ -3805,6 +3805,12 @@ export const previewManifest = (body: ManifestApplyRequest) =>
 /** Apply a manifest. One that does not validate is a 400 with Data.Code ManifestInvalid and each error with its line. */
 export const applyManifest = (body: ManifestApplyRequest) =>
   post<ManifestApply>('/api/v1/organization/manifest/apply', body, { timeout: 120000 });
+/** What reorganizing the built-in employees into the company structure would change, and the Needs You item about it. */
+export const previewCompanyStructure = (opts?: RequestOptions) =>
+  get<CompanyReorganizationPlan>('/api/v1/organization/company-structure', opts);
+/** Reorganize the built-in employees into the company structure, in place. A signed-in tenant administrator only. */
+export const adoptCompanyStructure = (body: CompanyReorganizationRequest = {}) =>
+  post<CompanyReorganizationPlan>('/api/v1/organization/company-structure/adopt', body, { timeout: 120000 });
 /** One page of manifest applies, newest first. */
 export const enumerateManifestApplies = (query: ManifestApplyQuery = {}, opts?: RequestOptions) =>
   post<EnumerationResult<ManifestApply>>('/api/v1/organization/manifest/applies/enumerate', query, opts);

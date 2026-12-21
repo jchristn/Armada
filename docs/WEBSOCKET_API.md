@@ -1694,7 +1694,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-733 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+735 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2245,6 +2245,8 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `apply_manifest` | `POST /api/v1/organization/manifest/apply` |  | `ManifestApplyRequest` | Authenticated |
 | `list_manifest_applies` | `POST /api/v1/organization/manifest/applies/enumerate` |  | `EnumerationQuery` | Authenticated |
 | `get_manifest_apply` | `GET /api/v1/organization/manifest/applies/{id}` | `id` |  | Authenticated |
+| `preview_company_structure` | `GET /api/v1/organization/company-structure` |  |  | Authenticated |
+| `adopt_company_structure` | `POST /api/v1/organization/company-structure/adopt` |  | `CompanyReorganizationRequest` | TenantAdmin |
 | `revert_manifest` | `POST /api/v1/organization/manifest/applies/{id}/revert` | `id` | `ManifestRevertRequest` | Authenticated |
 
 ### Hiring and templates

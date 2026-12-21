@@ -9607,6 +9607,43 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/organization/company-structure",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "CompanyReorganizationPlan",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse"
+      },
+      "tags": [
+        "Organization"
+      ],
+      "summary": "Preview the company structure",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/organization/company-structure/adopt",
+      "auth": "TenantAdmin",
+      "resource": "Employee:Update",
+      "requestType": "CompanyReorganizationRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "CompanyReorganizationPlan",
+        "401": "ApiErrorResponse",
+        "403": "ApiErrorResponse",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Organization"
+      ],
+      "summary": "Reorganize into the company structure",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/organization/manifest",
       "auth": "Authenticated",
       "resource": "Employee:Read",
@@ -16534,6 +16571,25 @@
         }
       ],
       "description": "Register a new vessel (git repository) in a fleet",
+      "experimental": false
+    },
+    {
+      "name": "adopt_company_structure",
+      "auth": "TenantAdmin",
+      "resource": "Employee:Update",
+      "arguments": [
+        {
+          "name": "dryRun",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Reorganize the built-in employees into the company structure, in place: they keep their ids, prompts, captain priorities, ladders, limits and history and take their new names (an employee a person renamed keeps its name), the managers are added, and everyone moves under its manager. Old names keep finding the employees. A signed-in person only; a freeze on the tenant refuses it. dryRun says what would change.",
       "experimental": false
     },
     {
@@ -24657,6 +24713,14 @@
       "experimental": false
     },
     {
+      "name": "preview_company_structure",
+      "auth": "Authenticated",
+      "resource": "Employee:Read",
+      "arguments": [],
+      "description": "Say what reorganizing the built-in employees into the company structure (a CEO, VP Engineering with an Engineering Manager, VP Product) would change: each rename, new manager or employee, and move, and whether Needs You asked about it and how it was answered. No steps means the tenant has it already. Changes nothing.",
+      "experimental": false
+    },
+    {
       "name": "preview_employee_priorities",
       "auth": "Authenticated",
       "resource": "Mission:Read",
@@ -30363,6 +30427,7 @@
       "accept_agent_card",
       "add_registry",
       "add_remote_employee",
+      "adopt_company_structure",
       "adopt_runtime_login",
       "annotate_blackbox",
       "answer_escalation",
@@ -30880,6 +30945,7 @@
       "post_outward",
       "preview_authority",
       "preview_captain_selection",
+      "preview_company_structure",
       "preview_employee_priorities",
       "preview_employee_prompt",
       "preview_executive",
@@ -31098,6 +31164,7 @@
       "accept_agent_card": "POST /api/v1/remote-employees/{id}/accept-card",
       "add_registry": "POST /api/v1/registries",
       "add_remote_employee": "POST /api/v1/remote-employees",
+      "adopt_company_structure": "POST /api/v1/organization/company-structure/adopt",
       "adopt_runtime_login": "POST /api/v1/runtime-logins/adopt",
       "annotate_blackbox": "POST /api/v1/blackbox/{id}/notes",
       "answer_escalation": "POST /api/v1/escalations/{id}/answer",
@@ -31613,6 +31680,7 @@
       "post_outward": "POST /api/v1/outward-posts",
       "preview_authority": "POST /api/v1/employees/{id}/authority/preview",
       "preview_captain_selection": "POST /api/v1/captain-selection/preview",
+      "preview_company_structure": "GET /api/v1/organization/company-structure",
       "preview_employee_priorities": "POST /api/v1/captain-selection/employee-priorities/preview",
       "preview_employee_prompt": "GET /api/v1/project-profiles/{id}/employee-preview/{employee}",
       "preview_executive": "POST /api/v1/executives/preview",
@@ -52773,6 +52841,76 @@
           "kind": "option",
           "name": "verbose",
           "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "org adopt-company",
+      "description": "Reorganize the built-in employees into the company structure; --dry-run prints what it would change",
+      "parameters": [
+        {
+          "kind": "option",
+          "name": "dry-run",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "json",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "profile",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "reason",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "server",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "token",
+          "short": null,
+          "valueKind": "scalar",
+          "type": "String",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "verbose",
+          "short": null,
+          "valueKind": "flag",
+          "type": "Boolean",
+          "required": false
+        },
+        {
+          "kind": "option",
+          "name": "yes",
+          "short": "y",
           "valueKind": "flag",
           "type": "Boolean",
           "required": false

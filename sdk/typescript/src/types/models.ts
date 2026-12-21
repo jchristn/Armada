@@ -9561,6 +9561,39 @@ export interface ManifestPlan {
   widensAuthority: boolean;
 }
 
+/** What one step of the reorganization into the company structure does. */
+export type CompanyReorganizationStepKind = 'Rename' | 'KeepName' | 'Hire' | 'Move';
+
+/** One step of the reorganization into the company structure, as planned and, after an apply, as it went. */
+export interface CompanyReorganizationStep {
+  kind: CompanyReorganizationStepKind;
+  roleKey: string;
+  employeeId: string | null;
+  employeeName: string;
+  newName: string | null;
+  managerName: string | null;
+  note: string | null;
+  done: boolean;
+  error: string | null;
+}
+
+/** What reorganizing the built-in employees into the company structure changes; no steps means it is in place. */
+export interface CompanyReorganizationPlan {
+  tenantId: string;
+  steps: CompanyReorganizationStep[];
+  inPlace: boolean;
+  applied: boolean;
+  proposalId: string | null;
+  proposalStatus: ProposalStatus | null;
+  declined: boolean;
+}
+
+/** A request to reorganize into the company structure. */
+export interface CompanyReorganizationRequest {
+  dryRun?: boolean;
+  reason?: string | null;
+}
+
 export interface ManifestApply {
   id: string;
   tenantId: string;

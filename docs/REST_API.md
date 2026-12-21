@@ -14493,7 +14493,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 
 <!-- BEGIN GENERATED: routes (scripts/common/generate-api-surface.sh) -->
 
-888 routes.
+890 routes.
 
 | Method | Route | What it does | Body | Auth |
 |---|---|---|---|---|
@@ -15017,6 +15017,8 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | POST | `/api/v1/onboarding` | Self-register a new user | `OnboardingRequest` | NoAuthRequired |
 | GET | `/api/v1/organization/advice` | List organization advice |  | Authenticated |
 | POST | `/api/v1/organization/advice/enumerate` | Enumerate organization advice | `OrganizationAdviceQuery` | Authenticated |
+| GET | `/api/v1/organization/company-structure` | Preview the company structure |  | Authenticated |
+| POST | `/api/v1/organization/company-structure/adopt` | Reorganize into the company structure | `CompanyReorganizationRequest` | TenantAdmin |
 | GET | `/api/v1/organization/manifest` | Export the organization as a manifest |  | Authenticated |
 | POST | `/api/v1/organization/manifest/applies/enumerate` | Enumerate manifest applies | `EnumerationQuery` | Authenticated |
 | GET | `/api/v1/organization/manifest/applies/{id}` | Get a manifest apply |  | Authenticated |

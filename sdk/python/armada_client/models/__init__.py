@@ -373,6 +373,10 @@ if TYPE_CHECKING:
     from .cli_permission_rule_scope_enum import CliPermissionRuleScopeEnum
     from .cli_permission_settings import CliPermissionSettings
     from .cli_permission_settings_input import CliPermissionSettingsInput
+    from .company_reorganization_plan import CompanyReorganizationPlan
+    from .company_reorganization_request import CompanyReorganizationRequest
+    from .company_reorganization_step import CompanyReorganizationStep
+    from .company_reorganization_step_kind_enum import CompanyReorganizationStepKindEnum
     from .concurrency_bucket import ConcurrencyBucket
     from .concurrency_metrics import ConcurrencyMetrics
     from .concurrency_metrics_bucket import ConcurrencyMetricsBucket
@@ -2307,6 +2311,10 @@ _MODULES = {
     "CliPermissionRuleScopeEnum": ".cli_permission_rule_scope_enum",
     "CliPermissionSettings": ".cli_permission_settings",
     "CliPermissionSettingsInput": ".cli_permission_settings_input",
+    "CompanyReorganizationPlan": ".company_reorganization_plan",
+    "CompanyReorganizationRequest": ".company_reorganization_request",
+    "CompanyReorganizationStep": ".company_reorganization_step",
+    "CompanyReorganizationStepKindEnum": ".company_reorganization_step_kind_enum",
     "ConcurrencyBucket": ".concurrency_bucket",
     "ConcurrencyMetrics": ".concurrency_metrics",
     "ConcurrencyMetricsBucket": ".concurrency_metrics_bucket",
@@ -4228,6 +4236,10 @@ __all__ = (
     "CliPermissionRuleScopeEnum",
     "CliPermissionSettings",
     "CliPermissionSettingsInput",
+    "CompanyReorganizationPlan",
+    "CompanyReorganizationRequest",
+    "CompanyReorganizationStep",
+    "CompanyReorganizationStepKindEnum",
     "ConcurrencyBucket",
     "ConcurrencyMetrics",
     "ConcurrencyMetricsBucket",
