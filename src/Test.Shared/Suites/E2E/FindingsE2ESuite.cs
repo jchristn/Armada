@@ -150,7 +150,7 @@ namespace Test.Shared.Suites.E2E
             AssertEqual("Filed,Disposed,Verified", String.Join(",", history.Events.Select(e => e.Act)));
 
             // AG-16.23 step 2: the person who reads the team's channel watches the reviewer and the builder talk.
-            string[] said = { "Judge: **Blocking finding for Worker (stub.txt:1):**", "Worker: **On the finding", "Judge: **Finding" };
+            string[] said = { "Code Reviewer: **Blocking finding for Software Engineer (stub.txt:1):**", "Software Engineer: **On the finding", "Code Reviewer: **Finding" };
             List<ChatOutgoing> Shown() => chat.Sent.Where(p => p.ChannelId == TeamChannel).ToList();
             await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(said.All(w => Shown().Any(p => (p.AuthorName + ": " + p.Text).StartsWith(w, StringComparison.Ordinal)))), 30000).ConfigureAwait(false);
             List<ChatOutgoing> shown = Shown();
@@ -190,7 +190,7 @@ namespace Test.Shared.Suites.E2E
             string feed = String.Join("\n", shown.Select(p => p.AuthorName + ": " + p.Text + " [" + p.ThreadId + "]"));
             AssertEqual(2, shown.Count, feed);
             AssertEqual("**Work: " + CleanMarker + "**", shown[0].Text, feed);
-            AssertEqual("Judge: " + Passed + " nothing to fix in the work of Worker.", shown[1].AuthorName + ": " + shown[1].Text, feed);
+            AssertEqual("Code Reviewer: " + Passed + " nothing to fix in the work of Software Engineer.", shown[1].AuthorName + ": " + shown[1].Text, feed);
             AssertNotNull(shown[1].ThreadId, "in the thread of the work");
         }
 

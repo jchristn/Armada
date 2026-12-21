@@ -1353,6 +1353,14 @@
     },
     {
       "kind": "api",
+      "key": "adoptCompanyStructure",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "adoptRuntimeLogin",
       "status": "not-applicable",
       "mobile": "",
@@ -6182,6 +6190,14 @@
       "mobile": "CaptainTargetPicker",
       "workstream": "ML-10.4",
       "notes": "live preview in Dispatch, Create Voyage, and Ask /dispatch"
+    },
+    {
+      "kind": "api",
+      "key": "previewCompanyStructure",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "AG-4.29",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",

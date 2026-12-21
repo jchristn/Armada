@@ -78,7 +78,8 @@ More: [EXECUTIVES.md](EXECUTIVES.md), [ORGANIZATIONS.md](ORGANIZATIONS.md).
 Personas became employees. An employee has a prompt, one or more duties, a manager and authority. Duties say what a stage
 owes: Plan, Build, Judge and others. Every tenant starts as a company: a CEO, a VP Engineering and a VP Product with the
 Software Engineer, the Code Reviewer and the other built-in employees below them. The old names (Ask Armada, Worker, Judge) keep
-working, and a 2.0.0 tenant from before is asked once in Needs You ([UPGRADING.md](UPGRADING.md#the-company-structure)). You hire from 31 job descriptions, from your own, or from an organization manifest.
+working, and a 2.0.0 tenant from before is asked once in Needs You ([UPGRADING.md](UPGRADING.md#the-company-structure)). You
+hire from 31 job descriptions, from your own, or from an organization manifest.
 
 Try it:
 

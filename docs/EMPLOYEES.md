@@ -136,8 +136,8 @@ new names, and your own ones report to the CEO. A tenant whose built-in employee
 once, in Needs You; see [UPGRADING.md](UPGRADING.md#the-company-structure).
 
 **Old names keep working.** Where a request, a mention or a command names an employee, `Ask Armada`, `Worker`, `Judge` and the
-other earlier names find the built-in employee, unless an employee of yours has that name now. The handles (`@worker`) did not
-change. The stages of the built-in pipelines still carry the earlier names, and each goes to the employee that holds its duty.
+other earlier names find the built-in employee, unless an employee of yours has that name now. A rename does
+not change a handle, so the Software Engineer of an older tenant is still `@worker`. The stages of the built-in pipelines still carry the earlier names, and each goes to the employee that holds its duty.
 
 ## Who does a stage
 

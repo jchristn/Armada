@@ -85,7 +85,7 @@ Each employee:
 | `template` | An employee template, by name or id ([HIRING.md](HIRING.md)). Its title, description, duties and instructions fill whatever the entry leaves out, as they do for a hire. |
 | `title`, `description` | As on the employee's page. |
 | `executive` | `true` for an executive with an office. Only a signed-in person creates one, and an executive has no manager. The CLI and the TUI ask for your password before they apply a file that creates one. |
-| `manager` | The manager's name, in this file or already in the organization. |
+| `manager` | The manager's name, in this file or already in the organization. An earlier name of a built-in employee (`Ask Armada`, `Worker`) finds it too. |
 | `shared` | `true` when every manager may give it work. |
 | `retired` | `true` retires the employee. |
 | `duties` | `General`, `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`, `Judge`, `Record`, `Manage`, `Converse`, `Research`, `Triage`, `Release`. |

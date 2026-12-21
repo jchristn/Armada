@@ -1281,6 +1281,14 @@
     },
     {
       "kind": "api",
+      "key": "adoptCompanyStructure",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "adoptRuntimeLogin",
       "status": "implemented",
       "surface": "command:armada.runtimeLogin.discover",
@@ -6078,6 +6086,14 @@
       "surface": "command:armada.dispatch",
       "milestone": "V1",
       "notes": "Runtime logins (1.6.0): live Who would run it line while the Dispatch Mission and Dispatch Voyage forms are filled (hostClient.previewCaptainTarget)"
+    },
+    {
+      "kind": "api",
+      "key": "previewCompanyStructure",
+      "status": "planned",
+      "surface": "",
+      "milestone": "",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",

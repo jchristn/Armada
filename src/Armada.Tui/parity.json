@@ -1439,6 +1439,14 @@
     },
     {
       "kind": "api",
+      "key": "adoptCompanyStructure",
+      "status": "implemented",
+      "tui": "ArmadaClient.Manifest.AdoptCompanyStructureAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
+    },
+    {
+      "kind": "api",
       "key": "adoptRuntimeLogin",
       "status": "implemented",
       "tui": "ArmadaClient.RuntimeLogins.AdoptAsync",
@@ -6236,6 +6244,14 @@
       "tui": "ArmadaClient.CaptainSelection.PreviewAsync",
       "workstream": "W0.2",
       "notes": "Runtime logins (1.6.0)"
+    },
+    {
+      "kind": "api",
+      "key": "previewCompanyStructure",
+      "status": "implemented",
+      "tui": "ArmadaClient.Manifest.PreviewCompanyStructureAsync",
+      "workstream": "W0.2",
+      "notes": "Peers, remote employees and employee tools (AG-4.25)"
     },
     {
       "kind": "api",

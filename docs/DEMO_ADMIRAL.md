@@ -11,6 +11,8 @@ stand-in agents that answer ([REVIEW_2.0.md](REVIEW_2.0.md)). This page is about
 
 ## What it seeds
 
+- The [company structure](EMPLOYEES.md#the-company-structure) that every tenant starts with: the CEO and the built-in employees
+  below it.
 - The organization of [examples/organizations/vp-of-product](../examples/organizations/vp-of-product) with six weeks of
   history: the VP of Product with its conversations, proposals, briefs and standing orders; 16 employees with revisions, a
   trial and a track record; triggers and wakes; a request with findings, a dispute and a question that went up; a freeze; a

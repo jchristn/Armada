@@ -123,7 +123,7 @@
             {"say": "Passed."}
           ]
         },
-        {"who": "Recorder", "do": [{"say": "Nothing new to remember."}, {"say": "[ARMADA:RESULT] COMPLETE"}]}
+        {"who": "Technical Writer", "do": [{"say": "Nothing new to remember."}, {"say": "[ARMADA:RESULT] COMPLETE"}]}
       ]
     },
     {
@@ -259,7 +259,7 @@
       "QA Tester": 1,
       "Lint Engineer": 1,
       "Quality Judge": 1,
-      "Recorder": 1,
+      "Technical Writer": 1,
       "Engineer": 1,
       "Local Engineer": 1,
       "Docs Writer": 1
