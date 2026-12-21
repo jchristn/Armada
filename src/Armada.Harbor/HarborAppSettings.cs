@@ -222,7 +222,7 @@ namespace Armada.Harbor
             if (HeartbeatIntervalMs < 0) errors.Add(HarborText.T("Heartbeat cannot be negative (0 turns heartbeats off)."));
             if (HeartbeatIntervalMs > 0 && HeartbeatIntervalMs < 1000) errors.Add(HarborText.T("Heartbeat must be at least 1000 ms, or 0 to turn heartbeats off."));
             if (MaxConcurrentJobs < 1 || MaxConcurrentJobs > 64) errors.Add(HarborText.T("Jobs at once must be between 1 and 64."));
-            if (!string.IsNullOrWhiteSpace(Secret) && string.IsNullOrWhiteSpace(AccessKey)) errors.Add(HarborText.T("A secret needs an access key."));
+            if (!string.IsNullOrWhiteSpace(Secret) && string.IsNullOrWhiteSpace(AccessKey)) errors.Add(HarborText.T("A secret needs a Harbor token."));
             if (!Armada.Client.Localization.LocaleChoice.IsValid(Language, HarborText.Languages)) errors.Add(HarborText.T("Language must be auto or a language Harbor ships."));
             errors.AddRange(BuildDockSettings().Validate());
             return errors;

@@ -371,7 +371,7 @@ namespace Armada.Harbor
             string wait = HarborText.Say(HarborReconnectPolicy.DescribeMessage(delay));
             if (ex is WebSocketException || ex.InnerException is WebSocketException)
             {
-                return HarborText.T("Could not connect to the Admiral at {{address}}: {{error}} Check that the Admiral is running, and the Admiral address and access key in Settings. Trying again in {{delay}}.",
+                return HarborText.T("Could not connect to the Admiral at {{address}}: {{error}} Check that the Admiral is running, and the Admiral address and Harbor token in Settings. Trying again in {{delay}}.",
                     "address", _Settings.ServerLinkUrl, "error", Sentence(ex.Message), "delay", wait);
             }
 

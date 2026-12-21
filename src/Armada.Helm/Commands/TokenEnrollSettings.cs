@@ -18,7 +18,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Harbor the credential belongs to.
         /// </summary>
-        [Description("Harbor the credential belongs to")]
+        [Description("Harbor ID (hbr_...): the code then yields a Harbor token for it")]
         [CommandOption("--harbor <ID>")]
         public string? Harbor { get; set; }
 

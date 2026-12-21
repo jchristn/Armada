@@ -189,7 +189,7 @@ namespace Armada.Harbor
             {
                 if (client == null)
                 {
-                    _LiveState.Text = "Sign in to the Admiral to see and change its settings. This Harbor's own credential cannot.";
+                    _LiveState.Text = "Sign in to the Admiral to see and change its settings. This Harbor's own token cannot.";
                     return;
                 }
 

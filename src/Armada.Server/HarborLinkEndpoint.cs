@@ -251,10 +251,10 @@ namespace Armada.Server
 
         private string? RefuseWithoutCredential(string? remoteIp)
         {
-            const string how = " Create one with: armada token create --kind harbor --harbor <harbor id>, and enter it as the access key in the Harbor's settings.";
-            if (_Settings.RequireAuth) return "Authentication is required on this Admiral: present a Harbor credential as x-access-key." + how;
+            const string how = " Create one with: armada token create --kind harbor --harbor <harbor id>, or choose Pair This Harbor... in the Harbor app's Settings.";
+            if (_Settings.RequireAuth) return "Authentication is required on this Admiral: this Harbor needs a Harbor token." + how;
             bool remoteIsLoopback = System.Net.IPAddress.TryParse(remoteIp ?? String.Empty, out System.Net.IPAddress? address) && System.Net.IPAddress.IsLoopback(address);
-            if (!_ListenerIsLoopback || !remoteIsLoopback) return "A Harbor connecting from another host must present a Harbor credential as x-access-key." + how;
+            if (!_ListenerIsLoopback || !remoteIsLoopback) return "A Harbor connecting from another host needs a Harbor token." + how;
             return null;
         }
 
@@ -277,14 +277,14 @@ namespace Armada.Server
 
             if (presented)
             {
-                if (_Authenticate == null) return HarborLinkIdentity.Deny("This Admiral cannot validate Harbor credentials.");
+                if (_Authenticate == null) return HarborLinkIdentity.Deny("This Admiral cannot validate Harbor tokens.");
                 AuthContext auth = await _Authenticate(!String.IsNullOrWhiteSpace(authorization) ? authorization : "Bearer " + accessKey!.Trim(), null).ConfigureAwait(false);
                 if (!auth.IsAuthenticated || String.IsNullOrEmpty(auth.UserId))
-                    return HarborLinkIdentity.Deny("The Harbor credential (x-access-key) is not valid. Pair this Harbor again in its Settings, General.");
+                    return HarborLinkIdentity.Deny("The Harbor token is not valid. Choose Pair This Harbor... in the Harbor app's Settings > General.");
                 if (auth.CredentialKind != Armada.Core.Enums.CredentialKindEnum.Harbor)
-                    return HarborLinkIdentity.Deny("The access key is not a Harbor credential. Create one with: armada token create --kind harbor --harbor " + harborId);
+                    return HarborLinkIdentity.Deny("This is not a Harbor token. Create one with: armada token create --kind harbor --harbor " + (String.IsNullOrEmpty(harborId) ? "<harbor id>" : harborId) + ", or choose Pair This Harbor... in the Harbor app's Settings.");
                 if (String.IsNullOrEmpty(harborId) || !String.Equals(auth.CredentialScope, harborId, StringComparison.Ordinal))
-                    return HarborLinkIdentity.Deny("The Harbor credential belongs to another Harbor. Create one for this one with: armada token create --kind harbor --harbor " + harborId);
+                    return HarborLinkIdentity.Deny("The Harbor token belongs to another Harbor. Create one for this one with: armada token create --kind harbor --harbor " + (String.IsNullOrEmpty(harborId) ? "<harbor id>" : harborId) + ", or choose Pair This Harbor... in the Harbor app's Settings.");
                 return HarborLinkIdentity.Allow(auth.TenantId, auth.UserId);
             }
 

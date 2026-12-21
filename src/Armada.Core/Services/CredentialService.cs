@@ -190,7 +190,7 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrEmpty(tenantId)) throw new ArgumentNullException(nameof(tenantId));
             if (String.IsNullOrEmpty(userId)) throw new ArgumentNullException(nameof(userId));
-            if (kind != CredentialKindEnum.Personal && kind != CredentialKindEnum.Harbor) throw new ArgumentException("An enrollment code yields a personal token or a Harbor credential.", nameof(kind));
+            if (kind != CredentialKindEnum.Personal && kind != CredentialKindEnum.Harbor) throw new ArgumentException("An enrollment code yields a personal token or a Harbor token.", nameof(kind));
             Validate(kind, scope, expiresUtc);
             string value = CredentialTokens.CreateCode();
             OneTimeCode code = new OneTimeCode
@@ -250,8 +250,8 @@ namespace Armada.Core.Services
         private static void Validate(CredentialKindEnum kind, string? scope, DateTime? expiresUtc)
         {
             if (kind == CredentialKindEnum.Session) throw new ArgumentException("A session is opened by signing in.", nameof(kind));
-            if (kind == CredentialKindEnum.Harbor && String.IsNullOrWhiteSpace(scope)) throw new ArgumentException("A Harbor credential names its Harbor.", nameof(scope));
-            if (kind != CredentialKindEnum.Harbor && !String.IsNullOrWhiteSpace(scope)) throw new ArgumentException("Only a Harbor credential names a Harbor.", nameof(scope));
+            if (kind == CredentialKindEnum.Harbor && String.IsNullOrWhiteSpace(scope)) throw new ArgumentException("A Harbor token names its Harbor.", nameof(scope));
+            if (kind != CredentialKindEnum.Harbor && !String.IsNullOrWhiteSpace(scope)) throw new ArgumentException("Only a Harbor token names a Harbor.", nameof(scope));
             if (expiresUtc != null && expiresUtc.Value.ToUniversalTime() <= DateTime.UtcNow) throw new ArgumentException("ExpiresUtc must be in the future.", nameof(expiresUtc));
         }
 
