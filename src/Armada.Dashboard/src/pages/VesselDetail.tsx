@@ -207,7 +207,7 @@ export default function VesselDetail() {
     }
   }
 
-  if (loading && !vessel) return <p className="text-dim">{t('Loading...')}</p>;
+  if (loading && vessel?.id !== id) return <p className="text-dim">{t('Loading...')}</p>;
   // A refresh keeps the shown landing preview; only the first read for this vessel shows the loading state.
   const landingPreviewFirstLoad = loadingLandingPreview && !landingPreview;
   if (error && !vessel) return <ErrorModal error={error} onClose={() => setError('')} />;
