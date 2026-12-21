@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Services
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
     using System.Threading.Tasks;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -29,7 +30,7 @@ namespace Test.Shared.Suites.Services
         /// <returns>The suite descriptor.</returns>
         public TestSuiteDescriptor Build()
         {
-            return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Interrupted completions", cases: new List<TestCaseDescriptor>
+            List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
                 Case("rejected_work_does_not_land", "The work of a Judge that rejected it is not landed after a restart cut its completion off", RejectedAsync),
                 Case("passed_work_lands", "The work of a Judge that passed it lands after that restart", PassedAsync),
@@ -37,7 +38,45 @@ namespace Test.Shared.Suites.Services
                 Case("gives_up", "Checks that are cut off again and again fail the mission instead of landing it", GivesUpAsync),
                 Case("approved_judge_is_handed_on", "A stage that a person approved over its verdict is handed on when the Admiral stopped before the handoff", ApprovedAsync),
                 Case("frozen_merge_queue_landing", "A merge queue landing that a freeze holds stays WorkProduced", FrozenAsync)
-            });
+            };
+            foreach (string source in new[] { "voyage", "vessel", "server" })
+            foreach (LandingModeEnum mode in new[] { LandingModeEnum.MergeAndPush, LandingModeEnum.MergeQueue })
+            foreach (bool interrupted in new[] { false, true })
+            {
+                cases.Add(Case("manual_" + source + "_" + mode + "_" + interrupted,
+                    "Manual work stays parked after changing " + source + " to " + mode + ", interrupted=" + interrupted,
+                    () => ParkedAsync(source, mode, interrupted)));
+            }
+            return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Interrupted completions", cases: cases);
+        }
+
+        private static async Task ParkedAsync(string source, LandingModeEnum mode, bool interrupted)
+        {
+            using Rig rig = await Rig.CreateAsync("Worker", "Done.");
+            await rig.SetModeAsync(source, LandingModeEnum.None);
+            // Exercise both a recorded unverified check and completion with no mechanical check event.
+            if (!interrupted)
+                await rig.Db.Events.CreateAsync(StageCheckEvents.Build(rig.Stage, rig.Captain,
+                    new StageCheckResult { Status = StageCheckStatusEnum.CouldNotRun }));
+            if (interrupted) await rig.CrashAsync();
+            else await rig.Missions.HandleCompletionAsync(rig.Captain, rig.Stage.Id);
+            AssertEqual(MissionStatusEnum.WorkProduced, (await rig.ReadAsync(rig.Stage)).Status);
+            StageCheckResult recorded = StageCheckEvents.Read((await rig.Db.Events.EnumerateByMissionAsync(rig.Stage.Id))
+                .Where(e => e.EventType == StageCheckEvents.EventType).OrderByDescending(e => e.CreatedUtc).First())!;
+            AssertEqual(LandingModeEnum.None, recorded.WorkProducedLandingMode, "durable production mode");
+            AssertEqual(interrupted ? StageCheckStatusEnum.Skipped : StageCheckStatusEnum.CouldNotRun, recorded.Status, "never invent a passing check");
+            await rig.SetModeAsync(source, mode);
+            for (int pass = 0; pass < 3; pass++)
+            {
+                rig.Restart();
+                await rig.HealthAsync();
+                Mission stored = await rig.ReadAsync(rig.Stage);
+                AssertEqual(MissionStatusEnum.WorkProduced, stored.Status, "still parked after restart/pass " + pass);
+                AssertEqual(0, stored.AdmiralRestartRecoveries, "no recovery allowance spent");
+                AssertEqual(0, rig.Landed.Count, "no automatic landing callback");
+                AssertEqual(0, (await rig.Db.MergeEntries.EnumerateAsync(new EnumerationQuery { MissionId = stored.Id })).Objects.Count, "no queue entry");
+            }
+            AssertFalse(await rig.IsOpenAsync(), "completion checks finished");
         }
 
         private static async Task RejectedAsync()
@@ -163,6 +202,23 @@ namespace Test.Shared.Suites.Services
                 return rig;
             }
 
+            internal async Task SetModeAsync(string source, LandingModeEnum mode)
+            {
+                if (source == "server") _Settings.LandingMode = mode;
+                else if (source == "vessel")
+                {
+                    Vessel vessel = (await Db.Vessels.ReadAsync(Stage.VesselId!))!;
+                    vessel.LandingMode = mode;
+                    await Db.Vessels.UpdateAsync(vessel);
+                }
+                else
+                {
+                    Voyage voyage = (await Db.Voyages.ReadAsync(Stage.VoyageId!))!;
+                    voyage.LandingMode = mode;
+                    await Db.Voyages.UpdateAsync(voyage);
+                }
+            }
+
             internal void Restart()
             {
                 StubGitService git = new StubGitService { HeadCommitResult = "6666666666666666666666666666666666666666" };
@@ -184,7 +240,8 @@ namespace Test.Shared.Suites.Services
             {
                 AssertEqual(CrashRunOutcomeEnum.Crashed, await CrashRun.RunAsync(CrashPointNames.CompletionRecorded, () => Missions.HandleCompletionAsync(Captain, Stage.Id)).ConfigureAwait(false));
                 AssertEqual(MissionStatusEnum.WorkProduced, (await ReadAsync(Stage).ConfigureAwait(false)).Status);
-                await Db.Events.CreateAsync(StageCheckEvents.Build(Stage, Captain, new StageCheckResult { Status = StageCheckStatusEnum.Passed, CheckedUtc = DateTime.UtcNow })).ConfigureAwait(false);
+                if (!(await Db.Events.EnumerateByMissionAsync(Stage.Id)).Any(e => e.EventType == StageCheckEvents.EventType))
+                    await Db.Events.CreateAsync(StageCheckEvents.Build(Stage, Captain, new StageCheckResult { Status = StageCheckStatusEnum.Passed, CheckedUtc = DateTime.UtcNow })).ConfigureAwait(false);
                 Restart();
             }
 

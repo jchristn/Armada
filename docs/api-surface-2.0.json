@@ -8668,8 +8668,10 @@
       "requestRequired": true,
       "responses": {
         "200": "Mission",
+        "202": "MissionLandingResult",
         "400": "",
-        "404": ""
+        "404": "",
+        "409": "ApiErrorResponse"
       },
       "tags": [
         "Missions"
@@ -15316,6 +15318,24 @@
       "experimental": false
     },
     {
+      "method": "PUT",
+      "route": "/api/v1/vessels/{id}/landing-mode",
+      "auth": "TenantAdmin",
+      "resource": "Vessel:Update",
+      "requestType": "LandingModeChangeRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "LandingModeChangeRequest",
+        "400": "",
+        "404": ""
+      },
+      "tags": [
+        "Vessels"
+      ],
+      "summary": "Set vessel landing mode",
+      "experimental": false
+    },
+    {
       "method": "GET",
       "route": "/api/v1/vessels/{id}/landing-preview",
       "auth": "Authenticated",
@@ -15642,6 +15662,24 @@
         "Voyages"
       ],
       "summary": "Why a voyage is not finished",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/voyages/{id}/landing-mode",
+      "auth": "TenantAdmin",
+      "resource": "Voyage:Update",
+      "requestType": "LandingModeChangeRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "LandingModeChangeRequest",
+        "400": "",
+        "404": ""
+      },
+      "tags": [
+        "Voyages"
+      ],
+      "summary": "Set voyage landing mode",
       "experimental": false
     },
     {
@@ -27863,9 +27901,14 @@
           "name": "status",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "targetBranch",
+          "type": "string",
+          "required": false
         }
       ],
-      "description": "Transition a mission to a new status with validation (the same rules as PUT /api/v1/missions/{id}/status). Valid transitions: Pending->Assigned/Cancelled/Blocked, Assigned->InProgress/Cancelled, InProgress->WorkProduced/Testing/Review/Complete/Failed/Cancelled, WorkProduced->PullRequestOpen/Complete/LandingFailed/Cancelled, PullRequestOpen->Complete/LandingFailed/Cancelled, Testing->InProgress/Review/Complete/Failed, Review->InProgress/Complete/Failed, LandingFailed->WorkProduced/Complete/Failed/Cancelled, Blocked->Pending/Cancelled, Verifying->InProgress/WorkProduced/Complete/Failed/Cancelled, WaitingForApproval->Cancelled, AwaitingAnswer->Cancelled, AwaitingAmendment->Cancelled. Complete, Failed, and Cancelled are terminal.",
+      "description": "Transition a mission to a new status with validation (the same rules as PUT /api/v1/missions/{id}/status). Valid transitions: Pending->Assigned/Cancelled/Blocked, Assigned->InProgress/Cancelled, InProgress->WorkProduced/Testing/Review/Complete/Failed/Cancelled, WorkProduced->PullRequestOpen/Complete/LandingFailed/Cancelled, PullRequestOpen->Complete/LandingFailed/Cancelled, Testing->InProgress/Review/Complete/Failed, Review->InProgress/Complete/Failed, LandingFailed->WorkProduced/Complete/Failed/Cancelled, Blocked->Pending/Cancelled, Verifying->InProgress/WorkProduced/Complete/Failed/Cancelled, WaitingForApproval->Cancelled, AwaitingAnswer->Cancelled, AwaitingAmendment->Cancelled. Complete, Failed, and Cancelled are terminal. Manual Complete verifies the commit on origin/targetBranch, releases the dock, or returns Conflict. Asynchronous landing returns status=in_progress with the actual missionStatus.",
       "experimental": false
     },
     {
@@ -33470,6 +33513,21 @@
         "generic": true
       },
       {
+        "type": "vessel.landing_mode_changed",
+        "scope": "tenant",
+        "hasMessage": true,
+        "payloadType": null,
+        "fields": [
+          "entityType",
+          "entityId",
+          "captainId",
+          "missionId",
+          "vesselId",
+          "voyageId"
+        ],
+        "generic": true
+      },
+      {
         "type": "voyage.batch_deleted",
         "scope": "tenant",
         "hasMessage": true,
@@ -33506,6 +33564,21 @@
       },
       {
         "type": "voyage.deleted",
+        "scope": "tenant",
+        "hasMessage": true,
+        "payloadType": null,
+        "fields": [
+          "entityType",
+          "entityId",
+          "captainId",
+          "missionId",
+          "vesselId",
+          "voyageId"
+        ],
+        "generic": true
+      },
+      {
+        "type": "voyage.landing_mode_changed",
         "scope": "tenant",
         "hasMessage": true,
         "payloadType": null,

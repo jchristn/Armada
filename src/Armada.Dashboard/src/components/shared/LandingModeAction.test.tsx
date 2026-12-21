@@ -18,6 +18,8 @@ const preview = (source: LandingPreviewResult['effectiveLandingModeSource'] = 'V
 beforeEach(() => {
   vi.resetAllMocks();
   auth.isTenantAdmin = true;
+  api.setVoyageLandingMode.mockImplementation(async (_id, landingMode) => ({ landingMode }));
+  api.setVesselLandingMode.mockImplementation(async (_id, landingMode) => ({ landingMode }));
   api.getMissionLandingPreview.mockResolvedValue(preview());
   api.getVessel.mockResolvedValue({ workingDirectory: '/checkout', localPath: '/repo' });
 });
@@ -52,6 +54,15 @@ describe('LandingModeAction', () => {
       expect(api.setVoyageLandingMode).not.toHaveBeenCalled();
     }
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('rejects an empty save response without claiming success', async () => {
+    api.setVoyageLandingMode.mockResolvedValue(null);
+    const reload = open();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to save landing mode.');
+    expect(reload).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
   it('keeps the dialog open with the server error', async () => {

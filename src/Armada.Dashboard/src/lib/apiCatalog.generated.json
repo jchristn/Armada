@@ -6770,6 +6770,14 @@
    "auth": "Authenticated"
   },
   {
+   "method": "put",
+   "path": "/api/v1/vessels/{id}/landing-mode",
+   "summary": "Set vessel landing mode",
+   "tag": "Vessels",
+   "requestType": "LandingModeChangeRequest",
+   "auth": "TenantAdmin"
+  },
+  {
    "method": "get",
    "path": "/api/v1/vessels/{id}/landing-preview",
    "summary": "Preview landing readiness",
@@ -6848,6 +6856,14 @@
    "tag": "Voyages",
    "requestType": "",
    "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/voyages/{id}/landing-mode",
+   "summary": "Set voyage landing mode",
+   "tag": "Voyages",
+   "requestType": "LandingModeChangeRequest",
+   "auth": "TenantAdmin"
   },
   {
    "method": "delete",

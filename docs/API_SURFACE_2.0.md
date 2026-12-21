@@ -28,11 +28,11 @@ Client contract version: `2.0` (reported as `ContractVersion` by
 
 | Surface | Total | Experimental |
 |---|---|---|
-| REST routes | 891 | 15 |
+| REST routes | 893 | 15 |
 | MCP tools | 396 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 736 | 0 |
-| WebSocket event types | 114 | 0 |
+| WebSocket event types | 116 | 0 |
 | CLI commands | 345 | 0 |
 | Settings keys | 566 | 12 |
 | A2A protocol endpoints | 15 | 0 |
@@ -511,7 +511,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | POST | `/api/v1/missions/{id}/retry-landing` | TenantAdmin |  | 200 `MissionLandingResult`, 400, 404, 409 `ApiErrorResponse` |  |
 | POST | `/api/v1/missions/{id}/review/approve` | TenantAdmin | `MissionReviewDecisionRequest` (optional) | 200 `Mission`, 400, 404 |  |
 | POST | `/api/v1/missions/{id}/review/deny` | TenantAdmin | `MissionReviewDecisionRequest` (optional) | 200 `Mission`, 400, 404 |  |
-| PUT | `/api/v1/missions/{id}/status` | TenantAdmin | `StatusTransitionRequest` | 200 `Mission`, 400, 404 |  |
+| PUT | `/api/v1/missions/{id}/status` | TenantAdmin | `StatusTransitionRequest` | 200 `Mission`, 202 `MissionLandingResult`, 400, 404, 409 `ApiErrorResponse` |  |
 | GET | `/api/v1/missions/{id}/submissions` | Authenticated |  | 200 `List<StageSubmission>`, 404 |  |
 | GET | `/api/v1/missions/{id}/waits` | Authenticated |  | 200 `EnumerationResult<MissionWaitInterval>`, 404 |  |
 | POST | `/api/v1/missions/{id}/waits/enumerate` | Authenticated | `EnumerationQuery` (optional) | 200 `EnumerationResult<MissionWaitInterval>`, 404 |  |
@@ -879,6 +879,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | PUT | `/api/v1/vessels/{id}/health/overrides/{criterion}` | TenantAdmin | `VesselHealthOverrideRequest` | 200 `VesselHealthDetail`, 404 |  |
 | GET | `/api/v1/vessels/{id}/history/activity` | Authenticated |  | 200 `VesselCommitActivity`, 400 `ApiErrorResponse`, 404, 503 `ApiStatusErrorResponse` |  |
 | GET | `/api/v1/vessels/{id}/history/commits` | Authenticated |  | 200 `VesselCommitPage`, 400 `ApiErrorResponse`, 404, 503 `ApiStatusErrorResponse` |  |
+| PUT | `/api/v1/vessels/{id}/landing-mode` | TenantAdmin | `LandingModeChangeRequest` | 200 `LandingModeChangeRequest`, 400, 404 |  |
 | GET | `/api/v1/vessels/{id}/landing-preview` | Authenticated |  | 200 `LandingPreviewResult`, 404 |  |
 | POST | `/api/v1/vessels/{id}/overlap-preview` | Authenticated | `MissionOverlapPreviewRequest` | 200 `MissionOverlapPreview`, 400, 404 |  |
 | GET | `/api/v1/vessels/{id}/readiness` | Authenticated |  | 200 `VesselReadinessResult`, 400, 404 |  |
@@ -898,6 +899,7 @@ Base path `/api/v1`. Request and response bodies are PascalCase JSON; errors are
 | GET | `/api/v1/voyages/{id}/blackbox/brief` | Authenticated |  | 200 `string`, 304, 400 `ApiErrorResponse`, 404 `ApiErrorResponse` |  |
 | GET | `/api/v1/voyages/{id}/blackbox/cascade` | Authenticated |  | 200 `BlackBoxCascadeGraph`, 404 |  |
 | GET | `/api/v1/voyages/{id}/blockers` | Authenticated |  | 200 `VoyageBlockerReport`, 404 |  |
+| PUT | `/api/v1/voyages/{id}/landing-mode` | TenantAdmin | `LandingModeChangeRequest` | 200 `LandingModeChangeRequest`, 400, 404 |  |
 | DELETE | `/api/v1/voyages/{id}/purge` | TenantAdmin |  | 200 `VoyageDeleteResult`, 404, 409 `ApiErrorResponse` |  |
 | GET | `/api/v1/voyages/{id}/tree` | Authenticated |  | 200 `VoyageTree`, 404 |  |
 | POST | `/api/v1/wakes` | Authenticated | `ScheduleWakeRequest` | 201 `Wake`, 400, 401 `ApiErrorResponse`, 403 `ApiErrorResponse`, 404, 409 `ApiErrorResponse` |  |
@@ -1291,7 +1293,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `test_notification_endpoint` | TenantAdmin | `endpointId*: string`, `idempotencyKey: string` |  |
 | `test_trigger` | Authenticated | `eventName: string`, `fire: boolean`, `idempotencyKey: string`, `payload: string`, `triggerId*: string` |  |
 | `token_usage_summary` | Authenticated | `bucketMinutes: number`, `captainId: string`, `fromUtc: string`, `harborId: string`, `model: string`, `modelLimit: integer`, `runtime: string`, `sinceHours: integer`, `source: string`, `sourceId: string`, `toUtc: string`, `vesselId: string` |  |
-| `transition_mission_status` | TenantAdmin | `missionId*: string`, `status*: string` |  |
+| `transition_mission_status` | TenantAdmin | `missionId*: string`, `status*: string`, `targetBranch: string` |  |
 | `unfreeze` | Authenticated | `action: string`, `freezeId*: string`, `limit: integer`, `reason: string` |  |
 | `unstick_dock` | TenantAdmin | `dockId*: string`, `idempotencyKey: string` |  |
 | `update_agent_card` | Authenticated | `defaultInputModes: array<string>`, `defaultOutputModes: array<string>`, `description: string`, `documentationUrl: string`, `employeeId*: string`, `iconUrl: string`, `providerOrganization: string`, `providerUrl: string`, `skills: array<object>` |  |
@@ -1477,10 +1479,12 @@ Generic events carry a `message` and the payload `{ entityType, entityId, captai
 | `turn.changed` | user | `conversationId`, `turnId`, `state`, `messageId`, `error` |
 | `usage.snapshot` | tenant | `tenantId`, `snapshotId`, `hostId`, `runtime`, `provider`, `captainIds`, `capturedUtc`, `status` |
 | `vessel.batch_deleted` | tenant | generic |
+| `vessel.landing_mode_changed` | tenant | generic |
 | `voyage.batch_deleted` | tenant | generic |
 | `voyage.blockers_changed` | tenant | `VoyageBlockersChange` |
 | `voyage.changed` | tenant | `id`, `title`, `status` |
 | `voyage.deleted` | tenant | generic |
+| `voyage.landing_mode_changed` | tenant | generic |
 | `wake.changed` | tenant | `id`, `standingOrderId`, `employeeId`, `state`, `outcome`, `orderState` |
 
 ## CLI

@@ -48,14 +48,16 @@ export default function LandingModeAction({ issueCode, preview, onSaved }: Props
           || (!vessel.localPath?.trim() ? 'Local Merge needs a local path.' : null);
         if (invalid) throw new Error(t(invalid));
       }
+      let saved: { landingMode: string | null };
       if (fresh.effectiveLandingModeSource === 'Voyage') {
         if (!fresh.voyageId) throw new Error(t('Landing preview is not available. Reload the page and try again.'));
-        await setVoyageLandingMode(fresh.voyageId, mode || null);
+        saved = await setVoyageLandingMode(fresh.voyageId, mode || null);
       } else {
-        await setVesselLandingMode(fresh.vesselId, mode || null);
+        saved = await setVesselLandingMode(fresh.vesselId, mode || null);
       }
-      setOpen(false);
+      if (!saved || saved.landingMode !== (mode || null)) throw new Error(t('Failed to save landing mode.'));
       await onSaved();
+      setOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Failed to save landing mode.'));
     } finally {

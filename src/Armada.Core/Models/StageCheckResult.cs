@@ -13,6 +13,12 @@ namespace Armada.Core.Models
         #region Public-Members
 
         /// <summary>
+        /// Configured landing mode when this run produced work. Null identifies older check records.
+        /// A recorded None keeps automatic recovery from publishing intentionally parked work.
+        /// </summary>
+        public LandingModeEnum? WorkProducedLandingMode { get; set; } = null;
+
+        /// <summary>
         /// What the check established.
         /// </summary>
         public StageCheckStatusEnum Status { get; set; } = StageCheckStatusEnum.Skipped;

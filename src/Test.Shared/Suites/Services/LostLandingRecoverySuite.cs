@@ -43,9 +43,11 @@ namespace Test.Shared.Suites.Services
             foreach (LandingModeEnum landingMode in new[] { LandingModeEnum.MergeAndPush, LandingModeEnum.LocalMerge, LandingModeEnum.PullRequest, LandingModeEnum.MergeQueue })
             {
                 LandingModeEnum mode = landingMode;
-                cases.Add(CaseAsync("lost_landing_resumes_" + mode, "A " + mode + " landing lost to a restart runs again and spends one Admiral restart", async ct =>
+                foreach (bool recorded in new[] { false, true })
                 {
-                    using LostLandingScenario s = await LostLandingScenario.CreateAsync(mode).ConfigureAwait(false);
+                cases.Add(CaseAsync("lost_landing_resumes_" + mode + "_recorded_" + recorded, "A " + mode + " landing lost to a restart runs again and spends one Admiral restart", async ct =>
+                {
+                    using LostLandingScenario s = await LostLandingScenario.CreateAsync(mode, recorded: recorded).ConfigureAwait(false);
                     await s.Admiral.Recovery.FlagMissingLandingHandoffsAsync(DateTime.UtcNow.AddMinutes(10), ct).ConfigureAwait(false);
 
                     Mission stored = (await s.Db.Missions.ReadAsync(s.Mission.Id, ct).ConfigureAwait(false))!;
@@ -63,6 +65,7 @@ namespace Test.Shared.Suites.Services
                             "the landing's own outcome stands, never LandingFailed");
                     }
                 }));
+                }
             }
 
             cases.Add(CaseAsync("running_landing_is_not_lost", "A landing that runs longer than five minutes is not taken for lost", async ct =>
@@ -160,7 +163,7 @@ namespace Test.Shared.Suites.Services
 
             public List<string> Resumed { get; } = new List<string>();
 
-            public static async Task<LostLandingScenario> CreateAsync(LandingModeEnum mode, int restartsUsed = 0)
+            public static async Task<LostLandingScenario> CreateAsync(LandingModeEnum mode, int restartsUsed = 0, bool recorded = false)
             {
                 LostLandingScenario s = new LostLandingScenario();
                 s.Database = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
@@ -195,7 +198,7 @@ namespace Test.Shared.Suites.Services
                     AdmiralRestartRecoveries = restartsUsed, LastUpdateUtc = DateTime.UtcNow.AddMinutes(-10)
                 }).ConfigureAwait(false);
                 await s.Db.Events.CreateAsync(StageCheckEvents.Build(s.Mission, new Captain("check", AgentRuntimeEnum.Mux),
-                    new StageCheckResult { Status = StageCheckStatusEnum.Passed, CheckedUtc = DateTime.UtcNow })).ConfigureAwait(false);
+                    new StageCheckResult { Status = StageCheckStatusEnum.Passed, CheckedUtc = DateTime.UtcNow, WorkProducedLandingMode = recorded ? mode : null })).ConfigureAwait(false);
                 return s;
             }
 

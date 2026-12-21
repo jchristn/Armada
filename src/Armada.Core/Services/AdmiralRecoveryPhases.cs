@@ -196,7 +196,7 @@ namespace Armada.Core.Services
                     Order = EnumerationOrderEnum.CreatedDescending
                 }, token).ConfigureAwait(false);
                 StageCheckResult? check = StageCheckEvents.Read(checks.Objects.FirstOrDefault());
-                if (check == null || check.IsBlocking) continue;
+                if (check == null || check.IsBlocking || check.WorkProducedLandingMode == LandingModeEnum.None) continue;
                 // The check of an earlier run says nothing about this run's work.
                 if (mission.StartedUtc.HasValue && checks.Objects[0].CreatedUtc < mission.StartedUtc.Value.AddSeconds(-1)) continue;
 
