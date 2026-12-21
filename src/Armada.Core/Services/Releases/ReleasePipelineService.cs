@@ -81,12 +81,13 @@ namespace Armada.Core.Services.Releases
             ReleasePlacement placement = await Parts.Hosts.ChooseAsync(vessel, tenantId, registries, token).ConfigureAwait(false);
             // A hosted Admiral has nothing to show without a Harbor. Another one still shows what it would do, and what stops it.
             if (placement.Problem != null && Parts.Settings.HostedMode) throw new ReleaseBlockedException(ReleaseConditionEnum.PublishingHost, placement.Problem);
+            // Before any git work, so that a wrong employee is answered at once and not after a clone.
+            ReleaseRun run = new ReleaseRun { TenantId = tenantId, VesselId = vessel.Id, UserId = caller.UserId, DryRun = true, HarborId = placement.HarborId };
+            await ChooseEmployeesAsync(run, request.EmployeeId, token).ConfigureAwait(false);
             ReleaseRepository repository = await Parts.Git.RefreshAsync(vessel, placement.HarborId, tenantId, token).ConfigureAwait(false);
             string tip = await Parts.Git.TipAsync(repository, vessel, token).ConfigureAwait(false);
             VesselReleaseSettings settings = await Parts.Proposer.SettingsAsync(vessel, repository, tip, token).ConfigureAwait(false);
             ReleaseProposal proposal = await Parts.Proposer.ProposeAsync(vessel, settings, repository, token).ConfigureAwait(false);
-            ReleaseRun run = new ReleaseRun { TenantId = tenantId, VesselId = vessel.Id, UserId = caller.UserId, DryRun = true, HarborId = placement.HarborId };
-            await ChooseEmployeesAsync(run, request.EmployeeId, token).ConfigureAwait(false);
             string version = proposal.Version;
             string tag = ReleaseProposer.TagOf(settings, version);
             ReleasePreview preview = new ReleasePreview
