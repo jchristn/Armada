@@ -534,11 +534,12 @@ namespace Test.Shared.Suites.Upgrade
 
             SqliteConnection.ClearAllPools();
             string path = Path.Combine(directory, "settings.json");
-            AssertContains("maxEscalations", await File.ReadAllTextAsync(path, ct).ConfigureAwait(false), "the backup brought the settings file of the old release");
+            string old = Directory.GetFiles(directory, "settings.json" + ClearTextCopies.SettingsCopyMarker + "*").Single();
+            AssertContains("maxEscalations", await File.ReadAllTextAsync(old, ct).ConfigureAwait(false), "the backup brought the settings file of the old release");
+            string moved = await File.ReadAllTextAsync(path, ct).ConfigureAwait(false);
+            AssertTrue(moved.Contains("maxTierUps", StringComparison.Ordinal) && !moved.Contains("maxEscalations", StringComparison.Ordinal), "and the restore moved its renamed settings");
             ArmadaSettings settings = await ArmadaSettings.LoadAsync(path).ConfigureAwait(false);
             AssertEqual(3600, settings.HeartbeatIntervalSeconds, "its settings are read");
-            string moved = await File.ReadAllTextAsync(path, ct).ConfigureAwait(false);
-            AssertTrue(moved.Contains("maxTierUps", StringComparison.Ordinal) && !moved.Contains("maxEscalations", StringComparison.Ordinal), "and its renamed settings moved");
             settings.DataDirectory = directory;
             settings.Database = database;
             settings.DatabasePath = database.Filename;

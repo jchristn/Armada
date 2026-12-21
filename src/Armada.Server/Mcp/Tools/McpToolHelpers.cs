@@ -345,7 +345,9 @@ namespace Armada.Server.Mcp.Tools
         /// Restore the database and settings from a ZIP backup file. SQLite only. A safety backup of the current state
         /// is written to {DataDirectory}/backups first; the backup's database is then copied into the live database
         /// with the SQLite online backup API (so open connections and the WAL stay consistent), and settings.json is
-        /// replaced when the ZIP has one. Restart the server afterward so every component reloads.
+        /// replaced when the ZIP has one. Settings of a 1.x backup get their names of this release at once, through
+        /// <see cref="SettingsNameMove"/>, which keeps the old file beside the new one. Restart the server afterward so every
+        /// component reloads.
         /// </summary>
         /// <param name="database">Database driver.</param>
         /// <param name="settings">Application settings.</param>
@@ -451,10 +453,16 @@ namespace Armada.Server.Mcp.Tools
 
                 // Replace settings.json if present in backup
                 bool settingsRestored = false;
+                bool settingsReadable = true;
                 if (File.Exists(extractedSettingsPath))
                 {
-                    File.Copy(extractedSettingsPath, settings.EffectiveSettingsFilePath, overwrite: true);
+                    string settingsPath = settings.EffectiveSettingsFilePath;
+                    File.Copy(extractedSettingsPath, settingsPath, overwrite: true);
                     settingsRestored = true;
+
+                    // The database is already restored here, so a settings file that is not JSON is reported and not thrown.
+                    try { await SettingsNameMove.MoveFileAsync(settingsPath, await File.ReadAllTextAsync(settingsPath).ConfigureAwait(false)).ConfigureAwait(false); }
+                    catch (JsonException) { settingsReadable = false; }
                 }
 
                 int schemaVersion = await database.GetSchemaVersionAsync().ConfigureAwait(false);
@@ -466,6 +474,8 @@ namespace Armada.Server.Mcp.Tools
                 string message = "Database restored from " + displayName + ". ";
                 if (!settingsRestored)
                     message += "Warning: settings.json was not found in the backup ZIP. ";
+                else if (!settingsReadable)
+                    message += "Warning: the restored settings.json is not valid JSON. Correct it before you restart the server. ";
                 if (blackBox.ExternalEntries > 0) message += blackBox.Message + " ";
                 message += "Restart the server to reload the restored data.";
 

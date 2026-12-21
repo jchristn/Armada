@@ -11061,6 +11061,10 @@ Restore Armada from a previously created backup ZIP file.
 - A safety backup is automatically created before overwriting the current database
 - A body that is not a ZIP, a ZIP without `armada.db`, or an `armada.db` that is not an Armada SQLite database is rejected with `400 BadRequest` (`Error: "BadRequest"`) and nothing is changed
 
+**Settings:** a `settings.json` in the ZIP replaces the current one. Names of 1.x in it become the names of 2.0, and the file
+of the backup stays beside it as `settings.json.before-2.0-<time>`. When it is not valid JSON, the restore still succeeds and
+`Message` says to correct the file before the restart.
+
 **Response:** `200 OK`
 
 ```json

@@ -450,6 +450,8 @@ Nothing. What 1.x had deprecated is removed.
 - A registry key too short to keep out of output was never given back on a Harbor, so a leased key did not end. It is now
   given back at once.
 - A person's merge with push did not look at the commits of a target branch that was never pushed. It now does.
+- Restoring a 1.x backup left `settings.json` with the names of 1.x, such as `maxEscalations`, until the next start. The
+  restore now renames every setting that an upgrade renames, keeps its value, and keeps the file of the backup beside it.
 - **Factory reset** (`POST /api/v1/server/reset`) deleted the SQLite file under the running Admiral. It now copies a new
   database over the open one, deletes docks, repos and logs, and says to restart. On PostgreSQL it answered success and deleted
   nothing; it is now refused (400 `FactoryResetSqliteOnly`). It is refused while a captain works (409

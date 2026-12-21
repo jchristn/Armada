@@ -9,10 +9,12 @@ namespace Test.Shared.Suites.E2E
     using System.Net.Http;
     using System.Net.Http.Headers;
     using System.Text;
+    using System.Text.Json.Nodes;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Armada.Core.Settings;
     using Test.Shared.Infrastructure;
     using WatsonWebserver.Core;
@@ -31,6 +33,20 @@ namespace Test.Shared.Suites.E2E
         #region Private-Members
 
         private const string SuiteId = "E2E.BackupRestoreDrill";
+
+        // Every setting that 2.0 renamed, in a value that is not the default, and what it is after the move.
+        private const string _OldSettings = "{\"maxEscalations\":4,\"escalateOnOpenEndpointBreaker\":true,\"stageOverrunAction\":\"RerouteThenEscalate\","
+            + "\"push\":{\"categories\":[\"MissionEscalated\",\"AskProposal\"]},"
+            + "\"ask\":{\"historyTurns\":33,\"narrateMilestones\":false,\"captainAutoApprove\":false,\"proposalExpiryMinutes\":15},"
+            + "\"retention\":{\"askThreadArchiveAfterDays\":12,\"askThreadDeleteAfterDays\":34},"
+            + "\"permissions\":{\"askDefaultPolicy\":\"Refuse\",\"promptTimeoutSeconds\":90,\"timeoutDecision\":\"Approve\"},"
+            + "\"modelAlerts\":{\"thresholds\":{\"defaults\":{\"escalationsInARow\":6},\"overrides\":[{\"persona\":\"Judge\",\"escalationsInARow\":5}]}}}";
+        private const string _NewSettings = "{\"maxTierUps\":4,\"tierUpOnOpenEndpointBreaker\":true,\"stageOverrunAction\":\"RerouteThenTierUp\","
+            + "\"push\":{\"categories\":[\"MissionTieredUp\",\"Proposal\"]},"
+            + "\"executives\":{\"historyTurns\":33,\"narrateMilestones\":false},"
+            + "\"retention\":{\"conversationArchiveAfterDays\":12,\"conversationDeleteAfterDays\":34},"
+            + "\"permissions\":{\"turnDefaultPolicy\":\"Refuse\",\"promptParkSeconds\":90},"
+            + "\"modelAlerts\":{\"thresholds\":{\"defaults\":{\"tierUpsInARow\":6},\"overrides\":[{\"employee\":\"Judge\",\"tierUpsInARow\":5}]}}}";
 
         #endregion
 
@@ -102,6 +118,32 @@ namespace Test.Shared.Suites.E2E
                 }
             }, sqliteOnly: true));
 
+            cases.Add(Case("restore_renames_settings_of_1x", "Restoring a 1.x backup gives every renamed setting its name of 2.0 with its value, and keeps the old file beside it", async ct =>
+            {
+                string dataDir = TestTemp.NewDirectory("restore_renames");
+                DatabaseSettings db = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(dataDir, "armada.db") };
+                using (InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(dataDir, db).ConfigureAwait(false))
+                {
+                    byte[] backup = await server.Client.GetByteArrayAsync("/api/v1/backup", ct).ConfigureAwait(false);
+                    string restoreBody = await RestoreAsync(server.Client, WithSettings(backup, _OldSettings), ct).ConfigureAwait(false);
+                    AssertFalse(restoreBody.Contains("Warning", StringComparison.Ordinal), restoreBody);
+
+                    // Nothing has started or read the file yet: the restore itself moved the names.
+                    string path = server.Settings.EffectiveSettingsFilePath;
+                    string text = await File.ReadAllTextAsync(path, ct).ConfigureAwait(false);
+                    AssertTrue(JsonNode.DeepEquals(JsonNode.Parse(_NewSettings), JsonNode.Parse(text)), "every renamed setting has its new name and its value: " + text);
+                    string copy = Directory.GetFiles(Path.GetDirectoryName(path)!, Path.GetFileName(path) + ClearTextCopies.SettingsCopyMarker + "*").Single();
+                    AssertEqual(_OldSettings, await File.ReadAllTextAsync(copy, ct).ConfigureAwait(false), "the settings file of the backup is kept beside it");
+
+                    ArmadaSettings loaded = await ArmadaSettings.LoadAsync(path).ConfigureAwait(false);
+                    AssertEqual(4, loaded.MaxTierUps, "the tier-up limit of the backup");
+
+                    // A file that is not JSON does not fail a restore that has already replaced the database.
+                    string brokenBody = await RestoreAsync(server.Client, WithSettings(backup, "{\"maxEscalations\":"), ct).ConfigureAwait(false);
+                    AssertContains("not valid JSON", brokenBody, "the answer says that the settings file needs a correction");
+                }
+            }, sqliteOnly: true));
+
             cases.Add(Case("restore_rejects_non_backup_zip", "Restore rejects a ZIP without an Armada database and leaves data untouched", async ct =>
             {
                 string dataDir = TestTemp.NewDirectory("restore_reject");
@@ -167,6 +209,31 @@ namespace Test.Shared.Suites.E2E
         #endregion
 
         #region Private-Methods
+
+        // The same backup with another settings file, as a 1.x Admiral wrote it.
+        private static byte[] WithSettings(byte[] backup, string settings)
+        {
+            using MemoryStream stream = new MemoryStream();
+            stream.Write(backup);
+            using (ZipArchive zip = new ZipArchive(stream, ZipArchiveMode.Update, true))
+            {
+                zip.GetEntry("settings.json")?.Delete();
+                using StreamWriter writer = new StreamWriter(zip.CreateEntry("settings.json").Open());
+                writer.Write(settings);
+            }
+
+            return stream.ToArray();
+        }
+
+        private static async Task<string> RestoreAsync(HttpClient client, byte[] zip, CancellationToken ct)
+        {
+            using ByteArrayContent upload = new ByteArrayContent(zip);
+            upload.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
+            using HttpResponseMessage answer = await client.PostAsync("/api/v1/restore", upload, ct).ConfigureAwait(false);
+            string body = await answer.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            AssertStatusCode(HttpStatusCode.OK, answer, "restore: " + body);
+            return body;
+        }
 
         private static async Task<Fleet> CreateFleetAsync(HttpClient client, string name, string description)
         {

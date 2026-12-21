@@ -1555,7 +1555,7 @@ Restore whichever copy matches the version you are going to run. A backup taken 
 
 ### SQLite: from a backup ZIP
 
-Use `POST /api/v1/restore` with the ZIP as the request body (or the Restore button on the Server page). The Admiral first writes a safety backup of the current state to `{DataDirectory}/backups/pre-restore-<timestamp>.zip`, then copies the backup into the live database with the SQLite online backup API and replaces `settings.json` if the ZIP has one. Restart the Admiral afterward so every component reloads from the restored data. An upload that is not an Armada backup (no `armada.db` with a `schema_migrations` table) is rejected and nothing changes.
+Use `POST /api/v1/restore` with the ZIP as the request body (or the Restore button on the Server page). The Admiral first writes a safety backup of the current state to `{DataDirectory}/backups/pre-restore-<timestamp>.zip`, then copies the backup into the live database with the SQLite online backup API and replaces `settings.json` if the ZIP has one. When the backup is from 1.x, the restore gives the settings their names of 2.0 at once ([the same renames](#settings-that-moved-or-changed) as the first start after an upgrade) and keeps the file of the backup beside it as `settings.json.before-2.0-<time>`. To run 1.x on the restored data, put that file back first. Restart the Admiral afterward so every component reloads from the restored data. An upload that is not an Armada backup (no `armada.db` with a `schema_migrations` table) is rejected and nothing changes.
 
 The restore is covered by an automated drill (`E2E.BackupRestoreDrill`): back up through the API, add, rename, and delete records, restore through the API, restart, and check the data matches the backup exactly.
 

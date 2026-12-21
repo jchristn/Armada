@@ -163,7 +163,8 @@ curl -H "Authorization: Bearer <token>" http://127.0.0.1:7890/api/v1/backup -o a
 
 `POST /api/v1/restore` takes that ZIP as an `application/zip` body, checks that it contains a valid `armada.db` with
 a `schema_migrations` table, writes a safety backup of the current database to `~/.armada/backups` first, and then
-replaces the database. Restart the server afterward; in-memory state is not reloaded until you do. Full request and
+replaces the database, and `settings.json` when the ZIP has one. Settings of a 1.x backup get their 2.0 names during the
+restore, as [an upgrade](UPGRADING.md#settings-that-moved-or-changed) does. Restart the server afterward; in-memory state is not reloaded until you do. Full request and
 response details are in [REST_API.md](REST_API.md#backup-and-restore).
 
 Two cautions. The backup ZIP includes `settings.json`, which can contain the database password, so
