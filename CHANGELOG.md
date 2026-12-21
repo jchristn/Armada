@@ -292,6 +292,16 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   `.../release-approvals/{id}/deny`, MCP and WebSocket `deny_proposal`/`deny_release`, `armada release approve --deny`,
   `DenyProposalAsync`/`DenyAsync`, `denyProposal`/`denyRelease` and VS Code `armada.release.deny`. The `reject` names are
   removed; stored values stay `Rejected`, and a reviewer's verdict on work keeps its own words.
+- **Settings has five tabs in place of fourteen:** Server, Access, Security, Integrations and Diagnostics, and What Changed
+  after an upgrade. Every old address opens its section, and the TUI, the phone and VS Code show the same tabs. The cards of
+  What Changed use the full width. The table "Settings moved" is in `docs/DASHBOARD_NAVIGATION.md`.
+- **The org chart is a chart.** Each manager has a row of cards for its direct reports below it, with duties and a status.
+  Every team opens and closes and is remembered in the browser, the canvas pans and zooms, and the arrow keys move between
+  cards. It is the default view; Outline stays, and a phone shows it.
+- **"Harbor token" is the one name for a Harbor's credential,** in the Harbor app (the field was "Access key"), the refusals of
+  the link, the CLI, the dashboard, the docs and all languages. Stored settings, headers and API fields are unchanged.
+- **Quieter Harbor log.** The repositories of the battery packs belong to the Admiral: a Harbor is no longer asked for them and
+  battery runs never go to one. A publishing tool that is not installed is an answer of the inventory, not a failed command.
 - **TUI screenshots** are retaken from the 2.0 demo Admiral by `scripts/tui/capture-screenshots.sh`, with new ones of
   employees, a lineage, a standing order and a proposal in a conversation.
 

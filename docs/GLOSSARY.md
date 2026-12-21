@@ -77,6 +77,10 @@ the act, freezes the lineage, or escalates. See [GUARDS.md](GUARDS.md).
 **Handle**. An employee's short name, unique in its tenant and kept through a rename, used in its Agent Card's address. See
 [AGENT_CARDS.md](AGENT_CARDS.md).
 
+**Harbor token**. The credential of one Harbor, made by **Pair This Harbor...** in the Harbor app or with `armada token create
+--kind harbor --harbor <id>`. It opens that Harbor's link and reads its own status, and nothing else. A personal token is
+refused on the link. See [HARBOR.md](HARBOR.md).
+
 **Human attention**. Any act by a person after giving direction: an approval, an answer, a retry, a cancellation, a correction
 sent while the work is still open. Approving a version number counts. See [INSIGHTS.md](INSIGHTS.md).
 
@@ -227,6 +231,7 @@ term that no client shows on its own is not listed. [LOCALIZATION.md](LOCALIZATI
 | Freeze | Congelar | 冻结 | 凍結 | 凍結 | 凍結 | Einfrieren | Geler | Congela |
 | Grant | Permiso | 授权 | 授權 | 授權 | 許可 | Berechtigung | Autorisation | Autorizzazione |
 | Guard | Protección | 防护 | 防護 | 防護 | ガード | Schutzregel | Garde-fou | Protezione |
+| Harbor token | Token de Harbor | Harbor 令牌 | Harbor 權杖 | Harbor 權杖 | Harbor トークン | Harbor-Token | Jeton Harbor | Token Harbor |
 | Inbox | Bandeja de entrada | 收件箱 | 收件箱 | 收件匣 | 受信箱 | Eingang | Boîte de réception | In arrivo |
 | Insights | Insights | Insights | Insights | Insights | Insights | Insights | Insights | Insights |
 | Lineage | Linaje | 谱系 | 譜系 | 譜系 | 系譜 | Abstammung | Lignée | Discendenza |
