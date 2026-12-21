@@ -155,7 +155,7 @@ Behind the proxy, clients use `https://armada.example.com` for REST and `https:/
 Give every person and every machine its own bearer token, so each can be revoked alone and actions are attributed to
 a user. Tokens belong to a user; the user's role (admin, tenant admin, member) decides what the token may do.
 
-Dashboard: sign in, open **Server**, tab **Credentials** (`/dashboard/server?tab=credentials`), and create a
+Dashboard: sign in, open **Settings**, tab **Access** (`/dashboard/server?tab=access`), and create a
 credential; copy the bearer token when it is shown. (The page and route exist in the dashboard source; creating a
 credential through the browser was **not run here**.)
 

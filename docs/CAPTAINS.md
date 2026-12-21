@@ -607,7 +607,7 @@ These settings turn the switch off (the full resolution order is under [CLI tool
 - **Per vessel:** a command rule with scope `Vessel` and pattern `*`. A `Deny` rule for every tool turns a `Bypass`
   launch into `Refuse`.
 - **Server defaults:** `Permissions.MissionDefaultPolicy` (default `Bypass`, the behavior before CLI tool permissions)
-  and `Permissions.TurnDefaultPolicy` (default `ApproveInArmada`) in `settings.json` or Settings > CLI Tool Permissions.
+  and `Permissions.TurnDefaultPolicy` (default `ApproveInArmada`) in `settings.json` or Settings > Security > CLI Tool Permissions.
 - **Executives:** the turns of an executive resolve their own policy: the conversation, the executive, its captain, then
   `Permissions.TurnDefaultPolicy`. A captain's `Bypass` applies to a turn only when `Permissions.TurnDefaultPolicy` is
   `Bypass` too, because any signed-in user can start a turn. Set that default to `Bypass` only when everyone who can use
@@ -733,7 +733,7 @@ turn or mission ends, or the captain cancels the call (`Cancelled`; Claude Code 
 call is interrupted, and the request is resolved at once). An allowed call runs with its original input; a denied one
 returns a message that tells the model not to retry. On a permission card, the conversation's owner (when an admin)
 can also choose **Allow for this conversation**: the call is allowed, the thread's policy becomes `Bypass` for later turns,
-and the rest of the running turn's prompts are allowed without asking (`DecisionSource` `ConversationBypass`). Requests are listed in Settings > CLI Tool Permissions (`/server?tab=cli-permissions`; the old `/cli-permissions` URL redirects there) in the dashboard and the
+and the rest of the running turn's prompts are allowed without asking (`DecisionSource` `ConversationBypass`). Requests are listed in Settings > Security > CLI Tool Permissions (`/server?tab=security&part=cli-permissions`; the old `/cli-permissions` URL redirects there) in the dashboard and the
 TUI (also in the TUI Approvals center). Decided, expired, and cancelled requests are deleted after
 `Retention.CliPermissionRequestRetentionDays` (default 90; 0 keeps them), and a thread's requests are deleted with the
 thread.

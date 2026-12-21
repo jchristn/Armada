@@ -243,7 +243,7 @@ take both where you can.
 
 Look in these places first: `armada chat connection show <name>` (state, `LastError` and the permissions the app lacks, in plain
 words), `armada doctor` (lines `Chat Connections`, `Chat Secrets`, `Chat Channels`), `armada chat post list` (why a post waits or
-was not delivered), the dashboard at **Settings**, **Chat**, and the Admiral's log, `admiral.log` under the log directory
+was not delivered), the dashboard at **Settings**, **Integrations**, **Chat**, and the Admiral's log, `admiral.log` under the log directory
 (`~/.armada/logs` by default).
 
 | What you see | Likely cause | What to do |

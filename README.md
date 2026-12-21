@@ -726,12 +726,12 @@ armada tui --server http://127.0.0.1:7890  # a specific server (saved as a profi
 armada tui --profile work --route /missions
 ```
 
-Every dashboard screen opens a real TUI screen (Executives, Home, Needs You, Dispatch with its Planning and Backlog tabs, Fleet Actions, Missions, Voyages, Merge Queue, Activity, Vessels, Captains and Docks, Delivery, Configuration, API Explorer, Settings with its Storage and CLI Tool Permissions tabs), plus an Approvals center. Profiles live in `~/.armada/tui.json` with tokens in the OS keychain, and are shared with `armada profile`.
+Every dashboard screen opens a real TUI screen (Executives, Home, Needs You, Dispatch with its Planning and Backlog tabs, Fleet Actions, Missions, Voyages, Merge Queue, Activity, Vessels, Captains and Docks, Delivery, Configuration, API Explorer, Settings with its Server, Access, Security, Integrations and Diagnostics tabs), plus an Approvals center. Profiles live in `~/.armada/tui.json` with tokens in the OS keychain, and are shared with `armada profile`.
 
 | Key | Does |
 |-----|------|
 | `Ctrl+K` | Command palette: every screen, tab, and command; type an id (`msn_...`, `vsl_...`) to open it |
-| `g` then a letter | Go to: `g a` Executives, `g h` Home, `g i` Needs You, `g m` Missions, `g v` Vessels, `g c` Captains, `g d` Delivery, `g s` Settings, `g k` Settings > CLI Tool Permissions |
+| `g` then a letter | Go to: `g a` Executives, `g h` Home, `g i` Needs You, `g m` Missions, `g v` Vessels, `g c` Captains, `g d` Delivery, `g s` Settings, `g k` Settings > Security > CLI Tool Permissions |
 | `Ctrl+A` | Approvals center |
 | `Ctrl+J` | Conversation dock on any screen |
 | `Alt+A` | Ask about this: a new conversation about the current screen's subject |
@@ -1276,7 +1276,7 @@ The file uses camelCase keys (for example `mcp.toolCallsPerSecond`). The full li
 
 ### Administrator storage inventory
 
-System administrators can open **Settings > Storage** (`/server?tab=storage`; the old `/storage` URL redirects there) to inspect managed file sizes, log categories, database allocation and record counts, host coverage, containing volumes, largest-file samples, retention policies and recent growth. Use **Collect now** for a bounded background scan, or **Count records exactly** to opt in to database table scans. Normal page refreshes only read cached data.
+System administrators can open **Settings > Diagnostics > Storage** (`/server?tab=diagnostics&part=storage`; the old `/storage` URL redirects there) to inspect managed file sizes, log categories, database allocation and record counts, host coverage, containing volumes, largest-file samples, retention policies and recent growth. Use **Collect now** for a bounded background scan, or **Count records exactly** to opt in to database table scans. Normal page refreshes only read cached data.
 
 Storage includes configured roots outside the default data directory. Updated Harbors collect on their own machines and attach cached reports to heartbeats; older or offline Harbors show unavailable or stale coverage. File bytes describe logical lengths, database allocation is separate, and volume usage includes unrelated files. Recent history resets on Admiral restart. The limits and the settings are under [Storage inventory](docs/REST_API.md#storage-inventory) in the REST reference.
 

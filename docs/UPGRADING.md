@@ -809,6 +809,10 @@ with `--json`, a command without `--yes` changes nothing and exits 1.
 
 - `/ask` and `/ask/{id}` open `/executives` and `/conversations/{id}`, in the dashboard, the mobile app and VS Code.
 - Settings > Credentials is now Settings > Access; `?tab=credentials` still opens it.
+- Settings has five tabs, each holding sections: Server, Access (tokens, Users, Tenants), Security (Vault, CLI Tool
+  Permissions, Auto-approve, Guards), Integrations (Chat, Notifications, Outside Agents) and Diagnostics (the checks,
+  Storage). A bookmark to an old tab, such as `/server?tab=vault`, opens its section; the table is in
+  [DASHBOARD_NAVIGATION.md](DASHBOARD_NAVIGATION.md#settings-moved).
 - "Ask an Executive About This Failure" in VS Code, and the other prompts that open a conversation, fill in the message
   and wait for you to press Send.
 - The mobile app never shows a token. Create, show and replace tokens in the dashboard, the CLI or the TUI.

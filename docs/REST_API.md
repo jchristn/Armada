@@ -6182,7 +6182,7 @@ turns), or `Employee` (one employee, whichever captain it runs on).
 | PUT | `/api/v1/employees/{id}/cli-permission-policy` | `CliPermissionPolicyUpdateRequest` | `200` `Employee`. `null` inherits the captain's policy, then the server default. TenantAdmin; `Bypass` needs a signed-in person. Updating the employee keeps the stored policy |
 | PUT | `/api/v1/conversations/{id}` | `ConversationUpdateRequest` with `CliPermissionPolicy` | `200` `Conversation`; see [Conversations](#conversations) |
 
-Every list and decision is the same set of rows the dashboard's Settings > CLI Tool Permissions tab, the TUI Approvals center,
+Every list and decision is the same set of rows the dashboard's Settings > Security > CLI Tool Permissions section, the TUI Approvals center,
 the inbox (`cli_permission`), MCP, and WebSocket show. Events: `cli_permission.requested` and `cli_permission.resolved`
 (see [WEBSOCKET_API.md](WEBSOCKET_API.md)).
 
@@ -8034,7 +8034,7 @@ appear on the lock screen. `data` is `{ "url": "/missions/msn_...", "kind": "fai
 "Mission \"{{mission}}\" failed.", "messageParams": { "mission": "..." } }`, plus `conversationId` for the owner of a proposal or
 conversation's permission request. `deviceId` is the registered device the message was built for, so an app signed in to more
 than one Admiral can tell which server a notification came from. `url` is a dashboard path (`/missions/{id}`, `/voyages/{id}`, `/captains/{id}`, `/deployments/{id}`,
-`/ask/{conversationId}`, `/server?tab=cli-permissions&request={id}`; before v1.2.0 this was `/cli-permissions?request={id}`, which still redirects). `badge` is the recipient's pending approvals (mission reviews,
+`/ask/{conversationId}`, `/server?tab=cli-permissions&request={id}`, which opens Settings > Security > CLI Tool Permissions since 2.0; before v1.2.0 this was `/cli-permissions?request={id}`, which still redirects). `badge` is the recipient's pending approvals (mission reviews,
 deployment approvals, proposals, and CLI permission requests in their inbox), `sound` is `default`, and recipients
 who may approve or deny a proposal or CLI permission request get the iOS `categoryId` `armada_approve_deny`; the
 app performs the action through the existing approve, deny, and decide routes. Because the text is a truncated

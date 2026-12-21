@@ -42,7 +42,7 @@ Values you will collect, and where each one goes:
 | App package | `armada-teams.zip` | Armada makes it | You import it into Teams | Nowhere; it holds no secret |
 
 Armada creates the vault secret itself, in your tenant's vault, when you connect. You never create it by hand, and Armada never
-shows it again. `armada secret list` and **Settings**, **Vault** show it by name only.
+shows it again. `armada secret list` and **Settings**, **Security**, **Vault** show it by name only.
 
 **Never paste the client secret** into a chat message, a ticket, a command line argument, an environment variable of a
 captain, a standing order or a prompt. Type it only into the Armada field, the CLI prompt that does not echo, or a file you
@@ -124,7 +124,7 @@ app id, and the Developer Portal page of the bot has **Client secrets** and **Co
 
 ## 6. Connect it in Armada
 
-**Dashboard.** Go to **Settings**, the **Chat** tab (`/dashboard/server?tab=chat`), and choose **Connect Microsoft Teams**.
+**Dashboard.** Go to **Settings**, the **Integrations** tab, **Chat** (`/dashboard/server?tab=integrations&part=chat`), and choose **Connect Microsoft Teams**.
 The page **Connect Microsoft Teams** has three steps:
 
 1. **Make the bot**: paste **Microsoft App ID** into **Bot ID (app ID)**, the secret's **Value** into **Client secret**, and the
@@ -150,7 +150,7 @@ armada chat link add contoso direct --kind Office --employee Ava --server https:
 It asks `Client secret (its Value, not its ID):` without echo (or give `--client-secret-file ./secret.txt`). Add
 `--delivery Socket` for socket mode. The second command makes the executive answer direct messages to the bot.
 
-**TUI.** `armada tui --server https://armada.example.com`, then **Settings**, **Chat**, does the same.
+**TUI.** `armada tui --server https://armada.example.com`, then **Settings**, **Integrations**, **Chat**, does the same.
 
 **What the state means.** Armada asks Microsoft for a token with these values first. Over HTTPS the state then reads
 **Waiting for Microsoft**: the Microsoft tenant id, the app id and the secret are right, but nothing has arrived from
@@ -216,7 +216,7 @@ in a private channel.
 ## 10. Link your own Teams account
 
 **Dashboard.** On the connection's page, **Finish setting up**, step **Set up the bot and send it a code**, shows `link ABCDEFGHJK`.
-Later the same is under **Settings**, **Chat**, **Your chat account**, **Get a code**.
+Later the same is under **Settings**, **Integrations**, **Chat**, **Your chat account**, **Get a code**.
 
 **CLI.**
 
@@ -224,7 +224,7 @@ Later the same is under **Settings**, **Chat**, **Your chat account**, **Get a c
 armada chat person link contoso --server https://armada.example.com
 ```
 
-**Phone.** Settings, Chat, the connection, **Get a code**.
+**Phone.** Settings, Integrations, Chat, the connection, **Get a code**.
 
 In Teams, open a chat with the app (**Apps**, the app, **Open**; or **Chat**, search for its name) and send `link ABCDEFGHJK`
 within ten minutes. The bot answers "Linked. ...". That answer is the first proof that Microsoft reaches your Admiral, and
@@ -238,7 +238,7 @@ the state turns from **Waiting for Microsoft** to **Connected**.
 
 1. In Teams, on the channel, choose **More options** (the three dots), **Get link to channel** (newer Teams may say **Copy
    link**), **Copy**.
-2. Dashboard: **Settings**, **Chat**, **Channels**, **Link a channel**: **Connection** your Teams connection, **Which channel?**
+2. Dashboard: **Settings**, **Integrations**, **Chat**, **Channels**, **Link a channel**: **Connection** your Teams connection, **Which channel?**
    **A channel**, paste the link into **Link of the channel**, **What is it for?** (**Talk to an executive**, **Follow a team**,
    **Follow one piece of work**, **What needs you**), then **Link it**. Use **Test** on its row.
 3. CLI:
@@ -325,11 +325,11 @@ and the secret's end date. Then `armada doctor --server ...`, `armada chat post 
 | `#name` is refused for a Teams channel | Teams gives bots no names | Paste the channel's link |
 | A channel gets no answer | The app is not in the channel's team, the channel is private, or it is not linked | Add the app to the team; use a standard channel; **Link a channel** |
 | `Chat Secrets` warns in `armada doctor`, or Needs You asks for a secret | The client secret ends soon | Make a new secret (step 5) and enter it with **Replace the client secret**, with its new date |
-| `address_refused` | Your tenant's outbound policy refuses Microsoft's address | Fix the allowed addresses under **Settings**, **Outside Agents** ([VAULT.md](VAULT.md#outbound-addresses)) |
+| `address_refused` | Your tenant's outbound policy refuses Microsoft's address | Fix the allowed addresses under **Settings**, **Integrations**, **Outside Agents** ([VAULT.md](VAULT.md#outbound-addresses)) |
 
 ## Removing it
 
-1. In Armada: **Settings**, **Chat**, the connection, **Remove**, then **Remove** again. Or:
+1. In Armada: **Settings**, **Integrations**, **Chat**, the connection, **Remove**, then **Remove** again. Or:
 
    ```bash
    armada chat connection remove contoso --yes --server https://armada.example.com

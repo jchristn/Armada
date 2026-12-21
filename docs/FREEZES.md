@@ -95,7 +95,7 @@ release only. [Guards](GUARDS.md) lists every limit, what applies to a piece of 
 ## Seeing freezes
 
 `armada freeze list` shows the active freezes with the work each holds; `--all` adds released ones. In the dashboard,
-freezes are under Settings > Guards (`/server?tab=guards`), and an executive's Desk lists the ones that hold its
+freezes are under Settings > Security > Guards (`/server?tab=security&part=guards`), and an executive's Desk lists the ones that hold its
 organization. A tenant sees its own freezes and those of the server.
 
 Changes arrive over the WebSocket as `freeze.changed` and `lineage.changed`, and are recorded as `freeze.placed` and

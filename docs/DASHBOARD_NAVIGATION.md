@@ -12,7 +12,7 @@ The sidebar starts with the agents, because in 2.0 people run an organization of
 | **AGENTS** | Organization (org chart, employees, directory, templates, standing orders, peers), Captains (logins, model profiles, reliability, docks, battery packs) |
 | **WORK** | Dispatch (with the Backlog), Missions (voyages, merge queue, feedback, black box), Fleet Actions, Delivery, Vessels (fleets, health, workspace) |
 | **INSIGHTS** | Insights, Activity (requests, events, usage, agent acts, tasks, lineages) |
-| **SETUP** | Configuration (pipelines, skills, prompts, playbooks, profiles, endpoints, harbors, memory, tool servers), Settings (server, storage, CLI tool permissions, diagnostics, tenants, users, access, vault, outside agents, chat, guards and freezes, auto-approve, notifications), API Explorer |
+| **SETUP** | Configuration (pipelines, skills, prompts, playbooks, profiles, endpoints, harbors, memory, tool servers), Settings (five tabs: Server; Access with users and tenants; Security with the vault, CLI tool permissions, auto-approve and guards; Integrations with chat, notifications and outside agents; Diagnostics with the checks and storage), API Explorer |
 
 Every page is reached from exactly one entry, as the entry itself or as a tab of its hub. The command palette (Cmd-K or
 Ctrl-K) also finds the tabs people look for by name, such as Freezes, Standing Orders, Lineages, Auto-approve, Pipelines and
@@ -84,7 +84,7 @@ Permissions), is one card that says who asks, for what, why this person is asked
 what is missing, with the choices Approve, Deny (with an optional reason), Approve and allow from now on, and Snooze.
 
 While anything is frozen a banner stands above every page, with the way to the Freezes list
-(`/server?tab=guards`) and, for a person who may, Release. Activity gains Agent Acts
+(`/server?tab=security&part=guards`) and, for a person who may, Release. Activity gains Agent Acts
 (`/activity?source=agent-acts`, filtered by `employee` and `lineage`) and Lineages (`/activity?source=lineages`); a
 lineage opens at `/lineages/{id}` with the trail `Dashboard > Activity > Lineages > {id}`. The Credentials tab of
 Settings is Access (`/server?tab=access`); `?tab=credentials` still opens it.
@@ -135,10 +135,10 @@ The Activity group of an employee's page has Acts, Incoming and Memory (`?tab=ac
 `memory`). Incoming lists what others sent the employee. Memory shows first the pinned notes that the employee has in
 front of it, with who wrote each and whether it is trusted, and then every note it can read.
 
-Settings > Notifications (`/server?tab=notifications`) holds what is pushed to the person who is signed in, their quiet
+Settings > Integrations > Notifications (`/server?tab=integrations&part=notifications`) holds what is pushed to the person who is signed in, their quiet
 hours and, for an administrator of the tenant, the notification endpoints with their delivery log.
 
-Publishing has these places. Settings > Vault (`/server?tab=vault`, `&secret={id}` opens one) holds the secrets and who
+Publishing has these places. Settings > Security > Vault (`/server?tab=security&part=vault`, `&secret={id}` opens one) holds the secrets and who
 receives each; the Permissions group of an employee shows its own. Delivery > Registries (`/delivery?tab=registries`,
 `/registries/{id}`) holds where packages are published and the tools of each computer. A release (`/releases/{id}`) shows
 its pipeline, a vessel's page has Ready To Publish and Release Settings (`/vessels/{id}#release-settings`), and a fleet's
@@ -190,7 +190,7 @@ A mission, a voyage and a lineage list their findings, one row each. The lineage
 went up and a dispute each have a color, an icon and a border of their own, defined once in
 `components/feedback/Feedback.css`.
 
-Settings, Guards (`/server?tab=guards`) has four views: Freezes (the default, so the older address still opens it),
+Settings, Security, Guards (`/server?tab=security&part=guards`) has four views: Freezes (the default, so the older address still opens it),
 Limits (`&view=limits`, for the tenant or for any employee), What limits stopped (`&view=trips`) and Budgets
 (`&view=budgets`, empty until somebody sets one).
 
@@ -211,6 +211,54 @@ the latest gate report, and Battery Runs lists evaluation and gate runs with a C
 (or Measure it under Track record on an employee's Overview) shows what would run and roughly what it uses, then starts it.
 Minimum for Reviewers on the Server page is empty until a person fills it. The TUI has the same three
 tabs and the mobile app has Model Profiles; their parity manifests track what each surface covers.
+
+## Settings
+
+Settings (`/server`) has five tabs, and each tab holds sections, one under the other, each under its own heading, so
+that a person finds a setting by what it is about rather than in a long strip of tabs:
+
+| Tab | Address | Sections, in order (`&part=`) |
+|---|---|---|
+| Server | `/server?tab=server` (the default) | Server settings, version, health, backups and stopping the Admiral, in one page |
+| Access | `/server?tab=access` | Access (sign-ins and tokens), Users (admins and tenant admins), Tenants (admins) |
+| Security | `/server?tab=security` | Vault, CLI Tool Permissions, Auto-approve (admins and tenant admins), Guards |
+| Integrations | `/server?tab=integrations` | Chat (Slack and Microsoft Teams), Notifications, Outside Agents (admins and tenant admins) |
+| Diagnostics | `/server?tab=diagnostics` | Diagnostics (the checks), Storage (admins) |
+| What Changed | `/server?tab=what-changed` | Only after an upgrade from an older major version |
+
+A tab with more than one section starts with a line of links, **On this tab**, one per section. `&part=` names the
+section a link opens at, for example `/server?tab=security&part=vault`: the page scrolls to it and holds it there while
+the sections above it load, until you scroll. A section keeps its own address values (`&secret=`, `&request=`,
+`&section=rules`, `&view=limits`). The tab strip and the section headings do not move while the sections load
+(`scripts/dashboard/layout-stability.mjs`). `lib/settingsLayout.ts` holds the layout; the TUI and the phone show the
+same tabs, with the sections of a tab in a second strip because a terminal and a phone show one at a time, and the
+VS Code tree lists the same tabs.
+
+### Settings moved
+
+Before 2.0, Settings had a tab for each of these. Every old address still works: it opens the section on its new tab,
+and the address bar then shows the new address, so back and refresh stay there. Other values in the address are kept.
+
+| Old address | Opens |
+|---|---|
+| `/server?tab=server` | Server (unchanged) |
+| `/server?tab=access`, `/server?tab=credentials` | Access, Access (the first section) |
+| `/server?tab=users` | Access, Users (`/server?tab=access&part=users`) |
+| `/server?tab=tenants` | Access, Tenants (`/server?tab=access&part=tenants`) |
+| `/server?tab=vault` | Security, Vault (`/server?tab=security&part=vault`) |
+| `/server?tab=cli-permissions` | Security, CLI Tool Permissions (`/server?tab=security&part=cli-permissions`) |
+| `/server?tab=auto-approve` | Security, Auto-approve (`/server?tab=security&part=auto-approve`) |
+| `/server?tab=guards` | Security, Guards (`/server?tab=security&part=guards`; `&view=` is kept) |
+| `/server?tab=budgets` | Security, Guards, Budgets (`/server?tab=security&part=guards&view=budgets`) |
+| `/server?tab=chat` | Integrations, Chat (`/server?tab=integrations&part=chat`) |
+| `/server?tab=notifications` | Integrations, Notifications (`/server?tab=integrations&part=notifications`) |
+| `/server?tab=a2a` | Integrations, Outside Agents (`/server?tab=integrations&part=a2a`) |
+| `/server?tab=diagnostics` | Diagnostics, Diagnostics (the first section) |
+| `/server?tab=storage` | Diagnostics, Storage (`/server?tab=diagnostics&part=storage`) |
+| `/server?tab=what-changed` | What Changed (unchanged) |
+
+The server still writes the old addresses in some links (a CLI permission request in Needs You or a push notification);
+every client opens them at the new place.
 
 ## Runtime logins
 

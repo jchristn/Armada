@@ -56,6 +56,12 @@ captains and a Mux runtime creates one captain with that many slots (the button 
 Captains**). See [SCHEDULING.md](SCHEDULING.md#capacity). The wizard ends when the built-in executive answers a first
 question about the vessel.
 
+Settings has the dashboard's tabs: Server, Access (Access, Users, Tenants), Security (Vault, CLI Tool Permissions,
+Auto-approve, Guards), Integrations (Chat) and Diagnostics (the checks, Storage). A tab that holds more than one section
+shows them one at a time under a switch at its top (`?part=` in the address, as on the dashboard); what is pushed to you
+is in the app's own preferences, and outside agents are changed at a desk. Links to the tabs Settings had before 2.0,
+such as `/server?tab=vault` in a notification, open their section.
+
 After an upgrade from an older major version, the app opens **Settings > What Changed** once for each person. The tab stays
 there; a server that was never upgraded does not have it.
 
@@ -200,7 +206,7 @@ server cannot be reached, the app signs out on the phone and says that the sessi
   returns and when the app comes back to the front, until it knows whether the answer arrived or did not (then
   **Not sent**, with **Retry**). An item that someone else answered says who and from where. **Your answers** in
   Needs You keeps the latest ones.
-- **Freezes.** A banner shows while work is frozen and opens **Server > Guards**, the list of freezes with who placed
+- **Freezes.** A banner shows while work is frozen and opens **Settings > Security > Guards**, the list of freezes with who placed
   each, why and what it holds, and **Release** for those allowed to release it. An executive's page has **Freeze**, a
   lineage has **Freeze** and **Close**.
 - **Tokens.** **Server > Access** shows each token and what it may do, and lets you take back approvals lent to it.

@@ -33,7 +33,7 @@ Values you will collect, and where each one goes:
 | Bot token | `xoxb-...` | Slack: **OAuth & Permissions**, **Bot User OAuth Token** | Field **Bot token** (dashboard), or the prompt `Bot token (starts with xoxb-):` (CLI) | Vault secret `chat.<connection id>`, kind `Token` |
 
 Armada creates both vault secrets itself, in your tenant's vault, when you connect. You never create them by hand, and Armada
-never shows them again. `armada secret list` and the dashboard's **Settings**, **Vault** show them by name only.
+never shows them again. `armada secret list` and the dashboard's **Settings**, **Security**, **Vault** show them by name only.
 
 **Never paste a token** into a chat message, a ticket, a command line argument, an environment variable of a captain, a
 standing order or a prompt. Type it only into the two Armada fields, the CLI prompt that does not echo, or a file you name with
@@ -59,7 +59,7 @@ armada whoami --server https://armada.example.com
 
 The manifest tells Slack everything about the app: its name, its bot user, the scopes, the events and that Socket Mode is on.
 
-**Dashboard.** Go to **Settings**, the **Chat** tab (the address is `/dashboard/server?tab=chat`). With no connection yet you
+**Dashboard.** Go to **Settings**, the **Integrations** tab, **Chat** (the address is `/dashboard/server?tab=integrations&part=chat`). With no connection yet you
 see two cards; choose **Connect Slack** (with a connection already there, **Connect Slack** is a button at the top right).
 The page **Connect Slack** opens. Its first step, **Create the app**, has the button **Create the app in Slack**: it opens
 Slack with the manifest filled in. If nothing is filled in, open **Nothing filled in?**, and choose **Copy the manifest**.
@@ -152,14 +152,14 @@ The command waits up to 20 seconds and prints the state. Then make the executive
 armada chat link add acme direct --kind Office --employee Ava --server https://armada.example.com
 ```
 
-**TUI.** `armada tui --server https://armada.example.com`, then **Settings**, **Chat**, does the same as the CLI.
+**TUI.** `armada tui --server https://armada.example.com`, then **Settings**, **Integrations**, **Chat**, does the same as the CLI.
 
 ## 8. Link your own Slack account
 
 Armada acts on a message only when it knows which Armada person wrote it. You link your account once, with a one-time code.
 
 **Dashboard.** On the connection's page, **Finish setting up**, step **Send a code to the app**, shows `link ABCDEFGHJK` and
-**Open the app in Slack**. Later the same is under **Settings**, **Chat**, **Your chat account**, **Get a code**.
+**Open the app in Slack**. Later the same is under **Settings**, **Integrations**, **Chat**, **Your chat account**, **Get a code**.
 
 **CLI.**
 
@@ -167,7 +167,7 @@ Armada acts on a message only when it knows which Armada person wrote it. You li
 armada chat person link acme --server https://armada.example.com
 ```
 
-**Phone.** Settings, Chat, the connection, **Get a code**.
+**Phone.** Settings, Integrations, Chat, the connection, **Get a code**.
 
 Then, in Slack, open the app (left sidebar, **Apps**, the app's name; or search for it), and in its **Messages** tab send
 `link ABCDEFGHJK` within ten minutes. The app answers "Linked. From now on what you write here counts as ...". Every person who
@@ -184,7 +184,7 @@ dashboard, **Finish setting up**, step **Say hello**, turns green when the first
    top, **Integrations**, **Add apps**. A private channel works the same way.
 2. In Armada, link the channel and say what it is for.
 
-**Dashboard.** **Settings**, **Chat**, **Channels**, **Link a channel** (or the same button on the connection's page):
+**Dashboard.** **Settings**, **Integrations**, **Chat**, **Channels**, **Link a channel** (or the same button on the connection's page):
 
 | Field | What to choose |
 |---|---|
@@ -285,11 +285,11 @@ the permissions the app lacks. Then `armada doctor --server ...` and `armada cha
 | The app answers "I do not know who you are in Armada" | Your Slack account is not linked | Step 8 |
 | The code is "not working" | It ran out (ten minutes), was used, was made for another connection, or was sent in a channel instead of a direct message | Get a new code and send it in the app's **Messages** tab |
 | `#name` is not found | The channel is private and the app is not in it, or it is archived | Invite the app first, or paste the channel's link |
-| `address_refused` | Your tenant's outbound policy refuses Slack's address | Remove the refusing entry under **Settings**, **Outside Agents**, allowed addresses ([VAULT.md](VAULT.md#outbound-addresses)) |
+| `address_refused` | Your tenant's outbound policy refuses Slack's address | Remove the refusing entry under **Settings**, **Integrations**, **Outside Agents**, allowed addresses ([VAULT.md](VAULT.md#outbound-addresses)) |
 
 ## Removing it
 
-1. In Armada: **Settings**, **Chat**, the connection, **Remove**, then **Remove** again. Or:
+1. In Armada: **Settings**, **Integrations**, **Chat**, the connection, **Remove**, then **Remove** again. Or:
 
    ```bash
    armada chat connection remove acme --yes --server https://armada.example.com

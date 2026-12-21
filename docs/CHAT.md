@@ -72,7 +72,7 @@ runs over SignalR, for which Microsoft names its client `Microsoft.AspNetCore.Si
 A connection is one Slack workspace or one Teams bot. Its tokens go into the vault of the organization and are never shown
 again. `State` and `LastError` say whether it works, and what to do when it does not.
 
-In the dashboard, Settings, Chat, **Connect Slack** or **Connect Microsoft Teams** shows these steps on one page. It then links the
+In the dashboard, Settings, Integrations, Chat, **Connect Slack** or **Connect Microsoft Teams** shows these steps on one page. It then links the
 app's direct messages to the executive you choose, gives you a code that tells Armada who you are, and is done at the first answer.
 Follow a team from the same page, or from the page of its manager: the team's work then has one thread for each piece of work in
 the channel you choose, and **Turn off** stops it.
@@ -154,8 +154,8 @@ it, and its name. From Teams it learns only whether the app is installed there. 
 | Client | What it does |
 |---|---|
 | CLI | `armada chat connection`, `link`, `person`, `post` and `manifest` do all of it, for example `armada chat link add acme "#builds" --kind TeamFeed --employee Ava`. Credentials are typed without echo or read from a file (`--bot-token-file`, `--app-token-file`, `--client-secret-file`), never given as arguments |
-| TUI | Settings, Chat does all of it; a channel is given as in the CLI |
-| Phone | Settings, Chat shows how each connection stands, makes a code for your own account and unlinks it, and lists the linked channels with what each is for ("Office of Ava", "Follow the team of Ava"). Admins also see each permission the app lacks. Setup opens the dashboard |
+| TUI | Settings, Integrations, Chat does all of it; a channel is given as in the CLI |
+| Phone | Settings, Integrations, Chat shows how each connection stands, makes a code for your own account and unlinks it, and lists the linked channels with what each is for ("Office of Ava", "Follow the team of Ava"). Admins also see each permission the app lacks. Setup opens the dashboard |
 | VS Code | **Armada: Slack and Microsoft Teams...** does what the phone does, in two lists: the connections, then for one of them your code or account, its channels, what the app lacks, and Unlink last. A conversation that came from a chat shows where it was written in **Executives in an Editor Tab**. The dashboard's Chat page also opens from Manage |
 
 ### Over MCP
