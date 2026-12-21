@@ -240,7 +240,7 @@ namespace Test.Shared.Suites.E2E
                 await AssertBadRuleAsync(a, new { Name = "None cause", Cause = "None", Match = new { FailureKinds = new[] { "Timeout" } } }, "None").ConfigureAwait(false);
                 await AssertBadRuleAsync(a, new { Name = "Bad regex", Cause = "Protocol", Match = new { TextPattern = "(unclosed" } }, "regular expression").ConfigureAwait(false);
                 await AssertBadRuleAsync(a, new { Name = new string('n', 201), Cause = "Protocol", Match = new { FailureKinds = new[] { "Timeout" } } }, "200").ConfigureAwait(false);
-                await AssertBadRuleAsync(a, new { Name = "Bad enum", Cause = "Protocol", Match = new { FailureKinds = new[] { "Sloppy" } } }, "Invalid request body").ConfigureAwait(false);
+                await AssertBadRuleAsync(a, new { Name = "Bad enum", Cause = "Protocol", Match = new { FailureKinds = new[] { "Sloppy" } } }, "Match.FailureKinds[0] must be one of").ConfigureAwait(false);
                 await AssertBadRuleAsync(a, new { }, "Name").ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.Conflict, await a.PostAsync("/api/v1/failure-cause-rules", JsonHelper.ToJsonContent(new { Name = "prose RESULT", Cause = "ToolUse", Match = new { FailureKinds = new[] { "Timeout" } } })).ConfigureAwait(false), "duplicate name in the tenant");
                 HttpResponseMessage sameNameB = await b.PostAsync("/api/v1/failure-cause-rules", JsonHelper.ToJsonContent(new { Name = "Prose result", Cause = "ToolUse", Match = new { FailureKinds = new[] { "Timeout" } } })).ConfigureAwait(false);

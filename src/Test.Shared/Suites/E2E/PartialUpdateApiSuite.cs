@@ -176,7 +176,7 @@ namespace Test.Shared.Suites.E2E
 
             // The word the removal notice gives for persona works on a mission body too.
             Mission rest = await SendMissionAsync(client, HttpMethod.Post, "/api/v1/missions", new { Title = "rest " + suffix, Description = "d", employee = "Worker" }, token).ConfigureAwait(false);
-            AssertEqual("Worker", rest.EmployeeName, "employee on create");
+            AssertEqual("Software Engineer", rest.EmployeeName, "employee on create, by its 1.x name");
             Mission mcp = await SendMissionAsync(client, HttpMethod.Post, "/api/v1/missions", new { Title = "mcp " + suffix, Description = "d", EmployeeName = "Worker" }, token).ConfigureAwait(false);
             string path = "/api/v1/missions/" + rest.Id;
 
@@ -209,7 +209,7 @@ namespace Test.Shared.Suites.E2E
             rest.EmployeeName = "Judge";
             rest.Duty = DutyEnum.Judge;
             rest = await SendMissionAsync(client, HttpMethod.Put, path, rest, token).ConfigureAwait(false);
-            AssertEqual("Judge", rest.EmployeeName, "EmployeeName changed beside the stored EmployeeId");
+            AssertEqual("Code Reviewer", rest.EmployeeName, "EmployeeName changed beside the stored EmployeeId");
             rest.EmployeeId = employeeId;
             rest = await SendMissionAsync(client, HttpMethod.Put, path, rest, token).ConfigureAwait(false);
             AssertEqual(name, rest.EmployeeName, "EmployeeId changed beside the stored EmployeeName");

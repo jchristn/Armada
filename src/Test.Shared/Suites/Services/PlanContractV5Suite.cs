@@ -49,7 +49,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(ArchitectPlanParseStatusEnum.Parsed, parsed.Status, String.Join("\n", parsed.Errors));
             AssertEqual(AgentRuntimeEnum.Mux, parsed.Plan!.Missions[0].CaptainTarget!.Runtime);
             AssertEqual(8, parsed.Plan.Missions[0].Estimate!.Steps);
-            AssertEqual("Judge", parsed.Plan.Missions[2].Verifier);
+            AssertEqual("Code Reviewer", parsed.Plan.Missions[2].Verifier);
         }
 
         private static void V4Unchanged()
@@ -87,7 +87,7 @@ namespace Test.Shared.Suites.Services
             ExpectFinding(m => m.Estimate = new SliceEstimate { Files = -1 }, "missions[2].estimate.files", PlanSliceFindingCodeEnum.InvalidEstimate);
             ExpectFinding(m => m.Estimate = new SliceEstimate { ContextTokens = Int32.MaxValue }, "missions[2].estimate.contextTokens", PlanSliceFindingCodeEnum.InvalidEstimate);
             ExpectFinding(m => m.CaptainTarget = new CaptainTarget { Kind = CaptainTargetKindEnum.Captain }, "missions[2].captainTarget", PlanSliceFindingCodeEnum.InvalidCaptainTarget);
-            ExpectFinding(m => m.Verifier = "worker", "missions[2].verifier", PlanSliceFindingCodeEnum.VerifierIsBuilder);
+            ExpectFinding(m => m.Verifier = "software engineer", "missions[2].verifier", PlanSliceFindingCodeEnum.VerifierIsBuilder);
         }
 
         private static void FileErrors()

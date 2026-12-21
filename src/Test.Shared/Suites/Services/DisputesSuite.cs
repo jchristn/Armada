@@ -107,9 +107,9 @@ namespace Test.Shared.Suites.Services
             AssertEqual("fnd_one", outcomes.Applied.Single().Id);
             AssertEqual(2, rig.Turns.Filed.Count(n => n.DedupeKey!.StartsWith("dispute-decided:", StringComparison.Ordinal)), "both are told");
             AssertEqual(2, changes.Count);
-            DisputeDecidedException? refused = null;
+            AlreadyAnsweredException? refused = null;
             try { await rig.Disputes.DecideAsync(rig.Fx.Admin, opened.Id, new DisputeDecisionRequest { Decision = DisputeDecisionEnum.Overrule, Reason = "no" }); }
-            catch (DisputeDecidedException ex) { refused = ex; }
+            catch (AlreadyAnsweredException ex) { refused = ex; }
             AssertEqual("DisputeDecided", refused?.Code, "decided once, also for a person");
             await AssertThrowsAsync<DisputeDecidedException>(() => rig.Disputes.OpenAsync(Opening(rig.Fx.Builder, sibling)), "reopened");
             await AssertThrowsAsync<DisputeDecidedException>(() => rig.Disputes.OpenAsync(Opening(sibling, rig.Fx.Builder, "fnd_two")), "the same finding under a new id");

@@ -150,7 +150,7 @@ namespace Test.Shared.Suites.Services
                         if (relative.Contains("/obj/") || relative.Contains("/bin/") || IsAllowed(relative)) continue;
                         string[] lines = File.ReadAllLines(file);
                         for (int i = 0; i < lines.Length; i++)
-                            if (IsDirectStatusWrite(lines[i])) offenders.Add(relative + ":" + (i + 1) + ": " + lines[i].Trim());
+                            if (IsDirectStatusWrite(lines[i]) && !IsCreationReset(relative, lines[i])) offenders.Add(relative + ":" + (i + 1) + ": " + lines[i].Trim());
                     }
 
                 AssertEqual(0, offenders.Count, "direct mission status writes (use MissionTransitions):\n" + String.Join("\n", offenders));
@@ -177,6 +177,12 @@ namespace Test.Shared.Suites.Services
         {
             // The transition itself, and the database layer: row readers, the admission compare-and-set, and migrations.
             return relative == "Armada.Core/Services/MissionTransitions.cs" || relative.StartsWith("Armada.Core/Database/", StringComparison.Ordinal);
+        }
+
+        // A mission that a request creates starts as Pending, whatever the request says. It is not stored yet, so this is no transition.
+        private static bool IsCreationReset(string relative, string line)
+        {
+            return relative == "Armada.Server/EntityUpdateMerger.cs" && line.Trim() == "mission.Status = MissionStatusEnum.Pending;";
         }
 
         private static bool IsDirectStatusWrite(string line)

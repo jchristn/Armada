@@ -41,6 +41,7 @@ namespace Test.Shared.Suites.Services
             Captain captain = new Captain("one");
             stub.Replies["GET /api/v1/captains"] = Json(Page(captain));
             stub.Replies["POST /api/v1/captains/enumerate"] = Json(Page(captain));
+            stub.Replies["POST /api/v1/freezes/enumerate"] = Json(new EnumerationResult<Freeze>());
             stub.MissionCreateReply = ArmadaJson.Serialize(new Mission("Summarize", "Summarize") { WorkspaceKind = WorkspaceKindEnum.Scratch });
             HelmCliRun run = await RunAsync(stub, "go", "Summarize the table", "--workspace", "scratch").ConfigureAwait(false);
             AssertEqual(0, run.ExitCode, run.StandardError + run.Output);

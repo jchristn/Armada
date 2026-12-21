@@ -180,6 +180,10 @@ namespace Test.Shared.Infrastructure
             new ReferenceCase("POST /fleet-actions/run", "{\"FromTargetStatuses\":[\"Failed\"],\"Definition\":{\"Name\":\"$n\",\"Kind\":\"Mission\",\"PromptTemplate\":\"do it\"}}", "FromRunId=order"),
             new ReferenceCase("POST /secret-grants", "{\"Secret\":\"$secret\",\"Employee\":\"$employee\",\"DeliveryMode\":\"EnvironmentVariable\",\"VariableName\":\"K\",\"Scopes\":[{\"Kind\":\"Vessel\",\"Value\":\"*\"}]}", "SourceGrantId=grant"),
             new ReferenceCase("POST /voyages", "{\"Title\":\"$n\",\"VesselId\":\"$vessel\",\"Missions\":[{\"Title\":\"one\",\"Description\":\"do it\"}]}", "PlaybookSnapshots.0.PlaybookId=!playbook"),
+            new ReferenceCase("POST /executives", "{\"Name\":\"x-$n\",\"Title\":\"t\",\"Reason\":\"r\",\"StandingOrder\":{\"Title\":\"$n\",\"Objective\":\"o\",\"Schedule\":\"Interval\",\"MinIntervalMinutes\":60}}", "StandingOrder.VesselId=vessel"),
+            new ReferenceCase("POST /executives/preview", "{\"Name\":\"x-$n\",\"Title\":\"t\",\"StandingOrder\":{\"Title\":\"$n\",\"Objective\":\"o\",\"Schedule\":\"Interval\",\"MinIntervalMinutes\":60}}", "StandingOrder.VesselId=vessel"),
+            new ReferenceCase("POST /wakes", "{\"EmployeeId\":\"$employee\",\"Note\":\"$n\",\"AfterMinutes\":60}", "EmployeeId=employee"),
+            new ReferenceCase("POST /standing-approvals", "{\"Scope\":\"Employee\",\"EmployeeId\":\"$employee\",\"Acts\":[\"CheckCommand\"],\"Reason\":\"r\"}", "EmployeeId=employee"),
         };
 
         /// <summary>
@@ -206,6 +210,13 @@ namespace Test.Shared.Infrastructure
             [@"POST /api/v1/captains/\{id\}/(evaluate|usage/capture) CaptainId"] = "The captain of the path wins",
             [@"POST /api/v1/secret-grants/preview (WorkflowProfileId|SourceGrantId)"] = "The same checks as POST /api/v1/secret-grants",
             [@"POST /api/v1/vessels/import (BatchId|FleetId)"] = "VesselImportService looks both up in the tenant, the batch first",
+            [@"(POST|PUT) /api/v1/chat/connections\S* (WorkspaceId|AppId|ChannelId)"] = "Ids of Slack or Teams, not of a record of Armada",
+            [@"(POST|PUT) /api/v1/chat/links\S* ChannelId"] = "An id of Slack or Teams, not of a record of Armada",
+            [@"(POST|PUT) /api/v1/chat/links\S* (ConnectionId|LineageId|UserIds)"] = "ChatLinkService looks each up in the tenant",
+            [@"(POST|PUT) /api/v1/triggers\S* ChatLinkId"] = "TriggerService looks the link up in the tenant",
+            [@"POST /api/v1/executives(/preview)? StandingOrder\.EmployeeId"] = "The new executive always wins",
+            [@"(POST|PUT) /api/v1/registries\S* Key\.ChatConnectionId"] = "Written by the server",
+            [@"POST /api/v1/voyages Missions\.StartFromMissionId"] = "UnlandedStart looks the mission up in the caller's scope",
             [@"\S+ \S+ (TurnId|ExternalId|AccessKeyId|BatchId|\w+\.RuleId|CompletedStepIds|\S+\.RequirementIds)"] = "Not the id of a record of Armada"
         };
     }

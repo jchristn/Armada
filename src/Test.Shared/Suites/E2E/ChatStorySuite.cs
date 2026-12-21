@@ -123,7 +123,7 @@ namespace Test.Shared.Suites.E2E
 
             // Each is told at once, in a turn of its own.
             foreach (Employee employee in new[] { executive, release, quality })
-                AssertTrue(await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(world.Organization.Runs.Any(r => r.Prompt.Contains("You are " + employee.Name + " (", StringComparison.Ordinal) && r.Prompt.Contains(PersonSays, StringComparison.Ordinal))), A2AWorld.TimeoutMs).ConfigureAwait(false), employee.Name + " reads it");
+                AssertTrue(await LiveServerSetup.WaitUntilAsync(() => Task.FromResult(world.Organization.Runs.Any(r => (r.Prompt.Contains("You are " + employee.Name + " (", StringComparison.Ordinal) || r.Prompt.Contains("You are " + employee.Name + ", ", StringComparison.Ordinal)) && r.Prompt.Contains(PersonSays, StringComparison.Ordinal))), A2AWorld.TimeoutMs).ConfigureAwait(false), employee.Name + " reads it");
             AssertEqual(expected.Length, service.Sent.Count, "the channel has what it had: the person's words are there already");
         }
 

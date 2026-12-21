@@ -409,10 +409,10 @@ namespace Test.Shared.Suites.E2E
             new NameTableRow("Organization tree")
             {
                 Word = "organization",
-                Routes = new List<string> { "GET /api/v1/organization/tree", "GET /api/v1/organization/tree/{id}", "GET /api/v1/organization/advice", "POST /api/v1/organization/advice/enumerate" },
-                Tools = new List<string> { "get_organization_tree", "get_organization_advice" },
+                Routes = new List<string> { "GET /api/v1/organization/tree", "GET /api/v1/organization/tree/{id}", "GET /api/v1/organization/advice", "POST /api/v1/organization/advice/enumerate", "GET /api/v1/organization/company-structure", "POST /api/v1/organization/company-structure/adopt" },
+                Tools = new List<string> { "get_organization_tree", "get_organization_advice", "preview_company_structure", "adopt_company_structure" },
                 SocketCommands = new List<string> { "list_organization_advice" },
-                Commands = new List<string> { "org tree", "org advice" },
+                Commands = new List<string> { "org tree", "org advice", "org adopt-company" },
                 Client = "OrganizationClient"
             },
             // No word and no commands: "pipeline" and "mission" name 1.x surfaces this table does not list. Services.HelmRouting runs the commands.

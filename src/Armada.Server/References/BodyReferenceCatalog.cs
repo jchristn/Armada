@@ -39,6 +39,8 @@ namespace Armada.Server.References
             ["POST /api/v1/employees/{id}/memory"] = "VesselId=Vessel",
             ["PUT /api/v1/employees/{id}/memory/{memoryId}"] = "VesselId=Vessel",
             ["POST /api/v1/employees/hire/preview"] = "DefaultCaptainId=Captain " + Routing,
+            ["POST /api/v1/executives"] = "StandingOrder.VesselId=Vessel",
+            ["POST /api/v1/executives/preview"] = "StandingOrder.VesselId=Vessel",
             ["POST /api/v1/fleet-actions"] = "PipelineId=Pipeline",
             ["PUT /api/v1/fleet-actions/{id}"] = "PipelineId=Pipeline",
             ["POST /api/v1/fleet-actions/run"] = "Overrides.PipelineId=Pipeline Definition.PipelineId=Pipeline",

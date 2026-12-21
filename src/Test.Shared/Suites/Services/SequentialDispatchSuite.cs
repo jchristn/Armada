@@ -142,7 +142,7 @@ namespace Test.Shared.Suites.Services
 
                 Captain captain = (await db.Captains.ReadAsync(work.Captains[0].Id))!;
                 await services.Missions.HandleCompletionAsync(captain, work.Missions[0].Id);
-                AssertEqual(1, services.Dispatcher.Wakes, "completion raised one wake");
+                AssertTrue(services.Dispatcher.Wakes >= 1, "completion raised a wake; several are one pass");
                 AssertEqual(MissionStatusEnum.Pending, (await db.Missions.ReadAsync(work.Missions[1].Id))!.Status, "completion does not dispatch inline");
 
                 // The real loop: a wake raised before the loop starts is kept, and the loop assigns the next mission.

@@ -1130,7 +1130,7 @@ concept, the reason is nearly always that the act is a person's and MCP carries 
 |---|---|---|---|---|---|---|
 | Employee | `/employees` | `create_employee`, `get_employee`, `update_employee`, `retire_employee`; `employees` | `armada employee` | `EmployeesClient` | `employee.changed` | `emp_` |
 | Revision | `/employees/{id}/revisions` | `rollback_employee`; `employee_revisions` | `armada employee revisions` | `EmployeesClient` | `employee.changed` | `erv_` |
-| Organization tree | `/organization/tree`, `/organization/advice` | `get_organization_tree`, `get_organization_advice` | `armada org` | `OrganizationClient` | | |
+| Organization tree | `/organization/tree`, `/organization/advice`, `/organization/company-structure` | `get_organization_tree`, `get_organization_advice`, `preview_company_structure`, `adopt_company_structure` | `armada org` | `OrganizationClient` | | |
 | Team connection | `/team-connections` | `connect_teams`, `disconnect_teams`; `team_connections` | `armada org connect`, `armada org disconnect` | `OrganizationClient` | | `tcn_` |
 | Executive | `/executives`, `/executives/{id}/members` | `whoami`; `executives`. Creating one and naming its members are a person's acts | `armada executive` | `ExecutivesClient` | | `emp_` |
 | Conversation and turn | `/conversations` | `create_conversation`, `send_conversation_message`, `cancel_turn`; `conversations` | `armada executive say`, `armada employee say` | `ConversationsClient` | `conversation.*`, `turn.changed` | `ath_` (kept), `trn_` |

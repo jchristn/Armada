@@ -1037,7 +1037,7 @@ namespace Armada.Core.Services
                 Name = DutyCatalog.ReleaseTemplateName,
                 Description = "Release engineer employee: prepares releases and publishes what another employee verified.",
                 Category = "employee",
-                Content = DutyCatalog.ReleasePrompt
+                Content = DutyCatalog.ReleasePrompt + "\n\n" + UntrustedContent.EmployeeGuidance + "\n"
             };
 
             // The managers of the company structure, with the instructions of their role templates (examples/employee-templates).
@@ -1188,7 +1188,7 @@ namespace Armada.Core.Services
             EmployeeTemplateLibraryEntry entry = Armada.Core.Services.Hiring.EmployeeTemplateLibrary.Find(role)
                 ?? throw new InvalidOperationException("The role template " + role + " is not in the library.");
             string? instructions = Armada.Core.Services.Hiring.EmployeeTemplateMarkdown.Parse(entry.Markdown!).Instructions;
-            return new EmbeddedTemplate { Name = name, Description = description, Category = "employee", Content = instructions ?? entry.Description ?? description };
+            return new EmbeddedTemplate { Name = name, Description = description, Category = "employee", Content = (instructions ?? entry.Description ?? description).TrimEnd() + "\n\n" + UntrustedContent.EmployeeGuidance + "\n" };
         }
 
         #endregion

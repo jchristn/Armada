@@ -94,6 +94,7 @@ namespace Test.Shared.Suites.Services
             RecordingAdmiralStub stub = new RecordingAdmiralStub();
             stub.Replies["GET /api/v1/employees/by-name/Judge"] = Json(TuiTrackRecordFixtures.Judge());
             stub.Replies["GET /api/v1/employees/emp_judge/track-record"] = Json(record);
+            stub.Replies["GET /api/v1/employees/emp_judge/next-wake"] = Json(new NextWake { EmployeeId = "emp_judge" });
             stub.Replies["GET /api/v1/captains"] = Json(new EnumerationResult<Captain> { Objects = new List<Captain> { new Captain("Ada") { Id = "cpt_1" } }, TotalRecords = 1 });
             stub.Replies["POST " + Runs] = Json(TuiTrackRecordFixtures.Plan());
             SettingsData settings = new SettingsData { Verification = new Armada.Core.Settings.VerificationSettings() };

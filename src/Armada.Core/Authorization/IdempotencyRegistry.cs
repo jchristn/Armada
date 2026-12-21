@@ -329,7 +329,6 @@ namespace Armada.Core.Authorization
             None("probe_tool_server", "A probe stores only the server's last health, and a repeat probes again.");
             Stores("connect_teams");
             Stores("apply_manifest");
-            None("adopt_company_structure", "A repeat finds the company structure in place and changes nothing.");
             Stores("hire_employee");
             Stores("add_remote_employee");
             Credential("create_trigger");

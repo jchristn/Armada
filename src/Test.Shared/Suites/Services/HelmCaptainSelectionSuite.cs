@@ -181,6 +181,7 @@ namespace Test.Shared.Suites.Services
                         new List<Vessel> { new Vessel("demo", "https://example.com/demo.git") { Id = "vsl_1" } }, 1)));
                     stub.Replies["GET /api/v1/captains"] = StubAdmiralReply.Json(ArmadaJson.Serialize(EnumerationResult<Captain>.Create(new EnumerationQuery { MaxResults = 100 },
                         new List<Captain> { new Captain("claude-1") { Id = "cpt_1" } }, 1)));
+                    stub.Replies["POST /api/v1/freezes/enumerate"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new EnumerationResult<Freeze>()));
                     stub.Replies["POST /api/v1/voyages"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new Voyage("Update dependencies") { Id = "vyg_1" }), 201);
                     HelmCliRun run = await Run(stub, "go", "Update dependencies", "--vessel", "demo", "--runtime", "claude", "--strategy", "lowest-usage").ConfigureAwait(false);
                     AssertEqual(0, run.ExitCode, run.StandardError + run.Output);
@@ -229,6 +230,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (RecordingAdmiralStub stub = new RecordingAdmiralStub())
                 {
+                    stub.Replies["POST /api/v1/freezes/enumerate"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new EnumerationResult<Freeze>()));
                     stub.Replies["POST /api/v1/voyages"] = StubAdmiralReply.Json(ArmadaJson.Serialize(new Voyage("Docs") { Id = "vyg_2" }), 201);
                     HelmCliRun run = await Run(stub, "voyage", "create", "Docs", "--vessel", "vsl_1", "--mission", "Write docs", "--runtime", "codex", "--model", "gpt-5.5", "--strategy", "drain").ConfigureAwait(false);
                     AssertEqual(0, run.ExitCode, run.StandardError + run.Output);

@@ -100,7 +100,9 @@ namespace Test.Shared.Suites.E2E
                         await UsageTestData.StatusAsync(client, "/api/v1/usage/latest?captainIds=" + ids, HttpStatusCode.BadRequest).ConfigureAwait(false);
                     await UsageTestData.StatusAsync(client, path + "&captainId=" + a.Id, HttpStatusCode.BadRequest).ConfigureAwait(false);
                     await UsageTestData.StatusAsync(client, path.Replace(empty.Id, hidden.Id), HttpStatusCode.NotFound).ConfigureAwait(false);
-                    await UsageTestData.StatusAsync(client, path.Replace(empty.Id, hidden.Id) + "&bucketMinutes=bad", HttpStatusCode.NotFound).ConfigureAwait(false);
+                    // A bad filter is refused before any id is read, so the answer is the same for an id the caller may not see.
+                    await UsageTestData.StatusAsync(client, path + "&bucketMinutes=bad", HttpStatusCode.BadRequest).ConfigureAwait(false);
+                    await UsageTestData.StatusAsync(client, path.Replace(empty.Id, hidden.Id) + "&bucketMinutes=bad", HttpStatusCode.BadRequest).ConfigureAwait(false);
                     EnumerationResult<UsageSnapshotView> encoded = await UsageTestData.GetAsync<EnumerationResult<UsageSnapshotView>>(client, path.Replace(",", "%2C")).ConfigureAwait(false);
                     AssertEqual(1L, encoded.TotalRecords, "encoded batch separator is decoded exactly once");
                     await UsageTestData.StatusAsync(client, path.Replace(empty.Id, "cpt_missing"), HttpStatusCode.NotFound).ConfigureAwait(false);

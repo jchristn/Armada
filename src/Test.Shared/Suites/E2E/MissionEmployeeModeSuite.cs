@@ -58,10 +58,10 @@ namespace Test.Shared.Suites.E2E
                 List<Mission> restMissions = await MissionsAsync(rest, restVoyage.Id, ct).ConfigureAwait(false);
                 AssertEqual(2, restMissions.Count, "one stage per mission");
                 Mission audit = restMissions.Single(m => m.Title == "audit");
-                AssertEqual("Judge", audit.EmployeeName);
+                AssertEqual("Code Reviewer", audit.EmployeeName, "the 1.x name finds the employee, and its current name is stored");
                 AssertEqual(MissionModeEnum.Audit, audit.Mode);
                 Mission research = restMissions.Single(m => m.Title == "research");
-                AssertEqual("Worker", research.EmployeeName);
+                AssertEqual("Software Engineer", research.EmployeeName);
                 AssertEqual(MissionModeEnum.Research, research.Mode);
 
                 using HttpResponseMessage badMode = await rest.PostAsync("/api/v1/voyages", JsonHelper.ToJsonContent(new
@@ -84,7 +84,7 @@ namespace Test.Shared.Suites.E2E
                 AssertFalse(dispatched.IsError, dispatched.Text);
                 Voyage mcpVoyage = JsonHelper.Deserialize<Voyage>(dispatched.Text);
                 Mission mcpMission = (await MissionsAsync(rest, mcpVoyage.Id, ct).ConfigureAwait(false)).Single();
-                AssertEqual("Judge", mcpMission.EmployeeName, "MCP used to drop the employee");
+                AssertEqual("Code Reviewer", mcpMission.EmployeeName, "MCP used to drop the employee");
                 AssertEqual(MissionModeEnum.Audit, mcpMission.Mode);
 
                 // SDK: DispatchRequest carries the fields.
@@ -98,7 +98,7 @@ namespace Test.Shared.Suites.E2E
                 Voyage? sdkVoyage = await client.Voyages.CreateAsync(sdkRequest, ct).ConfigureAwait(false);
                 AssertNotNull(sdkVoyage, "sdk voyage");
                 Mission sdkMission = (await MissionsAsync(rest, sdkVoyage!.Id, ct).ConfigureAwait(false)).Single();
-                AssertEqual("Judge", sdkMission.EmployeeName);
+                AssertEqual("Code Reviewer", sdkMission.EmployeeName);
                 AssertEqual(MissionModeEnum.Research, sdkMission.Mode);
             }, tags: new List<string> { TestTags.Positive }));
 

@@ -202,7 +202,14 @@ namespace Test.Shared.Suites.Services
             }
         }
 
+        // fake-gcs-server now and then writes a time that Google.Apis cannot read, and every listing under that prefix then fails.
+        // The collector marks nothing in that case, as it should. Only that error earns another try, under a new prefix.
         private async Task DeletedOutOfBandAsync()
+        {
+            for (int attempt = 1; !await TryDeletedOutOfBandAsync(attempt < 5).ConfigureAwait(false); attempt++) { }
+        }
+
+        private async Task<bool> TryDeletedOutOfBandAsync(bool mayRetry)
         {
             using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
             ArmadaSettings settings = await SettingsAsync(Target).ConfigureAwait(false);
@@ -215,12 +222,14 @@ namespace Test.Shared.Suites.Services
 
             await AssertThrowsAsync<BlackBoxObjectMissingException>(() => bb.Service.ReadObjectAsync(BlackBoxTestKit.Admin(), id, BlackBoxObjectNames.AgentOutput), "read says missing (410)").ConfigureAwait(false);
             BlackBoxGcReport report = await bb.GarbageCollector.RunAsync().ConfigureAwait(false);
-            AssertTrue(report.ObjectsMissing >= 1, "reported missing: " + report.ObjectsMissing);
+            if (mayRetry && Target == BlackBoxStorageTargetEnum.GoogleCloud && report.Errors.Any(e => e.Contains("not recognized as a valid DateTime", StringComparison.Ordinal))) return false;
+            AssertTrue(report.ObjectsMissing >= 1, "reported missing: " + report.ObjectsMissing + "; failures: " + String.Join(" / ", report.Errors));
             AssertTrue((await t.Driver.BlackBoxObjects.ReadByIdAsync(obj.Id).ConfigureAwait(false))!.IsMissing, "object marked missing");
             AssertEqual(BlackBoxStateEnum.ObjectMissing, (await t.Driver.BlackBoxEntries.ReadAsync(id).ConfigureAwait(false))!.State, "entry ObjectMissing");
             AssertNotNull(await bb.Service.GetEntryAsync(BlackBoxTestKit.Admin(), id).ConfigureAwait(false), "the rest stays readable");
             BlackBoxGcReport again = await bb.GarbageCollector.RunAsync().ConfigureAwait(false);
             AssertEqual(0, again.ObjectsMissing, "marked once");
+            return true;
         }
 
         private async Task GcDeletesAsync()

@@ -72,7 +72,7 @@ namespace Test.Shared.Suites.E2E
                     await ExpectMcpLimitAsync(mcp, "create_workflow_profile", new { name = "mcp-too-many", buildCommand = "make", expectedArtifacts = over }).ConfigureAwait(false);
                     await ExpectMcpLimitAsync(mcp, "validate_workflow_profile", new { name = "mcp-too-many", buildCommand = "make", languageHints = over }).ConfigureAwait(false);
 
-                    WorkflowProfile created = await OkAsync<WorkflowProfile>(mcp, "create_workflow_profile", new { name = "mcp-ok", buildCommand = "make" }).ConfigureAwait(false);
+                    WorkflowProfile created = await StoredByPersonAsync(fx, admin, "mcp-ok").ConfigureAwait(false);
                     await ExpectMcpLimitAsync(mcp, "update_workflow_profile", new { id = created.Id, requiredInputs = over.Select(k => new { key = k }).ToList() }).ConfigureAwait(false);
                     await ExpectRestLimitAsync(await http.PutAsync("/api/v1/workflow-profiles/" + created.Id, JsonHelper.ToJsonContent(new { Name = "mcp-ok", BuildCommand = "make", ExpectedArtifacts = over })).ConfigureAwait(false),
                         "ExpectedArtifacts", CollectionLimits.MaxConfigItems, over.Count).ConfigureAwait(false);
@@ -90,7 +90,7 @@ namespace Test.Shared.Suites.E2E
                 using (McpToolClient mcp = Mcp(fx, admin))
                 {
                     await mcp.InitializeAsync().ConfigureAwait(false);
-                    WorkflowProfile created = await OkAsync<WorkflowProfile>(mcp, "create_workflow_profile", new { name = "keep-me", buildCommand = "make" }).ConfigureAwait(false);
+                    WorkflowProfile created = await StoredByPersonAsync(fx, admin, "keep-me").ConfigureAwait(false);
                     List<string> ids = Enumerable.Range(0, CollectionLimits.MaxRequestItems).Select(i => "wfp_none" + i).ToList();
                     ids.Add(created.Id);
 
@@ -293,6 +293,15 @@ namespace Test.Shared.Suites.E2E
             AssertStatusCode(HttpStatusCode.Created, response, "create pipeline " + name);
             Pipeline pipeline = await JsonHelper.DeserializeAsync<Pipeline>(response).ConfigureAwait(false);
             return pipeline.Id;
+        }
+
+        // A profile with a command is a signed-in person's act, which no token does.
+        private static async Task<WorkflowProfile> StoredByPersonAsync(E2EServerFixture fx, E2ETenantUser admin, string name)
+        {
+            using HttpClient person = await admin.CreateCommandPersonClientAsync(fx).ConfigureAwait(false);
+            HttpResponseMessage answer = await person.PostAsync("/api/v1/workflow-profiles", JsonHelper.ToJsonContent(new { Name = name, BuildCommand = "make" })).ConfigureAwait(false);
+            AssertStatusCode(HttpStatusCode.Created, answer, "a person stores the command");
+            return await JsonHelper.DeserializeAsync<WorkflowProfile>(answer).ConfigureAwait(false);
         }
 
         private static async Task ExpectRestLimitAsync(HttpResponseMessage response, string field, int limit, long actual)

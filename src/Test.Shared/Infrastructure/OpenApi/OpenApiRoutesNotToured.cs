@@ -24,6 +24,10 @@ namespace Test.Shared.Infrastructure.OpenApi
                 "POST server/rollback",
                 "POST server/stop"
             } },
+            { "It renames and moves the employees that the other steps use. Services.CompanyReorganization and E2E.CompanyStructure adopt the company structure.", new string[]
+            {
+                "POST organization/company-structure/adopt"
+            } },
             { "It tries a draft revision, and the only way to write one, a retune with a trial, starts that trial. Services.Trials calls it.", new string[]
             {
                 "POST employees/{id}/trials"

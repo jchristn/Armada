@@ -248,7 +248,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(1, zero.MaxResults, "page size 0 is normalized to 1 (docs/ENUMERATION.md)");
                 EnumerationResult<BlackBoxEntrySummary> big = await PostJsonAsync<EnumerationResult<BlackBoxEntrySummary>>(ua, "/api/v1/blackbox/enumerate?maxResults=1001", new { }).ConfigureAwait(false);
                 AssertEqual(1000, big.MaxResults, "page size 1001 is normalized to 1000");
-                await ExpectErrorAsync(ua, HttpMethod.Get, "/api/v1/blackbox?phase=NotAPhase", null, HttpStatusCode.BadRequest, "InvalidArgument", "phase").ConfigureAwait(false);
+                AssertContains("\"Filter\":\"phase\"", await ExpectErrorAsync(ua, HttpMethod.Get, "/api/v1/blackbox?phase=NotAPhase", null, HttpStatusCode.BadRequest, "FilterValueInvalid", null).ConfigureAwait(false), "names the filter");
                 await ExpectErrorAsync(ua, HttpMethod.Get, "/api/v1/blackbox?pinned=maybe", null, HttpStatusCode.BadRequest, "InvalidArgument", "pinned").ConfigureAwait(false);
 
                 EnumerationResult<BlackBoxEntrySummary> foreign = await GetJsonAsync<EnumerationResult<BlackBoxEntrySummary>>(b, "/api/v1/blackbox?missionId=" + _Mission.Id).ConfigureAwait(false);
