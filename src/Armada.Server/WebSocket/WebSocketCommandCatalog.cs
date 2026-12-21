@@ -300,6 +300,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Missions", "get_mission_instructions", "GET", "/missions/{id}/instructions"));
             list.Add(Call("Missions", "get_mission_landing_preview", "GET", "/missions/{id}/landing-preview"));
             list.Add(Call("Missions", "evaluate_autoland", "GET", "/missions/{id}/evaluate-autoland"));
+            list.Add(Call("Missions", "get_mission_flow", "GET", "/missions/{id}/flow"));
             list.Add(Call("Missions", "get_mission_attempts", "GET", "/missions/{id}/attempts"));
             list.Add(Call("Missions", "get_mission_submissions", "GET", "/missions/{id}/submissions"));
             list.Add(List("Missions", "list_mission_waits", "/missions/{id}/waits/enumerate"));

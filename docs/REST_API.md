@@ -4381,6 +4381,20 @@ page; a larger value is normalized to 100), default 10, and `Order` (`CreatedAsc
 
 ---
 
+#### GET /api/v1/missions/{id}/flow
+
+The whole journey of the logical mission that this mission is a stage of, as summaries: who asked, every stage in order with
+its runs, reworks and rescues, and the linked missions. The dashboard draws it as a flowchart.
+
+**Permission:** Authenticated, with the same tenant and owner scope as `GET /api/v1/missions/{id}`
+
+**Response:** `200 OK` - `MissionFlow`
+**Error:** `404` - Mission not found, or not visible to the caller
+
+A stage has its employee, times, commit, usage, diff size, verdict and counts, and never a log, a diff or a whole brief. A value
+that was not recorded is null. `Links` holds at most 50 missions; `LinkCount` counts them all. `Truncated` is true when the
+journey has more stages than one answer holds.
+
 #### GET /api/v1/missions/{id}/landing-preview
 
 Predict how Armada would land this mission, including branch policy, check requirements, and likely blockers.
@@ -14673,7 +14687,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 
 <!-- BEGIN GENERATED: routes (scripts/common/generate-api-surface.sh) -->
 
-891 routes.
+892 routes.
 
 | Method | Route | What it does | Body | Auth |
 |---|---|---|---|---|
@@ -15130,6 +15144,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | POST | `/api/v1/missions/{id}/captain-selection/recovery` | Authorize captain selection recovery | `UsageSelectionRecoveryRequest` | TenantAdmin |
 | GET | `/api/v1/missions/{id}/diff` | Get diff for a mission |  | Authenticated |
 | GET | `/api/v1/missions/{id}/evaluate-autoland` | Dry-run the auto-land predicate for a mission |  | Authenticated |
+| GET | `/api/v1/missions/{id}/flow` | Get a mission's journey |  | Authenticated |
 | GET | `/api/v1/missions/{id}/github/pull-request` | Get GitHub pull-request evidence for a mission |  | Authenticated |
 | POST | `/api/v1/missions/{id}/github/pull-request/checks/enumerate` | Enumerate the checks of a mission's GitHub pull request | `EnumerationQuery` | Authenticated |
 | POST | `/api/v1/missions/{id}/github/pull-request/comments/enumerate` | Enumerate the comments of a mission's GitHub pull request | `EnumerationQuery` | Authenticated |

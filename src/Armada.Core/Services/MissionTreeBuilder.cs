@@ -100,7 +100,7 @@ namespace Armada.Core.Services
         }
 
         // "Add the table [Judge]" and "Add the table [Worker]" share the base title "Add the table".
-        private static string BaseTitle(string? title)
+        internal static string BaseTitle(string? title)
         {
             string value = (title ?? String.Empty).Trim();
             int bracket = value.LastIndexOf(" [", StringComparison.Ordinal);

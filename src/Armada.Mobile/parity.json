@@ -4369,6 +4369,14 @@
     },
     {
       "kind": "api",
+      "key": "getMissionFlow",
+      "status": "planned",
+      "mobile": "",
+      "workstream": "W2.2",
+      "notes": "Missions; the flowchart is in the dashboard only, follow-up"
+    },
+    {
+      "kind": "api",
       "key": "getMissionGitHubPullRequest",
       "status": "implemented",
       "mobile": "MissionDetail",

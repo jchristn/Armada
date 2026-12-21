@@ -7499,6 +7499,110 @@ export interface ModelProfileListQuery extends PageParams {
   model?: string;
 }
 
+/** Tokens and cost of a run or a stage in a mission's journey. cost is null when nothing has a price. */
+export interface MissionFlowUsage {
+  inputTokens: number;
+  outputTokens: number;
+  cachedTokens: number;
+  /** Some of the tokens were estimated because the runtime did not report them. */
+  estimated: boolean;
+  cost: UsageCost | null;
+}
+
+/** One run of a stage. A retried, repaired or tiered-up stage has several. */
+export interface MissionFlowRun {
+  attempt: number;
+  captainId: string | null;
+  captainName: string | null;
+  runtime: string | null;
+  model: string | null;
+  /** What Armada did when the run ended, or null while it waits or works. */
+  disposition: string | null;
+  verdict: string | null;
+  failureReason: string | null;
+  failureKind: string | null;
+  startedUtc: string | null;
+  endedUtc: string | null;
+  usage: MissionFlowUsage | null;
+}
+
+/** One stage of a mission's journey: a mission of its own with every run it took. What was not recorded is null. */
+export interface MissionFlowStage {
+  missionId: string;
+  title: string;
+  status: string;
+  employeeId: string | null;
+  employeeName: string | null;
+  duty: Duty | null;
+  dependsOnMissionId: string | null;
+  rescueOfMissionId: string | null;
+  reworkRound: number;
+  reworkTieredUp: boolean;
+  tierUpCount: number;
+  createdUtc: string;
+  startedUtc: string | null;
+  completedUtc: string | null;
+  branchName: string | null;
+  commitHash: string | null;
+  prUrl: string | null;
+  landingHeld: boolean;
+  failureReason: string | null;
+  failureKind: string | null;
+  blackBoxEntryId: string | null;
+  /** The newest runs, oldest first; runCount is the full count. */
+  runs: MissionFlowRun[];
+  runCount: number;
+  usage: MissionFlowUsage | null;
+  diff: { files: number; added: number; removed: number } | null;
+  submissionKind: string | null;
+  submissionSummary: string | null;
+  verdict: string | null;
+  findingCount: number | null;
+  planMissionCount: number | null;
+  artifactCount: number;
+}
+
+/** Who or what asked for the work of a mission's journey. */
+export interface MissionFlowRequest {
+  rootKind: string | null;
+  employeeId: string | null;
+  employeeName: string | null;
+  userId: string | null;
+  userName: string | null;
+  lineageId: string | null;
+  /** The start of the brief; briefLength is the full length. */
+  brief: string | null;
+  briefLength: number;
+  createdUtc: string;
+}
+
+/** A mission beside a mission's journey: its parent, a child, or another slice of the same plan. */
+export interface MissionFlowLink {
+  missionId: string;
+  kind: 'Parent' | 'Child' | 'Slice';
+  stageMissionId: string;
+  title: string;
+  status: string;
+  employeeName: string | null;
+  duty: Duty | null;
+}
+
+/** The journey of one logical mission (GET /api/v1/missions/{id}/flow), the same from every one of its stages. */
+export interface MissionFlow {
+  missionId: string;
+  title: string;
+  voyageId: string | null;
+  voyageTitle: string | null;
+  vesselId: string | null;
+  request: MissionFlowRequest;
+  stages: MissionFlowStage[];
+  truncated: boolean;
+  /** At most 50; linkCount is the full count. */
+  links: MissionFlowLink[];
+  linkCount: number;
+  generatedUtc: string;
+}
+
 /** One stage attempt of a mission (GET /api/v1/missions/{id}/attempts, Armada.Core.Models.MissionAttempt). */
 export interface MissionAttempt {
   outcomeId: string;

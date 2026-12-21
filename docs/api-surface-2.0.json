@@ -8413,6 +8413,23 @@
     },
     {
       "method": "GET",
+      "route": "/api/v1/missions/{id}/flow",
+      "auth": "Authenticated",
+      "resource": "Mission:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "MissionFlow",
+        "404": ""
+      },
+      "tags": [
+        "Missions"
+      ],
+      "summary": "Get a mission's journey",
+      "experimental": false
+    },
+    {
+      "method": "GET",
       "route": "/api/v1/missions/{id}/github/pull-request",
       "auth": "Authenticated",
       "resource": "Mission:Read",
@@ -30745,6 +30762,7 @@
       "get_mission",
       "get_mission_attempts",
       "get_mission_diff",
+      "get_mission_flow",
       "get_mission_history",
       "get_mission_instructions",
       "get_mission_landing_preview",
@@ -31481,6 +31499,7 @@
       "get_mission": "GET /api/v1/missions/{id}",
       "get_mission_attempts": "GET /api/v1/missions/{id}/attempts",
       "get_mission_diff": "GET /api/v1/missions/{id}/diff",
+      "get_mission_flow": "GET /api/v1/missions/{id}/flow",
       "get_mission_history": "GET /api/v1/missions/history",
       "get_mission_instructions": "GET /api/v1/missions/{id}/instructions",
       "get_mission_landing_preview": "GET /api/v1/missions/{id}/landing-preview",

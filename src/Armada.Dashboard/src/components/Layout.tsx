@@ -11,12 +11,13 @@ import { useLocale } from '../context/LocaleContext';
 import { useTheme } from '../context/ThemeContext';
 import { useWebSocket } from '../context/WebSocketContext';
 import { useNotifications } from '../context/NotificationContext';
-import { clearProxySessionInstance, getHealth, getProxySessionContext, getUpgradeReport, listCaptains, listFleets, listVessels, logoutProxy, type ProxySessionContext } from 'armada-ai-client';
+import { clearProxySessionInstance, getClientBaseUrl, getHealth, getProxySessionContext, getUpgradeReport, listCaptains, listFleets, listVessels, logoutProxy, type ProxySessionContext } from 'armada-ai-client';
 import SetupWizard, { isSetupComplete, clearSetupComplete } from './SetupWizard';
 import LanguageSelector from './shared/LanguageSelector';
 import NotificationBell from './shared/NotificationBell';
 import BackgroundActivityIndicator from './shared/BackgroundActivityIndicator';
 import CommandPalette from './shared/CommandPalette';
+import CopyButton from './shared/CopyButton';
 import { dashboardItem, askArmadaItem, needsYouItem, navSections, DEFAULT_EXPANDED_SECTIONS, type NavItem } from './navConfig';
 import { useInboxCount } from '../lib/useInboxCount';
 import { useAskUnreadCount } from '../lib/useAskUnreadCount';
@@ -29,6 +30,7 @@ export default function Layout() {
   const location = useLocation();
   const { user, isAdmin, isTenantAdmin, logout } = useAuth();
   const { t } = useLocale();
+  const serverUrl = getClientBaseUrl() || window.location.origin;
   const { darkMode, toggleTheme } = useTheme();
   const { connected } = useWebSocket();
   const inboxAttention = useInboxCount();
@@ -375,6 +377,11 @@ export default function Layout() {
             >
               <span aria-hidden="true">{collapsed ? '»' : '«'}</span>
             </button>
+
+            <div className="top-bar-server-url">
+              <span className="top-bar-server-url-text" data-i18n-skip="true" title={serverUrl}>{serverUrl}</span>
+              <CopyButton text={serverUrl} title="Copy server URL" />
+            </div>
 
             <NavLink to="/server?tab=diagnostics" className="top-bar-health" title={t('Admiral health: {{status}}. Checked every 30 seconds; click to open Diagnostics for details.', { status: t(healthStatus === 'healthy' ? 'Healthy' : healthStatus === 'warning' ? 'Degraded' : healthStatus === 'unknown' ? 'Checking...' : 'Unhealthy') })}>
               <LoadingValue loading={healthStatus === 'unknown'} label={t('Checking...')}>

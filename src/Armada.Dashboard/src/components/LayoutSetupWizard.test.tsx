@@ -28,6 +28,7 @@ vi.mock('../context/ThemeContext', () => ({ useTheme: () => ({ darkMode: false, 
 vi.mock('../context/WebSocketContext', () => ({ useWebSocket: () => ({ connected: true, subscribe: () => () => {} }) }));
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ toasts: [], dismissToast: vi.fn() }) }));
 vi.mock('armada-ai-client', () => ({
+  getClientBaseUrl: () => '',
   getHealth: () => new Promise(() => {}),
   listFleets: none,
   listVessels: none,

@@ -193,6 +193,25 @@ it asks for no vessel, branch, pipeline or landing, and opens the mission, whose
 artifacts. Artifacts also appear on a conversation and a lineage. The Workspace tab lists scratch directories under the
 vessels, and one opens in the same file browser.
 
+## The flow of a mission
+
+A mission page (`/missions/{id}`) starts with Flow, a flowchart of the whole journey of the work, whichever stage you open;
+that stage has a blue ring. Flow in a row's action menu of the Missions list opens it (`/missions/{id}#flow`).
+
+- **Reading it.** From left to right (top to bottom on a phone): who asked, one card for each run of each stage, and the result.
+  A card has the employee, its duty, status, captain and model, time, tokens and cost. An arrow says what was handed over:
+  a plan, a commit, a verdict, findings or artifacts. A dashed orange arrow is work that came back or ran again: a rework, a
+  stronger captain, a retry or a rescue. A dashed card has not started. Parent and child missions are small cards that open
+  their own flow.
+- **The numbers** above it are for the whole journey, and stages that overlap count once. The bars below show per stage when a
+  captain worked and when the stage waited. "Not recorded" is never a zero, and `~` marks tokens that were estimated.
+- **Details.** Select a card, an arrow or a bar for its inputs, output, telemetry and result. The instructions, the diff and the
+  log are read only when you press their button. The address keeps the selected step (`?step=`).
+- **Moving.** Drag the background to pan; zoom with the buttons or Ctrl and the wheel. The arrow keys go from card to card, Enter
+  opens one and Escape closes it. Steps as a list has the same steps and handovers as text.
+
+It follows the work live. When the journey cannot be read, the page draws the one stage it knows and offers to try again.
+
 ## Findings, disputes, questions and guards
 
 The Missions hub has a Feedback tab (`/missions?tab=feedback`) with five lists: Findings, Disputes, Escalations,
