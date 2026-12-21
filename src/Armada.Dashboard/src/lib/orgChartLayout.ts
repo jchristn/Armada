@@ -198,3 +198,37 @@ export function parseZoom(text: string | null | undefined): number {
   const value = Number(text);
   return text && Number.isFinite(value) ? clampZoom(value) : 1;
 }
+
+/** A chart framed in its viewport: the zoom and where the viewport scrolls to. */
+export interface ChartFrame {
+  zoom: number;
+  scrollLeft: number;
+  scrollTop: number;
+}
+
+/** Below this zoom a fitted chart is too small to read, so the chart stays at its actual size and is scrolled instead. */
+export const MIN_FIT_ZOOM = 0.6;
+
+/**
+ * How to frame a chart, all sizes at its actual size (zoom 1): when it fits at 60% or more, fit it (never above 100%) and
+ * let the canvas center it; otherwise keep the actual size, show the top and center the roots (the span from the left
+ * edge of the first root's card to the right edge of the last, or the first root alone when that span is wider than the
+ * viewport) as far as the chart allows.
+ */
+export function frameChart(chart: { width: number; height: number }, viewport: { width: number; height: number }, roots: { left: number; right: number; firstRight?: number }): ChartFrame {
+  const fitted = fitZoom(chart, viewport);
+  if (chart.width <= 0 || fitted >= MIN_FIT_ZOOM) return { zoom: fitted, scrollLeft: 0, scrollTop: 0 };
+  // Roots spread wider than the viewport: centering the group would show the gap between them, so the first is centered.
+  const spread = roots.right - roots.left > viewport.width && roots.firstRight !== undefined;
+  const center = spread ? (roots.left + (roots.firstRight as number)) / 2 : (roots.left + roots.right) / 2;
+  const scrollLeft = Math.round(Math.max(0, Math.min(chart.width - viewport.width, center - viewport.width / 2)));
+  return { zoom: 1, scrollLeft, scrollTop: 0 };
+}
+
+/**
+ * The scroll that keeps a card where it stood on screen after its team opened or closed, given where it was and where it
+ * is now (both relative to the viewport), from the current scroll.
+ */
+export function anchoredScroll(scroll: { left: number; top: number }, before: { x: number; y: number }, after: { x: number; y: number }): { left: number; top: number } {
+  return { left: scroll.left + (after.x - before.x), top: scroll.top + (after.y - before.y) };
+}

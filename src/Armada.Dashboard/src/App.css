@@ -9878,6 +9878,7 @@ tr.is-wanted-row > td { background: color-mix(in srgb, var(--accent) 12%, transp
 .org-canvas { --org-stem: 1.5rem; --org-drop: 1rem; --org-line: 1.5px solid color-mix(in srgb, var(--text-dim) 55%, var(--border)); display: flex; justify-content: safe center; align-items: flex-start;
   height: clamp(22rem, calc(100dvh - 26rem), 60rem); overflow: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: var(--radius); cursor: grab;
   background-color: var(--bg); background-image: radial-gradient(color-mix(in srgb, var(--text-dim) 22%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
+[data-theme="dark"] .org-canvas { color-scheme: dark; }
 .org-canvas.is-panning { cursor: grabbing; user-select: none; }
 .org-canvas-chart { flex: none; padding: 3.25rem 1.5rem 2rem; }
 .org-tree, .org-children { display: flex; list-style: none; margin: 0; padding: 0; }

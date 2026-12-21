@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Employee, OrganizationTreeNode } from 'armada-ai-client/types/models';
 import { organizationRows } from './employees';
 import {
-  allOpen, avatarHue, cardStatus, chartKeyTarget, chartKeyToggle, clampZoom, collapsedIds, fitZoom, initials, isOpen, managersAbove, MAX_ZOOM, MIN_ZOOM, parseOpenChoices, parseZoom,
+  allOpen, anchoredScroll, avatarHue, cardStatus, frameChart, chartKeyTarget, chartKeyToggle, clampZoom, collapsedIds, fitZoom, initials, isOpen, managersAbove, MAX_ZOOM, MIN_ZOOM, parseOpenChoices, parseZoom,
   stepZoom, withOpen, workingEmployeeIds,
 } from './orgChartLayout';
 
@@ -122,5 +122,30 @@ describe('the zoom of the canvas', () => {
     expect(parseZoom('0.5')).toBe(0.5);
     expect(parseZoom('nonsense')).toBe(1);
     expect(parseZoom(null)).toBe(1);
+  });
+});
+
+describe('framing the chart', () => {
+  const view = { width: 1000, height: 500 };
+  it('fits a chart that is still readable at 60% or more, never above the actual size', () => {
+    expect(frameChart({ width: 800, height: 300 }, view, { left: 300, right: 500 })).toEqual({ zoom: 1, scrollLeft: 0, scrollTop: 0 });
+    expect(frameChart({ width: 1600, height: 400 }, view, { left: 700, right: 900 })).toEqual({ zoom: 0.62, scrollLeft: 0, scrollTop: 0 });
+    expect(frameChart({ width: 1000, height: 820 }, view, { left: 400, right: 600 }).zoom).toBe(0.6);
+  });
+
+  it('keeps a wide chart at its actual size, shows the top and centers the roots as far as it can', () => {
+    expect(frameChart({ width: 3000, height: 600 }, view, { left: 1400, right: 1600 })).toEqual({ zoom: 1, scrollLeft: 1000, scrollTop: 0 });
+    // Several roots: their group is centered.
+    expect(frameChart({ width: 3000, height: 600 }, view, { left: 1000, right: 2400 })).toEqual({ zoom: 1, scrollLeft: 1200, scrollTop: 0 });
+    // Roots spread wider than the viewport: the first is centered, not the empty middle.
+    expect(frameChart({ width: 3000, height: 600 }, view, { left: 800, right: 2400, firstRight: 1000 })).toEqual({ zoom: 1, scrollLeft: 400, scrollTop: 0 });
+    // A root near an edge: the scroll stops at the edge of the chart.
+    expect(frameChart({ width: 3000, height: 600 }, view, { left: 50, right: 250 }).scrollLeft).toBe(0);
+    expect(frameChart({ width: 3000, height: 600 }, view, { left: 2850, right: 2990 }).scrollLeft).toBe(2000);
+  });
+
+  it('keeps an opened card where it stood on screen', () => {
+    expect(anchoredScroll({ left: 100, top: 20 }, { x: 400, y: 80 }, { x: 650, y: 80 })).toEqual({ left: 350, top: 20 });
+    expect(anchoredScroll({ left: 100, top: 20 }, { x: 400, y: 80 }, { x: 400, y: 80 })).toEqual({ left: 100, top: 20 });
   });
 });

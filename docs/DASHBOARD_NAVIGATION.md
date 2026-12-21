@@ -59,7 +59,11 @@ every team, and the teams you open stay open after a refresh (they are kept in t
 team always stays one row, however wide: a second row would need a second kind of line and would read as another level.
 The chart sits on a canvas of fixed height that scrolls both ways: drag the background to pan, use the wheel or the trackpad
 to scroll, and its toolbar (or Ctrl or Cmd with the wheel) to zoom in, zoom out, go back to the actual size or fit the
-whole chart in the window. Opening or closing a team moves nothing outside the canvas. The chart is a tree for the keyboard
+whole chart in the window. On the first visit (before you choose a zoom) and after Expand all or Collapse all the chart is
+framed: fitted when it is still readable at 60% or more (never above the actual size), otherwise kept at the actual size
+with the top in sight and the roots centered (the first root, when the roots spread wider than the window). Opening a team
+keeps its manager's card where it was on screen, and scrolls only when the new row would be entirely out of sight.
+Opening or closing a team moves nothing outside the canvas. The chart is a tree for the keyboard
 and a screen reader: the arrow keys move between the cards as they stand (up to the manager, down to the first report,
 left and right along the level), Enter opens the employee, Space, + and - open and close its team, and `M` moves it.
 Clicking a card opens the employee. The outline is the same tree as an indented list: up and down move, left and right

@@ -78,6 +78,7 @@ export default function OrgChart() {
   const wanted = searchParams.get('employee');
   const [trees, setTrees] = useState<OrganizationTreeNode[]>([]);
   const [choices, setChoices] = useState<OpenChoices>(readChoices);
+  const [frameKey, setFrameKey] = useState(0);
   const [working, setWorking] = useState<ReadonlySet<string>>(new Set());
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [showRetired, setShowRetired] = useState(false);
@@ -216,8 +217,8 @@ export default function OrgChart() {
               </div>
             )}
             <label className="table-toolbar-check" title={t('Also show employees that are retired and take no new work.')}><input type="checkbox" checked={showRetired} onChange={(e) => setShowRetired(e.target.checked)} /> {t('Show retired')}</label>
-            <button type="button" className="btn btn-sm" disabled={managers.length === 0 || collapsed.size === 0} onClick={() => setChoices(allOpen(trees, true))}>{t('Expand all')}</button>
-            <button type="button" className="btn btn-sm" disabled={managers.length === 0 || managers.every((id) => collapsed.has(id))} onClick={() => setChoices(allOpen(trees, false))}>{t('Collapse all')}</button>
+            <button type="button" className="btn btn-sm" disabled={managers.length === 0 || collapsed.size === 0} onClick={() => { setChoices(allOpen(trees, true)); setFrameKey((key) => key + 1); }}>{t('Expand all')}</button>
+            <button type="button" className="btn btn-sm" disabled={managers.length === 0 || managers.every((id) => collapsed.has(id))} onClick={() => { setChoices(allOpen(trees, false)); setFrameKey((key) => key + 1); }}>{t('Collapse all')}</button>
             <button type="button" className="btn btn-sm" onClick={() => setExporting(true)} title={t('Write the organization to a manifest file that another Admiral can apply.')}>{t('Export')}</button>
             <button type="button" className="btn btn-sm" onClick={() => setApplying(true)} title={t('Apply a manifest. You see what it would change before anything changes.')}>{t('Apply a manifest')}</button>
             <RefreshButton onRefresh={load} title={t('Load the org chart again.')} />
@@ -236,7 +237,7 @@ export default function OrgChart() {
                     <p className="text-dim org-chart-keys" id="org-chart-keys">{t('Arrow keys move between the cards as they stand, Enter opens an employee, Space opens or closes its team, M moves it. Drag the background to pan.')}</p>
                     <OrgChartCanvas trees={trees} rows={rows} employees={employees} advice={adviceOf} freezes={freezeOf} working={working} provenance={provenance.text} activeId={activeId} wanted={wanted}
                       onActive={(employee) => setFocusedId(employee.id)} onPoint={provenance.ask} onOpen={(employee) => navigate(employeeHref(employee.id))} onToggle={toggle}
-                      onMove={(employee, managerId) => setMoving({ employee, managerId })} onHire={(manager) => setHiring({ managerId: manager.id })} onRetire={setRetiring} cardRefs={rowRefs.current} />
+                      onMove={(employee, managerId) => setMoving({ employee, managerId })} onHire={(manager) => setHiring({ managerId: manager.id })} onRetire={setRetiring} frameKey={frameKey} cardRefs={rowRefs.current} />
                   </>
                 )
                 : (
