@@ -84,11 +84,14 @@ namespace Test.Shared.Suites.E2E
                             AssertTrue(PathCanonicalizer.AreEquivalent(git.Checkout, run.WorkingDirectory!), "ran in the Harbor's checkout");
 
                             // The run_check MCP tool, as Ask Armada calls it. A command override is a signed-in person's act (O-26),
-                            // which no token does; the profile's own command runs.
+                            // which no token does, and so is storing one in a profile; the command a person stored runs.
                             using HttpClient mcp = CreateMcpClient(server);
                             McpToolResultProbe overridden = McpToolResultProbe.FromText(await CallToolAsync(mcp, "run_check", new { vesselId = vessel.Id, type = "UnitTest", commandOverride = "echo mcp-check-ran" }).ConfigureAwait(false));
                             AssertEqual("PersonOnly", overridden.Code, "a token's command override (" + overridden.Error + ")");
-                            await CallToolAsync(mcp, "create_workflow_profile", new { name = "Harbor checks", scope = "Vessel", vesselId = vessel.Id, isDefault = true, unitTestCommand = "echo mcp-check-ran" }).ConfigureAwait(false);
+                            McpToolResultProbe stored = McpToolResultProbe.FromText(await CallToolAsync(mcp, "create_workflow_profile", new { name = "Harbor checks", scope = "Vessel", vesselId = vessel.Id, isDefault = true, unitTestCommand = "echo mcp-check-ran" }).ConfigureAwait(false));
+                            AssertEqual("PersonOnly", stored.Code, "a token's stored command (" + stored.Error + ")");
+                            HttpResponseMessage profileResponse = await server.Client.PostAsync("/api/v1/workflow-profiles", JsonHelper.ToJsonContent(new { Name = "Harbor checks", Scope = "Vessel", VesselId = vessel.Id, IsDefault = true, UnitTestCommand = "echo mcp-check-ran" }), ct).ConfigureAwait(false);
+                            AssertStatusCode(HttpStatusCode.Created, profileResponse, "a person stores the command");
                             string toolText = await CallToolAsync(mcp, "run_check", new { vesselId = vessel.Id, type = "UnitTest" }).ConfigureAwait(false);
                             CheckRun mcpRun = JsonHelper.Deserialize<CheckRun>(toolText);
                             AssertEqual(CheckRunStatusEnum.Passed, mcpRun.Status, toolText);
