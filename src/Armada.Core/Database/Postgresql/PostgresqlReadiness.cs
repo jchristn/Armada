@@ -45,10 +45,13 @@ namespace Armada.Core.Database.Postgresql
                         return;
                     }
                 }
-                catch (NpgsqlException e) when (e.IsTransient && elapsed.Elapsed < limit)
+                catch (NpgsqlException e) when (e.IsTransient)
                 {
+                    // Before the limit is looked at: Windows takes about two seconds to report a refused connection, so the first
+                    // attempt alone can use up a short limit.
                     if (!told) waiting?.Invoke(e.Message);
                     told = true;
+                    if (elapsed.Elapsed >= limit) throw new DatabaseUnreachableException(e);
                 }
                 catch (NpgsqlException e)
                 {

@@ -431,7 +431,7 @@ namespace Armada.Server.Mcp.Tools
                     {
                         if (!String.IsNullOrEmpty(dock.WorktreePath) && Directory.Exists(dock.WorktreePath))
                         {
-                            try { Directory.Delete(dock.WorktreePath, true); }
+                            try { DirectoryRemoval.Delete(dock.WorktreePath); }
                             catch { }
                         }
                         await database.Docks.DeleteAsync(dock.Id).ConfigureAwait(false);

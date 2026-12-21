@@ -48,14 +48,7 @@ namespace Armada.Core.Services.Releases
         /// <inheritdoc />
         public Task RemoveDirectoryAsync(string directory, CancellationToken token = default)
         {
-            if (!Directory.Exists(directory)) return Task.CompletedTask;
-            try { Directory.Delete(directory, true); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
-            {
-                foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
-                Directory.Delete(directory, true);
-            }
-
+            DirectoryRemoval.Delete(directory);
             return Task.CompletedTask;
         }
 

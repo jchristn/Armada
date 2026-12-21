@@ -932,7 +932,7 @@ namespace Armada.Server
             }
             finally
             {
-                try { if (Directory.Exists(workingDirectory)) Directory.Delete(workingDirectory, true); }
+                try { DirectoryRemoval.Delete(workingDirectory); }
                 catch { }
             }
         }

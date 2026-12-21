@@ -949,7 +949,7 @@ namespace Armada.Core.Services
             }
             finally
             {
-                try { if (Directory.Exists(tempPath)) Directory.Delete(tempPath, true); }
+                try { DirectoryRemoval.Delete(tempPath); }
                 catch { }
             }
         }
@@ -999,24 +999,7 @@ namespace Armada.Core.Services
 
                 try
                 {
-                    // Clear read-only attributes that can block deletion on Windows.
-                    // On Unix this is unnecessary (read-only attr maps to file permissions
-                    // and Directory.Delete handles it), so skip the expensive enumeration.
-                    if (OperatingSystem.IsWindows())
-                    {
-                        foreach (string file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
-                        {
-                            try
-                            {
-                                FileAttributes attrs = File.GetAttributes(file);
-                                if ((attrs & FileAttributes.ReadOnly) != 0)
-                                    File.SetAttributes(file, attrs & ~FileAttributes.ReadOnly);
-                            }
-                            catch { }
-                        }
-                    }
-
-                    Directory.Delete(path, recursive: true);
+                    DirectoryRemoval.Delete(path);
                 }
                 catch (Exception ex) when (attempt < maxAttempts - 1)
                 {

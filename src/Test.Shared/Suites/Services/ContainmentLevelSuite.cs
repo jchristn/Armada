@@ -121,8 +121,18 @@ namespace Test.Shared.Suites.Services
 
                 harbors[0] = Harbor("near", "runner");
                 ContainmentStatement apart = await PreviewAsync(fx, Land(fx.Vessel1)).ConfigureAwait(false);
-                AssertEqual(ContainmentLevelEnum.SeparateAccount, apart.Level, "another account");
-                AssertNull(apart.Recommendation, "nothing left to advise");
+                if (AdmiralDataAccess.CanCheck)
+                {
+                    AssertEqual(ContainmentLevelEnum.SeparateAccount, apart.Level, "another account");
+                    AssertNull(apart.Recommendation, "nothing left to advise");
+                }
+                else
+                {
+                    // On Windows Armada cannot check who reads the Admiral's data, says so, and goes on advising.
+                    AssertEqual(ContainmentLevelEnum.Unknown, apart.Level, "another account, files unchecked");
+                    AssertEqual(ServerMessages.ContainmentDataUnchecked, apart.ReasonKey, "why it is unknown");
+                    AssertEqual(ServerMessages.ContainmentRecommendation, apart.RecommendationKey, "the advice stays");
+                }
             }));
 
             cases.Add(Case("doctor_names_what_should_change", "The doctor states the level, and names authority that should wait and wide authority on a shared Harbor", async () =>
@@ -151,8 +161,21 @@ namespace Test.Shared.Suites.Services
                 await fx.Db.Captains.UpdateCliPermissionPolicyAsync(captain.Id, CliPermissionPolicyEnum.Refuse).ConfigureAwait(false);
                 harbors[0] = Harbor("near", "runner");
                 findings = await service.InspectAsync(EmployeeFixture.TenantA).ConfigureAwait(false);
-                AssertEqual(1, findings.Count, "a separate account, and no captain that runs everything: " + String.Join(" | ", findings.Select(f => f.Message)));
-                AssertContains("Level: Separate account", findings[0].Message, "level");
+                string all = String.Join(" | ", findings.Select(f => f.Message));
+                AssertFalse(findings.Any(f => f.Name == ContainmentFinding.SharedHarborCheck), "no captain that runs everything: " + all);
+                if (AdmiralDataAccess.CanCheck)
+                {
+                    AssertEqual(1, findings.Count, "a separate account, and no captain that runs everything: " + all);
+                    AssertContains("Level: Separate account", findings[0].Message, "level");
+                }
+                else
+                {
+                    // On Windows Armada cannot check who reads the Admiral's data, so the level is unknown and the advice stays.
+                    AssertEqual(2, findings.Count, "the level and the advice: " + all);
+                    AssertContains("Level: unknown", findings[0].Message, "level");
+                    AssertEqual(DoctorCheckStatusEnum.Warn, findings[0].Status, "worth a look");
+                    AssertEqual(ContainmentFinding.RecommendationCheck, findings[1].Name, "the advice");
+                }
                 AssertEqual(3, ContainmentFinding.Select(new List<ContainmentFinding>
                 {
                     new ContainmentFinding { Name = "Git" }, new ContainmentFinding { Name = ContainmentFinding.LevelCheck },

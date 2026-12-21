@@ -64,7 +64,7 @@ namespace Armada.Core.Services
                         return new HarborDockResult { Message = "refused: " + path + " is not a scratch workspace inside the Harbor's scratch folder (" + root + ")" };
                     if (request.Operation == HarborDockOperationEnum.MeasureScratch)
                         return new HarborDockResult { Success = true, WorktreePath = path, BytesUsed = Directory.Exists(path) ? Measure(path) : 0 };
-                    if (Directory.Exists(path)) Directory.Delete(path, true);
+                    DirectoryRemoval.Delete(path);
                     return new HarborDockResult { Success = true, WorktreePath = path, BytesUsed = 0 };
                 default:
                     return new HarborDockResult { Message = "not a scratch operation: " + request.Operation };

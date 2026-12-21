@@ -44,7 +44,7 @@ namespace Test.Shared.Suites.Services
         {
             SortedDictionary<string, GrafanaDashboardFile> dashboards = InstrumentCatalog.Dashboards();
             AssertEqual(String.Join(", ", _Shipped), String.Join(", ", dashboards.Keys), "dashboards");
-            string sources = File.ReadAllText(Directory.GetFiles(Path.Combine(InstrumentCatalog.Observability(), "grafana", "provisioning", "datasources")).Single());
+            string sources = File.ReadAllText(Directory.GetFiles(Path.Combine(InstrumentCatalog.Observability(), "grafana", "provisioning", "datasources")).Single()).Replace("\r\n", "\n");
             foreach (KeyValuePair<string, GrafanaDashboardFile> pair in dashboards)
             {
                 AssertEqual(pair.Key, pair.Value.Uid, "uid");
@@ -119,7 +119,8 @@ namespace Test.Shared.Suites.Services
             AssertContains("receiver: nobody", File.ReadAllText(Path.Combine(folder, "alertmanager.yml")), "the shipped configuration sends nothing");
             foreach (string file in new[] { "compose.yaml", "compose.split.yaml" })
             {
-                string compose = File.ReadAllText(Path.Combine(folder, "..", file));
+                // A checkout on Windows may have CRLF line endings.
+                string compose = File.ReadAllText(Path.Combine(folder, "..", file)).Replace("\r\n", "\n");
                 foreach (string mount in new[] { "./observability/prometheus-rules.yml:/etc/prometheus/prometheus-rules.yml", "./observability/grafana/provisioning:/etc/grafana/provisioning", "./observability/grafana/dashboards:/var/lib/grafana/dashboards" })
                     AssertContains("      - " + mount, compose, file);
                 AssertContains("\n  # alertmanager:\n", compose, file + " offers the Alertmanager");

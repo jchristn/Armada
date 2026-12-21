@@ -67,6 +67,7 @@ namespace Test.Shared.Infrastructure
             IsolateUserProfile();
             TestGitEnvironment.Pin();
             RealHarnessGuard.Arm();
+            RealGhGuard.Arm();
         }
 #pragma warning restore CA2255
 
@@ -127,7 +128,7 @@ namespace Test.Shared.Infrastructure
 
             try
             {
-                if (Directory.Exists(path)) Directory.Delete(path, true);
+                if (Directory.Exists(path)) Armada.Core.Services.DirectoryRemoval.Delete(path);
                 else if (File.Exists(path)) File.Delete(path);
             }
             catch
@@ -268,7 +269,7 @@ namespace Test.Shared.Infrastructure
                     // process -- whose artifacts are necessarily fresh -- is never disturbed.
                     if (File.GetLastWriteTimeUtc(entry) > cutoffUtc) continue;
 
-                    if (Directory.Exists(entry)) Directory.Delete(entry, true);
+                    if (Directory.Exists(entry)) Armada.Core.Services.DirectoryRemoval.Delete(entry);
                     else File.Delete(entry);
                 }
                 catch

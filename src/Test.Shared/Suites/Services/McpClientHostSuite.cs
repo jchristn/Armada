@@ -158,6 +158,7 @@ namespace Test.Shared.Suites.Services
                     using Voltaic.Mcp.McpHttpServer server = new Voltaic.Mcp.McpHttpServer(bound, port);
                     using CancellationTokenSource stop = new CancellationTokenSource();
                     Task listening = server.StartAsync(stop.Token);
+                    AssertTrue(VoltaicHostGuard.Install(server, bound), "the guard finds the listener");
                     List<string> failed = VoltaicLoopbackHosts.AddMissing(server, bound, port);
                     using HttpClient http = new HttpClient();
                     foreach (string host in new string[] { "localhost", _Loopback, "[::1]" })
@@ -171,12 +172,54 @@ namespace Test.Shared.Suites.Services
                     using HttpRequestMessage foreign = new HttpRequestMessage(HttpMethod.Get, "http://" + _Loopback + ":" + port + "/");
                     foreign.Headers.Host = "evil.example.com:" + port;
                     using HttpResponseMessage refused = await http.SendAsync(foreign).ConfigureAwait(false);
-                    AssertEqual(HttpStatusCode.NotFound, refused.StatusCode, "another Host");
+                    // Windows hands the request over whatever its Host says, so Armada's own check refuses it, with a 403.
+                    AssertEqual(OperatingSystem.IsWindows() ? HttpStatusCode.Forbidden : HttpStatusCode.NotFound, refused.StatusCode, "another Host");
                     stop.Cancel();
                     server.Stop();
                 }
 
                 AssertEqual(0, VoltaicLoopbackHosts.AddMissing(new Voltaic.Mcp.McpHttpServer("*", 1), "*", 1).Count, "a wildcard needs nothing");
+            }));
+
+            cases.Add(Case("host_header_rule", "Which Host a bound name answers to: itself, the loopback names for one another, and any for all interfaces", TestTags.Negative, () =>
+            {
+                foreach (string bound in new string[] { "localhost", _Loopback, "::1", "[::1]" })
+                {
+                    foreach (string own in new string[] { "localhost", "LOCALHOST:7891", _Loopback + ":7891", "[::1]:7891", "[::1]" })
+                        AssertTrue(VoltaicHostGuard.Allows(bound, own), bound + " asked as " + own);
+                    foreach (string? other in new string?[] { "evil.example.com:7891", "localhost.evil.example.com", "127.0.0.1.evil.example.com:7891", "evil.example.com:127.0.0.1", "[evil.example.com]", "[::1", "192.168.1.5", "", null })
+                        AssertFalse(VoltaicHostGuard.Allows(bound, other), bound + " asked as " + other);
+                }
+
+                AssertTrue(VoltaicHostGuard.Allows("192.168.1.5", "192.168.1.5:7891"), "its own address");
+                AssertFalse(VoltaicHostGuard.Allows("192.168.1.5", "localhost:7891"), "another name of the same computer");
+                AssertTrue(VoltaicHostGuard.Allows("Armada.example.com", "armada.example.com"), "its own name");
+                foreach (string all in new string[] { "*", "+", "0.0.0.0" }) AssertTrue(VoltaicHostGuard.Allows(all, "any.example.com"), all);
+            }));
+
+            cases.Add(CaseAsync("host_guard_where_the_system_checks_none", "Where the system hands over a request whatever its Host says, as Windows does for 127.0.0.1, the guard refuses it, the health check too", TestTags.Negative, async () =>
+            {
+                // A listener on all interfaces takes every Host on each system, so it stands in for the one of Windows. There it
+                // needs an administrator, and loopback_names_all_answer meets the real one.
+                if (OperatingSystem.IsWindows()) return;
+                int port = FreePort();
+                using Voltaic.Mcp.McpHttpServer server = new Voltaic.Mcp.McpHttpServer("*", port);
+                using CancellationTokenSource stop = new CancellationTokenSource();
+                Task listening = server.StartAsync(stop.Token);
+                AssertTrue(VoltaicHostGuard.Install(server, _Loopback), "installed");
+                using HttpClient http = new HttpClient();
+                foreach (string path in new string[] { "/", "/mcp" })
+                {
+                    using HttpRequestMessage foreign = new HttpRequestMessage(HttpMethod.Get, "http://" + _Loopback + ":" + port + path);
+                    foreign.Headers.Host = "evil.example.com:" + port;
+                    using HttpResponseMessage refused = await http.SendAsync(foreign).ConfigureAwait(false);
+                    AssertEqual(HttpStatusCode.Forbidden, refused.StatusCode, "another Host asks for " + path);
+                }
+
+                using HttpResponseMessage own = await http.GetAsync("http://" + _Loopback + ":" + port + "/").ConfigureAwait(false);
+                AssertEqual(HttpStatusCode.OK, own.StatusCode, "its own name after a refusal");
+                stop.Cancel();
+                server.Stop();
             }));
 
             cases.Add(CaseAsync("tool_catalog_recognizes_localhost_entry", "The tool catalog probes a localhost Armada entry at the bound host and counts its tools as Armada tools", TestTags.Positive, async () =>

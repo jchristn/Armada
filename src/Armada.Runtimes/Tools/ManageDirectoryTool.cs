@@ -174,7 +174,7 @@ namespace Armada.Runtimes.Tools
 
             try
             {
-                Directory.Delete(path, recursive: true);
+                Armada.Core.Services.DirectoryRemoval.Delete(path);
                 return new ToolResult
                 {
                     ToolCallId = toolCallId,

@@ -113,7 +113,7 @@ namespace Armada.Server
 
         private static Task DeleteDirectory(string path)
         {
-            if (Directory.Exists(path)) Directory.Delete(path, true);
+            Armada.Core.Services.DirectoryRemoval.Delete(path);
             return Task.CompletedTask;
         }
 

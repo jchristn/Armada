@@ -669,7 +669,7 @@ namespace Armada.Core.Services
                 {
                     // The dock reclaim pattern: only a folder under the Admiral's own scratch root is ever removed.
                     if (!IsUnderRoot(workspace.Path)) throw new InvalidOperationException("Scratch workspace " + workspace.Id + " has a path outside " + Root + "; it was not removed.");
-                    if (Directory.Exists(workspace.Path)) Directory.Delete(workspace.Path, true);
+                    DirectoryRemoval.Delete(workspace.Path);
                 }
                 else
                 {

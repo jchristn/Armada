@@ -197,7 +197,8 @@ namespace Test.Shared.Suites.Services
 
                 ArmadaSettings sqlite = ArmadaSettings.Parse(Seeded(File.ReadAllText(files[0])));
                 AssertEqual(DatabaseTypeEnum.Sqlite, sqlite.Database.Type, "the base uses SQLite");
-                AssertStartsWith("/app/data/", sqlite.Database.Filename, "the SQLite file is on the Admiral volume");
+                // The settings make the path a full one, which on Windows adds a drive.
+                AssertStartsWith(Path.GetFullPath("/app/data/"), sqlite.Database.Filename, "the SQLite file is on the Admiral volume");
                 ArmadaSettings postgres = ArmadaSettings.Parse(Seeded(File.ReadAllText(files[1])));
                 AssertEqual(DatabaseTypeEnum.Postgresql, postgres.Database.Type, "the admiral-postgres component uses PostgreSQL");
                 AssertEqual("armada-admiral-db", postgres.Database.Hostname, "the component's database service");

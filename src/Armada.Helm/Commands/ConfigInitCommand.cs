@@ -75,7 +75,7 @@ namespace Armada.Helm.Commands
                     {
                         try
                         {
-                            Directory.Delete(Core.Constants.DefaultDataDirectory, recursive: true);
+                            Core.Services.DirectoryRemoval.Delete(Core.Constants.DefaultDataDirectory);
                         }
                         catch (IOException)
                         {
@@ -83,7 +83,7 @@ namespace Armada.Helm.Commands
                             await Task.Delay(1000).ConfigureAwait(false);
                             try
                             {
-                                Directory.Delete(Core.Constants.DefaultDataDirectory, recursive: true);
+                                Core.Services.DirectoryRemoval.Delete(Core.Constants.DefaultDataDirectory);
                             }
                             catch (IOException ex)
                             {

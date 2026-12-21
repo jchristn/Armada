@@ -317,7 +317,7 @@ namespace Armada.Core.Services
             string targetPath = ResolvePath(root, path, mustExist: true, expectDirectory: null);
 
             if (Directory.Exists(targetPath))
-                Directory.Delete(targetPath, true);
+                DirectoryRemoval.Delete(targetPath);
             else
                 File.Delete(targetPath);
 

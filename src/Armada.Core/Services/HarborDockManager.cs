@@ -615,7 +615,7 @@ namespace Armada.Core.Services
                 if (!HarborDockSettings.IsSameOrUnder(repositoryPath, settings.ReposDirectory))
                     throw new InvalidOperationException(repositoryPath + " exists but is not a git repository");
                 _Logging.Warn(_Header + "removing incomplete clone " + repositoryPath);
-                Directory.Delete(repositoryPath, true);
+                DirectoryRemoval.Delete(repositoryPath);
             }
 
             Directory.CreateDirectory(settings.ReposDirectory);
@@ -728,7 +728,7 @@ namespace Armada.Core.Services
             if (!HarborDockSettings.IsSameOrUnder(path, settings.DocksDirectory) && !HarborDockSettings.IsSameOrUnder(path, settings.ReposDirectory)) return;
             try
             {
-                if (Directory.Exists(path)) Directory.Delete(path, true);
+                DirectoryRemoval.Delete(path);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

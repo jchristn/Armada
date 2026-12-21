@@ -88,6 +88,9 @@ namespace Armada.Server
                     + (cause != null ? cause.Message : "the listener stopped immediately"), cause);
             }
 
+            if (!Armada.Server.Mcp.VoltaicHostGuard.Install(_Components.McpServer, _Components.Settings.Rest.Hostname))
+                _Components.Logging.Warn(_Header + "the Host of MCP requests is not checked by Armada; the listener of the MCP library could not be read");
+
             foreach (string failed in Armada.Server.Mcp.VoltaicLoopbackHosts.AddMissing(_Components.McpServer, _Components.Settings.Rest.Hostname, _Components.Settings.McpPort))
             {
                 // .NET takes no prefix with an IPv6 literal on some systems, and no client that Armada configures uses one.

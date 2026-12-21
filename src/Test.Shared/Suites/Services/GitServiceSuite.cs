@@ -191,6 +191,49 @@ namespace Test.Shared.Suites.Services
                 await AssertThrowsAsync<ArgumentNullException>(() => service.CreatePullRequestAsync(null!, "title", "body"));
             }));
 
+            cases.Add(CaseAsync("the_real_gh_is_out_of_reach", "No test reaches the real gh: what its bare name finds, if anything, is the test run's own stand-in", TestTags.Negative, async () =>
+            {
+                string? found = Armada.Core.Harbor.HarborRuntimeDetector.ResolveOnPath("gh", Environment.GetEnvironmentVariable("PATH"), OperatingSystem.IsWindows());
+                AssertTrue(found == null || TestTemp.IsInside(found), "gh is " + found);
+                if (!OperatingSystem.IsWindows())
+                {
+                    string said = "";
+                    try { await CreateService().CreatePullRequestAsync(TestTemp.NewDirectory("gh_none"), "Title", "Body"); }
+                    catch (GitCommandException refused) { said = refused.ToString() + refused.StandardError; }
+                    AssertContains(RealGhGuard.Refusal, said);
+                }
+
+                AssertEqual("C:\\Windows;D:\\git", RealGhGuard.Without("C:\\Windows;\"C:\\Program Files\\GitHub CLI\\\";;D:\\git", ';', folder => folder == "C:\\Program Files\\GitHub CLI\\"), "the PATH of Windows");
+            }));
+
+            cases.Add(CaseAsync("read_only_files_do_not_stop_a_delete", "A directory with git's read-only files is deleted, and what a link in it points to keeps its attributes", TestTags.Positive, () =>
+            {
+                string root = TestTemp.NewDirectory("read_only_tree");
+                string outside = TestTemp.NewDirectory("read_only_outside");
+                string kept = System.IO.Path.Combine(outside, "kept.txt");
+                string objects = System.IO.Path.Combine(root, ".git", "objects", "ab");
+                string blob = System.IO.Path.Combine(objects, "cdef");
+                System.IO.Directory.CreateDirectory(objects);
+                foreach (string file in new[] { kept, blob })
+                {
+                    System.IO.File.WriteAllText(file, "x");
+                    System.IO.File.SetAttributes(file, System.IO.FileAttributes.ReadOnly);
+                }
+
+                // Windows lets only an administrator or a developer computer make a link.
+                if (!OperatingSystem.IsWindows()) System.IO.Directory.CreateSymbolicLink(System.IO.Path.Combine(root, "link"), outside);
+                DirectoryRemoval.ClearReadOnly(root);
+                AssertFalse(System.IO.File.GetAttributes(blob).HasFlag(System.IO.FileAttributes.ReadOnly), "the object file can be deleted on Windows");
+                AssertTrue(System.IO.File.GetAttributes(kept).HasFlag(System.IO.FileAttributes.ReadOnly), "a link is not followed");
+                System.IO.File.SetAttributes(blob, System.IO.FileAttributes.ReadOnly);
+                DirectoryRemoval.Delete(root);
+                AssertFalse(System.IO.Directory.Exists(root), "deleted");
+                AssertTrue(System.IO.File.Exists(kept), "the target of the link stays");
+                DirectoryRemoval.Delete(root);
+                System.IO.File.SetAttributes(kept, System.IO.FileAttributes.Normal);
+                return Task.CompletedTask;
+            }));
+
             cases.Add(CaseAsync("create_pull_request_base_and_existing", "A pull request names its base branch, and an open one is used again", TestTags.Positive, async () =>
             {
                 if (OperatingSystem.IsWindows()) return;
@@ -464,7 +507,7 @@ namespace Test.Shared.Suites.Services
                 {
                     if (Directory.Exists(fixture.RootDir))
                     {
-                        Directory.Delete(fixture.RootDir, true);
+                        DirectoryRemoval.Delete(fixture.RootDir);
                     }
                 }
             }));
@@ -487,7 +530,7 @@ namespace Test.Shared.Suites.Services
                 {
                     if (Directory.Exists(fixture.RootDir))
                     {
-                        Directory.Delete(fixture.RootDir, true);
+                        DirectoryRemoval.Delete(fixture.RootDir);
                     }
                 }
             }));
@@ -616,7 +659,7 @@ namespace Test.Shared.Suites.Services
                 {
                     if (Directory.Exists(fixture.RootDir))
                     {
-                        Directory.Delete(fixture.RootDir, true);
+                        DirectoryRemoval.Delete(fixture.RootDir);
                     }
                 }
             }));

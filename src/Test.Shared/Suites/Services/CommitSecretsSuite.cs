@@ -52,7 +52,7 @@ namespace Test.Shared.Suites.Services
         {
             RealLandingFixture f = await RealLandingFixture.CreateAsync(db.Driver, mode).ConfigureAwait(false);
             f.Handler.CommitSecrets = Check(db);
-            if (!OperatingSystem.IsWindows()) f.Git.GhExecutable = Gh();
+            f.Git.GhExecutable = Gh();
             string value = SecretGrantFixture.Canary();
             await GiveAsync(db, "deploy-key", value, f.Mission).ConfigureAwait(false);
             string dock = f.Dock.WorktreePath!;
@@ -404,9 +404,17 @@ namespace Test.Shared.Suites.Services
 
         private static string Gh()
         {
-            string path = Path.Combine(TestTemp.NewDirectory("commit-secrets-gh"), "gh");
+            string directory = TestTemp.NewDirectory("commit-secrets-gh");
+            if (OperatingSystem.IsWindows())
+            {
+                string script = Path.Combine(directory, "gh.cmd");
+                File.WriteAllText(script, "@echo off\r\nif \"%2\"==\"create\" echo https://example.invalid/pulls/1\r\nif \"%2\"==\"view\" echo {\"url\":\"https://example.invalid/pulls/1\"}\r\n");
+                return script;
+            }
+
+            string path = Path.Combine(directory, "gh");
             File.WriteAllText(path, "#!/bin/sh\ncase \"$2\" in\n  create) echo https://example.invalid/pulls/1 ;;\n  view) echo '{\"url\":\"https://example.invalid/pulls/1\"}' ;;\nesac\n");
-            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             return path;
         }
 

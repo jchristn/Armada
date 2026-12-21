@@ -168,12 +168,12 @@ namespace Armada.Server
             }
             catch (OperationCanceledException)
             {
-                try { Directory.Delete(validationDirectory, true); } catch { }
+                try { DirectoryRemoval.Delete(validationDirectory); } catch { }
                 throw;
             }
             catch (Exception ex)
             {
-                try { Directory.Delete(validationDirectory, true); } catch { }
+                try { DirectoryRemoval.Delete(validationDirectory); } catch { }
                 return CaptainModelValidationFailure.Create(CaptainModelValidationFailureEnum.RuntimeUnavailable, "Unable to create runtime " + runtimeType + " for model validation: " + ex.Message);
             }
 
@@ -273,7 +273,7 @@ namespace Armada.Server
                     catch { }
                 }
 
-                try { Directory.Delete(validationDirectory, true); } catch { }
+                try { DirectoryRemoval.Delete(validationDirectory); } catch { }
             }
         }
 

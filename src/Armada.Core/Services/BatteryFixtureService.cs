@@ -170,7 +170,7 @@ namespace Armada.Core.Services
 
                 if (!Directory.Exists(Path.Combine(work, ".git")))
                 {
-                    if (Directory.Exists(work)) Directory.Delete(work, true);
+                    DirectoryRemoval.Delete(work);
                     Directory.CreateDirectory(work);
                     await GitAsync(work, token, "init", "--initial-branch=" + branch).ConfigureAwait(false);
                 }
@@ -216,7 +216,7 @@ namespace Armada.Core.Services
             foreach (string entry in Directory.GetFileSystemEntries(work))
             {
                 if (String.Equals(Path.GetFileName(entry), ".git", StringComparison.Ordinal)) continue;
-                if (Directory.Exists(entry)) Directory.Delete(entry, true);
+                if (Directory.Exists(entry)) DirectoryRemoval.Delete(entry);
                 else File.Delete(entry);
             }
 

@@ -398,9 +398,7 @@ namespace Test.Shared.Suites.Services
 
                 try
                 {
-                    CopyRepositoryFile(repoRoot, tempRepo, Path.Combine("scripts", "windows", "resolve-framework.bat"));
-                    CopyRepositoryFile(repoRoot, tempRepo, Path.Combine("scripts", "windows", "publish-server.bat"));
-                    CopyRepositoryFile(repoRoot, tempRepo, Path.Combine("scripts", "windows", "deploy-dashboard.bat"));
+                    CopyWindowsScript(repoRoot, tempRepo, "publish-server.bat");
 
                     string dashboardDir = Path.Combine(tempRepo, "src", "Armada.Dashboard");
                     Directory.CreateDirectory(dashboardDir);
@@ -436,6 +434,12 @@ namespace Test.Shared.Suites.Services
                         "@echo off\r\n" +
                         "exit /b 1\r\n");
 
+                    // The script asks PowerShell for running Admirals. None is reported, whatever runs on this computer.
+                    File.WriteAllText(
+                        Path.Combine(toolsDir, "powershell.cmd"),
+                        "@echo off\r\n" +
+                        "exit /b 0\r\n");
+
                     string publishServerPath = Path.Combine(tempRepo, "scripts", "windows", "publish-server.bat");
                     Exception? captured = null;
                     try
@@ -466,6 +470,14 @@ namespace Test.Shared.Suites.Services
                         Directory.Delete(tempRoot, recursive: true);
                     }
                 }
+            }));
+
+            cases.Add(Case("windows_scripts_are_copied_with_what_they_call", "A Windows script is copied for a test together with every script it calls", TestTags.Positive, () =>
+            {
+                string tempRepo = TestTemp.NewDirectory("windows-scripts");
+                CopyWindowsScript(FindRepositoryRoot(), tempRepo, "publish-server.bat");
+                foreach (string name in new[] { "publish-server.bat", "resolve-framework.bat", "resolve-insecure.bat", "deploy-dashboard.bat", "stop-armada-server.ps1" })
+                    AssertTrue(File.Exists(Path.Combine(tempRepo, "scripts", "windows", name)), name);
             }));
 
             cases.Add(Case("status_health_route_uses_product_version_constant", "Status Health Route Uses ProductVersion Constant", TestTags.Positive, () =>
@@ -593,6 +605,16 @@ namespace Test.Shared.Suites.Services
             }
 
             File.Copy(sourcePath, destinationPath, overwrite: true);
+        }
+
+        // With every script it calls, and those that they call.
+        private static void CopyWindowsScript(string repoRoot, string tempRepo, string name)
+        {
+            string relativePath = Path.Combine("scripts", "windows", name);
+            if (File.Exists(Path.Combine(tempRepo, relativePath))) return;
+            CopyRepositoryFile(repoRoot, tempRepo, relativePath);
+            foreach (Match called in Regex.Matches(File.ReadAllText(Path.Combine(repoRoot, relativePath)), @"(?:%SCRIPT_DIR%\\|%~dp0)([\w-]+\.(?:bat|ps1))"))
+                CopyWindowsScript(repoRoot, tempRepo, called.Groups[1].Value);
         }
 
         private static string RunCommandAndCaptureOutput(string fileName, string arguments, string workingDirectory, IDictionary<string, string>? environmentVariables = null)
