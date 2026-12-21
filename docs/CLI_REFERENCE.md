@@ -5377,8 +5377,8 @@ armada token create [options]
 |---|---|
 | `--approve <KINDS>` | Lend a harness token of yours these approvals, comma separated: Proposal, Deployment, MissionReview, CommandRequest. Asks for your password |
 | `--days <DAYS>` | Days until the token stops working (default: it does not) |
-| `--harbor <ID>` | Harbor the credential belongs to |
-| `--kind <KIND>` | Kind: personal (default), harbor, harness or provisioning |
+| `--harbor <ID>` | Harbor ID (hbr_...) the Harbor token belongs to; required with --kind harbor |
+| `--kind <KIND>` | Kind: personal (default), harbor (a Harbor token), harness or provisioning |
 | `--name <NAME>` | Name of the token |
 | `--reveal <SECRETS>` | Let a personal token reveal these secrets, comma separated names or ids. Tenant admins; asks for your password |
 | `--user <ID>` | Owner, when an administrator creates it for somebody else (usr_ prefix) |
@@ -5393,7 +5393,7 @@ armada token enroll [options]
 
 | Argument or option | What it does |
 |---|---|
-| `--harbor <ID>` | Harbor the credential belongs to |
+| `--harbor <ID>` | Harbor ID (hbr_...): the code then yields a Harbor token for it |
 | `--hours <HOURS>` | Hours the code works (default: 24) |
 | `--name <NAME>` | Name of the token |
 | `--redeem` | Exchange a code on this machine, read from the terminal or from stdin, and keep the token |

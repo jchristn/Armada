@@ -14676,7 +14676,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | POST | `/api/v1/credentials/enroll` | Exchange an enrollment code | `EnrollRequest` | NoAuthRequired |
 | POST | `/api/v1/credentials/enrollment-codes` | Create an enrollment code | `CredentialIssueRequest` | Authenticated |
 | POST | `/api/v1/credentials/enumerate` | Enumerate credentials | `EnumerationQuery` | Authenticated |
-| POST | `/api/v1/credentials/harbor` | Create a Harbor credential | `CredentialIssueRequest` | Authenticated |
+| POST | `/api/v1/credentials/harbor` | Create a Harbor token | `CredentialIssueRequest` | Authenticated |
 | POST | `/api/v1/credentials/harness` | Create a harness token | `CredentialIssueRequest` | Authenticated |
 | POST | `/api/v1/credentials/provisioning` | Create a provisioning credential | `CredentialIssueRequest` | AdminOnly |
 | POST | `/api/v1/credentials/rotate-issued-before-upgrade` | Replace every token issued before 2.0 |  | TenantAdmin |
