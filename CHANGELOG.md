@@ -322,6 +322,8 @@ Nothing. What 1.x had deprecated is removed.
 
 ### Fixed
 
+- Explicit Complete for manually landed WorkProduced missions now verifies the recorded commit and current dock work against a freshly fetched integration branch, then completes the mission and releases its dock and captain. REST and MCP accept optional TargetBranch/targetBranch for targets such as feature/v2.0.0, use the owning Harbor for remote repositories, refuse unverified work with Conflict, and report asynchronous landing as in_progress instead of falsely reporting completion. REST preserves ordinary Review lifecycle transitions and read-only completion while protecting explicit RequiresReview gates.
+
 - A deployment approved twice at once could run twice, and one whose call was cut off stayed Running. The second call is now
   refused, and the cut-off one ends as Failed.
 - A mission whose run had ended when the Admiral stopped could stay unfinished, because its checks never ran. They run again

@@ -30,5 +30,8 @@ namespace Armada.Server
         /// Target status name (e.g. "Testing", "Review", "Complete").
         /// </summary>
         public string Status { get; set; } = "";
+
+        /// <summary>Published integration branch for Complete with landing mode None; defaults to the vessel default branch.</summary>
+        public string? TargetBranch { get; set; } = null;
     }
 }
