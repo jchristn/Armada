@@ -399,7 +399,7 @@ namespace Test.Shared.Suites.Services
                 repos.PushBranch("feature/mutating", "mutating.txt", "mutating\n");
                 MergeQueueService queue = CreateQueue(testDb.Driver);
                 Mission mission = await CreateMissionAsync(testDb.Driver, repos).ConfigureAwait(false);
-                MergeEntry entry = await EnqueueAsync(queue, testDb.Driver, repos, "feature/mutating", mission.Id, "git reset --hard HEAD^").ConfigureAwait(false);
+                MergeEntry entry = await EnqueueAsync(queue, testDb.Driver, repos, "feature/mutating", mission.Id, "git reset --hard HEAD~1").ConfigureAwait(false);
 
                 await queue.ProcessSingleAsync(entry.Id).ConfigureAwait(false);
 
@@ -551,7 +551,7 @@ namespace Test.Shared.Suites.Services
                 repos.PushBranch("feature/mutates", "mutates.txt", "mutates\n");
                 string before = repos.OriginHead("main");
                 MergeQueueService queue = CreateQueue(testDb.Driver);
-                MergeEntry entry = await EnqueueAsync(queue, testDb.Driver, repos, "feature/mutates", null, "git reset --hard HEAD^");
+                MergeEntry entry = await EnqueueAsync(queue, testDb.Driver, repos, "feature/mutates", null, "git reset --hard HEAD~1");
                 await queue.ProcessQueueAsync();
                 AssertEqual(MergeStatusEnum.Failed, (await queue.GetAsync(entry.Id))!.Status);
                 AssertEqual(before, repos.OriginHead("main"));

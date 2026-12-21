@@ -419,6 +419,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(underData, RuntimeLoginHost.ManagedRootFor(kit.Platform, null, dataDirectory), "a blank root is the default");
                 string explicitRoot = Path.Combine(kit.Root, "elsewhere");
                 AssertEqual(explicitRoot, RuntimeLoginHost.ManagedRootFor(kit.Platform, explicitRoot, dataDirectory), "an explicit root wins over the data directory");
+                AssertEqual(explicitRoot, RuntimeLoginHost.ManagedRootFor(kit.Platform, kit.Root + "/./elsewhere", dataDirectory), "a root is written the way the host writes paths");
                 AssertEqual(Path.Combine(kit.Root, ".armada", "logins"), RuntimeLoginHost.ManagedRootFor(kit.Platform, RuntimeLoginSettings.DefaultManagedRoot, null), "with no data directory the default expands from the home directory");
                 AssertTrue(RuntimeLoginSettings.IsDefaultManagedRoot(RuntimeLoginSettings.DefaultManagedRoot));
                 AssertTrue(RuntimeLoginSettings.IsDefaultManagedRoot(" "));
@@ -466,9 +467,7 @@ namespace Test.Shared.Suites.Services
                 AssertNotNull(text, shell + " command");
 
                 ProcessStartInfo start = new ProcessStartInfo(shellPath) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (string argument in shellArguments) start.ArgumentList.Add(argument);
-                if (shell == HostShellEnum.Cmd) start.Arguments = String.Join(" ", shellArguments) + " \"" + text + "\"";
-                else start.ArgumentList.Add(text!);
+                WindowsCommandPrompt.SetArguments(start, new List<string>(shellArguments) { text! });
                 using (Process process = Process.Start(start)!)
                 {
                     Task<string> stderr = process.StandardError.ReadToEndAsync(token);

@@ -813,7 +813,9 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("stage_check_serializes_on_one_host", "Queued checks on the same host do not run concurrently", TestTags.Reliability, async () =>
             {
-                using StageCheckFixture fx = await StageCheckFixture.CreateAsync("if ! mkdir check-lock; then touch overlap; exit 9; fi; sleep 0.2; rmdir check-lock").ConfigureAwait(false);
+                using StageCheckFixture fx = await StageCheckFixture.CreateAsync(HostShell(
+                    "if ! mkdir check-lock; then touch overlap; exit 9; fi; sleep 0.2; rmdir check-lock",
+                    "(mkdir check-lock || (type nul > overlap & exit 9)) & ping -n 2 127.0.0.1 > nul & rmdir check-lock & exit 0")).ConfigureAwait(false);
                 await fx.CommitStageChangeAsync("notes.txt", "work").ConfigureAwait(false);
                 StageCheckResult[] results = await Task.WhenAll(fx.Missions.CheckStageWorkAsync(fx.Mission, fx.Captain), fx.Missions.CheckStageWorkAsync(fx.Mission, fx.Captain)).ConfigureAwait(false);
                 AssertFalse(File.Exists(Path.Combine(fx.Repo, "overlap")), "the second command must wait for the first to release its host slot");
@@ -843,6 +845,19 @@ namespace Test.Shared.Suites.Services
                 AssertNull(await fx.Missions.VerifyStageWorkAsync(fx.Mission, fx.Captain).ConfigureAwait(false));
             }));
 
+            cases.Add(CaseAsync("missing_command_is_told_on_windows", "cmd.exe ends with 1 for a command that does not exist, and that is no failed check", TestTags.Negative, () =>
+            {
+                string missing = "'nosuch' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n";
+                AssertTrue(StageCheckRunner.CouldNotStart(new HostCommandResult { ExitCode = 1, StandardError = missing }, true), "the message is all there is");
+                AssertTrue(StageCheckRunner.CouldNotStart(new HostCommandResult { ExitCode = 9009 }, true), "from a batch file");
+                AssertFalse(StageCheckRunner.CouldNotStart(new HostCommandResult { ExitCode = 1, StandardError = "Test A failed\r\n" + missing }, true), "a check that ran and failed");
+                AssertFalse(StageCheckRunner.CouldNotStart(new HostCommandResult { ExitCode = 2, StandardError = missing }, true), "another exit code");
+                AssertFalse(StageCheckRunner.CouldNotStart(new HostCommandResult { ExitCode = 1, StandardError = missing }, false), "only cmd.exe says it this way");
+                AssertTrue(StageCheckRunner.CouldNotStart(new HostCommandResult { ExitCode = 127 }, false), "a POSIX shell ends with 127");
+                AssertFalse(StageCheckRunner.CouldNotStart(new HostCommandResult { ExitCode = 1 }, false));
+                return Task.CompletedTask;
+            }));
+
             cases.Add(CaseAsync("stage_check_budget_and_baseline_timeout", "Head and baseline use remaining time; timed-out baselines are never cached as failures", TestTags.Negative, async () =>
             {
                 using StageCheckFixture fx = await StageCheckFixture.CreateAsync("exit 3").ConfigureAwait(false);
@@ -863,7 +878,9 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("late_check_after_complete_never_resumes_or_fails", "A real exit check finishing after Complete emits a stale event and preserves the landed mission", TestTags.Negative, async () =>
             {
-                using StageCheckFixture fx = await StageCheckFixture.CreateAsync("if test ! -f notes.txt; then exit 0; fi; touch check-started; while test ! -f check-release; do sleep 0.02; done; exit 4").ConfigureAwait(false);
+                using StageCheckFixture fx = await StageCheckFixture.CreateAsync(HostShell(
+                    "if test ! -f notes.txt; then exit 0; fi; touch check-started; while test ! -f check-release; do sleep 0.02; done; exit 4",
+                    "(if not exist notes.txt exit 0) & type nul > check-started & (for /l %i in (1,1,60) do @(if exist check-release (exit 4) else (ping -n 2 127.0.0.1 > nul))) & exit 4")).ConfigureAwait(false);
                 await fx.CommitStageChangeAsync("notes.txt", "work").ConfigureAwait(false);
                 fx.Mission.ProcessId = 8181;
                 fx.Mission.CaptainId = fx.Captain.Id;
@@ -1005,7 +1022,9 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("stage_check_concurrency_override", "An explicit host concurrency limit overrides the default of one", TestTags.Positive, async () =>
             {
-                using StageCheckFixture fx = await StageCheckFixture.CreateAsync("if mkdir gate-held 2>/dev/null; then sleep 0.3; rmdir gate-held; else touch parallel; fi").ConfigureAwait(false);
+                using StageCheckFixture fx = await StageCheckFixture.CreateAsync(HostShell(
+                    "if mkdir gate-held 2>/dev/null; then sleep 0.3; rmdir gate-held; else touch parallel; fi",
+                    "(mkdir gate-held 2> nul || (type nul > parallel & exit 0)) & ping -n 3 127.0.0.1 > nul & rmdir gate-held & exit 0")).ConfigureAwait(false);
                 AssertEqual(1, fx.Settings.StageCheckConcurrencyPerHarbor);
                 fx.Settings.StageCheckConcurrencyPerHarbor = 2;
                 await fx.CommitStageChangeAsync("notes.txt", "work").ConfigureAwait(false);
@@ -1047,7 +1066,8 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("stage_check_blocks_a_regression", "A stage check that passes on the base commit and fails after the stage blocks the handoff", TestTags.Negative, async () =>
             {
-                using StageCheckFixture fx = await StageCheckFixture.CreateAsync("test ! -f broken.txt").ConfigureAwait(false);
+                string failsOnBroken = HostShell("test ! -f broken.txt", "if exist broken.txt exit 1");
+                using StageCheckFixture fx = await StageCheckFixture.CreateAsync(failsOnBroken).ConfigureAwait(false);
                 await fx.CommitStageChangeAsync("broken.txt", "the stage broke the build").ConfigureAwait(false);
 
                 string? failure = await fx.Missions.VerifyStageWorkAsync(fx.Mission, fx.Captain).ConfigureAwait(false);
@@ -1089,12 +1109,13 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(CaseAsync("stage_check_result_reports_failed_with_the_command", "A regression reports Failed with the command, exit code and the note for the captain", TestTags.Negative, async () =>
             {
-                using StageCheckFixture fx = await StageCheckFixture.CreateAsync("test ! -f broken.txt").ConfigureAwait(false);
+                string failsOnBroken = HostShell("test ! -f broken.txt", "if exist broken.txt exit 1");
+                using StageCheckFixture fx = await StageCheckFixture.CreateAsync(failsOnBroken).ConfigureAwait(false);
                 await fx.CommitStageChangeAsync("broken.txt", "the stage broke the build").ConfigureAwait(false);
 
                 StageCheckResult result = await fx.Missions.CheckStageWorkAsync(fx.Mission, fx.Captain).ConfigureAwait(false);
                 AssertEqual(StageCheckStatusEnum.Failed, result.Status);
-                AssertEqual("test ! -f broken.txt", result.FailedCommand);
+                AssertEqual(failsOnBroken, result.FailedCommand);
                 AssertNotNull(result.ExitCode, "the exit code is kept");
                 AssertTrue(result.IsBlocking, "a failure blocks the stage");
                 AssertContains("stage check failed", result.FailureMessage!);
@@ -1364,6 +1385,12 @@ namespace Test.Shared.Suites.Services
                 }
                 return new HostCommandResult();
             }
+        }
+
+        // The check of a stage runs in the host's own shell, so its command is written for that shell.
+        private static string HostShell(string posix, string windows)
+        {
+            return OperatingSystem.IsWindows() ? windows : posix;
         }
 
         private sealed class StageCheckFixture : IDisposable

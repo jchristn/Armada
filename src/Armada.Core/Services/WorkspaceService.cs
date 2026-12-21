@@ -242,8 +242,7 @@ namespace Armada.Core.Services
             if (OperatingSystem.IsWindows())
             {
                 psi.FileName = "cmd.exe";
-                psi.ArgumentList.Add("/c");
-                psi.ArgumentList.Add(request.Command);
+                psi.Arguments = WindowsCommandPrompt.RawArguments(request.Command);
             }
             else
             {

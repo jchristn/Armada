@@ -120,7 +120,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(expected, signIn.ConfigDirectory);
                 AssertFalse(Directory.Exists(expected), "showing sign-in commands creates nothing on the host (UX2-T20)");
                 AssertTrue(signIn.Commands.Count >= 2, "a command per shell");
-                AssertContains("--email work@example.net", signIn.Commands[0].Command);
+                AssertContains(OperatingSystem.IsWindows() ? "--email 'work@example.net'" : "--email work@example.net", signIn.Commands[0].Command, "the first command on Windows is PowerShell, where the address is quoted");
                 AssertFalse(signIn.CanOpenTerminal, "the Admiral host has no Harbor terminal");
                 RuntimeLogin? stored = await fixture.Logins.ReadAsync(tenant, fresh.Id, ct).ConfigureAwait(false);
                 AssertEqual(expected, stored!.ConfigDirectory, "the directory is recorded on the login");

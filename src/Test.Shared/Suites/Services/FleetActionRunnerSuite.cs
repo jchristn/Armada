@@ -626,7 +626,8 @@ namespace Test.Shared.Suites.Services
                 foreach (var sample in new[] { ("[{\"RuleID\":\"test\",\"Secret\":\"secret-must-not-leak\"}]", FleetActionTargetStatusEnum.Findings), ("[{", FleetActionTargetStatusEnum.Failed), ("[]", FleetActionTargetStatusEnum.Failed) })
                 {
                     FleetActionRun run = await h.Service.StartRunAsync(h.Admin, null, new FleetActionRunRequest {
-                        VesselIds = new() { vessel.Id }, Definition = new() { Name = "scan", CommandText = "printf '%s' '" + sample.Item1 + "'; printf '%s' 'secret-must-not-leak' >&2; exit 1", OutputParser = "gitleaks-json", RequiresCleanWorkingTree = false }
+                        VesselIds = new() { vessel.Id }, Definition = new() { Name = "scan", CommandText = "printf '%s' '" + sample.Item1 + "'; printf '%s' 'secret-must-not-leak' >&2; exit 1",
+                            CommandWindows = "[Console]::Out.Write('" + sample.Item1 + "'); [Console]::Error.Write('secret-must-not-leak'); exit 1", OutputParser = "gitleaks-json", RequiresCleanWorkingTree = false }
                     });
                     FleetActionRun? done = await h.Runner.WaitForRunAsync(run.Id, RunWaitMs);
                     FleetActionRunTarget target = (await h.TargetsAsync(run.Id)).Single();
@@ -636,6 +637,27 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(0, done.SucceededCount);
                     AssertFalse((target.OutputText + target.ErrorText + target.ScanSummary).Contains("secret-must-not-leak"), "raw output and diagnostics redacted");
                 }
+            }));
+
+            cases.Add(CaseAsync("syntax_error_is_a_failure", "A command the shell cannot parse fails the target, on Windows too", TestTags.Negative, async () =>
+            {
+                using FleetActionTestHarness h = await FleetActionTestHarness.CreateAsync();
+                Vessel vessel = await h.CreateRepoVesselAsync("syntax");
+                FleetActionRun run = await h.StartCommandAsync("echo started; if (", new List<string> { vessel.Id }).ConfigureAwait(false);
+                await h.Runner.WaitForRunAsync(run.Id, RunWaitMs).ConfigureAwait(false);
+                AssertEqual(FleetActionTargetStatusEnum.Failed, (await h.TargetsAsync(run.Id)).Single().Status);
+
+                // PowerShell on standard input skips a line it cannot parse and ends with 0, so the command is an argument.
+                HostCommandRequest windows = FleetActionShellCommandBuilder.BuildLocal("git status \"a b\"", "C:\\code", 1000, true);
+                AssertEqual("powershell.exe", windows.Executable);
+                AssertEqual("-Command", windows.Arguments[^2]);
+                AssertEqual("git status \"a b\"", windows.Arguments[^1]);
+                AssertEqual(String.Empty, windows.StandardInput, "standard input is closed, not the Admiral's own");
+                string longCommand = new string('x', 12001);
+                HostCommandRequest tooLong = FleetActionShellCommandBuilder.BuildLocal(longCommand, "C:\\code", 1000, true);
+                AssertEqual("-", tooLong.Arguments[^1], "too long for a Windows command line");
+                AssertEqual(longCommand + "\r\n", tooLong.StandardInput);
+                AssertEqual("-s", FleetActionShellCommandBuilder.BuildLocal("ls", "/code", 1000, false).Arguments.Single());
             }));
 
             cases.Add(CaseAsync("preflight_and_offline", "Missing tools and offline network actions skip before execution", TestTags.Positive, async () =>
@@ -692,7 +714,8 @@ namespace Test.Shared.Suites.Services
             {
                 using FleetActionTestHarness h = await FleetActionTestHarness.CreateAsync();
                 Vessel vessel = await h.CreateRepoVesselAsync("summary");
-                FleetAction scan = await h.Service.CreateActionAsync(h.Admin, new() { Name = "scan", CommandText = "printf '%s' '[{\"RuleID\":\"test\"}]'; exit 1", OutputParser = "gitleaks-json", RequiresCleanWorkingTree = false });
+                FleetAction scan = await h.Service.CreateActionAsync(h.Admin, new() { Name = "scan", CommandText = "printf '%s' '[{\"RuleID\":\"test\"}]'; exit 1",
+                    CommandWindows = "[Console]::Out.Write('[{\"RuleID\":\"test\"}]'); exit 1", OutputParser = "gitleaks-json", RequiresCleanWorkingTree = false });
                 FleetActionRun previous = await h.Service.StartRunAsync(h.Admin, scan.Id, new() { VesselIds = new() { vessel.Id } });
                 await h.Runner.WaitForRunAsync(previous.Id, RunWaitMs);
                 foreach (string source in new[] { scan.Id, "nonexistent" })

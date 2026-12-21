@@ -281,7 +281,7 @@ namespace Armada.Runtimes.Tools
             else if (_IsWindows)
             {
                 startInfo.FileName = "cmd.exe";
-                startInfo.Arguments = "/c " + command;
+                startInfo.Arguments = WindowsCommandPrompt.RawArguments(command);
             }
             else
             {

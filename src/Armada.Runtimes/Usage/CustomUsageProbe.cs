@@ -100,8 +100,7 @@ namespace Armada.Runtimes.Usage
                         RedirectStandardError = true,
                         CreateNoWindow = true
                     };
-                    foreach (string argument in command.Arguments!)
-                        startInfo.ArgumentList.Add(argument);
+                    WindowsCommandPrompt.SetArguments(startInfo, command.Arguments!);
 
                     process.StartInfo = startInfo;
                     try

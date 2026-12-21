@@ -38,7 +38,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("Linux", HostPlatformText.Display(HostPlatformEnum.Linux), "Linux");
 
                 RuntimeLoginSignInBuilder builder = new RuntimeLoginSignInBuilder();
-                RuntimeLoginSignIn signIn = builder.Build("rlg_text", AgentRuntimeEnum.ClaudeCode, "personal@example.com", RuntimeLoginModeEnum.ConfigDirectory, "/tmp/armada-ut17-login");
+                RuntimeLoginSignIn signIn = builder.Build("rlg_text", AgentRuntimeEnum.ClaudeCode, "personal@example.com", RuntimeLoginModeEnum.ConfigDirectory, TestTemp.NewDirectory("ut17-login"));
                 RuntimeLoginSignInNote? note = signIn.NoteDetails.FirstOrDefault(n => n.Key == RuntimeLoginSignInNotes.RunOnPlatformHost);
                 if (signIn.HostPlatform == HostPlatformEnum.Unknown) return;
                 AssertNotNull(note, "the run-on-host note names the platform");

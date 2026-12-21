@@ -223,7 +223,7 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(Directory.Exists(directory), "the login directory is created");
                 AssertEqual(directory, opened.WorkingDirectory);
                 AssertContains("CLAUDE_CONFIG_DIR", opened.Command!);
-                AssertContains("--email personal@example.com", opened.Command!);
+                AssertContains(OperatingSystem.IsWindows() ? "--email 'personal@example.com'" : "--email personal@example.com", opened.Command!, "PowerShell reads a bare @ as an operator, so it is quoted there");
                 string name = RuntimeLoginTerminalLauncher.LauncherName(AgentRuntimeEnum.ClaudeCode, RuntimeLoginModeEnum.ConfigDirectory, directory);
                 AssertTrue(System.Text.RegularExpressions.Regex.IsMatch(name, "^sign-in-claudecode-[0-9a-f]{12}$"), name);
                 AssertEqual("sign-in-codex-default", RuntimeLoginTerminalLauncher.LauncherName(AgentRuntimeEnum.Codex, RuntimeLoginModeEnum.HostDefault, null));

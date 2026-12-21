@@ -69,13 +69,10 @@ namespace Test.Shared.Suites.Services
                 // the runner validates a reported time instead of replacing an out-of-range one.
                 DateTime captured = WholeSeconds(DateTime.UtcNow.AddMinutes(-1));
                 DateTime resets = captured.AddMinutes(65);
-                host.CommandJson = CommandJson("/bin/echo", new string[]
-                {
-                    "{\"schemaVersion\":1,\"status\":\"Ok\",\"accountKey\":\"acct-raw-7\",\"provider\":\"anthropic\","
+                host.CommandJson = ProbeCommands.Print("{\"schemaVersion\":1,\"status\":\"Ok\",\"accountKey\":\"acct-raw-7\",\"provider\":\"anthropic\","
                     + "\"capturedUtc\":\"" + IsoUtc(captured) + "\",\"source\":\"Custom\",\"windows\":["
                     + "{\"name\":\"five_hour\",\"usedPercent\":62,\"used\":62500,\"limit\":100000,\"unit\":\"percent\","
-                    + "\"windowMinutes\":300,\"resetsUtc\":\"" + IsoUtc(resets) + "\"}]}"
-                });
+                    + "\"windowMinutes\":300,\"resetsUtc\":\"" + IsoUtc(resets) + "\"}]}");
 
                 UsageProbeResult result = await runner.CaptureAsync(host).ConfigureAwait(false);
                 AssertEqual(UsageSnapshotStatusEnum.Ok, result.Status, "a valid contract output is an Ok capture");
@@ -117,7 +114,7 @@ namespace Test.Shared.Suites.Services
 
                 foreach (KeyValuePair<string, string> fixture in fixtures)
                 {
-                    UsageProbeHost host = NewCustomHost("host-exec-2", CommandJson("/bin/echo", new string[] { fixture.Key }));
+                    UsageProbeHost host = NewCustomHost("host-exec-2", ProbeCommands.Print(fixture.Key));
                     UsageProbeResult result = await runner.CaptureAsync(host).ConfigureAwait(false);
                     AssertEqual(UsageSnapshotStatusEnum.Failed, result.Status, "an out-of-contract output is a failed attempt: " + fixture.Key);
                     AssertEqual(fixture.Value, result.ErrorCode, "the failure carries its stable error code: " + fixture.Key);
@@ -125,10 +122,7 @@ namespace Test.Shared.Suites.Services
                 }
 
                 // An AuthMissing answer is a valid read of a failed capture state, and it stays ungrouped.
-                UsageProbeHost authHost = NewCustomHost("host-exec-2", CommandJson("/bin/echo", new string[]
-                {
-                    "{\"schemaVersion\":1,\"status\":\"AuthMissing\",\"errorCode\":\"CredentialUnavailable\"}"
-                }));
+                UsageProbeHost authHost = NewCustomHost("host-exec-2", ProbeCommands.Print("{\"schemaVersion\":1,\"status\":\"AuthMissing\",\"errorCode\":\"CredentialUnavailable\"}"));
                 UsageProbeResult authMissing = await runner.CaptureAsync(authHost).ConfigureAwait(false);
                 AssertEqual(UsageSnapshotStatusEnum.AuthMissing, authMissing.Status, "AuthMissing round-trips as itself");
                 AssertEqual("CredentialUnavailable", authMissing.ErrorCode, "the executable's stable error code round-trips");
@@ -148,9 +142,10 @@ namespace Test.Shared.Suites.Services
                 UsageProbeHostRunner runner = new UsageProbeHostRunner(logging, new UsageAccountResolver("host-exec-3", new string('d', 64)));
 
                 string pidFile = Path.Combine(TestTemp.NewDirectory("usage_probe_tree"), "shell.pid");
-                string command = "echo $$ > " + Quote(pidFile) + "; sleep 600";
-                UsageProbeHost host = NewCustomHost("host-exec-3", CommandJson("/bin/sh", new string[] { "-c", command }));
-                host.TimeoutSeconds = 1;
+                UsageProbeHost host = NewCustomHost("host-exec-3", ProbeCommands.Hold(pidFile));
+                // The probe has to write its pid before the deadline, and on Windows it is a PowerShell script, which takes
+                // seconds to start on a busy machine.
+                host.TimeoutSeconds = OperatingSystem.IsWindows() ? 8 : 1;
 
                 Stopwatch watch = Stopwatch.StartNew();
                 UsageProbeResult result = await runner.CaptureAsync(host).ConfigureAwait(false);
@@ -159,7 +154,7 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(UsageSnapshotStatusEnum.Failed, result.Status, "a probe past its deadline is a failed attempt");
                 AssertEqual("ProbeTimeout", result.ErrorCode, "the failure names the timeout");
                 AssertTrue(watch.Elapsed < TimeSpan.FromSeconds(15), "the deadline is enforced promptly, not by the round-trip wait");
-                AssertTrue(watch.Elapsed >= TimeSpan.FromSeconds(1), "the probe did run for its deadline");
+                AssertTrue(watch.Elapsed >= TimeSpan.FromSeconds(host.TimeoutSeconds), "the probe did run for its deadline");
 
                 // The process tree is terminated: the shell that hosted the probe is gone.
                 AssertTrue(File.Exists(pidFile), "the probe process wrote its pid before the deadline");
@@ -173,19 +168,16 @@ namespace Test.Shared.Suites.Services
                 UsageProbeHostRunner runner = new UsageProbeHostRunner(logging, new UsageAccountResolver("host-exec-4", new string('e', 64)));
 
                 string pidFile = Path.Combine(TestTemp.NewDirectory("usage_probe_cancel"), "shell.pid");
-                string command = "echo $$ > " + Quote(pidFile) + "; sleep 600";
-                UsageProbeHost host = NewCustomHost("host-exec-4", CommandJson("/bin/sh", new string[] { "-c", command }));
+                UsageProbeHost host = NewCustomHost("host-exec-4", ProbeCommands.Hold(pidFile));
 
                 using CancellationTokenSource cancellation = new CancellationTokenSource();
                 Task<UsageProbeResult> capture = runner.CaptureAsync(host, cancellation.Token);
-                await Task.Delay(TimeSpan.FromMilliseconds(500)).ConfigureAwait(false);
+                int pid = await WaitForPidAsync(pidFile).ConfigureAwait(false);
                 cancellation.Cancel();
                 UsageProbeResult result = await capture.ConfigureAwait(false);
 
                 AssertEqual(UsageSnapshotStatusEnum.Failed, result.Status, "a cancelled capture is a failed attempt");
                 AssertEqual("ProbeCancelled", result.ErrorCode, "the failure names the cancellation");
-                AssertTrue(File.Exists(pidFile), "the probe process wrote its pid before the cancellation");
-                int pid = Int32.Parse((await File.ReadAllTextAsync(pidFile).ConfigureAwait(false)).Trim());
                 AssertFalse(IsProcessAlive(pid), "the cancelled probe's process tree was terminated");
             }));
 
@@ -204,17 +196,18 @@ namespace Test.Shared.Suites.Services
                     string childA = Path.Combine(dir, "a.child");
                     string pidB = Path.Combine(dir, "b.pid");
 
-                    // Probe A: a shell with a background child, both far outliving the 20 s execution deadline.
-                    string commandA = "sleep 600 & echo $! > " + Quote(childA) + "; echo $$ > " + Quote(pidA) + "; wait";
-                    // Probe B: an unrelated concurrent probe on the same Harbor that answers Ok after 4 s.
+                    // Probe A: a shell with a child, both far outliving the 20 s execution deadline.
+                    string commandA = ProbeCommands.Hold(pidA, childA);
+                    // Probe B: an unrelated concurrent probe on the same Harbor that answers Ok after it has outlived the
+                    // start and the cancellation of probe A (PowerShell on Windows starts in seconds, a POSIX shell at once).
                     string payloadB = "{\"schemaVersion\":1,\"status\":\"Ok\",\"accountKey\":\"acct-b\",\"provider\":\"anthropic\","
                         + "\"windows\":[{\"name\":\"primary\",\"usedPercent\":12,\"windowMinutes\":300}]}";
-                    string commandB = "echo $$ > " + Quote(pidB) + "; sleep 4; echo " + Quote(payloadB);
+                    string commandB = ProbeCommands.PrintLater(pidB, OperatingSystem.IsWindows() ? 10 : 4, payloadB);
 
                     RemoteHostCommandExecutor executor = new RemoteHostCommandExecutor(manager, "hbr_cancel");
                     using CancellationTokenSource cancelA = new CancellationTokenSource();
-                    Task<HostCommandResult> replyA = executor.RunAsync(RemoteCustomRequest("hbr_cancel", "/bin/sh", new string[] { "-c", commandA }, 20), cancelA.Token);
-                    Task<HostCommandResult> replyB = executor.RunAsync(RemoteCustomRequest("hbr_cancel", "/bin/sh", new string[] { "-c", commandB }, 20), CancellationToken.None);
+                    Task<HostCommandResult> replyA = executor.RunAsync(RemoteCustomRequest("hbr_cancel", commandA, 20), cancelA.Token);
+                    Task<HostCommandResult> replyB = executor.RunAsync(RemoteCustomRequest("hbr_cancel", commandB, 20), CancellationToken.None);
 
                     int a = await WaitForPidAsync(pidA).ConfigureAwait(false);
                     int child = await WaitForPidAsync(childA).ConfigureAwait(false);
@@ -390,8 +383,7 @@ namespace Test.Shared.Suites.Services
                     string dir = TestTemp.NewDirectory("usage_remote_invalidate");
                     string pidFile = Path.Combine(dir, "probe.pid");
                     string childFile = Path.Combine(dir, "probe.child");
-                    string command = "sleep 600 & echo $! > " + Quote(childFile) + "; echo $$ > " + Quote(pidFile) + "; wait";
-                    UsageCaptureGroup held = RemoteGroup("hbr_inval", AgentRuntimeEnum.ClaudeCode, "fp-held", CommandJson("/bin/sh", new string[] { "-c", command }), "cpt_inval_a");
+                    UsageCaptureGroup held = RemoteGroup("hbr_inval", AgentRuntimeEnum.ClaudeCode, "fp-held", ProbeCommands.Hold(pidFile, childFile), "cpt_inval_a");
 
                     UsageCaptureAttempt attempt = await service.TryStartAsync(held, "cpt_inval_a").ConfigureAwait(false);
                     AssertTrue(attempt.Started, "the remote capture starts");
@@ -575,7 +567,7 @@ namespace Test.Shared.Suites.Services
 
                 foreach (string payload in outOfRange)
                 {
-                    UsageProbeHost host = NewCustomHost("host-exec-ts", CommandJson("/bin/echo", new string[] { payload }));
+                    UsageProbeHost host = NewCustomHost("host-exec-ts", ProbeCommands.Print(payload));
                     UsageProbeResult result = await runner.CaptureAsync(host).ConfigureAwait(false);
                     AssertEqual(UsageSnapshotStatusEnum.Failed, result.Status, "an out-of-range observation time is a failed attempt: " + payload);
                     AssertEqual("MalformedOutput", result.ErrorCode, "the refusal names the malformed output: " + payload);
@@ -585,20 +577,14 @@ namespace Test.Shared.Suites.Services
 
                 // A missing observation time is filled with the dispatch time (nothing was claimed), and a
                 // recent one round-trips exactly as reported.
-                UsageProbeHost absent = NewCustomHost("host-exec-ts", CommandJson("/bin/echo", new string[]
-                {
-                    "{\"schemaVersion\":1,\"status\":\"Ok\",\"accountKey\":\"acct-ts\"}"
-                }));
+                UsageProbeHost absent = NewCustomHost("host-exec-ts", ProbeCommands.Print("{\"schemaVersion\":1,\"status\":\"Ok\",\"accountKey\":\"acct-ts\"}"));
                 absent.DispatchedUtc = WholeSeconds(DateTime.UtcNow.AddSeconds(-30));
                 UsageProbeResult filled = await runner.CaptureAsync(absent).ConfigureAwait(false);
                 AssertEqual(UsageSnapshotStatusEnum.Ok, filled.Status, "a capture without an observation time is accepted");
                 AssertEqual(absent.DispatchedUtc, filled.CapturedUtc, "the dispatch time fills an absent observation time");
 
                 DateTime recent = WholeSeconds(DateTime.UtcNow.AddMinutes(-2));
-                UsageProbeHost reported = NewCustomHost("host-exec-ts", CommandJson("/bin/echo", new string[]
-                {
-                    "{\"schemaVersion\":1,\"status\":\"Ok\",\"accountKey\":\"acct-ts\",\"capturedUtc\":\"" + IsoUtc(recent) + "\"}"
-                }));
+                UsageProbeHost reported = NewCustomHost("host-exec-ts", ProbeCommands.Print("{\"schemaVersion\":1,\"status\":\"Ok\",\"accountKey\":\"acct-ts\",\"capturedUtc\":\"" + IsoUtc(recent) + "\"}"));
                 UsageProbeResult kept = await runner.CaptureAsync(reported).ConfigureAwait(false);
                 AssertEqual(UsageSnapshotStatusEnum.Ok, kept.Status, "a recent observation time is accepted");
                 AssertEqual(recent, kept.CapturedUtc, "an in-bounds observation time is kept as reported");
@@ -612,8 +598,7 @@ namespace Test.Shared.Suites.Services
                 // Valid JSON followed by enough whitespace to pass the 64 KiB output cap: the whole answer is
                 // measured, so this is refused rather than trimmed into an accepted document.
                 string payload = "{\"schemaVersion\":1,\"status\":\"Ok\",\"accountKey\":\"acct-size\"}";
-                string oversized = "printf '%s' '" + payload + "'; head -c 70000 /dev/zero | tr '\\0' ' '";
-                UsageProbeHost host = NewCustomHost("host-exec-size", CommandJson("/bin/sh", new string[] { "-c", oversized }));
+                UsageProbeHost host = NewCustomHost("host-exec-size", ProbeCommands.Print(payload + new string(' ', 70000)));
                 UsageProbeResult result = await runner.CaptureAsync(host).ConfigureAwait(false);
                 AssertEqual(UsageSnapshotStatusEnum.Failed, result.Status, "output past the accepted size is a failed attempt");
                 AssertEqual("MalformedOutput", result.ErrorCode, "the refusal names the oversized output");
@@ -621,8 +606,7 @@ namespace Test.Shared.Suites.Services
 
                 // The cap is on the answer's size, not on trailing whitespace inside it: a document with a
                 // modest amount of padding stays a valid capture.
-                string padded = "printf '%s' '" + payload + "'; head -c 4096 /dev/zero | tr '\\0' ' '";
-                UsageProbeHost paddedHost = NewCustomHost("host-exec-size", CommandJson("/bin/sh", new string[] { "-c", padded }));
+                UsageProbeHost paddedHost = NewCustomHost("host-exec-size", ProbeCommands.Print(payload + new string(' ', 4096)));
                 UsageProbeResult accepted = await runner.CaptureAsync(paddedHost).ConfigureAwait(false);
                 AssertEqual(UsageSnapshotStatusEnum.Ok, accepted.Status, "a padded answer inside the cap is accepted");
                 AssertNull(accepted.ErrorCode, "an answer inside the cap has no error code");
@@ -650,11 +634,6 @@ namespace Test.Shared.Suites.Services
             }
         }
 
-        private static string CommandJson(string executable, string[] arguments)
-        {
-            return "{\"executable\":\"" + executable + "\",\"arguments\":" + System.Text.Json.JsonSerializer.Serialize(arguments) + "}";
-        }
-
         /// <summary>
         /// A UTC timestamp in the wire format the Custom contract reports (the runner validates it against
         /// the accepted bounds, so fixtures must stay inside them).
@@ -677,7 +656,7 @@ namespace Test.Shared.Suites.Services
         {
             string json = "{\"schemaVersion\":1,\"status\":\"Ok\",\"accountKey\":\"acct-split-9\",\"provider\":\"openai\","
                 + "\"windows\":[{\"name\":\"primary\",\"usedPercent\":31,\"windowMinutes\":300}]}";
-            return "{\"executable\":\"/bin/echo\",\"arguments\":" + System.Text.Json.JsonSerializer.Serialize(new string[] { json }) + "}";
+            return ProbeCommands.Print(json);
         }
 
         private static UsageProbeHost NewCustomHost(string hostId, string commandJson)
@@ -694,9 +673,9 @@ namespace Test.Shared.Suites.Services
             };
         }
 
-        private static HostCommandRequest RemoteCustomRequest(string harborId, string executable, string[] arguments, int timeoutSeconds)
+        private static HostCommandRequest RemoteCustomRequest(string harborId, string commandJson, int timeoutSeconds)
         {
-            UsageProbeHost host = NewCustomHost(harborId, CommandJson(executable, arguments));
+            UsageProbeHost host = NewCustomHost(harborId, commandJson);
             host.HarborId = harborId;
             host.TimeoutSeconds = timeoutSeconds;
             return new HostCommandRequest
@@ -733,8 +712,15 @@ namespace Test.Shared.Suites.Services
             {
                 if (File.Exists(pidFile))
                 {
-                    string text = (await File.ReadAllTextAsync(pidFile).ConfigureAwait(false)).Trim();
-                    if (Int32.TryParse(text, out int pid)) return pid;
+                    try
+                    {
+                        string text = (await File.ReadAllTextAsync(pidFile).ConfigureAwait(false)).Trim();
+                        if (Int32.TryParse(text, out int pid)) return pid;
+                    }
+                    catch (IOException)
+                    {
+                        // Windows refuses to read the file while the probe is still writing it.
+                    }
                 }
                 await Task.Delay(50).ConfigureAwait(false);
             }
@@ -751,11 +737,6 @@ namespace Test.Shared.Suites.Services
                 await Task.Delay(100).ConfigureAwait(false);
             }
             return IsProcessAlive(pid);
-        }
-
-        private static string Quote(string path)
-        {
-            return "'" + path.Replace("'", "'\\''") + "'";
         }
 
         private static bool IsProcessAlive(int pid)

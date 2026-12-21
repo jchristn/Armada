@@ -259,6 +259,8 @@ namespace Test.Shared.Suites.Services
             foreach (string toml in new[] { "[shell_environment_policy]\ninherit = \"all\"\nexclude = [\"AWS_*\", 'AZURE_*']\n", "shell_environment_policy = { exclude = [\"AWS_*\", 'AZURE_*'] }\n" })
             {
                 CaptainThreadMcpPlanRequest request = SecretRequest(AgentRuntimeEnum.Codex, SecretValue);
+                // The shell line of the shared entry holds quotes, which a Windows start script refuses.
+                request.ToolServers.Single(s => s.Name == "keyed").Arguments = new List<string> { "two words" };
                 request.HostCodexConfigToml = toml;
                 AssertContains("exclude=[\"" + ToolServerMcpConfig.CodexHeaderVariablePrefix + "*\", \"AWS_*\", 'AZURE_*']", String.Join("\n", CaptainLaunchIsolationPlanner.Plan(request).ExtraArguments));
             }

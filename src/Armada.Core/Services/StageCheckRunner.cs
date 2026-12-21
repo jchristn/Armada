@@ -242,6 +242,12 @@ namespace Armada.Core.Services
             }, token).ConfigureAwait(false);
         }
 
+        // A command that did not finish or does not exist verified nothing, so it is neither a pass nor a failure.
+        internal static bool CouldNotStart(HostCommandResult result, bool windows)
+        {
+            return result.TimedOut || result.ExitCode == -1 || result.ExitCode == 126 || result.ExitCode == 127 || (windows && WindowsCommandPrompt.IsCommandNotFound(result));
+        }
+
         private static async Task<HashSet<string>> ReadModifiedTrackedFilesAsync(IHostCommandExecutor executor, bool windows, string worktree, CancellationToken token)
         {
             HashSet<string> files = new HashSet<string>(StringComparer.Ordinal);
@@ -290,7 +296,7 @@ namespace Armada.Core.Services
                 }
 
                 HostCommandResult result = await RunStageCommandAsync(executor, windows, baseline, command, deadline, token, secrets).ConfigureAwait(false);
-                if (result.TimedOut || result.ExitCode == -1 || result.ExitCode == 126 || result.ExitCode == 127) return null;
+                if (CouldNotStart(result, windows)) return null;
                 fails = result.ExitCode != 0;
             }
             finally
@@ -393,7 +399,7 @@ namespace Armada.Core.Services
                     foreach (string command in commands)
                     {
                         HostCommandResult commandResult = await RunStageCommandAsync(executor, windows, dock.WorktreePath!, command, deadline, token, secrets).ConfigureAwait(false);
-                        if (commandResult.TimedOut || commandResult.ExitCode == -1 || commandResult.ExitCode == 126 || commandResult.ExitCode == 127)
+                        if (CouldNotStart(commandResult, windows))
                         {
                             _Logging.Warn(_Header + "stage check for mission " + mission.Id + " timed out running " + command);
                             result.Status = StageCheckStatusEnum.CouldNotRun;

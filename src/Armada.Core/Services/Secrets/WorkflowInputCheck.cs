@@ -149,7 +149,7 @@ namespace Armada.Core.Services.Secrets
                 if (host.IsWindows())
                 {
                     bool variable = script.StartsWith("printenv", StringComparison.Ordinal);
-                    request = new HostCommandRequest { Executable = "cmd.exe", Arguments = variable ? new List<string> { "/c", "if", "defined", argument, "(exit 0)", "else", "(exit 1)" } : new List<string> { "/c", "if", "exist", argument, "(exit 0)", "else", "(exit 1)" } };
+                    request = new HostCommandRequest { Executable = "cmd.exe", Arguments = new List<string> { "/c", variable ? WindowsCommandPrompt.VariableDefined(argument) : WindowsCommandPrompt.PathExists(argument) } };
                 }
                 else
                 {

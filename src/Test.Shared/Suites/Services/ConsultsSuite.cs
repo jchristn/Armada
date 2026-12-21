@@ -138,6 +138,9 @@ namespace Test.Shared.Suites.Services
             fx.Runner.Gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             fx.Consults.Wait = _ => _NoWait;
             Consult open = (await fx.AskAsync(fx.Fx.Director, "Builder")).Consult;
+            // Asking stops waiting after 50 ms, which a slow host needs to begin the turn: a consult stopped before has none.
+            DateTime until = DateTime.UtcNow.AddSeconds(20);
+            while ((await fx.Db.Consults.ReadAsync(open.Id))!.State != ConsultStateEnum.Running && DateTime.UtcNow < until) await Task.Delay(20);
             AssertTrue(await fx.Consults.StopAsync(open.Id, "Nobody needs it."));
             Consult ended = (await fx.Db.Consults.ReadAsync(open.Id))!;
             AssertEqual(ConsultStateEnum.Cancelled, ended.State);
