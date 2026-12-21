@@ -174,11 +174,7 @@ namespace Armada.Core.Services.Ask
             if (request.ObjectiveId != null) conversation.ObjectiveId = await RequireObjectiveAsync(auth, request.ObjectiveId, token).ConfigureAwait(false);
             if (!String.IsNullOrWhiteSpace(request.CaptainId))
             {
-                Captain? captain = await ReadVisibleCaptainAsync(auth, request.CaptainId!, token).ConfigureAwait(false);
-                if (captain == null) throw new AskReferenceNotFoundException("Captain not found: " + request.CaptainId, nameof(request));
-                CaptainEligibility.RequireActive(captain);
-                RequireApprovalGating(captain);
-                conversation.CaptainId = captain.Id;
+                conversation.CaptainId = await RequireCaptainIdAsync(auth, request.CaptainId, token).ConfigureAwait(false);
             }
 
             if (!String.IsNullOrWhiteSpace(request.HarborId))
@@ -422,11 +418,7 @@ namespace Armada.Core.Services.Ask
                 }
                 else
                 {
-                    Captain? captain = await ReadVisibleCaptainAsync(auth, request.CaptainId!, token).ConfigureAwait(false);
-                    if (captain == null) throw new AskReferenceNotFoundException("Captain not found: " + request.CaptainId, nameof(request));
-                    CaptainEligibility.RequireActive(captain);
-                    RequireApprovalGating(captain);
-                    conversation.CaptainId = captain.Id;
+                    conversation.CaptainId = await RequireCaptainIdAsync(auth, request.CaptainId, token).ConfigureAwait(false);
                 }
             }
 
@@ -463,6 +455,27 @@ namespace Armada.Core.Services.Ask
             await DecorateAsync(conversation, token).ConfigureAwait(false);
             Emit(conversation, "conversation.changed", new { conversationId = conversation.Id, conversation });
             return conversation;
+        }
+
+        /// <summary>
+        /// Check a captain that is chosen for a conversation: the caller sees it, it is active, and it can hold a tool call for
+        /// approval.
+        /// </summary>
+        /// <param name="auth">Caller.</param>
+        /// <param name="captainId">Captain id, or null or empty for any free captain.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The captain's id, or null for any free captain.</returns>
+        /// <exception cref="ArgumentException">Thrown when the captain cannot be chosen.</exception>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the caller has no tenant or user.</exception>
+        public async Task<string?> RequireCaptainIdAsync(AuthContext auth, string? captainId, CancellationToken token = default)
+        {
+            RequireOwner(auth);
+            if (String.IsNullOrWhiteSpace(captainId)) return null;
+            Captain? captain = await ReadVisibleCaptainAsync(auth, captainId, token).ConfigureAwait(false);
+            if (captain == null) throw new AskReferenceNotFoundException("Captain not found: " + captainId);
+            CaptainEligibility.RequireActive(captain);
+            RequireApprovalGating(captain);
+            return captain.Id;
         }
 
         /// <summary>

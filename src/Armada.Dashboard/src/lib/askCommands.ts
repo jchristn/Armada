@@ -70,6 +70,8 @@ export interface AskCommandContext {
   hasThread: boolean;
   archived: boolean;
   turnActive: boolean;
+  /** The reply has not started, so it can still move to another captain. */
+  turnWaiting?: boolean;
   captains: Captain[];
   showThinking: boolean;
   newConversation: () => void;
@@ -236,7 +238,7 @@ export async function runLocalCommand(command: AskLocalCommand, args: string, ct
       await ctx.archive();
       return { ok: true, hint: 'Conversation archived.' };
     case 'captain': {
-      if (ctx.turnActive) return { ok: false, hint: 'Wait for the reply to finish before changing the captain.' };
+      if (ctx.turnActive && !ctx.turnWaiting) return { ok: false, hint: 'Wait for the reply to finish before changing the captain.' };
       if (!args.trim()) { ctx.openCaptainPicker(); return { ok: true }; }
       const found = matchCaptains(ctx.captains, args);
       if (found.length === 0) return { ok: false, hint: 'No captain matches "{{name}}".', hintParams: { name: args.trim() } };

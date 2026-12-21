@@ -63,8 +63,19 @@ namespace Armada.Core.Database.Interfaces
         /// <param name="ceiling">Server ceiling on a captain's concurrency.</param>
         /// <param name="maxWakes">The most wakes of one tenant at work at once.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>True when the turn is now Running; false when the captain, its login or the wakes have no room, or the turn is no longer queued.</returns>
+        /// <returns>True when the turn is now Running; false when the captain, its login or the wakes have no room, the turn is no longer queued, or it now waits for another captain.</returns>
         Task<bool> TryClaimAsync(string turnId, string captainId, int ceiling, int maxWakes, CancellationToken token = default);
+
+        /// <summary>
+        /// Move a queued turn to another captain, forget why it waited, and give its conversation the same captain, in one
+        /// transaction.
+        /// </summary>
+        /// <param name="turnId">Turn id.</param>
+        /// <param name="captainId">Captain id, or null for any the routing allows.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when the turn moved; false when it is no longer queued, and then nothing changed.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when turnId is null or empty.</exception>
+        Task<bool> TryReassignAsync(string turnId, string? captainId, CancellationToken token = default);
 
         /// <summary>
         /// Whether a queued turn was started by a wake whose tenant has that many wakes at work already. To say why a turn

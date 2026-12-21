@@ -206,6 +206,23 @@ namespace Armada.Client
         }
 
         /// <summary>
+        /// Dashboard <c>reassignConversationCaptain</c>: POST `/api/v1/conversations/${id}/captain-reassign`. Moves the reply
+        /// that has not started yet, and the conversation with it. 409 when no reply waits.
+        /// </summary>
+        /// <param name="id">Conversation id.</param>
+        /// <param name="captainId">Captain id, or null for any free captain.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The conversation with its new captain.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("reassignConversationCaptain")]
+        public Task<Conversation?> ReassignCaptainAsync(string id, string? captainId, CancellationToken token = default)
+        {
+            // A dictionary keeps the null, which the server tells apart from a missing field.
+            Dictionary<string, object?> body = new Dictionary<string, object?> { ["CaptainId"] = captainId };
+            return _Transport.PostAsync<Conversation>($"/api/v1/conversations/{ArmadaQueryString.Escape(id)}/captain-reassign", body, null, token);
+        }
+
+        /// <summary>
         /// Dashboard <c>summarizeConversation</c>: POST `/api/v1/conversations/${id}/summarize`.
         /// </summary>
         /// <param name="id">id.</param>

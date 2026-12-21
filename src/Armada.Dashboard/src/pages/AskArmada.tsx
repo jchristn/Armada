@@ -16,6 +16,7 @@ import {
   listHarbors,
   markConversationRead,
   markConversationUnread,
+  reassignConversationCaptain,
   runConversationAction,
   sendConversationMessage,
   setConversationCommandPolicy,
@@ -37,6 +38,7 @@ import AskThreadList from '../components/ask/AskThreadList';
 import AskConversationHeader, { CAPTAIN_SELECT_ID } from '../components/ask/AskConversationHeader';
 import ArtifactsCard from '../components/artifacts/ArtifactsCard';
 import AskWorkStrip from '../components/ask/AskWorkStrip';
+import AskCaptainReassign from '../components/ask/AskCaptainReassign';
 import AskMessageList, { type AskMessageListHandle } from '../components/ask/AskMessageList';
 import AskComposer, { type AskComposerHandle } from '../components/ask/AskComposer';
 import { randomThinkingMessage } from '../lib/askThinkingMessages';
@@ -53,6 +55,7 @@ import { useFocusTrap } from '../lib/useFocusTrap';
 import { ASK_LIST_DEFAULT_WIDTH, ASK_LIST_MAX_WIDTH, ASK_LIST_MIN_WIDTH, useAskListResize } from '../lib/askListResize';
 import { readinessNote } from '../lib/turnReadiness';
 import { useTurnReadiness } from '../lib/useTurnReadiness';
+import { otherCaptainHelps } from '../lib/captainReassign';
 import { askCaptainAccess, instructionsDocUrl } from '../lib/askCaptain';
 import { fallbackReasonText, isPendingRequest, parseCliPermissionEvent } from '../lib/cliPermissions';
 import { conversationCaptain } from '../lib/firstAnswer';
@@ -216,6 +219,8 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
   const thread = conv.thread;
   // A conversation that another person shared in this office: it can be read, and only its owner writes in it.
   const guest = !!thread?.userId && !!userId && thread.userId !== userId;
+  // The reply has not started, so it can still move to another captain.
+  const turnWaiting = conv.turnActive && !!conv.waitReason;
   const activeCaptainId = thread ? (thread.captainId ?? '') : draftCaptainId;
   const activeCaptain = captains.find((c) => c.id === activeCaptainId) ?? null;
   const captainNames = useMemo(() => Object.fromEntries(captains.map((c) => [c.id, c.name])), [captains]);
@@ -654,6 +659,22 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
     }
   }
 
+  /** Move the reply that waits, and the conversation with it, to another captain. A refusal leaves both as they are. */
+  async function reassignCaptain(target: Conversation, captainId: string | null) {
+    const open = () => convRef.current.conversationId === target.id;
+    try {
+      const updated = await reassignConversationCaptain(target.id, captainId);
+      const merged = { ...target, ...updated, captainId: updated?.captainId ?? null } as Conversation;
+      setThreads((prev) => applyThreadUpdate(prev, merged, filterRef.current, convRef.current.conversationId));
+      if (!open()) return;
+      dispatch({ type: 'thread', thread: merged });
+      setAnnouncement(captainId ? t('The reply moved to {{name}}.', { name: captainNames[captainId] ?? captainId }) : t('The reply goes to any free captain.'));
+    } catch (err: unknown) {
+      if (open()) setError(errorText(err, t('The reply could not be moved to another captain.')));
+    }
+    await refreshDetail(target.id);
+  }
+
   async function changeCliPolicy(target: Conversation, policy: CliPermissionPolicy | null) {
     try {
       const updated = await setConversationCommandPolicy(target.id, policy);
@@ -706,6 +727,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
       hasThread: !!thread,
       archived: !!thread?.archived,
       turnActive: conv.turnActive,
+      turnWaiting,
       captains,
       showThinking,
       newConversation: () => newConversation(true),
@@ -714,6 +736,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
       rename: (title) => (thread ? updateThread(thread, { title }) : undefined),
       archive: () => (thread ? updateThread(thread, { archived: true }) : undefined),
       setCaptain: (captainId) => {
+        if (thread && turnWaiting) { void reassignCaptain(thread, captainId); return; }
         writeStored(CAPTAIN_STORAGE_KEY, captainId);
         if (thread) void updateThread(thread, { captainId });
         else setDraftCaptainId(captainId);
@@ -916,6 +939,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
           onRename={(title) => { if (thread) void updateThread(thread, { title }); }}
           onCaptainChange={(captainId) => {
             if (!thread) return;
+            if (turnWaiting) { void reassignCaptain(thread, captainId); return; }
             if (captainId) writeStored(CAPTAIN_STORAGE_KEY, captainId);
             void updateThread(thread, { captainId });
           }}
@@ -927,6 +951,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
           onDelete={() => { if (thread) requestDelete(thread); }}
           onOpenList={() => setDrawerOpen(true)}
           busy={conv.turnActive}
+          waiting={turnWaiting}
           onCliPolicyChange={(policy) => { if (thread) void changeCliPolicy(thread, policy); }}
           canBypassCli={!!isAdmin || !!isTenantAdmin}
           harbors={harbors}
@@ -977,6 +1002,9 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
             turnActive={conv.turnActive}
             queuedMessageIds={conv.queuedMessageIds}
             waitDetail={readiness && conv.waitDetail ? readiness.text : conv.waitDetail}
+            waitAction={thread && !guest && turnWaiting && otherCaptainHelps(conv.waitReason, thread.harborId)
+              ? <AskCaptainReassign key={thread.id} employeeId={thread.employeeId ?? executiveId} captainId={thread.captainId ?? null} captains={captains} onReassign={(captainId) => reassignCaptain(thread, captainId)} onFocusLost={() => composerRef.current?.focus()} />
+              : null}
             waitingText={waitingText}
             captainName={activeCaptain?.name ?? null}
             speakerName={executiveName}

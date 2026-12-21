@@ -217,6 +217,125 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(2, claims.Count(c => c), "two of five starts at once");
             }));
 
+            cases.Add(CaseAsync("waiting_turn_moves_to_an_idle_captain", "A turn that waits for a busy captain is moved to an idle one, keeps its id and age, and starts at once; its conversation follows", async s =>
+            {
+                Captain busy = await s.CaptainAsync(1, null).ConfigureAwait(false);
+                Captain idle = await s.CaptainAsync(1, null).ConfigureAwait(false);
+                AssertTrue((await s.AdmitAsync(await s.TurnAsync(busy).ConfigureAwait(false)).ConfigureAwait(false)).Admitted, "the captain is busy");
+                Turn turn = await s.ConversationTurnAsync(busy).ConfigureAwait(false);
+                DateTime created = turn.CreatedUtc;
+                Task<TurnAdmission> waiting = s.AdmitAsync(turn);
+                await s.ExpectWaitAsync(turn, MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit).ConfigureAwait(false);
+
+                AssertTrue(await s.MoveAsync(turn, idle.Id).ConfigureAwait(false), "moved");
+                AssertTrue((await waiting.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false)).Admitted, "it starts without another slot being freed");
+                Turn stored = (await s.Db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!;
+                AssertEqual(TurnStateEnum.Running, stored.State);
+                AssertEqual(idle.Id, stored.CaptainId, "on the new captain");
+                AssertEqual(idle.Id, turn.CaptainId, "and the runner launches that one");
+                AssertTrue(Math.Abs((created - stored.CreatedUtc).TotalMilliseconds) < 1, "its place is kept");
+                AssertNull(stored.WaitReason);
+                AssertEqual(idle.Id, (await s.Db.Conversations.ReadByIdAsync(turn.ConversationId!).ConfigureAwait(false))!.CaptainId, "the conversation follows");
+            }));
+
+            cases.Add(CaseAsync("waiting_turn_moves_to_any_free_captain", "Moved to no captain in particular, a waiting turn takes one that is free", async s =>
+            {
+                Captain busy = await s.CaptainAsync(1, null).ConfigureAwait(false);
+                AssertTrue((await s.AdmitAsync(await s.TurnAsync(busy).ConfigureAwait(false)).ConfigureAwait(false)).Admitted, "the captain is busy");
+                Captain idle = await s.CaptainAsync(1, null).ConfigureAwait(false);
+                Turn turn = await s.ConversationTurnAsync(busy).ConfigureAwait(false);
+                Task<TurnAdmission> waiting = s.AdmitAsync(turn);
+                await s.ExpectWaitAsync(turn, MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit).ConfigureAwait(false);
+                AssertTrue(await s.MoveAsync(turn, null).ConfigureAwait(false), "moved");
+                AssertTrue((await waiting.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false)).Admitted, "started");
+                AssertEqual(idle.Id, turn.CaptainId, "the free one");
+                AssertNull((await s.Db.Conversations.ReadByIdAsync(turn.ConversationId!).ConfigureAwait(false))!.CaptainId, "the conversation takes any free captain from now on");
+            }));
+
+            cases.Add(CaseAsync("waiting_turn_moves_to_a_busy_captain", "Moved to another busy captain, a turn waits for that one", async s =>
+            {
+                Captain one = await s.CaptainAsync(1, null).ConfigureAwait(false);
+                Captain two = await s.CaptainAsync(1, null).ConfigureAwait(false);
+                AssertTrue((await s.AdmitAsync(await s.TurnAsync(one).ConfigureAwait(false)).ConfigureAwait(false)).Admitted, "one is busy");
+                Turn blocking = await s.TurnAsync(two).ConfigureAwait(false);
+                AssertTrue((await s.AdmitAsync(blocking).ConfigureAwait(false)).Admitted, "two is busy");
+                Turn turn = await s.ConversationTurnAsync(one).ConfigureAwait(false);
+                Task<TurnAdmission> waiting = s.AdmitAsync(turn);
+                await s.ExpectWaitAsync(turn, MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit).ConfigureAwait(false);
+                AssertTrue(await s.MoveAsync(turn, two.Id).ConfigureAwait(false), "moved");
+                AssertTrue(await AskTestHarness.WaitUntilAsync(async () => (await s.Db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!.WaitDetail?.Contains(two.Name) == true, 30000).ConfigureAwait(false), "it says that it waits for the new captain");
+                AssertFalse(waiting.IsCompleted, "still waiting");
+                await new TurnService(s.Db, s.Logging).EndAsync(blocking.Id, TurnStateEnum.Finished, null).ConfigureAwait(false);
+                s.Admiral.Turns.SlotFreed();
+                AssertTrue((await waiting.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false)).Admitted, "started when the new captain was free");
+                AssertEqual(two.Id, turn.CaptainId);
+            }));
+
+            cases.Add(CaseAsync("started_or_ended_turn_is_not_moved", "A turn that runs or ended keeps its captain, and so does its conversation", async s =>
+            {
+                Captain first = await s.CaptainAsync(1, null).ConfigureAwait(false);
+                Captain other = await s.CaptainAsync(1, null).ConfigureAwait(false);
+                Turn turn = await s.ConversationTurnAsync(first).ConfigureAwait(false);
+                AssertTrue((await s.AdmitAsync(turn).ConfigureAwait(false)).Admitted, "running");
+                foreach (bool ended in new[] { false, true })
+                {
+                    if (ended) await new TurnService(s.Db, s.Logging).EndAsync(turn.Id, TurnStateEnum.Finished, null).ConfigureAwait(false);
+                    AssertFalse(await s.MoveAsync(turn, other.Id).ConfigureAwait(false), "refused, ended: " + ended);
+                    AssertFalse(await s.Db.Turns.TryReassignAsync(turn.Id, other.Id).ConfigureAwait(false), "and by the store itself");
+                    AssertEqual(first.Id, turn.CaptainId);
+                    AssertEqual(first.Id, (await s.Db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!.CaptainId);
+                    AssertEqual(first.Id, (await s.Db.Conversations.ReadByIdAsync(turn.ConversationId!).ConfigureAwait(false))!.CaptainId);
+                }
+            }));
+
+            cases.Add(CaseAsync("move_and_admission_race", "A turn that is moved while its captain comes free runs on exactly one captain, and no slot stays taken", async s =>
+            {
+                Captain one = await s.CaptainAsync(1, null).ConfigureAwait(false);
+                Captain two = await s.CaptainAsync(1, null).ConfigureAwait(false);
+                TurnService service = new TurnService(s.Db, s.Logging);
+                for (int round = 0; round < 25; round++)
+                {
+                    Turn blocking = await s.TurnAsync(one).ConfigureAwait(false);
+                    AssertTrue((await s.AdmitAsync(blocking).ConfigureAwait(false)).Admitted, "round " + round);
+                    Turn turn = await s.ConversationTurnAsync(one).ConfigureAwait(false);
+                    Task<TurnAdmission> waiting = s.AdmitAsync(turn);
+                    await s.ExpectWaitAsync(turn, MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit).ConfigureAwait(false);
+                    await service.EndAsync(blocking.Id, TurnStateEnum.Finished, null).ConfigureAwait(false);
+                    Task free = Task.Run(() => s.Admiral.Turns.SlotFreed());
+                    if (round % 3 != 0) await Task.Delay(round % 5).ConfigureAwait(false);
+                    bool moved = await s.MoveAsync(turn, two.Id).ConfigureAwait(false);
+                    await free.ConfigureAwait(false);
+                    AssertTrue((await waiting.ConfigureAwait(false)).Admitted, "admitted");
+                    string expected = moved ? two.Id : one.Id;
+                    AssertEqual(expected, turn.CaptainId, "the runner's captain");
+                    AssertEqual(expected, (await s.Db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!.CaptainId, "the stored one");
+                    AssertEqual(expected, (await s.Db.Conversations.ReadByIdAsync(turn.ConversationId!).ConfigureAwait(false))!.CaptainId, "the conversation's");
+                    Dictionary<string, int> taken = await s.Db.Turns.CountRunningByCaptainAsync().ConfigureAwait(false);
+                    AssertEqual(1, taken.Values.Sum(), "one slot is taken");
+                    await service.EndAsync(turn.Id, TurnStateEnum.Finished, null).ConfigureAwait(false);
+                    AssertEqual(0, (await s.Db.Turns.CountRunningByCaptainAsync().ConfigureAwait(false)).Count, "and given back");
+                }
+            }));
+
+            cases.Add(CaseAsync("stale_claim_does_not_start_a_moved_turn", "A claim prepared for the old captain and a move that meet in the store: one of them wins, never both", async s =>
+            {
+                Captain one = await s.CaptainAsync(32, null).ConfigureAwait(false);
+                Captain two = await s.CaptainAsync(32, null).ConfigureAwait(false);
+                Turn moved = await s.ConversationTurnAsync(one).ConfigureAwait(false);
+                AssertTrue(await s.Db.Turns.TryReassignAsync(moved.Id, two.Id).ConfigureAwait(false), "moved first");
+                AssertFalse(await s.Db.Turns.TryClaimAsync(moved.Id, one.Id, 32, 64).ConfigureAwait(false), "the old captain is not claimed");
+                AssertTrue(await s.Db.Turns.TryClaimAsync(moved.Id, two.Id, 32, 64).ConfigureAwait(false), "the new one is");
+                for (int round = 0; round < 20; round++)
+                {
+                    Turn turn = await s.ConversationTurnAsync(one).ConfigureAwait(false);
+                    bool[] won = await Task.WhenAll(
+                        Task.Run(() => s.Db.Turns.TryClaimAsync(turn.Id, one.Id, 32, 64)),
+                        Task.Run(() => s.Db.Turns.TryReassignAsync(turn.Id, two.Id))).ConfigureAwait(false);
+                    AssertEqual(1, won.Count(w => w), "round " + round);
+                    AssertEqual(won[0] ? one.Id : two.Id, (await s.Db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!.CaptainId);
+                }
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Turn admission", cases: cases);
         }
 
@@ -289,6 +408,18 @@ namespace Test.Shared.Suites.Services
             public Task<Turn> TurnAsync(Captain captain)
             {
                 return new TurnService(Db, Logging).CreateAsync(new Turn { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, CaptainId = captain.Id });
+            }
+
+            // A turn of a conversation that has the same captain.
+            public async Task<Turn> ConversationTurnAsync(Captain captain)
+            {
+                Conversation conversation = await Db.Conversations.CreateAsync(new Conversation { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, Title = "turn", CaptainId = captain.Id }).ConfigureAwait(false);
+                return await new TurnService(Db, Logging).CreateAsync(new Turn { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, CaptainId = captain.Id, ConversationId = conversation.Id }).ConfigureAwait(false);
+            }
+
+            public Task<bool> MoveAsync(Turn turn, string? captainId)
+            {
+                return Admiral.Turns.TryReassignAsync(turn, captainId, token => Db.Turns.TryReassignAsync(turn.Id, captainId, token));
             }
 
             public Task<TurnAdmission> AdmitAsync(Turn turn, CancellationToken token = default)

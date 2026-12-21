@@ -26,6 +26,8 @@ interface AskConversationHeaderProps {
   onDelete: () => void;
   onOpenList: () => void;
   busy: boolean;
+  /** The reply has not started: the captain can still be changed, and the reply moves with it. */
+  waiting?: boolean;
   /** Set or clear (null) the conversation's CLI tool permission policy. */
   onCliPolicyChange?: (policy: CliPermissionPolicy | null) => void;
   /** The current user may choose Bypass (global or tenant admin). */
@@ -43,7 +45,7 @@ interface AskConversationHeaderProps {
  * button that opens the conversation list drawer); the second holds the settings, each a label above its control.
  */
 export default function AskConversationHeader(props: AskConversationHeaderProps) {
-  const { thread, captains, draftCaptainId, onDraftCaptainChange, onRename, onCaptainChange, onSummarize, onTogglePin, onToggleArchive, onToggleShared, guest, onDelete, onOpenList, busy, onCliPolicyChange, canBypassCli, harbors, onRunOnChange, onWorkingDirectoryChange } = props;
+  const { thread, captains, draftCaptainId, onDraftCaptainChange, onRename, onCaptainChange, onSummarize, onTogglePin, onToggleArchive, onToggleShared, guest, onDelete, onOpenList, busy, waiting, onCliPolicyChange, canBypassCli, harbors, onRunOnChange, onWorkingDirectoryChange } = props;
   const [folder, setFolder] = useState(thread?.workingDirectory ?? '');
   useEffect(() => { setFolder(thread?.workingDirectory ?? ''); }, [thread?.id, thread?.workingDirectory]);
   const { t } = useLocale();
@@ -60,6 +62,9 @@ export default function AskConversationHeader(props: AskConversationHeaderProps)
     if (thread && next && next !== thread.title) onRename(next);
   }
 
+  const captainHelp = waiting
+    ? t('This reply has not started. If you choose another captain, the reply moves there and later messages follow.')
+    : t('The captain (AI agent) that answers in this conversation. Changing it applies to the next message. With any free captain, the executive takes one it may use. Locked while a reply is running.');
   const captainValue = thread ? (thread.captainId ?? '') : draftCaptainId;
 
   const cliPolicy = thread?.cliPermissionPolicy ?? null;
@@ -130,13 +135,13 @@ export default function AskConversationHeader(props: AskConversationHeaderProps)
       </div>
 
       {!guest && <div className="ask-conv-controls">
-        <label className="ask-conv-field" title={t('The captain (AI agent) that answers in this conversation. Changing it applies to the next message. With any free captain, the executive takes one it may use. Locked while a reply is running.')}>
+        <label className="ask-conv-field" title={captainHelp}>
           <span className="ask-conv-field-label">{t('Captain')}</span>
           <select
             id={CAPTAIN_SELECT_ID}
             value={captainValue}
-            disabled={busy}
-            title={t('The captain (AI agent) that answers in this conversation. Changing it applies to the next message. With any free captain, the executive takes one it may use. Locked while a reply is running.')}
+            disabled={busy && !waiting}
+            title={captainHelp}
             onChange={(e) => (thread ? onCaptainChange(e.target.value || null) : onDraftCaptainChange(e.target.value))}
             aria-label={t('Captain')}
           >

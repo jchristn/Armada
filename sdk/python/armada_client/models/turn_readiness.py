@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -10,6 +10,10 @@ from attrs import field as _attrs_field
 from ..models.turn_readiness_enum import TurnReadinessEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
+
+if TYPE_CHECKING:
+    from ..models.captain_readiness import CaptainReadiness
+
 
 T = TypeVar("T", bound="TurnReadiness")
 
@@ -19,6 +23,7 @@ _WIRE_NAMES = camel_names(
     "People",
     "CaptainName",
     "UntilUtc",
+    "Captains",
 )
 
 
@@ -31,6 +36,7 @@ class TurnReadiness:
         people (list[str]):
         captain_name (None | str | Unset):
         until_utc (datetime.datetime | None | Unset):
+        captains (list[CaptainReadiness] | None | Unset):
     """
 
     state: TurnReadinessEnum
@@ -38,6 +44,7 @@ class TurnReadiness:
     people: list[str]
     captain_name: None | str | Unset = UNSET
     until_utc: datetime.datetime | None | Unset = UNSET
+    captains: list[CaptainReadiness] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -61,6 +68,18 @@ class TurnReadiness:
         else:
             until_utc = self.until_utc
 
+        captains: list[dict[str, Any]] | None | Unset
+        if isinstance(self.captains, Unset):
+            captains = UNSET
+        elif isinstance(self.captains, list):
+            captains = []
+            for captains_type_0_item_data in self.captains:
+                captains_type_0_item = captains_type_0_item_data.to_dict()
+                captains.append(captains_type_0_item)
+
+        else:
+            captains = self.captains
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -74,11 +93,15 @@ class TurnReadiness:
             field_dict["CaptainName"] = captain_name
         if until_utc is not UNSET:
             field_dict["UntilUtc"] = until_utc
+        if captains is not UNSET:
+            field_dict["Captains"] = captains
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.captain_readiness import CaptainReadiness  # noqa: PLC0415
+
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         state = TurnReadinessEnum(d.pop("State"))
 
@@ -112,12 +135,35 @@ class TurnReadiness:
 
         until_utc = _parse_until_utc(d.pop("UntilUtc", UNSET))
 
+        def _parse_captains(data: object) -> list[CaptainReadiness] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                captains_type_0 = []
+                _captains_type_0 = data
+                for captains_type_0_item_data in _captains_type_0:
+                    captains_type_0_item = CaptainReadiness.from_dict(captains_type_0_item_data)
+
+                    captains_type_0.append(captains_type_0_item)
+
+                return captains_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[CaptainReadiness] | None | Unset, data)
+
+        captains = _parse_captains(d.pop("Captains", UNSET))
+
         turn_readiness = cls(
             state=state,
             can_change=can_change,
             people=people,
             captain_name=captain_name,
             until_utc=until_utc,
+            captains=captains,
         )
 
         turn_readiness.additional_properties = d

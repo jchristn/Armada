@@ -434,6 +434,7 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Executives and conversations", "send_conversation_message", "POST", "/conversations/{id}/messages"));
             list.Add(List("Executives and conversations", "list_conversation_tool_calls", "/conversations/{id}/tool-calls/enumerate"));
             list.Add(Call("Executives and conversations", "cancel_turn", "POST", "/conversations/{id}/cancel"));
+            list.Add(Call("Executives and conversations", "reassign_conversation_captain", "POST", "/conversations/{id}/captain-reassign"));
             list.Add(Call("Executives and conversations", "summarize_conversation", "POST", "/conversations/{id}/summarize"));
             list.Add(Call("Executives and conversations", "mark_conversation_read", "POST", "/conversations/{id}/read"));
             list.Add(Call("Executives and conversations", "mark_conversation_unread", "POST", "/conversations/{id}/unread"));

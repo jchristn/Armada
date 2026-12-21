@@ -50,6 +50,12 @@ mission, and the conversation shows what it waits for. While a turn runs, a new 
 the next turn answers everything that waits. The send answers `202` with a `QueuePosition` instead of the `409` of 1.x. At
 most 50 messages wait in one conversation.
 
+A reply that waits for a busy or unavailable captain can move to another one: **Change captain** beside the reason, the
+captain picker, `/captain <name>`, or `POST /api/v1/conversations/{id}/captain-reassign` with `CaptainId` (`null` for any
+free captain). The message, the turn and its place stay, and the conversation gets the same captain, so what waits behind it
+follows. You may choose a busy captain; the reply then waits for that one. A reply that already runs is not moved (`409`).
+Another captain does not end a freeze, a wait for host memory, or a limit of the tenant or of wakes.
+
 A turn that was running when the Admiral stopped is marked interrupted and is never run again, because a model that repeats
 a turn makes different calls. The next turn is told what the interrupted one had already done.
 

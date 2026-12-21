@@ -112,6 +112,8 @@ namespace Armada.Core.Database
                 await _Sql.ExecuteAsync(connection, transaction, "UPDATE captains SET active_mission_count=active_mission_count WHERE id=@captain;", cmd => _Sql.Add(cmd, "@captain", captainId), token).ConfigureAwait(false);
                 int changed = await _Sql.ExecuteAsync(connection, transaction,
                     "UPDATE turns SET state='Running', captain_id=@captain, started_utc=@now, last_update_utc=@now, wait_reason=NULL, wait_detail=NULL WHERE id=@id AND state='Queued'"
+                    // A turn that was moved to another captain while this claim was prepared is not started on the old one.
+                    + " AND (captain_id IS NULL OR captain_id=@captain)"
                     + " AND EXISTS (SELECT 1 FROM captains WHERE captains.id=@captain AND captains.active=" + _Sql.True + " AND captains.current_session_id IS NULL"
                     + " AND (captains.quarantine_until_utc IS NULL OR captains.quarantine_until_utc<=@now)"
                     + " AND captains.active_mission_count + " + RunningOnCaptain + " < CASE WHEN captains.max_concurrency<1 THEN 1 WHEN captains.max_concurrency>@ceiling THEN @ceiling ELSE captains.max_concurrency END)"
@@ -134,6 +136,26 @@ namespace Armada.Core.Database
                 claimed = changed == 1;
             }, token).ConfigureAwait(false);
             return claimed;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> TryReassignAsync(string turnId, string? captainId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(turnId)) throw new ArgumentNullException(nameof(turnId));
+            bool moved = false;
+            void Bind(DbCommand cmd)
+            {
+                _Sql.Add(cmd, "@id", turnId);
+                _Sql.Add(cmd, "@captain", String.IsNullOrEmpty(captainId) ? null : captainId);
+                _Sql.AddDate(cmd, "@now", DateTime.UtcNow);
+            }
+
+            await _Sql.WriteAsync(async (connection, transaction) =>
+            {
+                moved = await _Sql.ExecuteAsync(connection, transaction, "UPDATE turns SET captain_id=@captain, wait_reason=NULL, wait_detail=NULL, last_update_utc=@now WHERE id=@id AND state='Queued';", Bind, token).ConfigureAwait(false) == 1;
+                if (moved) await _Sql.ExecuteAsync(connection, transaction, "UPDATE conversations SET captain_id=@captain, last_update_utc=@now WHERE id=(SELECT conversation_id FROM turns WHERE id=@id);", Bind, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+            return moved;
         }
 
         /// <inheritdoc />

@@ -1736,7 +1736,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-735 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+736 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2213,6 +2213,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `send_conversation_message` | `POST /api/v1/conversations/{id}/messages` | `id` | `ConversationMessageSendRequest` | Authenticated |
 | `list_conversation_tool_calls` | `POST /api/v1/conversations/{id}/tool-calls/enumerate` | `id` | `ConversationToolCallQuery` | Authenticated |
 | `cancel_turn` | `POST /api/v1/conversations/{id}/cancel` | `id` |  | Authenticated |
+| `reassign_conversation_captain` | `POST /api/v1/conversations/{id}/captain-reassign` | `id` | `ConversationCaptainReassignRequest` | Authenticated |
 | `summarize_conversation` | `POST /api/v1/conversations/{id}/summarize` | `id` |  | Authenticated |
 | `mark_conversation_read` | `POST /api/v1/conversations/{id}/read` | `id` |  | Authenticated |
 | `mark_conversation_unread` | `POST /api/v1/conversations/{id}/unread` | `id` |  | Authenticated |

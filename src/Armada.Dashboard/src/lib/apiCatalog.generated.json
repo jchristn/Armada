@@ -1419,6 +1419,14 @@
   },
   {
    "method": "post",
+   "path": "/api/v1/conversations/{id}/captain-reassign",
+   "summary": "Move a waiting reply to another captain",
+   "tag": "Conversations",
+   "requestType": "ConversationCaptainReassignRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
    "path": "/api/v1/conversations/{id}/messages",
    "summary": "Send a message",
    "tag": "Conversations",

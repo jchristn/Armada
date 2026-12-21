@@ -28,6 +28,7 @@ namespace Armada.Core.Authorization
             Stores("POST /api/v1/conversations");
             Stores("POST /api/v1/conversations/{id}/messages");
             Stores("POST /api/v1/conversations/{id}/cancel");
+            Stores("POST /api/v1/conversations/{id}/captain-reassign");
             Stores("POST /api/v1/conversations/{id}/summarize");
             Stores("POST /api/v1/conversations/{id}/read");
             Stores("POST /api/v1/conversations/{id}/unread");

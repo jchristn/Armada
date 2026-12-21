@@ -19,7 +19,7 @@ export type AskEvent =
   | { type: 'conversation.thinking'; conversationId: string; turnId: string; delta: string }
   | { type: 'conversation.tool'; conversationId: string; turnId: string; tool: ToolEventMessage }
   | { type: 'turn.changed'; conversationId: string; turnId: string; state: TurnPhase; messageId: string | null; error: string | null }
-  | { type: 'employee.inbox.changed'; conversationId: string; queuedMessageIds: string[]; waitDetail: string | null }
+  | { type: 'employee.inbox.changed'; conversationId: string; queuedMessageIds: string[]; waitReason?: string | null; waitDetail: string | null }
   | { type: 'conversation.message'; conversationId: string; message: ConversationMessage }
   | { type: 'proposal.changed'; conversationId: string; proposal: Proposal }
   | { type: 'conversation.work'; conversationId: string; trackedWorkId: string; snapshot: TrackedWorkSnapshot | null; trackedWork: TrackedWork | null }
@@ -100,6 +100,7 @@ export function parseAskEvent(msg: WebSocketMessage | null | undefined): AskEven
         type: 'employee.inbox.changed',
         conversationId,
         queuedMessageIds: Array.isArray(data.queuedMessageIds) ? data.queuedMessageIds.filter((id): id is string => typeof id === 'string') : [],
+        waitReason: str(data.waitReason),
         waitDetail: str(data.waitDetail),
       };
     case 'conversation.message':

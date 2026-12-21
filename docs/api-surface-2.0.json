@@ -2965,6 +2965,25 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/conversations/{id}/captain-reassign",
+      "auth": "Authenticated",
+      "resource": "Conversation:Execute",
+      "requestType": "ConversationCaptainReassignRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "Conversation",
+        "400": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Conversations"
+      ],
+      "summary": "Move a waiting reply to another captain",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/conversations/{id}/messages",
       "auth": "Authenticated",
       "resource": "Conversation:Execute",
@@ -30986,6 +31005,7 @@
       "read_battery_pack_file",
       "read_blackbox_section",
       "reanalyze_blackbox",
+      "reassign_conversation_captain",
       "rebuild_server",
       "reclassify_stage_outcomes",
       "refresh_release",
@@ -31721,6 +31741,7 @@
       "read_battery_pack_file": "GET /api/v1/battery/packs/{packId}/files",
       "read_blackbox_section": "GET /api/v1/blackbox/{id}/sections/{section}",
       "reanalyze_blackbox": "POST /api/v1/blackbox/{id}/reanalyze",
+      "reassign_conversation_captain": "POST /api/v1/conversations/{id}/captain-reassign",
       "rebuild_server": "POST /api/v1/server/rebuild",
       "reclassify_stage_outcomes": "POST /api/v1/stage-outcomes/reclassify",
       "refresh_release": "POST /api/v1/releases/{id}/refresh",

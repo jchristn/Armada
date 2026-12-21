@@ -50,6 +50,7 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/conversations/{id}/messages/enumerate", "Conversation", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/conversations/{id}/messages", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/conversations/{id}/cancel", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
+            Add("POST", "/api/v1/conversations/{id}/captain-reassign", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/conversations/{id}/summarize", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/conversations/{id}/read", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);
             Add("POST", "/api/v1/conversations/{id}/unread", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated);

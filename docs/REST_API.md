@@ -5955,7 +5955,7 @@ Conversation turns fail the same way: the reason becomes the turn's error messag
 | POST | `/api/v1/executives/preview` | `ExecutiveCreateRequest`, the name may be missing | `200` `ExecutivePreview`. Writes nothing |
 | POST | `/api/v1/executives` | `ExecutiveCreateRequest` | `201` `Employee`. The executive and its authority are stored together or not at all |
 | GET | `/api/v1/executives/{id}` | | `200` `Employee`; `404` for an employee without an office |
-| GET | `/api/v1/executives/{id}/readiness?captainId=` | | `200` `TurnReadiness`: whether a captain can answer the caller now (`Ready`, `Busy`, `Paused`, `SignedOut`, `NoCaptain`), which captain holds it, until when, and who can change it. Read it before sending; a message is accepted in every state |
+| GET | `/api/v1/executives/{id}/readiness?captainId=&includeCaptains=` | | `200` `TurnReadiness`: whether a captain can answer the caller now (`Ready`, `Busy`, `Paused`, `SignedOut`, `NoCaptain`), which captain holds it, until when, and who can change it. Read it before sending; a message is accepted in every state. With `includeCaptains=true`, `Captains` lists the captains you may choose for a conversation (`CaptainId`, `CaptainName`, `State`, `UntilUtc`), the soonest answer first |
 | PUT | `/api/v1/executives/{id}` | `EmployeeUpdateRequest` | `200` `Employee`, by the rules of `PUT /api/v1/employees/{id}`. `OwnerUserId` names the person it answers to; only a signed-in person may change it or `ParentEmployeeId` |
 | DELETE | `/api/v1/executives/{id}?successorId=` | | `200` `Employee` (retired). Its conversations stay and take no more messages. The built-in executive cannot be retired |
 | POST | `/api/v1/executives/{id}/members/enumerate` | `EnumerationQuery` | `200` `EnumerationResult<OfficeMember>`, oldest first |
@@ -6017,6 +6017,7 @@ Retention: see `ConversationArchiveAfterDays` and `ConversationDeleteAfterDays`.
 | POST | `/api/v1/conversations/{id}/messages/enumerate` | `ConversationMessageEnumerateRequest` | `200` `ConversationMessagePage` |
 | POST | `/api/v1/conversations/{id}/messages` | `ConversationMessageSendRequest` | `202` `ConversationMessageSendResponse`: `TurnId`, or `QueuePosition` when the message waits; `409` when the executive is retired or 50 messages wait |
 | POST | `/api/v1/conversations/{id}/cancel` | | `200` `{ "Cancelled": true }`; `409` when no turn runs |
+| POST | `/api/v1/conversations/{id}/captain-reassign` | `ConversationCaptainReassignRequest`: `CaptainId`, required, `null` for any free captain | `200` `Conversation`. Moves the reply that has not started to that captain, with the same message, turn and place, and gives the conversation the same captain; `400` for a captain that is unknown, inactive or cannot hold approvals; `404` unless you started the conversation; `409` when no reply waits, and nothing is changed |
 | POST | `/api/v1/conversations/{id}/summarize` | | `202` `ConversationMessageSendResponse` (`TurnId` null without a captain); `409` while a turn runs |
 | POST | `/api/v1/conversations/{id}/read` | | `200` `Conversation` with `UnreadCount = 0` |
 | POST | `/api/v1/conversations/{id}/unread` | | `200` `Conversation` with `UnreadCount = 1` when it was 0 (a non-zero count is kept) |
@@ -14659,7 +14660,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 
 <!-- BEGIN GENERATED: routes (scripts/common/generate-api-surface.sh) -->
 
-890 routes.
+891 routes.
 
 | Method | Route | What it does | Body | Auth |
 |---|---|---|---|---|
@@ -14824,6 +14825,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | PUT | `/api/v1/conversations/{id}` | Update a conversation | `ConversationUpdateRequest` | Authenticated |
 | POST | `/api/v1/conversations/{id}/actions` | Run an action | `ConversationActionRequest` | Authenticated |
 | POST | `/api/v1/conversations/{id}/cancel` | Stop the running turn |  | Authenticated |
+| POST | `/api/v1/conversations/{id}/captain-reassign` | Move a waiting reply to another captain | `ConversationCaptainReassignRequest` | Authenticated |
 | POST | `/api/v1/conversations/{id}/messages` | Send a message | `ConversationMessageSendRequest` | Authenticated |
 | POST | `/api/v1/conversations/{id}/messages/enumerate` | Enumerate conversation messages | `ConversationMessageEnumerateRequest` | Authenticated |
 | POST | `/api/v1/conversations/{id}/proposals/enumerate` | Enumerate a conversation's proposals | `EnumerationQuery` | Authenticated |

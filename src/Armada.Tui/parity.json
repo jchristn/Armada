@@ -6487,6 +6487,14 @@
     },
     {
       "kind": "api",
+      "key": "reassignConversationCaptain",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.ReassignCaptainAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
+    },
+    {
+      "kind": "api",
       "key": "rebuildServer",
       "status": "implemented",
       "tui": "ArmadaClient.Server.RebuildAsync",

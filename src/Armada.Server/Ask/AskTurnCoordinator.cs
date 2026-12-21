@@ -248,6 +248,9 @@ namespace Armada.Server.Ask
             {
                 List<QueuedMessage> before = await ConversationService.ReadQueueAsync(_Database, conversation.Id, token).ConfigureAwait(false);
                 if (before.Count >= OfficeQueue.MaxWaiting) return new AskTurnStart(409, null, OfficeQueue.MaxWaiting + " messages already wait in this conversation. Wait for the next answer.");
+                // The captain may have been changed since the conversation was read.
+                Conversation? current = await _Conversations.ReadConversationInternalAsync(conversation.Id).ConfigureAwait(false);
+                if (current != null) conversation.CaptainId = current.CaptainId;
                 conversation = await _Conversations.ApplyAutoTitleAsync(conversation, content, token).ConfigureAwait(false);
                 ConversationMessage message = new ConversationMessage { UserId = auth.UserId, Role = ConversationMessageRoleEnum.User, Kind = ConversationMessageKindEnum.Text, ContentText = content };
                 EmployeeInboxItem item = await _Queue.FileMessageAsync(conversation, message, request?.ShowThinking == true, token).ConfigureAwait(false);
@@ -277,6 +280,41 @@ namespace Armada.Server.Ask
             try { handle.Cancellation.Cancel(); }
             catch (ObjectDisposedException) { }
             return 200;
+        }
+
+        /// <summary>
+        /// Move the reply that waits for a captain to another one, and the conversation with it, so the messages behind it follow.
+        /// The message, the turn and its place in the queue stay. A reply that already runs is left alone.
+        /// </summary>
+        /// <param name="auth">Caller (conversation owner).</param>
+        /// <param name="conversationId">Conversation identifier.</param>
+        /// <param name="captainId">Captain id, or null for any free captain, as the executive's captain routing allows.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>200 with the conversation; 404 when it is not found or not the caller's; 409 when no reply waits.</returns>
+        /// <exception cref="ArgumentException">Thrown when the caller does not see the captain, or it is inactive or cannot hold approvals.</exception>
+        /// <exception cref="UnauthorizedAccessException">Thrown when the caller is not a signed-in user.</exception>
+        public async Task<AskCaptainReassignment> ReassignCaptainAsync(AuthContext auth, string conversationId, string? captainId, CancellationToken token = default)
+        {
+            Conversation? conversation = await _Conversations.GetConversationAsync(auth, conversationId, token).ConfigureAwait(false);
+            if (conversation == null) return new AskCaptainReassignment(404, null, "Conversation not found");
+            string? chosen = await _Conversations.RequireCaptainIdAsync(auth, captainId, token).ConfigureAwait(false);
+            string id = conversation.Id;
+            AskTurnHandle? handle;
+            // No turn starts meanwhile from a conversation that was read before the change.
+            using (await _Queue.LockAsync(id, token).ConfigureAwait(false))
+            {
+                bool moved = _Running.TryGetValue(id, out handle) && handle.Stored
+                    && await _Dispatcher.TryReassignAsync(handle.Turn, chosen, cancel => _Database.Turns.TryReassignAsync(handle.TurnId, chosen, cancel), token).ConfigureAwait(false);
+                if (!moved) return new AskCaptainReassignment(409, null, "No reply waits in this conversation: it has already started or ended. Nothing was changed.");
+                handle!.Moved();
+            }
+
+            _Logging.Info(_Header + "turn " + handle.TurnId + " in conversation " + id + " moved to " + (chosen ?? "any free captain") + " by " + auth.UserId);
+            conversation = await _Conversations.GetConversationAsync(auth, id, token).ConfigureAwait(false);
+            if (conversation == null) return new AskCaptainReassignment(404, null, "Conversation not found");
+            await _Queue.AnnounceAsync(conversation, handle.Turn).ConfigureAwait(false);
+            await _Conversations.EmitConversationAsync(id, token).ConfigureAwait(false);
+            return new AskCaptainReassignment(200, conversation, null);
         }
 
         /// <summary>
@@ -1016,7 +1054,7 @@ namespace Armada.Server.Ask
                 while (true)
                 {
                     await Task.Delay(_WaitNotice, token).ConfigureAwait(false);
-                    string? reason = handle.Turn.WaitReason == null ? null : handle.Turn.WaitReason + handle.Turn.WaitDetail;
+                    string? reason = handle.Turn.WaitReason == null ? null : handle.Moves + ":" + handle.Turn.WaitReason + handle.Turn.WaitDetail;
                     if (reason == null || reason == told) continue;
                     told = reason;
                     await _Queue.AnnounceAsync(conversation, handle.Turn).ConfigureAwait(false);

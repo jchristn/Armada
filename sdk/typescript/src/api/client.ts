@@ -2676,6 +2676,9 @@ export const sendConversationMessage = (id: string, content: string, showThinkin
   post<ConversationMessageSendResult>(`${conversationPath(id)}/messages`, { Content: content, ShowThinking: !!showThinking }, idempotencyKey ? { idempotencyKey } : undefined);
 
 export const cancelTurn = (id: string) => post<void>(`${conversationPath(id)}/cancel`, {});
+/** Move the reply that waits for its captain, and the conversation with it, to another one; null is any free captain. 409 when no reply waits. */
+export const reassignConversationCaptain = (id: string, captainId: string | null) =>
+  post<Conversation>(`${conversationPath(id)}/captain-reassign`, { CaptainId: captainId });
 export const summarizeConversation = (id: string) => post<void>(`${conversationPath(id)}/summarize`, {});
 export const markConversationRead = (id: string) => post<void>(`${conversationPath(id)}/read`, {});
 /** Mark a conversation unread: the server sets its unread count to one when it is zero. */
@@ -2737,9 +2740,9 @@ const officeMemberPath = (id: string, userId: string) => `${executivePath(id)}/m
 export const enumerateExecutives = (query: EmployeeQuery = {}, opts?: RequestOptions) =>
   post<EnumerationResult<Employee>>(`${EXECUTIVES}/enumerate`, query, opts);
 export const getExecutive = (id: string, opts?: RequestOptions) => get<Employee>(executivePath(id), opts);
-/** Whether a captain can answer the caller now, and who can change it when not. */
-export const getExecutiveReadiness = (id: string, captainId?: string | null, opts?: RequestOptions) =>
-  get<TurnReadiness>(`${executivePath(id)}/readiness${captainId ? `?captainId=${encodeURIComponent(captainId)}` : ''}`, opts);
+/** Whether a captain can answer the caller now, and who can change it when not. `includeCaptains` also lists the captains the caller may choose. */
+export const getExecutiveReadiness = (id: string, captainId?: string | null, opts?: RequestOptions & { includeCaptains?: boolean }) =>
+  get<TurnReadiness>(`${executivePath(id)}/readiness${captainId || opts?.includeCaptains ? `?${[captainId ? `captainId=${encodeURIComponent(captainId)}` : '', opts?.includeCaptains ? 'includeCaptains=true' : ''].filter(Boolean).join('&')}` : ''}`, opts);
 /** What an executive can be created from. A template carries no authority. */
 export const listExecutiveTemplates = (opts?: RequestOptions) => get<ExecutiveTemplateList>(`${EXECUTIVES}/templates`, opts);
 /** What the executive of a request could do without asking, before it exists. Writes nothing. */

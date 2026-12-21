@@ -333,6 +333,36 @@ namespace Armada.Server.Routes
                 .WithResponse(404, OpenApiResponseMetadata.NotFound())
                 .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Conflicts with the current state")));
 
+            app.Post("/api/v1/conversations/{id}/captain-reassign", async (ApiRequest req) =>
+            {
+                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
+                ApiErrorResponse? denied = Deny(req, ctx, authz);
+                if (denied != null) return denied;
+                string body = req.Http.Request.DataAsString;
+                ConversationCaptainReassignRequest? request = Body<ConversationCaptainReassignRequest>(req);
+                if (request == null || !HasField(body, "CaptainId")) return Error(req, 400, ApiResultEnum.BadRequest, "CaptainId is required; null means any free captain");
+                try
+                {
+                    AskCaptainReassignment moved = await turns.ReassignCaptainAsync(ctx, req.Parameters["id"], request.CaptainId).ConfigureAwait(false);
+                    if (moved.StatusCode != 200) return Error(req, moved.StatusCode, ToResult(moved.StatusCode), moved.Message ?? "Request failed");
+                    return moved.Conversation!;
+                }
+                catch (ArgumentException ex)
+                {
+                    return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex));
+                }
+            },
+            api => api
+                .WithTag("Conversations")
+                .WithSummary("Move a waiting reply to another captain")
+                .WithDescription("Moves the reply that has not started, because its captain is busy or unavailable, to another captain, and tries to start it at once. The message, the turn and its place in the queue stay. The conversation gets the same captain, so the messages behind it and later ones follow. CaptainId is required; null means any free captain that the executive's routing allows. A busy captain may be named, and the reply then waits for it. Only the person who started the conversation may (404 for anybody else). 400 for a captain that is unknown, inactive or cannot hold approvals. 409 when no reply waits, because it already started or ended; nothing is changed then.")
+                .WithParameter(OpenApiParameterMetadata.Path("id", "Conversation ID (ath_ prefix)"))
+                .WithRequestBody(OpenApiJson.BodyFor<ConversationCaptainReassignRequest>("The captain, or null for any free one", true))
+                .WithResponse(200, OpenApiJson.For<Conversation>("The conversation with its new captain"))
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
+                .WithResponse(404, OpenApiResponseMetadata.NotFound())
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The reply already started or ended")));
+
             app.Post("/api/v1/conversations/{id}/summarize", async (ApiRequest req) =>
             {
                 AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
@@ -652,13 +682,14 @@ namespace Armada.Server.Routes
             ConversationUpdateRequest request = JsonSerializer.Deserialize<ConversationUpdateRequest>(body, _BodyJsonOptions) ?? new ConversationUpdateRequest();
 
             // An explicit null clears the captain or the policy. An absent field keeps it.
-            if (JsonNode.Parse(body) is JsonObject obj)
-            {
-                request.CaptainIdSpecified = obj.Any(kvp => String.Equals(kvp.Key, "CaptainId", StringComparison.OrdinalIgnoreCase));
-                request.CliPermissionPolicySpecified = obj.Any(kvp => String.Equals(kvp.Key, "CliPermissionPolicy", StringComparison.OrdinalIgnoreCase));
-            }
-
+            request.CaptainIdSpecified = HasField(body, "CaptainId");
+            request.CliPermissionPolicySpecified = HasField(body, "CliPermissionPolicy");
             return request;
+        }
+
+        private static bool HasField(string body, string name)
+        {
+            return JsonNode.Parse(body) is JsonObject obj && obj.Any(kvp => String.Equals(kvp.Key, name, StringComparison.OrdinalIgnoreCase));
         }
 
         #endregion

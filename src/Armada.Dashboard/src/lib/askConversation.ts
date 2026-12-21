@@ -51,6 +51,8 @@ export interface ConversationState {
   queuedMessageIds: string[];
   /** Why the turn under way cannot start yet, or null. */
   waitDetail: string | null;
+  /** The typed reason of the wait, or null. The turn has not started while it is set. */
+  waitReason: string | null;
 }
 
 /** How many finished turn ids the conversation remembers. */
@@ -88,6 +90,7 @@ export function initialConversation(conversationId: string | null = null): Conve
     closedTurnIds: [],
     queuedMessageIds: [],
     waitDetail: null,
+    waitReason: null,
   };
 }
 
@@ -236,8 +239,8 @@ function closeTurn(list: string[], turnId: string): string[] {
   return next.length > CLOSED_TURN_LIMIT ? next.slice(next.length - CLOSED_TURN_LIMIT) : next;
 }
 
-function queueOf(detail: ConversationView): Pick<ConversationState, 'queuedMessageIds' | 'waitDetail'> {
-  return { queuedMessageIds: (detail.queue ?? []).map((q) => q.messageId), waitDetail: detail.activeTurn?.waitDetail ?? null };
+function queueOf(detail: ConversationView): Pick<ConversationState, 'queuedMessageIds' | 'waitDetail' | 'waitReason'> {
+  return { queuedMessageIds: (detail.queue ?? []).map((q) => q.messageId), waitDetail: detail.activeTurn?.waitDetail ?? null, waitReason: detail.activeTurn?.waitReason ?? null };
 }
 
 /** Pure reducer for the open conversation. Events for other threads are ignored. */
@@ -391,7 +394,7 @@ function applyEvent(state: ConversationState, event: AskEvent): ConversationStat
       if (event.state === 'started') {
         const streaming = state.streaming && state.streaming.turnId === event.turnId ? state.streaming : emptyStream(event.turnId);
         const closedTurnIds = isClosedTurn(state, event.turnId) ? state.closedTurnIds.filter((id) => id !== event.turnId) : state.closedTurnIds;
-        return { ...state, streaming, turnActive: true, turnError: null, closedTurnIds };
+        return { ...state, streaming, turnActive: true, turnError: null, closedTurnIds, waitDetail: null, waitReason: null };
       }
       const failed = event.state === 'failed';
       const alreadyPersisted = event.messageId ? state.messages.some((m) => m.id === event.messageId) : false;
@@ -399,11 +402,11 @@ function applyEvent(state: ConversationState, event: AskEvent): ConversationStat
         ? { ...state.streaming, finished: true, finalMessageId: event.messageId }
         : state.streaming;
       if (alreadyPersisted || (streaming && !streaming.text && streaming.tools.length === 0 && streaming.finished)) streaming = null;
-      return { ...state, streaming, turnActive: false, turnError: failed ? (event.error ?? 'failed') : null, closedTurnIds: closeTurn(state.closedTurnIds, event.turnId) };
+      return { ...state, streaming, turnActive: false, turnError: failed ? (event.error ?? 'failed') : null, closedTurnIds: closeTurn(state.closedTurnIds, event.turnId), waitDetail: null, waitReason: null };
     }
 
     case 'employee.inbox.changed':
-      return { ...state, queuedMessageIds: event.queuedMessageIds, waitDetail: event.waitDetail };
+      return { ...state, queuedMessageIds: event.queuedMessageIds, waitDetail: event.waitDetail, waitReason: event.waitReason ?? null };
 
     case 'conversation.message': {
       const message = event.message;
