@@ -8,6 +8,7 @@ import {
   avatarHue, CARD_STATUS_CLASS, CARD_STATUS_TEXT, cardStatus, chartKeyTarget, chartKeyToggle, clampZoom, fitZoom, initials, MAX_ZOOM, MIN_ZOOM, parseZoom, stepZoom, ZOOM_STORAGE_KEY,
 } from '../../lib/orgChartLayout';
 import DutyBadges from '../employees/DutyBadges';
+import NextWakeLine from '../orders/NextWakeLine';
 import ActionMenu from '../shared/ActionMenu';
 
 interface OrgChartCanvasProps {
@@ -201,6 +202,7 @@ export default function OrgChartCanvas(props: OrgChartCanvasProps) {
               ]} />
             )}
           </div>
+          {movable && node.nextWake?.dueUtc && <NextWakeLine next={node.nextWake} className="org-card-wake text-dim" />}
           <div className="org-card-foot">
             <span className="sr-only">{t('Duties')}: </span>
             <DutyBadges duties={employee.duties} />

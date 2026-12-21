@@ -39,7 +39,8 @@ const writer = employee('emp_writer', 'Writer', { parentEmployeeId: 'emp_dir' })
 const lead = employee('emp_lead', 'Lead', { parentEmployeeId: 'emp_vp', duties: ['Specify'] });
 const other = employee('emp_other', 'Other');
 const node = (e: Employee, reports: OrganizationTreeNode[] = []): OrganizationTreeNode => ({ employee: e, depth: 0, reports });
-const trees = [node(vp, [node(director, [node(eng), node(writer)]), node(lead)]), node(other)];
+const wake = { employeeId: 'emp_lead', dueUtc: '2026-03-13T09:00:00Z', source: 'Schedule', standingOrderId: 'sto_1', title: 'Weekly brief', wakeId: null, frozen: false, triggers: 0, channels: 0, drafts: 0, paused: 0 } as const;
+const trees = [node(vp, [node(director, [node(eng), node(writer)]), { ...node(lead), nextWake: wake }]), node(other)];
 
 function Where() {
   const location = useLocation();
@@ -82,6 +83,8 @@ describe('the chart of the Org Chart', () => {
     expect(within(card('emp_dir')).getByText('Manage')).toBeInTheDocument();
     expect(within(card('emp_vp')).getByText('Idle')).toBeInTheDocument();
     await waitFor(() => expect(within(card('emp_lead')).getByText('Working')).toBeInTheDocument());
+    expect(card('emp_lead')).toHaveTextContent('Wakes 2026-03-13T09:00:00Z, for Weekly brief');
+    expect(card('emp_vp').querySelector('.org-card-wake')).toBeNull();
     await waitFor(() => expect(within(card('emp_other')).getByText('Needs attention')).toHaveAttribute('title', 'No work in thirty days: Other has had no work in thirty days.'));
     expect(listMissions).toHaveBeenCalledWith(expect.objectContaining({ filters: { status: 'InProgress' } }));
   });

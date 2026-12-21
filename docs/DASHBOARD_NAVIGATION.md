@@ -49,12 +49,26 @@ Card, Permissions, Activity and History (`?tab=overview`, `definition`, `agent-c
 survives a rename. A template opens at `/employee-templates/{id}` with the trail
 `Dashboard > Organization > Templates > {title}`.
 
-The Org Chart is the working view. Its outline (the default, a tree for the keyboard and a screen reader) and its chart
-of boxes show each employee's status, a health dot, the freeze that holds it and the advice about it. A bar at the foot of
-the outline tells where the chosen employee came from ("Hired by VP of Product on 12 March, directed by Ada Park") and what
-its advice means, with Hire under it, Move to... and Retire; a box says the same and has them in its menu. Move to...
-(also the `M` key and the employee's action menu) previews the move and lists the permissions the employee would lose
-before it confirms; dragging a box onto another opens the same dialog. Hire, here and on a template, shows what the hire
+The Org Chart is the working view. It has two views, Chart (the default) and Outline, and the choice is kept in the browser.
+The chart is a classic top-down org chart: each employee is a card (initials, name, its title when that differs from the
+name, its duties, when it wakes next if something is scheduled, and one status: Idle, Working while a mission of its runs,
+Needs attention when there is advice about it or its report is poor, Frozen or Retired), with its direct reports in one row
+below it, joined by a stem, a bar and a stem to each report. The button under a manager's card opens or closes its team and,
+closed, says how many are below it ("+5"). The top two levels are open at first; Expand all and Collapse all open or close
+every team, and the teams you open stay open after a refresh (they are kept in the browser and shared with the outline). A
+team always stays one row, however wide: a second row would need a second kind of line and would read as another level.
+The chart sits on a canvas of fixed height that scrolls both ways: drag the background to pan, use the wheel or the trackpad
+to scroll, and its toolbar (or Ctrl or Cmd with the wheel) to zoom in, zoom out, go back to the actual size or fit the
+whole chart in the window. Opening or closing a team moves nothing outside the canvas. The chart is a tree for the keyboard
+and a screen reader: the arrow keys move between the cards as they stand (up to the manager, down to the first report,
+left and right along the level), Enter opens the employee, Space, + and - open and close its team, and `M` moves it.
+Clicking a card opens the employee. The outline is the same tree as an indented list: up and down move, left and right
+close and open a team. Below 769 pixels (a phone) the page shows the outline whatever was chosen.
+
+A bar at the foot of either view tells where the chosen employee came from ("Hired by VP of Product on 12 March, directed
+by Ada Park") and what its advice means, with Hire under it, Move to... and Retire; a card has them in its menu too.
+Move to... (also the `M` key and the employee's action menu) previews the move and lists the permissions the employee
+would lose before it confirms; dragging a card onto another opens the same dialog. Hire, here and on a template, shows what the hire
 would do before it is sent. Retire is the same previewed dialog everywhere: it shows who takes over the reports, the open
 work and what stops, and a retired employee's page offers Bring back. Export and Apply a manifest sit above the chart; an
 apply shows what would change first. Definition holds the skills, Agent Card holds the generated card, what was written

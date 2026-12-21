@@ -134,7 +134,9 @@ armada guard show                      # the limits
 armada org advice                      # what could be improved
 ```
 
-In the dashboard, the same is under Organization, Executives, Needs You and Activity.
+In the dashboard, the same is under Organization, Executives, Needs You and Activity. Organization > Org Chart draws the
+tree as a classic org chart, each manager above a row of its direct reports, with a button under each manager to open or
+close its team; [DASHBOARD_NAVIGATION.md](DASHBOARD_NAVIGATION.md#the-organization-hub) describes it.
 
 ## Start from an example
 

@@ -88,7 +88,9 @@ Try it:
    armada org apply examples/organizations/platform-team.yaml --dry-run
    ```
 
-4. In the dashboard, open **Organization** (`/organization?tab=chart`) for the org chart.
+4. In the dashboard, open **Organization** (`/organization?tab=chart`) for the org chart: each manager with its direct
+   reports in a row below it, a team that opens and closes at every level, and a canvas that pans and zooms. **Outline**
+   shows the same tree as an indented list, and a phone shows that list.
 
 More: [EMPLOYEES.md](EMPLOYEES.md), [DUTIES.md](DUTIES.md), [HIRING.md](HIRING.md), [ORG_MANIFESTS.md](ORG_MANIFESTS.md).
 
