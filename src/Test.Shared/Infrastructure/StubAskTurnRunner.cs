@@ -34,6 +34,11 @@ namespace Test.Shared.Infrastructure
         public string? Error { get; set; } = null;
 
         /// <summary>
+        /// Error code sent with <see cref="Error"/>, or null.
+        /// </summary>
+        public Armada.Core.Enums.CaptainChatErrorCodeEnum? ErrorCode { get; set; } = null;
+
+        /// <summary>
         /// When set, every turn waits for this task before returning (or for cancellation).
         /// </summary>
         public TaskCompletionSource<bool>? Gate { get; set; } = null;
@@ -68,7 +73,7 @@ namespace Test.Shared.Infrastructure
             CaptainChatTurnResult result = new CaptainChatTurnResult();
             result.Response = Error == null
                 ? new CaptainChatResponse { Success = true, Reply = Reply, Model = "stub", Metrics = new CaptainChatMetrics { CostUsd = CostUsd } }
-                : new CaptainChatResponse { Success = false, Error = Error };
+                : new CaptainChatResponse { Success = false, Error = Error, ErrorCode = ErrorCode };
             result.ToolCalls = new List<ConversationToolCall>();
             foreach (ConversationToolCall call in ToolCalls)
             {

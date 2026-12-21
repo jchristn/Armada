@@ -470,7 +470,8 @@ notifications are not available.
 | **Sign in with Face ID** is gone and the app asks for the password | A face or fingerprint was added on the device, or the server rejected the saved password; sign in once with the switch on to save it again |
 | No **Save password and use Face ID** switch | Set up Face ID, Touch ID, or a strong (class 3) fingerprint on the device; Android face unlock that is not class 3 cannot protect a keystore key |
 | A reply in a conversation says the CLI "is not installed on the Admiral host" | The Admiral (for example a Docker image) has no agent CLI. Connect a Harbor on a machine where the CLI and its login live: conversation turns then run there (see [CAPTAINS.md](CAPTAINS.md#where-interactive-turns-run)) |
-| A reply in a conversation says "No Harbor is connected to run this captain" | `requireHarborForLaunch` is on and none of your Harbors that advertises the captain's runtime is connected. Start your Harbor, or check that its Harbor token was created by you |
+| A reply in a conversation says a Harbor "is paired but not connected" | `requireHarborForLaunch` is on and the Harbor that can run the captain has no link. If the reply says that Armada waited, try again in a moment; otherwise open Harbor on that computer |
+| A reply in a conversation says "No Harbor is paired with your account" | `requireHarborForLaunch` is on and you have no Harbor. Open Harbor on the computer that runs your agents and pair it, signed in as yourself |
 
 ## Runtime logins
 

@@ -34,6 +34,11 @@ namespace Armada.Server
         /// </summary>
         public bool CapableHarborsAtCapacity { get; set; } = false;
 
+        /// <summary>
+        /// True when choosing a Harbor failed with an error, which <see cref="Reason"/> carries.
+        /// </summary>
+        public bool RoutingFailed { get; set; } = false;
+
         #endregion
 
         #region Constructors-and-Factories

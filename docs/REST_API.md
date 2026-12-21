@@ -5938,7 +5938,7 @@ A failed turn returns `200` with `Success: false`, the reason in `Error`, and, f
 
 | ErrorCode | Meaning |
 |---|---|
-| `HarborRequired` | `requireHarborForLaunch` is on and no eligible Harbor owned by the caller is connected ("No Harbor is connected to run this captain"); nothing ran on the Admiral host |
+| `HarborRequired` | `requireHarborForLaunch` is on, or the turn is bound to one Harbor, and no Harbor could take it. A Harbor that was connected in the last 5 minutes is waited for, up to 30 seconds. `Error` gives the cause: none is paired, the one needed is not connected, none can run the captain, or no slot is free; nothing ran on the Admiral host |
 | `RuntimeNotInstalled` | The runtime's CLI is not installed on the Admiral host (and no Harbor ran the turn) |
 | `ContextWindowTooSmall` | The prompt and the tools do not fit in the context window of the captain's model. The message gives the window, what is needed, and what to change |
 | `HarborLaunchFailed` | The chosen Harbor could not start the captain; `Error` names the Harbor and carries its reason (for example the CLI is not installed there) |

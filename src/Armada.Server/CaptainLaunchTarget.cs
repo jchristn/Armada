@@ -31,6 +31,11 @@ namespace Armada.Server
         /// </summary>
         public string Reason { get; }
 
+        /// <summary>
+        /// True when Armada waited for a Harbor to reconnect before it chose this target.
+        /// </summary>
+        public bool WaitedForHarbor { get; init; } = false;
+
         #endregion
 
         #region Constructors-and-Factories
