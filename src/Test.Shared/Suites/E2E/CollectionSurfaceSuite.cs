@@ -49,6 +49,7 @@ namespace Test.Shared.Suites.E2E
         {
             ["GET /api/v1/guards"] = "The guards, a fixed catalog, and the limits a person set for the tenant or a team; there are few, and a person sets each",
             ["GET /api/v1/guards/effective"] = "One row for each guard defined in code",
+            ["GET /api/v1/organization/company-structure"] = "At most one step for each built-in employee (CompanyRole), defined in code",
             ["GET /api/v1/evaluation-sets"] = "The battery packs a person approved in one tenant; there are few, and a person adds each",
             ["GET /api/v1/executives/templates"] = "Fixed catalog defined in code",
             ["GET /api/v1/a2a/signing-keys"] = "A tenant's card signing keys that still verify: the active key and the ones rotated out within a2a.previousKeyDays, at most A2ACardSigning.MaxValidKeys (20)",
