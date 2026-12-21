@@ -567,7 +567,7 @@ namespace Armada.Helm
                 battery.AddCommand<BatteryReviewersCommand>("reviewers")
                     .WithDescription("Measure which planted defects the employees that check work catch. Shows what runs, then asks")
                     .WithExample("battery", "reviewers", "--dry-run")
-                    .WithExample("battery", "reviewers", "--employee", "Judge", "--runs", "5");
+                    .WithExample("battery", "reviewers", "--employee", "\"Code Reviewer\"", "--runs", "5");
                 battery.AddCommand<BatteryMinimumCommand>("minimum")
                     .WithDescription("Show or set the share of planted defects a reviewer must have found, by tier of the work")
                     .WithExample("battery", "minimum")
@@ -645,22 +645,22 @@ namespace Armada.Helm
                     .WithDescription("Show an employee's captain priorities, tier-up ladder and track record");
                 employee.AddCommand<EmployeePrioritiesCommand>("priorities")
                     .WithDescription("Replace an employee's captain priorities, or set its selection strategy")
-                    .WithExample("employee", "priorities", "Worker", "--priority", "login=personal", "--priority", "runtime=ClaudeCode", "--strategy", "lowest-usage")
-                    .WithExample("employee", "priorities", "Judge", "--strategy", "server");
+                    .WithExample("employee", "priorities", "\"Software Engineer\"", "--priority", "login=personal", "--priority", "runtime=ClaudeCode", "--strategy", "lowest-usage")
+                    .WithExample("employee", "priorities", "\"Code Reviewer\"", "--strategy", "server");
                 employee.AddCommand<EmployeeStageTimeCommand>("stage-time")
                     .WithDescription("Show or set an employee's first-response timeout, stage budget and overrun action")
-                    .WithExample("employee", "stage-time", "Worker", "--stage-budget", "30", "--overrun-action", "reroute")
-                    .WithExample("employee", "stage-time", "Worker", "--first-response-timeout", "inherit");
+                    .WithExample("employee", "stage-time", "\"Software Engineer\"", "--stage-budget", "30", "--overrun-action", "reroute")
+                    .WithExample("employee", "stage-time", "\"Software Engineer\"", "--first-response-timeout", "inherit");
                 employee.AddCommand<EmployeeLadderCommand>("ladder")
                     .WithDescription("Show or replace an employee's tier-up ladder")
-                    .WithExample("employee", "ladder", "Worker", "--rung", "model=qwen3.8,tier=Standard", "--rung", "runtime=ClaudeCode,tier=Premium")
-                    .WithExample("employee", "ladder", "Worker", "--clear");
+                    .WithExample("employee", "ladder", "\"Software Engineer\"", "--rung", "model=qwen3.8,tier=Standard", "--rung", "runtime=ClaudeCode,tier=Premium")
+                    .WithExample("employee", "ladder", "\"Software Engineer\"", "--clear");
                 employee.AddCommand<EmployeeRevisionsCommand>("revisions")
                     .WithDescription("List an employee's revisions, or read one")
-                    .WithExample("employee", "revisions", "Worker")
-                    .WithExample("employee", "revisions", "Worker", "--number", "3")
-                    .WithExample("employee", "revisions", "Worker", "--number", "3", "--diff")
-                    .WithExample("employee", "revisions", "Worker", "--effect");
+                    .WithExample("employee", "revisions", "\"Software Engineer\"")
+                    .WithExample("employee", "revisions", "\"Software Engineer\"", "--number", "3")
+                    .WithExample("employee", "revisions", "\"Software Engineer\"", "--number", "3", "--diff")
+                    .WithExample("employee", "revisions", "\"Software Engineer\"", "--effect");
                 employee.AddCommand<EmployeeHireCommand>("hire")
                     .WithDescription("Hire an employee from a template or a definition; --dry-run prints the preview")
                     .WithExample("employee", "hire", "\"Data Analyst\"", "--template", "data-analyst", "--manager", "emp_...", "--dry-run");
@@ -669,30 +669,30 @@ namespace Armada.Helm
                     .WithExample("employee", "inbox", "Chief", "--state", "Pending");
                 employee.AddCommand<EmployeeRollbackCommand>("rollback")
                     .WithDescription("Restore an earlier revision of an employee, as a new revision")
-                    .WithExample("employee", "rollback", "Worker", "3", "--reason", "\"Revision 4 skips the tests\"");
+                    .WithExample("employee", "rollback", "\"Software Engineer\"", "3", "--reason", "\"Revision 4 skips the tests\"");
                 employee.AddCommand<EmployeeRetuneCommand>("retune")
                     .WithDescription("Change an employee's instructions or duties; --trial or --shadow tries it first, --dry-run shows the diff")
-                    .WithExample("employee", "retune", "Worker", "--instructions-file", "worker.md", "--trial", "--reason", "\"Run the tests first\"")
-                    .WithExample("employee", "retune", "Worker", "--instructions", "\"Use pnpm\"", "--vessel", "vsl_web", "--dry-run");
+                    .WithExample("employee", "retune", "\"Software Engineer\"", "--instructions-file", "worker.md", "--trial", "--reason", "\"Run the tests first\"")
+                    .WithExample("employee", "retune", "\"Software Engineer\"", "--instructions", "\"Use pnpm\"", "--vessel", "vsl_web", "--dry-run");
                 employee.AddCommand<EmployeeMoveCommand>("move")
                     .WithDescription("Move an employee, with everyone below it, under another manager; --dry-run shows what it would do")
-                    .WithExample("employee", "move", "Worker", "--manager", "Lead", "--dry-run");
+                    .WithExample("employee", "move", "\"Software Engineer\"", "--manager", "Lead", "--dry-run");
                 employee.AddCommand<EmployeeRetireCommand>("retire")
                     .WithDescription("Retire an employee; --dry-run shows its open work and the authority that stops")
-                    .WithExample("employee", "retire", "Worker", "--successor", "Lead", "--dry-run");
+                    .WithExample("employee", "retire", "\"Software Engineer\"", "--successor", "Lead", "--dry-run");
                 employee.AddCommand<EmployeeRestoreCommand>("restore")
                     .WithDescription("Bring a retired employee back");
                 employee.AddCommand<EmployeeSayCommand>("say")
                     .WithDescription("Say something to an employee; --vessel gives a new conversation a vessel to read, and a remote employee gets it as a task")
-                    .WithExample("employee", "say", "Worker", "\"Why do the payment tests fail?\"", "--vessel", "my-app", "--follow");
+                    .WithExample("employee", "say", "\"Software Engineer\"", "\"Why do the payment tests fail?\"", "--vessel", "my-app", "--follow");
                 employee.AddCommand<EmployeeLockCommand>("lock")
                     .WithDescription("Lock an employee, or fields of it, against retuning")
-                    .WithExample("employee", "lock", "Judge", "--field", "Ladder", "--reason", "\"Tuned by hand\"");
+                    .WithExample("employee", "lock", "\"Code Reviewer\"", "--field", "Ladder", "--reason", "\"Tuned by hand\"");
                 employee.AddCommand<EmployeeUnlockCommand>("unlock")
                     .WithDescription("Remove locks from an employee");
                 employee.AddCommand<EmployeeExposeCommand>("expose")
                     .WithDescription("Set who outside the tree may reach an employee over A2A")
-                    .WithExample("employee", "expose", "Judge", "Tenant");
+                    .WithExample("employee", "expose", "\"Code Reviewer\"", "Tenant");
 
                 employee.AddBranch("envelope", envelope =>
                 {
@@ -710,39 +710,39 @@ namespace Armada.Helm
                     memory.SetDescription("An employee's notes: its own, its team's as a manager and its organization's as the root");
                     memory.AddCommand<EmployeeMemoryCommand>("list")
                         .WithDescription("List an employee's notes; with --reads, also what its runs read")
-                        .WithExample("employee", "memory", "list", "Worker", "--reads", "--pinned");
+                        .WithExample("employee", "memory", "list", "\"Software Engineer\"", "--reads", "--pinned");
                     memory.AddCommand<EmployeeMemoryCommand>("show")
                         .WithDescription("Show one note, with who wrote it and where it came from")
-                        .WithExample("employee", "memory", "show", "Worker", "mem_abc");
+                        .WithExample("employee", "memory", "show", "\"Software Engineer\"", "mem_abc");
                     memory.AddCommand<EmployeeMemoryCommand>("add")
                         .WithDescription("Write a note into an employee's memory")
-                        .WithExample("employee", "memory", "add", "Worker", "--content", "\"Run the linter before committing\"", "--key", "lint", "--pin")
+                        .WithExample("employee", "memory", "add", "\"Software Engineer\"", "--content", "\"Run the linter before committing\"", "--key", "lint", "--pin")
                         .WithExample("employee", "memory", "add", "CTO", "--scope", "Organization", "--content", "\"Every change needs a test\"");
                     memory.AddCommand<EmployeeMemoryCommand>("update")
                         .WithDescription("Change a note; refused if it moved on since --expected-version")
-                        .WithExample("employee", "memory", "update", "Worker", "mem_abc", "--content", "\"Run lint and tests\"");
+                        .WithExample("employee", "memory", "update", "\"Software Engineer\"", "mem_abc", "--content", "\"Run lint and tests\"");
                     memory.AddCommand<EmployeeMemoryCommand>("pin")
                         .WithDescription("Pin a note: every prompt of the employees that read it carries it")
-                        .WithExample("employee", "memory", "pin", "Worker", "mem_abc");
+                        .WithExample("employee", "memory", "pin", "\"Software Engineer\"", "mem_abc");
                     memory.AddCommand<EmployeeMemoryCommand>("unpin")
                         .WithDescription("Unpin a note")
-                        .WithExample("employee", "memory", "unpin", "Worker", "mem_abc");
+                        .WithExample("employee", "memory", "unpin", "\"Software Engineer\"", "mem_abc");
                     memory.AddCommand<EmployeeMemoryCommand>("remove")
                         .WithDescription("Delete a note")
-                        .WithExample("employee", "memory", "remove", "Worker", "mem_abc");
+                        .WithExample("employee", "memory", "remove", "\"Software Engineer\"", "mem_abc");
                 });
                 employee.AddBranch("agent-card", card =>
                 {
                     card.SetDescription("An employee's Agent Card: what it says about the employee to other agents");
                     card.AddCommand<AgentCardShowCommand>("show")
                         .WithDescription("Show an employee's Agent Card; with --json, the card as an A2A client reads it")
-                        .WithExample("employee", "agent-card", "show", "Judge");
+                        .WithExample("employee", "agent-card", "show", "\"Code Reviewer\"");
                     card.AddCommand<AgentCardSetCommand>("set")
                         .WithDescription("Write over an employee's Agent Card")
-                        .WithExample("employee", "agent-card", "set", "Judge", "--description", "\"Reviews payment changes\"", "--example", "duty-judge=\"Review the retry change\"");
+                        .WithExample("employee", "agent-card", "set", "\"Code Reviewer\"", "--description", "\"Reviews payment changes\"", "--example", "duty-judge=\"Review the retry change\"");
                     card.AddCommand<AgentCardLintCommand>("lint")
                         .WithDescription("Check what an employee's Agent Card lacks")
-                        .WithExample("employee", "agent-card", "lint", "Judge");
+                        .WithExample("employee", "agent-card", "lint", "\"Code Reviewer\"");
                 });
             });
 
@@ -757,7 +757,7 @@ namespace Armada.Helm
                     .WithExample("a2a", "directory", "https://armada.example.com/a2a/default");
                 a2a.AddCommand<A2ASendCommand>("send")
                     .WithDescription("Send a message to an A2A agent")
-                    .WithExample("a2a", "send", "Judge", "\"Is the retry change safe?\"", "--stream");
+                    .WithExample("a2a", "send", "\"Code Reviewer\"", "\"Is the retry change safe?\"", "--stream");
                 a2a.AddCommand<AgentTasksCommand>("tasks")
                     .WithDescription("List agent tasks, or show one with its history");
                 a2a.AddBranch("peer", peer =>
@@ -779,7 +779,7 @@ namespace Armada.Helm
                 directory.AddCommand<DirectorySearchCommand>("search")
                     .WithDescription("Find employees, with how to reach each")
                     .WithExample("directory", "search", "--duty", "Judge")
-                    .WithExample("directory", "search", "payments", "--from", "Worker");
+                    .WithExample("directory", "search", "payments", "--from", "\"Software Engineer\"");
             });
 
             config.AddBranch("employee-template", templates =>
@@ -803,7 +803,7 @@ namespace Armada.Helm
                 org.AddCommand<OrgTreeCommand>("tree")
                     .WithDescription("Show who reports to whom, for one employee or for everyone")
                     .WithExample("org", "tree")
-                    .WithExample("org", "tree", "\"Ask Armada\"", "--json");
+                    .WithExample("org", "tree", "CEO", "--json");
                 org.AddCommand<OrgConnectCommand>("connect")
                     .WithDescription("Connect the teams under two employees, so that their employees reach each other")
                     .WithExample("org", "connect", "\"Payments lead\"", "\"Platform lead\"", "--reason", "\"Shared billing work\"");
@@ -821,6 +821,10 @@ namespace Armada.Helm
                 org.AddCommand<OrgRevertCommand>("revert")
                     .WithDescription("Undo a manifest apply")
                     .WithExample("org", "revert", "mfa_abc123");
+                org.AddCommand<OrgAdoptCompanyCommand>("adopt-company")
+                    .WithDescription("Reorganize the built-in employees into the company structure; --dry-run prints what it would change")
+                    .WithExample("org", "adopt-company", "--dry-run")
+                    .WithExample("org", "adopt-company", "--yes");
                 org.AddCommand<OrgAdviceCommand>("advice")
                     .WithDescription("Show advice about the organization; changes nothing")
                     .WithExample("org", "advice")
@@ -1149,7 +1153,7 @@ namespace Armada.Helm
                     .WithDescription("Show a trial with its counts and outcome");
                 trial.AddCommand<TrialStartCommand>("start")
                     .WithDescription("Try a draft revision as a trial, or with --shadow as a read-only replay")
-                    .WithExample("trial", "start", "Worker", "5", "--shadow");
+                    .WithExample("trial", "start", "\"Software Engineer\"", "5", "--shadow");
                 trial.AddCommand<TrialStopCommand>("stop")
                     .WithDescription("Stop a trial early; its revision is rolled back");
             });

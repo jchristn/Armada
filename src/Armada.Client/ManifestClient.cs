@@ -16,6 +16,7 @@ namespace Armada.Client
         #region Private-Members
 
         private const string Root = "/api/v1/organization/manifest";
+        private const string CompanyRoot = "/api/v1/organization/company-structure";
         private readonly ArmadaTransport _Transport;
 
         #endregion
@@ -77,6 +78,33 @@ namespace Armada.Client
         {
             ArgumentNullException.ThrowIfNull(request);
             return _Transport.PostAsync<ManifestApply>(Root + "/apply", request, null, token);
+        }
+
+        /// <summary>
+        /// GET /api/v1/organization/company-structure: what reorganizing the built-in employees into the company structure
+        /// would change, and the Needs You item that asked about it.
+        /// </summary>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The plan. No steps means the tenant has it already.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("previewCompanyStructure")]
+        public Task<CompanyReorganizationPlan?> PreviewCompanyStructureAsync(CancellationToken token = default)
+        {
+            return _Transport.GetAsync<CompanyReorganizationPlan>(CompanyRoot, null, token);
+        }
+
+        /// <summary>
+        /// POST /api/v1/organization/company-structure/adopt: reorganize the built-in employees into the company structure, in
+        /// place. A signed-in tenant administrator only; a freeze on the tenant is a 409.
+        /// </summary>
+        /// <param name="request">DryRun and Reason, or null to apply.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The plan, with what became of each step.</returns>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("adoptCompanyStructure")]
+        public Task<CompanyReorganizationPlan?> AdoptCompanyStructureAsync(CompanyReorganizationRequest? request = null, CancellationToken token = default)
+        {
+            return _Transport.PostAsync<CompanyReorganizationPlan>(CompanyRoot + "/adopt", request ?? new CompanyReorganizationRequest(), null, token);
         }
 
         /// <summary>

@@ -26,11 +26,11 @@ namespace Armada.Core.Models
         }
 
         /// <summary>
-        /// True when the tenant has the company structure: nothing to change.
+        /// True when the tenant has the company structure: nothing to change (a name a person gave is kept and changes nothing).
         /// </summary>
         public bool InPlace
         {
-            get { return !_Steps.Any(s => s.Kind != CompanyReorganizationStepKindEnum.KeepName); }
+            get { return !_Steps.Any(s => s.Kind != CompanyReorganizationStepKindEnum.KeepName || s.ManagerName != null); }
         }
 
         /// <summary>

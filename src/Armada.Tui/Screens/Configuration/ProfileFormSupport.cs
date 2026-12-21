@@ -19,7 +19,7 @@ namespace Armada.Tui.Screens.Configuration
         /// <summary>
         /// Employee names the dashboard suggests (the same list as in ProjectProfileDetail.tsx).
         /// </summary>
-        public static readonly string[] KnownEmployees = new[] { "Product Manager", "Architect", "Worker", "Test Engineer", "Judge", "Usability Engineer" };
+        public static readonly string[] KnownEmployees = new[] { "Product Manager", "Principal Architect", "Software Engineer", "QA Engineer", "Code Reviewer", "UX Designer" };
 
         #endregion
 

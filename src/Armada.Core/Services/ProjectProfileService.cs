@@ -268,7 +268,7 @@ namespace Armada.Core.Services
                 item != null
                 && item.Enabled
                 && !String.IsNullOrWhiteSpace(item.EmployeeName)
-                && String.Equals(item.EmployeeName.Trim(), employeeName.Trim(), StringComparison.OrdinalIgnoreCase));
+                && Armada.Core.Database.LegacyPersonaDuties.Matches(item.EmployeeName, employeeName));
         }
 
         /// <summary>

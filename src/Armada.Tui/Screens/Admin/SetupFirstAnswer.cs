@@ -39,7 +39,7 @@ namespace Armada.Tui.Screens.Admin
         /// <summary>
         /// Name of the built-in executive.
         /// </summary>
-        public string Executive { get; private set; } = "Ask Armada";
+        public string Executive { get; private set; } = "CEO";
 
         /// <summary>
         /// The conversation, or empty until it exists. It outlives a failure, so that a second try stays in the same one.

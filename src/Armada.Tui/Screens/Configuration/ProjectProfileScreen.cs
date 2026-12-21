@@ -142,7 +142,7 @@ namespace Armada.Tui.Screens.Configuration
             Editor.MarkClean();
 
             DiffForm = new EntityForm(context);
-            _PreviewEmployee = DiffForm.Select("Employee", ProfileFormSupport.KnownEmployees.Select(n => new SelectOption<string>(n, n)), "Architect", null, true);
+            _PreviewEmployee = DiffForm.Select("Employee", ProfileFormSupport.KnownEmployees.Select(n => new SelectOption<string>(n, n)), "Principal Architect", null, true);
             DiffForm.View.SaveButton.Label = "Preview";
             DiffForm.View.SaveButton.Hint = null;
             DiffForm.View.DiscardButton.Visible = false;
@@ -214,7 +214,7 @@ namespace Armada.Tui.Screens.Configuration
         public void LoadPreview()
         {
             if (Entity == null) return;
-            string employee = _PreviewEmployee.Value ?? "Architect";
+            string employee = _PreviewEmployee.Value ?? "Principal Architect";
             string id = Entity.Id;
             EntityUi.Run<EmployeePromptPreview?>(Context, ct => Context.Client.ProjectProfiles.PreviewEmployeePromptAsync(id, employee, ct), preview =>
             {
@@ -321,7 +321,7 @@ namespace Armada.Tui.Screens.Configuration
             List<string> employees = ProfileFormSupport.KnownEmployees.Concat(_EmployeeNames).Concat(entity.EmployeeOverrides.Select(o => o.EmployeeName)).Distinct(StringComparer.Ordinal).ToList();
             string? chosen = _PreviewEmployee.Value;
             DiffForm.SetOptions(_PreviewEmployee, employees.Select(n => new SelectOption<string>(n, n)));
-            _PreviewEmployee.SetValue(chosen ?? "Architect");
+            _PreviewEmployee.SetValue(chosen ?? "Principal Architect");
             DiffForm.MarkClean();
 
             DetailsView.Reset();
