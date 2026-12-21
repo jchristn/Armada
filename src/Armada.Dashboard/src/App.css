@@ -8332,15 +8332,17 @@ tr.row-muted td { opacity: 0.72; }
 /* Conversation header */
 .ask-conv-header {
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem 0.75rem;
+    flex-direction: column;
+    gap: 0.4rem;
     padding-bottom: 0.6rem;
     margin-bottom: 0.6rem;
     border-bottom: 1px solid var(--border);
 }
 .ask-open-list { display: none; }
-.ask-conv-title-wrap { flex: 1 1 220px; min-width: 0; }
+.ask-conv-header-main { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.ask-conv-header-main > .ask-open-list { flex-shrink: 0; }
+.ask-conv-actions { display: flex; align-items: center; flex-shrink: 0; gap: 0.5rem; }
+.ask-conv-title-wrap { flex: 1 1 0; min-width: 0; }
 .ask-conv-title { margin: 0; font-size: 1.2rem; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ask-conv-title-btn {
     display: inline-flex;
@@ -8359,13 +8361,40 @@ tr.row-muted td { opacity: 0.72; }
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.ask-conv-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ask-conv-title-btn:hover, .ask-conv-title-btn:focus-visible { border-color: var(--border); background: var(--bg-hover); }
 .ask-conv-title-edit { font-size: 0.85rem; opacity: 0; color: var(--text-dim); }
 .ask-conv-title-btn:hover .ask-conv-title-edit, .ask-conv-title-btn:focus-visible .ask-conv-title-edit { opacity: 1; }
 .ask-conv-title-form input { font-size: 1.05rem; font-weight: 600; padding: 0.3rem 0.5rem; }
-.ask-conv-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.65rem; }
-.ask-captain-field, .ask-run-on-field, .ask-folder-field { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; }
-.ask-captain-field select, .ask-run-on-field select, .ask-folder-field select { width: auto; max-width: 240px; padding: 0.35rem 0.5rem; font-size: 0.82rem; }
+/* Settings row: every field is a label above its control. The fields share one line evenly while the row itself (not the
+   viewport) is at least 640px wide; below that the basis jumps to half the row, and to one column when half is too small.
+   No container query here: containment would trap the fixed Bypass dialog that opens inside the CLI tools field. */
+.ask-conv-controls { display: flex; flex-wrap: wrap; gap: 0.4rem 0.65rem; }
+.ask-conv-field {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.1rem;
+    flex: 1 1 clamp(9.5rem, (640px - 100%) * 999, 50% - 0.325rem);
+    min-width: 0;
+    max-width: 22rem;
+    /* Containing block for the .sr-only policy summary. */
+    position: relative;
+}
+/* A conversation that does not exist yet has only Captain, which stands beside the title instead of on a row of its own. */
+.ask-conv-header.is-new { flex-direction: row; align-items: center; gap: 0.75rem; }
+.ask-conv-header.is-new > .ask-conv-header-main { flex: 1 1 0; }
+.ask-conv-header.is-new > .ask-conv-controls { flex: 0 1 50%; max-width: 22rem; min-width: 0; }
+.ask-conv-field-label { font-size: 0.75rem; line-height: 1.3; color: var(--text-dim); }
+.ask-conv-field > select, .ask-conv-field > input {
+    width: 100%;
+    min-width: 0;
+    height: 1.8rem;
+    padding: 0 0.5rem;
+    border-radius: var(--radius);
+    font-size: 0.8rem;
+    text-overflow: ellipsis;
+}
 .ask-mcp-note, .ask-ungated-note {
     display: flex;
     flex-wrap: wrap;
@@ -8822,9 +8851,6 @@ tr.row-muted td { opacity: 0.72; }
 }
 @media (max-width: 640px) {
     .ask-open-list span { display: none; }
-    .ask-conv-title-wrap { flex-basis: 140px; }
-    .ask-conv-controls { width: 100%; }
-    .ask-captain-field select, .ask-run-on-field select, .ask-folder-field select { max-width: 150px; }
     .ask-msg { max-width: 100%; }
     .ask-form-grid { grid-template-columns: minmax(0, 1fr); }
     .ask-quick-option { grid-template-columns: auto minmax(0, 1fr); }
@@ -8877,8 +8903,6 @@ section > .cli-perm-hint { margin-bottom: 0.75rem; }
 .chat-tool-denied { border-left-color: var(--orange, #d98a00); }
 .chat-tool-denied .chat-tool-status { background: var(--orange, #d98a00); }
 .chat-tool-denied-note { width: 30rem; max-width: 100%; font-size: 0.76rem; color: var(--text-dim); padding: 0 0.2rem 0.15rem 0.6rem; border-left: 3px solid var(--orange, #d98a00); }
-.ask-cli-policy-field { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; font-size: 0.8rem; }
-.ask-cli-policy-effective { font-size: 0.74rem; }
 .captain-cli-policy-field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem; }
 
 /* ========== Shared DataTable ========== */
@@ -9620,8 +9644,6 @@ a.btn:hover { text-decoration: none; }
 .voyage-mission-hierarchy label { display: block; }
 .voyage-mission-hierarchy label > span { font-size: 12px; font-weight: 600; color: var(--text-dim); }
 .voyage-mission-hierarchy select, .voyage-mission-hierarchy input { margin-top: 2px; font-size: 13px; }
-
-.ask-folder-field input { min-width: 12rem; padding: 0.35rem 0.5rem; font-size: 0.82rem; font-family: var(--font-mono, monospace); }
 
 /* Usage cost (Weathertop pricing) */
 .usage-cost-off { margin: 0.5rem 0; font-size: 0.8125rem; }

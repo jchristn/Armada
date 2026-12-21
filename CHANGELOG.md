@@ -282,6 +282,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   at the top, then AGENTS (Organization, Captains), WORK, INSIGHTS and SETUP replace OPERATIONS, BUILD, CONFIGURATION and
   SYSTEM. `/ask` opens Executives, and the addresses that 1.x only redirected, such as `/fleets`, are gone. Clicking through the
   dashboard's sidebar and tabs no longer moves the page. See `docs/DASHBOARD_NAVIGATION.md`.
+- **The header of a conversation is tidier in the dashboard.** Captain, CLI tools, Run on and Folder each have their label above
+  a control of the same height, and Inherit under CLI tools names the policy in force. Its source moved to the tooltip.
 - **The built-in personas have the names of a company's roles (breaking).** Ask Armada is the CEO, Worker the Software Engineer,
   Architect the Principal Architect, Test Engineer the QA Engineer, Linter the Code Quality Engineer, Judge the Code Reviewer,
   Usability Engineer the UX Designer and Recorder the Technical Writer; the Product Manager keeps its name. New are the VP
