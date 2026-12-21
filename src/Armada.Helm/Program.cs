@@ -1219,7 +1219,7 @@ namespace Armada.Helm
                     .WithDescription("Rank pipelines for a piece of work by how earlier voyages did on similar work")
                     .WithExample("pipeline", "suggest", "\"Add retry to the parser\"");
                 pipeline.AddCommand<PipelineSliceCapCommand>("slice-cap")
-                    .WithDescription("Show or set the most slices a pipeline's Architect may plan (probe lets the size probe decide)")
+                    .WithDescription("Show or set the most slices a pipeline's plan may have (probe lets the size probe decide)")
                     .WithExample("pipeline", "slice-cap", "FullPipeline")
                     .WithExample("pipeline", "slice-cap", "FullPipeline", "2")
                     .WithExample("pipeline", "slice-cap", "FullPipeline", "probe");

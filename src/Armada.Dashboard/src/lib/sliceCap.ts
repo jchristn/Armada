@@ -5,7 +5,7 @@
 
 export const MAX_ARCHITECT_SLICES_MAX = 50;
 
-export const MAX_ARCHITECT_SLICES_TIP = 'Most slices the Architect may plan. Blank uses the size probe: Armada measures the request before the Architect runs and allows 1, 2 or 4 slices for a Small, Medium or Large request. 0 allows any number. A plan over the cap is sent back once, then accepted with a warning.';
+export const MAX_ARCHITECT_SLICES_TIP = 'Most slices the plan may have. Blank uses the size probe: Armada measures the request before the plan is written and allows 1, 2 or 4 slices for a Small, Medium or Large request. 0 allows any number. A plan over the cap is sent back once, then accepted with a warning.';
 
 /** The form text of a stored cap: blank for null. */
 export function sliceCapFormFrom(value: number | null | undefined): string {

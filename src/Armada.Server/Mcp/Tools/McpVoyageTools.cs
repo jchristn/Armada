@@ -119,7 +119,7 @@ namespace Armada.Server.Mcp.Tools
                                 type = "object",
                                 properties = new
                                 {
-                                    employeeName = new { type = "string", description = "Employee name, for example Worker or Judge" },
+                                    employeeName = new { type = "string", description = "Employee name, for example Software Engineer or Code Reviewer" },
                                     captainId = new { type = "string", description = "Captain (cpt_ prefix)" },
                                     fallbackTier = new { type = "string", description = "Tier to fall back to when it is busy: Economy, Standard or Premium" },
                                     strictCaptain = new { type = "boolean", description = "Wait instead of falling back" },

@@ -169,8 +169,8 @@ namespace Armada.Tui.Screens.Build
             dialog.AddField("Build Command", dodBuild);
             dialog.AddField("Test Command", dodTest);
             dialog.AddField("Per-phase Timeout (seconds)", dodTimeout);
-            dialog.Form.AddSection("Worker Eligibility Envelope");
-            dialog.AddField("Max Files", envMaxFiles, "Optional; leave every envelope field blank for no envelope. When set, only captains whose model profile meets it run Worker missions here. The Architect may tighten it per mission but never loosen it.");
+            dialog.Form.AddSection("Build Eligibility Envelope");
+            dialog.AddField("Max Files", envMaxFiles, "Optional; leave every envelope field blank for no envelope. When set, only captains whose model profile meets it run Build missions here. The plan may tighten it per mission but never loosen it.");
             dialog.AddField("Max Steps", envMaxSteps);
             dialog.AddField("Min Served Context (tokens)", envMinContext);
             dialog.AddField("", envTools);

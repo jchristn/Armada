@@ -143,8 +143,8 @@ export function RetentionSettingsSection({ settings, locked, onSaved }: SectionP
   );
   return (
     <SettingsSection title={t('Data Retention')} description={t('How long Armada keeps conversations, finished background jobs, and import history. 0 means never. Changes apply immediately; pruning runs in the background about once an hour.')}>
-      {field('conversationArchiveAfterDays', t('Archive conversations after (days)'), t('Threads with no activity for this long are archived; pinned threads never are (0-3650, default 90).'))}
-      {field('conversationDeleteAfterDays', t('Delete conversations after (days)'), t('Threads with no activity for this long are deleted with their messages; pinned threads never are (0-3650, default 0).'))}
+      {field('conversationArchiveAfterDays', t('Archive conversations after (days)'), t('Conversations with no activity for this long are archived; pinned conversations never are (0-3650, default 90).'))}
+      {field('conversationDeleteAfterDays', t('Delete conversations after (days)'), t('Conversations with no activity for this long are deleted with their messages; pinned conversations never are (0-3650, default 0).'))}
       {field('jobRetentionDays', t('Job retention (days)'), t('Finished background jobs older than this are deleted; the latest of each kind is kept (0-3650, default 30).'))}
       {field('importBatchRetentionDays', t('Import history retention (days)'), t('Finished vessel import batches older than this are deleted; imported vessels are not affected (0-3650, default 90).'))}
       {field('cliPermissionRequestRetentionDays', t('CLI permission request retention (days)'), t('Decided, expired, and cancelled CLI tool permission requests older than this are deleted; pending ones are kept (0-3650, default 90).'))}

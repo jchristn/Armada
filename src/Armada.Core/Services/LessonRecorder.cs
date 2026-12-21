@@ -102,7 +102,14 @@ namespace Armada.Core.Services
                 vesselNames[vesselId] = vessel?.Name ?? vesselId;
             }
 
-            List<LessonDraft> drafts = Derive(lineage.Id, missions, vesselNames);
+            Dictionary<string, string> reviewerNames = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (string reviewerId in missions.Where(m => m.ReworkRound > 0).Select(m => ReviewOf(m, missions)?.EmployeeId).OfType<string>().Distinct())
+            {
+                Employee? reviewer = await _Database.Employees.ReadAsync(reviewerId, token).ConfigureAwait(false);
+                if (reviewer != null) reviewerNames[reviewerId] = reviewer.Name;
+            }
+
+            List<LessonDraft> drafts = Derive(lineage.Id, missions, vesselNames, reviewerNames);
             if (drafts.Count == 0) return written;
             Employee? recorder = await EmployeeScopeLookup.ReadBuiltInAsync(_Database, lineage.TenantId, DutyEnum.Record, token).ConfigureAwait(false);
             foreach (LessonDraft draft in drafts)
@@ -130,12 +137,15 @@ namespace Armada.Core.Services
         /// <param name="lineageId">The lineage.</param>
         /// <param name="missions">Its missions.</param>
         /// <param name="vesselNames">Vessel names by id.</param>
+        /// <param name="reviewerNames">Current names by id of the employees that sent work back.</param>
         /// <returns>The lessons.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when missions or vesselNames is null.</exception>
-        public static List<LessonDraft> Derive(string lineageId, IReadOnlyList<Mission> missions, IReadOnlyDictionary<string, string> vesselNames)
+        /// <exception cref="ArgumentNullException">Thrown when missions, vesselNames or reviewerNames is null.</exception>
+        public static List<LessonDraft> Derive(string lineageId, IReadOnlyList<Mission> missions, IReadOnlyDictionary<string, string> vesselNames,
+            IReadOnlyDictionary<string, string> reviewerNames)
         {
             ArgumentNullException.ThrowIfNull(missions);
             ArgumentNullException.ThrowIfNull(vesselNames);
+            ArgumentNullException.ThrowIfNull(reviewerNames);
             Dictionary<string, LessonDraft> byKey = new Dictionary<string, LessonDraft>(StringComparer.Ordinal);
             IEnumerable<Mission> taught = missions.Where(m => !String.IsNullOrEmpty(m.EmployeeId) && m.Duty != DutyEnum.Record
                 && (m.Status == MissionStatusEnum.Complete || m.Status == MissionStatusEnum.Failed));
@@ -150,12 +160,13 @@ namespace Armada.Core.Services
                 int rounds = ordered.Max(m => m.ReworkRound);
                 if (rounds > 0)
                 {
+                    string reviewer = ReviewerOf(ordered, missions, reviewerNames);
                     bool passed = ordered.Last().Status == MissionStatusEnum.Complete;
                     Add(byKey, first.EmployeeId!, keyRoot + "/rework",
                         "Work on " + vessel + " went back for rework",
-                        "In lineage " + lineageId + " the Judge sent your " + duty + " work on " + vessel + " back " + Times(rounds) + " before it "
+                        "In lineage " + lineageId + " " + reviewer + " sent your " + duty + " work on " + vessel + " back " + Times(rounds) + " before it "
                         + (passed ? "passed" : "was given up") + " (" + Ids(ordered.Where(m => m.ReworkRound > 0)) + "). Before you submit work on "
-                        + vessel + ", check it against the points the Judge raised there and run the vessel's tests.");
+                        + vessel + ", check it against the points raised there and run the vessel's tests.");
                 }
 
                 foreach (IGrouping<MissionFailureKindEnum, Mission> failed in ordered.Where(m => m.Status == MissionStatusEnum.Failed && m.FailureKind.HasValue)
@@ -189,6 +200,24 @@ namespace Armada.Core.Services
         private static void Add(Dictionary<string, LessonDraft> byKey, string employeeId, string key, string summary, string content)
         {
             byKey[employeeId + "|" + key] = new LessonDraft { EmployeeId = employeeId, Key = key, Summary = summary, Content = content };
+        }
+
+        // The review that sent a rework back: a rework depends on it. A landing conflict sends work back with no review by anybody else.
+        private static Mission? ReviewOf(Mission rework, IReadOnlyList<Mission> missions)
+        {
+            return String.IsNullOrEmpty(rework.DependsOnMissionId) ? null : missions.FirstOrDefault(m => m.Id == rework.DependsOnMissionId && m.EmployeeId != rework.EmployeeId);
+        }
+
+        private static string ReviewerOf(IEnumerable<Mission> work, IReadOnlyList<Mission> missions, IReadOnlyDictionary<string, string> reviewerNames)
+        {
+            List<string> names = new List<string>();
+            foreach (Mission rework in work.Where(m => m.ReworkRound > 0))
+            {
+                string? id = ReviewOf(rework, missions)?.EmployeeId;
+                if (id != null && reviewerNames.TryGetValue(id, out string? name) && !names.Contains(name)) names.Add(name);
+            }
+
+            return names.Count == 0 ? "the reviewer" : String.Join(" and ", names);
         }
 
         private static string? AdviceFor(MissionFailureKindEnum kind)

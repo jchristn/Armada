@@ -141,7 +141,7 @@ namespace Armada.Tui.Routing
                 },
                 new[]
                 {
-                    new NavItem("/configuration", "Configuration", "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, and Tool Servers as tabs", "=", "o"),
+                    new NavItem("/configuration", "Configuration", "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory, and Tool Servers as tabs", "=", "o"),
                     new NavItem("/server", "Settings", "Server, Access (tokens, Users, Tenants), Security (Vault, CLI Tool Permissions, Auto-approve, Guards), Integrations (Chat, Notifications, Outside Agents) and Diagnostics (checks, Storage) as tabs", "S", "s"),
                     new NavItem("/api-explorer", "API Explorer", "Browse the live OpenAPI document, execute requests, and inspect responses", "A", "x"),
                 }));

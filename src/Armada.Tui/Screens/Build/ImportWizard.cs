@@ -1022,7 +1022,7 @@ namespace Armada.Tui.Screens.Build
             Call((c, t) => c.VesselImport.BrowseAllAsync(null, t), r =>
             {
                 Browse.Roots = r?.Entries ?? new List<VesselBrowseEntry>();
-                if (Browse.Roots.Count == 0) Browse.EmptyText = "No browsable folders. An administrator can configure allowed roots under Settings > Import.";
+                if (Browse.Roots.Count == 0) Browse.EmptyText = "No browsable folders. An administrator can configure allowed roots under Settings > Server > Vessel Import.";
             }, null, ex =>
             {
                 Browse.Roots = null;
@@ -1486,7 +1486,7 @@ namespace Armada.Tui.Screens.Build
                 SurfaceText.Draw(surface, 0, y++, Tr("No repositories found"), Theme.Warning, rect.Width);
                 List<string> lines = DiscoveryHints.Select(h => h.Code == "PathNotVisibleToAdmiral" ? Tr(ImportText.HintLabel(h.Code, h.Message)) : h.Message).ToList();
                 lines.Add(Tr("Discovery searches each folder up to the max depth, skips excluded names (such as node_modules, bin, obj) and anything starting with a dot, and never descends into a repository it already found."));
-                lines.Add(Tr("Try a higher max depth, a folder closer to the repositories, or check the excluded names under Settings > Import."));
+                lines.Add(Tr("Try a higher max depth, a folder closer to the repositories, or check the excluded names under Settings > Server > Vessel Import."));
                 foreach (string l in lines)
                 {
                     foreach (string w in TextCells.Wrap(l, rect.Width))

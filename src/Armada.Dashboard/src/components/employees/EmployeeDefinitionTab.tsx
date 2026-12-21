@@ -15,7 +15,7 @@ const FIELD_TIPS: Record<string, string> = {
   'Default Captain': 'Captain tried first for this employee\'s missions when Captain priorities is empty; if it is busy, work falls back by tier. None uses normal routing. Ignored once priorities are set.',
   'Captain priorities': 'Captain classes tried in order (arrow = then) when assigning this employee\'s missions. None means the default captain and normal routing are used.',
   'Tier-up ladder': 'Captain classes, lowest rung first, that a work stage moves up when its captain cannot finish. None means work moves only to a captain with a higher tier.',
-  'Selection strategy': 'How this employee picks among matching captains. Server setting follows Settings > Usage selection.',
+  'Selection strategy': 'How this employee picks among matching captains. Server setting follows Settings > Server > Captain selection.',
   'When a priority is unavailable': 'Try lower priorities moves down the list when a priority has no free captain. Wait for the first priority uses only priority 1 and waits for it.',
   'When all priorities are unavailable': 'Wait keeps the mission Pending until a listed captain is free. Use any eligible captain falls back to normal employee and tier routing.',
 };

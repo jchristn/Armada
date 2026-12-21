@@ -47,7 +47,7 @@ export default function VesselFormModal({ vessel, fleets, pipelines, onClose, on
     clearToken: t('Remove the stored per-vessel token when you save. The vessel then uses the global GitHub token from Settings, or none if that is not set.'),
     landingMode: t('How finished mission work reaches the repo: local merge, merge and push, pull request, merge queue, or manual. Default uses the voyage or global setting.'),
     branchCleanup: t('What happens to a mission branch after it lands. Local Only deletes it from the bare clone; Local and Remote also deletes it on the remote; None keeps it. Default is the global setting (Local Only).'),
-    pipeline: t('Employee pipeline used when a dispatch to this vessel does not name one, e.g. Architect then Worker then Judge. None falls back to the fleet default, then a single Worker stage.'),
+    pipeline: t('Employee pipeline used when a dispatch to this vessel does not name one, e.g. Principal Architect then Software Engineer then Code Reviewer. None falls back to the fleet default, then a single Software Engineer stage.'),
     serialize: t('When a new mission overlaps an active mission on this vessel (shared files or a reserved hotspot directory), dispatch chains it after that mission so it starts once that one lands. Off (the default) dispatches it right away with an overlap warning. A dependency you set yourself is never replaced.'),
     concurrent: t('Let several missions be active on this vessel at once, each in its own worktree. Off (the default) runs one mission at a time, which avoids merge conflicts between missions.'),
     modelContext: t('Ask captains to record what they learn about this repo (build quirks, test patterns, architecture) into Model Context, which is fed to future missions. On by default.'),
@@ -71,7 +71,7 @@ export default function VesselFormModal({ vessel, fleets, pipelines, onClose, on
     testOverride: t('Command fleet actions run for the Test intent on this vessel. Overrides the repo script and the detected ecosystem default. Blank uses detection.'),
     lintOverride: t('Command fleet actions run for the Lint intent on this vessel. Overrides the repo script and the detected ecosystem default. Blank uses detection.'),
     auditOverride: t('Command fleet actions run for the Audit intent on this vessel. Overrides the repo script and the detected ecosystem default. Blank uses detection.'),
-    workerEnvelope: t('Optional Worker eligibility envelope. Leave every field blank for no envelope. When set, only captains whose model profile meets it run Worker missions on this vessel. The Architect may tighten it per mission but never loosen it.'),
+    workerEnvelope: t('Optional Build eligibility envelope. Leave every field blank for no envelope. When set, only captains whose model profile meets it run Build missions on this vessel. The plan may tighten it per mission but never loosen it.'),
     timeout: t('Time limit in seconds for each of the build and test commands, from 30 to 7200. Blank uses 1800 (30 minutes). Going over counts as a timeout failure.'),
     projectContext: t('What this project is: purpose, architecture, key files and dependencies. Added to every captain prompt for this vessel, so keep it accurate and concise.'),
     styleGuide: t('Coding rules captains must follow here: naming, patterns, language restrictions, preferred libraries. Added to every captain prompt for this vessel.'),
@@ -303,7 +303,7 @@ export default function VesselFormModal({ vessel, fleets, pipelines, onClose, on
 
         {/* Worker eligibility envelope (vessel default; missions may only tighten it) */}
         <fieldset title={tip.workerEnvelope} style={{ border: 'none', padding: 0, margin: '0 0 0.5rem 0' }}>
-          <legend title={tip.workerEnvelope} style={{ fontWeight: 600, padding: 0, marginBottom: '0.25rem' }}>{t('Worker eligibility envelope')}</legend>
+          <legend title={tip.workerEnvelope} style={{ fontWeight: 600, padding: 0, marginBottom: '0.25rem' }}>{t('Build eligibility envelope')}</legend>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0 1.5rem' }}>
             <label style={columnLabelStyle} title={tip.workerEnvelope}>
               {t('Max files')}

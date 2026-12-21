@@ -47,7 +47,7 @@ const EDITED_SCREEN_KEYS = [
   'Match only this one captain (1.6.0). Combined with the other fields, which must also match. Any matches every captain.',
   'Match only captains bound to this runtime login (1.6.0), so this priority uses that account. Any matches every login, including the host default.',
   'Matches no captain today', 'Captains matching now: {{count}}',
-  'How this employee picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Use one login up first drains one login before the next. Server setting uses Settings > Usage selection.',
+  'How this employee picks among captains that match: First available takes the first free one, Lowest usage takes the captain whose login has the most allowance left, Drain one login first uses up one login before the next. Server setting uses Settings > Server > Captain selection.',
   'Runtime login renewal failed', 'Automatic renewal of a runtime login failed twice. Sign it in again on its host before it expires.',
   'Runtime login expired', 'Runtime login signed out', 'Login "{{name}}" needs to sign in again. Its captains wait until it is verified.',
 ];

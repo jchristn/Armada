@@ -154,8 +154,8 @@ export default function FleetDetail() {
             <h3>{t('Edit Fleet')}</h3>
             <label title={t('Fleet name shown across Armada and used to pick the fleet in dispatch, e.g. Payments or Web Frontends. Required.')}>{t('Name')}<input title={t('Fleet name shown across Armada and used to pick the fleet in dispatch, e.g. Payments or Web Frontends. Required.')} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required /></label>
             <label title={t('Optional note about what the repositories in this fleet have in common. Shown in the fleet list.')}>{t('Description')}<input title={t('Optional note about what the repositories in this fleet have in common. Shown in the fleet list.')} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></label>
-            <label title={t('Pipeline used for dispatches to vessels in this fleet when the vessel itself has no default pipeline. None means a single Worker stage.')}>{t('Default Pipeline')}
-              <select title={t('Pipeline used for dispatches to vessels in this fleet when the vessel itself has no default pipeline. None means a single Worker stage.')} value={form.defaultPipelineId} onChange={e => setForm({ ...form, defaultPipelineId: e.target.value })}>
+            <label title={t('Pipeline used for dispatches to vessels in this fleet when the vessel itself has no default pipeline. None means a single Software Engineer stage.')}>{t('Default Pipeline')}
+              <select title={t('Pipeline used for dispatches to vessels in this fleet when the vessel itself has no default pipeline. None means a single Software Engineer stage.')} value={form.defaultPipelineId} onChange={e => setForm({ ...form, defaultPipelineId: e.target.value })}>
                 <option value="">{t('None (WorkerOnly)')}</option>
                 {pipelines.map(p => (
                   <option key={p.id} value={p.id}>{p.name} ({p.stages.map(s => s.employeeName).join(' -> ')})</option>
@@ -186,7 +186,7 @@ export default function FleetDetail() {
         </div>
         <div className="detail-field"><span className="detail-label">{t('Name')}</span><span>{fleet.name}</span></div>
         <div className="detail-field"><span className="detail-label">{t('Description')}</span><span>{fleet.description || '-'}</span></div>
-        <div className="detail-field"><span className="detail-label" title={t('Pipeline used for dispatches to vessels in this fleet when the vessel itself has no default pipeline. None means a single Worker stage.')}>{t('Default Pipeline')}</span><span>{pipelines.find(p => p.id === fleet.defaultPipelineId)?.name || fleet.defaultPipelineId || <span className="text-dim">{t('None (WorkerOnly)')}</span>}</span></div>
+        <div className="detail-field"><span className="detail-label" title={t('Pipeline used for dispatches to vessels in this fleet when the vessel itself has no default pipeline. None means a single Software Engineer stage.')}>{t('Default Pipeline')}</span><span>{pipelines.find(p => p.id === fleet.defaultPipelineId)?.name || fleet.defaultPipelineId || <span className="text-dim">{t('None (WorkerOnly)')}</span>}</span></div>
         <div className="detail-field"><span className="detail-label" title={t('Whether the fleet is marked active. This is a label only; it does not stop dispatches to its vessels.')}>{t('Active')}</span><span>{fleet.active !== false ? t('Yes') : t('No')}</span></div>
         <div className="detail-field"><span className="detail-label">{t('Created')}</span><span title={fleet.createdUtc}>{formatDateTime(fleet.createdUtc)}</span></div>
         <div className="detail-field"><span className="detail-label" title={t('When the fleet settings were last changed.')}>{t('Last Updated')}</span><span>{formatDateTime(fleet.lastUpdateUtc)}</span></div>

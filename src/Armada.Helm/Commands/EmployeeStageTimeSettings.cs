@@ -9,9 +9,9 @@ namespace Armada.Helm.Commands
     public class EmployeeStageTimeSettings : StageTimeFlagSettings
     {
         /// <summary>
-        /// Employee name (for example Worker or Judge).
+        /// Employee name (for example Software Engineer or Code Reviewer).
         /// </summary>
-        [Description("Employee name (for example Worker or Judge)")]
+        [Description("Employee name (for example Software Engineer or Code Reviewer)")]
         [CommandArgument(0, "<name>")]
         public string Name { get; set; } = string.Empty;
     }

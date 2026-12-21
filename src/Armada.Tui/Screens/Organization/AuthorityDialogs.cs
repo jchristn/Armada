@@ -119,7 +119,7 @@ namespace Armada.Tui.Screens.Organization
                 if (ExecutiveDraft.HasPlace(chosen) && !any && vessels.Values.Count + fleets.Values.Count == 0) return "Choose where it may work: a fleet, a vessel, or all of them.";
                 int count = Int32.TryParse(headcount.Value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int typed) ? typed : 0;
                 if (chosen == AuthorityKindEnum.Hire && count < 1) return "Enter how many employees it may have, as a number of 1 or more.";
-                if (channels.Visible && channels.Options.Count == 0) return "No channel is linked where only your own people read. Link one first, under Settings, Chat.";
+                if (channels.Visible && channels.Options.Count == 0) return "No channel is linked where only your own people read. Link one first, under Settings > Integrations > Chat.";
                 if (channels.Visible && channels.Values.Count == 0) return "Choose a channel.";
                 int posts = Int32.TryParse(rate.Value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int often) ? often : 0;
                 if (channels.Visible && rate.Value.Trim().Length > 0 && posts < 1) return "Enter how many posts an hour it may make, as a number of 1 or more.";

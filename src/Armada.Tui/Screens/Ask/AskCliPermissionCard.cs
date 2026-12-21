@@ -105,7 +105,7 @@ namespace Armada.Tui.Screens.Ask
                 }
                 else
                 {
-                    body.AddRange(AskCardRenderer.Para(loc.T("The captain is waiting. Decide here or in the Approvals center (Ctrl+A)."), theme.Muted, inner));
+                    body.AddRange(AskCardRenderer.Para(loc.T("The captain is waiting. Decide here or in Needs You (Ctrl+A)."), theme.Muted, inner));
                     // Buttons work with the mouse whatever has keyboard focus; the key in parentheses works once the card
                     // has focus.
                     StyledText line = StyledText.Empty;

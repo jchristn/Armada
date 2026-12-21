@@ -281,7 +281,8 @@ namespace Test.Shared.Suites.Services
         {
             Employee recorder = await rig.Fx.Employees.HireAsync(rig.Fx.Admin, "Recorder lessons");
             Lineage lineage = await NewLineageAsync(rig);
-            await MissionAsync(rig, lineage, rig.Fx.Builder, DutyEnum.Build, MissionStatusEnum.Complete, null, 2, "SECRET TITLE about a customer");
+            string review = await MissionAsync(rig, lineage, rig.Fx.Director, DutyEnum.Judge, MissionStatusEnum.Complete, null, 0, "review");
+            await MissionAsync(rig, lineage, rig.Fx.Builder, DutyEnum.Build, MissionStatusEnum.Complete, null, 2, "SECRET TITLE about a customer", review);
             await MissionAsync(rig, lineage, rig.Fx.Builder, DutyEnum.Build, MissionStatusEnum.Failed, MissionFailureKindEnum.TestFail, 0, "t2");
             await MissionAsync(rig, lineage, rig.Fx.Builder, DutyEnum.Build, MissionStatusEnum.Failed, MissionFailureKindEnum.Infra, 0, "t3");
             await MissionAsync(rig, lineage, rig.Fx.Director, DutyEnum.Record, MissionStatusEnum.Failed, MissionFailureKindEnum.TestFail, 0, "t4");
@@ -296,6 +297,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(MemorySourceKindEnum.Lesson, rework.SourceKind);
             AssertEqual(lineage.Id, rework.LineageId);
             AssertContains("2 times", rework.Content);
+            AssertContains(rig.Fx.Director.Name + " sent your Build work", rework.Content, "the lesson names the employee that did the review");
             AssertContains(rig.Fx.Vessel1.Name, rework.Content);
             AssertFalse(lessons.Any(l => l.Content.Contains("SECRET", StringComparison.Ordinal)), "a lesson carries no mission text");
             AssertFalse(lessons.Any(l => l.FromUntrusted));
@@ -426,9 +428,9 @@ namespace Test.Shared.Suites.Services
             return await rig.Db.Lineages.CreateAsync(lineage);
         }
 
-        private static async Task MissionAsync(Rig rig, Lineage lineage, Employee employee, DutyEnum duty, MissionStatusEnum status, MissionFailureKindEnum? kind, int reworkRound, string title)
+        private static async Task<string> MissionAsync(Rig rig, Lineage lineage, Employee employee, DutyEnum duty, MissionStatusEnum status, MissionFailureKindEnum? kind, int reworkRound, string title, string? dependsOn = null)
         {
-            await rig.Db.Missions.CreateAsync(new Mission(title, "description " + title)
+            Mission created = await rig.Db.Missions.CreateAsync(new Mission(title, "description " + title)
             {
                 TenantId = EmployeeFixture.TenantA,
                 UserId = rig.Fx.Admin.UserId,
@@ -440,8 +442,10 @@ namespace Test.Shared.Suites.Services
                 FailureKind = kind,
                 FailureReason = kind.HasValue ? "SECRET failure output" : null,
                 ReworkRound = reworkRound,
+                DependsOnMissionId = dependsOn,
                 CompletedUtc = DateTime.UtcNow
             });
+            return created.Id;
         }
 
         private static TestCaseDescriptor Case(string id, string name, string tag, Func<Rig, Task> body)

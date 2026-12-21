@@ -294,7 +294,7 @@ namespace Test.Shared.Suites.Tui
             "Whole plan",
             "Work",
             "Work without a repository",
-            "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, and Tool Servers as tabs",
+            "Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory, and Tool Servers as tabs",
             "Works",
             "Works in",
             "Write at least one number.",

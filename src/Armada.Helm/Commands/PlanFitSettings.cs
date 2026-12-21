@@ -16,9 +16,9 @@ namespace Armada.Helm.Commands
         public string File { get; set; } = string.Empty;
 
         /// <summary>
-        /// Vessel ID the plan is for; its worker envelope is a ceiling on every slice.
+        /// Vessel ID the plan is for; its build envelope is a ceiling on every slice.
         /// </summary>
-        [Description("Vessel ID the plan is for; its worker envelope is a ceiling on every slice")]
+        [Description("Vessel ID the plan is for; its build envelope is a ceiling on every slice")]
         [CommandOption("--vessel <ID>")]
         public string? Vessel { get; set; }
 

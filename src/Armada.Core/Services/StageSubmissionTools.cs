@@ -123,7 +123,7 @@ namespace Armada.Core.Services
             switch (kind)
             {
                 case StageSubmissionKindEnum.Plan:
-                    return "Submit your Architect plan (contract version " + StageOutputContract.PlanContractVersion + ") for this mission. Only the Architect of the mission may call it." + tail;
+                    return "Submit your plan (contract version " + StageOutputContract.PlanContractVersion + ") for this mission. Only the mission of a Plan stage may call it." + tail;
                 case StageSubmissionKindEnum.Verdict:
                     return "Submit your Judge verdict, the three review lenses, structured findings and the evidence you checked for this mission. Only the Judge of the mission may call it." + tail;
                 case StageSubmissionKindEnum.Result:

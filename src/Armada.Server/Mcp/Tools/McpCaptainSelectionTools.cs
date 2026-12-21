@@ -26,7 +26,7 @@ namespace Armada.Server.Mcp.Tools
             object previewSchema = new { type = "object", properties = new {
                 missionId = new { type = "string", description = "Visible mission to preview; omit to preview a target without a mission" },
                 target = McpCaptainTargetSchema.Build("Captain target to preview when missionId is omitted (any Claude Code, lowest usage Codex, a login, a captain)"),
-                employee = new { type = "string", description = "Routing employee when missionId is omitted, for example Worker or Judge" },
+                employee = new { type = "string", description = "Routing employee when missionId is omitted, for example Software Engineer or Code Reviewer" },
                 vesselId = new { type = "string", description = "Vessel the work would run on when missionId is omitted" },
                 tier = new { type = "string", @enum = Enum.GetNames<Armada.Core.Enums.CaptainTierEnum>(), description = "Fallback tier when missionId is omitted" },
                 maxResults = McpPagingSchema.MaxResults(25), skip = McpPagingSchema.Skip, continuationToken = McpPagingSchema.ContinuationToken } };

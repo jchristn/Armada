@@ -77,7 +77,7 @@ export const HINT_LABELS: Record<string, string> = {
 export const IMPORT_ERROR_LABELS: Record<string, string> = {
   InvalidRequest: 'The request was not valid. Check the paths and try again.',
   HarborNotSupported: 'Discovery through a Harbor is not supported yet.',
-  PathNotAllowed: 'This path is outside the allowed import roots. An administrator can add roots under Settings > Import.',
+  PathNotAllowed: 'This path is outside the allowed import roots. An administrator can add roots under Settings > Server > Vessel Import.',
   DirectoryNotFound: 'That directory does not exist on the Admiral host.',
   BatchNotFound: 'This import batch no longer exists. Run discovery again.',
   BatchBusy: 'This batch is already being imported. Wait for it to finish or open it from the import history.',

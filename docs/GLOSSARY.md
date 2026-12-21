@@ -191,7 +191,7 @@ directories as well. See [WORKSPACES.md](WORKSPACES.md).
 |---|---|
 | Persona (`prs_`, referenced by name) | Employee (`emp_`, referenced by id; the name is kept for display) |
 | Persona name on a pipeline stage | A duty, resolved to an employee when the stage is dispatched |
-| Built-in personas | Built-in employees that report to the built-in executive and are shared with every organization |
+| Built-in personas | Built-in employees that report to the built-in executive through its vice presidents and managers, and are shared with every organization |
 | Ask Armada | The built-in executive, now called CEO. The old name still finds it |
 | Ask thread | A conversation in an executive's office |
 | Proposal approved by the thread owner | Proposal raised only for acts outside the executive's authority, answered by its approvers |

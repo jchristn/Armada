@@ -136,7 +136,7 @@ export default function BrowseTree({ selected, onToggle, allowWorktrees }: Brows
           {rootError} <button type="button" className="btn btn-sm" onClick={() => void loadRoots()} title={t('Try loading the allowed import folders again.')}>{t('Retry')}</button>
         </div>
       )}
-      {roots && roots.length === 0 && <p className="text-dim">{t('No browsable folders. An administrator can configure allowed roots under Settings > Import.')}</p>}
+      {roots && roots.length === 0 && <p className="text-dim">{t('No browsable folders. An administrator can configure allowed roots under Settings > Server > Vessel Import.')}</p>}
       {roots && roots.length > 0 && <ul className="browse-tree-root">{renderEntries(roots, 0)}</ul>}
       {rootsTruncated && <p className="text-dim browse-tree-truncated">{t('This folder has more subdirectories than can be listed. Open a narrower folder to see the rest.')}</p>}
     </div>

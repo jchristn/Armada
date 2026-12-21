@@ -64,7 +64,7 @@ function PipelineFlow({ stages, label }: { stages: PipelineStage[]; label: (key:
 }
 
 const PIPELINE_DESCRIPTION_TIP = 'Optional note on what this pipeline is for, shown in lists and pickers.';
-const STAGE_EMPLOYEE_TIP = 'The employee (role) for this stage, such as Architect, Worker or Judge. The stage becomes a mission routed to a captain for that employee. Required.';
+const STAGE_EMPLOYEE_TIP = 'The employee (role) for this stage, such as Principal Architect, Software Engineer or Code Reviewer. The stage becomes a mission routed to a captain for that employee. Required.';
 const STAGE_OPTIONAL_TIP = 'Reserved: the setting is saved but has no effect today. Every stage runs whether or not it is marked optional.';
 const STAGE_REVIEW_TIP = 'Review gate: when this stage finishes, the pipeline pauses until a person approves its work in Review. Off lets the next stage start right away.';
 const STAGE_DENY_TIP = 'What happens when a reviewer denies this stage: Retry stage sends it back to rework the same mission; Fail pipeline fails it and cancels the stages after it. Needs Review gate on.';
@@ -466,7 +466,7 @@ export default function PipelineDetail() {
         <div className="detail-field"><span className="detail-label" title={t('Built-in pipelines ship with Armada and cannot be deleted.')}>{t('Built-in')}</span><span>{pipeline.isBuiltIn ? <span className="tag info" title={t('Built-in: ships with Armada and cannot be deleted.')}>{t('Yes')}</span> : <span className="tag" title={t('Custom: created by a user and can be deleted.')}>{t('No')}</span>}</span></div>
         <div className="detail-field"><span className="detail-label" title={t('Marks the pipeline as in use or retired. It is a label only: dispatch does not skip inactive pipelines.')}>{t('Active')}</span><span>{pipeline.active !== false ? <span className="tag passed" title={t('Active (a label only; it does not change dispatch).')}>{t('Yes')}</span> : <span className="tag" title={t('Inactive (a label only; dispatch can still use it).')}>{t('No')}</span>}</span></div>
         <div className="detail-field"><span className="detail-label" title={t(JUDGE_STRENGTH_TIP)}>{t('Judge strength rule')}</span><span>{t(judgeStrengthLabel(pipeline.judgeStrength))}</span></div>
-        <div className="detail-field"><span className="detail-label" title={t(MAX_ARCHITECT_SLICES_TIP)}>{t('Architect slice cap')}</span><span>{t(sliceCapLabel(pipeline.maxArchitectSlices), { count: pipeline.maxArchitectSlices ?? 0 })}</span></div>
+        <div className="detail-field"><span className="detail-label" title={t(MAX_ARCHITECT_SLICES_TIP)}>{t('Plan slice cap')}</span><span>{t(sliceCapLabel(pipeline.maxArchitectSlices), { count: pipeline.maxArchitectSlices ?? 0 })}</span></div>
         <div className="detail-field"><span className="detail-label" title={t(MAX_PARALLEL_SLICES_TIP)}>{t('Parallel slices')}</span><span>{t(parallelSlicesLabel(pipeline.maxParallelSlices), { count: pipeline.maxParallelSlices ?? 0 })}</span></div>
         <div className="detail-field"><span className="detail-label">{t('Created')}</span><span title={pipeline.createdUtc}>{formatDateTime(pipeline.createdUtc)}</span></div>
         <div className="detail-field"><span className="detail-label">{t('Last Updated')}</span><span>{formatDateTime(pipeline.lastUpdateUtc)}</span></div>

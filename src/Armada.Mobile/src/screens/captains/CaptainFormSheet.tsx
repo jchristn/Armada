@@ -190,7 +190,7 @@ export function CaptainFormSheet({ open, captain, onClose, onSaved }: CaptainFor
         onChange={(v) => patch({ cliPermissionPolicy: v })}
         allowBypass={canManageCliPolicy}
         disabled={!canManageCliPolicy}
-        hint={`${t('How this captain handles shell commands, file edits, and fetches that need permission. Inherit uses the server default (Settings > CLI Tool Permissions). The policy of the employee that runs on it wins, and so does the policy of a conversation.')}${canManageCliPolicy ? '' : ` ${t('Only admins can change this.')}`}`}
+        hint={`${t('How this captain handles shell commands, file edits, and fetches that need permission. Inherit uses the server default (Settings > Server > CLI Tool Permissions). The policy of the employee that runs on it wins, and so does the policy of a conversation.')}${canManageCliPolicy ? '' : ` ${t('Only admins can change this.')}`}`}
         testID="captain-form-cliPermissionPolicy"
       />
       <MuxFields runtime={form.runtime} form={form} loginId={form.loginId} onChange={patch} />

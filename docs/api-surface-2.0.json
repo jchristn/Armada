@@ -16623,7 +16623,7 @@
           "required": false
         }
       ],
-      "description": "Add a note to a black box entry (body 1-8000 characters; recorded with authorKind Agent, or AskArmada from an Ask Armada conversation). Annotate what you found and what you did, so the next reader does not repeat it. Name the entry with entryId (bbx_ prefix), or with missionId or voyageId for that mission's or voyage's current entry.",
+      "description": "Add a note to a black box entry (body 1-8000 characters; recorded with authorKind Agent, or AskArmada from an executive's conversation). Annotate what you found and what you did, so the next reader does not repeat it. Name the entry with entryId (bbx_ prefix), or with missionId or voyageId for that mission's or voyage's current entry.",
       "experimental": false
     },
     {
@@ -16982,7 +16982,7 @@
           "required": false
         }
       ],
-      "description": "Submit your Architect plan (contract version 5) for this mission. Only the Architect of the mission may call it. The submission is checked at once; on errors nothing is stored and the errors are returned so you can fix them and call again. The last accepted submission is your result and replaces any marker lines in your reply.",
+      "description": "Submit your plan (contract version 5) for this mission. Only the mission of a Plan stage may call it. The submission is checked at once; on errors nothing is stored and the errors are returned so you can fix them and call again. The last accepted submission is your result and replaces any marker lines in your reply.",
       "experimental": false
     },
     {
@@ -23687,7 +23687,7 @@
           "required": false
         }
       ],
-      "description": "List one page of the notes on a black box entry (operator, agent, Ask Armada and system annotations, including what every recovery run did), newest first. Name the entry with entryId (bbx_ prefix), or with missionId or voyageId for that mission's or voyage's current entry.",
+      "description": "List one page of the notes on a black box entry (operator, agent, executive and system annotations, including what every recovery run did), newest first. Name the entry with entryId (bbx_ prefix), or with missionId or voyageId for that mission's or voyage's current entry.",
       "experimental": false
     },
     {
@@ -28086,7 +28086,7 @@
           "required": false
         }
       ],
-      "description": "Update a captain's name or runtime. Operational fields (state, process, mission) are preserved.",
+      "description": "Update a captain: its name, runtime, model or endpoint, runtime login, system instructions, reasoning effort, tier, allowed duties, Mux options, concurrency, time limits, and whether it takes new work. Fields you leave out keep their value, and so do the operational ones (state, process, mission).",
       "experimental": false
     },
     {
@@ -28672,7 +28672,7 @@
           "required": false
         }
       ],
-      "description": "Update an existing mission's title, description, priority, vessel, voyage, branch, PR URL, employee, duty, mode, or Worker envelope. Operational fields (status, timestamps, captain) are managed by the system.",
+      "description": "Update an existing mission's title, description, priority, vessel, voyage, branch, PR URL, employee, duty, mode, or build eligibility envelope. Operational fields (status, timestamps, captain) are managed by the system.",
       "experimental": false
     },
     {
@@ -29052,6 +29052,11 @@
       "arguments": [
         {
           "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "judgeStrength",
           "type": "string",
           "required": false
         },
@@ -53627,7 +53632,7 @@
     },
     {
       "command": "pipeline slice-cap",
-      "description": "Show or set the most slices a pipeline's Architect may plan (probe lets the size probe decide)",
+      "description": "Show or set the most slices a pipeline's plan may have (probe lets the size probe decide)",
       "parameters": [
         {
           "kind": "argument",

@@ -105,7 +105,7 @@ export const navModelSections: NavModelSection[] = [
       '/storage', '/server', '/doctor', '/settings', '/admin', '/api-explorer', '/cli-permissions', '/chat',
     ],
     items: [
-      { to: '/configuration', label: 'Configuration', tooltip: 'Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, and Tool Servers as tabs', icon: 'configuration' },
+      { to: '/configuration', label: 'Configuration', tooltip: 'Workflow Profiles, Project Profiles, Skills, Pipelines, Prompts, Playbooks, Endpoints, Harbors, Memory, and Tool Servers as tabs', icon: 'configuration' },
       { to: '/server', label: 'Settings', tooltip: 'Server, Access (tokens, Users, Tenants), Security (Vault, CLI Tool Permissions, Auto-approve, Guards), Integrations (Chat, Notifications, Outside Agents) and Diagnostics (checks, Storage) as tabs', icon: 'server' },
       { to: '/api-explorer', label: 'API Explorer', tooltip: 'Browse the live OpenAPI document, execute requests, and inspect responses', icon: 'apiExplorer' },
     ],

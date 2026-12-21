@@ -42,7 +42,7 @@ function MissionRow({ mission, settled }: { mission: TrackedWorkMissionSnapshot;
         )}
         {(mission.pipelineStage || mission.employeeName) && (
           <div>
-            <dt title={t('Current pipeline stage or employee of the mission, for example Architect, Worker, or Judge.')}>{t('Stage')}</dt>
+            <dt title={t('Current pipeline stage or employee of the mission, for example Principal Architect, Software Engineer, or Code Reviewer.')}>{t('Stage')}</dt>
             <dd>{mission.pipelineStage || mission.employeeName}</dd>
           </div>
         )}

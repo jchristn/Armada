@@ -205,7 +205,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "list_blackbox_notes",
-                "List one page of the notes on a black box entry (operator, agent, Ask Armada and system annotations, including what every recovery run did), newest first. " + TargetHint,
+                "List one page of the notes on a black box entry (operator, agent, executive and system annotations, including what every recovery run did), newest first. " + TargetHint,
                 Schema(PageProperties(TargetProperties(new Dictionary<string, object>()))),
                 (args) => Run(service, async svc =>
                 {
@@ -316,7 +316,7 @@ namespace Armada.Server.Mcp.Tools
         {
             register(
                 "annotate_blackbox",
-                "Add a note to a black box entry (body 1-8000 characters; recorded with authorKind Agent, or AskArmada from an Ask Armada conversation). Annotate what you found and what you did, so the next reader does not repeat it. " + TargetHint,
+                "Add a note to a black box entry (body 1-8000 characters; recorded with authorKind Agent, or AskArmada from an executive's conversation). Annotate what you found and what you did, so the next reader does not repeat it. " + TargetHint,
                 Schema(TargetProperties(new Dictionary<string, object>
                 {
                     ["body"] = new { type = "string", description = "Note text (1-8000 characters)" }

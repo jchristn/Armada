@@ -157,7 +157,7 @@ export default function GrantAuthorityDialog({ employee, kind: initialKind = 'Di
       )}
       {chatting && (
         <>
-          <ChoiceList legend={t('In which channels?')} choices={channels} selected={channelIds} onChange={setChannelIds} empty={t('No channel is linked where only your own people read. Link one first, under Settings, Chat.')} />
+          <ChoiceList legend={t('In which channels?')} choices={channels} selected={channelIds} onChange={setChannelIds} empty={t('No channel is linked where only your own people read. Link one first, under Settings > Integrations > Chat.')} />
           <div className="form-group">
             <label htmlFor={`${id}-pace`}>{t('Most posts an hour in each channel (optional)')}</label>
             <input id={`${id}-pace`} inputMode="numeric" value={rate} onChange={(e) => setRate(e.target.value)} />

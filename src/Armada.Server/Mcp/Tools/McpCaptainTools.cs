@@ -281,7 +281,7 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "update_captain",
-                "Update a captain's name or runtime. Operational fields (state, process, mission) are preserved.",
+                "Update a captain: its name, runtime, model or endpoint, runtime login, system instructions, reasoning effort, tier, allowed duties, Mux options, concurrency, time limits, and whether it takes new work. Fields you leave out keep their value, and so do the operational ones (state, process, mission).",
                 new
                 {
                     type = "object",

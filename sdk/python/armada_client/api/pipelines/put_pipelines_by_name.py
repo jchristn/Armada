@@ -50,9 +50,9 @@ def sync(
 
      Updates an existing pipeline by name. Updating a composed pipeline as a person saves it into the
     catalog, renamed when Name is sent. MaxArchitectSlices is changed only when sent: null clears it so
-    the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. MaxParallelSlices is the same:
-    null uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20 limits how many disjoint
-    slices run at once. Replaces stages if provided, keeping each stage member the caller omitted (Duty,
+    the size probe decides, 0 is unlimited, 1 to 50 caps the plan. MaxParallelSlices is the same: null
+    uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20 limits how many disjoint slices
+    run at once. Replaces stages if provided, keeping each stage member the caller omitted (Duty,
     Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction) from the stored stage
     matched by Id, Order or position with the same employee; an explicit null CaptainTarget clears it.
     Each stage may carry a CaptainTarget, and an invalid target is 400.
@@ -82,9 +82,9 @@ async def asyncio(
 
      Updates an existing pipeline by name. Updating a composed pipeline as a person saves it into the
     catalog, renamed when Name is sent. MaxArchitectSlices is changed only when sent: null clears it so
-    the size probe decides, 0 is unlimited, 1 to 50 caps the Architect. MaxParallelSlices is the same:
-    null uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20 limits how many disjoint
-    slices run at once. Replaces stages if provided, keeping each stage member the caller omitted (Duty,
+    the size probe decides, 0 is unlimited, 1 to 50 caps the plan. MaxParallelSlices is the same: null
+    uses the server's MaxParallelSlices, 0 is no slice limit, 1 to 20 limits how many disjoint slices
+    run at once. Replaces stages if provided, keeping each stage member the caller omitted (Duty,
     Description, CaptainTarget, IsOptional, RequiresReview, ReviewDenyAction) from the stored stage
     matched by Id, Order or position with the same employee; an explicit null CaptainTarget clears it.
     Each stage may carry a CaptainTarget, and an invalid target is 400.

@@ -45,7 +45,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Employee for every mission. With no pipeline, each mission runs as one stage with this employee.
         /// </summary>
-        [Description("Employee for every mission, by name or ID (for example Judge). With no pipeline each mission runs as one step with it; a multi-step pipeline picks its own employees")]
+        [Description("Employee for every mission, by name or ID (for example Code Reviewer). With no pipeline each mission runs as one step with it; a multi-step pipeline picks its own employees")]
         [CommandOption("--employee <EMPLOYEE>")]
         public string? EmployeeName { get; set; }
 

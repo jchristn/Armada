@@ -210,7 +210,7 @@ namespace Armada.Core.Services
                     ProtocolVersion = HarborProtocol.Version,
                     Accepted = false,
                     Reason = String.IsNullOrEmpty(userId)
-                        ? "This Harbor belongs to an account. Choose Pair This Harbor in Settings, General."
+                        ? "This Harbor belongs to an account. Choose Pair This Harbor in Settings > General."
                         : "Harbor ID is registered to a different identity."
                 };
             }

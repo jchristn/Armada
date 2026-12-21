@@ -46,7 +46,7 @@ interface StageFormEntry {
 
 const PIPELINE_NAME_TIP = 'Unique pipeline name that vessels, fleets and dispatches refer to, for example Reviewed or FullPipeline. Required.';
 const PIPELINE_DESCRIPTION_TIP = 'Optional note on what this pipeline is for, shown in lists and pickers.';
-const STAGE_EMPLOYEE_TIP = 'The employee (role) for this stage, such as Architect, Worker or Judge. The stage becomes a mission routed to a captain for that employee. Required.';
+const STAGE_EMPLOYEE_TIP = 'The employee (role) for this stage, such as Principal Architect, Software Engineer or Code Reviewer. The stage becomes a mission routed to a captain for that employee. Required.';
 const STAGE_OPTIONAL_TIP = 'Reserved: the setting is saved but has no effect today. Every stage runs whether or not it is marked optional.';
 const STAGE_REVIEW_TIP = 'Review gate: when this stage finishes, the pipeline pauses until a person approves its work in Review. Off lets the next stage start right away.';
 const STAGE_DENY_TIP = 'What happens when a reviewer denies this stage: Retry stage sends it back to rework the same mission; Fail pipeline fails it and cancels the stages after it. Needs Review gate on.';
@@ -238,7 +238,7 @@ export default function Pipelines() {
       filter: <input type="text" className="col-filter" aria-label={t('Description')} title={t('Show only pipelines whose description contains this text.')} value={table.colFilters.description ?? ''} onChange={e => table.setColFilter('description', e.target.value)} placeholder={t('Search...')} />,
       render: (p) => p.description ? <span className="truncate-text" title={p.description}>{p.description}</span> : '-',
     },
-    { key: 'stages', label: t('Stages'), sortKey: 'stages', headerTitle: t('The employee stages in run order, for example Architect, Worker, Judge. Each stage becomes a mission that waits for the one before it. Click to sort.'), cellClassName: 'cell-ident', render: (p) => formatStages(p.stages) },
+    { key: 'stages', label: t('Stages'), sortKey: 'stages', headerTitle: t('The employee stages in run order, for example Principal Architect, Software Engineer, Code Reviewer. Each stage becomes a mission that waits for the one before it. Click to sort.'), cellClassName: 'cell-ident', render: (p) => formatStages(p.stages) },
     { key: 'visibility', label: t('Visibility'), headerTitle: t('Tenant-wide pipelines are usable by everyone in the tenant and edited by admins; personal ones only by their owner.'), render: (p) => <ScopeBadge scope={p.scope} /> },
     { key: 'isBuiltIn', label: t('Built-in'), sortKey: 'isBuiltIn', headerTitle: t('Built-in pipelines ship with Armada and cannot be deleted. Click to sort.'), render: (p) => <BoolIcon value={!!p.isBuiltIn} falseVariant="dash" trueTitle={t('Built-in: ships with Armada and cannot be deleted.')} falseTitle={t('Custom: created by a user and can be deleted.')} /> },
     { key: 'active', label: t('Active'), sortKey: 'active', headerTitle: t('Marks the pipeline as in use or retired. It is a label only: dispatch does not skip inactive pipelines. Click to sort.'), render: (p) => <BoolIcon value={p.active !== false} falseVariant="cross" trueTitle={t('Active (a label only; it does not change dispatch).')} falseTitle={t('Inactive (a label only; dispatch can still use it).')} /> },
@@ -269,7 +269,7 @@ export default function Pipelines() {
         actions={(
           <>
             <button type="button" className="btn btn-sm" onClick={() => navigate('/pipelines/compose')} title={t('Put a pipeline together for one piece of work, with objections shown as you build it.')}>{t('Compose')}</button>
-            <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a pipeline: an ordered list of employee stages, such as Architect then Worker then Judge, that a dispatch runs through.')}>+ {t('Pipeline')}</button>
+            <button className="btn btn-primary btn-sm" onClick={openCreate} title={t('Create a pipeline: an ordered list of employee stages, such as Principal Architect then Software Engineer then Code Reviewer, that a dispatch runs through.')}>+ {t('Pipeline')}</button>
           </>
         )}
       />

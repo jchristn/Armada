@@ -10,12 +10,12 @@ interface MaxArchitectSlicesFieldProps {
 export default function MaxArchitectSlicesField({ value, onChange }: MaxArchitectSlicesFieldProps) {
   const { t } = useLocale();
   return (
-    <label title={t(MAX_ARCHITECT_SLICES_TIP)}>{t('Architect slice cap')}
+    <label title={t(MAX_ARCHITECT_SLICES_TIP)}>{t('Plan slice cap')}
       <input
         type="number"
         min={0}
         max={50}
-        aria-label={t('Architect slice cap')}
+        aria-label={t('Plan slice cap')}
         title={t(MAX_ARCHITECT_SLICES_TIP)}
         placeholder={t('Size probe decides')}
         value={value}

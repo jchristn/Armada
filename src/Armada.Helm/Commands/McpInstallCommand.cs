@@ -141,7 +141,7 @@ namespace Armada.Helm.Commands
             AnsiConsole.MarkupLine("[green]2.[/] Restart any MCP client you want to use so it reloads the new config.");
             AnsiConsole.WriteLine();
             AnsiConsole.MarkupLine("[bold]Only If Needed[/]");
-            AnsiConsole.MarkupLine("[green]3.[/] Re-run [green]install-mcp[/] from each project where you want project-scoped files updated.");
+            AnsiConsole.MarkupLine("[green]3.[/] Run [green]armada mcp install[/] again from each project where you want project-scoped files updated.");
             AnsiConsole.MarkupLine($"[dim]Project-scoped files:[/] [green]{Markup.Escape(McpConfigHelper.GetProjectAgentsPath())}[/], [green]{Markup.Escape(McpConfigHelper.GetProjectGeminiInstructionsPath())}[/], [green]{Markup.Escape(McpConfigHelper.GetCursorConfigPath())}[/]");
             AnsiConsole.MarkupLine("[green]4.[/] Use the manual snippets above only if automatic setup was skipped or failed.");
             AnsiConsole.WriteLine();

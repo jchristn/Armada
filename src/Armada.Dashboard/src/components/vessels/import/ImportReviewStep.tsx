@@ -177,9 +177,9 @@ export default function ImportReviewStep({
               {fleets.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
           </label>
-          <label className="form-field" title={t('Pipeline the new vessels use when a dispatch does not name one. None falls back to the fleet default, then a single Worker stage. You can change it per vessel later.')}>
+          <label className="form-field" title={t('Pipeline the new vessels use when a dispatch does not name one. None falls back to the fleet default, then a single Software Engineer stage. You can change it per vessel later.')}>
             <span className="form-label">{t('Default Pipeline')}</span>
-            <select title={t('Pipeline the new vessels use when a dispatch does not name one. None falls back to the fleet default, then a single Worker stage. You can change it per vessel later.')} value={defaults.pipelineId} onChange={(e) => onDefaultsChange({ ...defaults, pipelineId: e.target.value })}>
+            <select title={t('Pipeline the new vessels use when a dispatch does not name one. None falls back to the fleet default, then a single Software Engineer stage. You can change it per vessel later.')} value={defaults.pipelineId} onChange={(e) => onDefaultsChange({ ...defaults, pipelineId: e.target.value })}>
               <option value="">{t('None (WorkerOnly)')}</option>
               {pipelines.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>

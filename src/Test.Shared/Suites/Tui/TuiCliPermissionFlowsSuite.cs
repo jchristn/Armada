@@ -806,7 +806,7 @@ namespace Test.Shared.Suites.Tui
                     string text = String.Join("\n", screen.Transcript.PlainLines());
                     TuiCase.Contains(text, "[x!] Bash", "refused row");
                     TuiCase.NotContains(text, "[ok] Bash", "not shown as success");
-                    TuiCase.Contains(Flat(text), "Refused: CLI tools run with policy Refuse (from the server default). Change it in the conversation header (CLI tools), on the captain, or in Settings > CLI Tool Permissions.", "explanation and where to change it");
+                    TuiCase.Contains(Flat(text), "Refused: CLI tools run with policy Refuse (from the server default). Change it in the conversation header (CLI tools), on the captain, or in Settings > Server > CLI Tool Permissions. Rules are in Settings > Security > CLI Tool Permissions.", "explanation and where to change it");
                 }
             }));
 
