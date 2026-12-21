@@ -426,6 +426,17 @@ Nothing. What 1.x had deprecated is removed.
   the last 5 minutes. A launch that still fails says why: no Harbor is paired, the Harbor it needs is disconnected, or the
   paired Harbors are disabled or lack the runtime.
 
+- Work that a peer Admiral handed back before its acceptance had arrived began a lineage of its own, so the loop guards counted
+  only a part of the chain. It now joins the lineage it came from.
+- Armada's git reads took the lock of the index in your own checkout, which could make your commit fail at that moment.
+- A change to a chat connection could be overwritten by the state the Admiral stored at the same moment.
+- **On Windows:** commands with quotes reached `cmd.exe` garbled in stage checks, landing checks, check runs and workspace
+  commands, on Harbors too. A stage check whose command does not exist is reported as not run. A fleet action that PowerShell
+  could not read was recorded as succeeded, and now fails. Folders with a git repository are deleted completely. A captain
+  process that crashes counts as a crash and not as an interruption. The checks whether a path or a variable exists on a Harbor
+  always answered no.
+- The reason why PostgreSQL could not be reached was not told when the first attempt used up the whole wait.
+
 ### Security
 
 The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
@@ -473,6 +484,8 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
   `HarborOwnerOnly`), as a person's act like the commands above, only `git --version`, `gh --version`, `gh auth status` or a
   runtime CLI's `--version`, with `TimeoutMs` from 1 to 60000. Before, a tenant admin could run any command on a colleague's
   Harbor with no time limit.
+- **On Windows the MCP listener refuses a request whose `Host` is not the one it is bound to** (403), as it already did on macOS
+  and Linux. This stops a web page that points its own name at your computer.
 
 ## v1.7.0 (2026-12-03)
 
