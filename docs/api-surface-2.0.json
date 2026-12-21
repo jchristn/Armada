@@ -8685,8 +8685,10 @@
       "requestRequired": true,
       "responses": {
         "200": "Mission",
+        "202": "MissionLandingResult",
         "400": "",
-        "404": ""
+        "404": "",
+        "409": "ApiErrorResponse"
       },
       "tags": [
         "Missions"
@@ -27880,9 +27882,14 @@
           "name": "status",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "targetBranch",
+          "type": "string",
+          "required": false
         }
       ],
-      "description": "Transition a mission to a new status with validation (the same rules as PUT /api/v1/missions/{id}/status). Valid transitions: Pending->Assigned/Cancelled/Blocked, Assigned->InProgress/Cancelled, InProgress->WorkProduced/Testing/Review/Complete/Failed/Cancelled, WorkProduced->PullRequestOpen/Complete/LandingFailed/Cancelled, PullRequestOpen->Complete/LandingFailed/Cancelled, Testing->InProgress/Review/Complete/Failed, Review->InProgress/Complete/Failed, LandingFailed->WorkProduced/Complete/Failed/Cancelled, Blocked->Pending/Cancelled, Verifying->InProgress/WorkProduced/Complete/Failed/Cancelled, WaitingForApproval->Cancelled, AwaitingAnswer->Cancelled, AwaitingAmendment->Cancelled. Complete, Failed, and Cancelled are terminal.",
+      "description": "Transition a mission to a new status with validation (the same rules as PUT /api/v1/missions/{id}/status). Valid transitions: Pending->Assigned/Cancelled/Blocked, Assigned->InProgress/Cancelled, InProgress->WorkProduced/Testing/Review/Complete/Failed/Cancelled, WorkProduced->PullRequestOpen/Complete/LandingFailed/Cancelled, PullRequestOpen->Complete/LandingFailed/Cancelled, Testing->InProgress/Review/Complete/Failed, Review->InProgress/Complete/Failed, LandingFailed->WorkProduced/Complete/Failed/Cancelled, Blocked->Pending/Cancelled, Verifying->InProgress/WorkProduced/Complete/Failed/Cancelled, WaitingForApproval->Cancelled, AwaitingAnswer->Cancelled, AwaitingAmendment->Cancelled. Complete, Failed, and Cancelled are terminal. Manual Complete verifies the commit on origin/targetBranch, releases the dock, or returns Conflict. Asynchronous landing returns status=in_progress with the actual missionStatus.",
       "experimental": false
     },
     {
