@@ -150,6 +150,31 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, (await directory.GetAsync("hbr_vh_gone", vessels, TimeSpan.FromSeconds(2)).ConfigureAwait(false)).Count, "nothing for a Harbor that is not connected");
             }));
 
+            cases.Add(CaseAsync("battery_fixture_vessel_never_asks_harbor", "A battery fixture vessel (its repository is under the Admiral's data folder) is never looked up on a Harbor: not when the Harbor links, not for a checkout, not by the resolver, even when the Harbor maps a folder to its name", TestTags.Negative, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                using Scenario s = await Scenario.CreateAsync(git).ConfigureAwait(false);
+                s.Settings.DataDirectory = git.AdmiralData;
+                using InProcessHarbor harbor = await s.ConnectAsync("hbr_vh_battery", s.MappedSettings("battery-csharp"), null, null).ConfigureAwait(false);
+                string origin = Path.Combine(BatteryFixtureService.RootFor(git.AdmiralData), "csharp", "origin.git");
+                Vessel fixture = await s.CreateVesselAsync("battery-csharp", origin, null).ConfigureAwait(false);
+                List<Vessel> vessels = new List<Vessel> { fixture };
+
+                AssertTrue(BatteryFixtureService.IsFixtureVessel(fixture, s.Settings.DataDirectory), "the vessel is recognized as a battery fixture");
+                HarborCheckoutLookup lookup = await s.Resolver.FindHarborCheckoutAsync("hbr_vh_battery", fixture).ConfigureAwait(false);
+                AssertTrue(lookup.Answered, "answered without asking the Harbor");
+                AssertNull(lookup.Path, "the Harbor's mapping for the name is not used");
+
+                VesselHostResolution resolution = await s.Resolver.TryResolveAsync(fixture, null).ConfigureAwait(false);
+                AssertNull(resolution.Host, "no Harbor host for a battery fixture");
+                AssertContains("battery fixture", resolution.Message ?? String.Empty, "the reason names the battery fixture");
+
+                HarborCheckoutDirectory warmed = new HarborCheckoutDirectory(s.Db.Driver, s.Resolver, s.Logging);
+                warmed.Warm("hbr_vh_battery");
+                await Task.Delay(500).ConfigureAwait(false);
+                AssertEqual(0, (await warmed.GetAsync("hbr_vh_battery", vessels, TimeSpan.FromSeconds(5)).ConfigureAwait(false)).Count, "warming on link does not learn a checkout of the fixture");
+            }));
+
             cases.Add(CaseAsync("resolver_finds_discovered_checkout", "A Harbor finds the vessel's checkout under its root folders by the repository URL", TestTags.Positive, async () =>
             {
                 using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);

@@ -164,6 +164,18 @@ namespace Armada.Server
                 return DockPlacement.OnAdmiral("no Harbor is connected");
             }
 
+            // A battery fixture's repository is in the Admiral's data folder, so its runs execute on the Admiral host and no
+            // Harbor is asked to resolve or provision it (a Harbor would only log that the path does not exist there).
+            if (BatteryFixtureService.IsFixtureVessel(vessel, _Handler.Settings.DataDirectory))
+            {
+                string fixture = "vessel " + vessel.Name + " is a battery fixture whose repository is on the Admiral host";
+                if (branchHarborId != null) return DockPlacement.WaitFor(fixture + ", but its branch " + request.BranchName + " is on Harbor " + harbors.Describe(branchHarborId));
+                if (_Handler.Settings.RequireHarborForLaunch) return DockPlacement.WaitFor(fixture + ", and requireHarborForLaunch is on; turn it off to run the battery");
+                if (!String.IsNullOrEmpty(captain.LoginId) && captain.LaunchHarborId != null)
+                    return DockPlacement.WaitFor(fixture + ", and the captain's runtime login lives on Harbor " + harbors.Describe(captain.LaunchHarborId));
+                return DockPlacement.OnAdmiral(fixture);
+            }
+
             // A branch an earlier stage built in the Admiral's repository exists only there: a Harbor would start the stage
             // from the default branch and silently drop that work. Keep the dock on the Admiral unless policy forbids it,
             // in which case assignment's commit-continuity check refuses the stage loudly instead.
@@ -367,6 +379,10 @@ namespace Armada.Server
                 _Handler.Logging.Warn(_Header + waiting);
                 throw new HarborLaunchUnavailableException(dock.HarborId, decision.HarborRequired, waiting);
             }
+
+            // A battery fixture's dock is on the Admiral host, and the captain runs there: no Harbor is asked to probe it.
+            if (!harborDock && decision.HarborId != null && BatteryFixtureService.IsFixtureVessel(vessel, _Handler.Settings.DataDirectory))
+                return new LaunchExecutorResolution(_Handler.HostProcessExecutor);
 
             if (decision.HarborId != null && _Handler.HarborConnections != null)
             {
