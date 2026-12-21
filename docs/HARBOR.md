@@ -571,8 +571,12 @@ depends on `requireHarborForLaunch`:
   the mission returns to Pending.
 
 Interactive launches use the same routing: conversation turns and narrations, direct captain chat, and vessel Model Context builds. With an eligible Harbor connected, the CLI runs on that Harbor and
-its output streams back over the link. With `requireHarborForLaunch` on and none of the user's Harbors connected, the
-turn fails with "No Harbor is connected to run this captain" and nothing runs on the Admiral host. Chat turns run in a
+its output streams back over the link. With `requireHarborForLaunch` on, or when the turn is bound to one Harbor
+(the conversation's Harbor, or the one that holds the captain's runtime login), a launch whose Harbor is not connected waits
+up to 30 seconds for it to reconnect, if it was connected in the last 5 minutes (also shortly before an Admiral restart). It
+does not wait for a Harbor that is full, disabled, or without the runtime. With `requireHarborForLaunch` on, a turn that gets
+no Harbor fails, and nothing runs on the Admiral host. The message gives the cause: no Harbor is paired, the Harbor it needs is
+paired but not connected, no paired Harbor can run the captain, or no slot is free. Chat turns run in a
 per-job scratch directory the Harbor creates and removes. A turn of a conversation on a vessel runs in its reading dock,
 which the Harbor creates and reclaims like any other dock. Model Context builds require the path to exist.
 API-endpoint captains still run in-process on the Admiral, and fleet categorization always runs on the Admiral, so it

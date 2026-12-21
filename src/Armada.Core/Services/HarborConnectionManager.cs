@@ -112,6 +112,8 @@ namespace Armada.Core.Services
         private readonly ConcurrentDictionary<string, DateTime> _RestoredSince = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, DateTime> _VanishedSince = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, HarborJobSequenceState> _JobSequences = new ConcurrentDictionary<string, HarborJobSequenceState>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, DateTime> _UnlinkedUtc = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
+        private TaskCompletionSource<bool> _NextLink = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         private Func<DateTime> _Clock = () => DateTime.UtcNow;
         private TimeSpan _MinimumStaleLinkTimeout = TimeSpan.FromSeconds(45);
         private TimeSpan _VanishedJobGrace = TimeSpan.FromSeconds(20);
@@ -307,6 +309,7 @@ namespace Armada.Core.Services
                 + (handshake.LiveJobIds != null ? "; running " + handshake.LiveJobIds.Count + " job(s), " + owned.Count + " owned by this Admiral" : ""));
             if (Metrics != null) await Metrics.OnLinkConnectedAsync(handshake.HarborId, token).ConfigureAwait(false);
             EnsureSweepLoop();
+            Interlocked.Exchange(ref _NextLink, new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously)).TrySetResult(true);
             NotifyLinked(handshake.HarborId);
             return new HarborHandshakeAck
             {
@@ -1324,6 +1327,7 @@ namespace Armada.Core.Services
                 removed = _Connections.TryRemove(harborId, out HarborConnection? _);
             }
 
+            if (removed) _UnlinkedUtc[harborId] = _Clock();
             int failed = FailPendingRequests(harborId);
             _Logging.Info(_Header + "harbor " + harborId + " link closed" + (failed > 0 ? "; failed " + failed + " pending request(s)" : ""));
             await _Harbors.MarkConnectionAsync(harborId, HarborConnectionStatusEnum.Disconnected, false, token).ConfigureAwait(false);
@@ -1353,6 +1357,57 @@ namespace Armada.Core.Services
         {
             if (String.IsNullOrWhiteSpace(harborId)) return false;
             return _Connections.ContainsKey(harborId);
+        }
+
+        /// <summary>
+        /// Whether a Harbor is linked, or was until recently: its link closed within the window, or its stored last-seen time
+        /// (which survives an Admiral restart) falls within it.
+        /// </summary>
+        /// <param name="harbor">Registered Harbor.</param>
+        /// <param name="window">How far back counts as recent.</param>
+        /// <returns>True when it is or recently was linked.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the Harbor is null.</exception>
+        public bool WasLinkedWithin(Harbor harbor, TimeSpan window)
+        {
+            if (harbor == null) throw new ArgumentNullException(nameof(harbor));
+            if (IsConnected(harbor.Id)) return true;
+            DateTime since = _Clock() - window;
+            if (_UnlinkedUtc.TryGetValue(harbor.Id, out DateTime closed) && closed >= since) return true;
+            return harbor.LastSeenUtc.HasValue && harbor.LastSeenUtc.Value >= since;
+        }
+
+        /// <summary>
+        /// Wait until one of the given Harbors has a live link. Returns at once when one already has. Holds no lock and no
+        /// database connection while it waits.
+        /// </summary>
+        /// <param name="harborIds">Harbor identifiers.</param>
+        /// <param name="timeout">Longest wait; zero or less only checks.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when one is linked; false when the time ran out.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the list is null.</exception>
+        /// <exception cref="OperationCanceledException">Thrown when the token is cancelled during the wait.</exception>
+        public async Task<bool> WaitForLinkAsync(IReadOnlyCollection<string> harborIds, TimeSpan timeout, CancellationToken token = default)
+        {
+            if (harborIds == null) throw new ArgumentNullException(nameof(harborIds));
+            System.Diagnostics.Stopwatch waited = System.Diagnostics.Stopwatch.StartNew();
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+
+                // Take the signal before looking, so a link made in between is not missed.
+                Task next = Volatile.Read(ref _NextLink).Task;
+                if (harborIds.Any(IsConnected)) return true;
+                TimeSpan left = timeout - waited.Elapsed;
+                if (left <= TimeSpan.Zero) return false;
+                try
+                {
+                    await next.WaitAsync(left, token).ConfigureAwait(false);
+                }
+                catch (TimeoutException)
+                {
+                    return harborIds.Any(IsConnected);
+                }
+            }
         }
 
         /// <summary>
@@ -1710,6 +1765,7 @@ namespace Armada.Core.Services
         private async Task<bool> DropLinkAsync(string harborId, HarborConnection connection, CancellationToken token)
         {
             if (!_Connections.TryRemove(new KeyValuePair<string, HarborConnection>(harborId, connection))) return false;
+            _UnlinkedUtc[harborId] = _Clock();
             int failed = FailPendingRequests(harborId);
             _Logging.Info(_Header + "harbor " + harborId + " link dropped as dead" + (failed > 0 ? "; failed " + failed + " pending request(s)" : ""));
             try { connection.CloseLink?.Invoke(); }

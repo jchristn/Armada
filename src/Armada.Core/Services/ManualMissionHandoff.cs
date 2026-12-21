@@ -3,6 +3,7 @@ namespace Armada.Core.Services
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -26,7 +27,8 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Capture the branch head, conditionally claim manual handoff, then invoke the normal landing handler. Without an
+        /// Explicit Complete for WorkProduced work in mode None verifies integration on origin and releases ownership.
+        /// Other handoffs capture the branch head, conditionally claim manual handoff, then invoke the normal landing handler. Without an
         /// active dock, a WorkProduced or LandingFailed mission asked to become Complete is completed directly (no landing)
         /// only when git on the vessel's Admiral-side repository proves its commit and branch are already contained in the
         /// target branch; otherwise the active-dock error is thrown and the mission is left unchanged.
@@ -38,9 +40,21 @@ namespace Armada.Core.Services
         /// <param name="git">Git service for the no-change containment check, or null to disable that path.</param>
         /// <param name="settings">Settings (repos directory) for locating the vessel repository, or null.</param>
         /// <param name="transitions">Mission status transitions, or null for the Admiral's.</param>
+        /// <param name="targetBranch">Published integration branch for explicit manual completion, or null for the vessel default.</param>
+        /// <param name="token">Cancellation token.</param>
         /// <exception cref="InvalidOperationException">Landing is unavailable, no active dock exists and no change cannot be proven, or the mission changed concurrently.</exception>
-        public static async Task<Mission> LandAsync(DatabaseDriver database, IAdmiralService admiral, Mission mission, MissionStatusEnum target = MissionStatusEnum.WorkProduced, IGitService? git = null, ArmadaSettings? settings = null, MissionTransitions? transitions = null)
+        public static async Task<Mission> LandAsync(DatabaseDriver database, IAdmiralService admiral, Mission mission, MissionStatusEnum target = MissionStatusEnum.WorkProduced, IGitService? git = null, ArmadaSettings? settings = null, MissionTransitions? transitions = null, string? targetBranch = null, CancellationToken token = default)
         {
+            transitions ??= admiral.Transitions;
+            if (target == MissionStatusEnum.Complete && mission.Status == MissionStatusEnum.WorkProduced)
+            {
+                Vessel? vessel = String.IsNullOrEmpty(mission.VesselId) ? null : await database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false);
+                Voyage? voyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
+                if (EffectiveLanding.Configured(voyage, vessel, settings) == LandingModeEnum.None)
+                    return await CompleteIntegratedAsync(database, admiral, transitions, mission, vessel, git, settings, targetBranch, token).ConfigureAwait(false);
+            }
+            if (targetBranch != null)
+                throw new InvalidOperationException("targetBranch is only supported when completing WorkProduced work with landing mode None.");
             Func<Mission, Dock, Task>? complete = admiral.Missions.OnMissionComplete;
             Func<Mission, Dock, Task>? capture = admiral.Missions.OnCaptureDiff;
             if (complete == null || capture == null)
@@ -69,7 +83,108 @@ namespace Armada.Core.Services
             if (!await transitions.TryTransitionAsync(current, handoff, CancellationToken.None).ConfigureAwait(false))
                 throw new InvalidOperationException("Mission changed during manual handoff; its newer state was preserved.");
             await complete(current, dock).ConfigureAwait(false);
-            return await database.Missions.ReadAsync(current.Id).ConfigureAwait(false) ?? current;
+            Mission result = await database.Missions.ReadAsync(current.Id).ConfigureAwait(false) ?? current;
+            if (result.Status != target && result.Status != MissionStatusEnum.Complete
+                && result.Status != MissionStatusEnum.PullRequestOpen
+                && !(result.Status == MissionStatusEnum.WorkProduced && (await MergeQueueMissionActivity.GetMissionIdsWithActiveEntriesAsync(database, token).ConfigureAwait(false)).Contains(result.Id)))
+                throw new InvalidOperationException("Requested " + target + " was not reached; mission is " + result.Status
+                    + ". " + (result.FailureReason ?? "Check its landing hold and mission log, then retry landing."));
+            return result;
+        }
+
+        private static async Task<Mission> CompleteIntegratedAsync(DatabaseDriver database, IAdmiralService admiral, MissionTransitions transitions,
+            Mission mission, Vessel? vessel, IGitService? git, ArmadaSettings? settings, string? targetBranch, CancellationToken token)
+        {
+            string? refusal = Refusal(mission, MissionStatusEnum.Complete);
+            if (refusal != null) throw new InvalidOperationException(refusal);
+            if (EffectiveLanding.IsHeld(mission))
+                throw new InvalidOperationException("Landing is held. Allow it through the existing landing approval before completing the mission.");
+            refusal = await new HeldLandingTree(database).FindRefusalAsync(mission, token).ConfigureAwait(false);
+            if (refusal != null) throw new InvalidOperationException(refusal);
+            if (admiral.Missions.IsCompletionInFlight(mission.Id))
+                throw new InvalidOperationException("The stage completion handoff still owns this mission. Wait for it to finish.");
+            if ((await MergeQueueMissionActivity.GetMissionIdsWithActiveEntriesAsync(database, token).ConfigureAwait(false)).Contains(mission.Id))
+                throw new InvalidOperationException("Landing is in progress in the merge queue. Wait for it to finish.");
+
+            string branch = targetBranch ?? (String.IsNullOrWhiteSpace(vessel?.DefaultBranch) ? "main" : vessel.DefaultBranch);
+            if (!GitRevisionNames.IsSafeBranchName(branch) || branch.StartsWith("refs/", StringComparison.Ordinal)
+                || branch.StartsWith("armada/", StringComparison.OrdinalIgnoreCase) || branch == mission.BranchName)
+                throw new InvalidOperationException("targetBranch must name an integration branch, not an Armada mission branch or a revision expression.");
+            string unverified = "Mission commit is not verifiably integrated into origin/" + branch
+                + ". Merge and push the mission's work to that branch, then retry Complete with targetBranch naming the integration branch. Check that the repository host and remote are reachable.";
+            if (vessel == null || git == null || !GitRevisionNames.IsFullCommitId(mission.CommitHash))
+                throw new InvalidOperationException(unverified);
+            MissionService? service = admiral.Missions as MissionService;
+            Dock? dock = String.IsNullOrEmpty(mission.DockId) ? null : await database.Docks.ReadAsync(mission.DockId, token).ConfigureAwait(false);
+            if (dock != null && service == null)
+                throw new InvalidOperationException("Mission cleanup is unavailable; status was not changed.");
+            string? repoPath;
+            if (DockHostResolver.IsHarborDock(dock))
+            {
+                if (service?.DockHosts?.Harbors?.IsConnected(dock!.HarborId!) != true)
+                    throw new InvalidOperationException(unverified + " Connect the owning Harbor first.");
+                git = service.DockHosts.ForDock(dock).Git;
+                repoPath = dock.RepositoryPath;
+            }
+            else
+            {
+                repoPath = settings?.HostedMode == true ? null : ResolveRepoPath(vessel, settings);
+            }
+            if (repoPath == null) throw new InvalidOperationException(unverified);
+
+            try
+            {
+                // Prune stale remote refs, then pin the fetched target. A local branch or cached ref alone is not evidence.
+                await git.FetchRemotesAsync(repoPath, token).ConfigureAwait(false);
+                string? tip = await git.ResolveBranchTipAsync(repoPath, "refs/remotes/origin/" + branch, token).ConfigureAwait(false);
+                if (tip == null || await git.IsAncestorAsync(repoPath, mission.CommitHash!, tip, token).ConfigureAwait(false) != true)
+                    throw new InvalidOperationException(unverified);
+                if (!String.IsNullOrEmpty(mission.BranchName) && await git.BranchExistsAsync(repoPath, mission.BranchName, token).ConfigureAwait(false)
+                    && await git.IsAncestorAsync(repoPath, "refs/heads/" + mission.BranchName, tip, token).ConfigureAwait(false) != true)
+                    throw new InvalidOperationException(unverified + " The mission branch has additional work.");
+                if (dock?.Active == true && !String.IsNullOrEmpty(dock.WorktreePath))
+                {
+                    string? head = await git.GetHeadCommitHashAsync(dock.WorktreePath, token).ConfigureAwait(false);
+                    if (head == null || await git.IsAncestorAsync(repoPath, head, tip, token).ConfigureAwait(false) != true
+                        || !(await git.GetWorkingTreeStatusAsync(dock.WorktreePath, token).ConfigureAwait(false)).IsClean)
+                        throw new InvalidOperationException(unverified + " The dock contains additional or uncommitted work.");
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                throw new InvalidOperationException(unverified, ex);
+            }
+
+            // Guard the entire verified snapshot, including settings, ownership and holds, against concurrent edits.
+            Mission? current = await database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);
+            Vessel? currentVessel = await database.Vessels.ReadAsync(vessel.Id, token).ConfigureAwait(false);
+            Voyage? currentVoyage = String.IsNullOrEmpty(mission.VoyageId) ? null : await database.Voyages.ReadAsync(mission.VoyageId, token).ConfigureAwait(false);
+            if (current == null || current.LastUpdateUtc != mission.LastUpdateUtc || EffectiveLanding.IsHeld(current) || currentVessel == null
+                || currentVessel.RepoUrl != vessel.RepoUrl || currentVessel.LocalPath != vessel.LocalPath || currentVessel.WorkingDirectory != vessel.WorkingDirectory
+                || EffectiveLanding.Configured(currentVoyage, currentVessel, settings) != LandingModeEnum.None
+                || (targetBranch == null && currentVessel.DefaultBranch != vessel.DefaultBranch))
+                throw new InvalidOperationException("Mission or landing configuration changed during verification. Retry against its current state.");
+            current.CompletedUtc = DateTime.UtcNow;
+            current.FailureReason = null;
+            current.FailureKind = null;
+            MissionTransitionRequest completion = new MissionTransitionRequest
+            {
+                To = MissionStatusEnum.Complete, ExpectedLastUpdateUtc = mission.LastUpdateUtc,
+                Message = "Mission completed after verifying integration into origin/" + branch
+            };
+            completion.AllowedFrom.Add(MissionStatusEnum.WorkProduced);
+            if (!await transitions.TryTransitionAsync(current, completion, token).ConfigureAwait(false))
+                throw new InvalidOperationException("Mission changed during manual handoff; its newer state was preserved.");
+            await database.Events.CreateAsync(new ArmadaEvent("mission.completed", "Mission completed (merged by hand into origin/" + branch + "): " + current.Title)
+            {
+                TenantId = current.TenantId, UserId = current.UserId, EntityType = "mission", EntityId = current.Id,
+                MissionId = current.Id, CaptainId = current.CaptainId, VesselId = current.VesselId, VoyageId = current.VoyageId
+            }, token).ConfigureAwait(false);
+            if (dock != null && !await service!.Context.Docks.ReclaimAsync(dock.Id, token: token, caller: "ManualMissionHandoff").ConfigureAwait(false))
+                throw new InvalidOperationException("Mission is Complete, but another mission still leases its dock. Finish that mission before deleting the dock.");
+            if (!String.IsNullOrEmpty(current.CaptainId))
+                await database.Captains.TryReleaseFromMissionAsync(current.CaptainId, current.Id, token).ConfigureAwait(false);
+            return await database.Missions.ReadAsync(current.Id, token).ConfigureAwait(false) ?? current;
         }
 
         private static async Task<Mission?> TryCompleteWithoutChangesAsync(DatabaseDriver database, MissionTransitions transitions, Mission mission, MissionStatusEnum target, IGitService? git, ArmadaSettings? settings)

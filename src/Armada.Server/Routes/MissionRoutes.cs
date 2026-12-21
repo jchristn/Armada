@@ -819,13 +819,26 @@ namespace Armada.Server.Routes
                 if (!valid)
                     { req.Http.Response.StatusCode = 400; return new ApiErrorResponse { Error = ApiResultEnum.BadRequest, Message = "Invalid transition from " + mission.Status + " to " + newStatus }; }
 
+                // Review is also an ordinary lifecycle state. Only an explicit gate requires a review decision.
+                if (mission.Status == MissionStatusEnum.Review && mission.RequiresReview && newStatus != MissionStatusEnum.Cancelled)
+                { req.Http.Response.StatusCode = 409; return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = "Mission " + id + " is waiting at a review gate; use approve_mission_review or deny_mission_review." }; }
+
                 string? handoffRefusal = ManualMissionHandoff.Refusal(mission, newStatus);
                 if (handoffRefusal != null)
                 { req.Http.Response.StatusCode = 409; return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = handoffRefusal }; }
                 if ((newStatus == MissionStatusEnum.WorkProduced || newStatus == MissionStatusEnum.Complete)
                     && !MissionModeContract.IsReadOnly(mission.Mode))
                 {
-                    try { return (object)await ManualMissionHandoff.LandAsync(_database, _admiral, mission, newStatus, _git, _settings).ConfigureAwait(false); }
+                    try
+                    {
+                        Mission result = await ManualMissionHandoff.LandAsync(_database, _admiral, mission, newStatus, _git, _settings, targetBranch: transition.TargetBranch).ConfigureAwait(false);
+                        if (newStatus == MissionStatusEnum.Complete && result.Status != newStatus)
+                        {
+                            req.Http.Response.StatusCode = 202;
+                            return (object)new MissionLandingResult { Status = "in_progress", MissionId = result.Id, MissionStatus = result.Status };
+                        }
+                        return (object)result;
+                    }
                     catch (InvalidOperationException ex)
                     { req.Http.Response.StatusCode = 409; return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = ex.Message }; }
                 }
@@ -871,10 +884,12 @@ namespace Armada.Server.Routes
             api => api
                 .WithTag("Missions")
                 .WithSummary("Transition mission status")
-                .WithDescription("Transitions a mission to a new status. Valid transitions: Pending→Assigned, Assigned→InProgress, InProgress→Testing/Review/Complete/Failed, Testing→Review/InProgress/Complete/Failed, Review→Complete/InProgress/Failed. Most states allow →Cancelled.")
+                .WithDescription("Transitions a mission with the same landing checks as MCP transition_mission_status. Review with RequiresReview requires approval or denial; ordinary Review lifecycle transitions remain available. Manual Complete with landing mode None requires the commit on origin/TargetBranch (default: vessel default branch); verified work releases its dock and captain, otherwise 409. Asynchronous landing returns 202 with status=in_progress.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Mission ID (msn_ prefix)"))
                 .WithRequestBody(OpenApiJson.BodyFor<StatusTransitionRequest>("Target status", true))
                 .WithResponse(200, OpenApiJson.For<Mission>("Updated mission"))
+                .WithResponse(202, OpenApiJson.For<MissionLandingResult>("Landing in progress; requested status not yet reached"))
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("Completion refused; inspect Message"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest())
                 .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 

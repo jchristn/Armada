@@ -23,6 +23,11 @@ namespace Armada.Core.Services
         /// </summary>
         public bool RequiredByPolicy { get; }
 
+        /// <summary>
+        /// True when Armada waited for a Harbor to reconnect before it refused the launch.
+        /// </summary>
+        public bool WaitedForHarbor { get; init; } = false;
+
         #endregion
 
         #region Constructors-and-Factories

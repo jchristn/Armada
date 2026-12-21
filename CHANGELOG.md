@@ -329,6 +329,8 @@ Nothing. What 1.x had deprecated is removed.
 - A failed background task could not be removed from Needs You. **Dismiss** now takes it off your list for good, one at a time or
   all together; the task stays in Activity, and a later failure appears again. A failed usage capture also goes by itself once no
   captain is captured under its old name, for example after the captain was bound to a runtime login.
+- Explicit Complete for manually landed WorkProduced missions now verifies the recorded commit and current dock work against a freshly fetched integration branch, then completes the mission and releases its dock and captain. REST and MCP accept optional TargetBranch/targetBranch for targets such as feature/v2.0.0, use the owning Harbor for remote repositories, refuse unverified work with Conflict, and report asynchronous landing as in_progress instead of falsely reporting completion. REST preserves ordinary Review lifecycle transitions and read-only completion while protecting explicit RequiresReview gates.
+
 - A deployment approved twice at once could run twice, and one whose call was cut off stayed Running. The second call is now
   refused, and the cut-off one ends as Failed.
 - A mission whose run had ended when the Admiral stopped could stay unfinished, because its checks never ran. They run again
@@ -419,6 +421,10 @@ Nothing. What 1.x had deprecated is removed.
   (`Paused Captains`).
 - A Harbor was asked for the repositories of the battery packs, which only the Admiral has.
 - The Executives page showed a small vertical scrollbar right of the Members tab, which looked like a button that did nothing.
+- A conversation turn that started while a Harbor was reconnecting failed at once with "No Harbor is connected". Conversation
+  turns, captain chat and other interactive launches that need a Harbor now wait up to 30 seconds for one that was connected in
+  the last 5 minutes. A launch that still fails says why: no Harbor is paired, the Harbor it needs is disconnected, or the
+  paired Harbors are disabled or lack the runtime.
 
 ### Security
 

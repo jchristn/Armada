@@ -568,14 +568,15 @@ namespace Armada.Server.Mcp.Tools
 
             register(
                 "transition_mission_status",
-                "Transition a mission to a new status with validation (the same rules as PUT /api/v1/missions/{id}/status). Valid transitions: " + McpToolHelpers.DescribeMissionTransitions() + ". Complete, Failed, and Cancelled are terminal.",
+                "Transition a mission to a new status with validation (the same rules as PUT /api/v1/missions/{id}/status). Valid transitions: " + McpToolHelpers.DescribeMissionTransitions() + ". Complete, Failed, and Cancelled are terminal. Manual Complete verifies the commit on origin/targetBranch, releases the dock, or returns Conflict. Asynchronous landing returns status=in_progress with the actual missionStatus.",
                 new
                 {
                     type = "object",
                     properties = new
                     {
                         missionId = new { type = "string", description = "Mission ID (msn_ prefix)" },
-                        status = new { type = "string", description = "Target status: " + McpToolHelpers.EnumNames<MissionStatusEnum>() }
+                        status = new { type = "string", description = "Target status: " + McpToolHelpers.EnumNames<MissionStatusEnum>() },
+                        targetBranch = new { type = "string", description = "For Complete with landing mode None: published integration branch on origin (default: vessel default branch). Armada mission branches are refused." }
                     },
                     required = new[] { "missionId", "status" }
                 },
@@ -605,7 +606,13 @@ namespace Armada.Server.Mcp.Tools
                     if ((newStatus == MissionStatusEnum.WorkProduced || newStatus == MissionStatusEnum.Complete)
                         && !MissionModeContract.IsReadOnly(mission.Mode))
                     {
-                        try { return (object)await ManualMissionHandoff.LandAsync(database, admiral, mission, newStatus, git, settings).ConfigureAwait(false); }
+                        try
+                        {
+                            Mission result = await ManualMissionHandoff.LandAsync(database, admiral, mission, newStatus, git, settings, targetBranch: request.TargetBranch).ConfigureAwait(false);
+                            if (newStatus == MissionStatusEnum.Complete && result.Status != newStatus)
+                                return (object)new Armada.Server.Responses.MissionLandingResult { Status = "in_progress", MissionId = result.Id, MissionStatus = result.Status };
+                            return (object)result;
+                        }
                         catch (InvalidOperationException ex) { return (object)McpToolError.Conflict(ex.Message); }
                     }
 

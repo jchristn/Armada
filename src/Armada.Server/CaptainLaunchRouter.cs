@@ -2,7 +2,9 @@ namespace Armada.Server
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.IO;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
@@ -40,6 +42,33 @@ namespace Armada.Server
         /// Lineages, so that a Harbor job a person started is shown in one, or null.
         /// </summary>
         public Armada.Core.Services.LineageContext? Lineages { get; set; } = null;
+
+        private TimeSpan _HarborReconnectWait = TimeSpan.FromSeconds(30);
+        private TimeSpan _RecentHarborWindow = TimeSpan.FromMinutes(5);
+
+        #endregion
+
+        #region Public-Members
+
+        /// <summary>
+        /// Longest time an interactive launch waits for a Harbor that was connected recently to reconnect. Zero never waits.
+        /// Minimum zero; defaults to 30 seconds.
+        /// </summary>
+        public TimeSpan HarborReconnectWait
+        {
+            get => _HarborReconnectWait;
+            set => _HarborReconnectWait = value < TimeSpan.Zero ? TimeSpan.Zero : value;
+        }
+
+        /// <summary>
+        /// How recently a Harbor must have been connected for a launch to wait for it. Minimum zero; defaults to 5 minutes,
+        /// which covers an Admiral restart.
+        /// </summary>
+        public TimeSpan RecentHarborWindow
+        {
+            get => _RecentHarborWindow;
+            set => _RecentHarborWindow = value < TimeSpan.Zero ? TimeSpan.Zero : value;
+        }
 
         #endregion
 
@@ -82,12 +111,8 @@ namespace Armada.Server
             result.HarborRequired = _Settings.RequireHarborForLaunch || _Settings.HostedMode ||
                 (context.Captain.Runtime == AgentRuntimeEnum.ApiEndpoint && !String.IsNullOrWhiteSpace(context.Captain.ModelEndpointId)
                  && _EndpointResolver?.Invoke(context.Captain.ModelEndpointId)?.InferenceOptions.RequireHarbor == true);
-            string? pinnedHarborId = String.IsNullOrWhiteSpace(context.PinnedHarborId) ? null : context.PinnedHarborId;
-
-            // A captain with a runtime login runs only where that login lives; on any other host the launch is refused. Asking for
-            // that Harbor is also what keeps an executive's captains apart from its contributors' (docs/CONTAINMENT.md).
-            bool loginPin = pinnedHarborId == null && !String.IsNullOrEmpty(context.Captain.LoginId) && context.Captain.LaunchHarborId != null;
-            if (loginPin) pinnedHarborId = context.Captain.LaunchHarborId;
+            string? pinnedHarborId = PinnedHarborOf(context);
+            bool loginPin = pinnedHarborId != null && String.IsNullOrWhiteSpace(context.PinnedHarborId);
 
             if (_Harbors == null)
             {
@@ -104,24 +129,7 @@ namespace Armada.Server
             result.AnyHarborConnected = true;
             try
             {
-                HarborRoutingRequest request = new HarborRoutingRequest
-                {
-                    ExistingHarborId = pinnedHarborId,
-                    PreferredHarborId = context.Vessel?.PreferredHarborId,
-                    RequestedRuntime = context.Captain.Runtime.ToString(),
-                    RequiredCapabilities = SplitCapabilities(context.Vessel?.RequiredCapabilities),
-                    RestrictToOwner = result.HarborRequired,
-                    OwnerUserId = context.UserId,
-                    ExcludedHarborIds = new List<string>(context.ExcludedHarborIds ?? new List<string>())
-                };
-
-                if (context.Captain.Runtime == AgentRuntimeEnum.ApiEndpoint && !String.IsNullOrWhiteSpace(context.Captain.ModelEndpointId))
-                {
-                    InferenceOptions? inference = _EndpointResolver?.Invoke(context.Captain.ModelEndpointId)?.InferenceOptions;
-                    if (inference?.RequiresPolicySupport == true) request.RequiredCapabilities.Add(HarborProtocol.InferencePolicyCapability);
-                    if (inference?.RequiresContextSupport == true) request.RequiredCapabilities.Add(HarborProtocol.InferenceContextCapability);
-                    if (inference?.RequiresStreamingSupport == true) request.RequiredCapabilities.Add(HarborProtocol.InferenceStreamingCapability);
-                }
+                HarborRoutingRequest request = BuildRequest(context, result.HarborRequired);
 
                 _Logging.Debug(_Header + "Harbor routing for " + context.Purpose + " (captain " + context.Captain.Id + "): tenant=" + (context.TenantId ?? "(none)")
                     + " runtime=" + request.RequestedRuntime + " dockHarbor=" + (request.ExistingHarborId ?? "(none)")
@@ -145,6 +153,7 @@ namespace Armada.Server
             catch (Exception ex)
             {
                 result.Reason = "Harbor routing failed: " + ex.Message;
+                result.RoutingFailed = true;
                 _Logging.Warn(_Header + "Harbor routing failed: " + ex.ToString());
             }
 
@@ -155,12 +164,15 @@ namespace Armada.Server
         /// Route an interactive (non-mission) launch and create the runtime to start. A captain routed to a Harbor gets a
         /// remote runtime that runs it there; otherwise a local runtime. API-endpoint interactive captains default to in-process execution on
         /// the Admiral; on a hosted Admiral, and for an endpoint with RequireHarbor, a launch uses the same remote selection and fail-closed routing.
+        /// A launch that can only run on a Harbor waits up to <see cref="HarborReconnectWait"/> when all it lacks is the link of
+        /// a Harbor that was connected recently.
         /// </summary>
         /// <param name="context">Launch to route.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The target to start.</returns>
         /// <exception cref="HarborLaunchUnavailableException">requireHarborForLaunch is on and no eligible Harbor is
         /// connected; the launch must not run on the Admiral host.</exception>
+        /// <exception cref="OperationCanceledException">The token was cancelled, also while waiting for a Harbor.</exception>
         public async Task<CaptainLaunchTarget> SelectAsync(CaptainLaunchContext context, CancellationToken token = default)
         {
             if (context == null) throw new ArgumentNullException(nameof(context));
@@ -172,6 +184,24 @@ namespace Armada.Server
                 return new CaptainLaunchTarget(_RuntimeFactory.Create(context.Captain.Runtime), null, "API-endpoint captains run in-process on the Admiral");
 
             CaptainLaunchDecision decision = await DecideAsync(context, token).ConfigureAwait(false);
+            HarborLaunchObstacle? obstacle = null;
+            bool waited = false;
+            Stopwatch waiting = Stopwatch.StartNew();
+
+            // A pinned launch runs on its Harbor or not at all, whatever the policy, so it waits like a required one.
+            while (decision.HarborId == null && (decision.HarborRequired || PinnedHarborOf(context) != null))
+            {
+                obstacle = await FindObstacleAsync(context, decision, token).ConfigureAwait(false);
+                List<string> awaited = _Harbors == null ? new List<string>() : obstacle.Missing.Where(h => _Harbors.WasLinkedWithin(h, _RecentHarborWindow)).Select(h => h.Id).ToList();
+                TimeSpan left = _HarborReconnectWait - waiting.Elapsed;
+                if (_Harbors == null || awaited.Count == 0 || left <= TimeSpan.Zero) break;
+
+                if (!waited) _Logging.Info(_Header + context.Purpose + " for captain " + context.Captain.Id + " waits up to " + (int)left.TotalSeconds + "s for Harbor " + String.Join(", ", awaited) + " to reconnect");
+                waited = true;
+                if (!await _Harbors.WaitForLinkAsync(awaited, left, token).ConfigureAwait(false)) break;
+                decision = await DecideAsync(context, token).ConfigureAwait(false);
+            }
+
             if (decision.HarborId != null && _Harbors != null)
             {
                 _Logging.Info(_Header + "running " + context.Purpose + " for captain " + context.Captain.Id + " on Harbor " + decision.HarborId + " (" + decision.Reason + ")");
@@ -183,21 +213,19 @@ namespace Armada.Server
                 remote.LineageId = await LineageOfAsync(context, token).ConfigureAwait(false);
                 remote.OnProcessStarted += processId => _ActiveRemote[processId] = remote;
                 remote.OnProcessExited += (processId, exitCode) => _ActiveRemote.TryRemove(new KeyValuePair<int, RemoteAgentRuntime>(processId, remote));
-                return new CaptainLaunchTarget(remote, decision.HarborId, decision.Reason);
+                return new CaptainLaunchTarget(remote, decision.HarborId, decision.Reason) { WaitedForHarbor = waited };
             }
 
             if (decision.HarborRequired)
             {
-                string message = (decision.CapableHarborsAtCapacity
-                    ? "No Harbor slot is available to run this captain. "
-                    : "No Harbor is connected to run this captain. Open Harbor on the computer that runs your agents, or pair one first. ") + "Harbor execution is required, so the "
-                    + context.Purpose + " will not run on the Admiral host (" + decision.Reason + ").";
-                _Logging.Warn(_Header + message);
-                throw new HarborLaunchUnavailableException(context.PinnedHarborId, true, message);
+                string message = (obstacle ?? HarborLaunchObstacle.Unknown(decision.Reason)).Describe(waited) + " Harbor execution is required, so the "
+                    + context.Purpose + " will not run on the Admiral host.";
+                _Logging.Warn(_Header + message + " (" + decision.Reason + ")");
+                throw new HarborLaunchUnavailableException(context.PinnedHarborId, true, message) { WaitedForHarbor = waited };
             }
 
             _Logging.Debug(_Header + decision.Reason + "; running " + context.Purpose + " for captain " + context.Captain.Id + " on the Admiral host");
-            return new CaptainLaunchTarget(_RuntimeFactory.Create(context.Captain.Runtime), null, decision.Reason);
+            return new CaptainLaunchTarget(_RuntimeFactory.Create(context.Captain.Runtime), null, decision.Reason) { WaitedForHarbor = waited };
         }
 
         /// <summary>
@@ -341,6 +369,55 @@ namespace Armada.Server
         #endregion
 
         #region Private-Methods
+
+        // A captain with a runtime login runs only where that login lives; on any other host the launch is refused. Asking for
+        // that Harbor is also what keeps an executive's captains apart from its contributors' (docs/CONTAINMENT.md).
+        private static string? PinnedHarborOf(CaptainLaunchContext context)
+        {
+            if (!String.IsNullOrWhiteSpace(context.PinnedHarborId)) return context.PinnedHarborId;
+            return String.IsNullOrEmpty(context.Captain.LoginId) ? null : context.Captain.LaunchHarborId;
+        }
+
+        private HarborRoutingRequest BuildRequest(CaptainLaunchContext context, bool harborRequired)
+        {
+            HarborRoutingRequest request = new HarborRoutingRequest
+            {
+                ExistingHarborId = PinnedHarborOf(context),
+                PreferredHarborId = context.Vessel?.PreferredHarborId,
+                RequestedRuntime = context.Captain.Runtime.ToString(),
+                RequiredCapabilities = SplitCapabilities(context.Vessel?.RequiredCapabilities),
+                RestrictToOwner = harborRequired,
+                OwnerUserId = context.UserId,
+                ExcludedHarborIds = new List<string>(context.ExcludedHarborIds ?? new List<string>())
+            };
+
+            if (context.Captain.Runtime == AgentRuntimeEnum.ApiEndpoint && !String.IsNullOrWhiteSpace(context.Captain.ModelEndpointId))
+            {
+                InferenceOptions? inference = _EndpointResolver?.Invoke(context.Captain.ModelEndpointId)?.InferenceOptions;
+                if (inference?.RequiresPolicySupport == true) request.RequiredCapabilities.Add(HarborProtocol.InferencePolicyCapability);
+                if (inference?.RequiresContextSupport == true) request.RequiredCapabilities.Add(HarborProtocol.InferenceContextCapability);
+                if (inference?.RequiresStreamingSupport == true) request.RequiredCapabilities.Add(HarborProtocol.InferenceStreamingCapability);
+            }
+
+            return request;
+        }
+
+        private async Task<HarborLaunchObstacle> FindObstacleAsync(CaptainLaunchContext context, CaptainLaunchDecision decision, CancellationToken token)
+        {
+            if (_Harbors == null || decision.RoutingFailed) return HarborLaunchObstacle.Unknown(decision.Reason);
+            if (decision.CapableHarborsAtCapacity) return HarborLaunchObstacle.AtCapacity(decision.Reason);
+            try
+            {
+                HarborRoutingRequest request = BuildRequest(context, decision.HarborRequired);
+                List<Harbor> candidates = await _Harbors.ListCandidatesAsync(context.TenantId, request.RestrictToOwner, request.OwnerUserId, token).ConfigureAwait(false);
+                return HarborLaunchObstacle.Find(candidates, _Harbors.IsConnected, request);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _Logging.Warn(_Header + "could not read the Harbors of a refused launch: " + ex.ToString());
+                return HarborLaunchObstacle.Unknown(decision.Reason);
+            }
+        }
 
         private static List<string> SplitCapabilities(string? capabilities)
         {

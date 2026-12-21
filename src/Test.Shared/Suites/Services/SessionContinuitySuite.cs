@@ -37,6 +37,7 @@ namespace Test.Shared.Suites.Services
                 Case("second_turn_resumes", "With the setting on, the second turn continues the first turn's session with a shorter prompt", TestTags.Positive, ResumesAsync),
                 Case("turn_cost", "A turn that continues a session is charged what it added to the session's running cost", TestTags.Positive, CostAsync),
                 Case("falls_back_fresh", "A session that cannot be continued runs the turn fresh with the whole prompt, in a new session", TestTags.Negative, FallsBackAsync),
+                Case("missing_harbor_is_not_retried", "A turn that found no Harbor is not run again fresh, which would wait for the Harbor twice", TestTags.Negative, MissingHarborAsync),
                 Case("off_by_default", "With the setting off no session is chosen, and turns still record their prompt length", TestTags.Positive, OffAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Session continuity", cases);
@@ -212,6 +213,27 @@ namespace Test.Shared.Suites.Services
             RunSession session = (await h.Db.Driver.RunSessions.ReadAsync(RunSessionOwnerEnum.Conversation, thread.Id))!;
             AssertEqual(launches[2].SessionId, session.SessionId);
             AssertEqual(1, session.Turns);
+        }
+
+        private static async Task MissingHarborAsync()
+        {
+            using AskTestHarness h = await AskTestHarness.CreateAsync();
+            h.Settings.Executives.ResumeSessions = true;
+            h.Runner.ErrorCode = CaptainChatErrorCodeEnum.HarborRequired;
+            List<Launch> launches = Record(h, resumeFails: true);
+            AuthContext owner = AskTestHarness.User("usr_no_harbor");
+            Captain captain = await h.Db.Driver.Captains.CreateAsync(new Captain("captain-no-harbor") { TenantId = Constants.DefaultTenantId });
+            Conversation thread = await h.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id });
+
+            await h.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "First question" });
+            await WaitAsync(h, thread.Id);
+            await h.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "Second question" });
+            await WaitAsync(h, thread.Id);
+
+            AssertEqual(2, launches.Count, "the first turn and one try of the second");
+            AssertTrue(launches[1].Resume, "the second turn tried to continue the session");
+            ConversationMessagePage page = (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, null))!;
+            AssertEqual(ConversationMessageKindEnum.Error, page.Messages.Last().Kind, "the refusal is reported");
         }
 
         private static async Task OffAsync()

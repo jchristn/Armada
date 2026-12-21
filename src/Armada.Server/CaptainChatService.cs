@@ -280,7 +280,7 @@ namespace Armada.Server
                         if (pinnedHarborId != null && (remoteRuntime == null || !String.Equals(remoteRuntime.HarborId, pinnedHarborId, StringComparison.Ordinal)))
                         {
                             _Logging.Warn(_Header + "chat turn for captain " + captainId + " is pinned to Harbor " + pinnedHarborId + " but was routed elsewhere (" + target.Reason + "); not running it");
-                            return Failed(DescribePinnedHarborUnavailable(options, pinnedHarborId, captain), CaptainChatErrorCodeEnum.HarborRequired);
+                            return Failed(DescribePinnedHarborUnavailable(options, pinnedHarborId, captain, target.WaitedForHarbor), CaptainChatErrorCodeEnum.HarborRequired);
                         }
 
                         if (remoteRuntime != null && requestedDirectory != null) remoteRuntime.UseScratchWorkingDirectory = false;
@@ -305,8 +305,8 @@ namespace Armada.Server
                 }
                 catch (Exception e)
                 {
-                    if (pinnedHarborId != null && e is Armada.Core.Services.HarborLaunchUnavailableException)
-                        return Failed(DescribePinnedHarborUnavailable(options, pinnedHarborId, captain), CaptainChatErrorCodeEnum.HarborRequired);
+                    if (pinnedHarborId != null && e is Armada.Core.Services.HarborLaunchUnavailableException refused)
+                        return Failed(DescribePinnedHarborUnavailable(options, pinnedHarborId, captain, refused.WaitedForHarbor), CaptainChatErrorCodeEnum.HarborRequired);
                     if (CaptainLaunchRouter.TryDescribeFailure(e, out string described, out CaptainChatErrorCodeEnum code))
                         return Failed(described, code);
                     return Failed("This captain's runtime (" + captain.Runtime + ") could not be launched for chat: " + e.Message);
@@ -943,7 +943,7 @@ namespace Armada.Server
             return String.IsNullOrWhiteSpace(options.HarborName) ? harborId : options.HarborName!.Trim();
         }
 
-        private string DescribePinnedHarborUnavailable(CaptainChatTurnOptions options, string harborId, Captain captain)
+        private string DescribePinnedHarborUnavailable(CaptainChatTurnOptions options, string harborId, Captain captain, bool waited = false)
         {
             string harbor = HarborLabel(options, harborId);
             if (LaunchRouter != null && LaunchRouter.IsHarborConnected(harborId))
@@ -954,6 +954,10 @@ namespace Armada.Server
                 return "The Harbor " + harbor + " that runs this conversation is connected but cannot run the captain " + captain.Name + " (" + captain.Runtime
                     + "): the Harbor is disabled or does not have that runtime. Enable it or install the runtime there, choose another captain, or clear the conversation's Harbor.";
             }
+
+            if (waited)
+                return "The Harbor " + harbor + " that runs this conversation is not connected, so this turn did not run. Armada waited for it to reconnect. "
+                    + "The connection may only be interrupted, so try again in a moment. If it keeps failing, open Armada Harbor on that machine, or clear the conversation's Harbor to run on the Armada server.";
 
             return "The Harbor " + harbor + " that runs this conversation is not connected, so this turn did not run. "
                 + "Start Armada Harbor on that machine and try again, or clear the conversation's Harbor to run on the Armada server.";
