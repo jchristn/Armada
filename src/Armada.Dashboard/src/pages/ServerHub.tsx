@@ -22,7 +22,7 @@ const NotificationSettings = lazy(() => import('./NotificationSettings'));
 const WhatChanged = lazy(() => import('./WhatChanged'));
 
 function panel(node: ReactNode): ReactNode {
-  return <Suspense fallback={<p className="text-dim" style={{ padding: '1rem' }}>Loading...</p>}>{node}</Suspense>;
+  return <Suspense fallback={<p className="text-dim settings-loading" style={{ padding: '1rem' }}>Loading...</p>}>{node}</Suspense>;
 }
 
 /**
@@ -71,7 +71,8 @@ export default function ServerHub() {
   const group = (id: string) => {
     const def = SETTINGS_GROUPS.find((g) => g.id === id);
     const sections: SettingsSection[] = (def?.parts ?? []).map((part) => ({ ...part, ...parts[part.id] }));
-    return sections.length === 1 ? sections[0].render() : <SettingsSections sections={sections} />;
+    // Keyed, so each tab starts its own section index and draws its sections from the top.
+    return sections.length === 1 ? sections[0].render() : <SettingsSections key={id} sections={sections} />;
   };
 
   const tabs: TabDef[] = [
