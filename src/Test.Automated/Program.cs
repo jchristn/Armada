@@ -1,9 +1,12 @@
 namespace Test.Automated
 {
     using System;
+    using System.Collections.Generic;
     using System.Threading.Tasks;
     using Test.Shared;
+    using Test.Shared.Infrastructure;
     using Touchstone.Cli;
+    using Touchstone.Core;
 
     /// <summary>
     /// Console/CLI runner for the shared Armada Touchstone test descriptors. Runs every discovered suite via
@@ -12,6 +15,9 @@ namespace Test.Automated
     ///
     /// Suites can be narrowed with the ARMADA_TEST_SUITES environment variable (comma-separated suiteId
     /// prefixes, e.g. ARMADA_TEST_SUITES=E2E,Database), or with --suites on the command line.
+    ///
+    /// <c>--part 2/4</c> runs the second of four parts of the selected suites, so that a full run can be split over machines.
+    /// Why a test failed is printed when it fails, and again at the end.
     ///
     /// The database provider can be selected with --db-type (postgresql | sqlite) plus
     /// --db-host, --db-port, --db-user, --db-pass, and --db-name. These map onto the ARMADA_TEST_DB_*
@@ -32,7 +38,7 @@ namespace Test.Automated
     public static class Program
     {
         /// <summary>
-        /// Entry point. Accepts <c>--results &lt;path&gt;</c>, <c>--suites &lt;prefixes&gt;</c>, and the
+        /// Entry point. Accepts <c>--results &lt;path&gt;</c>, <c>--suites &lt;prefixes&gt;</c>, <c>--part &lt;n/count&gt;</c>, and the
         /// <c>--db-*</c> connection arguments described on the class.
         /// </summary>
         /// <param name="args">Command-line arguments.</param>
@@ -45,6 +51,7 @@ namespace Test.Automated
             string? openApiPath = null;
             string? admiralInfoPath = null;
             string? a2aInfoPath = null;
+            string? part = null;
 
             for (int i = 0; i < args.Length; i++)
             {
@@ -63,6 +70,9 @@ namespace Test.Automated
                             return 2;
                         }
                         Environment.SetEnvironmentVariable("ARMADA_TEST_SUITES", next);
+                        break;
+                    case "--part":
+                        part = next ?? "";
                         break;
                     case "--db-type":
                         if (next != null) Environment.SetEnvironmentVariable("ARMADA_TEST_DB_TYPE", next);
@@ -146,7 +156,21 @@ namespace Test.Automated
                 return 0;
             }
 
-            return await ConsoleRunner.RunAsync(ArmadaTestSuites.All, resultsPath: resultsPath).ConfigureAwait(false);
+            IReadOnlyList<TestSuiteDescriptor> suites = ArmadaTestSuites.All;
+            if (part != null)
+            {
+                try
+                {
+                    suites = TestRunSelection.Part(suites, part);
+                }
+                catch (ArgumentException e)
+                {
+                    Console.Error.WriteLine(e.Message);
+                    return 2;
+                }
+            }
+
+            return await ConsoleRunner.RunAsync(TestRunSelection.WithReasonsAtOnce(suites, Console.WriteLine), resultsPath: resultsPath).ConfigureAwait(false);
         }
     }
 }

@@ -29,7 +29,7 @@ jobs:
   # .NET build (warnings are errors) and the full Touchstone suite.
   # ------------------------------------------------------------------
   build-and-test:
-    name: test (${{ matrix.os }}, ${{ matrix.framework }})
+    name: test (${{ matrix.os }}, ${{ matrix.framework }}, part ${{ matrix.part }} of 4)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
@@ -37,6 +37,8 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
         framework: [net10.0]
+        # One machine needs more than two hours for every suite, so each system runs them in four parts side by side.
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
 
@@ -67,13 +69,14 @@ jobs:
         run: |
           mkdir -p test-results
           dotnet run --project src/Test.Automated -c Release --no-build --framework ${{ matrix.framework }} -- \
-            --results "test-results/test-automated-${{ matrix.os }}-${{ matrix.framework }}.json"
+            --part ${{ matrix.part }}/4 \
+            --results "test-results/test-automated-${{ matrix.os }}-${{ matrix.framework }}-${{ matrix.part }}.json"
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results-${{ matrix.os }}-${{ matrix.framework }}
+          name: test-results-${{ matrix.os }}-${{ matrix.framework }}-${{ matrix.part }}
           path: test-results/
           if-no-files-found: warn
 

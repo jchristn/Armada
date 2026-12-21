@@ -91,13 +91,25 @@ namespace Test.Shared.Suites.E2E
 
             using ArmadaSocket socket = await ConnectAsync(fx).ConfigureAwait(false);
             EmployeeTrackRecordReport told = (await socket.CommandAsync<EmployeeTrackRecordReport>("get_employee_track_record", new ArmadaSocketCommand(judge.Id)).ConfigureAwait(false))!;
-            AssertEqual(JsonSerializer.Serialize(record.Detection), JsonSerializer.Serialize(told.Detection), "WebSocket");
+            // REST gives times in microseconds, and the socket as the clock gave them: a tenth of that on Linux and Windows.
+            AssertEqual(JsonSerializer.Serialize(WholeMicroseconds(record.Detection)), JsonSerializer.Serialize(WholeMicroseconds(told.Detection)), "WebSocket");
             using HttpClient mcp = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
             mcp.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.AdminToken);
             string tool = await McpTestCalls.CallToolAsync(mcp, "get_employee_track_record", new { employeeId = judge.Id }).ConfigureAwait(false);
             AssertContains("DetectionRate", tool, "MCP");
             string planned = await McpTestCalls.CallToolAsync(mcp, "run_reviewer_battery", new { employees = new[] { judge.Id }, preview = true }).ConfigureAwait(false);
             AssertContains(sharp.Id, planned, "MCP preview");
+        }
+
+        private static List<ReviewerDetection> WholeMicroseconds(List<ReviewerDetection> rows)
+        {
+            foreach (ReviewerDetection row in rows)
+            {
+                row.FirstReviewUtc = row.FirstReviewUtc.AddTicks(-(row.FirstReviewUtc.Ticks % TimeSpan.TicksPerMicrosecond));
+                row.LastReviewUtc = row.LastReviewUtc.AddTicks(-(row.LastReviewUtc.Ticks % TimeSpan.TicksPerMicrosecond));
+            }
+
+            return rows;
         }
 
         private static async Task MissionAsync(ArmadaClient c, E2EServerFixture fx)

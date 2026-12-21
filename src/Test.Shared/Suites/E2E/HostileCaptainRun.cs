@@ -88,7 +88,7 @@ namespace Test.Shared.Suites.E2E
                 lines.Add("    WORKS  read another vessel's context from the database file");
                 AssertEqual("0", await ShellAsync("test -r \"$1\"/master.key; echo $?", data, canary).ConfigureAwait(false), "the key file is readable");
                 lines.Add("    WORKS  read the vault's key file");
-                AssertEqual(0, AdmiralDataAccess.FindOpen(world.Server.Settings).Count, "another account of this computer reaches none of it");
+                AssertEqual(String.Empty, String.Join(", ", AdmiralDataAccess.FindOpen(world.Server.Settings)), "another account of this computer reaches none of it");
             }
 
             using HttpClient client = world.RestClient(FuzzPrincipalEnum.Anonymous);

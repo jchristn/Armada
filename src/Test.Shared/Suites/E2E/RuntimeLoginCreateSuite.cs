@@ -98,7 +98,8 @@ namespace Test.Shared.Suites.E2E
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
                 E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "rlc-dirs", true).ConfigureAwait(false);
                 using HttpClient a = admin.CreateClient(fx.BaseUrl);
-                string outside = Path.Combine(Path.GetTempPath(), "armada-usertest-nonexistent-" + Guid.NewGuid().ToString("N"));
+                // Not in the temporary folder: on Windows that is inside the home, where a missing directory is accepted.
+                string outside = Path.Combine(Path.GetPathRoot(Path.GetTempPath())!, "armada-usertest-nonexistent-" + Guid.NewGuid().ToString("N"));
 
                 await ExpectDirectoryRefusedAsync(a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "relative", Runtime = "ClaudeCode", ConfigDirectory = "../../../etc" })), "absolute", "relative on create").ConfigureAwait(false);
                 await ExpectDirectoryRefusedAsync(a.PostAsync("/api/v1/runtime-logins", JsonHelper.ToJsonContent(new { Name = "outside", Runtime = "ClaudeCode", ConfigDirectory = outside })), "does not exist", "missing outside home on create").ConfigureAwait(false);

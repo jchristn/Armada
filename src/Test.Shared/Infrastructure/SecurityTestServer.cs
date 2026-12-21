@@ -108,6 +108,8 @@ namespace Test.Shared.Infrastructure
 
             ArmadaSettings settings = new ArmadaSettings();
             settings.DataDirectory = server.TempDir;
+            // Private to its owner, as the Admiral creates it. The temporary folder of Linux is open to every account.
+            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(server.TempDir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             TestLoginPaths.Isolate(settings, server.TempDir);
             settings.DatabasePath = sqlitePath;
             settings.Database = dbSettings;

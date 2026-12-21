@@ -28,6 +28,10 @@ cd ../..
 Database-backed tests run against SQLite in-process by default. The PostgreSQL
 driver is exercised by the same descriptors through `--db-*` (see [Multi-Database Testing](#multi-database-testing)).
 
+A full run takes more than an hour. `--part 2/4` runs the second of four parts, which together hold every suite once;
+`full.yml` runs the four parts of each system on machines of their own. A failure prints its reason when it happens, and
+again at the end.
+
 ## Employee priorities (1.1.0)
 
 At the 1.1.0 release (when Armada still targeted net8.0 as well), the complete console suites passed on net8.0 and net10.0: 4,494 passed, zero failures, and nine provider/baseline-dependent skips out of 4,503 descriptors. Dashboard Vitest passes 751 tests; mobile Jest passes 1,201. The priority/routing/persistence subset also runs unchanged against SQLite, PostgreSQL, MySQL, and SQL Server, with 52 passing descriptors per provider, including the tenant-fence regression. The xUnit/NUnit adapters execute the same routing descriptors.

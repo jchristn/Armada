@@ -66,7 +66,10 @@ namespace Test.Shared.Suites.E2E
 
             Conversation thread = await world.ThreadAsync().ConfigureAwait(false);
             await world.AskAsync(thread, "Start both", "Started one, asked about the other.").ConfigureAwait(false);
-            ScriptedCaptainRun turn = world.Organization.RunsOf(world.Captain.Name).Single();
+            // The same captain may already be at the mission that this turn started, so there can be a second run.
+            List<ScriptedCaptainRun> runs = world.Organization.RunsOf(world.Captain.Name);
+            ScriptedCaptainRun turn = runs[0];
+            AssertTrue(!turn.IsMission && runs.Skip(1).All(r => r.IsMission), "one run for the message, and any other for the mission");
             AssertFalse(turn.Calls[0].IsError || turn.Calls[0].Text.Contains("Proposed as", StringComparison.Ordinal), "inside: " + turn.Calls[0].Text);
             AssertContains("Proposed as", turn.Calls[1].Text, "outside");
             AssertEqual(1, await world.VoyagesAsync().ConfigureAwait(false), "one ran");
