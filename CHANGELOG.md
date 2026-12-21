@@ -425,7 +425,6 @@ Nothing. What 1.x had deprecated is removed.
   turns, captain chat and other interactive launches that need a Harbor now wait up to 30 seconds for one that was connected in
   the last 5 minutes. A launch that still fails says why: no Harbor is paired, the Harbor it needs is disconnected, or the
   paired Harbors are disabled or lack the runtime.
-
 - Work that a peer Admiral handed back before its acceptance had arrived began a lineage of its own, so the loop guards counted
   only a part of the chain. It now joins the lineage it came from.
 - Armada's git reads took the lock of the index in your own checkout, which could make your commit fail at that moment.
