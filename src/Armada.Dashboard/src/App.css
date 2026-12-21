@@ -8553,7 +8553,8 @@ tr.row-muted td { opacity: 0.72; }
 /* Icon-only copy on each response, pinned to the right of its header row. */
 .ask-msg-copy { align-self: center; margin-left: auto; }
 .ask-waiting { align-self: flex-start; }
-.ask-reassign { align-self: flex-start; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; max-width: 100%; }
+.ask-readiness { margin-top: 0.5rem; overflow-wrap: anywhere; }
+.ask-reassign { margin-top: 0.5rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; max-width: 100%; }
 .ask-reassign select { width: auto; min-width: 0; max-width: min(320px, 100%); padding: 0.35rem 0.5rem; font-size: 0.82rem; }
 .ask-msg-result-head, .ask-msg-summary-head, .ask-msg-error-head, .ask-milestone-head {
     display: flex;

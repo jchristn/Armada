@@ -66,7 +66,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   zooms. See `docs/EMPLOYEES.md`, `docs/DUTIES.md` and `docs/ORGANIZATIONS.md`.
 - **Executives.** Create one from a template or blank, talk to it in conversations, and share a conversation with the members
   of its office, who can write in it under their own names. A message sent while it answers waits for the next turn. Before you
-  send, the conversation says when nobody can answer, for example because no captain is signed in. See `docs/EXECUTIVES.md`.
+  send, the conversation says when nobody can answer, for example because no captain is signed in. The dashboard keeps that
+  notice above the message box, with the reason and its links, while a reply waits. See `docs/EXECUTIVES.md`.
 - **Move a waiting reply to another captain.** When a reply cannot start because its captain is busy or unavailable, Change
   captain beside the reason (or the captain picker) moves it to another one or to any free captain, without sending the
   message again. Later messages follow. `POST /api/v1/conversations/{id}/captain-reassign`; `includeCaptains=true` on
