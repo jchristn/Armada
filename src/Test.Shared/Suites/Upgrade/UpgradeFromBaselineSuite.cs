@@ -695,7 +695,7 @@ namespace Test.Shared.Suites.Upgrade
             }
 
             Pipeline full = await GetAsync<Pipeline>(api, "/api/v1/pipelines/FullPipeline").ConfigureAwait(false);
-            AssertTrue(full.Stages.Any(s => s.EmployeeName == "Recorder"), "built-in FullPipeline upgraded with the Recorder stage");
+            AssertTrue(full.Stages.Any(s => DutyResolver.Of(s) == DutyEnum.Record), "built-in FullPipeline upgraded with the Recorder stage: " + String.Join(", ", full.Stages.Select(s => s.EmployeeName + " " + s.Duty)));
             Pipeline editedPipeline = await GetAsync<Pipeline>(api, "/api/v1/pipelines/" + _Seed.EditedBuiltInPipelineName).ConfigureAwait(false);
             AssertEqual(_Seed.EditedBuiltInPipelineDescription, editedPipeline.Description, "edited built-in pipeline kept after seeding");
             Employee editedPersona = await GetAsync<Employee>(api, "/api/v1/employees/by-name/" + _Seed.EditedBuiltInPersonaName).ConfigureAwait(false);
@@ -793,7 +793,7 @@ namespace Test.Shared.Suites.Upgrade
             AssertNotNull(custom, _Seed.CustomPersonaName + " in tenant " + Constants.DefaultTenantId + "; moved: " + string.Join(", ", report.Detail.Employees.Select(e => e.TenantId + "/" + e.EmployeeName)));
             AssertEqual(_Seed.CustomPersonaDescription, custom.Description, "custom description");
             AssertEqual(_Seed.CustomPersonaDefaultCaptainId, custom.DefaultCaptainId, "custom default captain");
-            AssertEqual(DutyEnum.General, custom.Duties.Single(), "custom duty");
+            AssertEqual(DutyEnum.Judge, custom.Duties.Single(), "custom duty");
             Employee architect = (await db.Employees.ReadByNameAsync(Constants.DefaultTenantId, _Seed.EditedBuiltInPersonaName, ct).ConfigureAwait(false))!;
             AssertEqual(_Seed.EditedBuiltInPersonaDescription, architect.Description, "edited built-in description");
             AssertEqual(DutyEnum.Plan, architect.Duties.Single(), "Architect plans");
@@ -825,7 +825,7 @@ namespace Test.Shared.Suites.Upgrade
             List<string> judge = await isolated.QueryStringsAsync("SELECT e.name FROM missions m JOIN employees e ON e.id = m.employee_id WHERE m.id = '" + _Seed.MarkerMissionIds["judge"] + "'", ct).ConfigureAwait(false);
             AssertEqual(OfKey("Judge"), judge.Single(), "the Judge mission has the Judge");
             AssertEqual(OfKey("Judge"), (await isolated.QueryStringsAsync("SELECT e.name FROM stage_outcomes o JOIN employees e ON e.id = o.employee_id WHERE o.id = 'sto_upgrade_seeded'", ct).ConfigureAwait(false)).Single(), "and so has its outcome");
-            AssertEqual("Build,General", string.Join(",", await isolated.QueryStringsAsync("SELECT duty FROM captain_allowed_duties WHERE captain_id = '" + _Seed.CaptainId + "' ORDER BY duty", ct).ConfigureAwait(false)), "allowed duties");
+            AssertEqual("Build,Judge", string.Join(",", await isolated.QueryStringsAsync("SELECT duty FROM captain_allowed_duties WHERE captain_id = '" + _Seed.CaptainId + "' ORDER BY duty", ct).ConfigureAwait(false)), "allowed duties");
             AssertTrue(report.Detail.Findings.Any(f => f.Kind == UpgradeFindingKindEnum.CaptainPreference), "the preference is reported");
 
             // The auto-approve switches are a captain's policy and a vessel's rule.

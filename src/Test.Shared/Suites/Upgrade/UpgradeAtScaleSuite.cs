@@ -266,7 +266,7 @@ namespace Test.Shared.Suites.Upgrade
             {
                 string tenant = table == "pipeline_stages" ? "(SELECT p.tenant_id FROM pipelines p WHERE p.id = m.pipeline_id)" : "m.tenant_id";
                 string seeded = table == "missions" ? "msn_scale_%" : table == "stage_outcomes" ? "sto_scale_%" : "pps_scale_%";
-                await ExpectAsync(database, wrong, table + " without the employee of its name and tenant", 0, "SELECT COUNT(*) FROM " + table + " m WHERE m.id LIKE '" + seeded + "' AND NOT EXISTS (SELECT 1 FROM employees e WHERE e.id = m.employee_id AND e.name = m.employee_name AND e.tenant_id = " + tenant + ")", ct).ConfigureAwait(false);
+                await ExpectAsync(database, wrong, table + " without the employee of its name and tenant", 0, "SELECT COUNT(*) FROM " + table + " m WHERE m.id LIKE '" + seeded + "' AND NOT EXISTS (SELECT 1 FROM employees e WHERE e.id = m.employee_id AND (e.name = m.employee_name OR (e.is_built_in AND m.employee_name IN ('Worker', 'Judge', 'Architect'))) AND e.tenant_id = " + tenant + ")", ct).ConfigureAwait(false);
                 await ExpectAsync(database, wrong, table + " without a duty", 0, "SELECT COUNT(*) FROM " + table + " WHERE id LIKE '" + seeded + "' AND duty IS NULL", ct).ConfigureAwait(false);
             }
 
@@ -367,7 +367,7 @@ namespace Test.Shared.Suites.Upgrade
             string text = await answer.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             AssertTrue(answer.IsSuccessStatusCode, "dispatched: " + text);
             List<string> stages = await _Upgraded!.QueryStringsAsync("SELECT m.employee_name || ' ' || m.duty || ' ' || e.tenant_id FROM missions m JOIN voyages v ON v.id = m.voyage_id JOIN employees e ON e.id = m.employee_id WHERE v.title = 'After the upgrade'", ct).ConfigureAwait(false);
-            AssertEqual("Judge Judge default|Worker Build default|scale-persona-0 General default", String.Join("|", stages.OrderBy(s => s, StringComparer.Ordinal)), "one mission for each stage");
+            AssertEqual("Code Reviewer Judge default|Software Engineer Build default|scale-persona-0 Build default", String.Join("|", stages.OrderBy(s => s, StringComparer.Ordinal)), "one mission for each stage");
         }
 
         private async Task StopAtEachMigrationAsync(CancellationToken ct)

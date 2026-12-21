@@ -41,9 +41,10 @@ namespace Armada.Core.Database
         /// </summary>
         /// <param name="context">Connection and provider.</param>
         /// <param name="personas">The personas.</param>
+        /// <param name="personaTenant">Tenant whose personas the names mean, or null for the captain's own.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>One plan for each captain with allowed personas; empty when the column is gone.</returns>
-        internal static async Task<List<CaptainDutyPlan>> ReadAsync(SchemaStepContext context, LegacyPersonaIndex personas, CancellationToken token = default)
+        internal static async Task<List<CaptainDutyPlan>> ReadAsync(SchemaStepContext context, LegacyPersonaIndex personas, string? personaTenant, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(personas);
@@ -53,7 +54,7 @@ namespace Armada.Core.Database
             return await context.QueryAsync("SELECT id, tenant_id, name, allowed_personas FROM captains WHERE allowed_personas IS NOT NULL AND allowed_personas <> '' ORDER BY id", reader =>
             {
                 string? tenant = reader.IsDBNull(1) ? null : reader.GetString(1);
-                return Create(reader.GetString(0), tenant, reader.GetString(2), reader.GetString(3), personas.OfTenant(tenant));
+                return Create(reader.GetString(0), tenant, reader.GetString(2), reader.GetString(3), personas.OfTenant(personaTenant ?? tenant));
             }, token).ConfigureAwait(false);
         }
 

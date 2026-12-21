@@ -60,7 +60,7 @@ namespace Armada.Core.Database
             PersonaMovePlan plan = new PersonaMovePlan
             {
                 Personas = personas,
-                Captains = await CaptainDutyPlan.ReadAsync(context, personas, token).ConfigureAwait(false),
+                Captains = await CaptainDutyPlan.ReadAsync(context, personas, null, token).ConfigureAwait(false),
                 Profiles = await ProfileOverridePlan.ReadAsync(context, personas, token).ConfigureAwait(false)
             };
             foreach (LegacyPersonaReference reference in LegacyPersonaReference.All)

@@ -13,6 +13,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Releases;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -182,6 +183,12 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(own.Id, LegacyPersonaDuties.Find("Judge", new[] { reviewer, own })?.Id, "unless somebody has the name now");
                 AssertNull(LegacyPersonaDuties.Find("Judge", new[] { new Employee(BuiltInEmployeeNames.CodeReviewer, "custom") }), "a person's own employee has no earlier name");
                 AssertEqual(DutyEnum.Plan, DutyResolver.Of(new PipelineStage(1, "Architect")), "pipeline stage");
+                Employee engineer = new Employee(BuiltInEmployeeNames.ReleaseEngineer, "employee.release_engineer") { IsBuiltIn = true, Duties = new List<DutyEnum> { DutyEnum.Release } };
+                Employee publisher = new Employee("Publisher", "custom") { Duties = new List<DutyEnum> { DutyEnum.Release } };
+                Employee second = new Employee("Publisher 2", "custom") { Duties = new List<DutyEnum> { DutyEnum.Release } };
+                AssertEqual(engineer.Id, ReleasePipeline.Publisher(null, new[] { engineer, reviewer })?.Id, "the built-in Release Engineer publishes for a tenant without a publisher");
+                AssertEqual(publisher.Id, ReleasePipeline.Publisher(null, new[] { engineer, publisher })?.Id, "a tenant's own publisher still does");
+                AssertNull(ReleasePipeline.Publisher(null, new[] { engineer, publisher, second }), "a person says which of two");
                 AssertEqual(DutyEnum.Record, DutyResolver.Of(new StageOutcome { EmployeeName = "Recorder" }), "stage outcome");
                 AssertEqual(DutyEnum.Lint, DutyResolver.Of(new MissionSummary { EmployeeName = "Linter" }), "mission summary");
                 return Task.CompletedTask;

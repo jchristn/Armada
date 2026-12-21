@@ -49,7 +49,7 @@ namespace Test.Shared.Suites.Services
                 Harness h = new Harness(testDb, new DirCreatingGitService());
                 h.Captains.OnLaunchAgent = (_, _, _) => Task.FromResult(4242);
 
-                Employee worker = new Employee(LegacyPersonaDuties.Worker, "employee.worker");
+                Employee worker = new Employee(BuiltInEmployeeNames.SoftwareEngineer, "employee.worker") { IsBuiltIn = true, Duties = new List<DutyEnum> { DutyEnum.Build } };
                 worker.CaptainPriorities = new List<EmployeeCaptainPriority> { new EmployeeCaptainPriority { Runtime = AgentRuntimeEnum.Mux } };
                 await testDb.Driver.Employees.CreateAsync(worker).ConfigureAwait(false);
 

@@ -109,7 +109,7 @@ namespace Test.Shared.Suites.Tui
                     put = body;
                     return StubHttpHandler.Response(HttpStatusCode.OK, Profile("ppr_1", "Web project", "TenantWide"));
                 });
-                stub.Json("GET", "/api/v1/project-profiles/ppr_1/employee-preview/Architect", "{\"EmployeeName\":\"Architect\",\"BaseTemplateName\":\"employee.architect\",\"EffectiveTemplateName\":\"employee.architect.web\",\"BasePrompt\":\"You are an architect.\\nPlan the work.\",\"EffectivePrompt\":\"You are an architect.\\nPlan the web work.\",\"IsOverridden\":true}");
+                stub.Json("GET", "/api/v1/project-profiles/ppr_1/employee-preview/Principal%20Architect", "{\"EmployeeName\":\"Architect\",\"BaseTemplateName\":\"employee.architect\",\"EffectiveTemplateName\":\"employee.architect.web\",\"BasePrompt\":\"You are an architect.\\nPlan the work.\",\"EffectivePrompt\":\"You are an architect.\\nPlan the web work.\",\"IsOverridden\":true}");
                 stub.On("DELETE", "/api/v1/project-profiles/ppr_1", body => { deleted = true; return StubHttpHandler.Response(HttpStatusCode.NoContent, ""); });
                 using (TuiTestHost host = TuiEntityFixtures.Open(stub, "/project-profiles/ppr_1"))
                 {

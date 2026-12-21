@@ -7,6 +7,7 @@ namespace Armada.Core.Services.Releases
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Authorization;
+    using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
 
@@ -665,15 +666,13 @@ namespace Armada.Core.Services.Releases
             List<Employee> everybody = (await Parts.Database.Employees.EnumerateAsync(new ScopedEnumerationFilter { TenantId = run.TenantId }, null, token).ConfigureAwait(false)).Where(e => e.Status == EmployeeStatusEnum.Active).ToList();
             if (!String.IsNullOrWhiteSpace(employee))
             {
-                Employee named = everybody.FirstOrDefault(e => e.Id == employee.Trim() || String.Equals(e.Name, employee.Trim(), StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException("Employee " + employee + " was not found or is not active.", nameof(employee));
+                Employee named = everybody.FirstOrDefault(e => e.Id == employee.Trim()) ?? LegacyPersonaDuties.Find(employee, everybody) ?? throw new ArgumentException("Employee " + employee + " was not found or is not active.", nameof(employee));
                 if (!named.Duties.Contains(DutyEnum.Release)) throw new ArgumentException("Employee " + named.Name + " does not hold the Release duty.", nameof(employee));
                 run.EmployeeId = named.Id;
             }
             else
             {
-                List<Employee> publishers = everybody.Where(e => e.Duties.Contains(DutyEnum.Release)).ToList();
-                Employee? chosen = ReleasePipeline.Named(await ReleasePipeline.StageAsync(Parts.Database, ReleaseStageEnum.Publish, token).ConfigureAwait(false), publishers);
-                run.EmployeeId = chosen?.Id ?? (publishers.Count == 1 ? publishers[0].Id : null);
+                run.EmployeeId = ReleasePipeline.Publisher(await ReleasePipeline.StageAsync(Parts.Database, ReleaseStageEnum.Publish, token).ConfigureAwait(false), everybody)?.Id;
             }
 
             // One the stage names, unless that is the built-in Judge of a pipeline nobody changed. Then one of the organization

@@ -32,10 +32,20 @@ namespace Armada.Core.Database
             if (!await context.TableExistsAsync("personas", token).ConfigureAwait(false)) return new List<string>();
             LegacyPersonaIndex personas = await LegacyPersonaIndex.ReadAsync(context, token).ConfigureAwait(false);
             HashSet<string> stored = new HashSet<string>(await context.ReadColumnAsync("SELECT captain_id || ' ' || duty FROM captain_allowed_duties", token).ConfigureAwait(false), StringComparer.Ordinal);
-            return (await CaptainDutyPlan.ReadAsync(context, personas, token).ConfigureAwait(false))
-                .SelectMany(plan => plan.Duties.Select(duty => plan.CaptainId + " " + duty))
+            List<CaptainDutyPlan> plans = await CaptainDutyPlan.ReadAsync(context, personas, null, token).ConfigureAwait(false);
+            // SystemTenantMoveStep has moved the captains of ten_system to default by now, but not the personas they were
+            // planned from, so a captain of default may owe its duties to the personas of either tenant.
+            List<CaptainDutyPlan> system = await CaptainDutyPlan.ReadAsync(context, personas, Constants.SystemTenantId, token).ConfigureAwait(false);
+            HashSet<string> moved = new HashSet<string>(system.Where(plan => (plan.TenantId ?? Constants.DefaultTenantId) == Constants.DefaultTenantId && Rows(plan).All(stored.Contains)).Select(plan => plan.CaptainId), StringComparer.Ordinal);
+            return plans.Where(plan => !moved.Contains(plan.CaptainId))
+                .SelectMany(Rows)
                 .Where(row => !stored.Contains(row))
                 .Select(row => "captain and duty " + row + " are missing").ToList();
+        }
+
+        private static IEnumerable<string> Rows(CaptainDutyPlan plan)
+        {
+            return plan.Duties.Select(duty => plan.CaptainId + " " + duty);
         }
     }
 }

@@ -20,13 +20,13 @@ What a new vessel needs before its first release, in order. The example publishe
    armada registry add nuget --kind NuGet --secret nuget-key --vessel my-library --package My.Library --artifact '*.nupkg' --key-reach "push My.* only"
    ```
 
-4. **Who publishes.** An employee with the `Release` duty that may publish there, and that may use the key. Brokered means that Armada
-   pushes and the employee never has the key.
+4. **Who publishes.** An employee with the `Release` duty that may publish there, and that may use the key. Every tenant has one, the
+   Release Engineer; your own (`armada employee hire "Publisher" --duty Release`) goes first when you have exactly one. Brokered means
+   that Armada pushes and the employee never has the key.
 
    ```bash
-   armada employee hire "Release Manager" --duty Release
-   armada authority grant "Release Manager" Publish --scope Registry=nuget --scope Vessel=my-library
-   armada secret grant nuget-key --employee "Release Manager" --vessel my-library --registry nuget --brokered --key-reach "push My.* only"
+   armada authority grant "Release Engineer" Publish --scope Registry=nuget --scope Vessel=my-library
+   armada secret grant nuget-key --employee "Release Engineer" --vessel my-library --registry nuget --brokered --key-reach "push My.* only"
    ```
 
 5. **Look before you start.** This changes nothing. It prints the version, the packages, every command, who publishes and verifies, the
@@ -106,7 +106,7 @@ armada release cancel rel_...                  # end it; what was published stay
 | Prepare | An employee with the `Release` duty reads the diff, proposes the version and writes the notes |
 | ApproveVersion | A person approves the number, in Needs You. No authority stands in for that. The approval is for this commit: when more lands, it goes stale and a new one is asked |
 | BuildAndTest | Armada writes the version into the version locations, builds, tests and packs at the approved commit |
-| Verify | An employee who did not build it, with the `Judge` duty, checks the result. The one that the stage names, else one of the publisher's organization, else a shared one, else the built-in Judge |
+| Verify | An employee who did not build it, with the `Judge` duty, checks the result. The one that the stage names, else one of the publisher's organization, else a shared one, else the built-in Code Reviewer |
 | Publish | One small stage for each registry, below |
 | Confirm | Armada asks each registry until it serves the version with the right digest, then installs it into an empty directory and runs the `SmokeCommand` |
 | Tag | The tag is pushed. For GitHub Releases and tag-driven workflows it is pushed first |

@@ -95,6 +95,25 @@ namespace Armada.Core.Services.Releases
         }
 
         /// <summary>
+        /// The employee that publishes a release nobody was named for: the one the stage names, or the only one of the tenant's
+        /// own that holds the Release duty, or the built-in one when the tenant has none of its own.
+        /// </summary>
+        /// <param name="stage">The Publish stage, or null.</param>
+        /// <param name="employees">The tenant's active employees.</param>
+        /// <returns>The employee, or null when several could and a person must say which.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when employees is null.</exception>
+        public static Employee? Publisher(PipelineStage? stage, IEnumerable<Employee> employees)
+        {
+            ArgumentNullException.ThrowIfNull(employees);
+            List<Employee> publishers = employees.Where(e => e.Duties.Contains(DutyEnum.Release)).ToList();
+            Employee? named = Named(stage, publishers);
+            if (named != null) return named;
+            List<Employee> own = publishers.Where(e => !e.IsBuiltIn).ToList();
+            if (own.Count == 0) own = publishers;
+            return own.Count == 1 ? own[0] : null;
+        }
+
+        /// <summary>
         /// The employee a stage names, when it is one of those given.
         /// </summary>
         /// <param name="stage">Stage, or null.</param>

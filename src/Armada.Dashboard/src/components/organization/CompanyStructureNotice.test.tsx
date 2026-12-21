@@ -60,12 +60,12 @@ describe('CompanyStructureNotice', () => {
   });
 
   it('says which step did not go through, and why an apply was refused', async () => {
-    vi.mocked(adoptCompanyStructure).mockRejectedValueOnce(new ApiError(409, 'A freeze holds this tenant.'));
+    vi.mocked(adoptCompanyStructure).mockRejectedValueOnce(new ApiError('A freeze holds this tenant.', 409, null));
     vi.mocked(adoptCompanyStructure).mockResolvedValueOnce(plan({ applied: true, steps: [step({ error: 'A freeze holds Ask Armada.' })] }));
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Show the changes' }));
     fireEvent.click(screen.getByRole('button', { name: 'Reorganize' }));
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('A freeze holds this tenant.');
     expect(onApplied).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Reorganize' }));
     expect(await screen.findByText('A freeze holds Ask Armada.')).toBeInTheDocument();
