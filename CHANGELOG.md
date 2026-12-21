@@ -292,6 +292,10 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   `.../release-approvals/{id}/deny`, MCP and WebSocket `deny_proposal`/`deny_release`, `armada release approve --deny`,
   `DenyProposalAsync`/`DenyAsync`, `denyProposal`/`denyRelease` and VS Code `armada.release.deny`. The `reject` names are
   removed; stored values stay `Rejected`, and a reviewer's verdict on work keeps its own words.
+- **The built-in employees are now a company:** a CEO (formerly Ask Armada), VP Engineering with an Engineering Manager and a
+  Release Engineer, and VP Product. New installs and upgrades from 1.x start with it. A server already on 2.0 asks once in Needs
+  You, or use the Organization page or `armada org adopt-company`. Ids, prompts and history stay, and old names keep working.
+- **Fixed: the upgrade from 1.7.0** no longer stops when a captain made with the API key allows a custom persona.
 - **Settings has five tabs in place of fourteen:** Server, Access, Security, Integrations and Diagnostics, and What Changed
   after an upgrade. Every old address opens its section, and the TUI, the phone and VS Code show the same tabs. The cards of
   What Changed use the full width. The table "Settings moved" is in `docs/DASHBOARD_NAVIGATION.md`.

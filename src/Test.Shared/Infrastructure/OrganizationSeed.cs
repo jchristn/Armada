@@ -160,6 +160,12 @@ namespace Test.Shared.Infrastructure
             Trigger trigger = await db.Triggers.CreateAsync(new Trigger { TenantId = _Tenant, Name = Marker, Kind = TriggerKindEnum.Event, TargetKind = TriggerTargetKindEnum.Employee, EmployeeId = Ids["employee"], Enabled = false, CreatedByUserId = _User }).ConfigureAwait(false);
             Ids["trigger"] = trigger.Id;
             Ids["fire"] = (await db.TriggerFires.CreateAsync(new TriggerFire { TenantId = _Tenant, TriggerId = trigger.Id, Kind = TriggerKindEnum.Event, Summary = Marker, Payload = Marker }).ConfigureAwait(false)).Id;
+            // Switched off, so nothing connects to a chat service.
+            ChatConnection chat = await db.ChatConnections.CreateAsync(new ChatConnection { TenantId = _Tenant, Name = Marker, Provider = ChatProviderEnum.Teams, Delivery = ChatDeliveryEnum.Https, Enabled = false, CreatedByUserId = _User }).ConfigureAwait(false);
+            Ids["chatconnection"] = chat.Id;
+            Ids["chatlink"] = (await db.ChatLinks.CreateAsync(new ChatLink { TenantId = _Tenant, ConnectionId = chat.Id, ChannelId = "org-channel-" + _Suffix, ChannelName = Marker, EmployeeId = Ids["employee"], Enabled = false, CreatedByUserId = _User }).ConfigureAwait(false)).Id;
+            Ids["chatperson"] = (await db.ChatPeople.CreateAsync(new ChatPerson { TenantId = _Tenant, ConnectionId = chat.Id, AccountId = "org-account-" + _Suffix, AccountName = Marker, UserId = _User }).ConfigureAwait(false)).Id;
+            Ids["standingapproval"] = (await db.StandingApprovals.CreateAsync(new StandingApproval { TenantId = _Tenant, EmployeeId = Ids["employee"], Acts = new List<HostCommandActKindEnum> { HostCommandActKindEnum.StoreCommand }, Reason = Marker, GrantedByUserId = _User }).ConfigureAwait(false)).Id;
             Ids["push"] = (await db.PushDevices.CreateAsync(new PushDevice { TenantId = _Tenant, UserId = _User, ExpoPushToken = "ExponentPushToken[" + _Suffix + "]", DeviceName = Marker }).ConfigureAwait(false)).Id;
 
             EmployeeService employees = new EmployeeService(db, new OrganizationTreeService(db));

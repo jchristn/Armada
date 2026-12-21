@@ -46,7 +46,8 @@ namespace Test.Shared.Suites.E2E
             ["/remote-employees/"] = "remote", ["/reports/"] = "report", ["/scratch-workspaces/"] = "scratch", ["/workspace/scratch/"] = "scratch",
             ["/workspace/vessels/"] = "vessel", ["/secrets/"] = "secret", ["/secret-grants/"] = "grant", ["/skills/"] = "skill",
             ["/standing-orders/"] = "order", ["/team-connections/"] = "connection", ["/tool-servers/"] = "toolserver", ["/trials/"] = "trial",
-            ["/triggers/"] = "trigger", ["/wakes/"] = "wake"
+            ["/triggers/"] = "trigger", ["/wakes/"] = "wake", ["/standing-approvals/"] = "standingapproval",
+            ["/chat/connections/"] = "chatconnection", ["/chat/links/"] = "chatlink", ["/chat/people/"] = "chatperson"
         };
 
         // Second parameters, by name.
@@ -60,6 +61,7 @@ namespace Test.Shared.Suites.E2E
         {
             ["/battery/"] = "model evaluation, administrators of the whole server", ["/evaluation-sets/"] = "packs of the server, administrators of the whole server",
             ["/blackbox/"] = "E2E.McpTenantIsolation and the black box suites", ["/captains/"] = "E2E.CrossTenantApi", ["/check-runs/"] = "1.x",
+            ["/chat/manifests/"] = "a chat service by name",
             ["/captain-selection-decisions/"] = "E2E.CaptainSelectionApi", ["/cli-permissions/"] = "E2E.CliPermissionsApi", ["/credentials/"] = "E2E.Credentials",
             ["/deployments/"] = "1.x", ["/docks/"] = "1.x", ["/employee-templates/library/"] = "the library that ships with the product", ["/environments/"] = "1.x",
             ["/events/"] = "1.x", ["/failure-cause-rules/"] = "1.x", ["/fleets/"] = "E2E.CrossTenantApi", ["/fleet-actions/"] = "1.x", ["/fleet-action-runs/"] = "1.x",
@@ -96,7 +98,7 @@ namespace Test.Shared.Suites.E2E
         // Routes that have another answer than "not found" for a record that does not exist, the same for both.
         private static readonly HashSet<string> _OtherAnswer = new HashSet<string>(StringComparer.Ordinal)
         {
-            "GET /missions/{id}/blackbox/entries", "POST /missions/{id}/blackbox/entries/enumerate"
+            "GET /missions/{id}/blackbox/entries", "POST /missions/{id}/blackbox/entries/enumerate", "POST /chat/connections/{id}/teams"
         };
 
         private E2ETenantUser? _A;
