@@ -1,0 +1,324 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { enumerateArtifacts, getMission, getMissionDiff, getMissionInstructions, getMissionLog, getMissionWaits, listHandoffArtifacts, listMissionSubmissions } from 'armada-ai-client';
+import type { MissionFlow, MissionFlowRun, MissionFlowStage } from 'armada-ai-client/types/models';
+import type { HandoffArtifact, HandoffFinding } from 'armada-ai-client/types/operator';
+import { upstreamStage, type FlowEdge, type FlowGraph, type FlowNode, type FlowStats } from '../../../lib/missionFlow';
+import { summarizeWaits, waitBreakdown } from '../../../lib/missionWaits';
+import { submissionFindings, submissionHeadline } from '../../../lib/reliability';
+import { formatTokens } from '../../../lib/tokenUsage';
+import { useLocale } from '../../../context/LocaleContext';
+import DiffViewer from '../../shared/DiffViewer';
+import LogViewer from '../../shared/LogViewer';
+import type { FlowWords } from './useFlowWords';
+
+/** Findings listed in the panel; the mission page has the rest. */
+const FINDINGS_SHOWN = 8;
+const LOG_LINES = 500;
+
+interface Loaded<T> { data: T | null; error: string | null; loading: boolean }
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** Read one thing for the panel. It keeps what it has while it reads again, and its failure is its own. */
+function useLoaded<T>(key: string | null, read: () => Promise<T>): Loaded<T> {
+  const [state, setState] = useState<Loaded<T> & { subject: string | null }>({ data: null, error: null, loading: key !== null, subject: null });
+  const readRef = useRef(read);
+  readRef.current = read;
+  // The part before the bar names what is read; the rest only says that it may have changed.
+  const subject = key?.split('|')[0] ?? null;
+  useEffect(() => {
+    if (key === null) return undefined;
+    let current = true;
+    setState((previous) => ({ data: previous.subject === subject ? previous.data : null, error: null, loading: true, subject }));
+    void (async () => {
+      try {
+        const data = await readRef.current();
+        if (current) setState({ data, error: null, loading: false, subject });
+      } catch (error) {
+        if (current) setState((previous) => ({ ...previous, error: messageOf(error), loading: false }));
+      }
+    })();
+    return () => { current = false; };
+  }, [key, subject]);
+  return state;
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return <div className="mflow-panel-fact"><dt>{label}</dt><dd>{children}</dd></div>;
+}
+
+/** What is being read says so, and a failure to read is told apart from nothing recorded. */
+function Reading({ of, words, empty, children }: { of: Loaded<unknown>; words: FlowWords; empty: boolean; children: ReactNode }) {
+  if (of.error && !of.data) return <span className="mflow-panel-error">{words.t('Could not be read: {{message}}', { message: of.error })}</span>;
+  if (of.loading && !of.data) return <span className="text-dim">{words.t('Loading...')}</span>;
+  return empty ? <span className="text-dim">{words.unknown}</span> : <>{children}</>;
+}
+
+function Section({ name, title, children }: { name: string; title: string; children: ReactNode }) {
+  return <section className="mflow-panel-section" data-section={name}><h5>{title}</h5>{children}</section>;
+}
+
+type Finding = Pick<HandoffFinding, 'file' | 'line' | 'summary' | 'requiredFix'> & { severity: string };
+
+function Findings({ findings, words }: { findings: readonly Finding[]; words: FlowWords }) {
+  const { t } = words;
+  return (
+    <>
+      <ul className="mflow-findings">
+        {findings.slice(0, FINDINGS_SHOWN).map((finding, index) => (
+          <li key={index} className={finding.severity.toLowerCase() === 'blocking' ? 'is-blocking' : undefined}>
+            <strong>{t(finding.severity.toLowerCase() === 'blocking' ? 'Blocking' : 'Not blocking')}</strong>{' '}
+            <span data-i18n-skip="true">{finding.file && <code>{finding.file}{finding.line ? `:${finding.line}` : ''}</code>} {finding.summary}{finding.requiredFix ? ` ${finding.requiredFix}` : ''}</span>
+          </li>
+        ))}
+      </ul>
+      {findings.length > FINDINGS_SHOWN && <p className="text-dim">{t('{{count}} more on the mission page', { count: findings.length - FINDINGS_SHOWN })}</p>}
+    </>
+  );
+}
+
+/** The four sections of one run: what it was given, what it made, what it took and how it ended. */
+function RunSections({ flow, stage, run, words, now }: { flow: MissionFlow; stage: MissionFlowStage; run: MissionFlowRun; words: FlowWords; now: number }) {
+  const { t, unknown } = words;
+  const { formatDateTime } = useLocale();
+  const id = stage.missionId;
+  const upstream = upstreamStage(flow, stage);
+  const isLast = run === stage.runs[stage.runs.length - 1];
+  const version = `${stage.status}:${stage.runCount}`;
+  const mission = useLoaded(`${id}|${version}`, () => getMission(id));
+  const submissions = useLoaded(`${id}|${version}`, () => listMissionSubmissions(id));
+  const handoffs = useLoaded(`${id}|${version}`, () => listHandoffArtifacts(id, { maxResults: 100 }));
+  const received = useLoaded(upstream ? `${upstream.missionId}|${upstream.status}:${upstream.runCount}` : null, () => listHandoffArtifacts(upstream!.missionId, { maxResults: 100 }));
+  const waits = useLoaded(`${id}|${version}`, () => getMissionWaits(id));
+  const artifacts = useLoaded(stage.artifactCount > 0 ? `${id}|${stage.artifactCount}` : null, () => enumerateArtifacts({ missionId: id, maxResults: 20 }));
+  const [text, setText] = useState<{ title: string; content: string; markdown: boolean } | null>(null);
+  const [diff, setDiff] = useState<{ rawDiff: string; loading: boolean; error?: string } | null>(null);
+
+  // Rows come newest first: the newest of this run.
+  const handoff: HandoffArtifact | null = handoffs.data?.objects.find((row) => row.attempt === run.attempt) ?? null;
+  const upstreamHandoff = received.data?.objects[0] ?? null;
+  // A submission does not say its run, so only the last run may claim the newest one.
+  const submission = isLast ? submissions.data?.[0] ?? null : null;
+  const headline = submission ? submissionHeadline(submission) : null;
+  const summary = headline?.summary || (isLast ? stage.submissionSummary : null);
+  const findings: Finding[] = submission && submissionFindings(submission).length > 0
+    ? submissionFindings(submission).map((finding) => ({ file: finding.file, line: finding.line, severity: finding.severity, summary: finding.scenario, requiredFix: finding.requiredFix }))
+    : handoff?.findings ?? [];
+  const verdict = run.verdict ?? (isLast ? stage.verdict : null);
+  const reason = run.failureReason ?? (isLast ? stage.failureReason : null);
+  const brief = mission.data?.description ?? null;
+  const playbooks = mission.data?.playbookSnapshots ?? [];
+  const waited = waits.data ? summarizeWaits(waits.data.objects, now) : null;
+  const checks = handoff?.checkResults ?? [];
+
+  async function openText(title: string, markdown: boolean, read: () => Promise<string>) {
+    setText({ title, content: t('Loading...'), markdown: false });
+    try {
+      setText({ title, content: (await read()) || unknown, markdown });
+    } catch (error) {
+      setText({ title, content: t('Could not be read: {{message}}', { message: messageOf(error) }), markdown: false });
+    }
+  }
+  async function openDiff() {
+    setDiff({ rawDiff: '', loading: true });
+    try {
+      const result = await getMissionDiff(id);
+      setDiff({ rawDiff: result?.diff || '', loading: false, error: result?.error });
+    } catch (error) {
+      setDiff({ rawDiff: '', loading: false, error: messageOf(error) });
+    }
+  }
+
+  return (
+    <>
+      <Section name="inputs" title={t('Inputs')}>
+        <h6>{t('Brief')}</h6>
+        <Reading of={mission} words={words} empty={!brief}><p className="mflow-text" data-i18n-skip="true" tabIndex={0}>{brief}</p></Reading>
+        <dl>
+          <Fact label={t('Received from')}>
+            {upstream
+              ? <><Link to={`/missions/${encodeURIComponent(upstream.missionId)}#flow`} data-i18n-skip="true">{words.employee(upstream)}</Link>{upstream.submissionSummary ? <span className="mflow-quote" data-i18n-skip="true">{upstream.submissionSummary}</span> : null}</>
+              : t('The request')}
+          </Fact>
+          {upstream && (
+            <Fact label={t('Handoff')}>
+              <Reading of={received} words={words} empty={!upstreamHandoff}>
+                {upstreamHandoff && [
+                  upstreamHandoff.verdict ? <span key="v" data-i18n-skip="true">{upstreamHandoff.verdict}</span> : null,
+                  upstreamHandoff.commitHash ? <code key="c">{upstreamHandoff.commitHash.slice(0, 7)}</code> : null,
+                  upstreamHandoff.findings.length > 0 ? <span key="f">{t('{count, plural, one {# finding} other {# findings}}', { count: upstreamHandoff.findings.length })}</span> : null,
+                  upstreamHandoff.requiredActions.length > 0 ? <span key="r">{t('{count, plural, one {# required action} other {# required actions}}', { count: upstreamHandoff.requiredActions.length })}</span> : null,
+                  <span key="t" className="text-dim">{formatDateTime(upstreamHandoff.createdUtc)}</span>,
+                ].filter(Boolean).flatMap((part, index) => (index > 0 ? [<span key={`s${index}`} aria-hidden="true">, </span>, part] : [part]))}
+              </Reading>
+            </Fact>
+          )}
+          <Fact label={t('Playbooks')}>
+            <Reading of={mission} words={words} empty={false}>
+              {playbooks.length === 0 ? t('None') : playbooks.map((playbook, index) => <span key={`${playbook.fileName}${index}`} className="mflow-chip" title={playbook.description ?? undefined} data-i18n-skip="true">{playbook.fileName}</span>)}
+            </Reading>
+          </Fact>
+        </dl>
+        <button type="button" className="btn btn-sm" onClick={() => void openText(t('Mission Instructions'), true, async () => (await getMissionInstructions(id)).content)}>{t('Instructions')}</button>
+      </Section>
+
+      <Section name="output" title={t('Output')}>
+        <Reading of={submissions} words={words} empty={!summary}><p className="mflow-text" data-i18n-skip="true" tabIndex={0}>{summary}</p></Reading>
+        <dl>
+          <Fact label={t('Commit')}>{(isLast ? stage.commitHash : handoff?.commitHash) ? <code data-i18n-skip="true">{(isLast ? stage.commitHash : handoff?.commitHash)!.slice(0, 12)}</code> : unknown}</Fact>
+          <Fact label={t('Change')}>{isLast && stage.diff ? <>{t('{count, plural, one {# file} other {# files}}', { count: stage.diff.files })} <span className="mflow-add">+{stage.diff.added}</span> <span className="mflow-remove">{'\u2212'}{stage.diff.removed}</span></> : unknown}</Fact>
+          <Fact label={t('Artifacts')}>
+            {stage.artifactCount === 0 ? t('None') : <Reading of={artifacts} words={words} empty={!artifacts.data?.objects.length}>
+              {artifacts.data?.objects.map((artifact) => <Link key={artifact.id} className="mflow-chip" to={`/missions/${encodeURIComponent(id)}`} data-i18n-skip="true">{artifact.name}</Link>)}
+            </Reading>}
+          </Fact>
+        </dl>
+        <button type="button" className="btn btn-sm" onClick={() => void openDiff()}>{t('Diff')}</button>
+      </Section>
+
+      <Section name="telemetry" title={t('Telemetry')}>
+        <dl>
+          <Fact label={t('Started')}>{run.startedUtc ? formatDateTime(run.startedUtc) : unknown}</Fact>
+          <Fact label={t('Ended')}>{run.endedUtc ? formatDateTime(run.endedUtc) : unknown}</Fact>
+          <Fact label={t('Time')}>{words.duration(words.runTime(stage, run))}</Fact>
+          <Fact label={t('Waits')}><Reading of={waits} words={words} empty={!waited || waited.byGate.length === 0}>{waited && waitBreakdown(waited, t)}</Reading></Fact>
+          <Fact label={t('Runs')}>{stage.runCount}{stage.tierUpCount > 0 ? `, ${t('{count, plural, one {# tier-up} other {# tier-ups}}', { count: stage.tierUpCount })}` : ''}</Fact>
+          <Fact label={t('Tokens in')}>{run.usage ? `${run.usage.estimated ? '~' : ''}${formatTokens(run.usage.inputTokens)}` : unknown}{run.usage && run.usage.cachedTokens > 0 ? ` (${t('{{tokens}} from cache', { tokens: formatTokens(run.usage.cachedTokens) })})` : ''}</Fact>
+          <Fact label={t('Tokens out')}>{run.usage ? `${run.usage.estimated ? '~' : ''}${formatTokens(run.usage.outputTokens)}` : unknown}</Fact>
+          <Fact label={t('Cost')}>{words.cost(run.usage) || unknown}</Fact>
+          <Fact label={t('Captain')}><span data-i18n-skip={run.captainId ? 'true' : undefined}>{run.captainName ?? run.captainId ?? unknown}</span></Fact>
+          <Fact label={t('Model')}><span data-i18n-skip={run.model ? 'true' : undefined}>{run.model ?? unknown}{run.runtime ? ` (${run.runtime})` : ''}</span></Fact>
+        </dl>
+        <button type="button" className="btn btn-sm" onClick={() => void openText(t('Log'), false, async () => (await getMissionLog(id, LOG_LINES)).log)}>{t('Log')}</button>
+      </Section>
+
+      <Section name="result" title={t('Result')}>
+        <dl>
+          <Fact label={t('Verdict')}><span data-i18n-skip={verdict ? 'true' : undefined}>{verdict ?? unknown}</span></Fact>
+          {reason && <Fact label={t('Failure reason')}><span className="mflow-panel-error" data-i18n-skip="true">{reason}</span></Fact>}
+          <Fact label={t('Checks')}>
+            <Reading of={handoffs} words={words} empty={checks.length === 0}>
+              {checks.map((check, index) => <span key={index} className="mflow-check">{t({ Passed: 'Passed', Failed: 'Failed', Skipped: 'Skipped', CouldNotRun: 'Could not run' }[check.status])}{check.failedCommand ? <code>{check.failedCommand}</code> : null}</span>)}
+            </Reading>
+          </Fact>
+          <Fact label={t('Findings')}><Reading of={submissions.data || !handoffs.data ? submissions : handoffs} words={words} empty={findings.length === 0}><Findings findings={findings} words={words} /></Reading></Fact>
+          {isLast && stage.blackBoxEntryId && <Fact label={t('Black box')}><Link to={`/blackbox/${encodeURIComponent(stage.blackBoxEntryId)}`}>{t('Open the failure record')}</Link></Fact>}
+        </dl>
+      </Section>
+
+      <LogViewer open={!!text} title={text?.title ?? ''} content={text?.content ?? ''} markdown={text?.markdown} completed onClose={() => setText(null)} />
+      <DiffViewer open={!!diff} title={t('Diff: {{title}}', { title: stage.title })} rawDiff={diff?.rawDiff ?? ''} loading={diff?.loading} error={diff?.error} onClose={() => setDiff(null)} />
+    </>
+  );
+}
+
+function RequestSections({ flow, words }: { flow: MissionFlow; words: FlowWords }) {
+  const { t, unknown } = words;
+  const { formatDateTime } = useLocale();
+  const { request } = flow;
+  const first = flow.stages[0];
+  const whole = useLoaded(first && request.briefLength > (request.brief?.length ?? 0) ? first.missionId : null, () => getMission(first.missionId));
+  return (
+    <>
+      <Section name="inputs" title={t('Inputs')}>
+        <dl>
+          <Fact label={t('Asked by')}><span data-i18n-skip="true">{words.asker(request)}</span></Fact>
+          {request.lineageId && <Fact label={t('Lineage')}><Link to={`/lineages/${encodeURIComponent(request.lineageId)}`}>{t('Open everything this request started')}</Link></Fact>}
+          {flow.voyageId && <Fact label={t('Voyage')}><Link to={`/voyages/${encodeURIComponent(flow.voyageId)}`} data-i18n-skip="true">{flow.voyageTitle ?? flow.voyageId}</Link></Fact>}
+        </dl>
+      </Section>
+      <Section name="output" title={t('Output')}>
+        <h6>{t('Brief')}</h6>
+        <p className="mflow-text" data-i18n-skip="true" tabIndex={0}>{whole.data?.description ?? request.brief ?? unknown}</p>
+        {whole.error && <span className="mflow-panel-error">{t('Could not be read: {{message}}', { message: whole.error })}</span>}
+      </Section>
+      <Section name="telemetry" title={t('Telemetry')}>
+        <dl><Fact label={t('Asked')}>{formatDateTime(request.createdUtc)}</Fact><Fact label={t('Stages')}>{flow.stages.length}</Fact></dl>
+      </Section>
+      <Section name="result" title={t('Result')}><p>{first ? t('Handed to {{name}}', { name: words.employee(first) }) : unknown}</p></Section>
+    </>
+  );
+}
+
+function ResultSections({ flow, graph, stats, words }: { flow: MissionFlow; graph: FlowGraph; stats: FlowStats; words: FlowWords }) {
+  const { t, unknown } = words;
+  const { formatDateTime } = useLocale();
+  const { stage, commit, prUrl, reason } = graph.outcome;
+  const node = graph.nodes.find((candidate) => candidate.kind === 'result');
+  return (
+    <>
+      <Section name="inputs" title={t('Inputs')}>
+        <dl><Fact label={t('Received from')}>{stage ? <Link to={`/missions/${encodeURIComponent(stage.missionId)}#flow`} data-i18n-skip="true">{words.employee(stage)}</Link> : unknown}</Fact></dl>
+      </Section>
+      <Section name="output" title={t('Output')}>
+        <dl>
+          <Fact label={t('Commit')}>{commit ? <code data-i18n-skip="true">{commit}</code> : unknown}</Fact>
+          <Fact label={t('Branch')}><span data-i18n-skip={stage?.branchName ? 'true' : undefined}>{stage?.branchName ?? unknown}</span></Fact>
+          {prUrl && <Fact label={t('Pull request')}><a href={prUrl} target="_blank" rel="noopener noreferrer" data-i18n-skip="true">{prUrl}</a></Fact>}
+          <Fact label={t('Change')}>{stats.diff ? <>{t('{count, plural, one {# file} other {# files}}', { count: stats.diff.files })} <span className="mflow-add">+{stats.diff.added}</span> <span className="mflow-remove">{'\u2212'}{stats.diff.removed}</span></> : unknown}</Fact>
+        </dl>
+      </Section>
+      <Section name="telemetry" title={t('Telemetry')}>
+        <dl>
+          <Fact label={t('Asked')}>{formatDateTime(flow.request.createdUtc)}</Fact>
+          <Fact label={t('Ended')}>{stage?.completedUtc ? formatDateTime(stage.completedUtc) : unknown}</Fact>
+          <Fact label={t('Elapsed')}>{words.duration(stats.elapsedMs)}</Fact>
+          <Fact label={t('Working')}>{words.duration(stats.workingMs)}</Fact>
+        </dl>
+      </Section>
+      <Section name="result" title={t('Result')}>
+        <p><strong>{node ? t(node.status) : unknown}</strong></p>
+        {reason && <p data-i18n-skip={stage?.failureReason === reason ? 'true' : undefined}>{stage?.failureReason === reason ? reason : t(reason)}</p>}
+        {stage?.blackBoxEntryId && <Link to={`/blackbox/${encodeURIComponent(stage.blackBoxEntryId)}`}>{t('Open the failure record')}</Link>}
+      </Section>
+    </>
+  );
+}
+
+interface FlowPanelProps {
+  flow: MissionFlow;
+  graph: FlowGraph;
+  stats: FlowStats;
+  node: FlowNode;
+  /** Set when a handover is selected; the panel then shows the step that handed it over. */
+  edge: FlowEdge | null;
+  words: FlowWords;
+  now: number;
+  /** The reader opened it just now, so the focus moves into it. */
+  takeFocus: boolean;
+  onClose: () => void;
+}
+
+/** What is behind a node or an edge: inputs, output, telemetry and result. */
+export default function FlowPanel({ flow, graph, stats, node, edge, words, now, takeFocus, onClose }: FlowPanelProps) {
+  const { t } = words;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const subject = edge?.id ?? node.id;
+  useEffect(() => {
+    if (!takeFocus) return;
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [subject, takeFocus]);
+  const target = edge ? graph.nodes.find((candidate) => candidate.id === edge.to) : null;
+  const count = edge ? words.count(edge) : null;
+  const duty = node.stage ? words.dutyOf(node.stage) : null;
+  const name = words.title(node, flow);
+  return (
+    <aside className="mflow-panel" aria-label={t('Step details')} onKeyDown={(event) => { if (event.key === 'Escape' && !event.defaultPrevented) onClose(); }}>
+      <header>
+        <div>
+          <h4 ref={heading} tabIndex={-1}>{edge && target ? t('{{from}} to {{to}}', { from: name, to: words.title(target, flow) }) : name}</h4>
+          <p className="text-dim">
+            {edge ? [words.cargo(edge), edge.detail, count].filter(Boolean).join(', ') : [duty !== name ? duty : null, node.kind === 'request' ? null : t(node.status), words.attempts(node)].filter(Boolean).join(', ')}
+          </p>
+        </div>
+        <button type="button" className="btn btn-sm" onClick={onClose} aria-label={t('Close')} title={t('Close')}>{'\u00d7'}</button>
+      </header>
+      {node.stage && <p><Link to={`/missions/${encodeURIComponent(node.stage.missionId)}`}>{t('Open the mission page of this stage')}</Link></p>}
+      {node.kind === 'request' && <RequestSections flow={flow} words={words} />}
+      {node.kind === 'result' && <ResultSections flow={flow} graph={graph} stats={stats} words={words} />}
+      {node.stage && node.run && <RunSections key={node.id} flow={flow} stage={node.stage} run={node.run} words={words} now={now} />}
+    </aside>
+  );
+}

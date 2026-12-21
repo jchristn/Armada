@@ -6810,6 +6810,27 @@
                     }
                 },
                 {
+                    "name": "Get Mission Flow",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/missions/{{missionId}}/flow",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "missions",
+                                "{{missionId}}",
+                                "flow"
+                            ]
+                        },
+                        "description": "The whole journey of the logical mission this mission is a stage of, as summaries: who asked, every stage with its runs, reworks and rescues, and the linked missions. Same scope as Get Mission; 404 otherwise."
+                    }
+                },
+                {
                     "name": "Get Mission Landing Preview",
                     "request": {
                         "method": "GET",

@@ -130,8 +130,8 @@ describe('MissionDetail waiting and landing', () => {
     renderPage();
     expect(await screen.findByText('Failure Reason')).toBeInTheDocument();
     // The reason is shown by the black box panel once it knows the mission has no entry.
-    expect(await screen.findByText(/The inference response hit the output-token limit/)).toHaveTextContent('4096');
-    expect(screen.getByText(/The inference response hit the output-token limit/)).toHaveTextContent('Remediation: Increase Max Output Tokens');
+    expect(await screen.findByText(/The inference response hit the output-token limit/, { selector: 'pre' })).toHaveTextContent('4096');
+    expect(screen.getByText(/The inference response hit the output-token limit/, { selector: 'pre' })).toHaveTextContent('Remediation: Increase Max Output Tokens');
   });
 
   it('links a failed API captain to the relevant configuration surfaces', async () => {

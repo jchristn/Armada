@@ -1,0 +1,138 @@
+/* The flow of one mission (components/missions/flow). Colors come from the theme variables; every tone also has an icon and words. */
+.mflow { container-type: inline-size; scroll-margin-top: 1rem; }
+.mflow-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; margin-bottom: 0.6rem; }
+.mflow-header h3 { margin: 0; }
+.mflow-legend, .mflow-key { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--text-dim); }
+.mflow-legend i { width: 1.5rem; border-top: 2px dashed var(--orange); }
+.mflow-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.6rem; padding: 0.45rem 0.65rem; border: 1px solid color-mix(in srgb, var(--yellow) 55%, var(--border)); border-radius: var(--radius); background: color-mix(in srgb, var(--yellow) 10%, transparent); font-size: 0.84rem; overflow-wrap: anywhere; }
+.mflow-icon { flex: none; }
+
+.mflow-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr)); gap: 0.6rem 1rem; margin: 0 0 0.75rem; }
+.mflow-stats > div { min-width: 0; }
+.mflow-stats dt { font-size: 0.74rem; color: var(--text-dim); }
+.mflow-stats dd { margin: 0; font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mflow-stats dd.is-unknown { font-size: 0.84rem; font-weight: 400; color: var(--text-dim); line-height: 1.7; }
+.mflow-stats dd.mflow-stat-note { font-size: 0.74rem; font-weight: 400; color: var(--text-dim); }
+
+.mflow-stage { display: grid; gap: 0.75rem; min-width: 0; }
+.mflow.has-side .mflow-stage.has-panel { grid-template-columns: minmax(0, 1fr) 21rem; grid-template-rows: auto 1fr; align-items: start; }
+.mflow.has-side .mflow-stage.has-panel .mflow-panel { grid-column: 2; grid-row: 1 / span 2; }
+.mflow-canvas-wrap { min-width: 0; }
+.mflow-tools { display: flex; justify-content: flex-end; gap: 0.25rem; margin-bottom: 0.35rem; }
+.mflow-tools .btn { min-width: 2rem; justify-content: center; }
+.mflow-zoom { min-width: 3.4rem !important; font-variant-numeric: tabular-nums; }
+.mflow-canvas { overflow: auto; max-height: min(560px, 80dvh); border: 1px solid var(--border); border-radius: var(--radius); cursor: grab; background-color: var(--bg); }
+[data-theme="dark"] .mflow-canvas { color-scheme: dark; }
+.mflow-canvas.is-panning { cursor: grabbing; user-select: none; }
+/* The drawing is laid out left to right in every language, as its coordinates are. */
+.mflow-chart { position: relative; margin-inline: auto; direction: ltr; }
+
+.mflow-edges { position: absolute; inset: 0; overflow: visible; }
+.mflow-edge { color: color-mix(in srgb, var(--text-dim) 75%, var(--border)); }
+.mflow-edge.is-back { color: var(--orange); }
+.mflow-edge.is-selected { color: var(--accent); }
+.mflow-edge-line { fill: none; stroke: currentColor; stroke-width: 1.8; pointer-events: none; }
+.mflow-edge.is-back .mflow-edge-line { stroke-width: 2.2; stroke-dasharray: 7 5; }
+.mflow-edge.is-link .mflow-edge-line { stroke-width: 1.4; stroke-dasharray: 2 4; }
+.mflow-edge.is-pending .mflow-edge-line { stroke-dasharray: 3 5; opacity: 0.6; }
+.mflow-edge.is-selected .mflow-edge-line { stroke-width: 3; }
+.mflow-edge-hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+.mflow-edge.is-link .mflow-edge-hit { pointer-events: none; }
+.mflow-arrow path { fill: color-mix(in srgb, var(--text-dim) 75%, var(--border)); }
+.mflow-arrow.is-back path { fill: var(--orange); }
+.mflow-label { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; max-width: 96px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-card); color: var(--text); font: inherit; font-size: 11.5px; line-height: 1.3; cursor: pointer; }
+.mflow-label.is-above { transform: translate(-50%, calc(-100% - 5px)); }
+.mflow-label.is-back { max-width: 180px; border-color: var(--orange); border-style: dashed; }
+.mflow-label:hover, .mflow-label.is-selected { border-color: var(--accent); border-style: solid; }
+.mflow-label-kind { font-weight: 600; white-space: nowrap; }
+.mflow-label-detail { color: var(--text-dim); white-space: nowrap; max-width: 82px; overflow: hidden; text-overflow: ellipsis; }
+
+.mflow-node { --mflow-tone: var(--text-dim); position: absolute; z-index: 2; box-sizing: border-box; display: flex; flex-direction: column; gap: 5px; padding: 9px 11px; border: 1px solid var(--border); border-inline-start: 4px solid var(--mflow-tone); border-radius: var(--radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: 12.5px; line-height: 1.3; text-align: start; text-decoration: none; cursor: pointer; overflow: hidden; box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 10%, transparent); }
+.mflow-node:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); border-inline-start-color: var(--mflow-tone); text-decoration: none; }
+.mflow-node.tone-done { --mflow-tone: var(--green); }
+.mflow-node.tone-running { --mflow-tone: var(--accent); }
+.mflow-node.tone-waiting { --mflow-tone: var(--yellow); }
+.mflow-node.tone-returned { --mflow-tone: var(--orange); }
+.mflow-node.tone-failed { --mflow-tone: var(--red); }
+.mflow-node.tone-pending { border-style: dashed; background: var(--bg); box-shadow: none; }
+.mflow-node.is-request, .mflow-node.is-result { background: color-mix(in srgb, var(--mflow-tone) 7%, var(--bg-card)); }
+.mflow-node.is-viewed { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent); }
+.mflow-node.is-selected { box-shadow: 0 0 0 3px var(--accent); }
+.mflow-node:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.mflow-node.is-parent, .mflow-node.is-link, .mflow-node.is-more { gap: 3px; padding-block: 7px; background: var(--bg); }
+.mflow-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mflow-avatar { width: 30px; height: 30px; font-size: 11.5px; }
+.mflow-avatar.is-empty, [data-theme="dark"] .mflow-avatar.is-empty { background: var(--bg-hover); color: var(--text-dim); }
+.mflow-names { display: flex; flex-direction: column; min-width: 0; }
+.mflow-name { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mflow-duty, .mflow-captain, .mflow-attempt { font-size: 11.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mflow-kicker { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--text-dim); }
+.mflow-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.mflow-status { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-weight: 600; }
+.mflow-status .mflow-icon { color: var(--mflow-tone); }
+.mflow-status.is-large { font-size: 14px; }
+.mflow-chip { display: inline-block; padding: 1px 7px; margin: 0 4px 2px 0; border: 1px solid var(--border); border-radius: 999px; font-size: 11px; white-space: nowrap; color: var(--text); }
+.mflow-node .mflow-chip { margin: 0; border-color: var(--orange); }
+.mflow-brief { color: var(--text-dim); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
+.is-result .mflow-brief { -webkit-line-clamp: 2; }
+.mflow-facts { display: flex; flex-direction: column; gap: 1px; }
+.mflow-fact { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.mflow-fact > :first-child { color: var(--text-dim); }
+.mflow-fact > :last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mflow-attempt { flex: none; padding: 0 5px; border-radius: 4px; background: var(--bg-hover); font-size: 10.5px; }
+.mflow-node.tone-running:not(.is-link) { animation: mflow-pulse 2.4s ease-in-out infinite; }
+.mflow-node.tone-running.is-selected { animation: none; }
+@keyframes mflow-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 28%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .mflow-node.tone-running { animation: none; } }
+
+.mflow-time { min-width: 0; }
+.mflow-time-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin-bottom: 0.25rem; }
+.mflow-time-head h4 { margin: 0; font-size: 0.9rem; }
+.mflow-key i { width: 0.9rem; height: 0.6rem; border-radius: 2px; }
+/* Beside the panel the bars have the numbers below them, as on a phone. */
+.has-side .has-panel .mflow-time button { grid-template-columns: 8rem minmax(0, 1fr); row-gap: 0; }
+.has-side .has-panel .mflow-time-value { grid-column: 2; }
+.mflow-time ul { list-style: none; margin: 0; padding: 0; }
+.mflow-time button { display: grid; grid-template-columns: 11rem minmax(0, 1fr) 20rem; align-items: center; gap: 0.75rem; width: 100%; padding: 0.22rem 0.35rem; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; font-size: 0.8rem; text-align: start; cursor: pointer; }
+.mflow-time button:hover, .mflow-time button.is-selected { background: var(--bg-hover); }
+.mflow-time button:focus-visible { outline: 2px solid var(--accent); }
+.mflow-time-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mflow-track { position: relative; height: 0.8rem; border-radius: 3px; background: color-mix(in srgb, var(--text-dim) 10%, transparent); overflow: hidden; }
+.mflow-track i { position: absolute; inset-block: 0; min-width: 2px; }
+.mflow-time .is-work { background: var(--accent); }
+.mflow-time .is-wait { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--yellow) 85%, transparent) 0 3px, color-mix(in srgb, var(--yellow) 25%, transparent) 3px 7px); }
+.mflow-time-value { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.mflow-time-value strong { color: var(--text); }
+@container (max-width: 700px) {
+  .mflow-time button { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; padding-block: 0.35rem; }
+  .mflow-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem 0.75rem; }
+}
+
+.mflow-list { margin-top: 0.75rem; font-size: 0.84rem; }
+.mflow-list summary { cursor: pointer; }
+.mflow-list li { margin: 0.25rem 0; overflow-wrap: anywhere; }
+.mflow-list button { text-align: start; white-space: normal; }
+
+.mflow-panel { min-width: 0; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); font-size: 0.84rem; }
+.mflow.has-side .mflow-panel { max-height: 40rem; overflow: auto; }
+.mflow-panel header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+.mflow-panel header p, .mflow-panel p { margin: 0.15rem 0 0.4rem; overflow-wrap: anywhere; }
+.mflow-panel h4 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.mflow-panel h4:focus { outline: none; }
+.mflow-panel h5 { margin: 0 0 0.3rem; font-size: 0.88rem; }
+.mflow-panel h6 { margin: 0.2rem 0 0; font-size: 0.78rem; font-weight: 400; color: var(--text-dim); }
+.mflow-panel-section { padding: 0.65rem 0; border-top: 1px solid var(--border); }
+.mflow-panel dl { margin: 0.2rem 0 0.45rem; }
+.mflow-panel-fact { display: grid; grid-template-columns: 6.8rem minmax(0, 1fr); gap: 0.5rem; padding: 0.12rem 0; }
+.mflow-panel-fact dt { color: var(--text-dim); }
+.mflow-panel-fact dd { margin: 0; overflow-wrap: anywhere; }
+.mflow-panel .mflow-text { max-height: 11rem; overflow: auto; white-space: pre-wrap; }
+.mflow-quote { display: block; color: var(--text-dim); }
+.mflow-panel-error { color: var(--red); }
+.mflow-add { color: var(--green); }
+.mflow-remove { color: var(--red); }
+.mflow-check { display: block; }
+.mflow-check code { margin-inline-start: 0.4rem; }
+.mflow-findings { margin: 0; padding: 0; list-style: none; }
+.mflow-findings li { padding: 0.2rem 0 0.2rem 0.5rem; margin-bottom: 0.25rem; border-inline-start: 2px solid var(--border); }
+.mflow-findings li.is-blocking { border-color: var(--red); }

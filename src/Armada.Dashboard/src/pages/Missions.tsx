@@ -424,6 +424,7 @@ export default function Missions() {
         <ActionMenu id={`mission-${m.id}`} items={[
           { label: 'Duplicate|verb', adminOnly: true, title: 'Edit a fresh standalone mission with the same instructions. Execution state and dependencies are reset.', onClick: () => void openDuplicate(m) },
           { label: 'View Detail', title: 'Open the mission page with its description, captain activity, diff and log.', onClick: () => navigate(`/missions/${m.id}`) },
+          { label: 'Flow', title: 'Show the employees this mission passed through as a flowchart, with what each received, made and used.', onClick: () => navigate(`/missions/${m.id}#flow`) },
           { label: 'Edit', adminOnly: true, title: 'Open the mission page, where Edit changes its title, description and priority.', onClick: () => navigate(`/missions/${m.id}`) },
           ...(m.status === 'Pending' ? [{ label: 'Start', title: 'Start this Pending mission now. A free captain takes it at once; if none is free it stays Pending until one is.', onClick: () => handleRestart(m) }]
             : canRestartFromHome(m.status) ? [{ label: 'Restart', adminOnly: true, title: 'Reset a Failed or Cancelled mission to Pending so it is dispatched again. Clears its captain, branch, pull request and timing.', onClick: () => handleRestart(m) }] : []),

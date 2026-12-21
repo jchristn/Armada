@@ -77,6 +77,9 @@ namespace Test.Shared.Suites.Client
                 AssertContains("[stub captain]", (await c.Missions.GetLogAsync(done.Id, 100))?.Log ?? "", "log");
                 AssertNotNull(await c.Missions.GetInstructionsAsync(done.Id), "instructions");
                 AssertEqual(setup.Vessel.Id, (await c.Missions.GetLandingPreviewAsync(done.Id))?.VesselId, "landing preview");
+                MissionFlow flow = (await c.Missions.GetFlowAsync(done.Id))!;
+                AssertEqual(done.Id, flow.Stages.Single().MissionId, "the journey of a mission of one stage");
+                AssertNotNull(flow.Stages[0].Runs.Last().EndedUtc, "its run ended");
                 await ClientContract.ExpectErrorAsync(() => c.Missions.GetGitHubPullRequestAsync(done.Id), "no pull request for a local merge");
                 await ClientContract.ExpectErrorAsync(() => c.Missions.EnumeratePullRequestReviewsAsync(done.Id, new EnumerationQuery { MaxResults = 5 }), "no pull request reviews for a local merge");
                 await ClientContract.ExpectErrorAsync(() => c.Missions.EnumeratePullRequestCommentsAsync(done.Id), "no pull request comments for a local merge");

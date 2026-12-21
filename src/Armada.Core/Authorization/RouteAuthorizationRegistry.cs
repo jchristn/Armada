@@ -101,6 +101,7 @@ namespace Armada.Core.Authorization
             Add("POST", "/api/v1/missions/{id}/handoff-artifacts/enumerate", "HandoffArtifact", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/handoff-artifacts/{id}", "HandoffArtifact", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/missions/{id}/submissions", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
+            Add("GET", "/api/v1/missions/{id}/flow", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/missions/{id}/attempts", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/reliability/summary", "StageOutcome", ResourceOperationEnum.Read, PermissionLevel.Authenticated);
             Add("GET", "/api/v1/reliability/gate-reports", "GateReport", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin);

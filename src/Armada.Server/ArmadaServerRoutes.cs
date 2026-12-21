@@ -294,6 +294,7 @@ namespace Armada.Server
 
             // Mission tree, waits and concurrency reports
             new ConcurrencyRoutes(_Components.Database).Register(_Components.App, authenticate, _Components.AuthorizationService);
+            new MissionFlowRoutes(new MissionFlowService(_Components.Database, _Components.UsagePricing)).Register(_Components.App, authenticate, _Components.AuthorizationService);
 
             // Missions
             new MissionRoutes(_Components.Database, _Components.Admiral, _Components.MissionService, _Components.Settings, _Components.Git, _Components.LandingService, _Components.LandingPreviewService, _Components.GitHubIntegrationService, _Server.Events.EmitEventAsync, _Components.MissionLanding.HandleMissionCompleteAsync, _Components.WebSocketHub, _Components.Logging, ArmadaServer.JsonOptions)

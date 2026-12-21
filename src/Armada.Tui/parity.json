@@ -4455,6 +4455,14 @@
     },
     {
       "kind": "api",
+      "key": "getMissionFlow",
+      "status": "implemented",
+      "tui": "ArmadaClient.Missions.GetFlowAsync",
+      "workstream": "W0.2",
+      "notes": "Missions"
+    },
+    {
+      "kind": "api",
       "key": "getMissionGitHubPullRequest",
       "status": "implemented",
       "tui": "ArmadaClient.Missions.GetGitHubPullRequestAsync",

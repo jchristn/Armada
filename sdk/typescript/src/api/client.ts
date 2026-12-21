@@ -17,7 +17,7 @@ import type { AgentCardDetail, AgentCardLint, AgentCardOverrides, DirectoryEntry
 import type { MissionAssignmentExplanation, PipelineComposeRequest, PipelineComposition, PipelineSuggestions, PipelineSuggestRequest } from '../types/models.ts';
 import type { CompanyReorganizationPlan, CompanyReorganizationRequest, ManifestApply, ManifestApplyQuery, ManifestApplyRequest, ManifestExport, ManifestPlan, OrganizationAdvice, OrganizationAdviceQuery, StageResolutionPreview, StageResolutionPreviewRequest } from '../types/models.ts';
 import type { EmployeeEnvelopeRequest, EmployeeEnvelopeView, EmployeeLocks, EvaluationSetApproval, MovePreview, MoveRequest, PlanFitPreviewRequest, PlanFitReport, RetirePreview, RetireRequest, RetunePreview, RetuneRequest, RetuneResult, RetuneTrial, SliceTargetRequest, TreeOperationResult, TrialQuery, TrialStartRequest } from '../types/models.ts';
-import type { CaptainStageSpeed, FirstResponseObservation, MissionAttemptHistory, StageSpeedReport, StageSubmission } from '../types/models.ts';
+import type { CaptainStageSpeed, FirstResponseObservation, MissionAttemptHistory, MissionFlow, StageSpeedReport, StageSubmission } from '../types/models.ts';
 import type { UsageSelectionRecovery, UsageSelectionRecoveryRequest, CaptainSelectionSummary, CaptainSelectionDecisionView, CaptainSelectionDecisionDetail, CaptainSelectionCandidateView, CaptainSelectionPreview, CaptainSelectionHistoryQuery } from '../types/models.ts';
 import type { RuntimeLogin, RuntimeLoginRequest, RuntimeLoginQuery, RuntimeLoginDiscoveryResult, RuntimeLoginAdoptRequest, RuntimeLoginSignIn, RuntimeLoginUsage, RuntimeLoginDeleteOptions, RuntimeLoginDeleteResult, RuntimeLoginImportRequest, RuntimeLoginApiKeyResult, RuntimeLoginDrainResult, RuntimeLoginTerminalResult, RuntimeLoginOverview, AdmiralRuntimeInventory, CaptainTargetPreviewRequest } from '../types/models.ts';
 import type { Employee, EmployeeChangeNote, EmployeeCreateRequest, EmployeeDuties, EmployeePriorityPreview, EmployeePriorityPreviewRequest, EmployeeQuery, EmployeeRevision, EmployeeRevisionQuery, EmployeeTrackRecordReport, EmployeeUpdateRequest, OrganizationTreeNode } from '../types/models.ts';
@@ -2043,6 +2043,7 @@ export const getTokenUsage = (params?: { fromUtc?: string; toUtc?: string; bucke
   } : undefined)}`, opts);
 export const getMissionLandingPreview = (id: string) => get<LandingPreviewResult>(`/api/v1/missions/${encodeURIComponent(id)}/landing-preview`);
 /** The mission's stage attempts, oldest first, with its tier-up and recovery counters. */
+export const getMissionFlow = (id: string) => get<MissionFlow>(`/api/v1/missions/${encodeURIComponent(id)}/flow`);
 export const getMissionAttempts = (id: string) => get<MissionAttemptHistory>(`/api/v1/missions/${encodeURIComponent(id)}/attempts`);
 /** Every plan, verdict, or result the mission's captains submitted, newest first. */
 export const listMissionSubmissions = (id: string) => get<StageSubmission[]>(`/api/v1/missions/${encodeURIComponent(id)}/submissions`);
