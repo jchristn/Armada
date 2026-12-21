@@ -206,6 +206,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **Search reads the whole list.** Missions, voyages, docks, the merge queue and events take `search` over REST, WebSocket and
   MCP, and the dashboard, the mobile app and the TUI use it. Before, the filters of the dashboard looked at the rows of the
   page you were on.
+- **The top bar of the dashboard shows the server URL** with a button that copies it. In a narrow window the URL is cut, then
+  hidden, and your tenant, your email and the Discord and GitHub links make way, so that no control slides under the open sidebar.
 - **A client says when your sign-in ended**, offers to sign in again, and recovers by itself after an outage: it reads again what
   it missed. An answer that somebody gave on another device is shown with its name. Changes to authority, limits, registries,
   outward posts and the updates of dependent repositories appear without a reload.
