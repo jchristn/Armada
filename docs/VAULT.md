@@ -72,7 +72,7 @@ what it printed.
 `LeaseTokenExchange` exchanges another credential at a token endpoint (RFC 8693). A lease over an hour is given back and
 refused. It is revoked when its run ends, with the revoke command or the revocation address (RFC 7009). The program and the
 revoke command are [stored commands](AUTHORITY.md#stored-commands): setting a new one takes a signed-in person with a fresh
-elevation, and one that the Admiral host runs, while it holds more than one tenant, a server admin.
+elevation. Setting one that the Admiral host runs takes a server admin while the Admiral holds more than one tenant.
 
 A reference that the Admiral's own host reads takes a global admin to create, because that host serves every tenant. A file in
 the Admiral's data directory is never read. On a hosted Admiral all of these live on the tenant's own Harbor, and the Admiral
@@ -236,7 +236,7 @@ can use it. Give it one with as little reach as the work needs, and see [CONTAIN
 ### What is looked for before a push or a merge
 
 Before Armada pushes or merges anything, it looks in every commit that would go for the values of the secrets that the runs of that
-work were given. That is so for a landing in each mode, the merge queue, the branch of a pull request, the branch of a stopped
+work were given. The check covers a landing in each mode, the merge queue, the branch of a pull request, the branch of a stopped
 mission, the tag of a release, and a branch that a person has Armada push or merge. A value that a later commit removed counts,
 because it stays in the history. The message of a commit and the names of its files count too.
 

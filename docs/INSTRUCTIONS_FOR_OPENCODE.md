@@ -263,7 +263,7 @@ For a quick system-wide overview:
 status()
 ```
 
-To see everything that needs a human's attention or action right now - missions in Review, deployments pending approval, proposals of employees awaiting approval, failed missions/landings/merges/deployments, and stalled captains, and questions, commands and disputes that wait for an answer - most-urgent first:
+To see everything that needs a human's attention or action right now, most urgent first (missions in Review, deployments pending approval, proposals of employees awaiting approval, failed missions/landings/merges/deployments, stalled captains, and questions, commands and disputes that wait for an answer):
 
 ```
 enumerate({ entityType: "inbox", maxResults: 25 })
@@ -331,7 +331,7 @@ What an executive may not do by itself becomes a proposal (`aap_`). Tell the per
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `status` | none | Aggregate status: captain counts, mission counts by status, active voyages |
-| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now - missions in Review to approve or deny, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains - most-urgent first. Use this to answer "is anything waiting on me?" |
+| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now, most urgent first: missions in Review to approve or deny, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains. Use this to answer "is anything waiting on me?" |
 | `stop_server` | none | Graceful shutdown of the Admiral server |
 
 ### Enumeration
@@ -370,7 +370,7 @@ Boolean include flags (all default to `false`): `includeDescription` (missions, 
 
 | Tool | Parameters | Description |
 |------|-----------|-------------|
-| `dispatch` | `title` (required), `vesselId`, `missions` (array of {title, description, employee, duty, mode, tier, captainTarget, key, parentKey, branchStrategy, startFromMissionId, ownedPaths}), `description`, `pipeline` (name) or `pipelineId`, `landingMode`, `objectiveId`, `selectedPlaybooks`, `captainTarget`, `captainAssignments`, `draft` | Dispatch a voyage with missions - the primary way to create work. `vesselId` and a mission are required, unless `draft` is true: that creates an empty voyage, to which `create_mission` adds missions later. |
+| `dispatch` | `title` (required), `vesselId`, `missions` (array of {title, description, employee, duty, mode, tier, captainTarget, key, parentKey, branchStrategy, startFromMissionId, ownedPaths}), `description`, `pipeline` (name) or `pipelineId`, `landingMode`, `objectiveId`, `selectedPlaybooks`, `captainTarget`, `captainAssignments`, `draft` | Dispatch a voyage with missions, the primary way to create work. `vesselId` and a mission are required, unless `draft` is true: that creates an empty voyage, to which `create_mission` adds missions later. |
 | `voyage_status` | `voyageId` (required), `summary` (default true) | Get voyage status: the voyage with mission counts by status. Missions are not embedded; page them with `enumerate` (`entityType: "missions"`, `voyageId`). |
 | `voyage_tree` | `voyageId` (required) | The voyage's missions as logical missions with their pipeline stages and children (at most 1000 missions) |
 | `cancel_voyage` | `voyageId` (required) | Cancel a voyage and its Pending, Assigned and Blocked missions. Missions that are running, in review or landing go on, and the answer names them; stop one with `cancel_mission` |

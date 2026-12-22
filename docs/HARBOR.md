@@ -49,7 +49,7 @@ split-mode logins in full.
 The Harbor is the client. It dials the Admiral at a configured WebSocket path (default
 `/v1.0/harbor/connect`) over WSS and keeps that connection open. Every frame is a single JSON message; the
 Admiral pushes host work down the link and the Harbor streams output, exit codes, and git results back up.
-The Harbor token is checked when the Harbor's handshake arrives; a refused Harbor gets a `handshakeAck` with
+The Harbor token is checked when the Harbor's handshake arrives. A refused Harbor gets a `handshakeAck` with
 `accepted: false` and a reason, and the link closes. The Admiral checks the token again every 30 seconds
 and ends the link when it was revoked, expired or disabled. If the link drops, the Harbor app retries every few seconds and the captain processes keep
 running on the host. See [Harbor disconnects](#harbor-disconnects) for what happens to their missions.
@@ -209,7 +209,7 @@ The Harbor app speaks the languages of the other clients (English, Spanish, Mand
 characters, Cantonese, Japanese, German, French and Italian), from the same catalog
 (`src/Armada.Core/Resources/i18n/armada.json`). Choose it under **Settings > General > Appearance > Language**:
 **Follow the system** (the default, saved as `"Language": "auto"` in `~/.armada-harbor/settings.json`) uses the
-operating system's language when Armada ships it and English otherwise; any other choice is saved as its code, such as
+operating system's language when Armada ships it and English otherwise. Any other choice is saved as its code, such as
 `"de"`. **Save** applies it at once, without a restart: the open windows, the menus and the tray change language, and
 numbers and dates follow it. Harbor sends the language to the Admiral (`Accept-Language`, and the language of a first
 sign-in), and the Needs You notices are worded in it. Names, paths, IDs, captain output, the Activity log and the log
@@ -328,18 +328,18 @@ Cancel stops it. The probe is `Armada.Core.Connectivity.UrlProbe`.
 
 **Pair This Harbor...** (in General, above the Harbor token) gives this Harbor its own Harbor token. Set the Admiral address
 first. Harbor saves the page, asks you to sign in if nobody is signed in, asks for your password again when your last
-proof of presence is too old, and has the Admiral create a Harbor token for this Harbor ID in your name, so you become the
-Harbor's owner. It then stores the token in the **Harbor token** field and reconnects. The token is never shown. Pair again
+proof of presence is too old. It then has the Admiral create a Harbor token for this Harbor ID in your name, so you become the
+Harbor's owner. Harbor stores the token in the **Harbor token** field and reconnects. The token is never shown. Pair again
 to replace it: once the new token is saved, Harbor revokes every earlier Harbor token of this Harbor ID in your name (a
 settings backup may still hold one), and says so when the Admiral refused that. When the new token cannot be saved, Harbor
-revokes it at once. A Harbor on the Admiral's machine that
-connected before it was paired has no owner; where the Admiral has one tenant, pairing as a global administrator makes it
+revokes it at once. A Harbor on the Admiral's machine that connected before it was paired has no owner. Where the Admiral
+has one tenant, pairing as a global administrator makes it
 yours, and from then on it connects only with its Harbor token.
 
 **Unpair...** (beside it, while this Harbor has a Harbor token) revokes every Harbor token of this Harbor ID on the Admiral in
 your name, removes the token from this computer and disconnects. The Harbor ID, its logs and its history stay, so you can
 pair again. When nobody signs in or the Admiral cannot be reached, Harbor offers to remove the Harbor token from this computer
-only; revoke the token on the dashboard then. A Harbor token that is revoked or disabled on the dashboard ends the
+only. Then revoke the token on the dashboard. A Harbor token that is revoked or disabled on the dashboard ends the
 Harbor's link within half a minute, and the Harbor says that its Harbor token is not valid.
 
 **Restarting the Admiral requires an administrator.** Restart Admiral sends `POST /api/v1/server/restart`, which the

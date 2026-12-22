@@ -189,7 +189,7 @@ For a quick system-wide overview:
 status()
 ```
 
-To see everything that needs a human's attention or action right now - missions in Review, deployments pending approval, proposals of employees awaiting approval, failed missions/landings/merges/deployments, and stalled captains, and questions, commands and disputes that wait for an answer - most-urgent first:
+To see everything that needs a human's attention or action right now, most urgent first (missions in Review, deployments pending approval, proposals of employees awaiting approval, failed missions/landings/merges/deployments, stalled captains, and questions, commands and disputes that wait for an answer):
 
 ```
 enumerate({ entityType: "inbox", maxResults: 25 })
@@ -257,7 +257,7 @@ What an executive may not do by itself becomes a proposal (`aap_`). Tell the per
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `status` | none | Aggregate status: captain counts, mission counts by status, active voyages |
-| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now - missions in Review to approve or deny, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains - most-urgent first. Use this to answer "is anything waiting on me?" |
+| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now, most urgent first: missions in Review to approve or deny, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains. Use this to answer "is anything waiting on me?" |
 | `stop_server` | none | Graceful shutdown of the Admiral server |
 
 ### Enumeration

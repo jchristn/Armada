@@ -15,7 +15,7 @@ is `v2.0.0`, and fixes follow as `v2.0.1` and so on.
 
 `Services.ReleaseVersion` compares the places below with `ProductVersion`, except where the table says that no test reads
 them, and fails when one differs. All of them said 2.0.0 on
-2026-12-19. For a patch release, change them together, on the maintainer's word, and run the suite.
+2026-12-22, on commit `7b1f1560c`. For a patch release, change them together, on the maintainer's word, and run the suite.
 
 | Place | What holds the version | 2.0.0 |
 |---|---|---|
@@ -62,9 +62,38 @@ If Armada's own release fails, start `release.yml` by hand with the version and 
 
 After the tag, record the hashes of the migrations that 2.0.0 shipped in
 `src/Test.Shared/Suites/Database/ShippedMigrationHashes.cs`, from a build of the tag, and raise `LastShippedVersion`, which is
-still 154. From then on those migrations never change, and `docs/api-surface-2.0.json` is frozen.
+still 154. On a clean checkout of the tag:
+
+```bash
+scripts/common/print-migration-hashes.sh --after 0 > /tmp/all-hashes.txt   # the 1.7.0 entries must equal the file's
+scripts/common/print-migration-hashes.sh                                    # the migrations the tag adds, per provider
+```
+
+Paste the two lists into the `Sqlite` and `Postgresql` dictionaries, set `LastShippedVersion` to the last version printed
+(321 for 2.0.0), change the comments and the case text that say v1.7.0 to the new release, and run `Database.SchemaSource`.
+From then on those migrations never change, and `docs/api-surface-2.0.json` is frozen.
 
 A patch release (2.0.1 and later) follows the same steps. It needs steps 4, 10 and 11 only for what changed.
+
+## What an agent checks on the commit to be tagged
+
+These checks need no secret and publish nothing. Run them on a clean checkout of the commit that the maintainer will tag,
+one at a time, and put what they print in the readiness report.
+
+1. **Version locations.** Run `Services.ReleaseVersion` and read the table above against the files. Change nothing: a
+   difference goes to the maintainer.
+2. **The API surface is current.** Run `scripts/common/generate-api-surface.sh`, then `scripts/common/generate-python-sdk.sh`.
+   `git status` must show no change. A change means a route, tool, command, setting or type moved after the files were
+   last written, and the commit is not the one to tag.
+3. **The client packages install.** `scripts/common/try-client-packages.sh` builds the TypeScript and Python clients, pushes
+   them to the local npm registry and Python index that `E2E.ReleasePipeline` uses, installs each from there into a temp
+   folder and imports it. With `--url` and `--token` of a throwaway Admiral (`benchmarks/start-bench-server.sh`), each
+   client also lists the vessels once. Nothing goes to npm, PyPI, TestPyPI or NuGet. An upload to TestPyPI is the
+   maintainer's to order (step 4 above).
+4. **The readiness report.** Run again every row of [READINESS_2.0.md](READINESS_2.0.md) that a script can repeat, and
+   write the commit, the date and the numbers into it. A row that needs a person, a real workspace or the registry keys
+   keeps its last numbers and says so.
+5. **The documents.** Run the `Docs.` suites.
 
 ## 1. Decide what is in the release
 
@@ -247,7 +276,9 @@ involved. The mission must reach `WorkProduced` (or later) and its diff must con
 | Windows | `verify-windows.ps1` | the NuGet global tool as above, plus `Armada.Server.exe --install-service --dry-run` | windows runner |
 | First-run (onboarding) | `verify-onboarding.sh` | the NuGet tool into a fresh `HOME` and data directory, then the first-run path to a mission landed (LocalMerge) into a local checkout, timed against the ten-minute goal | ubuntu and macOS runners; local |
 
-To run one locally (each needs the .NET SDK, git, and Python 3; Docker for the first two):
+To run one locally (each needs the .NET SDK, git, and Python 3; Docker for the first two), build the dashboard first
+(`npm ci && npm run build` in `src/Armada.Dashboard`), except for `verify-docker.sh`, whose images build it. Its `dist/` is
+not committed, and without it the dashboard step fails:
 
 ```bash
 scripts/common/install-verify/verify-docker.sh

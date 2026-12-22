@@ -11,7 +11,7 @@ directory, and its provider auth all live on the Harbor, so a local probe inspec
 fails outright (the Admiral may not even have the CLI installed), and the captain is reported as "not
 connected" regardless of its real configuration.
 
-This document describes the fix: route the probe through the host-command seam so it runs where
+The fix routes the probe through the host-command seam, so it runs where
 the captain runs. It is done for Mux and Codex; see [Status](#status) for the other runtimes.
 
 > **Current state (2.0.0).** The probe no longer decides the conversation banner for most captains. Conversation turns

@@ -57,9 +57,9 @@ survives a rename. A template opens at `/employee-templates/{id}` with the trail
 `Dashboard > Organization > Templates > {title}`.
 
 The Org Chart is the working view. It has two views, Chart (the default) and Outline, and the choice is kept in the browser.
-The chart is a classic top-down org chart: each employee is a card (initials, name, its title when that differs from the
+The chart is a classic top-down org chart. Each employee is a card (initials, name, its title when that differs from the
 name, its duties, when it wakes next if something is scheduled, and one status: Idle, Working while a mission of its runs,
-Needs attention when there is advice about it or its report is poor, Frozen or Retired), with its direct reports in one row
+Needs attention when there is advice about it or its report is poor, Frozen or Retired). Its direct reports sit in one row
 below it, joined by a stem, a bar and a stem to each report. The button under a manager's card opens or closes its team and,
 closed, says how many are below it ("+5"). The top two levels are open at first; Expand all and Collapse all open or close
 every team, and the teams you open stay open after a refresh (they are kept in the browser and shared with the outline). A
@@ -72,7 +72,7 @@ with the top in sight and the roots centered (the first root, when the roots spr
 keeps its manager's card where it was on screen, and scrolls only when the new row would be entirely out of sight.
 Opening or closing a team moves nothing outside the canvas. The chart is a tree for the keyboard
 and a screen reader: the arrow keys move between the cards as they stand (up to the manager, down to the first report,
-left and right along the level), Enter opens the employee, Space, + and - open and close its team, and `M` moves it.
+left and right along the level), Enter opens the employee; Space, + and - open and close its team; and `M` moves it.
 The chart is one Tab stop: Tab goes from the chosen card to its menu and then to the bar at the foot, not through every
 card's menu. A screen reader hears each card's name, its title and its status.
 Clicking a card opens the employee. The outline is the same tree as an indented list: up and down move, left and right
@@ -269,8 +269,8 @@ have the same three tabs; their parity manifests track what each surface covers.
 
 ## Settings
 
-Settings (`/server`) has five tabs, and each tab holds sections, one under the other, each under its own heading, so
-that a person finds a setting by what it is about rather than in a long strip of tabs:
+Settings (`/server`) has five tabs. Each tab holds sections, one under the other, each under its own heading, so
+that a person finds a setting by what it is about, not in a long strip of tabs:
 
 | Tab | Address | Sections, in order (`&part=`) |
 |---|---|---|
@@ -285,8 +285,8 @@ A tab with more than one section starts with a line of links, **On this tab**, o
 section a link opens at, for example `/server?tab=security&part=vault`: the page scrolls to it and holds it there while
 the sections above it load, until you scroll. A section keeps its own address values (`&secret=`, `&request=`,
 `&section=rules`, `&view=limits`). The tab strip and the section headings do not move while the sections load
-(`scripts/dashboard/layout-stability.mjs`). `lib/settingsLayout.ts` holds the layout; the TUI and the phone show the
-same tabs, with the sections of a tab in a second strip because a terminal and a phone show one at a time, and the
+(`scripts/dashboard/layout-stability.mjs`). `lib/settingsLayout.ts` holds the layout. The TUI and the phone show the
+same tabs, with the sections of a tab in a second strip, because a terminal and a phone show one at a time. The
 VS Code tree lists the same tabs.
 
 ### Settings moved

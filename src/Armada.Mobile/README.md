@@ -115,7 +115,7 @@ parity.json                        dashboard-to-mobile parity manifest
 - `python3 scripts/mobile/generate-parity-manifest.py` regenerates `parity.json`; statuses, screens, workstreams,
   and notes are edited by hand once an entry exists. Mark an entry `implemented` when its screen ships.
 - `npm run routes:check` and `npm run parity:check` run in CI. The parity check fails on missing or extra entries,
-  and (`--forbid-planned`) on an entry that is still `planned`.
+  and, with `--forbid-planned`, on an entry that is still `planned`.
 
 ## Builds and store submission (EAS)
 

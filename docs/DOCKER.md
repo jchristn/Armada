@@ -23,7 +23,7 @@ ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-strong-password'
 ```
 
 On Windows, save it as `.env`, not `.env.txt`. A variable of the same name in your shell takes precedence. Every `docker compose`
-command of this stack needs both values, also `logs` and `down`.
+command of this stack needs both values, including `logs` and `down`.
 
 **2. On a Linux host only,** let the container's user (UID 1654) write the database, the logs and the settings. Docker Desktop on
 Windows and macOS does not need this:

@@ -177,7 +177,7 @@ secrets sent to it; on the Admiral's own host it is the database and the master 
 
 A check that runs its workflow profile's own command, and a `Mission` fleet action without an applicability command, run
 no command the caller chose and stay with the role. The rule is `RunHostCommand` in `PersonOnlyActs` with two rows of
-`AuthorityDecisionTable`; a retry and a fleet action are told apart by their stored record, so `CheckRunService` and
+`AuthorityDecisionTable`. A retry and a fleet action are told apart by their stored record, so `CheckRunService` and
 `FleetActionService` call `HostCommandRule`. `E2E.HostCommands` tests it.
 
 ### Stored commands
@@ -189,8 +189,8 @@ program that mints a leased secret and the one that revokes it. So the edit is h
 `PersonOnlyActs`):
 
 - Creating a record with a command, or changing one so that it sets a command it did not have or another text, takes the
-  same person, elevation, Proxy refusal and hold as running a command now. On REST, the WebSocket commands (which run as
-  their routes) and the MCP tools alike.
+  same person, elevation, Proxy refusal and hold as running a command now. The rule holds alike on REST, the WebSocket
+  commands (which run as their routes) and the MCP tools.
 - A change that sets no new command (another name, a description, the same commands sent again) or takes a command away
   stays with the role.
 - Where the command can run on the Admiral's own host while it holds more than one tenant, only a server administrator
@@ -209,7 +209,7 @@ tests it.
 
 When an employee proposes an act that runs or stores a command on a host, approving it in Needs You (or in the
 conversation) is that act. Without a fresh elevation the answer is `403` `ElevationRequired` and the proposal stays
-pending; the dashboard, the phone, the CLI and the TUI ask for the password and send the answer again. A form in a
+pending. The dashboard, the phone, the CLI and the TUI ask for the password and send the answer again. A form in a
 conversation that runs such an act is asked the same way before anything is recorded (`HostCommandRule.CheckApprovalAsync`).
 
 On an Admiral that holds more than one tenant, a tenant admin cannot approve a proposal whose command would run or be
@@ -218,9 +218,9 @@ for a server admin. Before, the approval was used up and the act then failed.
 
 ### Standing approval of commands on hosts (auto-approve)
 
-Off by default. A tenant admin who wants the employees' requests to run or store commands on hosts approved without being
-asked each time can turn on a standing approval in Settings, Security, Auto-approve (also `armada auto-approve on`, the TUI's
-Settings, Security, Auto-approve, and `POST /api/v1/standing-approvals`). It names:
+Off by default. A tenant admin can turn on a standing approval, so that the employees' requests to run or store commands on
+hosts are approved without asking each time. It is in Settings, Security, Auto-approve (also `armada auto-approve on`, the
+TUI's Settings, Security, Auto-approve, and `POST /api/v1/standing-approvals`). It names:
 
 - whose requests: every employee of the tenant, one employee and everyone below it, or one employee;
 - which kinds of act: storing a command (`StoreCommand`), a check with a command of its own or its retry (`CheckCommand`),
@@ -228,7 +228,7 @@ Settings, Security, Auto-approve, and `POST /api/v1/standing-approvals`). It nam
 
 Turning one on is an act of a person (`StandingApproval` in `PersonOnlyActs`): a signed-in tenant admin with a fresh
 elevation, refused through the Proxy and for a held account, like running a command. Revoking one takes no elevation and
-works from any client, the phone included; the tenant admins, the server admins and the person who turned it on may revoke.
+works from any client, the phone included. The tenant admins, the server admins and the person who turned it on may revoke.
 
 When an employee proposes such an act, `ProposalDecisions.AutoApproveAsync` looks for an active standing approval that
 reaches it (the employee, its managers' teams, then the tenant) and approves it at once in the name of the person who

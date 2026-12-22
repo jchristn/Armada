@@ -28,7 +28,7 @@ cd ../..
 Database-backed tests run against SQLite in-process by default. The PostgreSQL
 driver is exercised by the same descriptors through `--db-*` (see [Multi-Database Testing](#multi-database-testing)).
 
-A full run takes more than an hour. `--part 2/4` runs the second of four parts, which together hold every suite once;
+A full run takes more than an hour. `--part 2/4` runs the second of four parts, which together hold every suite once.
 `full.yml` runs the four parts of each system on machines of their own. A failure prints its reason when it happens, and
 again at the end.
 

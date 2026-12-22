@@ -460,7 +460,7 @@ Not covered by this run: each field of `PUT /api/v1/settings`, and a hostile cap
 
 ### Second run (finished branch, 2026-12-19)
 
-The second run of the review, on the finished branch (`f94c4917b`), by a session that built none of it. It reads the code of
+The review ran a second time on the finished branch (`f94c4917b`), by a session that built none of it. It reads the code of
 each case again, Slack and Teams, the release fixes, the commit secret check, the Harbor probe and the factory reset among them,
 and checks that every case named as proof in the first run exists (all of them do). It is a reading of the code: no hostile
 captain, no fuzzing and no containment test ran (the authority fuzz does that). Where the first run's row still holds, the row below says

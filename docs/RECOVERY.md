@@ -11,7 +11,7 @@ every place that used to decide.
   out, an agent process that exits, and a Harbor that drops away are counted separately. Using up one never spends
   another, so restarting the Admiral cannot by itself fail a stage that still has restart allowance left.
 - **When an allowance runs out, a work stage tries a stronger captain first.** Stages that build or test
-  move up one tier when another captain can take them; review and planning stages (the duties Judge, Plan,
+  move up one tier when another captain can take them. Review and planning stages (the duties Judge, Plan,
   Specify, Record) fail instead, because a different reviewer or planner would change what is being judged. The
   failure reason names the cause that ran out and the rest of the history, for example "Model timeouts used up (3 of
   3: first response over 300 s at 04:28, 04:31, 04:39). Admiral restarts: 1 of 5."

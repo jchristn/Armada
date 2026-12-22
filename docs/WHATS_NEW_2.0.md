@@ -4,8 +4,8 @@ Armada 1.7 was a tool you handed tasks to. Armada 2.0 is an organization you run
 
 In 2.0 you talk to executives in conversations. They break the work down and hand it to managers and employees. Each
 employee has a role: a prompt, duties (Plan, Build, Judge and others) and authority, which is what it may do without asking.
-Anything beyond that authority waits for you in Needs You. You can still dispatch work yourself, as before, and never
-create an employee.
+Anything beyond that authority waits for you in Needs You. You can still dispatch work yourself, as before, without
+ever creating an employee.
 
 This page says what you can do now that you could not do before, how to try each part, and where the full page is. It ends
 with the [limits of 2.0.0](#limits-in-200). The full list of changes is in [CHANGELOG.md](../CHANGELOG.md), and the words
@@ -142,8 +142,9 @@ again (a fresh elevation). Among them:
   own host is for server admins only.
 - Auto-approve (off by default): a tenant admin can have the employees' requests to run or store commands on hosts
   approved at once in their name, for one employee, a team or the tenant, in Settings, Security, Auto-approve or with
-  `armada auto-approve on`. It takes a fresh elevation to turn on, never applies under a freeze, to relayed requests, while
-  the account is held or, on a server with several tenants, on the Admiral's own host unless a server admin turned it on.
+  `armada auto-approve on`. It takes a fresh elevation to turn on. It never applies under a freeze, to relayed requests
+  or while the account is held. On a server with several tenants, it does not apply on the Admiral's own host unless a
+  server admin turned it on.
 
 The full list, by area, is `PersonOnlyActs` in the code and the table in [AUTHORITY.md](AUTHORITY.md).
 
@@ -261,8 +262,8 @@ More: [VAULT.md](VAULT.md), [UNTRUSTED_CONTENT.md](UNTRUSTED_CONTENT.md).
 - **The setup wizard** in the dashboard, the TUI and the phone ends with a first answer of your executive. If you have no
   repository yet, choose **No Repository Yet**: the first question then needs no repository, and you add one later under
   Vessels.
-- **Settings in five tabs.** Settings has Server, Access, Security, Integrations and Diagnostics, each holding its sections
-  one under the other with links at the top, in place of fourteen tabs. A bookmark to an old tab opens its section
+- **Settings in five tabs.** Settings has Server, Access, Security, Integrations and Diagnostics in place of fourteen tabs.
+  Each tab holds its sections one under the other, with links at the top. A bookmark to an old tab opens its section
   ([DASHBOARD_NAVIGATION.md](DASHBOARD_NAVIGATION.md#settings-moved)).
 - **Languages.** The dashboard, the phone, the TUI and the Harbor app are in English, Spanish (es), Simplified Chinese
   (zh-Hans), Traditional Chinese (zh-Hant), Cantonese (yue-Hant), Japanese (ja), German (de), French (fr) and Italian (it).
@@ -315,7 +316,7 @@ What is not done, not measured or limited in this release. [READINESS_2.0.md](RE
   yet is not checked again when a command is added later; adding the command itself needs the elevation.
 - **Slack and Teams were not tried in a real workspace or tenant.** They were tested end to end against a scripted stand-in.
   Teams over a socket is a Microsoft preview, and Teams bots do not hear each other. Through the Proxy, whoever can see a
-  Teams call's token can reuse it for about an hour (inherent to Bot Framework); deliver Teams directly when the relay is not
+  Teams call's token can reuse it for about an hour (inherent to Bot Framework). Deliver Teams directly when the relay is not
   trusted.
 - **The organization in real use is not measured.** The run of an organization on the maintainer's own repositories, the
   reliability gate on 2.0 and the first-time journeys with people who do not know Armada are still to come.

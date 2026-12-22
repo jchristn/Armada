@@ -6040,22 +6040,32 @@ here.
   through its whole range on every client, in the scenario format of [Iteration passes](#iteration-passes). The
   single-path scenarios are joined by a Monday with thirty items waiting across all three tiers, one decision
   answered on two devices, a card that went stale before it was answered, the first day after an upgrade from 1.7.0,
-  and two members sharing one executive. Evidence: The single-path walks of the six users were joined earlier (v2-userA
-  to v2-userE, among them `840ac661c`, `9375ed367`, `59f056c87`). The five multi-path scenarios were walked on the
-  dashboard and the CLI against a seeded Admiral (v2-sim `10d20f679`): thirty items across the three tiers, one
-  decision on two devices, a stale card, the first day after an upgrade from a real 1.7.0 data folder (v154 to v319,
-  What Changed opened by itself), and two members sharing an executive. Fixed: a member saw executives it could not talk
-  to (Blocker, `E2E.Offices` 4 of 4 on each provider); `armada inbox answer` takes several IDs with one password and the
-  list shows an escalation's choices (`Client.InboxCli`). Then v2-sim2 (`513d60190`, `ea431e1f0`, `ebc77bab0`): the CLI
-  answers an item only as it last listed it (`Client.InboxCli` 3 of 3), a 1.x custom persona on a built-in template keeps
-  that template's duty (`Database.UpgradeMove` 13 of 13 on PostgreSQL; on SQLite 33 passed, 10 skipped of
-  `Upgrade.FromBaseline`), and a stale chat card is refused (`E2E.ChatAdmiral` 4 of 4, `Services.ChatCards` 10 of
-  10); the final run 54 of 54. Open: the multi-path scenarios on the phone, the TUI and VS Code; the minors of v2-sim (key expiry
-  grouped under "Needs intervention", the CLI grouping by severity, `inbox --help` without `--critical` and
-  `--snoozed`, a failed card with no link to its mission, the CLI asking for the password before saying the item was
-  answered, the dashboard card that stays after a conflict, a stale dialog titled "Error", "Please check" with no "keep
-  as it was", the 404 of `/proxy-api/v1/session/context`); no mission run on an upgraded employee;
-  `Upgrade.FromBaseline` with a real 1.7.0 baseline; a stale card whose arguments change but whose summary does not.
+  and two members sharing one executive. Evidence: The single-path walks of the six users were joined earlier
+  (v2-userA to v2-userE, among them `840ac661c`, `9375ed367`, `59f056c87`). The five multi-path scenarios were
+  walked on the dashboard and the CLI against a seeded Admiral (v2-sim `10d20f679`): thirty items across the three
+  tiers, one decision on two devices, a stale card, the first day after an upgrade from a real 1.7.0 data folder
+  (v154 to v319, What Changed opened by itself), and two members sharing an executive. Fixed: a member saw
+  executives it could not talk to (Blocker, `E2E.Offices` 4 of 4 on each provider); `armada inbox answer` takes
+  several IDs with one password and the list shows an escalation's choices (`Client.InboxCli`). Then v2-sim2
+  (`513d60190`, `ea431e1f0`, `ebc77bab0`): the CLI answers an item only as it last listed it (`Client.InboxCli` 3 of
+  3), a 1.x custom persona on a built-in template keeps that template's duty (`Database.UpgradeMove` 13 of 13 on
+  PostgreSQL; on SQLite 33 passed, 10 skipped of `Upgrade.FromBaseline`), and a stale chat card is refused
+  (`E2E.ChatAdmiral` 4 of 4, `Services.ChatCards` 10 of 10); the final run 54 of 54. Open: the multi-path scenarios
+  on the phone, the TUI and VS Code; the minors of v2-sim (key expiry grouped under "Needs intervention", the CLI
+  grouping by severity, `inbox --help` without `--critical` and `--snoozed`, a failed card with no link to its
+  mission, the CLI asking for the password before saying the item was answered, the dashboard card that stays after
+  a conflict, a stale dialog titled "Error", "Please check" with no "keep as it was", the 404 of
+  `/proxy-api/v1/session/context`); no mission run on an upgraded employee; `Upgrade.FromBaseline` with a real 1.7.0
+  baseline; a stale card whose arguments change but whose summary does not. Since then, v2-sim3 (joined in
+  `8ec43ff76`) walked the five scenarios on the phone's web build in light and dark and the Monday scenario in the
+  TUI, against a seeded review Admiral, and fixed every v2-sim minor listed above and three new findings (the TUI
+  count of approvals, the phone's web build that threw on every sheet, What Changed contradicting itself on the
+  default token), each failing first (`Tui.Approvals`, `Tui.Display`, `Tui.Notification`, `Tui.Ask` 72 of 72,
+  `E2E.ChatAdmiral`, `Services.ProxyDashboardRelayIntegration`, `Services.ChatCards` 28 of 28, `Client.InboxCli` and
+  others 39 of 39, `Services.UpgradeReportPage` 25 of 25); a 1.7.0 custom persona upgraded (v154 to v321) became a
+  Build employee whose mission ran on the scripted captain and landed (`run-upgrade-test.sh` SQLite 22 of 22); a
+  chat card whose arguments changed is refused. Joined run 280 of 280 and 94 of 94. Left: scenarios 2 to 5 in the
+  TUI and VS Code, the approve route's basis check, the TUI restart dialog's wording.
 - [x] **AG-11.12** The readiness report. Collect R1 to R16 on the head of this phase from the items the table in
   [Release readiness](#release-readiness) names, write each result into the Validation log, and put the whole report
   in `docs/READINESS_2.0.md`, one row to a line with its number and the item that measured it. R11 comes from AG-10.4
@@ -6191,8 +6201,10 @@ shipped files no iteration touched, and checks every example.
 - [ ] **AG-12.13** Voice. Every new or changed document is checked against `WRITING_DOCUMENTS.md` and passed through
   the humanizer skill. A repository check fails on an em-dash in any text file. Evidence: Every page was read, the
   generated per-route, per-tool and per-event text of the three API references excepted. `Docs.` 32 of 32. Left: the
-  humanizer skill, which was not available in these sessions and was not used. Joined runs of 2026-12-19 in the plan's
-  log.
+  humanizer skill, which was not available in these sessions and was not used. Since then (v2-rel2 `7f4fb9337`): the
+  150 hand-written documents changed since `e75e98ccb` were read against `WRITING_DOCUMENTS.md` and 34 corrected,
+  with no em-dash and no naming of the owner left; `Docs.` and `Services.SourceGuards` 48 of 48. The humanizer skill
+  is still not available. Joined runs of 2026-12-19 in the plan's log.
 
 ## Phase 13: Final UX and design pass, final DX pass
 
@@ -6295,7 +6307,15 @@ and so on, each on his word (D16). Armada's own Release employee does the publis
   `nuget` job of `release.yml`, which publishes the CLI tool on a tag with a repository secret, stops running on a
   tag and stays as a fallback that a person starts by hand, so the tag does not publish what the Release employee
   publishes in AG-15.3. Evidence: So far: `docs/RELEASING.md` has the version locations and the acts of a person,
-  and a tag no longer publishes to NuGet. Left: the checks on the commit to be tagged.
+  and a tag no longer publishes to NuGet. Checks on the candidate `7b1f1560c` (v2-rel2, joined in `9afdd4b65`):
+  every version location says 2.0.0; `generate-api-surface.sh` and `generate-python-sdk.sh` change nothing; both
+  client packages, pushed to the LocalRegistryHost of `E2E.ReleasePipeline`, installed from it into throwaway
+  folders and listed vessels on a throwaway Admiral (`scripts/common/try-client-packages.sh`), with no upload to a
+  public registry; `scripts/common/print-migration-hashes.sh` reproduces all 290 shipped hashes and is the command
+  for the tag's; every row of `docs/READINESS_2.0.md` a script can repeat was run again (the A2A checklist's check
+  was corrected for the CEO as root executive, 34 of 34), and R8 points at AG-11.4's evidence. YamlDotNet is 18.1.2,
+  so `security.yml` no longer meets NU1903. Left for the tag: the changelog date, the package names and any TestPyPI
+  upload, the tag itself, then the hashes from its build.
 - [x] **AG-15.2** [HUMAN] Merge `feature/v2.0.0` into `main`. Evidence: Merged at the owner's word: `main` was
   fast-forwarded to `feature/v2.0.0` (`ed44bcfa3`, then `7b1f1560c`), CI and the vscode-extension workflow passed on
   `main` at `7b1f1560c`. No tag.

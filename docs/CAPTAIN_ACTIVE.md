@@ -30,7 +30,7 @@ completion, recovery or heartbeat changes.
 
 ## Verification on the mission branch
 
-This section and the ones after it are the record of the change as it was made in 1.2.0. The suites and databases they name
+From here to the end, the page records the change as it was made in 1.2.0. The suites and databases it names
 are those of that release.
 
 .NET SDK 10.0.401 / net10.0 was used, the newest installed targeted framework.

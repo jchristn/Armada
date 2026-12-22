@@ -328,17 +328,20 @@ class Checklist:
         await self.wait(client, task.id, a2a.TASK_STATE_COMPLETED)
 
     async def check_errors(self):
-        """Every refusal is the A2A error the SDK knows, and one Armada raises carries Armada's code where the SDK finds it."""
+        """Every refusal is the A2A error the SDK knows, and work that the employee has no duty for is rejected with Armada's code."""
         client = await self.client()
         await self.refused(errors.TaskNotFoundError, client.get_task(a2a.GetTaskRequest(id="nope")))
         await self.refused(errors.TaskNotFoundError, client.cancel_task(a2a.CancelTaskRequest(id="nope")))
         await self.refused(errors.InvalidParamsError, client.get_task(a2a.GetTaskRequest(id="")) if self.binding == "JSONRPC" else self.send(client, a2a.SendMessageRequest()))
         done = await self.send(client, ask("[[say Over.]]"))
         await self.refused(errors.UnsupportedOperationError, self.send(client, ask("More", task_id=done.id, context_id=done.context_id)))
+        # The exposed employee is the default organization's root executive, which has no duty that works on a vessel.
         work = ask("Change the code")
         work.message.metadata.update({"vesselId": "vsl_nowhere"})
-        error = await self.refused(errors.A2AError, self.send(client, work), "InvalidArgument")
-        check("vsl_nowhere" in str(error), "the message says what is wrong")
+        task = await self.send(client, work)
+        check(task.status.state == a2a.TASK_STATE_REJECTED, "rejected, is " + state_name(task.status.state))
+        check(task.status.message.metadata["armadaCode"] == "NoFittingDuty", "with the code")
+        check("vessel" in task.status.message.parts[0].text, "the message says what is wrong")
 
     async def check_rejected(self):
         """A frozen employee keeps its card and rejects a task with the reason and Armada's code."""
