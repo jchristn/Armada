@@ -345,7 +345,7 @@ A headless installation that nobody signs in to can redeem one enrollment code f
 
 ### Your First Executive's Answer
 
-In the dashboard, open `http://localhost:7890/dashboard` and sign in. On an empty Armada the setup wizard opens by itself: it creates a fleet, registers a repository, creates a captain, and ends with a first answer of your executive. No repository yet? Choose **No Repository Yet** on the Vessel step: the first question then needs no repository, and you add one later under Vessels. The TUI (`armada tui`) and the phone have the same wizard.
+In the dashboard, open `http://localhost:7890/dashboard` and sign in. On an empty Armada the setup wizard opens by itself: it creates a fleet, registers a repository, creates a captain, and ends with your executive's first answer. No repository yet? Choose **No Repository Yet** on the Vessel step: the first question then needs no repository, and you add one later under Vessels. The TUI (`armada tui`) and the phone have the same wizard.
 
 From the terminal:
 
@@ -382,7 +382,7 @@ Captains run as CLI agents with your account's permissions, and by default with 
 
 Which of a captain's own tools may run is set by the CLI tool permission policy of the employee, or of the captain it runs on: `Refuse`, `ApproveInArmada` (permission prompts become approval cards in the conversation and in Needs You, on every client, with remembered allow and deny rules; available for Claude Code, Mux 1.5.0 or later, pi (through Armada's pi permission gate extension), and `ApiEndpoint` captains), or `Bypass`. See [CLI tool permissions](docs/CAPTAINS.md#cli-tool-permissions) and the `Permissions` settings.
 
-Run Armada under a dedicated account, keep it on localhost unless you need remote access (then follow [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md): a non-default admin password, TLS in front, and one bearer token per user or machine), and review `audit.command` events for commands run through workspace exec, fleet actions, and check runs. A command that a person chooses on a host (a Harbor probe, a workspace command, a check with a command override, a fleet action that runs a command) needs a signed-in person who gives the password again; it is refused to tokens and through the Proxy. See [Running agents safely](docs/SECURITY_REVIEW.md#running-agents-safely) and [SECURITY.md](SECURITY.md).
+Run Armada under a dedicated account, keep it on localhost unless you need remote access (then follow [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md): a non-default admin password, TLS in front, and one bearer token per user or machine), and review `audit.command` events for commands run through workspace exec, fleet actions, and check runs. A command that a person chooses on a host (a Harbor probe, a workspace command, a check with a command override, a fleet action that runs a command) needs a signed-in person who gives the password again. It is refused to tokens and through the Proxy. See [Running agents safely](docs/SECURITY_REVIEW.md#running-agents-safely) and [SECURITY.md](SECURITY.md).
 
 ---
 
@@ -1024,7 +1024,7 @@ flowchart LR
 
 ### Prebuilt installers and Docker images
 
-Installing from source (above) is the path the project uses day to day. Each release also comes with these packages. The packages of 2.0.0 appear on the [Releases page](https://github.com/jchristn/armada/releases), and the CLI on NuGet, when v2.0.0 is released; until you see it there, install from source:
+Installing from source (above) is the path the project uses day to day. Each release also comes with these packages. Those of 2.0.0 appear on the [Releases page](https://github.com/jchristn/armada/releases), and the CLI on NuGet, when v2.0.0 is released. Until you see them there, install from source:
 
 | Platform | What you get |
 |----------|--------------|

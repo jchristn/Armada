@@ -138,7 +138,7 @@ dispatch({
 
 **What to verify:**
 
-**Stages 1 and 2, Product Manager, then Principal Architect:**
+**Stages 1 and 2 (Product Manager, then Principal Architect):**
 1. Eight missions are created initially, one per stage, each depending on the one before it:
    - `"[Product Manager] Add caching..."`: no dependency, assigned immediately
    - `"[Principal Architect] Add caching..."`: depends on Product Manager

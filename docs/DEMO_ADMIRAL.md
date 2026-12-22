@@ -24,8 +24,8 @@ stand-in agents that answer ([REVIEW_2.0.md](REVIEW_2.0.md)). This page is about
   asks for the password), and its conversation, "Questions about partial refunds", says why.
 - The merge queue: two branches that landed this morning, one being tested, one that passed and waits to land, one that waits
   its turn, and one whose tests failed (the LandingFailed mission of the other fleet). The open branches were made on the
-  **Demo workstation** Harbor, which is never connected, so the Admiral leaves them where they are: the queued one says it
-  waits for that Harbor, and the one under test goes back to waiting the same way once the queue's lease (15 minutes) has
+  **Demo workstation** Harbor, which is never connected, so the Admiral leaves them where they are. The queued one says it
+  waits for that Harbor. The one under test goes back to waiting the same way once the queue's lease (15 minutes) has
   passed. Four more vessels are `storefront`,
   `checkout-api`, `help-center` and `design-kit`; with captains they are real git repositories in the data directory.
 
@@ -84,9 +84,9 @@ The seeder refuses a directory that already has a database. It prints `MISSION_I
 `scripted` lets stand-in programs play every role without spending tokens. `real` uses the agent CLIs of this computer and
 spends tokens. `--owner` says who owns the seeded work: `reviewer` (the default) or `admin`.
 
-`--freeze` says whether the guard's freeze holds. `active` (the default) keeps it: one request caused 201 missions and
-answers, so a line "Work is frozen" stands above every page until somebody clicks **Release Freeze**, as a store reviewer and
-the tour of [REVIEW_2.0.md](REVIEW_2.0.md) do. Every active freeze shows that line, whatever it holds, so a narrower scope
+`--freeze` says whether the guard's freeze holds. `active` (the default) keeps it. One request caused 201 missions and
+answers, so a line "Work is frozen" stands above every page until somebody clicks **Release Freeze**. A store reviewer does
+that, and so does the tour of [REVIEW_2.0.md](REVIEW_2.0.md). Every active freeze shows that line, whatever it holds, so a narrower scope
 would not remove it. `released` seeds it as released an hour ago by the owner: **Freezes**, **Limits reached** and the
 lineage still show the freeze and the guard that placed it, but no page carries the line. Use it for marketing screenshots.
 

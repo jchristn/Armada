@@ -24,10 +24,11 @@ The examples use these names. Change them to yours.
   armada status
   ```
 
-  The line `Admiral 2.0.0, commit ...` under the banner goes into your evidence (`armada server status` prints it as `Version:`,
-  and `curl -s http://127.0.0.1:7890/api/v1/status/health` gives `Version` and the whole `CommitHash`). You are signed in as a tenant admin: connecting a chat service, linking a
-  channel and granting authority are acts of a signed-in person, never of a token or an MCP tool, and some of them ask for
-  your password again. Run them in a terminal, not through a pipe.
+  The line `Admiral 2.0.0, commit ...` under the banner goes into your evidence. `armada server status` prints it as `Version:`,
+  and `curl -s http://127.0.0.1:7890/api/v1/status/health` gives `Version` and the whole `CommitHash`.
+- **Sign in as a tenant admin.** Connecting a chat service, linking a channel and granting authority are acts of a signed-in
+  person, never of a token or an MCP tool. Some of them ask for your password again, so run them in a terminal, not through a
+  pipe.
 - **A captain that works.** The executive and its team run on real captains. Check that `armada doctor` shows no failing line for
   captains before you start, or the check stops at the first turn.
 - **Slack.** A workspace where you may create and install apps (an admin of the workspace, or one that allows it).
@@ -173,8 +174,8 @@ The examples use these names. Change them to yours.
    ```
 
    One channel holds one link. Teams gives Armada no channel names, so grant `UseChat` by the link id from
-   `armada chat link list`: `armada authority grant Ava UseChat --scope Channel=<chl_ id of armada-office> --rate 3`, and
-   name that link id where this page says `#armada-office` in a wake note.
+   `armada chat link list`: `armada authority grant Ava UseChat --scope Channel=<chl_ id of armada-office> --rate 3`.
+   In a wake note, use that link id where this page says `#armada-office`.
 9. **Verify** with `armada chat link test <link id>` and `armada chat connection show contoso`.
 
 ## 4. The exit check
@@ -198,8 +199,7 @@ take both where you can.
   finding answered.
 - [ ] **You step in once.** Reply in that `#armada-team` thread, for example `Please also check the spelling`. It becomes an
   ordinary message to the employees who spoke in the thread (or to the ones you name with `@` and their handle), and their
-  answer comes to the same thread. Record: the link of your reply and of
-  the answer, and the message id from the lineage in the dashboard.
+  answer comes to the same thread. Record: the link of your reply and of the answer, and the message id from the lineage in the dashboard.
 - [ ] **You answer one decision.** When the work needs something Ava may not do alone (for example opening a pull request, which
   `dispatch` does not allow), the thread in `#armada-office` says that a decision waits, and a card appears in your direct
   messages with the app (Slack, from the `NeedsYou` link). Writing "yes" approves nothing. Answer it in Armada:
@@ -236,6 +236,7 @@ take both where you can.
   armada wake schedule Ava "Post a two-line status of the README work in #armada-office with post_to_chat." --after 2m
   armada order create --employee Ava --objective "Post the status of open work in #armada-office with post_to_chat" --min-minutes 5 --max-minutes 10
   ```
+
   Record: the wake id (`wak_`) and its state `Ended` from
   `armada wake list`, the post id (`cho_`) from `armada chat post list`, and the link of the message.
 

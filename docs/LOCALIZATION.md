@@ -83,13 +83,13 @@ and not types, so it does not see a single lowercase word outside `T(...)`, or a
 The Harbor app embeds the catalog and reads it with the TUI's `LocalizationService` (`Armada.Client.Localization`).
 `HarborText` translates the text a control shows when it is set (a label, a button, a tooltip, a placeholder, an
 accessible name, a window title, a tab, menu or tray text), so pass the English text as it is. Write a sentence with values
-as one `HarborText.T("Connected to {{server}}", "server", server)`, translate combo box items and text drawn on a chart
-with `HarborText.T(...)` yourself, and mark a control that shows data (a name, a path, output) with
+as one `HarborText.T("Connected to {{server}}", "server", server)`. Translate combo box items and text drawn on a chart
+with `HarborText.T(...)` yourself. Mark a control that shows data (a name, a path, output) with
 `HarborText.SetVerbatim`. Format numbers and dates with `HarborText.Number`, `HarborText.DateTimeText` or
 `HarborText.Culture`. Text that Core or the client builds for the Harbor app (the capability summary, refusal text, the
 freeze notice, reconnect delays, sign-in and pairing problems, the charts' notices, the local Admiral's reason, runtime
-details) is a `ServerMessage` keyed by a `HarborMessages` sentence, and each step of a URL validation is one keyed by a
-`UrlProbeMessages` sentence; show it with `HarborText.Say(message)`, as the other clients word a server message. Chart
+details) is a `ServerMessage` keyed by a `HarborMessages` sentence. Each step of a URL validation is one keyed by a
+`UrlProbeMessages` sentence. Show it with `HarborText.Say(message)`, as the other clients word a server message. Chart
 numbers, durations, times, hover text and accessible summaries come from `HarborChartText`, never from the English
 `Summary()`, `Tooltip()` or `ChartFormat` of Core's chart models. A button that opens something says `Open|verb` (German
 "Öffnen"); plain `Open` is the state of an open item ("Offen"). An enum or state name from the Admiral
