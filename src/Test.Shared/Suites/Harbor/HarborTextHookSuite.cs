@@ -1,10 +1,7 @@
 namespace Test.Shared.Suites.Harbor
 {
     using System;
-    using System.Collections.Concurrent;
     using System.Collections.Generic;
-    using System.Threading;
-    using System.Threading.Tasks;
     using Armada.Client.Metrics;
     using Armada.Core.Connectivity;
     using Armada.Core.Harbor;
@@ -28,73 +25,14 @@ namespace Test.Shared.Suites.Harbor
     public sealed class HarborTextHookSuite : IArmadaTestSuite
     {
         private const string Suite = "Harbor.TextHook";
-        private static readonly BlockingCollection<Action> _Work = new BlockingCollection<Action>();
-        private static readonly object _Lock = new object();
-        private static Thread? _Platform = null;
 
         /// <inheritdoc />
         public TestSuiteDescriptor Build()
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
-            cases.Add(TuiCase.Async(Suite, "hook_translates_and_retranslates", "Set text is translated, verbatim text is not, a language change re-translates what is shown, and Core messages are worded", () => RunAsync(Check)));
-            cases.Add(TuiCase.Async(Suite, "probe_chart_and_notice_text_is_worded", "URL validation steps, chart hover text and summaries, employee cells, metrics notices, the local Admiral reason and runtime details read in German and Japanese", () => RunAsync(CheckWorded)));
+            cases.Add(TuiCase.Async(Suite, "hook_translates_and_retranslates", "Set text is translated, verbatim text is not, a language change re-translates what is shown, and Core messages are worded", () => HarborHeadlessPlatform.RunAsync(Check)));
+            cases.Add(TuiCase.Async(Suite, "probe_chart_and_notice_text_is_worded", "URL validation steps, chart hover text and summaries, employee cells, metrics notices, the local Admiral reason and runtime details read in German and Japanese", () => HarborHeadlessPlatform.RunAsync(CheckWorded)));
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Harbor app: the translation hook", cases: cases);
-        }
-
-        private static Task RunAsync(Action check)
-        {
-            // Avalonia binds its dispatcher to the thread that sets it up, and it is set up once per process, so every
-            // case runs on one platform thread of its own.
-            Exception? failure = null;
-            string step = "queued";
-            using (ManualResetEventSlim done = new ManualResetEventSlim(false))
-            {
-                _Work.Add(() =>
-                {
-                    try
-                    {
-                        step = "checks";
-                        check();
-                        step = "done";
-                    }
-                    catch (Exception ex)
-                    {
-                        failure = ex;
-                    }
-                    finally
-                    {
-                        done.Set();
-                    }
-                });
-                StartPlatform();
-                if (!done.Wait(TimeSpan.FromMinutes(2))) throw new AssertionException("the hook test did not finish; last step: " + step);
-            }
-
-            if (failure != null) throw new AssertionException("the hook test failed in " + step + ": " + failure);
-            return Task.CompletedTask;
-        }
-
-        private static void StartPlatform()
-        {
-            lock (_Lock)
-            {
-                if (_Platform != null) return;
-                _Platform = new Thread(() =>
-                {
-                    try
-                    {
-                        HarborTextTestApp.BuildAvaloniaApp().SetupWithoutStarting();
-                    }
-                    catch (Exception ex)
-                    {
-                        _Work.Add(() => throw new InvalidOperationException("Avalonia setup failed", ex));
-                    }
-
-                    foreach (Action work in _Work.GetConsumingEnumerable()) work();
-                });
-                _Platform.IsBackground = true;
-                _Platform.Start();
-            }
         }
 
         private static void Check()

@@ -246,6 +246,12 @@ The Status window:
 | **Toolchains** | The versions of the tools that releases use. |
 | **Logs** | Always: **Harbor** (Harbor's own log) and **Jobs on this machine** (the output of every job this Harbor ran, see below). When the Admiral runs on this machine, also its groups: **Admiral: Server log**, Missions, Captains, Diffs, Instructions, Final messages, and Docks. **Open a mission's log** takes a mission (`msn_`) id, or a captain (`cpt_`) id for a local Admiral: the Admiral's log when it is local (it holds the whole transcript), else this machine's job log. The viewer shows the last 256 KB of a file, follows it as it grows, filters by level (continuation lines such as stack traces stay with their line), and finds text. |
 
+By keyboard, `Tab` and `Shift+Tab` move through what you can act on (buttons, fields, the copy and **Validate**
+buttons, a running job's row) and skip read-only values such as the Harbor name, an address, the health or a count,
+on Overview and in About and the message dialogs. A screen reader still reads each value with its row label, and a
+click still selects its text to copy. `Tab` past the last control of a tab returns to the tab strip, the arrow keys
+choose another tab, and `Ctrl+Tab` / `Ctrl+Shift+Tab` move to the next or previous tab.
+
 The Settings window:
 
 | Tab | What it does |
