@@ -81,6 +81,25 @@ namespace Test.Shared.Suites.E2E
                 AssertFalse(GetToolResultText(await CallToolAsync(mcp, session, "list_voyage_progress", new { maxResults = 500, includeBlockers = true }).ConfigureAwait(false)).Contains("InvalidArgument"), "MCP lowers it too");
             }));
 
+            cases.Add(CaseAsync("dispatch_with_a_vessel_and_no_missions_is_refused", "An employee's dispatch that names a vessel but no missions, and is not a draft, is refused with the draft hint and leaves no voyage behind", TestTags.Negative, async () =>
+            {
+                E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
+                using HttpClient mcp = new HttpClient { BaseAddress = fx.McpClient.BaseAddress };
+                mcp.DefaultRequestHeaders.Add("Authorization", "Bearer " + fx.AdminToken);
+                string session = await InitMcpSessionAsync(mcp).ConfigureAwait(false);
+                string fleetId = await RestCreateFleetAsync(mcp, session, "NoMissionsFleet").ConfigureAwait(false);
+                string vesselId = await RestCreateVesselAsync(mcp, session, fleetId, "NoMissionsVessel").ConfigureAwait(false);
+                string title = "Fix an empty cart " + Guid.NewGuid().ToString("N");
+
+                // The call a VP made in a two-day run: title, description and vessel, with the missions left out.
+                string refused = GetToolResultText(await CallToolAsync(mcp, session, "dispatch", new { title, description = "Return 0 for an empty cart", vesselId }).ConfigureAwait(false));
+                AssertContains("at least one mission", refused, "the caller is told what is missing");
+                AssertContains("draft", refused, "and how to ask for an empty voyage on purpose");
+
+                using HttpResponseMessage page = await fx.AuthClient.PostAsync("/api/v1/voyages/progress/enumerate", JsonHelper.ToJsonContent(new { maxResults = 100 })).ConfigureAwait(false);
+                AssertFalse((await page.Content.ReadAsStringAsync().ConfigureAwait(false)).Contains(title, StringComparison.Ordinal), "no empty voyage was created");
+            }));
+
             cases.Add(CaseAsync("dispatch_approval_snapshot_and_authorization", "MCP dispatch retains timed approvals and REST forbids unattended approval for regular users", TestTags.Positive, async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
