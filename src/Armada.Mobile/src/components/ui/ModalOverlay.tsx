@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Animated,
   Easing,
@@ -61,8 +61,9 @@ export function ModalOverlay({ visible, onRequestClose, onShow, kind, onBackdrop
   const { height } = useWindowDimensions();
   const entrance = modalEntrance(kind, reduceMotion);
   // 0 = hidden (below the screen, or transparent), 1 = in place. Reset while closed so every opening starts hidden.
-  // useRef, not useAnimatedValue: react-native-web 0.21 (the phone's web build) has no useAnimatedValue.
-  const progress = useRef(new Animated.Value(0)).current;
+  // A lazy useState, not useAnimatedValue (react-native-web 0.21, the phone's web build, has none) and not a ref read
+  // during render (react-hooks/refs): the value is made once and kept for the life of the overlay.
+  const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (!visible) {
