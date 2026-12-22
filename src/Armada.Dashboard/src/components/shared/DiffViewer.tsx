@@ -1,5 +1,6 @@
 import { useState, useCallback, useMemo } from 'react';
-import { copyToClipboard } from './CopyButton';
+import CloseButton from './CloseButton';
+import CopyButton from './CopyButton';
 import { ErrorState } from './StateBlocks';
 import { useLocale } from '../../context/LocaleContext';
 import { parseUnifiedDiff, type UnifiedDiffLine } from '../../lib/unifiedDiff';
@@ -50,7 +51,6 @@ export default function DiffViewer({ open, title, rawDiff, loading, error, onClo
   const { t } = useLocale();
   // Index of the selected file section (sections are identified by position, not by re-matching names).
   const [selectedFile, setSelectedFile] = useState<number | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const parsed = useMemo(
     () => (rawDiff && rawDiff !== 'No changes' ? parseUnifiedDiff(rawDiff) : parseUnifiedDiff(null)),
@@ -72,13 +72,6 @@ export default function DiffViewer({ open, title, rawDiff, loading, error, onClo
     }
     return renderDiffLines(parsed.lines);
   }, [parsed, files, selectedFile, isEmpty, t]);
-
-  const handleCopy = useCallback(() => {
-    copyToClipboard(rawDiff).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }).catch(() => {});
-  }, [rawDiff]);
 
   const handleFileClick = useCallback((fileIndex: number) => {
     setSelectedFile(prev => prev === fileIndex ? null : fileIndex);
@@ -102,15 +95,9 @@ export default function DiffViewer({ open, title, rawDiff, loading, error, onClo
           )}
           <div className="viewer-actions">
             {!isEmpty && !error && (
-              <button
-                className={`btn btn-sm${copied ? ' copied' : ''}`}
-                onClick={handleCopy}
-                title={t('Copy the whole diff as plain unified-diff text, for example to apply with git apply.')}
-              >
-                {copied ? t('Copied!') : t('Copy Raw')}
-              </button>
+              <CopyButton text={rawDiff} title="Copy the whole diff as plain unified-diff text, for example to apply with git apply." />
             )}
-            <button className="btn btn-sm" onClick={onClose} title={t('Close the diff. Nothing is changed.')}>{t('Close')}</button>
+            <CloseButton onClick={onClose} title={t('Close the diff. Nothing is changed.')} />
           </div>
         </div>
         <div className="diff-modal-body">

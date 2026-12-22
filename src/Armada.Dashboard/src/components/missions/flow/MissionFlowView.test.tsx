@@ -4,6 +4,7 @@ import type { MissionFlow, WebSocketMessage } from 'armada-ai-client/types/model
 import { translateTemplate } from '../../../i18n/runtime';
 import { eightStages, flow, link, missionOf, reworkLoop, singleStage, stage, tierUpAndRescue } from '../../../test/missionFlowFixtures';
 import MissionFlowView from './MissionFlowView';
+import { sectionText } from './FlowPanel';
 
 const api = vi.hoisted(() => ({
   getMissionFlow: vi.fn(), getMission: vi.fn(), listMissionSubmissions: vi.fn(), listHandoffArtifacts: vi.fn(), getMissionWaits: vi.fn(), enumerateArtifacts: vi.fn(),
@@ -122,6 +123,21 @@ describe('MissionFlowView', () => {
     // The viewers open at the top of the page, not inside the step dialog, so they join the dialog stack and Escape closes only them.
     const overlay = await waitFor(() => { const found = document.querySelector('.viewer-overlay'); expect(found).not.toBeNull(); return found!; });
     expect(screen.getByRole('dialog', { name: 'Reviewer' }).contains(overlay)).toBe(false);
+  });
+
+  it('draws the brief and the summary as markdown, and copies each section with the markdown as written', async () => {
+    api.getMissionFlow.mockResolvedValue(reworkLoop());
+    api.getMission.mockImplementation(async (id: string) => missionOf(stage(id), { description: '# Plan\n\n- **Return 0** for an empty cart' }));
+    await show(reworkLoop(), 'build', '?step=run%3Ajudge%3A1');
+    const dialog = await screen.findByRole('dialog', { name: 'Reviewer' });
+    await waitFor(() => expect(within(section('inputs')).getByRole('heading', { name: 'Plan' })).toBeInTheDocument());
+    expect(within(section('inputs')).getByText('Return 0').tagName).toBe('STRONG');
+    for (const name of ['inputs', 'output', 'telemetry', 'result']) expect(section(name).querySelector('.mflow-section-head .copy-btn')).not.toBeNull();
+    const text = sectionText(section('inputs'));
+    expect(text).toContain('# Plan\n\n- **Return 0** for an empty cart');
+    expect(text).toMatch(/^Received from: /m);
+    expect(text).not.toContain('Instructions');
+    expect(within(dialog).getByRole('button', { name: 'Log' })).toBeInTheDocument();
   });
 
   it('opens a handover, the request and the result', async () => {

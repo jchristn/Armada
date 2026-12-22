@@ -144,3 +144,9 @@
 .mflow-findings { margin: 0; padding: 0; list-style: none; }
 .mflow-findings li { padding: 0.2rem 0 0.2rem 0.5rem; margin-bottom: 0.25rem; border-inline-start: 2px solid var(--border); }
 .mflow-findings li.is-blocking { border-color: var(--red); }
+.mflow-section-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.3rem; }
+.mflow-section-head h5 { margin: 0; }
+.mflow-text.markdown, .mflow-text .markdown > :first-child { margin-top: 0; }
+.mflow-text .markdown > :last-child { margin-bottom: 0; }
+.mflow-panel .mflow-text { white-space: normal; }
+.mflow-quote .markdown > * { margin: 0.2rem 0; }

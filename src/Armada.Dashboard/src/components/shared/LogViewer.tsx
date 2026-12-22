@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { copyToClipboard } from './CopyButton';
+import CloseButton from './CloseButton';
+import CopyButton from './CopyButton';
 import Markdown from './Markdown';
 import { useLocale } from '../../context/LocaleContext';
 
@@ -40,7 +41,6 @@ export default function LogViewer({
   const { t } = useLocale();
   const [following, setFollowing] = useState(false);
   const [lineCount, setLineCount] = useState(defaultLineCount);
-  const [copied, setCopied] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
 
   // Store onRefresh in a ref so the interval never needs to be recreated
@@ -123,13 +123,6 @@ export default function LogViewer({
     onLineCountChange?.(count);
   }, [onLineCountChange]);
 
-  const handleCopy = useCallback(() => {
-    copyToClipboard(content).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }).catch(() => {});
-  }, [content]);
-
   if (!open) return null;
 
   return (
@@ -166,14 +159,8 @@ export default function LogViewer({
             {completed && (
               <span style={{ fontSize: '0.8em', color: 'var(--text-dim)', padding: '0.25rem 0.5rem' }} title={t('The work has finished, so this log will not grow any more.')}>{t('Completed')}</span>
             )}
-            <button
-              className={`btn btn-sm${copied ? ' copied' : ''}`}
-              onClick={handleCopy}
-              title={t('Copy the log text currently loaded here to the clipboard.')}
-            >
-              {copied ? t('Copied!') : t('Copy')}
-            </button>
-            <button className="btn btn-sm" onClick={onClose} title={t('Close the log. Following stops; the work itself keeps running.')}>{t('Close')}</button>
+            <CopyButton text={content} title="Copy the log text currently loaded here to the clipboard." />
+            <CloseButton onClick={onClose} title={t('Close the log. Following stops; the work itself keeps running.')} />
           </div>
         </div>
         <div className="viewer-body-wrap">

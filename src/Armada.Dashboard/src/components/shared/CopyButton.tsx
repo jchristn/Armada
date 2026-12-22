@@ -39,6 +39,8 @@ function fallbackCopy(text: string): Promise<void> {
 
 interface CopyButtonProps {
   text: string;
+  /** Reads the text at the moment of the click, for content that is only known then (it wins over text). */
+  read?: () => string;
   className?: string;
   title?: string;
   onClick?: (e: React.MouseEvent) => void;
@@ -49,6 +51,7 @@ export default function CopyButton({
   className = 'copy-btn',
   title = 'Copy to clipboard',
   onClick,
+  read,
 }: CopyButtonProps) {
   const { t } = useLocale();
   const [copied, setCopied] = useState(false);
@@ -56,13 +59,13 @@ export default function CopyButton({
   const handleCopy = useCallback((e: React.MouseEvent) => {
     onClick?.(e);
     e.stopPropagation();
-    copyToClipboard(text).then(() => {
+    copyToClipboard(read ? read() : text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }).catch(() => {
       // silently fail
     });
-  }, [onClick, text]);
+  }, [onClick, read, text]);
 
   // The bare default names no value; say what will be copied when it is short enough to read.
   const idle = title === 'Copy to clipboard' && text && text.length <= 120

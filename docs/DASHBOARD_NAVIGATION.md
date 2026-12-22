@@ -208,7 +208,9 @@ that stage has a blue ring. Flow in a row's action menu of the Missions list ope
 - **Details.** Select a card, an arrow or a bar to open its details in a dialog that takes 95% of the window: inputs and output
   in two tall columns, telemetry and result beside them (stacked on a narrow window, one column on a phone). The
   instructions, the diff and the log are read only when you press their button, and open on top of it; Escape closes the
-  top one. The address keeps the selected step (`?step=`), so a link opens the same dialog.
+  top one. The address keeps the selected step (`?step=`), so a link opens the same dialog. Briefs and summaries are drawn
+  as markdown. Each section has the copy control in its upper right: it copies the section as text, with the brief and the
+  summary as they were written (markdown included). Log, in Telemetry, opens the run's log with its own copy control.
 - **Moving.** Drag the background to pan; zoom with the buttons or Ctrl and the wheel. The arrow keys go from card to card, Enter
   opens one and Escape closes it. Steps as a list has the same steps and handovers as text.
 

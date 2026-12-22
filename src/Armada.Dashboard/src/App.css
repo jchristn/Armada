@@ -10145,3 +10145,8 @@ a.wake-mark:hover { border-color: var(--accent); }
 .standing-approvals-explainer p:last-child { margin-bottom: 0; }
 .standing-acts { margin-bottom: 1rem; display: grid; gap: 0.45rem; }
 .standing-acts-title { font-size: 0.85rem; font-weight: 500; color: var(--text-dim); }
+
+/* The X and the copy control sit in the upper right of a viewer's header, whatever else the header holds. */
+.diff-modal-header .viewer-actions { margin-left: auto; }
+.viewer-actions .copy-btn, .mflow-section-head .copy-btn { width: 26px; height: 26px; opacity: 0.8; }
+.viewer-actions .copy-btn:hover, .mflow-section-head .copy-btn:hover { opacity: 1; }

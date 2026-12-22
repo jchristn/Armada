@@ -9,9 +9,11 @@ import { summarizeWaits, waitBreakdown } from '../../../lib/missionWaits';
 import { submissionFindings, submissionHeadline } from '../../../lib/reliability';
 import { formatTokens } from '../../../lib/tokenUsage';
 import { useLocale } from '../../../context/LocaleContext';
+import CopyButton from '../../shared/CopyButton';
 import DialogShell from '../../shared/DialogShell';
 import DiffViewer from '../../shared/DiffViewer';
 import LogViewer from '../../shared/LogViewer';
+import Markdown from '../../shared/Markdown';
 import type { FlowWords } from './useFlowWords';
 
 /** Findings listed in the panel; the mission page has the rest. */
@@ -57,8 +59,48 @@ function Reading({ of, words, empty, children }: { of: Loaded<unknown>; words: F
   return empty ? <span className="text-dim">{words.unknown}</span> : <>{children}</>;
 }
 
+/** A section as plain text for the clipboard: prose as its markdown source, facts as "Label: value", buttons left out. */
+export function sectionText(section: HTMLElement): string {
+  const lines: string[] = [];
+  const walk = (element: Element) => {
+    if (element instanceof HTMLElement && element.dataset.copy !== undefined) { lines.push(element.dataset.copy); return; }
+    if (element.tagName === 'BUTTON' || element.classList.contains('mflow-section-head')) return;
+    if (element.classList.contains('mflow-panel-fact')) {
+      const label = element.querySelector('dt')?.textContent?.trim() ?? '';
+      const value = element.querySelector('dd');
+      const parts: string[] = [];
+      value?.childNodes.forEach((node) => {
+        const text = node instanceof HTMLElement && node.dataset.copy !== undefined ? node.dataset.copy : node.textContent?.trim();
+        if (text) parts.push(text);
+      });
+      lines.push(`${label}: ${parts.join(' ')}`);
+      return;
+    }
+    if (['DL', 'DIV', 'SPAN'].includes(element.tagName) && element.children.length > 0 && !element.classList.contains('markdown')) { Array.from(element.children).forEach(walk); return; }
+    const text = element.textContent?.trim();
+    if (text) lines.push(text);
+  };
+  Array.from(section.children).forEach(walk);
+  return lines.join('\n');
+}
+
 function Section({ name, title, children }: { name: string; title: string; children: ReactNode }) {
-  return <section className="mflow-panel-section" data-section={name}><h5>{title}</h5>{children}</section>;
+  const { t } = useLocale();
+  const ref = useRef<HTMLElement>(null);
+  return (
+    <section ref={ref} className="mflow-panel-section" data-section={name}>
+      <div className="mflow-section-head">
+        <h5>{title}</h5>
+        <CopyButton text="" read={() => (ref.current ? sectionText(ref.current) : '')} title={t('Copy {{section}} as text, with the brief and the summary as written.', { section: title })} />
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Text an employee wrote, drawn as markdown; the clipboard gets the source. */
+function Prose({ text, className = 'mflow-text' }: { text: string; className?: string }) {
+  return <div className={className} data-i18n-skip="true" data-copy={text} tabIndex={0}><Markdown untrusted preserveLineBreaks>{text}</Markdown></div>;
 }
 
 type Finding = Pick<HandoffFinding, 'file' | 'line' | 'summary' | 'requiredFix'> & { severity: string };
@@ -136,11 +178,11 @@ function RunSections({ flow, stage, run, words, now }: { flow: MissionFlow; stag
     <>
       <Section name="inputs" title={t('Inputs')}>
         <h6>{t('Brief')}</h6>
-        <Reading of={mission} words={words} empty={!brief}><p className="mflow-text" data-i18n-skip="true" tabIndex={0}>{brief}</p></Reading>
+        <Reading of={mission} words={words} empty={!brief}><Prose text={brief ?? ''} /></Reading>
         <dl>
           <Fact label={t('Received from')}>
             {upstream
-              ? <><Link to={`/missions/${encodeURIComponent(upstream.missionId)}#flow`} data-i18n-skip="true">{words.employee(upstream)}</Link>{upstream.submissionSummary ? <span className="mflow-quote" data-i18n-skip="true">{upstream.submissionSummary}</span> : null}</>
+              ? <><Link to={`/missions/${encodeURIComponent(upstream.missionId)}#flow`} data-i18n-skip="true">{words.employee(upstream)}</Link>{upstream.submissionSummary ? <Prose text={upstream.submissionSummary} className="mflow-quote" /> : null}</>
               : t('The request')}
           </Fact>
           {upstream && (
@@ -166,7 +208,7 @@ function RunSections({ flow, stage, run, words, now }: { flow: MissionFlow; stag
       </Section>
 
       <Section name="output" title={t('Output')}>
-        <Reading of={submissions} words={words} empty={!summary}><p className="mflow-text" data-i18n-skip="true" tabIndex={0}>{summary}</p></Reading>
+        <Reading of={submissions} words={words} empty={!summary}><Prose text={summary ?? ''} /></Reading>
         <dl>
           <Fact label={t('Commit')}>{(isLast ? stage.commitHash : handoff?.commitHash) ? <code data-i18n-skip="true">{(isLast ? stage.commitHash : handoff?.commitHash)!.slice(0, 12)}</code> : unknown}</Fact>
           <Fact label={t('Change')}>{isLast && stage.diff ? <>{t('{count, plural, one {# file} other {# files}}', { count: stage.diff.files })} <span className="mflow-add">+{stage.diff.added}</span> <span className="mflow-remove">{'\u2212'}{stage.diff.removed}</span></> : unknown}</Fact>
@@ -235,7 +277,7 @@ function RequestSections({ flow, words }: { flow: MissionFlow; words: FlowWords 
       </Section>
       <Section name="output" title={t('Output')}>
         <h6>{t('Brief')}</h6>
-        <p className="mflow-text" data-i18n-skip="true" tabIndex={0}>{whole.data?.description ?? request.brief ?? unknown}</p>
+        <Prose text={whole.data?.description ?? request.brief ?? unknown} />
         {whole.error && <span className="mflow-panel-error">{t('Could not be read: {{message}}', { message: whole.error })}</span>}
       </Section>
       <Section name="telemetry" title={t('Telemetry')}>

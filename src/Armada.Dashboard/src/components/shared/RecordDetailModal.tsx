@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLocale } from '../../context/LocaleContext';
+import CloseButton from './CloseButton';
 import CopyButton from './CopyButton';
 
 interface RecordDetailModalProps {
@@ -73,7 +74,7 @@ export default function RecordDetailModal({ open, title, subtitle, record, onClo
             {secondaryAction && <button className="btn btn-sm btn-primary" onClick={secondaryAction.onClick} title={secondaryAction.title}>{secondaryAction.label}</button>}
             {onEdit && <button className={secondaryAction ? 'btn btn-sm' : 'btn btn-sm btn-primary'} onClick={onEdit} title={t('Open this record in its edit form.')}>{editLabel || t('Edit')}</button>}
             <button className="btn btn-sm" onClick={() => setShowJson((v) => !v)} title={showJson ? t('Go back to the readable list of fields.') : t('Show the raw record as the API returns it, including every field.')}>{showJson ? t('Hide JSON') : t('View JSON')}</button>
-            <button className="btn btn-sm" onClick={onClose} title={t('Close this view. Nothing is changed.')}>{t('Close')}</button>
+            <CloseButton onClick={onClose} title={t('Close this view. Nothing is changed.')} />
           </div>
         </div>
 
