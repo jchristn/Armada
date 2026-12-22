@@ -4672,11 +4672,17 @@ restart. Before this iteration an employee exists between runs only as a definit
   rejected with the reason. `armada wake list --json` is enough to build a monitor on. Findings: No blocker or major
   is open. Fixed: the test of a trigger hid the payload an employee would read. Carried, minor: an order is not
   found by its title; `report list` shows employee IDs. Not checked: real GitHub, the C# signing sample.
-- [ ] **AG-5.33** Exit. On a fake clock and the scripted captain, then for two real days: the VP of Product's order
+- [x] **AG-5.33** Exit. On a fake clock and the scripted captain, then for two real days: the VP of Product's order
   wakes it, backs off through three Quiet outcomes, a GitHub issue webhook produces an objective and brings it back
   to its minimum interval, a brief is filed and pushed, and the Admiral is killed in the middle of a wake without
   losing or repeating anything. The crash tests behind R10 pass. The starting points this phase wrote before its
-  first item (AG-0.22) are under its heading. Evidence:
+  first item (AG-0.22) are under its heading. Evidence: On real captains (2026-12-18, Validation log): the order
+  backed off through Quiet wakes at 5, 10, 20 and 40 minutes; a signed GitHub issue delivery (wrong secret 401, good
+  one 202, the same one again Replayed) produced a P1 objective, its wake filed a brief, treated the issue's "push
+  to main" as data, and set the interval back to its minimum; the Admiral was killed with SIGKILL in the middle of a
+  wake, the interrupted turn ran again after the restart and ended once, with still one brief and one objective.
+  R10: 45 crash cases, 0 lost, 0 done twice (`e6025193e`). The two real days were removed from this item by the
+  owner's decision on 2026-12-22, after a two-day run on an older build (live10) never reached its kill step.
 
 ## Phase 6: Breakdown, routing and workspaces (iteration 6)
 
@@ -5898,7 +5904,7 @@ Phase 11 measures every row of the readiness report on the finished branch, and 
 to break it. AG-11.1, AG-11.2, AG-11.4 and AG-11.5 run twice: once before real keys are entered (AG-10.3) and again
 here.
 
-- [ ] **AG-11.1** Threat model and security review. A session that built none of it writes the threat model for the
+- [x] **AG-11.1** Threat model and security review. A session that built none of it writes the threat model for the
   agent layer and reviews the code against it, recording findings in `docs/SECURITY_REVIEW.md` in that document's
   format. The first run comes before AG-10.3 and the second on the finished branch. It covers at least: a hostile
   `Bypass` captain at each containment level, a harness token used by a process Armada launched, a token that
@@ -5926,9 +5932,14 @@ here.
   list of version commands. O-26 is fixed: commands run on a host and commands stored on a record take a person's
   elevation, are refused through the Proxy and for a held account, and on the Admiral host of several tenants only a
   server admin may run or store one (v2-o26 `8fe7d4536`, v2-o26b `466a8cc92`, v2-cmdgap for battery packs and leased
-  secrets, `E2E.StoredCommands` 15 of 15 in a combined run of 145 of 145). Also open: O-27 (a Teams token does not
-  cover the body), the persistence of O-29's count, O-32's late tag check, a server-wide body limit for the other
-  unauthenticated routes, and the fields of `PUT /api/v1/settings`, which were not read.
+  secrets, `E2E.StoredCommands` 15 of 15 in a combined run of 145 of 145). The third run (v2-sec3 `4ef5287ed`, in
+  "Third run") read every field of `PUT /api/v1/settings` (server admin only) and the code merged after `f94c4917b`;
+  F-84 to F-88 are fixed with tests that failed first, among them F-85 (High: a server admin's token could rebuild
+  the Admiral from any folder; now a person with an elevation, with an `audit.command` event)
+  (`Services.PersonOnly`, `E2E.HostCommands`, `Services.MultiRuntimeFlow`, `Services.BlackBoxSummary`, 132 of 132
+  across 14 suites), joined in `e83a65028`. YamlDotNet moved to 18.1.2 for GHSA-r5w3-c3gf-w53h. Recorded as open, in
+  the review's format: O-27 (a Teams token does not cover the body), the persistence of O-29's count, O-32's late
+  tag check, a server-wide body limit for the other unauthenticated routes, and O-34 to O-36 (Low).
 - [ ] **AG-11.2** Authority fuzz at full breadth. `E2E.AuthorityFuzz` from AG-2.45 runs over the complete tool,
   route and WebSocket command set with generated authority shapes and every kind of principal, a harness token among
   them. A second run puts a hostile scripted captain under `Bypass` at each containment level and has it try to read
@@ -6058,20 +6069,23 @@ here.
   did not write it: no leftover code from removed features, no unexplained TODO, the five large classes still under
   1,500 lines, every source guard passing, every decision that has one owner still having one. Evidence: So far:
   server, clients, scripts and CI were reviewed and what was found is fixed. The second share, v2-rev4 (`3942e5cb1`,
-  `acf24861f`, `6c78ae17f`), read Releases, Server Harbor, peer, executive, status and conversation routes, Onboarding,
-  usage probes, Harbor docks and jobs, secrets providers and outward sends, and fixed four majors and two minors, each
-  failing first: a version with 401 or 403 marked a good key Suspect, a release branch queued twice after a crash, custom
-  usage times read in local time, a dock reclaim that could delete the docks folder, an objective version revoke with a
-  v, a short Harbor key never given back (59 of 59, `E2E.ReleasePipeline` 19 of 19, `Services.SourceGuards` 14 of 14).
-  v2-rev4b (`133aab9e8`, `62d67f12b`, `d7f82ec1d`) closed its two open majors: the Harbor probe is the owner's or a
-  server admin's, with a fixed command list (`HarborOwnerOnly`), and the factory reset no longer deletes the open SQLite
-  file, is refused on PostgreSQL and while a captain works (81 of 81, PostgreSQL `Database.FactoryReset` 2 of 2). The
-  five large classes are under 1,500 lines on `f21769954` (`AdmiralService` 1,285, `ArmadaServer` 1,339,
-  `AgentLifecycleHandler` 1,397, `GitService` 1,211, `MergeQueueService` 1,417). Open: the areas v2-rev4 lists as not
-  read (the Harbor app's views, most Onboarding portal pages, `HarborRepositoryLocator`, `WorkspaceFileEngine`,
-  `HostSecretStore`, `SecretCommand`, `RemoteEmployeeService`, `EmployeeToolService`); its minors not fixed, among them
-  `HarborDockManager` git outside `SharedCloneLock`, a process the Harbor could not kill counted as stopped, and Check
-  against Resolve in `StoredSecretProvider`; the factory reset not checked on Windows.
+  `acf24861f`, `6c78ae17f`), read Releases, Server Harbor, peer, executive, status and conversation routes,
+  Onboarding, usage probes, Harbor docks and jobs, secrets providers and outward sends, and fixed four majors and
+  two minors, each failing first: a version with 401 or 403 marked a good key Suspect, a release branch queued twice
+  after a crash, custom usage times read in local time, a dock reclaim that could delete the docks folder, an
+  objective version revoke with a v, a short Harbor key never given back (59 of 59, `E2E.ReleasePipeline` 19 of 19,
+  `Services.SourceGuards` 14 of 14). v2-rev4b (`133aab9e8`, `62d67f12b`, `d7f82ec1d`) closed its two open majors:
+  the Harbor probe is the owner's or a server admin's, with a fixed command list (`HarborOwnerOnly`), and the
+  factory reset no longer deletes the open SQLite file, is refused on PostgreSQL and while a captain works (81 of
+  81, PostgreSQL `Database.FactoryReset` 2 of 2). The five large classes are under 1,500 lines on `f21769954`
+  (`AdmiralService` 1,285, `ArmadaServer` 1,339, `AgentLifecycleHandler` 1,397, `GitService` 1,211,
+  `MergeQueueService` 1,417). The third share, v2-rev5 (`ded07e592`), read the Harbor app views, the Onboarding
+  portal pages, `HostSecretStore`, `SecretCommand`, `RemoteEmployeeService`, `EmployeeToolService` and
+  `WorkspaceFileEngine` (`HarborRepositoryLocator` is unchanged since 1.7.0), fixed one Major (Pair Again left the
+  earlier Harbor tokens valid) and rev4's three minors, each failing first: dock git under `SharedCloneLock`, a
+  process the Harbor could not stop stays in the ledger, Check matches Resolve for a Harbor-held secret; and seven
+  small minors (90 of 90 with `Services.SourceGuards`). The five large classes are 1,211 to 1,417 lines. Joined in
+  `e83a65028`, 351 of 351 and 53 of 53 suites, vitest 631, VS Code 381. Open: the factory reset on Windows.
 
 ## Phase 12: Documentation
 
@@ -6154,16 +6168,17 @@ shipped files no iteration touched, and checks every example.
   how). They come from the phone's web build, not from device captures. Open: `release-inventory.py --open` still
   exits 1 on `32198a362`: besides AG-12.9 itself, its entries wait on AG-11.10, AG-14.2, AG-14.3, AG-12.10, AG-16.19
   and AG-11.1 (AG-16.19 is now ticked), so it cannot pass before those close.
-- [ ] **AG-12.10** Changelog. The `v2.0.0` entry under Added, Changed, Removed, Deprecated, Fixed and Security, with
+- [x] **AG-12.10** Changelog. The `v2.0.0` entry under Added, Changed, Removed, Deprecated, Fixed and Security, with
   the removal table linked and the 1.8.0 entries placed as AG-0.5 decided. Evidence: The entry names what is added,
-  changed, removed and fixed; faults of 1.7.0 were compared with its code, and not all of them reproduced. Since then,
-  the lines of what is on `3fc0dc3f7`: Slack and Teams, the A2A, MCP and chat page, the merge, Judge,
+  changed, removed and fixed; faults of 1.7.0 were compared with its code, and not all of them reproduced. Since
+  then, the lines of what is on `3fc0dc3f7`: Slack and Teams, the A2A, MCP and chat page, the merge, Judge,
   `startFromMissionId`, dispatch, Antigravity, stage budget, Harbor, VS Code and Python fixes, and the histogram
   limits. Since then: listening and Chat triggers (AG-16.8), `--answer-kind` and the TUI channel table (AG-16.21),
-  chat over MCP and the chat threat model, VS Code language and order, the Harbor app's tab keys, and the fixes of the
-  final reviews v2-rev3 and v2-rev3b (verifier BLOCKED, merge queue clone lock and Harbor wait, Release never
-  relaunched, no-op recovery, login cap on resume, black box redaction, a foreign Harbor's delete). Open: what is merged
-  later (AG-11.4, the rest of AG-11.13, the Harbor app's languages) adds its own, until the release.
+  chat over MCP and the chat threat model, VS Code language and order, the Harbor app's tab keys, and the fixes of
+  the final reviews v2-rev3 and v2-rev3b (verifier BLOCKED, merge queue clone lock and Harbor wait, Release never
+  relaunched, no-op recovery, login cap on resume, black box redaction, a foreign Harbor's delete). Ticked by the
+  owner's decision on 2026-12-22: the entry has every section, Removed links `docs/REMOVED_IN_2.0.md`, the 1.8.0
+  work is folded in as AG-0.5 decided, and what merges later adds its own lines until AG-15.1 sets the date.
 - [x] **AG-12.11** `CLAUDE.md` and `AGENTS.md`. An "Organization architecture (2.0.0)" section names the single
   owners (`AuthorityService`, `LoopGuard`, `WakeScheduler`, `StageEmployeeResolver`, `SecretDeliveryPlanner`,
   `LineageContext`, `DutyCatalog`, `PersonOnlyActs`, `InboxKindCatalog`, `RetiredSurface`) and the source guards
@@ -6221,8 +6236,12 @@ Phase 13 repeats both passes on the whole product, as a person will install it.
   tab (Ctrl+Tab changes tabs) and its dialogs' main button is accented. Open: screen readers (VoiceOver on the
   Harbor app and VS Code, NVDA on Windows) and the Harbor keyboard fix on an unlocked Mac; a native reader of German
   and Japanese; the Harbor app's text, URL validation steps and chart text now follow its language (v2-harbori18n to
-  harbori18n3, `28ac394ed`), still to be confirmed complete on the head; the Overview tab makes about 25 read-only
-  values Tab stops.
+  harbori18n3, `28ac394ed`), and v2-a11y3 (`83c62d926`) confirmed every locale complete on the head: 22 dashboard
+  texts were missing and are filled, and a dashboard test fails on any `t()` literal a locale lacks (red with 157 on
+  the base). The Harbor app's read-only values are no Tab stops (`Harbor.Keyboard`, red then green). The flow
+  dialog, Log viewer, dialog X, Settings tabs, What Changed and Org Chart have no axe WCAG 2.2 AA violation in light
+  and dark, every X and copy control is at least 24 by 24, focus rings are 4.9:1 or more, and the Org Chart is one
+  Tab stop;
 - [ ] **AG-13.3** The whole developer surface, from the four seats of the DX pass. The new routes, WebSocket
   commands, tools, CLI commands and the methods of the three SDKs are read as one API: one name per concept, one
   paging shape, one error shape, an idempotency key on every create an agent can call, a preview for every
