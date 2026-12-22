@@ -6064,8 +6064,15 @@ here.
   `E2E.ChatAdmiral`, `Services.ProxyDashboardRelayIntegration`, `Services.ChatCards` 28 of 28, `Client.InboxCli` and
   others 39 of 39, `Services.UpgradeReportPage` 25 of 25); a 1.7.0 custom persona upgraded (v154 to v321) became a
   Build employee whose mission ran on the scripted captain and landed (`run-upgrade-test.sh` SQLite 22 of 22); a
-  chat card whose arguments changed is refused. Joined run 280 of 280 and 94 of 94. Left: scenarios 2 to 5 in the
-  TUI and VS Code, the approve route's basis check, the TUI restart dialog's wording.
+  chat card whose arguments changed is refused. Joined run 280 of 280 and 94 of 94. Then v2-sim4 (joined in
+  `8f3dfd5a5`) walked scenarios 2 to 5 in the TUI and fixed four majors, each failing first: Needs You kept a
+  refused proposal's old arguments, the sign-in after an upgrade said password for a one-time code, members were
+  sent to the setup wizard, and the note on a waiting message was cut off. An approval now carries a hash of the
+  arguments its device showed, and a changed proposal is refused with `ProposalChanged` and still waits, on every
+  Armada client, the CLI and MCP. A member's message that waits 5 minutes with no captain allowed to answer it is a
+  `turn_waiting` item for the tenant's admins. Joined run 299 of 299 and 35 of 35, vitest 231, VS Code 382. Left:
+  the multi-path scenarios in VS Code live (unit tests only), and two TUI minors (PgDn and End on What Changed,
+  where the sign-in code is).
 - [x] **AG-11.12** The readiness report. Collect R1 to R16 on the head of this phase from the items the table in
   [Release readiness](#release-readiness) names, write each result into the Validation log, and put the whole report
   in `docs/READINESS_2.0.md`, one row to a line with its number and the item that measured it. R11 comes from AG-10.4

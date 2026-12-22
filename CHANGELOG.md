@@ -246,6 +246,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **Release scripts:** `scripts/common/print-migration-hashes.sh` prints the shipped migration hashes of a checkout, and
   `scripts/common/try-client-packages.sh` builds the Python and TypeScript clients, installs them from a local registry and
   uses each once against a throwaway Admiral.
+- **`turn_waiting` in Needs You:** a tenant's admins see a member's message that has waited 5 minutes with no captain allowed
+  to answer it.
 
 ### Changed
 
@@ -472,6 +474,10 @@ Nothing. What 1.x had deprecated is removed.
 - **Dashboard:** it asks for the remote-access proxy session only on a page the Proxy served, so an Admiral no longer answers
   404 for it.
 - **Phone:** the web build loads again; every sheet threw on react-native-web.
+- **TUI:** confirm footers name `y`. Needs You shows a refused proposal again as it reads now. After an upgrade, the sign-in
+  names `armada login --code` for the one-time code. Members are no longer sent to the setup wizard. The note that says why a
+  message waits wraps instead of being cut off.
+- **TypeScript SDK:** an inbox answer sends `seenUtc`.
 
 ### Security
 
@@ -531,6 +537,8 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
   Weathertop prices and their address, now a person's act like changing a budget (F-87).
 - **The server-wide format repair captain and black box summary endpoint serve only their own tenant's work** (F-88).
 - **YamlDotNet 18.1.2:** deeply nested YAML in a manifest could exhaust the stack (GHSA-r5w3-c3gf-w53h).
+- **An approval runs only the proposal its device showed.** A changed proposal is refused with `ProposalChanged` and still
+  waits, on every client, the CLI and MCP.
 
 ## v1.7.0 (2026-12-03)
 
