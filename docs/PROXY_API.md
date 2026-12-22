@@ -309,7 +309,7 @@ These routes belong to the proxy itself and are never relayed to Armada:
 | `GET /proxy-api/v1/session/context` | yes | Current proxy session and selected deployment metadata |
 | `POST /proxy-api/v1/session/instance` | yes | Set selected deployment |
 | `POST /proxy-api/v1/session/logout-instance` | yes | Clear selected deployment |
-| `GET /dashboard` and `GET /dashboard/*` | yes + selected instance | Shared React dashboard bundle |
+| `GET /dashboard` and `GET /dashboard/*` | yes + selected instance | Shared React dashboard bundle; its index carries `<meta name="armada-proxy">`, and the dashboard asks for the session context only where it finds that mark |
 | `WS /tunnel` | instance auth | Armada outbound tunnel |
 
 `GET /proxy-api/v1/session/context` (`401` without a proxy session) returns the selected deployment summary (the same

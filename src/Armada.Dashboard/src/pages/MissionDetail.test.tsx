@@ -136,7 +136,9 @@ describe('MissionDetail waiting and landing', () => {
     renderPage();
     fireEvent.click((await screen.findAllByRole('button', { name: 'Resolve Review' }))[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
-    expect(await screen.findByText(/This stage ran again while you read it, so your answer was not applied/)).toBeInTheDocument();
+    expect((await screen.findByText(/This stage ran again while you read it, so your answer was not applied/)).closest('[role="status"]')).not.toBeNull();
+    // Nothing went wrong: no dialog titled Error.
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(approveMissionReview).toHaveBeenCalledWith('msn_1', expect.objectContaining({ seenReviewUtc: '2026-12-19T10:00:00Z' }));
     expect(screen.queryByRole('heading', { name: 'Resolve Review' })).toBeNull();
   });

@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { translateTemplate } from '../i18n/runtime';
 
 const api = vi.hoisted(() => ({
-  getUpgradeReport: vi.fn(), markUpgradeReportSeen: vi.fn(), enumerateEmployees: vi.fn(), listFleets: vi.fn(), listVessels: vi.fn(), previewAuthority: vi.fn(), grantAuthority: vi.fn(),
+  getUpgradeReport: vi.fn(), markUpgradeReportSeen: vi.fn(), enumerateEmployees: vi.fn(), getEmployeeByName: vi.fn(), listCaptains: vi.fn(), updateEmployee: vi.fn(), listFleets: vi.fn(), listVessels: vi.fn(), previewAuthority: vi.fn(), grantAuthority: vi.fn(),
 }));
 vi.mock('armada-ai-client', async (original) => ({ ...(await original<object>()), ...api }));
 vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast: vi.fn() }) }));
@@ -40,6 +40,20 @@ describe('WhatChanged', () => {
     expect(screen.getByText('Laptop (macOS)')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'See what your executive may do' })).toHaveAttribute('href', '/employees/emp_1?tab=authority');
     await waitFor(() => expect(api.markUpgradeReportSeen).toHaveBeenCalledWith('Dashboard'));
+  });
+
+  it('keeps the captains that preferred an employee in 1.x with one press, and names those that are gone', async () => {
+    const preference = { kind: 'CaptainPreference', severity: 'Warning', subject: 'Captains of Software Engineer', message: 'These captains preferred the work of Software Engineer.', count: 3, messageParams: { employee: 'Software Engineer', captains: 'claude-1, codex-2, gone-3' } };
+    api.getUpgradeReport.mockResolvedValue({ report: { ...REPORT, detail: { ...REPORT.detail, findings: [preference] } }, show: false, restricted: false, harbors: [] });
+    api.getEmployeeByName.mockResolvedValue({ id: 'emp_9', name: 'Software Engineer', captainPriorities: [{ captainId: 'cpt_2' }] });
+    api.listCaptains.mockResolvedValue({ objects: [{ id: 'cpt_1', name: 'claude-1' }, { id: 'cpt_2', name: 'codex-2' }] });
+    api.updateEmployee.mockImplementation((id: string, body: object) => Promise.resolve({ id, name: 'Software Engineer', ...body }));
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep as it was' }));
+    expect(await screen.findByText('Added to the captain priorities of Software Engineer: claude-1. No longer here: gone-3.')).toBeInTheDocument();
+    expect(api.getEmployeeByName).toHaveBeenCalledWith('Software Engineer');
+    expect(api.updateEmployee).toHaveBeenCalledWith('emp_9', expect.objectContaining({ captainPriorities: [{ captainId: 'cpt_2' }, { captainId: 'cpt_1' }] }));
+    expect(screen.queryByRole('button', { name: 'Keep as it was' })).not.toBeInTheDocument();
   });
 
   it('is seen in VS Code, not in the dashboard, when VS Code shows it in a tab', async () => {

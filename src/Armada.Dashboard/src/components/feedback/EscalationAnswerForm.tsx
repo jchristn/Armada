@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { answerEscalation, apiErrorMessage } from 'armada-ai-client';
+import { answeredDetail } from '../../lib/answeredElsewhere';
 import type { Escalation } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import SnoozeButton from '../approvals/SnoozeButton';
@@ -12,16 +13,19 @@ interface EscalationAnswerFormProps {
   canSnooze?: boolean;
   onAnswered: (escalation: Escalation) => void;
   onSnoozed?: () => void;
+  /** Somebody answered it first: the answer was not saved, and the list should read it again. */
+  onGone?: () => void;
 }
 
 /** Answer a question with one of its options, with words, or with both. */
-export default function EscalationAnswerForm({ escalation, describedBy, canSnooze, onAnswered, onSnoozed }: EscalationAnswerFormProps) {
+export default function EscalationAnswerForm({ escalation, describedBy, canSnooze, onAnswered, onSnoozed, onGone }: EscalationAnswerFormProps) {
   const { t } = useLocale();
   const id = useId();
   const [option, setOption] = useState<number | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [gone, setGone] = useState('');
   const hasOptions = escalation.options.length > 0;
   const ready = option !== null || !!text.trim();
 
@@ -33,11 +37,19 @@ export default function EscalationAnswerForm({ escalation, describedBy, canSnooz
     try {
       onAnswered(await answerEscalation(escalation.id, { option, answer: text.trim() || null }));
     } catch (err: unknown) {
+      // Answered first by somebody else, or on another device: nothing is left to answer here.
+      if (answeredDetail(err)) {
+        setGone(apiErrorMessage(err, t('The answer was not saved. Try again.')));
+        onGone?.();
+        return;
+      }
       setError(apiErrorMessage(err, t('The answer was not saved. Try again.')));
     } finally {
       setBusy(false);
     }
   }
+
+  if (gone) return <p className="alert alert-info" role="status">{gone}</p>;
 
   return (
     <form onSubmit={(event) => void answer(event)} aria-describedby={describedBy}>

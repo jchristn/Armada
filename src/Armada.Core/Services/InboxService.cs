@@ -319,7 +319,38 @@ namespace Armada.Core.Services
                     (t, q) => _Database.Missions.EnumerateAsync(t, q, token),
                     (t, u, q) => _Database.Missions.EnumerateAsync(t, u, q, token)).ConfigureAwait(false);
                 List<InboxItem> items = new List<InboxItem>();
-                foreach (Mission mission in page.Objects) items.Add(await map(mission, token).ConfigureAwait(false));
+                Dictionary<string, string?> vessels = new Dictionary<string, string?>(StringComparer.Ordinal);
+                Dictionary<string, string?> employees = new Dictionary<string, string?>(StringComparer.Ordinal);
+                foreach (Mission mission in page.Objects)
+                {
+                    InboxItem item = await map(mission, token).ConfigureAwait(false);
+                    // A card of a mission says whose work it is and in which repository, without opening it.
+                    if (!String.IsNullOrEmpty(mission.VesselId))
+                    {
+                        if (!vessels.TryGetValue(mission.VesselId, out string? vesselName))
+                        {
+                            vesselName = (await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false))?.Name;
+                            vessels[mission.VesselId] = vesselName;
+                        }
+
+                        item.VesselId = mission.VesselId;
+                        item.VesselName = vesselName;
+                    }
+
+                    if (!String.IsNullOrEmpty(item.EmployeeId))
+                    {
+                        if (!employees.TryGetValue(item.EmployeeId, out string? employeeName))
+                        {
+                            employeeName = (await _Database.Employees.ReadAsync(item.EmployeeId, token).ConfigureAwait(false))?.Name;
+                            employees[item.EmployeeId] = employeeName;
+                        }
+
+                        item.EmployeeName = employeeName;
+                    }
+
+                    items.Add(item);
+                }
+
                 return EnumerationResult<InboxItem>.Create(query, items, page.TotalRecords);
             });
         }

@@ -448,6 +448,8 @@ export interface ChatCard {
   seenUtc: string | null;
   answeringUtc: string | null;
   viewerUserId: string | null;
+  /** A short hash of what the item asks that the card does not show, such as a proposal's arguments. */
+  basis?: string | null;
 }
 
 /** A button of a card. */
@@ -2701,6 +2703,11 @@ export interface InboxItem {
   modelAlert?: ModelAlert | null;
   /** The employee that asks or whose work it is. */
   employeeId?: string | null;
+  /** Name of the employee whose work a mission item is. */
+  employeeName?: string | null;
+  /** The vessel of a mission item, and its name. */
+  vesselId?: string | null;
+  vesselName?: string | null;
   /** Name of that employee. */
   askedBy?: string | null;
   /** What the one who asks recommends, as written. */

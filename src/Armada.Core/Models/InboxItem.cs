@@ -143,6 +143,21 @@ namespace Armada.Core.Models
         public string? EmployeeId { get; set; } = null;
 
         /// <summary>
+        /// Name of the employee whose work a mission item is, or null.
+        /// </summary>
+        public string? EmployeeName { get; set; } = null;
+
+        /// <summary>
+        /// The vessel (repository) of a mission item, or null.
+        /// </summary>
+        public string? VesselId { get; set; } = null;
+
+        /// <summary>
+        /// Name of that vessel, or null.
+        /// </summary>
+        public string? VesselName { get; set; } = null;
+
+        /// <summary>
         /// Who is asking: the name of that employee, or null when the Admiral itself reports something.
         /// </summary>
         public string? AskedBy { get; set; } = null;

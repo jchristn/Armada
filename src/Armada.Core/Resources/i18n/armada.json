@@ -21103,7 +21103,13 @@
         "{count, plural, one {# more mission} other {# more missions}}": "{count, plural, one {# misión más} other {# misiones más}}",
         "{count, plural, one {# required action} other {# required actions}}": "{count, plural, one {# acción necesaria} other {# acciones necesarias}}",
         "{count, plural, one {# stage has no token record} other {# stages have no token record}}": "{count, plural, one {# etapa no tiene registro de tokens} other {# etapas no tienen registro de tokens}}",
-        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, one {# subida de nivel} other {# subidas de nivel}}"
+        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, one {# subida de nivel} other {# subidas de nivel}}",
+        "Keep as it was": "Dejarlo como estaba",
+        "Adds these captains to the end of the captain priorities of {{employee}}, so that they work as before the update.": "Añade estos capitanes al final de las prioridades de capitanes de {{employee}}, para que trabajen como antes de la actualización.",
+        "Added to the captain priorities of {{employee}}: {{captains}}.": "Añadidos a las prioridades de capitanes de {{employee}}: {{captains}}.",
+        "The captain priorities of {{employee}} already name these captains.": "Las prioridades de capitanes de {{employee}} ya nombran a estos capitanes.",
+        "No longer here: {{captains}}.": "Ya no existen: {{captains}}.",
+        "The captain priorities were not changed.": "Las prioridades de capitanes no se cambiaron."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41751,7 +41757,13 @@
         "{count, plural, one {# more mission} other {# more missions}}": "{count, plural, other {还有 # 个任务}}",
         "{count, plural, one {# required action} other {# required actions}}": "{count, plural, other {# 项必需操作}}",
         "{count, plural, one {# stage has no token record} other {# stages have no token record}}": "{count, plural, other {# 个阶段没有令牌记录}}",
-        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, other {# 次层级升级}}"
+        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, other {# 次层级升级}}",
+        "Keep as it was": "保持原样",
+        "Adds these captains to the end of the captain priorities of {{employee}}, so that they work as before the update.": "把这些船长加到 {{employee}} 的队长优先级末尾，让它们像更新前一样工作。",
+        "Added to the captain priorities of {{employee}}: {{captains}}.": "已加入 {{employee}} 的队长优先级：{{captains}}。",
+        "The captain priorities of {{employee}} already name these captains.": "{{employee}} 的队长优先级已经包含这些船长。",
+        "No longer here: {{captains}}.": "已不存在：{{captains}}。",
+        "The captain priorities were not changed.": "队长优先级没有更改。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -62377,7 +62389,13 @@
         "{count, plural, one {# more mission} other {# more missions}}": "{count, plural, other {還有 # 個任務}}",
         "{count, plural, one {# required action} other {# required actions}}": "{count, plural, other {# 項必要動作}}",
         "{count, plural, one {# stage has no token record} other {# stages have no token record}}": "{count, plural, other {# 個階段沒有權杖記錄}}",
-        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, other {# 次層級提升}}"
+        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, other {# 次層級提升}}",
+        "Keep as it was": "保持原樣",
+        "Adds these captains to the end of the captain priorities of {{employee}}, so that they work as before the update.": "把這些船長加到 {{employee}} 的隊長優先順序末尾，讓它們像更新前一樣工作。",
+        "Added to the captain priorities of {{employee}}: {{captains}}.": "已加入 {{employee}} 的隊長優先順序：{{captains}}。",
+        "The captain priorities of {{employee}} already name these captains.": "{{employee}} 的隊長優先順序已經包含這些船長。",
+        "No longer here: {{captains}}.": "已不存在：{{captains}}。",
+        "The captain priorities were not changed.": "隊長優先順序沒有變更。"
       },
       "sections": {}
     },
@@ -82987,7 +83005,13 @@
         "{count, plural, one {# more mission} other {# more missions}}": "{count, plural, other {仲有 # 個任務}}",
         "{count, plural, one {# required action} other {# required actions}}": "{count, plural, other {# 項必要動作}}",
         "{count, plural, one {# stage has no token record} other {# stages have no token record}}": "{count, plural, other {# 個階段冇權杖紀錄}}",
-        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, other {# 次層級提升}}"
+        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, other {# 次層級提升}}",
+        "Keep as it was": "保持原樣",
+        "Adds these captains to the end of the captain priorities of {{employee}}, so that they work as before the update.": "將呢啲船長加到 {{employee}} 嘅隊長優先次序最尾，等佢哋好似更新之前咁做嘢。",
+        "Added to the captain priorities of {{employee}}: {{captains}}.": "已經加咗入 {{employee}} 嘅隊長優先次序：{{captains}}。",
+        "The captain priorities of {{employee}} already name these captains.": "{{employee}} 嘅隊長優先次序已經有呢啲船長。",
+        "No longer here: {{captains}}.": "已經唔喺度：{{captains}}。",
+        "The captain priorities were not changed.": "隊長優先次序冇改到。"
       },
       "sections": {}
     },
@@ -103604,7 +103628,13 @@
         "{count, plural, one {# more mission} other {# more missions}}": "{count, plural, other {ほか # 件のミッション}}",
         "{count, plural, one {# required action} other {# required actions}}": "{count, plural, other {必要な対応 # 件}}",
         "{count, plural, one {# stage has no token record} other {# stages have no token record}}": "{count, plural, other {トークン記録のないステージ # 件}}",
-        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, other {ティアアップ # 回}}"
+        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, other {ティアアップ # 回}}",
+        "Keep as it was": "以前のままにする",
+        "Adds these captains to the end of the captain priorities of {{employee}}, so that they work as before the update.": "これらのキャプテンを {{employee}} のキャプテンの優先順位の最後に追加し、更新前と同じように働くようにします。",
+        "Added to the captain priorities of {{employee}}: {{captains}}.": "{{employee}} のキャプテンの優先順位に追加しました: {{captains}}。",
+        "The captain priorities of {{employee}} already name these captains.": "{{employee}} のキャプテンの優先順位には、これらのキャプテンがすでに含まれています。",
+        "No longer here: {{captains}}.": "もう存在しません: {{captains}}。",
+        "The captain priorities were not changed.": "キャプテンの優先順位は変更されませんでした。"
       },
       "sections": {}
     },
@@ -124216,7 +124246,13 @@
         "{count, plural, one {# more mission} other {# more missions}}": "{count, plural, one {# weitere Mission} other {# weitere Missionen}}",
         "{count, plural, one {# required action} other {# required actions}}": "{count, plural, one {# erforderliche Aktion} other {# erforderliche Aktionen}}",
         "{count, plural, one {# stage has no token record} other {# stages have no token record}}": "{count, plural, one {# Stage ohne Token-Erfassung} other {# Stages ohne Token-Erfassung}}",
-        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, one {# Hochstufung} other {# Hochstufungen}}"
+        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, one {# Hochstufung} other {# Hochstufungen}}",
+        "Keep as it was": "So lassen, wie es war",
+        "Adds these captains to the end of the captain priorities of {{employee}}, so that they work as before the update.": "Fügt diese Captains am Ende der Captainprioritäten von {{employee}} hinzu, damit sie wie vor dem Update arbeiten.",
+        "Added to the captain priorities of {{employee}}: {{captains}}.": "Zu den Captainprioritäten von {{employee}} hinzugefügt: {{captains}}.",
+        "The captain priorities of {{employee}} already name these captains.": "Die Captainprioritäten von {{employee}} nennen diese Captains bereits.",
+        "No longer here: {{captains}}.": "Nicht mehr vorhanden: {{captains}}.",
+        "The captain priorities were not changed.": "Die Captainprioritäten wurden nicht geändert."
       },
       "sections": {}
     },
@@ -144826,7 +144862,13 @@
         "{count, plural, one {# more mission} other {# more missions}}": "{count, plural, one {# mission de plus} other {# missions de plus}}",
         "{count, plural, one {# required action} other {# required actions}}": "{count, plural, one {# action requise} other {# actions requises}}",
         "{count, plural, one {# stage has no token record} other {# stages have no token record}}": "{count, plural, one {# étape n'a pas de relevé de jetons} other {# étapes n'ont pas de relevé de jetons}}",
-        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, one {# montée de niveau} other {# montées de niveau}}"
+        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, one {# montée de niveau} other {# montées de niveau}}",
+        "Keep as it was": "Garder comme avant",
+        "Adds these captains to the end of the captain priorities of {{employee}}, so that they work as before the update.": "Ajoute ces capitaines à la fin des priorités des capitaines de {{employee}}, pour qu'ils travaillent comme avant la mise à jour.",
+        "Added to the captain priorities of {{employee}}: {{captains}}.": "Ajoutés aux priorités des capitaines de {{employee}} : {{captains}}.",
+        "The captain priorities of {{employee}} already name these captains.": "Les priorités des capitaines de {{employee}} nomment déjà ces capitaines.",
+        "No longer here: {{captains}}.": "N'existent plus : {{captains}}.",
+        "The captain priorities were not changed.": "Les priorités des capitaines n'ont pas été modifiées."
       },
       "sections": {}
     },
@@ -165436,7 +165478,13 @@
         "{count, plural, one {# more mission} other {# more missions}}": "{count, plural, one {# altra missione} other {# altre missioni}}",
         "{count, plural, one {# required action} other {# required actions}}": "{count, plural, one {# azione richiesta} other {# azioni richieste}}",
         "{count, plural, one {# stage has no token record} other {# stages have no token record}}": "{count, plural, one {# fase non ha dati sui token} other {# fasi non hanno dati sui token}}",
-        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, one {# aumento di livello} other {# aumenti di livello}}"
+        "{count, plural, one {# tier-up} other {# tier-ups}}": "{count, plural, one {# aumento di livello} other {# aumenti di livello}}",
+        "Keep as it was": "Lascia com'era",
+        "Adds these captains to the end of the captain priorities of {{employee}}, so that they work as before the update.": "Aggiunge questi capitani in fondo alle priorità dei capitani di {{employee}}, così lavorano come prima dell'aggiornamento.",
+        "Added to the captain priorities of {{employee}}: {{captains}}.": "Aggiunti alle priorità dei capitani di {{employee}}: {{captains}}.",
+        "The captain priorities of {{employee}} already name these captains.": "Le priorità dei capitani di {{employee}} nominano già questi capitani.",
+        "No longer here: {{captains}}.": "Non esistono più: {{captains}}.",
+        "The captain priorities were not changed.": "Le priorità dei capitani non sono state modificate."
       },
       "sections": {}
     }

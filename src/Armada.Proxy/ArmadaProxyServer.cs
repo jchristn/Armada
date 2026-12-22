@@ -1035,6 +1035,7 @@ namespace Armada.Proxy
                 ctx.Response.StatusCode = 200;
                 ctx.Response.ContentType = GetContentType(fullPath);
                 byte[] bytes = await File.ReadAllBytesAsync(fullPath, ctx.Token).ConfigureAwait(false);
+                if (String.Equals(Path.GetFileName(fullPath), "index.html", StringComparison.OrdinalIgnoreCase)) bytes = DashboardIndexMark.Mark(bytes);
                 await ctx.Response.Send(bytes, ctx.Token).ConfigureAwait(false);
                 return;
             }
@@ -1050,7 +1051,7 @@ namespace Armada.Proxy
 
             ctx.Response.StatusCode = 200;
             ctx.Response.ContentType = "text/html; charset=utf-8";
-            byte[] indexBytes = await File.ReadAllBytesAsync(spaIndexPath, ctx.Token).ConfigureAwait(false);
+            byte[] indexBytes = DashboardIndexMark.Mark(await File.ReadAllBytesAsync(spaIndexPath, ctx.Token).ConfigureAwait(false));
             await ctx.Response.Send(indexBytes, ctx.Token).ConfigureAwait(false);
         }
 

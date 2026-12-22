@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getProxySessionContext, type ProxySessionContext } from 'armada-ai-client';
+import type { ProxySessionContext } from 'armada-ai-client';
+import { readProxySessionContext } from './proxySession';
 
 export function useProxySessionContext() {
   const [proxyContext, setProxyContext] = useState<ProxySessionContext | null>(null);
@@ -7,7 +8,7 @@ export function useProxySessionContext() {
   useEffect(() => {
     let mounted = true;
 
-    getProxySessionContext()
+    readProxySessionContext()
       .then((context) => {
         if (mounted) setProxyContext(context);
       })

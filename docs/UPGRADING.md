@@ -346,7 +346,9 @@ and is not run again.
 
 The first sign-in after the upgrade opens What Changed, once for each person in the dashboard, the TUI and the mobile app. It
 says what moved, how to sign in, and which Harbors to update, and it shows the upgrade report: names that found no
-employee, settings that moved, switches that let Armada act without asking, and what was removed. It stays under
+employee, settings that moved, switches that let Armada act without asking, and what was removed. Where 1.x captains
+preferred the work of a persona, Please check names them, and Keep as it was adds them to the end of that employee's
+captain priorities (captains that no longer exist are named and left out). It stays under
 Settings > What Changed. Someone who is no server administrator sees only what concerns their own tenant.
 
 #### Sign-in, tokens and the API key

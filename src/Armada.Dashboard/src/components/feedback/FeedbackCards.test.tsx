@@ -79,6 +79,33 @@ describe('a question that went up', () => {
   });
 });
 
+describe('an answer that came second', () => {
+  it('leaves a question answered on another device without its form, and has the list read again', async () => {
+    const { ApiError } = await import('armada-ai-client');
+    const gone = vi.fn();
+    api.answerEscalation.mockRejectedValue(new ApiError('You already answered this on your phone: Yes. Your answer was not saved.', 409, { code: 'AlreadyAnswered', answeredUtc: '2026-12-22T10:00:00Z' }));
+    show(<EscalationCard escalation={ESCALATION} onChanged={vi.fn()} onGone={gone} />);
+    await userEvent.click(screen.getByRole('radio', { name: /1\. No/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send the answer' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('You already answered this on your phone');
+    expect(screen.queryByRole('button', { name: 'Send the answer' })).not.toBeInTheDocument();
+    expect(gone).toHaveBeenCalled();
+  });
+
+  it('leaves a dispute decided elsewhere without its Decide button', async () => {
+    const { ApiError } = await import('armada-ai-client');
+    const gone = vi.fn();
+    api.decideDispute.mockRejectedValue(new ApiError('Ada decided this: The finding stands. Your answer was not saved.', 409, { code: 'DisputeDecided', answeredUtc: '2026-12-22T10:00:00Z' }));
+    show(<DisputeView dispute={DISPUTE} onDecided={vi.fn()} onGone={gone} />);
+    await userEvent.click(screen.getByRole('radio', { name: /The finding stands/ }));
+    await userEvent.type(screen.getByRole('textbox'), 'Fix it.');
+    await userEvent.click(screen.getByRole('button', { name: 'Decide' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Ada decided this');
+    expect(screen.queryByRole('button', { name: 'Decide' })).not.toBeInTheDocument();
+    expect(gone).toHaveBeenCalled();
+  });
+});
+
 describe('a dispute', () => {
   it('shows both sides and takes a decision with a reason', async () => {
     const decided = vi.fn();

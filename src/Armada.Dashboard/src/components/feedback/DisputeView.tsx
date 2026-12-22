@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { apiErrorMessage, decideDispute } from 'armada-ai-client';
+import { answeredDetail } from '../../lib/answeredElsewhere';
 import type { Dispute, DisputeDecision, DisputePosition } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import { DISPUTE_CHOICES, disputeDecisionText } from '../../lib/feedback';
@@ -24,12 +25,14 @@ interface DisputeViewProps {
   canSnooze?: boolean;
   onDecided: (dispute: Dispute) => void;
   onSnoozed?: () => void;
+  /** Somebody decided it first: the decision was not saved, and the list should read it again. */
+  onGone?: () => void;
   /** More about it, between the two sides and the decision. */
   children?: ReactNode;
 }
 
 /** Both positions side by side, and below them the decision: the one that was taken, or the way to take it. */
-export default function DisputeView({ dispute, canSnooze, onDecided, onSnoozed, children }: DisputeViewProps) {
+export default function DisputeView({ dispute, canSnooze, onDecided, onSnoozed, onGone, children }: DisputeViewProps) {
   const { t, formatDateTime } = useLocale();
   const id = useId();
   const names = useActorNames([dispute.author.employeeId, dispute.addressee.employeeId, dispute.holderEmployeeId, dispute.decidedByEmployeeId]);
@@ -37,6 +40,7 @@ export default function DisputeView({ dispute, canSnooze, onDecided, onSnoozed, 
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [gone, setGone] = useState('');
   const ready = decision !== null && !!reason.trim();
 
   async function decide(event: FormEvent) {
@@ -47,6 +51,12 @@ export default function DisputeView({ dispute, canSnooze, onDecided, onSnoozed, 
     try {
       onDecided(await decideDispute(dispute.id, { decision, reason: reason.trim() }));
     } catch (err: unknown) {
+      // Decided first by somebody else, or on another device: nothing is left to decide here.
+      if (answeredDetail(err)) {
+        setGone(apiErrorMessage(err, t('The decision was not saved. Try again.')));
+        onGone?.();
+        return;
+      }
       setError(apiErrorMessage(err, t('The decision was not saved. Try again.')));
     } finally {
       setBusy(false);
@@ -68,7 +78,8 @@ export default function DisputeView({ dispute, canSnooze, onDecided, onSnoozed, 
         </div>
       )}
       {dispute.state === 'Cancelled' && <p className="text-dim">{t('It was settled without a decision.')}</p>}
-      {dispute.state === 'Open' && (
+      {gone && <p className="alert alert-info" role="status">{gone}</p>}
+      {dispute.state === 'Open' && !gone && (
         <form className="dispute-decision" onSubmit={(event) => void decide(event)}>
           {dispute.holderEmployeeId && <p className="text-dim">{t('It waits for')} <Actor employeeId={dispute.holderEmployeeId} names={names} />. {t('You can decide first.')}</p>}
           <fieldset className="choice-list" disabled={busy}>

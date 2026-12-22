@@ -13,7 +13,6 @@ import {
   listVessels,
   downloadBackup,
   restoreBackup,
-  getProxySessionContext,
   isApiStatus,
   apiErrorCode,
   type ProxySessionContext,
@@ -70,6 +69,7 @@ import { useLocale } from '../context/LocaleContext';
 import { formatDurationMs, type Translate } from '../lib/fleetActionLabels';
 import ErrorModal from '../components/shared/ErrorModal';
 import RepositoryHealthSettingsSection from '../components/vessels/health/RepositoryHealthSettingsSection';
+import { readProxySessionContext } from '../lib/proxySession';
 
 /** Render the server's TimeSpan uptime ("d.hh:mm:ss.fffffff") as a compact duration; unparseable values pass through. */
 function formatUptime(t: Translate, locale: string, uptime: string | null | undefined): string {
@@ -216,7 +216,7 @@ export default function Server() {
         getHealth().catch(() => null),
         // Server configuration is global-administrator only; a 403 is a permission boundary, not a failure.
         getSettings().catch((failure: unknown) => { forbidden = isApiStatus(failure, 403); return null; }),
-        getProxySessionContext().catch(() => null),
+        readProxySessionContext().catch(() => null),
       ]);
       if (h) setHealth(h as unknown as HealthInfo);
       if (s) applyIncomingSettings(s as unknown as ServerSettings, undefined, replaceDraft);

@@ -243,9 +243,13 @@ Limits (`&view=limits`, for the tenant or for any employee), Limits reached (`&v
 (`&view=budgets`, empty until somebody sets one).
 
 Needs You has three sections: Waiting for your approval, Needs intervention, and Good to know, which needs no answer and can
-be dismissed. A failed background task can be dismissed too: it leaves your list for good, the task stays in Activity, and a
-later failure appears again. Questions, disputes and stops by a limit are answered on their cards, and items of one kind from one piece
-of work stand under one line. `/inbox?item={id}` brings one item into view; when it no longer waits, the page says so and
+be dismissed. Each item stands in the tier the server gives it, so the counts match the briefs and the phone: a registry key
+that stops a release is a decision, one that only expires soon is good to know. A failed background task can be dismissed too: it leaves your list for good, the task stays in Activity, and a
+later failure appears again. A failed mission's card names its vessel and the employee whose work it is, and Open Mission
+opens it. Questions, disputes and stops by a limit are answered on their cards, and items of one kind from one piece
+of work stand under one line. When another device or person answered a question or decided a dispute first, its card
+says so in place of its form, and the item moves to Answered elsewhere. A review answered after its stage ran again is
+not applied, and the mission page says so in a note, not in an error dialog. `/inbox?item={id}` brings one item into view; when it no longer waits, the page says so and
 links to what became of it. An employee's page offers Talk and Leave a message, each with a line that says when it is read.
 
 ## The Captains hub in 1.5.0
