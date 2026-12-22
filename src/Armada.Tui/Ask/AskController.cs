@@ -942,6 +942,8 @@ namespace Armada.Tui.Ask
                         Fail(approve ? "The action could not be approved." : "The action could not be denied.", ex);
                         // A proposal that changed since it was read is shown again as it is now, to be answered anew.
                         if (ex.Code == "ProposalChanged" && Conversation.ConversationId == conversationId) _ = RefreshDetailAsync(conversationId);
+                        // Needs You reads it again too.
+                        if (ex.Code == "ProposalChanged") RereadProposal(conversationId, proposalId);
                         done?.Invoke(null);
                     });
                 }
@@ -1586,6 +1588,27 @@ namespace Armada.Tui.Ask
         {
             bool listed = Executives.ActiveId == null || thread.EmployeeId == Executives.ActiveId || Threads.Any(t => t.Id == thread.Id);
             if (listed) Threads = AskThreadListLogic.ApplyUpdate(Threads, thread, Query, IncludeArchived, openId);
+        }
+
+        private void RereadProposal(string conversationId, string proposalId)
+        {
+            Task.Run(async () =>
+            {
+                try
+                {
+                    EnumerationResult<Proposal>? page = await Context.Client.Conversations.EnumerateProposalsAsync(conversationId, new EnumerationQuery { MaxResults = 100 }).ConfigureAwait(false);
+                    Proposal? now = page?.Objects?.FirstOrDefault(p => p.Id == proposalId);
+                    Context.Dispatcher.Post(() =>
+                    {
+                        if (now != null && now.Status == ProposalStatusEnum.Pending) TrackProposal(now, false);
+                        Context.Status.RefreshInbox();
+                    });
+                }
+                catch (Exception)
+                {
+                    Context.Dispatcher.Post(() => Context.Status.RefreshInbox());
+                }
+            });
         }
 
         private void TrackProposal(Proposal proposal, bool notify)

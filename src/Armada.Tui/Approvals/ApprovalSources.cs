@@ -361,7 +361,7 @@ namespace Armada.Tui.Approvals
             unchecked
             {
                 int h = 17;
-                foreach (InboxItem i in inbox) h = h * 31 + (i.Kind + "|" + i.EntityId + "|" + i.Title + "|" + i.Severity).GetHashCode();
+                foreach (InboxItem i in inbox) h = h * 31 + (i.Kind + "|" + i.EntityId + "|" + i.Title + "|" + i.Severity + "|" + i.ArgumentsBasis).GetHashCode();
                 return h * 31 + inbox.Count;
             }
         }

@@ -339,7 +339,7 @@ namespace Armada.Tui.Screens.Operations
             }
 
             ApprovalItem current = items[Cursor];
-            if (current.Kind == ApprovalKindEnum.Proposal && current.Proposal == null && _Read.Add(current.Key)) Answers.Read(current);
+            if (current.Kind == ApprovalKindEnum.Proposal && current.Proposal == null && _Read.Add(current.Key + "|" + current.ArgumentsBasis)) Answers.Read(current);
             int detailRows = height < 12 ? 0 : Math.Clamp(height / 2, 5, 14);
             RenderList(surface, items, height - _HeaderRows - detailRows, width);
             if (detailRows > 0) RenderDetail(surface, current, height - detailRows, detailRows, width);

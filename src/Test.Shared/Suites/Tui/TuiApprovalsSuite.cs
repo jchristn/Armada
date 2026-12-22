@@ -327,6 +327,49 @@ namespace Test.Shared.Suites.Tui
                 LandingAndCaptains(400);
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "changed_proposal_read_again", "The details of a proposal are dropped once the inbox says it asks for something else, so they are read again", () =>
+            {
+                ApprovalService approvals = new ApprovalService();
+                Proposal read = AskFixtures.Proposal("aap_8", "ath_2", "dispatch", ProposalStatusEnum.Pending);
+                InboxItem shown = new InboxItem { Id = "aap_8", Kind = InboxItemKinds.Proposal, EntityId = "aap_8", ArgumentsBasis = read.ArgumentsBasis };
+                approvals.Upsert(new ApprovalItem { Kind = ApprovalKindEnum.Proposal, EntityId = "aap_8", Inbox = shown, Proposal = read }, false);
+                approvals.Upsert(new ApprovalItem { Kind = ApprovalKindEnum.Proposal, EntityId = "aap_8", Inbox = shown }, false);
+                AssertTrue(ReferenceEquals(read, approvals.Find(ApprovalKindEnum.Proposal, "aap_8")!.Proposal), "kept while it asks the same");
+                InboxItem changed = new InboxItem { Id = "aap_8", Kind = InboxItemKinds.Proposal, EntityId = "aap_8", ArgumentsBasis = Proposal.ArgumentsBasisOf("dispatch", "{\"vesselId\":\"vsl_b\"}") };
+                approvals.Upsert(new ApprovalItem { Kind = ApprovalKindEnum.Proposal, EntityId = "aap_8", Inbox = changed }, false);
+                ApprovalItem now = approvals.Find(ApprovalKindEnum.Proposal, "aap_8")!;
+                AssertNull(now.Proposal, "the old details are gone");
+                AssertEqual(changed.ArgumentsBasis, now.ArgumentsBasis, "an approval now sends what the inbox says");
+                Proposal again = AskFixtures.Proposal("aap_8", "ath_2", "dispatch", ProposalStatusEnum.Pending);
+                approvals.Upsert(new ApprovalItem { Kind = ApprovalKindEnum.Proposal, EntityId = "aap_8", Inbox = shown, Proposal = again }, false);
+                approvals.Upsert(new ApprovalItem { Kind = ApprovalKindEnum.Proposal, EntityId = "aap_8", ToolName = "dispatch", Arguments = "{\"vesselId\":\"vsl_c\"}" }, false);
+                AssertNull(approvals.Find(ApprovalKindEnum.Proposal, "aap_8")!.Proposal, "a proposal read again with other arguments drops them too");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "changed_proposal_shown_again", "An approval refused because the proposal changed shows the proposal again as it asks now", () =>
+            {
+                AskFixtures fx = new AskFixtures();
+                fx.AddThread(AskFixtures.Thread("ath_2", "Greeting rollout"));
+                Proposal p = AskFixtures.Proposal("aap_7", "ath_2", "dispatch", ProposalStatusEnum.Pending);
+                fx.Stub.Json("POST", "/api/v1/conversations/ath_2/proposals/aap_7/approve", "{\"Error\":\"Conflict\",\"Message\":\"This proposal changed after you read it, so nothing ran.\",\"Data\":{\"Code\":\"ProposalChanged\"}}", HttpStatusCode.Conflict);
+                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/inbox?tier=decision", fx.Stub))
+                {
+                    host.PumpUntil(() => host.Tui.Ask.Threads.Count == 1);
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_2", Proposal = p }));
+                    host.Pump();
+                    TuiCase.Contains(host.Screen(), "\"vesselId\": \"vsl_a\"", "the arguments as read");
+                    Proposal changed = AskFixtures.Proposal("aap_7", "ath_2", "dispatch", ProposalStatusEnum.Pending);
+                    changed.ArgumentsText = "{\"vesselId\":\"vsl_z\"}";
+                    fx.Pending["ath_2"] = new List<Proposal> { changed };
+                    host.Press("a");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_2/proposals/aap_7/approve") == 1), "approve call");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Find(ApprovalKindEnum.Proposal, "aap_7")?.ArgumentsBasis == changed.ArgumentsBasis), "read again");
+                    if (host.App.Modals.IsActive) host.Press("esc");
+                    host.Pump();
+                    TuiCase.Contains(host.Screen(), "\"vesselId\": \"vsl_z\"", "the arguments it asks for now");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "ask_proposals", "Ask proposals approve, deny, and show arguments from the center", () =>
             {
                 AskFixtures fx = new AskFixtures();
