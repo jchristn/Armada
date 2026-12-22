@@ -6040,22 +6040,32 @@ here.
   through its whole range on every client, in the scenario format of [Iteration passes](#iteration-passes). The
   single-path scenarios are joined by a Monday with thirty items waiting across all three tiers, one decision
   answered on two devices, a card that went stale before it was answered, the first day after an upgrade from 1.7.0,
-  and two members sharing one executive. Evidence: The single-path walks of the six users were joined earlier (v2-userA
-  to v2-userE, among them `840ac661c`, `9375ed367`, `59f056c87`). The five multi-path scenarios were walked on the
-  dashboard and the CLI against a seeded Admiral (v2-sim `10d20f679`): thirty items across the three tiers, one
-  decision on two devices, a stale card, the first day after an upgrade from a real 1.7.0 data folder (v154 to v319,
-  What Changed opened by itself), and two members sharing an executive. Fixed: a member saw executives it could not talk
-  to (Blocker, `E2E.Offices` 4 of 4 on each provider); `armada inbox answer` takes several IDs with one password and the
-  list shows an escalation's choices (`Client.InboxCli`). Then v2-sim2 (`513d60190`, `ea431e1f0`, `ebc77bab0`): the CLI
-  answers an item only as it last listed it (`Client.InboxCli` 3 of 3), a 1.x custom persona on a built-in template keeps
-  that template's duty (`Database.UpgradeMove` 13 of 13 on PostgreSQL; on SQLite 33 passed, 10 skipped of
-  `Upgrade.FromBaseline`), and a stale chat card is refused (`E2E.ChatAdmiral` 4 of 4, `Services.ChatCards` 10 of
-  10); the final run 54 of 54. Open: the multi-path scenarios on the phone, the TUI and VS Code; the minors of v2-sim (key expiry
-  grouped under "Needs intervention", the CLI grouping by severity, `inbox --help` without `--critical` and
-  `--snoozed`, a failed card with no link to its mission, the CLI asking for the password before saying the item was
-  answered, the dashboard card that stays after a conflict, a stale dialog titled "Error", "Please check" with no "keep
-  as it was", the 404 of `/proxy-api/v1/session/context`); no mission run on an upgraded employee;
-  `Upgrade.FromBaseline` with a real 1.7.0 baseline; a stale card whose arguments change but whose summary does not.
+  and two members sharing one executive. Evidence: The single-path walks of the six users were joined earlier
+  (v2-userA to v2-userE, among them `840ac661c`, `9375ed367`, `59f056c87`). The five multi-path scenarios were
+  walked on the dashboard and the CLI against a seeded Admiral (v2-sim `10d20f679`): thirty items across the three
+  tiers, one decision on two devices, a stale card, the first day after an upgrade from a real 1.7.0 data folder
+  (v154 to v319, What Changed opened by itself), and two members sharing an executive. Fixed: a member saw
+  executives it could not talk to (Blocker, `E2E.Offices` 4 of 4 on each provider); `armada inbox answer` takes
+  several IDs with one password and the list shows an escalation's choices (`Client.InboxCli`). Then v2-sim2
+  (`513d60190`, `ea431e1f0`, `ebc77bab0`): the CLI answers an item only as it last listed it (`Client.InboxCli` 3 of
+  3), a 1.x custom persona on a built-in template keeps that template's duty (`Database.UpgradeMove` 13 of 13 on
+  PostgreSQL; on SQLite 33 passed, 10 skipped of `Upgrade.FromBaseline`), and a stale chat card is refused
+  (`E2E.ChatAdmiral` 4 of 4, `Services.ChatCards` 10 of 10); the final run 54 of 54. Open: the multi-path scenarios
+  on the phone, the TUI and VS Code; the minors of v2-sim (key expiry grouped under "Needs intervention", the CLI
+  grouping by severity, `inbox --help` without `--critical` and `--snoozed`, a failed card with no link to its
+  mission, the CLI asking for the password before saying the item was answered, the dashboard card that stays after
+  a conflict, a stale dialog titled "Error", "Please check" with no "keep as it was", the 404 of
+  `/proxy-api/v1/session/context`); no mission run on an upgraded employee; `Upgrade.FromBaseline` with a real 1.7.0
+  baseline; a stale card whose arguments change but whose summary does not. Since then, v2-sim3 (joined in
+  `8ec43ff76`) walked the five scenarios on the phone's web build in light and dark and the Monday scenario in the
+  TUI, against a seeded review Admiral, and fixed every v2-sim minor listed above and three new findings (the TUI
+  count of approvals, the phone's web build that threw on every sheet, What Changed contradicting itself on the
+  default token), each failing first (`Tui.Approvals`, `Tui.Display`, `Tui.Notification`, `Tui.Ask` 72 of 72,
+  `E2E.ChatAdmiral`, `Services.ProxyDashboardRelayIntegration`, `Services.ChatCards` 28 of 28, `Client.InboxCli` and
+  others 39 of 39, `Services.UpgradeReportPage` 25 of 25); a 1.7.0 custom persona upgraded (v154 to v321) became a
+  Build employee whose mission ran on the scripted captain and landed (`run-upgrade-test.sh` SQLite 22 of 22); a
+  chat card whose arguments changed is refused. Joined run 280 of 280 and 94 of 94. Left: scenarios 2 to 5 in the
+  TUI and VS Code, the approve route's basis check, the TUI restart dialog's wording.
 - [x] **AG-11.12** The readiness report. Collect R1 to R16 on the head of this phase from the items the table in
   [Release readiness](#release-readiness) names, write each result into the Validation log, and put the whole report
   in `docs/READINESS_2.0.md`, one row to a line with its number and the item that measured it. R11 comes from AG-10.4

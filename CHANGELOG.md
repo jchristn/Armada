@@ -460,6 +460,15 @@ Nothing. What 1.x had deprecated is removed.
 - **Keyboard:** in the Harbor app, Tab moves through buttons and fields only; read-only values are skipped but still read with
   their label by a screen reader. The dashboard's Org Chart is one Tab stop, and a screen reader hears each card's title and
   status.
+- **Needs You:** the dashboard, `armada inbox` and the TUI count group by the server's tier, so the TUI no longer says 7
+  approvals beside 16 decisions. A failed mission's card names its vessel and employee and opens the mission. A question or
+  dispute answered elsewhere leaves its card, and the CLI says so before asking for a password. A late review answer is a
+  note, not an error. A chat card whose proposal arguments changed is refused.
+- **What Changed:** "Keep as it was" keeps 1.x captain preferences, and a retired default password or token is listed once, no
+  longer as both accepted and refused.
+- **Dashboard:** it asks for the remote-access proxy session only on a page the Proxy served, so an Admiral no longer answers
+  404 for it.
+- **Phone:** the web build loads again; every sheet threw on react-native-web.
 
 ### Security
 
