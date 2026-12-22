@@ -37,7 +37,7 @@ describe('hire and retune requests in Needs You', () => {
 
   it('a hire request shows the employee it would hire, and can be approved as changed', async () => {
     api.approveHireRequest.mockResolvedValue({ id: 'prp_1', status: 'Approved' });
-    show(proposal({ argumentsText: JSON.stringify({ Name: 'Ada', Title: 'Engineer', ParentEmployeeId: 'emp_dir', Duties: ['Build', 'Test'], Instructions: 'Build the API.', TemplateId: 'etp_1', Authority: [{ Kind: 'Dispatch', Scopes: [{ Kind: 'Vessel', Value: '*' }] }] }) }));
+    show(proposal({ argumentsBasis: '0A1B2C3D4E5F6071', argumentsText: JSON.stringify({ Name: 'Ada', Title: 'Engineer', ParentEmployeeId: 'emp_dir', Duties: ['Build', 'Test'], Instructions: 'Build the API.', TemplateId: 'etp_1', Authority: [{ Kind: 'Dispatch', Scopes: [{ Kind: 'Vessel', Value: '*' }] }] }) }));
     const hire = await screen.findByRole('region', { name: 'The employee it would hire' });
     expect(hire).toHaveTextContent('Ada');
     expect(await within(hire).findByText('Director')).toBeInTheDocument();
@@ -49,7 +49,7 @@ describe('hire and retune requests in Needs You', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Edit the hire of Ada' });
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Title' }), { target: { value: 'Senior engineer' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Approve as changed' }));
-    await waitFor(() => expect(api.approveHireRequest).toHaveBeenCalledWith('prp_1', { hire: expect.objectContaining({ name: 'Ada', title: 'Senior engineer', duties: ['Build', 'Test'] }) }));
+    await waitFor(() => expect(api.approveHireRequest).toHaveBeenCalledWith('prp_1', { hire: expect.objectContaining({ name: 'Ada', title: 'Senior engineer', duties: ['Build', 'Test'] }), argumentsBasis: '0A1B2C3D4E5F6071' }));
   });
 
   it('a retune request shows the diff of the definition and the findings it cites', async () => {

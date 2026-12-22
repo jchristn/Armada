@@ -25,6 +25,11 @@ namespace Armada.Helm.Commands
         internal DateTime? SeenUtc { get; set; } = null;
 
         /// <summary>
+        /// For a proposal: the ArgumentsBasis of what it asks for as it was read, sent with an approval, or null.
+        /// </summary>
+        internal string? ArgumentsBasis => Current?.ArgumentsBasis;
+
+        /// <summary>
         /// Why it is not answered without asking, or null.
         /// </summary>
         internal string? Refusal { get; set; } = null;

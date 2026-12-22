@@ -1233,6 +1233,7 @@ Purely informational events (completions, normal progress) are deliberately excl
 | `budget_warning` | A budget that warns is used up; work goes on | `Info` |
 | `org_alert` | Something about an organization its owners should know, such as a question nobody answered for a day; it goes when the condition ends | `Info` |
 | `selection_blocked` | Pending mission waiting 15 minutes or more for captain selection for an operator-actionable reason; follow `Href` to the mission's Captain selection section | `Warning` |
+| `turn_waiting` | Another person's message to an executive has waited 5 minutes or more because no captain may answer it, or its captain's login is signed out; for the tenant's admins, and `Href` is `/captains` | `Warning` |
 | `card_changed` | Remote employee whose changed Agent Card waits for a person to accept it; it takes no work until then | `Warning` |
 | `merge_failed` | Queued merge failed testing or landing | `Critical` |
 | `deployment_approval` | Deployment waiting for your approval before it runs | `Warning` |
@@ -3793,9 +3794,11 @@ proposal.
 | `conversationId` | string | No | Conversation ID. With it, only a proposal of that conversation is found |
 | `proposalId` | string | Yes | Proposal ID (`aap_`) |
 | `reason` | string | No | Why, for the employee to read (2000 characters) |
+| `argumentsBasis` | string | No | `ArgumentsBasis` of the proposal as you read it. When the proposal asks for something else by now, the answer is `Conflict` with the code `ProposalChanged` and nothing runs |
 
 A person's act: a token needs a lent `Proposal` approval. Runs the proposed tool now, as the approving user. **Response:** the proposal with its outcome. `Conflict` when it was
-already decided, when its deadline has passed, or with the code `Stale` when what it was based on has moved.
+already decided, when its deadline has passed, with the code `Stale` when what it was based on has moved, or with the code
+`ProposalChanged` when its tool or arguments are no longer those of `argumentsBasis`.
 
 ### deny_proposal
 
@@ -3818,6 +3821,7 @@ the same rules: an approval is a person's act, and a token needs the matching [l
 | `option` | string | Yes | One of the item's `Options` |
 | `reason` | string | No | Why. A mission review and a deployment keep it as the comment, a proposal shows it to the employee |
 | `choice` | string | No | What some options need, such as the action of a model alert |
+| `argumentsBasis` | string | No | For `approve` of a proposal: the item's `ArgumentsBasis` as you read it. Refused with `ProposalChanged` when the proposal asks for something else by now |
 
 | `Kind` | Options | A token may give it when |
 |---|---|---|
@@ -8101,14 +8105,14 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `adopt_company_structure` | Reorganize the built-in employees into the company structure, in place: they keep their ids, prompts, captain priorities, ladders, limits and history and take their new names (an employee a person renamed keeps its name), the managers are added, and everyone moves under its manager. | `dryRun`, `reason` | TenantAdmin |
 | `annotate_blackbox` | Add a note to a black box entry (body 1-8000 characters; recorded with authorKind Agent, or AskArmada from an executive's conversation). | `body`*, `entryId`, `idempotencyKey`, `missionId`, `voyageId` | Authenticated |
 | `answer_escalation` | Answer an escalation that waits for you, with option (its number), answer (words) or both. | `escalationId`*, `answer`, `idempotencyKey`, `language`, `option`, `options`, `passUp`, `question`, `reason`, `recommendation` | Authenticated |
-| `answer_inbox_item` | Answer an item of your inbox (enumerate inbox lists them with the options each takes). review: approve, deny. landing_failed: retry_landing, cancel. deployment_approval: approve, deny. proposal: approve, approve_and_allow, deny. cli_permission: allow_once, allow_for_conversation, allow_and_remember, deny. wake_attention: resume, pause. dispute: uphold, overrule, amend_plan, amend_specification. guard_freeze: release, raise_limit, close_lineage. escalation: choose, answer. lineage_renewal: release, raise_limit, close_lineage. failed: restart. model_alert: apply, ignore. | `itemId`*, `option`*, `choice`, `idempotencyKey`, `reason` | Authenticated |
+| `answer_inbox_item` | Answer an item of your inbox (enumerate inbox lists them with the options each takes). review: approve, deny. landing_failed: retry_landing, cancel. deployment_approval: approve, deny. proposal: approve, approve_and_allow, deny. cli_permission: allow_once, allow_for_conversation, allow_and_remember, deny. wake_attention: resume, pause. dispute: uphold, overrule, amend_plan, amend_specification. guard_freeze: release, raise_limit, close_lineage. escalation: choose, answer. lineage_renewal: release, raise_limit, close_lineage. failed: restart. model_alert: apply, ignore. | `itemId`*, `option`*, `argumentsBasis`, `choice`, `idempotencyKey`, `reason` | Authenticated |
 | `apply_blackbox_recommendation` | Apply one configuration recommendation recorded in a black box entry's analysis (recommendationId) to prevent the failure next time; it runs only the recorded applyAction (for example an update_vessel patch), authorized as that tool. | `recommendationId`*, `confirmToken`, `dryRun`, `entryId`, `idempotencyKey`, `missionId`, `voyageId` | Authenticated |
 | `apply_fleet_recommendations` | Apply fleet recommendations to an import batch: reuses tenant fleets with the same name (case-insensitive) or creates them, and assigns each listed vessel. | `batchId`*, `fleets`, `idempotencyKey` | TenantAdmin |
 | `apply_manifest` | Apply an organization manifest: hire, change, move and retire employees as it says, with revisions of origin Manifest, and record the apply so that revert_manifest undoes it. | `manifest`*, `grantAuthority`, `idempotencyKey`, `only`, `reason` | Authenticated |
 | `apply_model_alert_action` | Apply one suggested action of a model alert, only now and only this one: MoveDown moves the employee captain priority entries that select only this profile's captains to the bottom; RemoveFromEmployee removes them and clears the default captain when it is on this profile; Reevaluate starts a Quick Evaluate of a captain on this profile within the evaluation budgets; Ignore hides the alert for days (1-365, default 7); CompactTemplate is unavailable (no prompt variant per profile and employee). | `action`*, `id`*, `days` | Authenticated |
 | `approve_deployment` | Approve a pending deployment and begin execution. | `deploymentId`*, `comment`, `idempotencyKey` | TenantAdmin |
 | `approve_mission_review` | Approve a mission waiting at a pipeline review gate (status Review). | `missionId`*, `comment`, `conditional`, `seenReviewUtc` | TenantAdmin |
-| `approve_proposal` | Approve an action that Armada or an executive proposed, so it runs now as you. | `proposalId`*, `conversationId`, `idempotencyKey`, `reason` | Authenticated |
+| `approve_proposal` | Approve an action that Armada or an executive proposed, so it runs now as you. | `proposalId`*, `argumentsBasis`, `conversationId`, `idempotencyKey`, `reason` | Authenticated |
 | `armada_amend_plan` | Change slices of your plan that have not started, to answer the finding this run was started for. | `changes`*, `findingId`*, `reason`*, `idempotencyKey` | Authenticated |
 | `armada_submit_plan` | Submit your plan (contract version 5) for this mission. | `contractVersion`*, `missions`*, `decisions`, `requirements` | Authenticated |
 | `armada_submit_release` | Submit your release: the version with the reason for it, every artifact with its SHA-256 and where it went, the tag, the notes and your evidence. | `summary`*, `version`*, `artifacts`, `evidence`, `notes`, `tag`, `versionReason` | Authenticated |

@@ -21132,7 +21132,13 @@
         "storage.retention.JobDays": "Trabajos en segundo plano terminados",
         "storage.retention.CliPermissionDays": "Solicitudes de permiso de CLI decididas",
         "storage.retention.BuildSlots": "Espacios de compilación conservados",
-        "Refresh concurrency": "Actualizar la concurrencia"
+        "Refresh concurrency": "Actualizar la concurrencia",
+        "Unanswered message": "Mensaje sin respuesta",
+        "Messages that no captain may answer": "Mensajes que ningún capitán puede responder",
+        "{{person}} waits for an answer from {{employee}}": "{{person}} espera una respuesta de {{employee}}",
+        "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "Ningún capitán puede responder a esta persona. Da al ejecutivo un capitán que no sea de nadie o que sea de su propietario, o da a la persona un capitán propio.",
+        "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "El inicio de sesión del capitán que respondería está cerrado o desactivado. Inícialo de nuevo o da al ejecutivo otro capitán.",
+        "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "Esta solicitud cambió después de que la leyeras, así que no se ejecutó nada. Ábrela de nuevo para leer lo que pide ahora."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41810,7 +41816,13 @@
         "storage.retention.JobDays": "已完成的后台作业",
         "storage.retention.CliPermissionDays": "已决定的 CLI 权限请求",
         "storage.retention.BuildSlots": "保留的构建槽位",
-        "Refresh concurrency": "刷新并发数"
+        "Refresh concurrency": "刷新并发数",
+        "Unanswered message": "未答复的消息",
+        "Messages that no captain may answer": "没有船长可以答复的消息",
+        "{{person}} waits for an answer from {{employee}}": "{{person}} 正在等待 {{employee}} 的答复",
+        "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "没有船长可以答复此人。请为该高管配一个不属于任何人或属于其所有者的船长，或为此人配一个自己的船长。",
+        "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "本应答复的船长的登录已退出或已关闭。请重新登录，或为该高管配另一个船长。",
+        "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "此请求在你阅读后已更改，因此没有运行任何内容。请重新打开，查看它现在的请求。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -62466,7 +62478,13 @@
         "storage.retention.JobDays": "已完成的背景工作",
         "storage.retention.CliPermissionDays": "已決定的 CLI 權限請求",
         "storage.retention.BuildSlots": "保留的建置槽位",
-        "Refresh concurrency": "重新整理並行數"
+        "Refresh concurrency": "重新整理並行數",
+        "Unanswered message": "未答覆的訊息",
+        "Messages that no captain may answer": "沒有船長可以答覆的訊息",
+        "{{person}} waits for an answer from {{employee}}": "{{person}} 正在等待 {{employee}} 的答覆",
+        "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "沒有船長可以答覆此人。請為該主管配一個不屬於任何人或屬於其擁有者的船長，或為此人配一個自己的船長。",
+        "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "本應答覆的船長的登入已登出或已關閉。請重新登入，或為該主管配另一個船長。",
+        "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "此請求在你閱讀後已變更，因此沒有執行任何內容。請重新開啟，查看它現在的請求。"
       },
       "sections": {}
     },
@@ -83104,7 +83122,13 @@
         "storage.retention.JobDays": "已經完成嘅背景工作",
         "storage.retention.CliPermissionDays": "已經決定嘅 CLI 權限請求",
         "storage.retention.BuildSlots": "保留嘅建置槽位",
-        "Refresh concurrency": "重新整理並行數"
+        "Refresh concurrency": "重新整理並行數",
+        "Unanswered message": "未覆嘅訊息",
+        "Messages that no captain may answer": "冇船長可以覆嘅訊息",
+        "{{person}} waits for an answer from {{employee}}": "{{person}} 等緊 {{employee}} 嘅回覆",
+        "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "冇船長可以覆呢個人。請幫呢位主管配一個唔屬於任何人或者屬於佢擁有者嘅船長，或者幫呢個人配一個佢自己嘅船長。",
+        "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "本應回覆嘅船長嘅登入已經登出或者關咗。請重新登入，或者幫呢位主管配另一個船長。",
+        "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "呢個請求喺你睇完之後改咗，所以乜都冇行。請再打開，睇吓佢而家要乜。"
       },
       "sections": {}
     },
@@ -103749,7 +103773,13 @@
         "storage.retention.JobDays": "終わったバックグラウンドジョブ",
         "storage.retention.CliPermissionDays": "決定済みの CLI 権限リクエスト",
         "storage.retention.BuildSlots": "保持するビルドの枠",
-        "Refresh concurrency": "同時実行数を更新"
+        "Refresh concurrency": "同時実行数を更新",
+        "Unanswered message": "未回答のメッセージ",
+        "Messages that no captain may answer": "どのキャプテンも回答できないメッセージ",
+        "{{person}} waits for an answer from {{employee}}": "{{person}} が {{employee}} からの回答を待っています",
+        "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "この人に回答できるキャプテンがいません。誰のものでもないか、オーナーのキャプテンをエグゼクティブに割り当てるか、この人自身のキャプテンを用意してください。",
+        "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "回答するはずのキャプテンのログインがサインアウトされているか、オフになっています。サインインするか、エグゼクティブに別のキャプテンを割り当ててください。",
+        "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "このリクエストはあなたが読んだ後に変更されたため、何も実行されませんでした。もう一度開いて、現在の内容を確認してください。"
       },
       "sections": {}
     },
@@ -124389,7 +124419,13 @@
         "storage.retention.JobDays": "Abgeschlossene Hintergrundjobs",
         "storage.retention.CliPermissionDays": "Entschiedene CLI-Berechtigungsanfragen",
         "storage.retention.BuildSlots": "Aufbewahrte Build-Plätze",
-        "Refresh concurrency": "Parallelität aktualisieren"
+        "Refresh concurrency": "Parallelität aktualisieren",
+        "Unanswered message": "Unbeantwortete Nachricht",
+        "Messages that no captain may answer": "Nachrichten, die kein Captain beantworten darf",
+        "{{person}} waits for an answer from {{employee}}": "{{person}} wartet auf eine Antwort von {{employee}}",
+        "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "Kein Captain darf dieser Person antworten. Gib der Führungskraft einen Captain, der niemandem oder ihrem Eigentümer gehört, oder gib der Person einen eigenen Captain.",
+        "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "Die Anmeldung des Captains, der antworten würde, ist abgemeldet oder ausgeschaltet. Melde sie wieder an oder gib der Führungskraft einen anderen Captain.",
+        "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "Diese Anfrage wurde geändert, nachdem du sie gelesen hast, daher lief nichts. Öffne sie erneut, um zu lesen, was sie jetzt verlangt."
       },
       "sections": {}
     },
@@ -145027,7 +145063,13 @@
         "storage.retention.JobDays": "Tâches d'arrière-plan terminées",
         "storage.retention.CliPermissionDays": "Demandes d'autorisation CLI tranchées",
         "storage.retention.BuildSlots": "Emplacements de build conservés",
-        "Refresh concurrency": "Actualiser la concurrence"
+        "Refresh concurrency": "Actualiser la concurrence",
+        "Unanswered message": "Message sans réponse",
+        "Messages that no captain may answer": "Messages auxquels aucun capitaine ne peut répondre",
+        "{{person}} waits for an answer from {{employee}}": "{{person}} attend une réponse de {{employee}}",
+        "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "Aucun capitaine ne peut répondre à cette personne. Donnez au dirigeant un capitaine qui n'appartient à personne ou à son propriétaire, ou donnez à la personne son propre capitaine.",
+        "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "La connexion du capitaine qui répondrait est déconnectée ou désactivée. Reconnectez-la, ou donnez au dirigeant un autre capitaine.",
+        "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "Cette demande a changé après votre lecture, donc rien n'a été exécuté. Ouvrez-la à nouveau pour lire ce qu'elle demande maintenant."
       },
       "sections": {}
     },
@@ -165665,7 +165707,13 @@
         "storage.retention.JobDays": "Job in background conclusi",
         "storage.retention.CliPermissionDays": "Richieste di permesso CLI decise",
         "storage.retention.BuildSlots": "Slot di build conservati",
-        "Refresh concurrency": "Aggiorna la concorrenza"
+        "Refresh concurrency": "Aggiorna la concorrenza",
+        "Unanswered message": "Messaggio senza risposta",
+        "Messages that no captain may answer": "Messaggi a cui nessun capitano può rispondere",
+        "{{person}} waits for an answer from {{employee}}": "{{person}} attende una risposta da {{employee}}",
+        "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "Nessun capitano può rispondere a questa persona. Assegna al dirigente un capitano che non appartiene a nessuno o al suo proprietario, oppure assegna alla persona un capitano tutto suo.",
+        "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "L'accesso del capitano che risponderebbe è disconnesso o disattivato. Effettua di nuovo l'accesso, oppure assegna al dirigente un altro capitano.",
+        "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "Questa richiesta è cambiata dopo che l'hai letta, quindi non è stato eseguito nulla. Aprila di nuovo per leggere cosa chiede ora."
       },
       "sections": {}
     }

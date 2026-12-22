@@ -78,7 +78,8 @@ export default function ProposalApproval({ proposalId, proposal, title, onDecide
 
   async function answer(option: 'approve' | 'deny' | 'approve_and_allow', reason?: string) {
     try {
-      const result = await answerInboxItem(proposalId, { option, reason: reason || null, confirm: option === 'approve_and_allow' || undefined });
+      // An approval runs only what this card shows: a proposal that changed since is refused (ProposalChanged) and read again.
+      const result = await answerInboxItem(proposalId, { option, reason: reason || null, confirm: option === 'approve_and_allow' || undefined, ...(option !== 'deny' && shown?.argumentsBasis ? { argumentsBasis: shown.argumentsBasis } : {}) });
       onDecided?.(result.proposal ?? null);
       if (!proposal) await read();
     } catch (err: unknown) {

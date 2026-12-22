@@ -220,7 +220,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   const answerItem = async (arg: unknown, answer: ProposalAnswer): Promise<void> => {
     const item = arg && typeof arg === 'object' && 'item' in arg ? (arg as { item: InboxItem }).item : (arg as InboxItem | undefined);
     if (!item?.id) return;
-    const { outcome } = await answerProposal(item.id, answer);
+    const { outcome } = await answerProposal(item.id, answer, item.argumentsBasis);
     if (outcome !== 'cancelled') void ops.refresh('inbox');
   };
   for (const answer of ['approve', 'deny', 'allow', 'snooze'] as const) {

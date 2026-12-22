@@ -34,6 +34,7 @@ _WIRE_NAMES = camel_names(
     "Status",
     "CreatedUtc",
     "LastUpdateUtc",
+    "ArgumentsBasis",
     "FilesChanged",
     "LinesAdded",
     "LinesRemoved",
@@ -83,6 +84,7 @@ class Proposal:
         status (ProposalStatusEnum):
         created_utc (datetime.datetime):
         last_update_utc (datetime.datetime):
+        arguments_basis (str):
         files_changed (int):
         lines_added (int):
         lines_removed (int):
@@ -127,6 +129,7 @@ class Proposal:
     status: ProposalStatusEnum
     created_utc: datetime.datetime
     last_update_utc: datetime.datetime
+    arguments_basis: str
     files_changed: int
     lines_added: int
     lines_removed: int
@@ -182,6 +185,8 @@ class Proposal:
         created_utc = utc_text(self.created_utc)
 
         last_update_utc = utc_text(self.last_update_utc)
+
+        arguments_basis = self.arguments_basis
 
         files_changed = self.files_changed
 
@@ -406,6 +411,7 @@ class Proposal:
                 "Status": status,
                 "CreatedUtc": created_utc,
                 "LastUpdateUtc": last_update_utc,
+                "ArgumentsBasis": arguments_basis,
                 "FilesChanged": files_changed,
                 "LinesAdded": lines_added,
                 "LinesRemoved": lines_removed,
@@ -497,6 +503,8 @@ class Proposal:
         created_utc = datetime.datetime.fromisoformat(d.pop("CreatedUtc"))
 
         last_update_utc = datetime.datetime.fromisoformat(d.pop("LastUpdateUtc"))
+
+        arguments_basis = d.pop("ArgumentsBasis")
 
         files_changed = d.pop("FilesChanged")
 
@@ -869,6 +877,7 @@ class Proposal:
             status=status,
             created_utc=created_utc,
             last_update_utc=last_update_utc,
+            arguments_basis=arguments_basis,
             files_changed=files_changed,
             lines_added=lines_added,
             lines_removed=lines_removed,

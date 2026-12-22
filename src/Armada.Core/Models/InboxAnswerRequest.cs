@@ -29,6 +29,12 @@ namespace Armada.Core.Models
         public DateTime? SeenUtc { get; set; } = null;
 
         /// <summary>
+        /// For a proposal: its ArgumentsBasis as the person read it, or null. When the proposal asks for something else by now,
+        /// the approval is refused with the code ProposalChanged and nothing runs. Every Armada client sends it.
+        /// </summary>
+        public string? ArgumentsBasis { get; set; } = null;
+
+        /// <summary>
         /// True when the person read what approve_and_allow creates and wants it.
         /// </summary>
         public bool Confirm { get; set; } = false;

@@ -6066,7 +6066,7 @@ Retention: see `ConversationArchiveAfterDays` and `ConversationDeleteAfterDays`.
 | POST | `/api/v1/conversations/{id}/read` | | `200` `Conversation` with `UnreadCount = 0` |
 | POST | `/api/v1/conversations/{id}/unread` | | `200` `Conversation` with `UnreadCount = 1` when it was 0 (a non-zero count is kept) |
 | POST | `/api/v1/conversations/{id}/actions` | `ConversationActionRequest` | `200` `Proposal` (executed or failed); `400` unknown tool |
-| POST | `/api/v1/conversations/{id}/proposals/{pid}/approve` | `{ Reason? }` | `200` `Proposal` (`Executed` or `Failed`); `403` when your role does not cover the act; `409` when not pending, lapsed, or `Stale` |
+| POST | `/api/v1/conversations/{id}/proposals/{pid}/approve` | `{ Reason?, ArgumentsBasis? }` | `200` `Proposal` (`Executed` or `Failed`); `403` when your role does not cover the act; `409` when not pending, lapsed, `Stale`, or `ProposalChanged` (the proposal's `ArgumentsBasis` is no longer the one sent: it asks for something else now) |
 | POST | `/api/v1/conversations/{id}/proposals/{pid}/deny` | `{ Reason? }` | `200` `Proposal` (`Rejected`); `409` when not pending |
 | GET | `/api/v1/conversations/{id}/work/{workId}` | | `200` `TrackedWorkSnapshot` (counts; rows are paged below) |
 | POST | `/api/v1/conversations/{id}/work/enumerate` | `EnumerationQuery` (`Status`, compared with the `State` of an item: `Active`, `Succeeded`, `Failed`, `Cancelled`; its own `Status` is that of the voyage or mission, such as `Complete`) | `200` `EnumerationResult<TrackedWork>`, newest first by default; `400` for an unknown `Status` |
@@ -9249,6 +9249,7 @@ and newest first within a kind. Every item is returned (no category is capped); 
 | `budget_warning` | `Info` | `budget` | A budget that warns is used up. One notice in its period; it goes when the period ends or the budget is changed or cleared |
 | `org_alert` | `Info` | `org_alert` | An alert of an organization, for its owner, the members of its office and administrators: a question that waited on a person for a day, a first-pass rate that fell, a manager at its span limit, or a guard that tripped three times on one employee in seven days. It goes when the condition ends. See [ALERTS.md](ALERTS.md#alerts-of-an-organization) |
 | `selection_blocked` | `Warning` | `mission` | A Pending mission whose latest Enforce-mode captain-selection decision has waited at least 15 minutes for a reason an operator must fix (account identity, capture configuration or failure, candidate limit, or a needed fallback permission). One item per mission; a new decision replaces it. Reserve, quota, cooldown and capacity waits are not listed |
+| `turn_waiting` | `Warning` | `turn` | Another person's message to an executive that has waited at least 5 minutes because no captain may answer that person, or the login of the captain that would is signed out or turned off. For the tenant's admins (not the person who wrote it, who reads the same in the conversation). `EntityName` is the person, `EmployeeName` the executive, and `Href` is `/captains`. It goes when the message is answered |
 | `card_changed` | `Warning` | `employee` | A [remote employee](REMOTE_EMPLOYEES.md) whose changed Agent Card waits for a person to accept it; the employee takes no work until then. Listed for its owner and administrators, and gone once the card is accepted |
 | `stalled_captain` | `Warning` | `captain` | Captain in `Stalled` |
 | `merge_failed` | `Critical` | `merge_entry` | Merge queue entry in `Failed` |
@@ -9275,7 +9276,7 @@ Background task items are interventions, not approval requests. Successful/cance
 
 #### POST /api/v1/inbox/enumerate
 
-One page of the needs-you inbox items (`TotalRecords` is the exact count). Each kind is read from its own source one page at a time (missions, merge entries, and deployments are paged and counted in the database under the caller's scope), and kinds follow a fixed urgency order: `review`, `landing_failed`, `merge_failed`, `deployment_failed`, `deployment_approval`, `proposal`, `cli_permission`, `release_approval`, `key_expiry`, `propagation_left`, `wake_attention`, `dispute`, `guard_freeze`, `escalation`, `lineage_renewal`, `failed`, `stalled_captain`, `selection_blocked`, `card_changed`, `background_job_failed`, `model_alert`, `budget_warning`, `org_alert`, newest first within a kind. Paging comes from the JSON body (`EnumerationQuery`: `MaxResults` 1 to 1000, `Skip`, `ContinuationToken`, default 10) or the matching querystring parameters.
+One page of the needs-you inbox items (`TotalRecords` is the exact count). Each kind is read from its own source one page at a time (missions, merge entries, and deployments are paged and counted in the database under the caller's scope), and kinds follow a fixed urgency order: `review`, `landing_failed`, `merge_failed`, `deployment_failed`, `deployment_approval`, `proposal`, `cli_permission`, `release_approval`, `key_expiry`, `propagation_left`, `wake_attention`, `dispute`, `guard_freeze`, `escalation`, `lineage_renewal`, `failed`, `stalled_captain`, `selection_blocked`, `turn_waiting`, `card_changed`, `background_job_failed`, `model_alert`, `budget_warning`, `org_alert`, newest first within a kind. Paging comes from the JSON body (`EnumerationQuery`: `MaxResults` 1 to 1000, `Skip`, `ContinuationToken`, default 10) or the matching querystring parameters.
 
 **Permission:** Authenticated (scoped as described above; this replaces the removed `GET /api/v1/inbox`)
 
@@ -9345,6 +9346,7 @@ Answers an item. The routes a kind already has stay, and both call the same serv
 | `Option` | string | One of the item's options |
 | `Reason` | string | Why. A proposal shows it to the employee, a review or a deployment keeps it as the comment |
 | `SeenUtc` | string | When the person read the item. A review whose work changed since then answers `409` |
+| `ArgumentsBasis` | string | For a proposal: its `ArgumentsBasis` as the person read it. A proposal whose tool or arguments changed since answers `409` with the code `ProposalChanged`; nothing runs and it still waits |
 | `Choice` | string | What some options need, such as the action of a model alert |
 | `Confirm` | boolean | `true` for `approve_and_allow`, after the person saw `StandingAllow` |
 | `ExpiresUtc` | string | When an authority created by `approve_and_allow` ends |
@@ -9354,7 +9356,7 @@ authority and approves the act. An option the kind does not declare is refused. 
 can be lent, are in [MCP_API.md](MCP_API.md#answer_inbox_item).
 
 **Response:** `200` `InboxAnswer`; `400` unknown option or missing `Confirm`; `403` `PersonOnly`, `ElevationRequired`, or a role
-that does not cover the act; `404`; `409` already answered, lapsed, or `Stale`.
+that does not cover the act; `404`; `409` already answered, lapsed, `Stale`, or `ProposalChanged`.
 
 #### POST /api/v1/inbox/{id}/snooze
 
@@ -9976,7 +9978,7 @@ guards and hire requests are in [HIRING.md](HIRING.md). REST callers are people;
 | POST | `/api/v1/employees/hire/preview` | What the hire would do. `HireRequest`; `200` with a `HirePreview` (the employee, `Authority` asked and granted, `Guards`, `Outcome`). Changes nothing |
 | POST | `/api/v1/hire-requests/enumerate` | One page of the hire requests the caller may decide on. `HireRequestEnumerateRequest` (`EmployeeId`, `Status`) |
 | GET | `/api/v1/hire-requests/{id}` | One hire request (`HireRequestRecord`) |
-| POST | `/api/v1/hire-requests/{id}/approve` | Approve. Optional `HireRequestAnswer`: `Hire` replaces the hire asked for, `Reason` |
+| POST | `/api/v1/hire-requests/{id}/approve` | Approve. Optional `HireRequestAnswer`: `Hire` replaces the hire asked for, `Reason`, `ArgumentsBasis` (the request's, as read before any edit; `409` `ProposalChanged` when it asks for another hire now, and nothing is stored) |
 | POST | `/api/v1/hire-requests/{id}/deny` | Deny. Optional `HireRequestAnswer` (`Reason`) |
 
 **`HireRequest`:** `Name` (required), `TemplateId` (id or name), `Title`, `Description`, `Duties` (default: the

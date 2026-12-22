@@ -2699,6 +2699,8 @@ export interface InboxItem {
   missingKind?: AuthorityKind | null;
   /** cli_permission items: when the pending request expires (UTC). */
   expiresUtc?: string | null;
+  /** For a proposal: the argumentsBasis of what it asks for, which an approval sends back. */
+  argumentsBasis?: string | null;
   /** model_alert items: the scorecard alert with its suggested actions (Armada.Core.Models.ModelAlert). */
   modelAlert?: ModelAlert | null;
   /** The employee that asks or whose work it is. */
@@ -5586,6 +5588,8 @@ export interface Proposal {
   messageId?: string | null;
   toolName: string;
   argumentsText?: string | null;
+  /** Hash of the tool and its arguments. Send it back with an approval: a proposal that asks for something else by then is refused with ProposalChanged. */
+  argumentsBasis?: string;
   summaryText?: string | null;
   source: ProposalSource | string;
   status: ProposalStatus | string;
@@ -5696,6 +5700,8 @@ export interface InboxAnswerRequest {
   choice?: string | null;
   /** The waitingSinceUtc of the item that was read. A review that was asked anew since is refused with the code Stale. */
   seenUtc?: string | null;
+  /** For a proposal: its argumentsBasis as it was shown. When it asks for something else by now, the approval is refused with ProposalChanged. */
+  argumentsBasis?: string | null;
   /** Needed for approve_and_allow, after the standing allow was shown. */
   confirm?: boolean;
   /** When an authority created by approve_and_allow ends. */
@@ -10409,6 +10415,8 @@ export interface HireRequestRecord {
   lineageId: string | null;
   hire: HireRequest;
   summary: string;
+  /** Hash of the hire as it is asked now; an approval sends it back. */
+  argumentsBasis?: string | null;
   reasonText: string | null;
   missingKind: AuthorityKind | null;
   decidedByUserId: string | null;
@@ -10429,6 +10437,8 @@ export interface HireRequestQuery extends PageParams {
 export interface HireRequestAnswer {
   hire?: HireRequest | null;
   reason?: string | null;
+  /** The request's argumentsBasis as it was read, before any edit. A request that asks for another hire by now is refused with ProposalChanged. */
+  argumentsBasis?: string | null;
 }
 
 // ==================== Peers, remote employees and employees as MCP tools (AG-4.12 to AG-4.15) ====================

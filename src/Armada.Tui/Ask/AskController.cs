@@ -901,7 +901,8 @@ namespace Armada.Tui.Ask
         /// <param name="proposalId">Proposal id.</param>
         /// <param name="approve">Approve (true) or deny (false).</param>
         /// <param name="done">Called on the UI loop with the updated proposal (null on failure), or null.</param>
-        public void Decide(string conversationId, string proposalId, bool approve, Action<Proposal?>? done = null)
+        /// <param name="argumentsBasis">ArgumentsBasis of the proposal as the screen showed it, so an approval runs only that.</param>
+        public void Decide(string conversationId, string proposalId, bool approve, Action<Proposal?>? done = null, string? argumentsBasis = null)
         {
             if (String.IsNullOrEmpty(conversationId) || String.IsNullOrEmpty(proposalId) || !_BusyProposals.Add(proposalId)) return;
             BusyProposalsVersion++;
@@ -913,7 +914,7 @@ namespace Armada.Tui.Ask
                 try
                 {
                     Proposal? updated = approve
-                        ? await client.Conversations.ApproveProposalAsync(conversationId, proposalId).ConfigureAwait(false)
+                        ? await client.Conversations.ApproveProposalAsync(conversationId, proposalId, null, argumentsBasis ?? ShownBasis(conversationId, proposalId)).ConfigureAwait(false)
                         : await client.Conversations.DenyProposalAsync(conversationId, proposalId).ConfigureAwait(false);
                     Context.Dispatcher.Post(() =>
                     {
@@ -939,6 +940,8 @@ namespace Armada.Tui.Ask
                     {
                         ReleaseProposal(proposalId);
                         Fail(approve ? "The action could not be approved." : "The action could not be denied.", ex);
+                        // A proposal that changed since it was read is shown again as it is now, to be answered anew.
+                        if (ex.Code == "ProposalChanged" && Conversation.ConversationId == conversationId) _ = RefreshDetailAsync(conversationId);
                         done?.Invoke(null);
                     });
                 }
@@ -1878,6 +1881,12 @@ namespace Armada.Tui.Ask
         private void ReleaseProposal(string proposalId)
         {
             if (_BusyProposals.Remove(proposalId)) BusyProposalsVersion++;
+        }
+
+        private string? ShownBasis(string conversationId, string proposalId)
+        {
+            if (Conversation.ConversationId == conversationId && Conversation.Proposals.TryGetValue(proposalId, out Proposal? shown)) return shown.ArgumentsBasis;
+            return Context.Approvals.Find(ApprovalKindEnum.Proposal, proposalId)?.ArgumentsBasis;
         }
 
         private void Fail(string message, ArmadaApiException ex)

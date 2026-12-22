@@ -29,7 +29,8 @@ namespace Test.Shared.Suites.Client
                 Case("escalation_choices", "An escalation in the list shows its numbered choices with the recommended one", ChoicesAsync),
                 Case("grouped_by_tier", "armada inbox groups what waits as Needs You does: decisions, then problems, then notices, and its help names --critical and --snoozed", TiersAsync),
                 Case("answered_elsewhere", "inbox answer of an item answered on another device says so, and sends nothing that would ask for the password", AnsweredElsewhereAsync),
-                Case("changed_since_listed", "inbox answer refuses an item that changed since armada inbox listed it or that was never listed, sends the asked time it listed, and --current answers it as it reads now", ChangedAsync)
+                Case("changed_since_listed", "inbox answer refuses an item that changed since armada inbox listed it or that was never listed, sends the asked time it listed, and --current answers it as it reads now", ChangedAsync),
+                Case("proposal_arguments_changed", "inbox answer refuses a proposal whose arguments changed since armada inbox listed it, though its title is the same, and sends the basis it read with an approval", ArgumentsChangedAsync)
             });
         }
 
@@ -120,6 +121,30 @@ namespace Test.Shared.Suites.Client
 
             HelmCliRun both = await server.RunAsync("inbox-both", "inbox", "answer", "msn_u", "restart", "--current", "--seen", "2026-12-19T09:30:15Z").ConfigureAwait(false);
             AssertTrue(both.ExitCode != 0, "--current and --seen together are refused");
+        }
+
+        private static async Task ArgumentsChangedAsync()
+        {
+            DateTime asked = new DateTime(2026, 12, 19, 9, 30, 0, DateTimeKind.Utc);
+            InboxItem hire = new InboxItem { Id = "aap_h", EntityId = "aap_h", Kind = InboxItemKinds.Proposal, Title = "Hire Accessibility Tester", Detail = "", Options = new List<string> { "approve", "deny" }, WaitingSinceUtc = asked, ArgumentsBasis = "0A1B2C3D4E5F6071" };
+            StubHttpHandler stub = new StubHttpHandler();
+            stub.Page("/api/v1/inbox/enumerate", ArmadaJson.Serialize(new List<InboxItem> { hire }));
+            stub.Json("POST", "/api/v1/inbox/aap_h/answer", ArmadaJson.Serialize(new InboxAnswer { ItemId = "aap_h", Kind = InboxItemKinds.Proposal, Option = "approve" }));
+            using HelmStubServer server = new HelmStubServer(stub);
+            await server.RunAsync("prop-list", "inbox").ConfigureAwait(false);
+
+            // Another device edited the hire: the title reads the same, the arguments do not.
+            InboxItem edited = new InboxItem { Id = hire.Id, EntityId = hire.EntityId, Kind = hire.Kind, Title = hire.Title, Detail = hire.Detail, Options = hire.Options, WaitingSinceUtc = asked, ArgumentsBasis = "FFEEDDCCBBAA9988" };
+            stub.Page("/api/v1/inbox/enumerate", ArmadaJson.Serialize(new List<InboxItem> { edited }));
+            HelmCliRun stale = await server.RunAsync("prop-stale", "inbox", "answer", "aap_h", "approve").ConfigureAwait(false);
+            string said = stale.Output + stale.StandardOutput + stale.StandardError;
+            AssertEqual(1, stale.ExitCode, "refused: " + said);
+            AssertContains("changed since armada inbox listed it", said, "says why");
+            AssertEqual(0, stub.CountFor("POST", "/api/v1/inbox/aap_h/answer"), "nothing was sent");
+
+            HelmCliRun current = await server.RunAsync("prop-current", "inbox", "answer", "aap_h", "approve", "--current").ConfigureAwait(false);
+            AssertEqual(0, current.ExitCode, "--current answers it as it reads now: " + current.Output + current.StandardError);
+            AssertEqual("FFEEDDCCBBAA9988", stub.LastBody<InboxAnswerRequest>("POST", "/api/v1/inbox/aap_h/answer").ArgumentsBasis, "with the basis it read, so a later change is refused by the Admiral");
         }
 
         private static async Task TiersAsync()

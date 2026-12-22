@@ -150,7 +150,7 @@ async function decideHire(record: HireRequestRecord, choice: Choice, run: FormRu
     }
     const edited = choice === 'edit' ? await editHire(record, run) : undefined;
     if (choice === 'edit' && !edited) return;
-    const decided = await api.approveHireRequest(record.id, edited ? { hire: edited } : {});
+    const decided = await api.approveHireRequest(record.id, { ...(edited ? { hire: edited } : {}), argumentsBasis: record.argumentsBasis ?? null });
     // The result of a tool is often the created record as JSON, which says nothing to a person.
     const said = decided.resultText?.trim();
     void vscode.window.showInformationMessage(tf(REQUEST_TEXT.approved, { result: said && !/^[[{]/.test(said) ? said : decided.summary || record.summary }));
@@ -206,6 +206,6 @@ export async function reviewRequest(item: InboxItem, run: FormRunner = showForm)
   await showMarkdown(retuneRequestMarkdown(proposal, employeeName, preview, previewError));
   const choice = await decide('retune', proposal);
   if (choice === 'conversation') await vscode.commands.executeCommand('armada.conversations.open', proposal.conversationId);
-  else if (choice === 'approve' || choice === 'deny') await answerProposal(item.id, choice);
+  else if (choice === 'approve' || choice === 'deny') await answerProposal(item.id, choice, proposal.argumentsBasis);
   return true;
 }

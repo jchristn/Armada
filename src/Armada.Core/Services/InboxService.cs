@@ -292,6 +292,10 @@ namespace Armada.Core.Services
                     case InboxItemKinds.SelectionBlocked:
                         sections.Add(SelectionBlockedSection(auth, snoozed));
                         break;
+                    case InboxItemKinds.TurnWaiting:
+                        // Few messages wait at a time, and only an administrator sees them.
+                        sections.Add(MemorySection(snoozed, kind, t => WaitingTurnInbox.ReadAsync(_Database, auth, t)));
+                        break;
                     case InboxItemKinds.CardChanged:
                         // Remote employees are a registered set too.
                         sections.Add(MemorySection(snoozed, kind, t => ChangedCardItemsAsync(auth, t)));
@@ -1049,7 +1053,8 @@ namespace Armada.Core.Services
                 Href = ProposalRules.HrefOf(proposal),
                 MissingKind = proposal.MissingKind,
                 Options = InboxKindCatalog.ForProposal(proposal.ToolName, proposal.EmployeeId != null).Select(o => o.Name).ToList(),
-                ExpiresUtc = proposal.ExpiresUtc
+                ExpiresUtc = proposal.ExpiresUtc,
+                ArgumentsBasis = proposal.ArgumentsBasis
             }.Say(new ServerMessage(ServerMessages.InboxAskProposal, "summary", summary), new ServerMessage(ServerMessages.InboxAskProposalDetail));
         }
 

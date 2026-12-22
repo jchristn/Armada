@@ -215,7 +215,7 @@ namespace Armada.Server.Ask
 
         private async Task<InboxAnswerResult<InboxAnswer>> AllowAsync(AuthContext auth, string itemId, InboxAnswerRequest answer, CancellationToken token)
         {
-            AskProposalDecision decision = await _Actions.Decisions.ApproveAndAllowAsync(auth, itemId, answer.Confirm, answer.ExpiresUtc, answer.Reason, token).ConfigureAwait(false);
+            AskProposalDecision decision = await _Actions.Decisions.ApproveAndAllowAsync(auth, itemId, answer.Confirm, answer.ExpiresUtc, answer.Reason, answer.ArgumentsBasis, token).ConfigureAwait(false);
             if (decision.StatusCode != 200) return Refuse<InboxAnswer>(decision.StatusCode, decision.Message ?? "Request failed", decision.Code);
             return new InboxAnswerResult<InboxAnswer> { Value = new InboxAnswer { Message = decision.Message, Proposal = decision.Proposal } };
         }
@@ -225,6 +225,7 @@ namespace Armada.Server.Ask
             Dictionary<string, string> arguments = new Dictionary<string, string> { [option.ItemArgument] = itemId };
             if (option.ReasonArgument != null && !String.IsNullOrWhiteSpace(answer.Reason)) arguments[option.ReasonArgument] = answer.Reason;
             if (option.SeenArgument != null && answer.SeenUtc != null) arguments[option.SeenArgument] = answer.SeenUtc.Value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
+            if (option.BasisArgument != null && !String.IsNullOrWhiteSpace(answer.ArgumentsBasis)) arguments[option.BasisArgument] = answer.ArgumentsBasis;
             if (option.ChoiceArgument != null) arguments[option.ChoiceArgument] = option.ChoiceValue ?? answer.Choice!;
             if (!_Actions.HasTool(option.Tool)) return Refuse<InboxAnswer>(503, "This server cannot carry the answer out.");
             AskExecutionOutcome outcome = await _Actions.ExecuteAsync(option.Tool, JsonSerializer.Serialize(arguments), auth).ConfigureAwait(false);
@@ -318,6 +319,11 @@ namespace Armada.Server.Ask
                         Job? job = await _Database.Jobs.ReadAsync(itemId, token).ConfigureAwait(false);
                         exists = job != null && Sees(auth, job.TenantId, job.UserId);
                         kind = job?.Status == JobStatusEnum.Failed ? InboxItemKinds.BackgroundJobFailed : null;
+                        break;
+                    case InboxItemKinds.TurnWaiting:
+                        Turn? turn = await _Database.Turns.ReadAsync(itemId, token).ConfigureAwait(false);
+                        exists = turn != null && WaitingTurnInbox.Asks(auth, turn);
+                        kind = turn?.State == TurnStateEnum.Queued && WaitingTurnInbox.NeedsAdministrator(turn.WaitReason) ? InboxItemKinds.TurnWaiting : null;
                         break;
                     case InboxItemKinds.WakeAttention:
                         Wake? wake = await _Database.Wakes.ReadAsync(itemId, token).ConfigureAwait(false);

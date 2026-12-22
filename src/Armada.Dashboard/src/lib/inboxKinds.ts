@@ -20,6 +20,8 @@ export const INBOX_KINDS = {
   backgroundJobFailed: 'background_job_failed',
   /** A Pending mission has waited for captain selection for a reason an operator must fix. */
   selectionBlocked: 'selection_blocked',
+  /** Another person's message to an executive waits because no captain may answer it; for administrators. */
+  turnWaiting: 'turn_waiting',
   /** A wake of a standing order raised something; the order is held until a person resumes or pauses it. */
   wakeAttention: 'wake_attention',
   /** A question an employee could not settle has reached a person. */
@@ -121,6 +123,7 @@ export function inboxActionLabel(t: Translate, item: Pick<InboxItem, 'kind'>): s
   if (item.kind === INBOX_KINDS.dispute) return t('Decide');
   if (item.kind === INBOX_KINDS.guardFreeze || item.kind === INBOX_KINDS.lineageRenewal) return t('Decide');
   if (item.kind === INBOX_KINDS.selectionBlocked) return t('Open Mission');
+  if (item.kind === INBOX_KINDS.turnWaiting) return t('Open Captains');
   if (item.kind === INBOX_KINDS.releaseApproval || item.kind === INBOX_KINDS.propagationLeft) return t('Open the release');
   if (item.kind === INBOX_KINDS.keyExpiry) return t('Open the key');
   return t('Open|verb');

@@ -953,14 +953,14 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `adopt_company_structure` | TenantAdmin | `dryRun: boolean`, `reason: string` |  |
 | `annotate_blackbox` | Authenticated | `body*: string`, `entryId: string`, `idempotencyKey: string`, `missionId: string`, `voyageId: string` |  |
 | `answer_escalation` | Authenticated | `answer: string`, `escalationId*: string`, `idempotencyKey: string`, `language: string`, `option: integer`, `options: array<object>`, `passUp: boolean`, `question: string`, `reason: string`, `recommendation: integer` |  |
-| `answer_inbox_item` | Authenticated | `choice: string`, `idempotencyKey: string`, `itemId*: string`, `option*: string`, `reason: string` |  |
+| `answer_inbox_item` | Authenticated | `argumentsBasis: string`, `choice: string`, `idempotencyKey: string`, `itemId*: string`, `option*: string`, `reason: string` |  |
 | `apply_blackbox_recommendation` | Authenticated | `confirmToken: string`, `dryRun: boolean`, `entryId: string`, `idempotencyKey: string`, `missionId: string`, `recommendationId*: string`, `voyageId: string` |  |
 | `apply_fleet_recommendations` | TenantAdmin | `batchId*: string`, `fleets: array<object>`, `idempotencyKey: string` |  |
 | `apply_manifest` | Authenticated | `grantAuthority: boolean`, `idempotencyKey: string`, `manifest*: string`, `only: array<string>`, `reason: string` |  |
 | `apply_model_alert_action` | Authenticated | `action*: string`, `days: integer`, `id*: string` |  |
 | `approve_deployment` | TenantAdmin | `comment: string`, `deploymentId*: string`, `idempotencyKey: string` |  |
 | `approve_mission_review` | TenantAdmin | `comment: string`, `conditional: boolean`, `missionId*: string`, `seenReviewUtc: string` |  |
-| `approve_proposal` | Authenticated | `conversationId: string`, `idempotencyKey: string`, `proposalId*: string`, `reason: string` |  |
+| `approve_proposal` | Authenticated | `argumentsBasis: string`, `conversationId: string`, `idempotencyKey: string`, `proposalId*: string`, `reason: string` |  |
 | `armada_amend_plan` | Authenticated | `changes*: array<object>`, `findingId*: string`, `idempotencyKey: string`, `reason*: string` |  |
 | `armada_submit_plan` | Authenticated | `contractVersion*: integer\|null`, `decisions: array<string>`, `missions*: array<object>`, `requirements: array<string>` |  |
 | `armada_submit_release` | Authenticated | `artifacts: array<object>`, `evidence: array<string>`, `notes: string`, `summary*: string`, `tag: string`, `version*: string`, `versionReason: string` |  |

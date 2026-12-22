@@ -52,7 +52,7 @@ namespace Armada.Tui.Approvals
         public bool DecideProposal(ApprovalItem item, bool approve)
         {
             if (item == null || item.Kind != ApprovalKindEnum.Proposal || _Context.Ask == null || String.IsNullOrEmpty(item.ParentId)) return false;
-            _Context.Ask.Decide(item.ParentId!, item.EntityId, approve);
+            _Context.Ask.Decide(item.ParentId!, item.EntityId, approve, null, item.ArgumentsBasis);
             return true;
         }
 

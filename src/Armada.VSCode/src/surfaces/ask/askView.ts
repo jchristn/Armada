@@ -590,7 +590,7 @@ export class AskViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     const conversationId = this._State.conversationId;
     if (!conversationId) return;
     if (kind === 'proposal') {
-      const { proposal } = await answerProposal(id, answer);
+      const { proposal } = await answerProposal(id, answer, this._State.proposals[id]?.argumentsBasis);
       if (proposal) this.dispatch({ type: 'proposal', proposal });
       else this.render();
     } else {

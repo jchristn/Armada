@@ -98,7 +98,7 @@ const threads: Conversation[] = [
   { id: 'ath_3', title: 'Checkout tests', employeeId: 'emp_1', captainId: null, pinned: false, archived: false, lastMessageUtc: '2026-10-03T09:00:00Z', unreadCount: 0 },
 ];
 
-const pendingProposal = { id: 'aap_2', conversationId: 'ath_1', toolName: 'create_mission', argumentsText: '{"title":"Raise limit"}', summaryText: 'Add mission "Raise limit"', source: 'Captain', status: 'Pending' };
+const pendingProposal = { id: 'aap_2', conversationId: 'ath_1', toolName: 'create_mission', argumentsText: '{"title":"Raise limit"}', argumentsBasis: '0A1B2C3D4E5F6071', summaryText: 'Add mission "Raise limit"', source: 'Captain', status: 'Pending' };
 const messages: ConversationMessage[] = [
   { id: 'amg_1', conversationId: 'ath_1', sequence: 1, role: 'User', kind: 'Text', contentText: 'Fix the billing retry bug' },
   { id: 'amg_2', conversationId: 'ath_1', sequence: 2, role: 'Assistant', kind: 'Text', contentText: 'I found **the bug**.', toolCalls: [{ callId: 'c1', toolName: 'enumerate', ok: true, resultText: '{}', elapsedMs: 10 }] },
@@ -468,14 +468,14 @@ describe('AskArmada conversation', () => {
     expect(screen.getByRole('region', { name: 'Work in this conversation' })).toBeInTheDocument();
   });
 
-  it('shows the exact arguments and approves a pending proposal', async () => {
+  it('shows the exact arguments and approves a pending proposal, as it was shown', async () => {
     vi.mocked(answerInboxItem).mockResolvedValue({ proposal: { ...pendingProposal, status: 'Executed', resultText: '{"id":"msn_9"}' } } as never);
     renderAt('/conversations/ath_1');
     await screen.findByText('Approval needed');
     expect(screen.getAllByText('Exact arguments').length).toBeGreaterThan(0);
     expect(screen.getByText(/"title": "Raise limit"/)).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
-    await waitFor(() => expect(answerInboxItem).toHaveBeenCalledWith('aap_2', { option: 'approve', reason: null, confirm: undefined }));
+    await waitFor(() => expect(answerInboxItem).toHaveBeenCalledWith('aap_2', { option: 'approve', reason: null, confirm: undefined, argumentsBasis: '0A1B2C3D4E5F6071' }));
     await waitFor(() => expect(screen.queryByText('Approval needed')).not.toBeInTheDocument());
     expect(screen.getAllByText('Ran successfully.').length).toBeGreaterThan(0);
   });

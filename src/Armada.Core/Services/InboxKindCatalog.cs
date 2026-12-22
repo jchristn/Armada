@@ -174,8 +174,8 @@ namespace Armada.Core.Services
                     Name = InboxItemKinds.Proposal, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.AskActionProposalIdPrefix, AnsweredIn = everywhere,
                     Options = new[]
                     {
-                        new InboxOption { Name = "approve", PersonOnly = true, LendableKind = LendableApprovalEnum.Proposal, Tool = "approve_proposal", ItemArgument = "proposalId", ReasonArgument = "reason" },
-                        new InboxOption { Name = ApproveAndAllow, PersonOnly = true, NeedsElevation = true, NeedsConfirmation = true, Tool = "approve_proposal", ItemArgument = "proposalId", ReasonArgument = "reason" },
+                        new InboxOption { Name = "approve", PersonOnly = true, LendableKind = LendableApprovalEnum.Proposal, Tool = "approve_proposal", ItemArgument = "proposalId", ReasonArgument = "reason", BasisArgument = "argumentsBasis" },
+                        new InboxOption { Name = ApproveAndAllow, PersonOnly = true, NeedsElevation = true, NeedsConfirmation = true, Tool = "approve_proposal", ItemArgument = "proposalId", ReasonArgument = "reason", BasisArgument = "argumentsBasis" },
                         new InboxOption { Name = "deny", Tool = "deny_proposal", ItemArgument = "proposalId", ReasonArgument = "reason" }
                     }
                 },
@@ -242,6 +242,7 @@ namespace Armada.Core.Services
                 },
                 new InboxKind { Name = InboxItemKinds.StalledCaptain, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.CaptainIdPrefix },
                 new InboxKind { Name = InboxItemKinds.SelectionBlocked, IdPrefix = Constants.MissionIdPrefix },
+                new InboxKind { Name = InboxItemKinds.TurnWaiting, IdPrefix = Constants.TurnIdPrefix },
                 new InboxKind { Name = InboxItemKinds.CardChanged, IdPrefix = Constants.EmployeeIdPrefix },
                 new InboxKind { Name = InboxItemKinds.BackgroundJobFailed, Dismissible = true, IdPrefix = Constants.JobIdPrefix },
                 new InboxKind

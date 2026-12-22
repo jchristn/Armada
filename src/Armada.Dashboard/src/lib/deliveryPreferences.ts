@@ -23,7 +23,7 @@ export const DELIVERY_TIERS: readonly { tier: DeliveryTier; label: string; detai
   },
   {
     tier: 'Problem', label: 'Problems', detail: 'Something failed and needs a look.',
-    kinds: [INBOX_KINDS.landingFailed, INBOX_KINDS.mergeFailed, INBOX_KINDS.deploymentFailed, INBOX_KINDS.failed, INBOX_KINDS.stalledCaptain, INBOX_KINDS.selectionBlocked, INBOX_KINDS.backgroundJobFailed],
+    kinds: [INBOX_KINDS.landingFailed, INBOX_KINDS.mergeFailed, INBOX_KINDS.deploymentFailed, INBOX_KINDS.failed, INBOX_KINDS.stalledCaptain, INBOX_KINDS.selectionBlocked, INBOX_KINDS.turnWaiting, INBOX_KINDS.backgroundJobFailed],
   },
   { tier: 'Notice', label: 'Notices', detail: 'Good to know. Nothing waits for it.', kinds: [INBOX_KINDS.modelAlert, INBOX_KINDS.keyExpiry, INBOX_KINDS.orgAlert] },
 ];
@@ -40,6 +40,7 @@ export const DELIVERY_KIND_TEXT: Record<string, string> = {
   failed: 'Missions that failed',
   stalled_captain: 'Captains that stopped answering',
   selection_blocked: 'Missions that no captain can take',
+  turn_waiting: 'Messages that no captain may answer',
   background_job_failed: 'Background jobs that failed',
   model_alert: 'Alerts about a model',
   escalation: 'Questions from employees',

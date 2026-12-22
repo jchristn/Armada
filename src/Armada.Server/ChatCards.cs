@@ -154,7 +154,7 @@ namespace Armada.Server
             InboxAnswerResult<InboxAnswer> result;
             try
             {
-                result = await _Answers.AnswerAsync(speaker.Caller, card.ItemId, new InboxAnswerRequest { Option = option.Name, SeenUtc = card.SeenUtc }, new AttentionSignals(), token).ConfigureAwait(false);
+                result = await _Answers.AnswerAsync(speaker.Caller, card.ItemId, new InboxAnswerRequest { Option = option.Name, SeenUtc = card.SeenUtc, ArgumentsBasis = card.Basis }, new AttentionSignals(), token).ConfigureAwait(false);
             }
             catch
             {
@@ -319,9 +319,7 @@ namespace Armada.Server
         {
             if (item.Kind != InboxItemKinds.Proposal) return null;
             Proposal? proposal = await _Database.Proposals.ReadAsync(link.TenantId, item.Id, token).ConfigureAwait(false);
-            if (proposal == null) return null;
-            byte[] hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(proposal.ToolName + "\n" + proposal.ArgumentsText));
-            return Convert.ToHexString(hash, 0, 8);
+            return proposal?.ArgumentsBasis;
         }
 
         private static List<InboxOption> Allowed(ChatLink link, string kind)

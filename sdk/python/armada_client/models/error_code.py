@@ -120,6 +120,7 @@ class ErrorCode(OpenStrEnum):
     PERSON_ONLY = "PersonOnly"
     PLACEMENT_WAITING = "PlacementWaiting"
     PLAN_DOES_NOT_FIT = "PlanDoesNotFit"
+    PROPOSAL_CHANGED = "ProposalChanged"
     RECOVERY_PENDING = "RecoveryPending"
     RECOVERY_REVISION_CONFLICT = "RecoveryRevisionConflict"
     RELEASE_BLOCKED = "ReleaseBlocked"

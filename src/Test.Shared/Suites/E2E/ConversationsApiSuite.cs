@@ -409,7 +409,26 @@ namespace Test.Shared.Suites.E2E
                 AssertNull(pending.ExpiresUtc, "it waits until a person answers");
                 AssertEqual(0L, detail.TrackedWorkCount, "nothing ran yet");
 
-                HttpResponseMessage approved = await a.PostAsync("/api/v1/conversations/" + thread.Id + "/proposals/" + pending.Id + "/approve", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false);
+                // Two devices: this one read the proposal, then another one's edit changed what it asks for. Approving what
+                // this device showed is refused on every path, nothing runs, and the proposal still waits.
+                string seen = pending.ArgumentsBasis;
+                AssertEqual(16, seen.Length, "the proposal carries the basis of its arguments");
+                AssertEqual(seen, Proposal.ArgumentsBasisOf(pending.ToolName, pending.ArgumentsText), "the basis is the hash of the tool and its arguments");
+                string changed = pending.ArgumentsText.Replace("\"Gated\"", "\"Gated, changed\"", StringComparison.Ordinal);
+                AssertTrue(changed != pending.ArgumentsText, "the arguments name the title");
+                AssertTrue(await fx.Server.Components.Database.Proposals.TryEditAsync(pending.TenantId!, pending.Id, changed, pending.SummaryText).ConfigureAwait(false), "the other device's edit is stored");
+                HttpResponseMessage refused = await a.PostAsync("/api/v1/conversations/" + thread.Id + "/proposals/" + pending.Id + "/approve", JsonHelper.ToJsonContent(new { ArgumentsBasis = seen })).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.Conflict, refused, "approving what this device showed is refused");
+                AssertContains("ProposalChanged", await refused.Content.ReadAsStringAsync().ConfigureAwait(false), "with its own code");
+                HttpResponseMessage inboxRefused = await a.PostAsync("/api/v1/inbox/" + pending.Id + "/answer", JsonHelper.ToJsonContent(new { Option = "approve", ArgumentsBasis = seen })).ConfigureAwait(false);
+                AssertStatusCode(HttpStatusCode.Conflict, inboxRefused, "the same from Needs You");
+                AssertContains("ProposalChanged", await inboxRefused.Content.ReadAsStringAsync().ConfigureAwait(false), "the same code from Needs You");
+                Proposal waits = (await JsonHelper.DeserializeAsync<EnumerationResult<Proposal>>(await a.PostAsync("/api/v1/conversations/" + thread.Id + "/proposals/enumerate", JsonHelper.ToJsonContent(new { Status = "Pending" })).ConfigureAwait(false)).ConfigureAwait(false)).Objects.Single();
+                AssertEqual(pending.Id, waits.Id, "the proposal still waits");
+                AssertTrue(waits.ArgumentsBasis != seen, "with the basis of what it asks now");
+                AssertEqual(0L, (await JsonHelper.DeserializeAsync<ConversationDetail>(await a.GetAsync("/api/v1/conversations/" + thread.Id).ConfigureAwait(false)).ConfigureAwait(false)).TrackedWorkCount, "nothing ran");
+
+                HttpResponseMessage approved = await a.PostAsync("/api/v1/conversations/" + thread.Id + "/proposals/" + pending.Id + "/approve", JsonHelper.ToJsonContent(new { ArgumentsBasis = waits.ArgumentsBasis })).ConfigureAwait(false);
                 AssertStatusCode(HttpStatusCode.OK, approved);
                 Proposal executed = await JsonHelper.DeserializeAsync<Proposal>(approved).ConfigureAwait(false);
                 AssertEqual(ProposalStatusEnum.Executed, executed.Status, executed.ErrorText ?? "");

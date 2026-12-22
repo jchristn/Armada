@@ -54,6 +54,11 @@ namespace Armada.Core.Models
         public string Summary { get; set; } = "";
 
         /// <summary>
+        /// The ArgumentsBasis of the hire as it is asked now. An approval sends it back, so it runs only the hire that was read.
+        /// </summary>
+        public string? ArgumentsBasis { get; set; } = null;
+
+        /// <summary>
         /// Why it needs a person: the guard or the missing authority.
         /// </summary>
         public string? ReasonText { get; set; } = null;

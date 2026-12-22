@@ -58,6 +58,8 @@ namespace Armada.Helm.Infrastructure
             text.Append(item.Kind).Append('\n').Append(item.Title).Append('\n').Append(item.Detail).Append('\n').Append(String.Join(",", item.Options)).Append('\n')
                 .Append(item.WaitingSinceUtc?.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)).Append('\n').Append(item.MissingKind).Append('\n').Append(item.Recommendation).Append('\n')
                 .Append(String.Join("\n", item.Escalation?.Options.Select(o => o.Label) ?? Enumerable.Empty<string>()));
+            // A proposal whose arguments changed reads as changed, though its title may say the same.
+            if (!String.IsNullOrEmpty(item.ArgumentsBasis)) text.Append('\n').Append(item.ArgumentsBasis);
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString()))).Substring(0, 16).ToLowerInvariant();
         }
 

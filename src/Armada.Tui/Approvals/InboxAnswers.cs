@@ -80,6 +80,8 @@ namespace Armada.Tui.Approvals
         public bool Send(ApprovalItem item, InboxAnswerRequest answer)
         {
             ArgumentNullException.ThrowIfNull(answer);
+            // An approval runs only the proposal as this screen read it.
+            if (item.Kind == ApprovalKindEnum.Proposal) answer.ArgumentsBasis ??= item.ArgumentsBasis;
             string id = IdOf(item);
             if (!_Busy.Add(id)) return false;
             TuiTelemetry.RecordApproval(item.Kind, answer.Option, item.CreatedUtc, _Context.Clock.UtcNow);
@@ -96,6 +98,7 @@ namespace Armada.Tui.Approvals
             {
                 _Busy.Remove(id);
                 if (ex is ArmadaApiException api) _Context.ShowError("The answer could not be sent.", api);
+                if (ex is ArmadaApiException changed && changed.Code == "ProposalChanged") Forget(item);
                 _Context.Status.RefreshInbox();
             });
             return true;

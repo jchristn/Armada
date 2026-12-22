@@ -29,6 +29,7 @@ _WIRE_NAMES = camel_names(
     "EmployeeName",
     "ConversationId",
     "LineageId",
+    "ArgumentsBasis",
     "ReasonText",
     "MissingKind",
     "DecidedByUserId",
@@ -52,6 +53,7 @@ class HireRequestRecord:
         employee_name (None | str | Unset):
         conversation_id (None | str | Unset):
         lineage_id (None | str | Unset):
+        arguments_basis (None | str | Unset):
         reason_text (None | str | Unset):
         missing_kind (AuthorityKindEnum | None | Unset):
         decided_by_user_id (None | str | Unset):
@@ -70,6 +72,7 @@ class HireRequestRecord:
     employee_name: None | str | Unset = UNSET
     conversation_id: None | str | Unset = UNSET
     lineage_id: None | str | Unset = UNSET
+    arguments_basis: None | str | Unset = UNSET
     reason_text: None | str | Unset = UNSET
     missing_kind: AuthorityKindEnum | None | Unset = UNSET
     decided_by_user_id: None | str | Unset = UNSET
@@ -118,6 +121,12 @@ class HireRequestRecord:
             lineage_id = UNSET
         else:
             lineage_id = self.lineage_id
+
+        arguments_basis: None | str | Unset
+        if isinstance(self.arguments_basis, Unset):
+            arguments_basis = UNSET
+        else:
+            arguments_basis = self.arguments_basis
 
         reason_text: None | str | Unset
         if isinstance(self.reason_text, Unset):
@@ -180,6 +189,8 @@ class HireRequestRecord:
             field_dict["ConversationId"] = conversation_id
         if lineage_id is not UNSET:
             field_dict["LineageId"] = lineage_id
+        if arguments_basis is not UNSET:
+            field_dict["ArgumentsBasis"] = arguments_basis
         if reason_text is not UNSET:
             field_dict["ReasonText"] = reason_text
         if missing_kind is not UNSET:
@@ -254,6 +265,15 @@ class HireRequestRecord:
             return cast(None | str | Unset, data)
 
         lineage_id = _parse_lineage_id(d.pop("LineageId", UNSET))
+
+        def _parse_arguments_basis(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        arguments_basis = _parse_arguments_basis(d.pop("ArgumentsBasis", UNSET))
 
         def _parse_reason_text(data: object) -> None | str | Unset:
             if data is None:
@@ -336,6 +356,7 @@ class HireRequestRecord:
             employee_name=employee_name,
             conversation_id=conversation_id,
             lineage_id=lineage_id,
+            arguments_basis=arguments_basis,
             reason_text=reason_text,
             missing_kind=missing_kind,
             decided_by_user_id=decided_by_user_id,

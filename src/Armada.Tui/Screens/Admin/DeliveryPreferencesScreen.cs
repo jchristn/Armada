@@ -158,6 +158,7 @@ namespace Armada.Tui.Screens.Admin
                 case InboxItemKinds.ModelAlert: return "Model alert";
                 case InboxItemKinds.BackgroundJobFailed: return "Failed job";
                 case InboxItemKinds.SelectionBlocked: return "No captain free";
+                case InboxItemKinds.TurnWaiting: return "Unanswered message";
                 case InboxItemKinds.WakeAttention: return "Wake needs you";
                 default: return kind;
             }

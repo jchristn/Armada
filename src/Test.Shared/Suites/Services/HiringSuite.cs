@@ -190,10 +190,20 @@ namespace Test.Shared.Suites.Services
             EnumerationResult<HireRequestRecord> page = await cx.Hiring.EnumerateRequestsAsync(cx.Fx.Admin, new HireRequestEnumerateRequest());
             AssertTrue(page.Objects.Any(r => r.Id == request.Id), "listed");
 
+            string read = request.ArgumentsBasis!;
             request.Hire.Name = "Fourth, edited";
-            AuthorityResult<Proposal> edited = await cx.Hiring.PrepareDecisionAsync(cx.Fx.Admin, request.Id, request.Hire);
+            AuthorityResult<Proposal> edited = await cx.Hiring.PrepareDecisionAsync(cx.Fx.Admin, request.Id, request.Hire, read);
             AssertEqual(EmployeeWriteStatusEnum.Ok, edited.Status, edited.Message);
             AssertEqual("Fourth, edited", (await cx.Hiring.ReadRequestAsync(cx.Fx.Admin, request.Id))!.Hire.Name, "approve with edits stores the change");
+            AssertEqual((await cx.Hiring.ReadRequestAsync(cx.Fx.Admin, request.Id))!.ArgumentsBasis, edited.Value!.ArgumentsBasis, "the approval checks the stored edit");
+
+            // A second device read the request before the edit: its edit or approval is refused, and nothing is stored.
+            request.Hire.Name = "Fourth, from the other device";
+            AuthorityResult<Proposal> late = await cx.Hiring.PrepareDecisionAsync(cx.Fx.Admin, request.Id, request.Hire, read);
+            AssertEqual(EmployeeWriteStatusEnum.Conflict, late.Status, late.Message);
+            AssertEqual("ProposalChanged", late.Code);
+            AssertEqual("Fourth, edited", (await cx.Hiring.ReadRequestAsync(cx.Fx.Admin, request.Id))!.Hire.Name, "the late edit is not stored");
+            AssertEqual("ProposalChanged", (await cx.Hiring.PrepareDecisionAsync(cx.Fx.Admin, request.Id, null, read)).Code, "nor a plain approval of the old hire");
 
             AuthorityResult<HireResult> person = await cx.Hiring.HireAsync(cx.Fx.Admin, request.Hire);
             AssertEqual(HireOutcomeEnum.Hired, person.Value!.Outcome, "a person's hire knows no guard");

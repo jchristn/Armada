@@ -118,7 +118,7 @@ function ProposalApproval({ item, target, onChanged }: { item: InboxItem; target
     <View style={styles.inner}>
       <ItemHeader item={item} openLabel={target.conversationId ? inboxActionLabel(t, item) : t('Open|verb')} />
       {proposal ? (
-        <ProposalCard proposal={proposal} detail={detail} onDecided={(next) => { setProposal(next); onChanged(); }} argumentsOpen />
+        <ProposalCard proposal={proposal} detail={detail} onDecided={(next) => { setProposal(next); onChanged(); }} onRefused={() => setAttempt((n) => n + 1)} argumentsOpen />
       ) : state === 'loading' ? (
         <AppText variant="caption" muted>{t('Loading...')}</AppText>
       ) : state === 'gone' ? (

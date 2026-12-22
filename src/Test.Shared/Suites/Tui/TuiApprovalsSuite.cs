@@ -101,6 +101,13 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(host.Screen(), "2 selected", "both are selected");
                     host.Press("t");
                     AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "asks first");
+                    // It starts on Cancel, so it names the key that confirms.
+                    TuiCase.Contains(host.Screen(), "y Restart all  Esc Cancel", "the footer says that y restarts them (a narrow box leaves Enter out)");
+                    host.Press("enter");
+                    AssertFalse(host.App.Modals.IsActive, "Enter on Cancel closes it");
+                    AssertEqual(0, stub.CountFor("POST", "/api/v1/inbox/msn_1/answer"), "and sends nothing");
+                    host.Press("t");
+                    AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "asks again");
                     host.Press("y");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/inbox/msn_2/answer") == 1), "both are answered");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Text.Contains("Failed: msn_2: The vessel was deleted.", StringComparison.Ordinal))), "the one that refused is named");
@@ -338,6 +345,7 @@ namespace Test.Shared.Suites.Tui
                     host.Press("esc");
                     host.Press("a");
                     AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_2/proposals/aap_7/approve") == 1), "approve call");
+                    AssertEqual(p.ArgumentsBasis, fx.Stub.LastBody<ProposalAnswerRequest>("POST", "/api/v1/conversations/ath_2/proposals/aap_7/approve").ArgumentsBasis, "it approves the arguments it showed");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Count == 0), "left the queue");
                     Proposal q = AskFixtures.Proposal("aap_8", "ath_2", "cancel_voyage", ProposalStatusEnum.Pending);
                     fx.Decisions(q);

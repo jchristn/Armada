@@ -16,6 +16,9 @@ namespace Armada.Server.Mcp
         /// <summary>Why a proposal is approved or denied.</summary>
         public string? Reason { get; set; } = null;
 
+        /// <summary>ArgumentsBasis of the proposal as it was read, or null.</summary>
+        public string? ArgumentsBasis { get; set; } = null;
+
         /// <summary>Action proposal ID.</summary>
         public string? ProposalId { get; set; } = null;
 

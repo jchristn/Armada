@@ -101,6 +101,14 @@ describe('answering a request', () => {
     assert.strictEqual(mock.calls('POST', '/api/v1/inbox/prp_1/answer').length, 1);
   });
 
+  it('approves only what was shown, and says so when the request changed since', async () => {
+    const mock = admiral().on('POST', '/api/v1/inbox/prp_1/answer', { status: 409, json: { Error: 'Conflict', Message: 'This proposal changed after you read it, so nothing ran.', Data: { Code: 'ProposalChanged' } } });
+    const answered = await answerProposal('prp_1', 'approve', '0A1B2C3D4E5F6071');
+    assert.strictEqual(answered.outcome, 'failed', 'it still waits, so it is not gone');
+    assert.deepStrictEqual(mock.calls('POST', '/api/v1/inbox/prp_1/answer')[0].body, { Option: 'approve', ArgumentsBasis: '0A1B2C3D4E5F6071' });
+    assert.ok(fake.messages.some((m) => /changed after you read it/.test(m.text)), JSON.stringify(fake.messages));
+  });
+
   it('shows what approving and allowing permits before it confirms', async () => {
     const mock = admiral()
       .on('GET', '/api/v1/inbox/prp_1', { json: { Id: 'prp_1', Kind: 'proposal', WaitingPeerName: 'Partner Co', Options: [{ Name: 'approve' }, { Name: 'approve_and_allow' }], Proposal: { Id: 'prp_1', Status: 'Pending', StandingAllow: { EmployeeId: 'emp_1', EmployeeName: 'Ada', Kind: 'Dispatch', KindText: 'Send out work', Scopes: [], RevokeHref: '/employees/emp_1', ApprovedBefore: 3, DeniedBefore: 0 } } } })

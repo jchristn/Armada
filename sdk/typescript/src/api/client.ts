@@ -2695,9 +2695,12 @@ export const markConversationUnread = (id: string) => post<Conversation>(`${conv
 export const runConversationAction = (id: string, toolName: string, args: Record<string, unknown>, options?: { propose?: boolean }) =>
   post<Proposal>(`${conversationPath(id)}/actions`, options?.propose ? { ToolName: toolName, Arguments: args, Propose: true } : { ToolName: toolName, Arguments: args }, { timeout: 120000 });
 
-/** Approve a proposal; `reason` is for the executive to read. */
-export const approveProposal = (id: string, proposalId: string, reason?: string | null) =>
-  post<Proposal>(`${conversationPath(id)}/proposals/${encodeURIComponent(proposalId)}/approve`, reason ? { Reason: reason } : {}, { timeout: 120000 });
+/**
+ * Approve a proposal; `reason` is for the executive to read. `argumentsBasis` is the proposal's argumentsBasis as it was
+ * shown: a proposal that asks for something else by now is refused with the code ProposalChanged, and nothing runs.
+ */
+export const approveProposal = (id: string, proposalId: string, reason?: string | null, argumentsBasis?: string | null) =>
+  post<Proposal>(`${conversationPath(id)}/proposals/${encodeURIComponent(proposalId)}/approve`, { ...(reason ? { Reason: reason } : {}), ...(argumentsBasis ? { ArgumentsBasis: argumentsBasis } : {}) }, { timeout: 120000 });
 
 /** Deny a proposal; `reason` is for the executive to read. */
 export const denyProposal = (id: string, proposalId: string, reason?: string | null) =>
@@ -2875,6 +2878,8 @@ export const answerInboxItem = (id: string, answer: InboxAnswerRequest) =>
     ...(answer.choice ? { Choice: answer.choice } : {}),
     ...(answer.confirm ? { Confirm: true } : {}),
     ...(answer.expiresUtc ? { ExpiresUtc: answer.expiresUtc } : {}),
+    ...(answer.seenUtc ? { SeenUtc: answer.seenUtc } : {}),
+    ...(answer.argumentsBasis ? { ArgumentsBasis: answer.argumentsBasis } : {}),
   }, { timeout: 120000 });
 
 /** Hide an item from your own inbox for some minutes (default one day); 0 shows it again. */

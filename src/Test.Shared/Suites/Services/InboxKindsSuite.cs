@@ -38,6 +38,7 @@ namespace Test.Shared.Suites.Services
                 Case("groups", "Items of one kind from one lineage share a group", TestTags.Positive, GroupsAsync),
                 Case("notices_dismissed_together", "Notices go together and nothing that needs an answer goes with them", TestTags.Positive, DismissAsync),
                 Case("failed_task_dismissed_for_good", "A failed background task is dismissed by its id, for one person, for good, and only that failure", TestTags.Positive, DismissTaskAsync),
+                Case("turn_waiting_item", "A member's message that no captain may answer reaches the tenant's admins after 5 minutes, and nobody else", TestTags.Positive, TurnWaitingAsync),
                 Case("other_problems_kept", "No other problem and no item of somebody else can be dismissed", TestTags.Negative, KeptAsync)
             });
         }
@@ -234,6 +235,45 @@ namespace Test.Shared.Suites.Services
 
             Job again = await FailAsync(rig, owner);
             AssertEqual(again.Id, (await ItemsAsync(rig, owner)).Single().Id, "a later failure of the same task shows");
+        }
+
+        private static async Task TurnWaitingAsync(EscalationRig rig)
+        {
+            AuthContext member = AuthorityFixture.AsPerson(rig.Fx.Employees.UserA);
+            AuthContext admin = AuthorityFixture.AsPerson(rig.Fx.Employees.AdminA);
+            AuthContext otherTenant = AuthorityFixture.AsPerson(rig.Fx.Employees.AdminB);
+            string[] kind = new[] { InboxItemKinds.TurnWaiting };
+            InboxService inbox = new InboxService(rig.Db, rig.Logging, rig.Settings);
+            Turn Waiting(AuthContext writer, int minutes, MissionAssignmentBlockerReasonEnum reason) => new Turn
+            {
+                TenantId = writer.TenantId!, UserId = writer.UserId!, EmployeeId = rig.Fx.Vp.Id, State = TurnStateEnum.Queued, WaitReason = reason,
+                WaitDetail = "Nobody can answer.", CreatedUtc = DateTime.UtcNow.AddMinutes(-minutes)
+            };
+            Turn waits = await rig.Db.Turns.CreateAsync(Waiting(member, 10, MissionAssignmentBlockerReasonEnum.NoEligibleCaptain));
+            await rig.Db.Turns.CreateAsync(Waiting(member, 1, MissionAssignmentBlockerReasonEnum.NoEligibleCaptain));
+            await rig.Db.Turns.CreateAsync(Waiting(member, 10, MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit));
+            await rig.Db.Turns.CreateAsync(Waiting(admin, 10, MissionAssignmentBlockerReasonEnum.NoEligibleCaptain));
+
+            InboxItem item = (await inbox.EnumerateAsync(admin, new EnumerationQuery { MaxResults = 100 }, kind)).Objects.Single();
+            AssertEqual(waits.Id, item.EntityId, "only the message that waited 5 minutes for a captain nobody may give it, and not the admin's own");
+            AssertEqual(InboxTierEnum.Problem, InboxKindCatalog.Find(kind[0])!.Tier, "it needs a fix, not an answer");
+            AssertEqual("/captains", item.Href, "it opens where the fix is");
+            AssertEqual(rig.Fx.Vp.Name, item.EmployeeName, "it names the executive");
+            AssertContains(rig.Fx.Vp.Name, item.Title, "who waits for whom");
+            AssertContains("No captain may answer this person", item.Detail, "and why");
+            AssertEqual(1L, await inbox.CountAsync(admin, kind), "counted");
+            AssertEqual(0, (await inbox.EnumerateAsync(member, new EnumerationQuery { MaxResults = 100 }, kind)).Objects.Count, "the member reads it in the conversation instead");
+            AssertEqual(0, (await inbox.EnumerateAsync(otherTenant, new EnumerationQuery { MaxResults = 100 }, kind)).Objects.Count, "an admin of another tenant sees nothing");
+
+            InboxAnswers answers = Answers(rig);
+            AssertNotNull((await answers.SnoozeAsync(admin, waits.Id, 60)).Value, "it can be put aside");
+            AssertEqual(0L, await inbox.CountAsync(admin, kind), "and leaves the list");
+            AssertNull((await answers.SnoozeAsync(member, waits.Id, 60)).Value, "the member cannot reach it");
+
+            AssertNotNull((await answers.SnoozeAsync(admin, waits.Id, 0)).Value, "shown again");
+            AssertEqual(1L, await inbox.CountAsync(admin, kind), "back on the list");
+            AssertTrue(await rig.Db.Turns.TryTransitionAsync(waits.Id, TurnStateEnum.Queued, TurnStateEnum.Cancelled, "the member withdrew it"), "the message stops waiting");
+            AssertEqual(0L, await inbox.CountAsync(admin, kind), "once it no longer waits it is gone");
         }
 
         private static async Task KeptAsync(EscalationRig rig)

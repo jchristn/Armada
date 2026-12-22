@@ -16765,6 +16765,11 @@
       "resource": "Inbox:Execute",
       "arguments": [
         {
+          "name": "argumentsBasis",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "choice",
           "type": "string",
           "required": false
@@ -16977,6 +16982,11 @@
       "auth": "Authenticated",
       "resource": "Conversation:Execute",
       "arguments": [
+        {
+          "name": "argumentsBasis",
+          "type": "string",
+          "required": false
+        },
         {
           "name": "conversationId",
           "type": "string",

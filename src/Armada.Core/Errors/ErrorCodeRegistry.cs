@@ -175,6 +175,7 @@ namespace Armada.Core.Errors
             Refusal("AuthorityRequired", "The act is outside the authority of the employee.", "Ask one of the approvers the answer names."),
             Refusal("ElevationRequired", "The act needs fresh proof that its person is present.", "Authenticate again and retry. A token cannot."),
             Refusal("Stale", "What an approval was based on has moved.", "Read the item again and answer the new one."),
+            Refusal("ProposalChanged", "The proposal asks for something else than when it was read: its tool or arguments changed, so the approval did not run. It still waits.", "Read the proposal again, and approve or deny what it asks now."),
             Refusal("AccountHeld", "Somebody outside the tenant changed the account of this administrator, which may not reveal, lend or run commands on hosts yet. The message says from when.", "Wait, or ask another administrator of the tenant."),
             Refusal("NotRevealable", "The Admiral holds no copy of the value.", "Read it where the answer says it lives."),
             Refusal("OutsideRevealScope", "The personal token may not reveal this secret: its reveal scope does not name it.", "Ask a tenant admin to add the secret to the token's reveal scope."),

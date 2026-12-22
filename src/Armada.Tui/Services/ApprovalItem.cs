@@ -104,6 +104,20 @@ namespace Armada.Tui.Services
         public Proposal? Proposal { get; set; } = null;
 
         /// <summary>
+        /// For a proposal: the ArgumentsBasis of the arguments this item shows, which an approval sends back, or null.
+        /// </summary>
+        public string? ArgumentsBasis
+        {
+            get
+            {
+                if (Kind != ApprovalKindEnum.Proposal) return null;
+                if (Proposal != null) return Proposal.ArgumentsBasis;
+                if (!String.IsNullOrEmpty(ToolName) && Arguments != null) return Proposal.ArgumentsBasisOf(ToolName, Arguments);
+                return Inbox?.ArgumentsBasis;
+            }
+        }
+
+        /// <summary>
         /// The agent outside Armada whose task waits for the answer, or null when none does or the details were not read.
         /// </summary>
         public string? WaitingPeerName { get; set; } = null;

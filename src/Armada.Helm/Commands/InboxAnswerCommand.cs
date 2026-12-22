@@ -73,7 +73,7 @@ namespace Armada.Helm.Commands
                 if (!confirmed) return 1;
             }
 
-            InboxAnswer? answer = await PostAsync<InboxAnswer>(path + "/answer", Request(wanted, settings, confirmed, basis.SeenUtc)).ConfigureAwait(false);
+            InboxAnswer? answer = await PostAsync<InboxAnswer>(path + "/answer", Request(wanted, settings, confirmed, basis)).ConfigureAwait(false);
             if (answer == null) return 1;
             if (json) WriteResponseJson(answer);
             else AnsiConsole.MarkupLine("[green]Answered:[/] " + Markup.Escape(answer.Option) + (String.IsNullOrEmpty(answer.Message) ? "" : ". " + Markup.Escape(answer.Message)));
@@ -158,14 +158,15 @@ namespace Armada.Helm.Commands
             return waiting.Concat(aside).ToList();
         }
 
-        private static InboxAnswerRequest Request(string wanted, InboxAnswerSettings settings, bool confirmed, DateTime? seenUtc)
+        private static InboxAnswerRequest Request(string wanted, InboxAnswerSettings settings, bool confirmed, InboxAnswerBasis basis)
         {
             return new InboxAnswerRequest
             {
                 Option = wanted,
                 Reason = settings.Reason,
                 Choice = settings.Choice,
-                SeenUtc = seenUtc,
+                SeenUtc = basis.SeenUtc,
+                ArgumentsBasis = basis.ArgumentsBasis,
                 Confirm = confirmed,
                 ExpiresUtc = settings.Days.HasValue ? DateTime.UtcNow.AddDays(settings.Days.Value) : null
             };
@@ -192,7 +193,7 @@ namespace Armada.Helm.Commands
                         continue;
                     }
 
-                    InboxAnswer? answer = await PostAsync<InboxAnswer>("/api/v1/inbox/" + Uri.EscapeDataString(id) + "/answer", Request(wanted, settings, false, basis.SeenUtc)).ConfigureAwait(false);
+                    InboxAnswer? answer = await PostAsync<InboxAnswer>("/api/v1/inbox/" + Uri.EscapeDataString(id) + "/answer", Request(wanted, settings, false, basis)).ConfigureAwait(false);
                     if (answer == null) { failed++; continue; }
                     answered.Add(answer);
                     if (!json) AnsiConsole.MarkupLine("[green]Answered:[/] " + Markup.Escape(id) + " " + Markup.Escape(answer.Option) + (String.IsNullOrEmpty(answer.Message) ? "" : ". " + Markup.Escape(answer.Message)));

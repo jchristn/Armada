@@ -391,6 +391,15 @@ namespace Armada.Core.Services.Localization
         /// <summary>Inbox title.</summary>
         public const string InboxSelectionBlocked = "Captain selection is waiting: {{mission}}";
 
+        /// <summary>Inbox title of a message that no captain may answer.</summary>
+        public const string InboxTurnWaiting = "{{person}} waits for an answer from {{employee}}";
+
+        /// <summary>Inbox detail when no captain may answer the person.</summary>
+        public const string InboxTurnWaitingNoCaptain = "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.";
+
+        /// <summary>Inbox detail when the login of the captain is signed out or turned off.</summary>
+        public const string InboxTurnWaitingSignedOut = "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.";
+
         /// <summary>What waits for an item: nothing.</summary>
         public const string InboxWaitsNothing = "No work waits for this.";
 

@@ -256,23 +256,28 @@ namespace Armada.Core.Services.Hiring
         /// <param name="caller">A person.</param>
         /// <param name="id">Proposal id.</param>
         /// <param name="edited">The hire as the person changed it, or null to keep it.</param>
+        /// <param name="argumentsBasis">The ArgumentsBasis of the request as the person read it, or null. When the request asks for
+        /// another hire by now, the result is a conflict with the code ProposalChanged and nothing is stored.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The proposal, or why not.</returns>
         /// <exception cref="ArgumentNullException">Thrown when caller is null.</exception>
-        public async Task<AuthorityResult<Proposal>> PrepareDecisionAsync(AuthContext caller, string? id, HireRequest? edited, CancellationToken token = default)
+        public async Task<AuthorityResult<Proposal>> PrepareDecisionAsync(AuthContext caller, string? id, HireRequest? edited, string? argumentsBasis = null, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(caller);
             Proposal? proposal = await ReadProposalAsync(caller, id, token).ConfigureAwait(false);
             if (proposal == null) return AuthorityResult<Proposal>.Fail(EmployeeWriteStatusEnum.NotFound, "Hire request not found: " + id + ".");
             if (proposal.Status != ProposalStatusEnum.Pending) return AuthorityResult<Proposal>.Fail(EmployeeWriteStatusEnum.Conflict, "Hire request " + proposal.Id + " was answered already: " + proposal.Status + ".");
+            if (!String.IsNullOrWhiteSpace(argumentsBasis) && !String.Equals(argumentsBasis.Trim(), proposal.ArgumentsBasis, StringComparison.OrdinalIgnoreCase))
+                return AuthorityResult<Proposal>.Fail(EmployeeWriteStatusEnum.Conflict, "This hire request changed after you read it, so nothing ran. Read it again, and approve or deny the hire it asks for now.", "ProposalChanged");
             if (edited == null) return AuthorityResult<Proposal>.Success(proposal);
             CollectionBounds.Validate(edited);
             if (String.IsNullOrWhiteSpace(edited.Name)) return AuthorityResult<Proposal>.Fail(EmployeeWriteStatusEnum.Invalid, "Name is required.");
             if (!await _Database.Proposals.TryEditAsync(proposal.TenantId!, proposal.Id, ArgumentsOf(edited), Summary(edited), token).ConfigureAwait(false))
                 return AuthorityResult<Proposal>.Fail(EmployeeWriteStatusEnum.Conflict, "Hire request " + proposal.Id + " was answered while it was edited.");
-            proposal.ArgumentsText = ArgumentsOf(edited);
-            proposal.SummaryText = Summary(edited);
-            return AuthorityResult<Proposal>.Success(proposal);
+            // The stored copy is what an approval runs, so its basis is the one the approval checks.
+            Proposal? stored = await ReadProposalAsync(caller, proposal.Id, token).ConfigureAwait(false);
+            if (stored == null) return AuthorityResult<Proposal>.Fail(EmployeeWriteStatusEnum.NotFound, "Hire request not found: " + id + ".");
+            return AuthorityResult<Proposal>.Success(stored);
         }
 
         /// <summary>
@@ -763,7 +768,7 @@ namespace Armada.Core.Services.Hiring
             {
                 Id = proposal.Id, TenantId = proposal.TenantId, Status = proposal.Status, EmployeeId = proposal.EmployeeId, EmployeeName = asker?.Name,
                 ConversationId = String.IsNullOrEmpty(proposal.ConversationId) ? null : proposal.ConversationId, LineageId = proposal.LineageId,
-                Hire = ReadRequest(proposal) ?? new HireRequest(), Summary = proposal.SummaryText, ReasonText = proposal.ReasonText, MissingKind = proposal.MissingKind,
+                Hire = ReadRequest(proposal) ?? new HireRequest(), Summary = proposal.SummaryText, ArgumentsBasis = proposal.ArgumentsBasis, ReasonText = proposal.ReasonText, MissingKind = proposal.MissingKind,
                 DecidedByUserId = proposal.DecidedByUserId, DecidedUtc = proposal.DecidedUtc, DecisionReason = proposal.DecisionReason,
                 ResultText = proposal.ResultText ?? proposal.ErrorText, CreatedUtc = proposal.CreatedUtc
             };

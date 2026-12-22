@@ -81,7 +81,9 @@ The conversation says this before a message is sent (`GET /api/v1/executives/{id
 | `Paused` | The captain is paused, and until when. The message is answered after that |
 | `Busy` | Every captain is at work. The message waits for the first free one |
 
-A message may be sent in every state. It waits, and nothing is lost.
+A message may be sent in every state. It waits, and nothing is lost. When a message of somebody else has waited 5 minutes
+for `NoCaptain` or `SignedOut`, the tenant's administrators get it in Needs You (kind `turn_waiting`, a problem): who
+waits, for which executive, and why, with a link to Captains. It goes once the message is answered.
 
 ### Commands in the message box
 
@@ -160,7 +162,10 @@ and the person whose message raised it. Each of them may approve only an act the
 | Snooze | The item leaves Needs You for a while. It stays under Put aside, where it can be brought back (`armada inbox --snoozed`) |
 
 A proposal waits until somebody answers it. When the branch, the mission run or the definition it was based on has moved
-on, approving it runs nothing and it becomes `Stale`. From the CLI: `armada inbox answer aap_abc123 approve`, or
+on, approving it runs nothing and it becomes `Stale`. Every client sends the `ArgumentsBasis` of the proposal it showed
+(a hash of the tool and its arguments) with an approval: when another device or an edit changed what it asks in between,
+the approval is refused with `ProposalChanged`, nothing runs, the proposal still waits, and the client shows it again as
+it is now. From the CLI: `armada inbox answer aap_abc123 approve`, or
 `deny --reason "not this week"`. The CLI answers an item only as `armada inbox` last listed it on that machine: one that
 changed since, or was never listed there, is not answered until you list it again, or add `--current` to answer it as it
 reads now.

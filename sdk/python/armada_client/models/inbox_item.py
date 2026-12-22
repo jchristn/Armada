@@ -52,6 +52,7 @@ _WIRE_NAMES = camel_names(
     "ModelAlert",
     "WaitingSinceUtc",
     "ExpiresUtc",
+    "ArgumentsBasis",
     "TimeoutDecision",
     "EmployeeId",
     "EmployeeName",
@@ -96,6 +97,7 @@ class InboxItem:
         model_alert (ModelAlert | None | Unset):
         waiting_since_utc (datetime.datetime | None | Unset):
         expires_utc (datetime.datetime | None | Unset):
+        arguments_basis (None | str | Unset):
         timeout_decision (ApprovalTimeoutDecisionEnum | None | Unset):
         employee_id (None | str | Unset):
         employee_name (None | str | Unset):
@@ -135,6 +137,7 @@ class InboxItem:
     model_alert: ModelAlert | None | Unset = UNSET
     waiting_since_utc: datetime.datetime | None | Unset = UNSET
     expires_utc: datetime.datetime | None | Unset = UNSET
+    arguments_basis: None | str | Unset = UNSET
     timeout_decision: ApprovalTimeoutDecisionEnum | None | Unset = UNSET
     employee_id: None | str | Unset = UNSET
     employee_name: None | str | Unset = UNSET
@@ -282,6 +285,12 @@ class InboxItem:
         else:
             expires_utc = self.expires_utc
 
+        arguments_basis: None | str | Unset
+        if isinstance(self.arguments_basis, Unset):
+            arguments_basis = UNSET
+        else:
+            arguments_basis = self.arguments_basis
+
         timeout_decision: None | str | Unset
         if isinstance(self.timeout_decision, Unset):
             timeout_decision = UNSET
@@ -401,6 +410,8 @@ class InboxItem:
             field_dict["WaitingSinceUtc"] = waiting_since_utc
         if expires_utc is not UNSET:
             field_dict["ExpiresUtc"] = expires_utc
+        if arguments_basis is not UNSET:
+            field_dict["ArgumentsBasis"] = arguments_basis
         if timeout_decision is not UNSET:
             field_dict["TimeoutDecision"] = timeout_decision
         if employee_id is not UNSET:
@@ -649,6 +660,15 @@ class InboxItem:
 
         expires_utc = _parse_expires_utc(d.pop("ExpiresUtc", UNSET))
 
+        def _parse_arguments_basis(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        arguments_basis = _parse_arguments_basis(d.pop("ArgumentsBasis", UNSET))
+
         def _parse_timeout_decision(data: object) -> ApprovalTimeoutDecisionEnum | None | Unset:
             if data is None:
                 return data
@@ -799,6 +819,7 @@ class InboxItem:
             model_alert=model_alert,
             waiting_since_utc=waiting_since_utc,
             expires_utc=expires_utc,
+            arguments_basis=arguments_basis,
             timeout_decision=timeout_decision,
             employee_id=employee_id,
             employee_name=employee_name,

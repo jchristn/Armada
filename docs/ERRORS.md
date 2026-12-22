@@ -135,6 +135,7 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | `PayloadTooLarge` | The body posted to a trigger is larger than 256 KiB. | Send less, or send a link to the rest. |
 | `PersonOnly` | Only a signed-in person may do it. | Stop. No token can do it unless its owner lent it that kind. |
 | `PlanDoesNotFit` | The slices of the dispatch do not pass the plan validator or the fit check. Data.Report names the slice and the field of each finding. | Fix the slices named, or run preview_fit until the plan fits, then dispatch again. |
+| `ProposalChanged` | The proposal asks for something else than when it was read: its tool or arguments changed, so the approval did not run. It still waits. | Read the proposal again, and approve or deny what it asks now. |
 | `RecoveryRevisionConflict` | The recovery state changed after it was read. | Read it again, then retry. |
 | `ReleaseBlocked` | A release precondition does not hold. The answer names the condition. | Fix the condition named, or ask the person who can. |
 | `RemoteNotWakeable` | A standing order or a trigger is aimed at a remote employee, whose agent holds no thread or wake in Armada. | Aim at the employee it reports to, which can assign it work, or assign the work yourself. |

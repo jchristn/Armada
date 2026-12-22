@@ -300,7 +300,7 @@ namespace Armada.Tui.Screens.Ask
         public bool Decide(Proposal proposal, bool approve)
         {
             if (proposal == null || proposal.Status != ProposalStatusEnum.Pending || _Ask.Conversation.ConversationId == null) return false;
-            _Ask.Decide(_Ask.Conversation.ConversationId, proposal.Id, approve);
+            _Ask.Decide(_Ask.Conversation.ConversationId, proposal.Id, approve, null, proposal.ArgumentsBasis);
             ReturnToTail();
             return true;
         }
