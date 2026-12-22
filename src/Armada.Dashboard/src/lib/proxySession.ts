@@ -8,7 +8,10 @@ export function servedByProxy(): boolean {
   return typeof document !== 'undefined' && !!document.querySelector(PROXY_MARK_SELECTOR);
 }
 
-/** The proxy session of this page, or null without asking when an Admiral served it. */
-export function readProxySessionContext(): Promise<ProxySessionContext | null> {
-  return servedByProxy() ? getProxySessionContext() : Promise.resolve(null);
+/**
+ * The proxy session of this page, or null without asking when an Admiral served it. The phone has no served page and
+ * passes `onlyWhenServedByProxy` false, so it always asks the server it is connected to.
+ */
+export function readProxySessionContext(onlyWhenServedByProxy = true): Promise<ProxySessionContext | null> {
+  return !onlyWhenServedByProxy || servedByProxy() ? getProxySessionContext() : Promise.resolve(null);
 }
