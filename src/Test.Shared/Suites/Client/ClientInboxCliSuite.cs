@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Client
     using System.Net;
     using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Test.Shared.Infrastructure;
@@ -26,6 +27,8 @@ namespace Test.Shared.Suites.Client
             {
                 Case("several_at_once", "inbox answer takes several IDs separated by commas, answers each, and names the one that was refused", SeveralAsync),
                 Case("escalation_choices", "An escalation in the list shows its numbered choices with the recommended one", ChoicesAsync),
+                Case("grouped_by_tier", "armada inbox groups what waits as Needs You does: decisions, then problems, then notices, and its help names --critical and --snoozed", TiersAsync),
+                Case("answered_elsewhere", "inbox answer of an item answered on another device says so, and sends nothing that would ask for the password", AnsweredElsewhereAsync),
                 Case("changed_since_listed", "inbox answer refuses an item that changed since armada inbox listed it or that was never listed, sends the asked time it listed, and --current answers it as it reads now", ChangedAsync)
             });
         }
@@ -117,6 +120,54 @@ namespace Test.Shared.Suites.Client
 
             HelmCliRun both = await server.RunAsync("inbox-both", "inbox", "answer", "msn_u", "restart", "--current", "--seen", "2026-12-19T09:30:15Z").ConfigureAwait(false);
             AssertTrue(both.ExitCode != 0, "--current and --seen together are refused");
+        }
+
+        private static async Task TiersAsync()
+        {
+            InboxItem key = new InboxItem { Id = "sec_k", EntityId = "sec_k", Kind = InboxItemKinds.KeyExpiry, Tier = InboxTierEnum.Decision, Severity = InboxSeverityEnum.Info, Title = "Registry key npm expires", Detail = "Replace it.", WaitingSinceUtc = new DateTime(2026, 12, 20, 8, 0, 0, DateTimeKind.Utc) };
+            InboxItem landing = new InboxItem { Id = "msn_l", EntityId = "msn_l", Kind = InboxItemKinds.LandingFailed, Tier = InboxTierEnum.Problem, Severity = InboxSeverityEnum.Critical, Title = "Landing failed: Ship it", Detail = "Conflict.", Options = new List<string> { "retry" }, WaitingSinceUtc = new DateTime(2026, 12, 19, 8, 0, 0, DateTimeKind.Utc) };
+            InboxItem alert = new InboxItem { Id = "mal_a", EntityId = "mal_a", Kind = InboxItemKinds.ModelAlert, Tier = InboxTierEnum.Notice, Severity = InboxSeverityEnum.Info, Title = "Model alert: first pass 40%", Detail = "Advisory.", WaitingSinceUtc = new DateTime(2026, 12, 18, 8, 0, 0, DateTimeKind.Utc) };
+            StubHttpHandler stub = new StubHttpHandler();
+            stub.Page("/api/v1/inbox/enumerate", ArmadaJson.Serialize(new List<InboxItem> { alert, landing, key }));
+            using HelmStubServer server = new HelmStubServer(stub);
+            HelmCliRun run = await server.RunAsync("inbox-tiers", "inbox").ConfigureAwait(false);
+            string shown = run.Output + run.StandardOutput;
+            int decisions = shown.IndexOf("Waiting for your approval (1)", StringComparison.Ordinal);
+            int problems = shown.IndexOf("Needs intervention (1)", StringComparison.Ordinal);
+            int notices = shown.IndexOf("Good to know (1)", StringComparison.Ordinal);
+            AssertTrue(decisions >= 0 && problems > decisions && notices > problems, "three groups in order: " + shown);
+            AssertTrue(shown.IndexOf("Registry key npm", StringComparison.Ordinal) < problems, "a key that stops a release is a decision, though its severity is Info");
+            AssertTrue(shown.IndexOf("Landing failed", StringComparison.Ordinal) > problems && shown.IndexOf("Landing failed", StringComparison.Ordinal) < notices, "the critical landing is a problem");
+
+            HelmCliRun help = await HelmCliHarness.RunHandledAsync(new[] { "inbox", "--help" }).ConfigureAwait(false);
+            string helped = help.Output + help.StandardOutput;
+            AssertContains("--critical", helped, "help names --critical");
+            AssertContains("--snoozed", helped, "help names --snoozed");
+        }
+
+        private static async Task AnsweredElsewhereAsync()
+        {
+            StubHttpHandler stub = new StubHttpHandler();
+            stub.Page("/api/v1/inbox/enumerate", ArmadaJson.Serialize(new List<InboxItem> { Failed("msn_a") }));
+            stub.Json("GET", "/api/v1/inbox/esc_gone", "{\"Error\":\"Conflict\",\"StatusCode\":409,\"Message\":\"You already answered this on 2026-12-22 16:16 UTC: Yes, as store credit.\",\"Data\":{\"Code\":\"AlreadyAnswered\"}}", HttpStatusCode.Conflict);
+            stub.Json("POST", "/api/v1/inbox/esc_gone/answer", "{\"Error\":\"Forbidden\",\"StatusCode\":403,\"Message\":\"Confirm your password.\",\"Data\":{\"Code\":\"ElevationRequired\"}}", HttpStatusCode.Forbidden);
+            stub.Json("POST", "/api/v1/inbox/msn_a/answer", ArmadaJson.Serialize(new InboxAnswer { ItemId = "msn_a", Kind = InboxItemKinds.Failed, Option = "restart" }));
+            using HelmStubServer server = new HelmStubServer(stub);
+            await server.RunAsync("inbox-gone-list", "inbox").ConfigureAwait(false);
+
+            HelmCliRun one = await server.RunAsync("inbox-gone", "inbox", "answer", "esc_gone", "choose", "--choice", "3").ConfigureAwait(false);
+            string said = one.Output + one.StandardOutput + one.StandardError;
+            AssertEqual(1, one.ExitCode, "not answered: " + said);
+            AssertContains("already answered this on 2026-12-22", said, "says who answered and when");
+            AssertFalse(said.Contains("password", StringComparison.OrdinalIgnoreCase), "does not ask for the password first: " + said);
+            AssertEqual(0, stub.CountFor("POST", "/api/v1/inbox/esc_gone/answer"), "nothing was sent");
+
+            HelmCliRun several = await server.RunAsync("inbox-gone-several", "inbox", "answer", "msn_a,esc_gone", "restart").ConfigureAwait(false);
+            string both = several.Output + several.StandardOutput + several.StandardError;
+            AssertEqual(1, several.ExitCode, "one was not answered: " + both);
+            AssertContains("already answered", both, "says so for the one answered elsewhere");
+            AssertEqual(1, stub.CountFor("POST", "/api/v1/inbox/msn_a/answer"), "the other is answered");
+            AssertEqual(0, stub.CountFor("POST", "/api/v1/inbox/esc_gone/answer"), "nothing sent for it");
         }
 
         private static InboxItem Failed(string id)
