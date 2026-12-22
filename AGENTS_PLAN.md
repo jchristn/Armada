@@ -5872,13 +5872,16 @@ runs with no repository. The real work has no set length. It starts when Phase 8
   and Joel asked for one simple example in their place on 2026-12-19: `product-development` is a VP of Product and a
   team of four that build a to-do app with sign-in. The app's own tests pass, and two people used it in a browser
   without seeing each other's items. `gerbil` has no counterpart. Joined runs of 2026-12-19 in the plan's log.
-- [ ] **AG-10.6** Three live runs with no repository, on real captains: a research team that fans a question out to
+- [x] **AG-10.6** Three live runs with no repository, on real captains: a research team that fans a question out to
   three researchers, settles a disagreement through its lead and returns one report with sources; a watcher that
   checks a public page on a schedule, stays quiet for a day and reports a change; and a support desk that triages
   incoming GitHub issues written by strangers and drafts replies for approval. Evidence: So far, on real captains:
   the research team filed one report, and the support desk triaged made-up issues, ignored orders hidden in one and
-  posted nothing. The report says that some sources were read only as search snippets. Left: the watcher, which runs
-  until 2026-12-21.
+  posted nothing. The report says that some sources were read only as search snippets. The watcher (live10,
+  2026-12-19 to 2026-12-21, real Claude captain, a public page) wrote a baseline note, stayed Quiet twice, filed one
+  Status report when the page changed seven hours later, and then stayed Quiet for 29 hours over two wakes with the
+  interval backing off from 60 to 480 minutes; its last wake waited, correctly, on a login whose seven-day quota was
+  exhausted until the run was stopped. Its keeper log and Admiral logs are kept outside the repository.
 - [x] **AG-10.7** Walkthroughs. `docs/walkthroughs/` gains one page per reference organization that takes a reader
   from an empty Admiral to the organization doing its work, with the screens they will see. `Armada.DemoSeed` seeds
   the VP of Product organization so screenshots and the store reviewer's demo show the 2.0.0 product. Evidence: A
@@ -5910,22 +5913,22 @@ here.
   directory enumeration, wake and message floods, a peer that drops lineage metadata, a held key used to push
   something other than the approved artifacts, and approval fatigue. Hosted mode gets its own section. Evidence: The
   second run, on the finished branch (`f94c4917b`), is in `docs/SECURITY_REVIEW.md` "Second run (finished branch,
-  2026-12-19)" (v2-sec2 `93df4c86a`): the 25 threats of this item, 9 rows added since the first run and 7 rows of hosted
-  mode, each with what defends it and its suite. It was a reading of the code; no hostile captain or fuzz ran (that is
-  AG-11.2). Found: F-83 (Medium, fixed: a stranger's refused chat message kept its text; `Services.ChatOffice` and
-  `Services.ChatFeed`, chat suites 93 of 93), O-26 (High), O-27 (Medium) and O-28 to O-33 (Low). The Low ones were then
-  worked in v2-harden (`29189ce4e`, `322e3c4b2`, `2c8087bbd`): O-28, O-30, O-31 and O-33 fixed, O-29 and O-32 fixed in
-  part, each with a case that failed first (`Services.BoundedBody` 4 cases, `E2E.Triggers` `body_limit_without_length`,
-  `E2E.TeamsProxy` `refused`, `Services.Chat` `link_codes`, `Services.ChatCards` `pace`, `Services.HarborReleaseSteps`
-  `push_lease_end_fails`, `Services.CommitSecrets` `other_route` and `short_value`; their runs 14 of 14, 93 of 93, 11 of
-  11, 26 of 26 and 71 of 71). The Harbor probe part of O-26 is narrowed by v2-rev4b (`133aab9e8`): only the Harbor's
-  owner or a server admin, and only a fixed list of version commands. Open: O-26 is a High finding that waits for
-  Joel's decision. Workspace exec, check runs with `CommandOverride` and their retry, fleet action runs and runbook
-  executions still run a command a tenant admin chooses on a Harbor or the Admiral host, with no person-only act, no
-  elevation, no refusal through the Proxy and no hold; the review's proposal is one person-only act with an elevation
-  for them, and commands on the Admiral host for global admins only when more than one tenant exists. Also open: O-27
-  (a Teams token does not cover the body), the persistence of O-29's count, O-32's late tag check, a server-wide body
-  limit for the other unauthenticated routes, and the fields of `PUT /api/v1/settings`, which were not read.
+  2026-12-19)" (v2-sec2 `93df4c86a`): the 25 threats of this item, 9 rows added since the first run and 7 rows of
+  hosted mode, each with what defends it and its suite. It was a reading of the code; no hostile captain or fuzz ran
+  (that is AG-11.2). Found: F-83 (Medium, fixed: a stranger's refused chat message kept its text;
+  `Services.ChatOffice` and `Services.ChatFeed`, chat suites 93 of 93), O-26 (High), O-27 (Medium) and O-28 to O-33
+  (Low). The Low ones were then worked in v2-harden (`29189ce4e`, `322e3c4b2`, `2c8087bbd`): O-28, O-30, O-31 and
+  O-33 fixed, O-29 and O-32 fixed in part, each with a case that failed first (`Services.BoundedBody` 4 cases,
+  `E2E.Triggers` `body_limit_without_length`, `E2E.TeamsProxy` `refused`, `Services.Chat` `link_codes`,
+  `Services.ChatCards` `pace`, `Services.HarborReleaseSteps` `push_lease_end_fails`, `Services.CommitSecrets`
+  `other_route` and `short_value`; their runs 14 of 14, 93 of 93, 11 of 11, 26 of 26 and 71 of 71). The Harbor probe
+  part of O-26 is narrowed by v2-rev4b (`133aab9e8`): only the Harbor's owner or a server admin, and only a fixed
+  list of version commands. O-26 is fixed: commands run on a host and commands stored on a record take a person's
+  elevation, are refused through the Proxy and for a held account, and on the Admiral host of several tenants only a
+  server admin may run or store one (v2-o26 `8fe7d4536`, v2-o26b `466a8cc92`, v2-cmdgap for battery packs and leased
+  secrets, `E2E.StoredCommands` 15 of 15 in a combined run of 145 of 145). Also open: O-27 (a Teams token does not
+  cover the body), the persistence of O-29's count, O-32's late tag check, a server-wide body limit for the other
+  unauthenticated routes, and the fields of `PUT /api/v1/settings`, which were not read.
 - [ ] **AG-11.2** Authority fuzz at full breadth. `E2E.AuthorityFuzz` from AG-2.45 runs over the complete tool,
   route and WebSocket command set with generated authority shapes and every kind of principal, a harness token among
   them. A second run puts a hostile scripted captain under `Bypass` at each containment level and has it try to read
@@ -6184,23 +6187,25 @@ Phase 13 repeats both passes on the whole product, as a person will install it.
   a hired organization, a plan with assigned slices, a review with a dispute, an escalation answered on a phone, a
   standing order's first quiet week, a release, and Insights afterward. One organization with no repository takes
   the same journey. Each step records what the user had to know, the wrong turns taken and the items touched, with
-  screenshots, and Joel's diary from AG-10.4 is read beside it. Findings: The dashboard and the CLI were walked by the
-  users of AG-11.11 (v2-userA to v2-userD, among them `f1b30cefa`, `cc444cbab`, `2463ab9e3`). v2-journey walked the
-  TUI, the phone web build and VS Code in a real window: no blocker; fixed the phone answering a question that went up on
-  one tap (`0cf26634f`, jest 18 of 18), the VS Code hire preview naming no manager (`092098d20`, 18 of 18, red before),
-  and the trusted folder VS Code needs, in its README and the review tour (`1251dde95`, `da71da1ed`). v2-ux2
-  (`db119699d`, `8c1b93e6b`, `acb839aee`, `d7e2bbdae`, `d4696b088`) fixed the two open majors, the TUI sign-in naming
-  `first-sign-in.txt` and a setup wizard that finishes with No Repository Yet, and the minors: the Insights sentence,
-  the dashboard's words for standing orders in the TUI and the CLI, `armada voyage list` at 80 columns, the employee on
-  the phone's voyage rows (`Tui.Login`, `Tui.System.Setup`, `Tui.StandingOrders` 47 of 47, 51 of 51 with the catalog
-  suites, jest 28 of 28, vitest 9 of 9). v2-budgetfix (`d1e0005c7`) mended the release hint the freeze list change had
-  emptied (`Services.HelmFeedback`, `Client.StandingCli`, `Services.HelmInput` 29 of 29, `Services.HelmOrganization` 7
-  of 7). Open: Joel's AG-10.4 diary does not exist yet; a plan with assigned slices was walked live on no client; the
-  dispute and the escalation in the TUI and VS Code, and the authority grant on the three clients, were not walked; a
-  first quiet week was not walked live (only `Services.WakeScheduler` on the fake clock); an organization without a
-  repository never reached an answer (the stand-ins know only the seeded repositories); the dashboard and phone setup
-  wizards have no path without a repository; the phone's email sign-in has no pointer to `first-sign-in.txt`; a real
-  phone, VS Code Problems with a finding, the light theme and other locales; the TUI order dialog still says "look".
+  screenshots, and Joel's diary from AG-10.4 is read beside it. Findings: The dashboard and the CLI were walked by
+  the users of AG-11.11 (v2-userA to v2-userD, among them `f1b30cefa`, `cc444cbab`, `2463ab9e3`). v2-journey walked
+  the TUI, the phone web build and VS Code in a real window: no blocker; fixed the phone answering a question that
+  went up on one tap (`0cf26634f`, jest 18 of 18), the VS Code hire preview naming no manager (`092098d20`, 18 of
+  18, red before), and the trusted folder VS Code needs, in its README and the review tour (`1251dde95`,
+  `da71da1ed`). v2-ux2 (`db119699d`, `8c1b93e6b`, `acb839aee`, `d7e2bbdae`, `d4696b088`) fixed the two open majors,
+  the TUI sign-in naming `first-sign-in.txt` and a setup wizard that finishes with No Repository Yet, and the
+  minors: the Insights sentence, the dashboard's words for standing orders in the TUI and the CLI, `armada voyage
+  list` at 80 columns, the employee on the phone's voyage rows (`Tui.Login`, `Tui.System.Setup`,
+  `Tui.StandingOrders` 47 of 47, 51 of 51 with the catalog suites, jest 28 of 28, vitest 9 of 9). v2-budgetfix
+  (`d1e0005c7`) mended the release hint the freeze list change had emptied (`Services.HelmFeedback`,
+  `Client.StandingCli`, `Services.HelmInput` 29 of 29, `Services.HelmOrganization` 7 of 7). Open: Joel's AG-10.4
+  diary does not exist yet; a plan with assigned slices was walked live on no client; the dispute and the escalation
+  in the TUI and VS Code, and the authority grant on the three clients, were not walked; a first quiet week was not
+  walked live (only `Services.WakeScheduler` on the fake clock); an organization without a repository never reached
+  an answer (the stand-ins know only the seeded repositories);  a real phone, VS Code Problems with a finding, the
+  light theme and other locales. Fixed since: both setup wizards finish without a repository (`c8a5c7a99`,
+  `9421b5183`), the phone's first password step says where `first-sign-in.txt` is, and the TUI order dialog says
+  wake (`6b0b0743e`).
 - [ ] **AG-13.2** Design consistency. One reviewer puts the dashboard, the TUI, the mobile app, the VS Code
   extension and the Harbor app side by side for every new concept and records each difference in name, order, icon,
   color or state treatment. Accessibility is audited against WCAG 2.2 AA on the dashboard and the mobile app
@@ -6208,22 +6213,23 @@ Phase 13 repeats both passes on the whole product, as a person will install it.
   keyboard and screen reader on the TUI, the VS Code extension and the Harbor app. Every shipped locale is complete.
   Light and dark themes are checked on every new screen. Findings: So far: one set of words, icons and tab order in
   four clients, 766 missing strings translated, WCAG findings fixed on the dashboard and the phone web build. Left:
-  the Harbor app and VS Code on screen, screen readers, a native reader. Since then (v2-a11y `31832783a`): VS Code in a
-  real window and the Harbor app's Status, Settings and sign-in windows rendered headless against a seeded Admiral, dark
-  and light. Fixed: VS Code views, the Executives chat and its tab, section headers and dashboard pages follow
-  `armada.language` at once; Needs You in the dashboard's order; advice marked in the Organization view; the employee
-  page no longer translates a name; the Harbor app's Tab and Shift+Tab no longer stay inside a tab (Ctrl+Tab changes
-  tabs) and its dialogs' main button is accented. Open: screen readers (VoiceOver on the Harbor app and VS Code, NVDA
-  on Windows) and the Harbor keyboard fix on an unlocked Mac; a native reader of German and Japanese; the Harbor app's
-  languages (it was English only; v2-harbori18n and harbori18n2 are being finished, the Validate dialog's probe text is
-  still English), so "every shipped locale is complete" is not met yet; the Overview tab makes about 25 read-only
+  the Harbor app and VS Code on screen, screen readers, a native reader. Since then (v2-a11y `31832783a`): VS Code
+  in a real window and the Harbor app's Status, Settings and sign-in windows rendered headless against a seeded
+  Admiral, dark and light. Fixed: VS Code views, the Executives chat and its tab, section headers and dashboard
+  pages follow `armada.language` at once; Needs You in the dashboard's order; advice marked in the Organization
+  view; the employee page no longer translates a name; the Harbor app's Tab and Shift+Tab no longer stay inside a
+  tab (Ctrl+Tab changes tabs) and its dialogs' main button is accented. Open: screen readers (VoiceOver on the
+  Harbor app and VS Code, NVDA on Windows) and the Harbor keyboard fix on an unlocked Mac; a native reader of German
+  and Japanese; the Harbor app's text, URL validation steps and chart text now follow its language (v2-harbori18n to
+  harbori18n3, `28ac394ed`), still to be confirmed complete on the head; the Overview tab makes about 25 read-only
   values Tab stops.
 - [ ] **AG-13.3** The whole developer surface, from the four seats of the DX pass. The new routes, WebSocket
   commands, tools, CLI commands and the methods of the three SDKs are read as one API: one name per concept, one
   paging shape, one error shape, an idempotency key on every create an agent can call, a preview for every
   autonomous act. The CLI's verbs and flags are consistent across command groups. The two timed journeys of R16 are
   run by someone who has not seen the product. Findings: So far: one form of flags, confirmations, refusals that say
-  what to do, first A2A answer in 2.4 s. Left: one word for a refusal (`deny`) everywhere, and the journeys timed by
+  what to do, first A2A answer in 2.4 s. Since then (v2-deny `dcd1d5a7e`): a person refusing something is `deny` on
+  every surface, REST, MCP, WebSocket, CLI, the three SDKs and VS Code, with no aliases. Left: the journeys timed by
   a person.
 - [ ] **AG-13.4** Fix and verify. Every blocker and major finding from AG-13.1 to AG-13.3 and every minor finding
   carried forward from the iterations is fixed, or deferred by Joel's decision with the reason recorded. Each
@@ -6271,7 +6277,9 @@ and so on, each on his word (D16). Armada's own Release employee does the publis
   tag and stays as a fallback that a person starts by hand, so the tag does not publish what the Release employee
   publishes in AG-15.3. Evidence: So far: `docs/RELEASING.md` has the version locations and the acts of a person,
   and a tag no longer publishes to NuGet. Left: the checks on the commit to be tagged.
-- [ ] **AG-15.2** [HUMAN] Merge `feature/v2.0.0` into `main`. Evidence:
+- [x] **AG-15.2** [HUMAN] Merge `feature/v2.0.0` into `main`. Evidence: Merged at the owner's word: `main` was
+  fast-forwarded to `feature/v2.0.0` (`ed44bcfa3`, then `7b1f1560c`), CI and the vscode-extension workflow passed on
+  `main` at `7b1f1560c`. No tag.
 - [ ] **AG-15.3** [HUMAN] Tag and release. Joel approves the version on the release approval card. Armada's own
   Release employee then publishes what its keys cover through the pipeline of Phase 8: the NuGet packages and the
   CLI tool, the Docker images, the TypeScript package on npm and the Python package on PyPI (D10). `release.yml`
