@@ -171,6 +171,7 @@ namespace Armada.Harbor
                     Path.Combine(HarborAppSettings.SettingsDirectory(), "running-agents.json"), _Logging);
                 int orphans = ledger.StopOrphans();
                 if (orphans > 0) Info("Stopped " + orphans + " agent process(es) left running by an earlier Harbor run", HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
+                if (ledger.NotStopped > 0) Info("Could not stop " + ledger.NotStopped + " agent process(es) left running by an earlier Harbor run; stop them yourself", HarborLogCategoryEnum.Link, HarborLogOutcomeEnum.Failed);
                 _JobRunner.ProcessLedger = ledger;
                 // Reads the live settings on every request, so repository edits apply without reconnecting.
                 _DockManager = new HarborDockManager(() => _Settings.BuildDockSettings(), _Logging, _Executor);

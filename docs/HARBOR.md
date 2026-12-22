@@ -246,6 +246,12 @@ The Status window:
 | **Toolchains** | The versions of the tools that releases use. |
 | **Logs** | Always: **Harbor** (Harbor's own log) and **Jobs on this machine** (the output of every job this Harbor ran, see below). When the Admiral runs on this machine, also its groups: **Admiral: Server log**, Missions, Captains, Diffs, Instructions, Final messages, and Docks. **Open a mission's log** takes a mission (`msn_`) id, or a captain (`cpt_`) id for a local Admiral: the Admiral's log when it is local (it holds the whole transcript), else this machine's job log. The viewer shows the last 256 KB of a file, follows it as it grows, filters by level (continuation lines such as stack traces stay with their line), and finds text. |
 
+By keyboard, `Tab` and `Shift+Tab` move through what you can act on (buttons, fields, the copy and **Validate**
+buttons, a running job's row) and skip read-only values such as the Harbor name, an address, the health or a count,
+on Overview and in About and the message dialogs. A screen reader still reads each value with its row label, and a
+click still selects its text to copy. `Tab` past the last control of a tab returns to the tab strip, the arrow keys
+choose another tab, and `Ctrl+Tab` / `Ctrl+Shift+Tab` move to the next or previous tab.
+
 The Settings window:
 
 | Tab | What it does |
@@ -324,7 +330,9 @@ Cancel stops it. The probe is `Armada.Core.Connectivity.UrlProbe`.
 first. Harbor saves the page, asks you to sign in if nobody is signed in, asks for your password again when your last
 proof of presence is too old, and has the Admiral create a Harbor token for this Harbor ID in your name, so you become the
 Harbor's owner. It then stores the token in the **Harbor token** field and reconnects. The token is never shown. Pair again
-to replace it, and revoke the old one on the dashboard (**Settings > Access**). A Harbor on the Admiral's machine that
+to replace it: once the new token is saved, Harbor revokes every earlier Harbor token of this Harbor ID in your name (a
+settings backup may still hold one), and says so when the Admiral refused that. When the new token cannot be saved, Harbor
+revokes it at once. A Harbor on the Admiral's machine that
 connected before it was paired has no owner; where the Admiral has one tenant, pairing as a global administrator makes it
 yours, and from then on it connects only with its Harbor token.
 

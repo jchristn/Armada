@@ -57,7 +57,7 @@ namespace Armada.Harbor
 
         private void AddText(Grid grid, string label, string value)
         {
-            SelectableTextBlock text = new SelectableTextBlock { Text = value, TextWrapping = Avalonia.Media.TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Top };
+            SelectableTextBlock text = HarborUi.ReadOnlyValue(new SelectableTextBlock { Text = value, TextWrapping = Avalonia.Media.TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Top });
             HarborText.SetVerbatim(text, true);
             text.Bind(SelectableTextBlock.ForegroundProperty, text.GetResourceObservable("HarborSecondaryTextBrush"));
             AddValue(grid, label, text, VerticalAlignment.Top);
@@ -69,6 +69,7 @@ namespace Armada.Harbor
             grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
 
             TextBlock labelBlock = new TextBlock { Text = label, FontWeight = Avalonia.Media.FontWeight.SemiBold, VerticalAlignment = labelAlignment };
+            if (value is SelectableTextBlock) HarborUi.ReadOnlyValue(value, labelBlock);
             Grid.SetRow(labelBlock, row);
             Grid.SetColumn(labelBlock, 0);
             grid.Children.Add(labelBlock);

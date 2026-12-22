@@ -100,7 +100,7 @@ export default function WhatChanged() {
           <h3>{t('Harbors to update')}</h3>
           <p>{t('These computers get no work until you install the new version of Harbor on them.')}</p>
           <ul>{page.harbors.map((harbor) => <li key={harbor.id}>{harbor.name}{harbor.osPlatform ? ` (${harbor.osPlatform})` : ''}</li>)}</ul>
-          <Link to={HARBORS_PATH}>{t('Open Harbors')}</Link>
+          <p><Link to={HARBORS_PATH}>{t('Open Harbors')}</Link></p>
         </section>
       )}
 

@@ -42,7 +42,8 @@ namespace Test.Shared.Suites.Services
                 Case("tools_do_not_see_armada_variables", "A tool gets no ARMADA_ variable", TestTags.Negative, EnvironmentAsync),
                 Case("a_lease_is_minted_and_revoked", "A leased credential has an end, is given back, and one that lives too long is revoked and refused", TestTags.Negative, LeaseCommandAsync),
                 Case("a_token_is_exchanged", "A token exchange sends the subject and revokes at the revocation address; an error shows no body", TestTags.Negative, ExchangeAsync),
-                Case("references_are_resolved_where_they_live", "A reference of another host is refused, and bad references never reach a tool", TestTags.Negative, WhereAsync)
+                Case("references_are_resolved_where_they_live", "A reference of another host is refused, and bad references never reach a tool", TestTags.Negative, WhereAsync),
+                Case("a_held_secret_checks_as_it_resolves", "A stored secret a Harbor holds checks as WrongHost at the Admiral, as resolving it does", TestTags.Negative, HeldCheckAsync)
             });
         }
 
@@ -189,6 +190,23 @@ namespace Test.Shared.Suites.Services
             SecretResolution refused = await provider.ResolveAsync(reference, _Context, ct).ConfigureAwait(false);
             AssertEqual(SecretResolutionStateEnum.AccessDenied, refused.State);
             AssertFalse(refused.Message!.Contains(Value, StringComparison.Ordinal) || refused.Message.Contains("canary-subject", StringComparison.Ordinal));
+        }
+
+        private static async Task HeldCheckAsync(CancellationToken ct)
+        {
+            using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+            SecretStore store = new SecretStore(db.Driver, new SecretProtector(VaultFixtures.NewKeys(out _)));
+            SecretResolutionContext context = new SecretResolutionContext { TenantId = Constants.DefaultTenantId };
+            Secret held = await store.CreateAsync(new Secret { TenantId = Constants.DefaultTenantId, Name = "held", Kind = SecretKindEnum.RegistryKey, HarborId = "hbr_holds" }, null, "usr_a", ct).ConfigureAwait(false);
+            AssertTrue(await store.RecordHeldAsync(held, DateTime.UtcNow, null, "usr_a", ct).ConfigureAwait(false), "recorded");
+            StoredSecretProvider provider = new StoredSecretProvider(store);
+            SecretReference reference = new SecretReference { Name = "held" };
+            SecretResolution resolved = await provider.ResolveAsync(reference, context, ct).ConfigureAwait(false);
+            SecretResolution checkedState = await provider.CheckAsync(reference, context, ct).ConfigureAwait(false);
+            AssertEqual(SecretResolutionStateEnum.WrongHost, resolved.State, "resolve");
+            AssertEqual(resolved.State, checkedState.State, "check answers as resolve does");
+            await store.CreateAsync(Constants.DefaultTenantId, "kept", SecretKindEnum.Token, Value, null, null, ct).ConfigureAwait(false);
+            AssertEqual(SecretResolutionStateEnum.Available, (await provider.CheckAsync(new SecretReference { Name = "kept" }, context, ct).ConfigureAwait(false)).State, "a value at the Admiral");
         }
 
         private static async Task WhereAsync(CancellationToken ct)

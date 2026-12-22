@@ -44,7 +44,7 @@
   `file://` URL), else its `LocalPath`; `SourcePath` in the request overrides both.
 - Slot names are `<yyyy-MM-dd_HHmmss>_<short-sha>` (UTC), so two builds of the same commit on one day get
   distinct slots.
-- A restart, a rebuild and a rollback need a global admin and are refused through the remote-access proxy. A rebuild answers `409`
+- A restart, a rebuild and a rollback need a global admin and are refused through the remote-access proxy. A rebuild builds and runs code on the Admiral's host as the Admiral, so it is also a person's act with a fresh elevation (`RunHostCommand` in [AUTHORITY.md](AUTHORITY.md#acts-that-stay-with-a-person)) and writes an `audit.command` event (source `ServerRebuild`); a token gets `403` `PersonOnly`. Changing `selfVesselId` takes the same elevation (`StoreHostCommand`). A rebuild answers `409`
   while another one runs. (The plan below also speaks of signals, which 2.0.0 removed.)
 - The replacement launch lives in `ReplacementProcessLauncher` (`src/Armada.Server/ReplacementProcessLauncher.cs`),
   shared by `server/restart`, rebuild, and rollback.

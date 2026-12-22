@@ -73,6 +73,8 @@ keeps its manager's card where it was on screen, and scrolls only when the new r
 Opening or closing a team moves nothing outside the canvas. The chart is a tree for the keyboard
 and a screen reader: the arrow keys move between the cards as they stand (up to the manager, down to the first report,
 left and right along the level), Enter opens the employee, Space, + and - open and close its team, and `M` moves it.
+The chart is one Tab stop: Tab goes from the chosen card to its menu and then to the bar at the foot, not through every
+card's menu. A screen reader hears each card's name, its title and its status.
 Clicking a card opens the employee. The outline is the same tree as an indented list: up and down move, left and right
 close and open a team. Below 769 pixels (a phone) the page shows the outline whatever was chosen.
 

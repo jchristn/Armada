@@ -27,6 +27,22 @@ namespace Armada.Runtimes
 
         #endregion
 
+        #region Public-Members
+
+        /// <summary>
+        /// How many recorded processes the last <see cref="StopOrphans"/> found running and could not stop. They stay in
+        /// the ledger, so the next run tries again.
+        /// </summary>
+        public int NotStopped { get; private set; } = 0;
+
+        /// <summary>
+        /// Stops one process and answers whether it is gone. Default: kill its process tree and wait up to 5 seconds.
+        /// Tests set a stand-in for a process that will not stop.
+        /// </summary>
+        internal Func<Process, bool> StopProcess { get; set; } = KillAndWait;
+
+        #endregion
+
         #region Constructors-and-Factories
 
         /// <summary>
@@ -53,6 +69,7 @@ namespace Armada.Runtimes
         public int StopOrphans()
         {
             List<HarborProcessLedgerEntry> previous = Load();
+            List<HarborProcessLedgerEntry> left = new List<HarborProcessLedgerEntry>();
             int stopped = 0;
             foreach (HarborProcessLedgerEntry entry in previous)
             {
@@ -61,13 +78,20 @@ namespace Armada.Runtimes
                 try
                 {
                     _Logging.Warn(_Header + "stopping agent process " + entry.ProcessId + " left running by an earlier Harbor run (job " + entry.JobId + ")");
-                    process.Kill(entireProcessTree: true);
-                    process.WaitForExit(5000);
-                    stopped++;
+                    if (StopProcess(process))
+                    {
+                        stopped++;
+                    }
+                    else
+                    {
+                        _Logging.Warn(_Header + "process " + entry.ProcessId + " was still there 5 seconds after it was stopped; it stays recorded");
+                        left.Add(entry);
+                    }
                 }
                 catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception || ex is NotSupportedException)
                 {
-                    _Logging.Warn(_Header + "could not stop process " + entry.ProcessId + ": " + ex.Message);
+                    _Logging.Warn(_Header + "could not stop process " + entry.ProcessId + ": " + ex.Message + "; it stays recorded");
+                    left.Add(entry);
                 }
                 finally
                 {
@@ -75,11 +99,14 @@ namespace Armada.Runtimes
                 }
             }
 
+            // A process that could not be stopped is kept, so the next run tries again and is not told it is gone.
             lock (_Lock)
             {
                 _Entries.Clear();
+                foreach (HarborProcessLedgerEntry entry in left) _Entries[entry.JobId] = entry;
                 Save();
             }
+            NotStopped = left.Count;
             return stopped;
         }
 
@@ -145,6 +172,12 @@ namespace Armada.Runtimes
             {
                 _Logging.Warn(_Header + "could not write " + _Path + ": " + ex.Message);
             }
+        }
+
+        private static bool KillAndWait(Process process)
+        {
+            process.Kill(entireProcessTree: true);
+            return process.WaitForExit(5000);
         }
 
         private static Process? TryFind(HarborProcessLedgerEntry entry)
