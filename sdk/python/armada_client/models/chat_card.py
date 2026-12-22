@@ -28,6 +28,7 @@ _WIRE_NAMES = camel_names(
     "SeenUtc",
     "AnsweringUtc",
     "ViewerUserId",
+    "Basis",
 )
 
 
@@ -46,6 +47,7 @@ class ChatCard:
         seen_utc (datetime.datetime | None | Unset):
         answering_utc (datetime.datetime | None | Unset):
         viewer_user_id (None | str | Unset):
+        basis (None | str | Unset):
     """
 
     item_id: str
@@ -59,6 +61,7 @@ class ChatCard:
     seen_utc: datetime.datetime | None | Unset = UNSET
     answering_utc: datetime.datetime | None | Unset = UNSET
     viewer_user_id: None | str | Unset = UNSET
+    basis: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -115,6 +118,12 @@ class ChatCard:
         else:
             viewer_user_id = self.viewer_user_id
 
+        basis: None | str | Unset
+        if isinstance(self.basis, Unset):
+            basis = UNSET
+        else:
+            basis = self.basis
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -138,6 +147,8 @@ class ChatCard:
             field_dict["AnsweringUtc"] = answering_utc
         if viewer_user_id is not UNSET:
             field_dict["ViewerUserId"] = viewer_user_id
+        if basis is not UNSET:
+            field_dict["Basis"] = basis
 
         return field_dict
 
@@ -231,6 +242,15 @@ class ChatCard:
 
         viewer_user_id = _parse_viewer_user_id(d.pop("ViewerUserId", UNSET))
 
+        def _parse_basis(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        basis = _parse_basis(d.pop("Basis", UNSET))
+
         chat_card = cls(
             item_id=item_id,
             kind=kind,
@@ -243,6 +263,7 @@ class ChatCard:
             seen_utc=seen_utc,
             answering_utc=answering_utc,
             viewer_user_id=viewer_user_id,
+            basis=basis,
         )
 
         chat_card.additional_properties = d
