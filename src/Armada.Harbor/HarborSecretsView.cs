@@ -36,6 +36,7 @@ namespace Armada.Harbor
         private DateTime _ShownUntilUtc = DateTime.MinValue;
         private string _Rendered = String.Empty;
         private bool _Busy = false;
+        private Secret? _Created = null;
 
         #endregion
 
@@ -179,7 +180,9 @@ namespace Armada.Harbor
         private async Task AddAsync()
         {
             if (!await HarborSignInDialog.EnsureAsync(Owner, _Session.Person).ConfigureAwait(true)) return;
+            _Created = null;
             await HarborDialog.ShowAsync(new HarborSecretDialog(null, SaveNewAsync), Owner).ConfigureAwait(true);
+            _Created = null;
             await RenderAsync(true).ConfigureAwait(true);
         }
 
@@ -192,8 +195,12 @@ namespace Armada.Harbor
                 using (ArmadaClient? client = _Session.Person.CreateClient())
                 {
                     if (client == null) return HarborText.T("Sign in to the Admiral first.");
-                    Secret? secret = await client.Secrets.CreateAsync(new SecretWriteRequest { Name = dialog.SecretName, Kind = dialog.Kind, HarborId = _Session.Settings.HarborId }).ConfigureAwait(true);
+                    // A second try after a local failure (the value could not be sealed, say) goes on with the secret the
+                    // first try created, instead of asking the Admiral for one with a name it already has.
+                    Secret? secret = _Created != null && String.Equals(_Created.Name, dialog.SecretName, StringComparison.OrdinalIgnoreCase) ? _Created
+                        : await client.Secrets.CreateAsync(new SecretWriteRequest { Name = dialog.SecretName, Kind = dialog.Kind, HarborId = _Session.Settings.HarborId }).ConfigureAwait(true);
                     if (secret == null) return HarborText.T("The Admiral did not answer.");
+                    _Created = secret;
                     await _Store.AddAsync(new HarborHeldSecretInfo { SecretId = secret.Id, Name = secret.Name, Kind = secret.Kind }).ConfigureAwait(true);
                     return await SaveValueAsync(secret.Id, secret.Name, dialog).ConfigureAwait(true);
                 }
