@@ -7,10 +7,6 @@ const ALLOWED = new Set([
   '../../pages/LineageDetail.tsx',
   // Clears the selected usage bucket on the page; not a dialog.
   '../usage/UsageMissionDrilldown.tsx',
-  // Changed by the coordinator in its own branch; drop these three lines once that lands.
-  './LogViewer.tsx',
-  './DiffViewer.tsx',
-  './RecordDetailModal.tsx',
 ]);
 
 const WORDED_CLOSE = [/>\s*\{t\('Close'\)\}\s*</, /\?\s*t\('Close'\)\s*:/, /:\s*t\('Close'\)\s*\}/, />\s*Close\s*<\/button>/];
