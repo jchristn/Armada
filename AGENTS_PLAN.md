@@ -6201,8 +6201,10 @@ shipped files no iteration touched, and checks every example.
 - [ ] **AG-12.13** Voice. Every new or changed document is checked against `WRITING_DOCUMENTS.md` and passed through
   the humanizer skill. A repository check fails on an em-dash in any text file. Evidence: Every page was read, the
   generated per-route, per-tool and per-event text of the three API references excepted. `Docs.` 32 of 32. Left: the
-  humanizer skill, which was not available in these sessions and was not used. Joined runs of 2026-12-19 in the plan's
-  log.
+  humanizer skill, which was not available in these sessions and was not used. Since then (v2-rel2 `7f4fb9337`): the
+  150 hand-written documents changed since `e75e98ccb` were read against `WRITING_DOCUMENTS.md` and 34 corrected,
+  with no em-dash and no naming of the owner left; `Docs.` and `Services.SourceGuards` 48 of 48. The humanizer skill
+  is still not available. Joined runs of 2026-12-19 in the plan's log.
 
 ## Phase 13: Final UX and design pass, final DX pass
 
@@ -6305,7 +6307,15 @@ and so on, each on his word (D16). Armada's own Release employee does the publis
   `nuget` job of `release.yml`, which publishes the CLI tool on a tag with a repository secret, stops running on a
   tag and stays as a fallback that a person starts by hand, so the tag does not publish what the Release employee
   publishes in AG-15.3. Evidence: So far: `docs/RELEASING.md` has the version locations and the acts of a person,
-  and a tag no longer publishes to NuGet. Left: the checks on the commit to be tagged.
+  and a tag no longer publishes to NuGet. Checks on the candidate `7b1f1560c` (v2-rel2, joined in `9afdd4b65`):
+  every version location says 2.0.0; `generate-api-surface.sh` and `generate-python-sdk.sh` change nothing; both
+  client packages, pushed to the LocalRegistryHost of `E2E.ReleasePipeline`, installed from it into throwaway
+  folders and listed vessels on a throwaway Admiral (`scripts/common/try-client-packages.sh`), with no upload to a
+  public registry; `scripts/common/print-migration-hashes.sh` reproduces all 290 shipped hashes and is the command
+  for the tag's; every row of `docs/READINESS_2.0.md` a script can repeat was run again (the A2A checklist's check
+  was corrected for the CEO as root executive, 34 of 34), and R8 points at AG-11.4's evidence. YamlDotNet is 18.1.2,
+  so `security.yml` no longer meets NU1903. Left for the tag: the changelog date, the package names and any TestPyPI
+  upload, the tag itself, then the hashes from its build.
 - [x] **AG-15.2** [HUMAN] Merge `feature/v2.0.0` into `main`. Evidence: Merged at the owner's word: `main` was
   fast-forwarded to `feature/v2.0.0` (`ed44bcfa3`, then `7b1f1560c`), CI and the vscode-extension workflow passed on
   `main` at `7b1f1560c`. No tag.

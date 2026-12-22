@@ -243,6 +243,9 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **Kubernetes** manifests in `k8s/`, `k3s/` and `minikube/`, and `scripts/common/smoke-deployment.sh`, which checks a
   deployment. See `docs/KUBERNETES.md`.
 - **A Harbor can be unpaired**, and pairing a Harbor that has no owner makes it yours when the Admiral has one tenant.
+- **Release scripts:** `scripts/common/print-migration-hashes.sh` prints the shipped migration hashes of a checkout, and
+  `scripts/common/try-client-packages.sh` builds the Python and TypeScript clients, installs them from a local registry and
+  uses each once against a throwaway Admiral.
 
 ### Changed
 
