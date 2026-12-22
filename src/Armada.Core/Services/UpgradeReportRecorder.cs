@@ -104,6 +104,24 @@ namespace Armada.Core.Services
                 _Logging.Warn(_Header + "holds tokens and keys of the old version in the clear, delete it when you will not go back: " + file);
         }
 
+        /// <summary>
+        /// The findings of the check before the upgrade that the report keeps. The check says a default password or token
+        /// is still accepted; once the upgrade has retired it, the report says so in its own words, and the check's line,
+        /// no longer true, is left out.
+        /// </summary>
+        /// <param name="stored">What the upgrade recorded.</param>
+        /// <param name="check">The check before the upgrade.</param>
+        /// <returns>The findings to add.</returns>
+        internal static List<UpgradeFinding> FromCheck(UpgradeReportDetail stored, UpgradeCheckReport check)
+        {
+            bool password = stored.Findings.Any(f => f.Kind == UpgradeFindingKindEnum.DefaultCredentialRetired && String.Equals(f.Subject, Constants.DefaultUserEmail, StringComparison.OrdinalIgnoreCase));
+            bool bearer = stored.Findings.Any(f => f.Kind == UpgradeFindingKindEnum.DefaultCredentialRetired && !String.Equals(f.Subject, Constants.DefaultUserEmail, StringComparison.OrdinalIgnoreCase));
+            return check.Findings
+                .Where(f => _FromCheck.Contains(f.Kind))
+                .Where(f => f.Kind != UpgradeFindingKindEnum.DefaultCredential || !(String.Equals(f.Subject, Constants.DefaultUserEmail, StringComparison.OrdinalIgnoreCase) ? password : bearer))
+                .ToList();
+        }
+
         private static void Describe(UpgradeReport report, MigrationBackupResult result)
         {
             if (result.CurrentVersion > 0 && result.CurrentVersion <= MigrationBackupService.LastSchemaVersionBefore20)
@@ -113,7 +131,7 @@ namespace Armada.Core.Services
             }
 
             if (result.UpgradeCheck == null) return;
-            UpgradeReportDetail check = new UpgradeReportDetail { Findings = result.UpgradeCheck.Findings.Where(f => _FromCheck.Contains(f.Kind)).ToList() };
+            UpgradeReportDetail check = new UpgradeReportDetail { Findings = FromCheck(report.Detail, result.UpgradeCheck) };
             UpgradeReportRows.Merge(report.Detail, check);
         }
     }
