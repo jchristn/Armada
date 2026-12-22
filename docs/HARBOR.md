@@ -324,7 +324,9 @@ Cancel stops it. The probe is `Armada.Core.Connectivity.UrlProbe`.
 first. Harbor saves the page, asks you to sign in if nobody is signed in, asks for your password again when your last
 proof of presence is too old, and has the Admiral create a Harbor token for this Harbor ID in your name, so you become the
 Harbor's owner. It then stores the token in the **Harbor token** field and reconnects. The token is never shown. Pair again
-to replace it, and revoke the old one on the dashboard (**Settings > Access**). A Harbor on the Admiral's machine that
+to replace it: once the new token is saved, Harbor revokes every earlier Harbor token of this Harbor ID in your name (a
+settings backup may still hold one), and says so when the Admiral refused that. When the new token cannot be saved, Harbor
+revokes it at once. A Harbor on the Admiral's machine that
 connected before it was paired has no owner; where the Admiral has one tenant, pairing as a global administrator makes it
 yours, and from then on it connects only with its Harbor token.
 
