@@ -722,7 +722,7 @@ The note links to the setup instructions for the captain's runtime. Quick action
 ### Login problems
 
 - "No tenants found for this email.": the email has no account on this server; check the server in the Server picker.
-- "Authentication failed.": wrong password, or the account is inactive. A fresh install uses `admin@armada` and the password the Admiral printed at its first start (`first-sign-in.txt` in its data directory).
+- "Authentication failed.": wrong password, or the account is inactive. A fresh install uses `admin@armada` and the password the Admiral printed at its first start (`first-sign-in.txt` in its data directory). After an upgrade from 1.x that file holds a one-time code instead, which the TUI does not take: run `armada login --code` (it asks for a new password), and the TUI then opens signed in. The password step of `admin@armada` says so.
 - "Token sign-in failed.": press `F2` and paste a personal token (`armada token create`).
 - "Your session expired. Sign in again.": the stored token is no longer valid (expired, revoked, or the server's data was reset). Sign in again; File, Sign out forgets a stored token without signing in.
 - `ARMADA_TOKEN` skips the login screen only when the server accepts the token; otherwise the login screen opens.

@@ -358,19 +358,23 @@ namespace Armada.Tui.Screens
         /// <summary>
         /// Where the first password is, on the password step of the first administrator: the Admiral prints it once at its
         /// first start and keeps it in <c>first-sign-in.txt</c> in its data directory until somebody signs in with it. For a
-        /// server on this machine the hint names the file; for another one it names the file and says where it lives.
+        /// server on this machine the hint names the file; for another one it names the file and says where it lives. After an
+        /// upgrade the file holds a one-time code instead, so the hint also names <c>armada login --code</c>.
         /// </summary>
         /// <returns>The translated hint, or null when it does not apply.</returns>
         public string? FirstSignInHint()
         {
             if (ApiKeyMode || Step != LoginStepEnum.Password) return null;
             if (!String.Equals(Email.Value.Trim(), Armada.Core.Constants.DefaultUserEmail, StringComparison.OrdinalIgnoreCase)) return null;
+            // After an upgrade from 1.x the file holds a one-time code, which only armada login --code takes; the TUI then
+            // opens signed in with the session it saved.
+            string code = " " + T("If it holds a one-time code, run armada login --code first.");
             if (!LocalAdmiralDefaults.IsLoopback(_Context.Session.Profile.Url))
-                return T("First sign-in? The password is in first-sign-in.txt in the Admiral's data directory.");
+                return T("First sign-in? The password is in first-sign-in.txt in the Admiral's data directory.") + code;
             string path = System.IO.Path.Combine(Armada.Core.Constants.DefaultDataDirectory, Armada.Core.Services.FirstCredentialService.NoticeFileName);
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             if (home.Length > 0 && path.StartsWith(home + System.IO.Path.DirectorySeparatorChar, StringComparison.Ordinal)) path = "~" + path.Substring(home.Length);
-            return _Context.Loc.T("First sign-in? The password is in {{path}}.", LocalizationArgs.Of("path", path));
+            return _Context.Loc.T("First sign-in? The password is in {{path}}.", LocalizationArgs.Of("path", path)) + code;
         }
 
         /// <inheritdoc />
@@ -406,7 +410,7 @@ namespace Armada.Tui.Screens
             int left = Math.Max(0, (width - cardWidth) / 2);
             bool showLogo = height >= _LogoMinimumHeight;
             string? hint = FirstSignInHint();
-            List<string> hintLines = hint == null ? new List<string>() : TextCells.Wrap(hint, Math.Max(10, cardWidth - 14)).Take(4).ToList();
+            List<string> hintLines = hint == null ? new List<string>() : TextCells.Wrap(hint, Math.Max(10, cardWidth - 14)).Take(6).ToList();
             int y = Math.Max(0, height / 2 - 11 - hintLines.Count / 2 - (showLogo ? _Logo.Length - 1 : 0));
             if (showLogo)
             {
