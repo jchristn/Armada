@@ -25,6 +25,7 @@ import PageHeader from '../components/shared/PageHeader';
 import HarborMetricsPanel from '../components/harbors/HarborMetricsPanel';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import TruncationNote from '../components/shared/TruncationNote';
+import ModalHeader from '../components/shared/ModalHeader';
 
 interface HarborForm {
   name: string;
@@ -264,7 +265,7 @@ export default function Harbors() {
       {showForm && (
         <div className="modal-overlay" onClick={() => setShowForm(false)}>
           <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={handleSave}>
-            <h3>{editing ? t('Edit Harbor') : t('Register Harbor')}</h3>
+            <ModalHeader onClose={() => setShowForm(false)}><h3>{editing ? t('Edit Harbor') : t('Register Harbor')}</h3></ModalHeader>
             <label title={t(NAME_TIP)}>{t('Name')}
               <input type="text" title={t(NAME_TIP)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
             </label>
@@ -286,7 +287,7 @@ export default function Harbors() {
       {detail.open && detail.harbor && (
         <div className="modal-overlay" onClick={() => setDetail({ open: false, harbor: null })}>
           <div className="modal modal-large harbor-detail-modal" onClick={(e) => e.stopPropagation()}>
-            <h3>{detail.harbor.name}</h3>
+            <ModalHeader onClose={() => setDetail({ open: false, harbor: null })}><h3>{detail.harbor.name}</h3></ModalHeader>
             <dl className="detail-list">
               <dt title={t('Connection as the Admiral sees it.')}>{t('Status')}</dt>
               <dd><span className={`tag ${(detail.harbor.connectionStatus || '').toLowerCase()}`} title={t(STATUS_TIPS[detail.harbor.connectionStatus] ?? detail.harbor.connectionStatus)}>{t(detail.harbor.connectionStatus)}</span></dd>
@@ -316,12 +317,11 @@ export default function Harbors() {
               </dd>
             </dl>
             <HarborMetricsPanel harborId={detail.harbor.id} />
-            <div className="modal-actions">
-              {canManage && (
+            {canManage && (
+              <div className="modal-actions">
                 <button type="button" className="btn btn-primary" onClick={() => { const h = detail.harbor as Harbor; setDetail({ open: false, harbor: null }); openEdit(h); }} title={t('Change this Harbor\'s name, capacity and whether it gets new missions.')}>{t('Edit')}</button>
-              )}
-              <button type="button" className="btn" onClick={() => setDetail({ open: false, harbor: null })}>{t('Close')}</button>
-            </div>
+              </div>
+            )}
           </div>
         </div>
       )}

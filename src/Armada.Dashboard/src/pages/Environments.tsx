@@ -18,6 +18,7 @@ import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { buildEnvironmentDuplicatePayload } from '../lib/duplicates';
 import { ENVIRONMENT_KINDS } from '../lib/environmentForm';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import ModalHeader from '../components/shared/ModalHeader';
 
 export default function Environments() {
   const navigate = useNavigate();
@@ -341,7 +342,7 @@ export default function Environments() {
       {showCreate && (
         <div className="modal-overlay" onClick={() => setShowCreate(false)}>
           <form className="modal modal-large" onClick={(event) => event.stopPropagation()} onSubmit={handleCreate}>
-            <h3>{editing ? t('Edit Environment') : t('Create Environment')}</h3>
+            <ModalHeader onClose={() => setShowCreate(false)}><h3>{editing ? t('Edit Environment') : t('Create Environment')}</h3></ModalHeader>
             <label title={tips.vessel}>{t('Vessel')}
               <select title={tips.vessel} value={createForm.vesselId} onChange={(event) => setCreateForm({ ...createForm, vesselId: event.target.value })}>
                 <option value="">{t('Select a vessel')}</option>

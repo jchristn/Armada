@@ -52,6 +52,7 @@ import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { buildObjectiveDuplicatePayload } from '../lib/duplicates';
 import { sortByName } from '../lib/sortByName';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import ModalHeader from '../components/shared/ModalHeader';
 
 export default function Objectives() {
   const navigate = useNavigate();
@@ -452,7 +453,7 @@ export default function Objectives() {
       {importModalOpen && (
         <div className="modal-overlay" onClick={() => !importSaving && setImportModalOpen(false)}>
           <div className="modal" onClick={(event) => event.stopPropagation()}>
-            <h3>{t('Import GitHub Backlog Item')}</h3>
+            <ModalHeader onClose={() => setImportModalOpen(false)} closeDisabled={importSaving}><h3>{t('Import GitHub Backlog Item')}</h3></ModalHeader>
             <p className="text-dim">
               {t('Create a backlog item from a GitHub issue or pull request using the selected vessel repository and configured GitHub token.')}
             </p>

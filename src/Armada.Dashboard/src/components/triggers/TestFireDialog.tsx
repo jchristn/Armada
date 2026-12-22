@@ -40,10 +40,9 @@ export default function TestFireDialog({ trigger, onClose, onFired }: TestFireDi
 
   const started = result?.fire ? startedHref(result.fire) : null;
   return (
-    <DialogShell open size="lg" title={t('Test {{name}}', { name: trigger.name })} subtitle={t('Change the sample if you like. A preview starts nothing.')} onClose={onClose} dismissible={!busy}
+    <DialogShell open size="lg" title={t('Test {{name}}', { name: trigger.name })} subtitle={t('Change the sample if you like. A preview starts nothing.')} onClose={() => { if (!busy) onClose(); }} dismissible={!busy}
       footer={(
         <>
-          <button type="button" className="btn" onClick={onClose} disabled={busy}>{t('Close')}</button>
           <button type="button" className="btn" onClick={() => void run(true)} disabled={busy || !payload.trim()} title={t('Starts the work for real. The log marks it as a test.')}>{t('Fire it for real')}</button>
           <button type="button" className="btn btn-primary" onClick={() => void run(false)} disabled={busy || !payload.trim()}>{busy ? t('Working...') : t('Preview')}</button>
         </>

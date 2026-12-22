@@ -69,12 +69,7 @@ export default function TargetDetailDrawer({ runId, targetId, onClose }: TargetD
         variant="drawer"
         title={target ? target.vesselName : t('Target')}
         subtitle={target ? <span className="mono">{target.id}</span> : undefined}
-        footer={(
-          <>
-            <button type="button" className="btn btn-sm" onClick={() => void load()} disabled={loading} title={t('Reload this vessel result, including the latest captured output.')}>{t('Refresh')}</button>
-            <button type="button" className="btn btn-sm" onClick={onClose} title={t('Close this panel and return to the run.')}>{t('Close')}</button>
-          </>
-        )}
+        footer={<button type="button" className="btn btn-sm" onClick={() => void load()} disabled={loading} title={t('Reload this vessel result, including the latest captured output.')}>{t('Refresh')}</button>}
       >
         {error && <ErrorState message={error} onRetry={() => void load()} />}
         {loading && !target && <LoadingState />}

@@ -48,8 +48,7 @@ export default function TemplateLibraryDialog({ onClose, onAdded }: { onClose: (
 
   return (
     <DialogShell open size="xl" title={t('Add from library')} onClose={onClose}
-      subtitle={t('Roles that ship with Armada. Adding one makes it a template here; it hires nobody.')}
-      footer={<button type="button" className="btn" onClick={onClose}>{t('Close')}</button>}>
+      subtitle={t('Roles that ship with Armada. Adding one makes it a template here; it hires nobody.')}>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
       {table.error && <ErrorState message={table.error} onRetry={() => void table.reload()} />}
       <DataTable tableKey="employee-template-library" columns={columns} rows={table.rows} rowKey={(entry) => entry.name} pagination={table.pagination} loading={table.loading} ariaLabel={t('Library')} />

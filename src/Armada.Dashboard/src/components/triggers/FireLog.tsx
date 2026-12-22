@@ -53,7 +53,7 @@ export default function FireLog({ triggerId, version }: { triggerId: string; ver
         )}
         emptyMessage={outcome ? t('Nothing matches this filter.') : t('Nothing has arrived yet. Use Test to try it.')} />
       {shown && (
-        <DialogShell open size="lg" title={t('What arrived')} subtitle={formatDateTime(shown.createdUtc)} onClose={() => setShown(null)} footer={<button type="button" className="btn" onClick={() => setShown(null)}>{t('Close')}</button>}>
+        <DialogShell open size="lg" title={t('What arrived')} subtitle={formatDateTime(shown.createdUtc)} onClose={() => setShown(null)}>
           <dl className="approval-facts">
             <div><dt>{t('Answer')}</dt><dd><strong>{outcomeName(shown)}</strong>. {t(FIRE_OUTCOME_TEXT[shown.outcome]?.detail ?? '')}</dd></div>
             <div><dt>{t('Result')}</dt><dd>{result(shown)}{shown.resultMessage && `: ${shown.resultMessage}`} {started && <Link to={started}>{t('Open what it started')}</Link>}</dd></div>

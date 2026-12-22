@@ -33,6 +33,10 @@ The dashboard layout owns one breadcrumb position above the routed page. Every s
 - `DashboardBreadcrumbProvider` owns route-scoped registrations. Navigating by pathname, query, or hash clears the previous route's trail. Detail registrations take precedence over enclosing hub tabs, and closing a detail restores the hub trail.
 - `DashboardBreadcrumbs` renders once in `Layout`. Page-loading Suspense boundaries live below it so lazy loading cannot replace the navigation shell.
 - `lib/dashboardNavigation.ts` defines route fallbacks, hub/tab ancestry, and canonical collection links. Every trail starts at Dashboard. Collection links go directly to the owning hub tab, rather than through retired list routes. Loaded entity names replace fallback IDs through page registration.
+- Every dialog, drawer and viewer closes with the X in its upper right, `components/shared/CloseButton.tsx` (its accessible
+  name is Close). `DialogShell` draws it in its header, and an older `.modal` dialog puts its heading in `ModalHeader`, which
+  adds the X at the right of the heading row. No dialog has a Close button with words: forms and confirmations keep Cancel,
+  and Escape still closes a dialog. `NoWordedCloseButton.test.ts` fails when one comes back.
 - Shared `Tabs` registers the actual selected, visible outer tab. A bookmarked admin-only or unknown tab therefore shows the same fallback tab in the breadcrumb and the page.
 
 For example, a captain evaluation uses `Dashboard > Captains > {captain name} > Evaluations > {run}`. The captain and filtered evaluations list are links. An employee uses `Dashboard > Organization > Employees > {name}`. Vessel history uses `Dashboard > Vessels > {vessel name} > History`.

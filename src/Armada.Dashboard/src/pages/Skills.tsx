@@ -21,6 +21,7 @@ import { useAutoRefresh } from '../lib/useAutoRefresh';
 import PageHeader from '../components/shared/PageHeader';
 import StatusBadge from '../components/shared/StatusBadge';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import ModalHeader from '../components/shared/ModalHeader';
 
 const SKILL_NAME_TIP = 'Unique skill name, for example Conventional Commits. Project profiles list skills by this name, so renaming one can break those references. Required.';
 const SKILL_CATEGORY_TIP = 'Optional group for browsing the skill directory, for example engineering or testing. It does not change how the skill is used.';
@@ -251,7 +252,7 @@ export default function Skills() {
       {showCreate && (
         <div className="modal-overlay" onClick={() => setShowCreate(false)}>
           <form className="modal modal-large" onClick={(e) => e.stopPropagation()} onSubmit={handleCreate}>
-            <h3>{editing ? t('Edit Skill') : t('Create Skill')}</h3>
+            <ModalHeader onClose={() => setShowCreate(false)}><h3>{editing ? t('Edit Skill') : t('Create Skill')}</h3></ModalHeader>
             <label title={t(SKILL_NAME_TIP)}>{t('Name')}
               <input type="text" title={t(SKILL_NAME_TIP)} value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} required />
             </label>

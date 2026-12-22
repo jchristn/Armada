@@ -41,7 +41,6 @@ export default function SignInHelpDialog({ login, onClose, onVerified }: SignInH
       size="lg"
       title={t('Sign in {{name}}', { name: loginIdentity(login) })}
       onClose={onClose}
-      footer={<button type="button" className="btn" onClick={onClose}>{t('Close')}</button>}
     >
       {error && <p className="alert alert-error" role="alert">{error}</p>}
       {!signIn && !error && <LoadingIndicator compact label={t('Loading the sign-in command...')} />}

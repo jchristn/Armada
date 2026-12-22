@@ -60,6 +60,7 @@ import {
 import { openPlanningConversation } from '../lib/planningConversation';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import LoadingValue from '../components/shared/LoadingValue';
+import ModalHeader from '../components/shared/ModalHeader';
 
 interface PersistedWorkspaceState {
   expandedPaths: Record<string, boolean>;
@@ -1040,7 +1041,7 @@ export default function Workspace() {
             className="modal modal-vessel-edit workspace-metadata-modal"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3>{t('Entry Metadata')}</h3>
+            <ModalHeader onClose={() => setMetadataEntry(null)} closeTitle={t('Close the metadata view.')}><h3>{t('Entry Metadata')}</h3></ModalHeader>
             <div className="workspace-metadata-grid">
               <div className="workspace-metadata-row">
                 <span className="workspace-metadata-label">{t('Name')}</span>
@@ -1075,9 +1076,6 @@ export default function Workspace() {
                 </div>
               )}
             </div>
-            <div className="modal-actions">
-              <button type="button" className="btn" onClick={() => setMetadataEntry(null)} title={t('Close the metadata view.')}>{t('Close')}</button>
-            </div>
           </div>
         </div>
       )}
@@ -1092,7 +1090,7 @@ export default function Workspace() {
               void handleSaveContextModal();
             }}
           >
-            <h3 title={t('Text Armada adds to every captain prompt for this vessel. Saving here updates the vessel, the same as Edit Vessel.')}>{t('Vessel Context')}</h3>
+            <ModalHeader onClose={() => setShowContextModal(false)} closeDisabled={savingContext}><h3 title={t('Text Armada adds to every captain prompt for this vessel. Saving here updates the vessel, the same as Edit Vessel.')}>{t('Vessel Context')}</h3></ModalHeader>
             <p className="text-dim workspace-context-modal-intro">
               {t('Edit the vessel context fields directly, or append the current Workspace selection into any field.')}
             </p>

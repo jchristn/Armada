@@ -31,6 +31,7 @@ import {
   formatCheckRunComparisonSummary,
 } from '../lib/checkRunComparison';
 import { ALL_CHECK_TYPES, getAvailableCheckTypes, requiresEnvironment, summarizeRunParsing } from '../lib/deliveryForms';
+import ModalHeader from '../components/shared/ModalHeader';
 
 interface CheckRunPrefillState {
   prefill?: Partial<CheckRunRequest>;
@@ -391,7 +392,7 @@ export default function CheckRuns() {
       {showRunModal && (
         <div className="modal-overlay" onClick={() => !running && setShowRunModal(false)}>
           <div className="modal modal-lg" onClick={(event) => event.stopPropagation()}>
-            <h3>{t('Run Check')}</h3>
+            <ModalHeader onClose={() => setShowRunModal(false)} closeDisabled={running}><h3>{t('Run Check')}</h3></ModalHeader>
             <div className="detail-grid" style={{ marginBottom: '1rem' }}>
               <label className="playbook-editor-field" title={tips.vessel}>
                 <span>{t('Vessel')}</span>

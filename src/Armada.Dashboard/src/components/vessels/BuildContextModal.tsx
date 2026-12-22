@@ -3,6 +3,7 @@ import type { Vessel, Captain } from 'armada-ai-client/types/models';
 import { buildVesselContext, listCaptains } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import { useLocale } from '../../context/LocaleContext';
+import ModalHeader from '../shared/ModalHeader';
 
 interface BuildContextModalProps {
   vessel: Vessel;
@@ -55,9 +56,9 @@ export default function BuildContextModal({ vessel, onClose, onBuilt }: BuildCon
   return (
     <div className="modal-overlay" style={{ zIndex: 1400 }} onClick={busy ? undefined : onClose}>
       <div className="modal-box" style={{ maxWidth: 620, width: '92vw' }} onClick={(e) => e.stopPropagation()}>
-        <h3 style={{ marginTop: 0, marginBottom: '0.35rem' }}>
-          {refine ? t('Refine Model Context') : t('Build Model Context')}
-        </h3>
+        <ModalHeader onClose={onClose} closeDisabled={busy} style={{ marginBottom: '0.35rem' }}>
+          <h3>{refine ? t('Refine Model Context') : t('Build Model Context')}</h3>
+        </ModalHeader>
         <p className="text-dim" style={{ fontSize: '0.85rem', marginTop: 0, marginBottom: '1rem' }}>
           {refine
             ? t('Launch a captain to inspect {{name}} and refine its existing Model Context.', { name: vessel.name })

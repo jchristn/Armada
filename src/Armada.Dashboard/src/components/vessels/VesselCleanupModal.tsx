@@ -15,6 +15,7 @@ import { formatBytes } from '../../lib/format';
 import ConfirmDialog from '../shared/ConfirmDialog';
 import LoadingIndicator from '../shared/LoadingIndicator';
 import LoadingValue from '../shared/LoadingValue';
+import ModalHeader from '../shared/ModalHeader';
 
 interface VesselCleanupModalProps {
   vesselId: string;
@@ -193,7 +194,7 @@ export default function VesselCleanupModal({ vesselId, vesselName, open, onClose
         style={{ width: '95vw', maxWidth: '95vw', height: '95vh', maxHeight: '95vh', overflowY: 'auto' }}
         onClick={e => e.stopPropagation()}
       >
-        <h3 id={titleId} style={{ marginTop: 0 }}>{t('Cleanup: {{name}}', { name: vesselName })}</h3>
+        <ModalHeader onClose={onClose} closeDisabled={running}><h3 id={titleId}>{t('Cleanup: {{name}}', { name: vesselName })}</h3></ModalHeader>
         <p className="text-dim" style={{ marginTop: 0 }}>
           {t('Opening this window only inspects the vessel; nothing is deleted until you select safe resources and confirm. Remote branches, default branches, and the primary checkout are never removed.')}
         </p>
@@ -318,7 +319,6 @@ export default function VesselCleanupModal({ vesselId, vesselName, open, onClose
           >
             {t('Clean up selected ({{count}})', { count: String(selected.size) })}
           </button>
-          <button type="button" className="btn" onClick={onClose} disabled={running}>{t('Close')}</button>
         </div>
 
         <ConfirmDialog

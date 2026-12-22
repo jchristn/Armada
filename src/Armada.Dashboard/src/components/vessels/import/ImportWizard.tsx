@@ -403,12 +403,7 @@ export default function ImportWizard({ open, onClose, onImported, initialView = 
       </>
     );
   } else if (step === 'discovering') {
-    footer = (
-      <>
-        <button type="button" className="btn" onClick={resetAll} title={t('Go back to choosing folders. The running scan still finishes and stays in the import history.')}>{t('Start over')}</button>
-        <button type="button" className="btn btn-primary" onClick={onClose}>{t('Close')}</button>
-      </>
-    );
+    footer = <button type="button" className="btn" onClick={resetAll} title={t('Go back to choosing folders. The running scan still finishes and stays in the import history.')}>{t('Start over')}</button>;
   } else if (step === 'review') {
     footer = (
       <>
@@ -423,7 +418,6 @@ export default function ImportWizard({ open, onClose, onImported, initialView = 
       <>
         <button type="button" className="btn" onClick={resetAll} title={t('Start a new import from the folder selection step.')}>{t('Import more')}</button>
         <button type="button" className="btn" onClick={() => { onClose(); navigate('/vessels'); }} title={t('Close the import and open the Vessels list.')}>{t('View vessels')}</button>
-        <button type="button" className="btn btn-primary" onClick={onClose}>{t('Close')}</button>
       </>
     );
   } else {
@@ -431,7 +425,6 @@ export default function ImportWizard({ open, onClose, onImported, initialView = 
       <>
         {step === 'batch' && <button type="button" className="btn" onClick={() => { stopPolling(); setStep('history'); }} title={t('Return to the list of past import batches.')}>{t('Back to history')}</button>}
         <button type="button" className="btn" onClick={resetAll} title={t('Start a new import from the folder selection step.')}>{t('New import')}</button>
-        <button type="button" className="btn btn-primary" onClick={onClose}>{t('Close')}</button>
       </>
     );
   }

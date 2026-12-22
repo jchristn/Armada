@@ -30,6 +30,7 @@ import { useNotifications } from '../context/NotificationContext';
 import { buildEnqueueMergeRequest, emptyEnqueueMergeForm, type EnqueueMergeForm } from '../lib/mergeQueueForm';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import ModalHeader from '../components/shared/ModalHeader';
 
 type SortDir = 'asc' | 'desc';
 type SortField = 'branchName' | 'targetBranch' | 'status' | 'priority' | 'createdUtc';
@@ -419,7 +420,7 @@ export default function MergeQueue() {
       {showEnqueue && (
         <div className="modal-overlay" onClick={() => setShowEnqueue(false)}>
           <form className="modal" onClick={e => e.stopPropagation()} onSubmit={handleEnqueue}>
-            <h3>{t('Enqueue Merge')}</h3>
+            <ModalHeader onClose={() => setShowEnqueue(false)}><h3>{t('Enqueue Merge')}</h3></ModalHeader>
             <label title={t('Branch to merge, exactly as named in the vessel\'s repository. Required. Example: armada/feature-login.')}>{t('Branch Name')}<input title={t('Branch to merge, exactly as named in the vessel\'s repository. Required. Example: armada/feature-login.')} value={enqueueForm.branchName} onChange={e => setEnqueueForm({ ...enqueueForm, branchName: e.target.value })} required /></label>
             <label title={t('Branch to merge into. Required; defaults to main.')}>{t('Target Branch')}<input title={t('Branch to merge into. Required; defaults to main.')} value={enqueueForm.targetBranch} onChange={e => setEnqueueForm({ ...enqueueForm, targetBranch: e.target.value })} required /></label>
             <label title={t('Optional mission this branch came from (msn_ prefix). When set, the mission is updated when the entry lands or fails.')}>{t('Mission ID (optional)')}<input title={t('Optional mission this branch came from (msn_ prefix). When set, the mission is updated when the entry lands or fails.')} value={enqueueForm.missionId} onChange={e => setEnqueueForm({ ...enqueueForm, missionId: e.target.value })} placeholder="msn_..." /></label>

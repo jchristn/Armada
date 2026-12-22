@@ -179,7 +179,7 @@ export default function EmployeeNotes({ employee }: { employee: Employee }) {
       </section>
       {shown && (
         <DialogShell open title={shown.topic || t('Note')} subtitle={formatDateTime(shown.lastUpdateUtc)} onClose={() => setShown(null)}
-          footer={<><button type="button" className="btn" onClick={() => setShown(null)}>{t('Close')}</button><button type="button" className="btn btn-primary" onClick={() => { setEditing(shown); setShown(null); }}>{t('Edit')}</button></>}>
+          footer={<><button type="button" className="btn btn-primary" onClick={() => { setEditing(shown); setShown(null); }}>{t('Edit')}</button></>}>
           <p className="task-text">{shown.content}</p>
           <dl className="approval-facts">
             <div><dt>{t('Written by')}</dt><dd>{author(shown)}</dd></div>

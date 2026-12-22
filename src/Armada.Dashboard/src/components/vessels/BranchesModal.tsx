@@ -5,6 +5,7 @@ import { useLocale } from '../../context/LocaleContext';
 import CopyButton from '../shared/CopyButton';
 import DataTable from '../shared/DataTable';
 import LoadingIndicator from '../shared/LoadingIndicator';
+import ModalHeader from '../shared/ModalHeader';
 
 interface BranchesModalProps {
   vesselId: string;
@@ -103,9 +104,7 @@ export default function BranchesModal({ vesselId, vesselName, open, onClose, ini
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" style={{ width: 'min(980px, 95vw)', maxWidth: 'min(980px, 95vw)', maxHeight: '92vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 style={{ margin: 0 }}>{t('{{name}} Branches', { name: vesselName })}</h3>
-        </div>
+        <ModalHeader onClose={onClose} closeTitle={t('Close branch management. Pushes and merges already done stay done.')} style={{ marginBottom: 0 }}><h3>{t('{{name}} Branches', { name: vesselName })}</h3></ModalHeader>
 
         {error && <p className="text-dim" style={{ color: 'var(--red)' }}>{error}</p>}
 
@@ -201,10 +200,6 @@ export default function BranchesModal({ vesselId, vesselName, open, onClose, ini
             </div>
           </>
         )}
-
-        <div className="modal-actions" style={{ marginTop: '1rem' }}>
-          <button className="btn" onClick={onClose} title={t('Close branch management. Pushes and merges already done stay done.')}>{t('Close')}</button>
-        </div>
       </div>
     </div>
   );

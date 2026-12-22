@@ -296,6 +296,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   dashboard's sidebar and tabs no longer moves the page. See `docs/DASHBOARD_NAVIGATION.md`.
 - **The header of a conversation is tidier in the dashboard.** Captain, CLI tools, Run on and Folder each have their label above
   a control of the same height, and Inherit under CLI tools names the policy in force. Its source moved to the tooltip.
+- **Every dialog of the dashboard closes with an X in its upper right.** Dialogs, drawers and viewers lost their Close button
+  with words; forms and confirmations keep Cancel. See `docs/DASHBOARD_NAVIGATION.md`.
 - **The built-in personas have the names of a company's roles (breaking).** Ask Armada is the CEO, Worker the Software Engineer,
   Architect the Principal Architect, Test Engineer the QA Engineer, Linter the Code Quality Engineer, Judge the Code Reviewer,
   Usability Engineer the UX Designer and Recorder the Technical Writer; the Product Manager keeps its name. New are the VP

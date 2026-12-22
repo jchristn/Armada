@@ -21,6 +21,7 @@ import StatusBadge from '../components/shared/StatusBadge';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { buildPlaybookDuplicatePayload } from '../lib/duplicates';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import ModalHeader from '../components/shared/ModalHeader';
 
 const PLAYBOOK_FILE_TIP = 'File name for the playbook, which must end in .md, for example CSHARP_BACKEND_ARCHITECTURE.md. Captains see this name when the playbook is attached as a file. Required.';
 const PLAYBOOK_DESCRIPTION_TIP = 'Optional one-line summary shown when people pick playbooks during dispatch. It is not sent to the captain.';
@@ -268,7 +269,7 @@ export default function Playbooks() {
       {showCreate && (
         <div className="modal-overlay" onClick={() => setShowCreate(false)}>
           <form className="modal modal-large" onClick={(event) => event.stopPropagation()} onSubmit={handleCreate}>
-            <h3>{editing ? t('Edit Playbook') : t('Create Playbook')}</h3>
+            <ModalHeader onClose={() => setShowCreate(false)}><h3>{editing ? t('Edit Playbook') : t('Create Playbook')}</h3></ModalHeader>
             <label title={t(PLAYBOOK_FILE_TIP)}>{t('File Name')}
               <input type="text" title={t(PLAYBOOK_FILE_TIP)} value={createForm.fileName} onChange={(event) => setCreateForm({ ...createForm, fileName: event.target.value })} placeholder={t('CSHARP_BACKEND_ARCHITECTURE.md')} required />
             </label>

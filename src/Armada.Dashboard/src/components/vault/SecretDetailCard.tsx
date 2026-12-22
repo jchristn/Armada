@@ -12,6 +12,7 @@ import { ErrorState, LoadingState } from '../shared/StateBlocks';
 import WordBadge from '../shared/WordBadge';
 import SecretGrants from './SecretGrants';
 import '../artifacts/Artifacts.css';
+import CloseButton from '../shared/CloseButton';
 
 interface SecretDetailCardProps {
   id: string;
@@ -54,7 +55,7 @@ export default function SecretDetailCard({ id, harborName, userName, onClose, on
         <h3 id="secret-detail">{secret?.name ?? t('Secret')}</h3>
         <span className="row-actions">
           {secret?.location === 'Admiral' && onReplace && <button type="button" className={`btn btn-sm${secret.expiryStage !== 'None' ? ' btn-primary' : ''}`} onClick={() => onReplace(secret)} title={t('Give the secret a new value. The old one cannot be read again.')}>{t('Replace value')}</button>}
-          <button type="button" className="btn btn-sm" onClick={onClose}>{t('Close')}</button>
+          <CloseButton onClick={onClose} />
         </span>
       </div>
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : !secret ? <LoadingState /> : (

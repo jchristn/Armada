@@ -51,8 +51,7 @@ export default function OrderRevisions({ order }: { order: StandingOrder }) {
       {table.error && <ErrorState message={table.error} onRetry={() => void table.reload()} />}
       <DataTable tableKey="standing-order-revisions" columns={columns} rows={table.rows} rowKey={(row) => String(row.number)} onRowClick={(row) => void open(row)} pagination={table.pagination} loading={table.loading} onRefresh={table.reload} ariaLabel={t('Revisions')} emptyMessage={t('No revisions.')} />
       {shown && (
-        <DialogShell open size="lg" title={t('Revision {{number}}', { number: shown.revision.number })} subtitle={`${formatDateTime(shown.revision.createdUtc)} \u00b7 ${t(ORDER_CHANGE_TEXT[shown.revision.change] ?? shown.revision.change)}`} onClose={() => setShown(null)}
-          footer={<button type="button" className="btn" onClick={() => setShown(null)}>{t('Close')}</button>}>
+        <DialogShell open size="lg" title={t('Revision {{number}}', { number: shown.revision.number })} subtitle={`${formatDateTime(shown.revision.createdUtc)} \u00b7 ${t(ORDER_CHANGE_TEXT[shown.revision.change] ?? shown.revision.change)}`} onClose={() => setShown(null)}>
           <dl className="approval-facts">
             <div><dt>{t('Changed by')}</dt><dd>{author(shown.revision)}</dd></div>
             <div><dt>{t('Reason')}</dt><dd>{shown.revision.reason || <span className="text-dim">{t('No reason was given.')}</span>}</dd></div>

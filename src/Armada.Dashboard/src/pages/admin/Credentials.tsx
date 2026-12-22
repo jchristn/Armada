@@ -24,6 +24,7 @@ import RevealScopeDialog from '../../components/vault/RevealScopeDialog';
 import ChangePasswordDialog from '../../components/credentials/ChangePasswordDialog';
 import RevealsDialog from '../../components/credentials/RevealsDialog';
 import TokenValueDialog from '../../components/credentials/TokenValueDialog';
+import ModalHeader from '../../components/shared/ModalHeader';
 
 /** What the create form makes: a token of a kind, or a code that a computer trades for one. */
 type CreateKind = Exclude<CredentialKind, 'Session'> | 'EnrollmentCode';
@@ -468,7 +469,7 @@ export default function Credentials() {
       {showForm && (
         <div className="modal-overlay" onClick={() => setShowForm(false)}>
           <form className="modal" onClick={e => e.stopPropagation()} onSubmit={handleSubmit}>
-            <h3>{editing ? t('Edit Credential') : t('Create Credential')}</h3>
+            <ModalHeader onClose={() => setShowForm(false)}><h3>{editing ? t('Edit Credential') : t('Create Credential')}</h3></ModalHeader>
             {!editing && (
               <label title={t(KIND_HELP[form.kind])}>{t('Kind')}
                 <select value={form.kind} onChange={e => setForm({ ...form, kind: e.target.value as CreateKind })} title={t(KIND_HELP[form.kind])}>

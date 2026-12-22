@@ -17,6 +17,7 @@ import { useNotifications } from '../../context/NotificationContext';
 import { useProxySessionContext } from '../../lib/useProxySessionContext';
 import { usePersistedPageSize } from '../../lib/usePersistedPageSize';
 import { useDeleteProgress } from '../../lib/useDeleteProgress';
+import ModalHeader from '../../components/shared/ModalHeader';
 
 type SortField = 'name' | 'active' | 'createdUtc';
 type SortDir = 'asc' | 'desc';
@@ -257,7 +258,7 @@ export default function Tenants() {
       {showForm && (
         <div className="modal-overlay" onClick={() => setShowForm(false)}>
           <form className="modal" onClick={e => e.stopPropagation()} onSubmit={handleSubmit}>
-            <h3>{editing ? t('Edit Tenant') : t('Create Tenant')}</h3>
+            <ModalHeader onClose={() => setShowForm(false)}><h3>{editing ? t('Edit Tenant') : t('Create Tenant')}</h3></ModalHeader>
             <label title={t('Display name of the tenant, for example Acme Corp. Shown in menus and lists; can be changed later.')}>{t('Name')}<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required title={t('Display name of the tenant, for example Acme Corp. Shown in menus and lists; can be changed later.')} /></label>
             {!editing && (
               <label title={t('Password for the tenant admin account admin@armada, at least 8 characters. Leave blank to generate one, shown once after creation.')}>

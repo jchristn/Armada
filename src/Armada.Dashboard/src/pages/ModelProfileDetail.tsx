@@ -16,6 +16,7 @@ import {
   type ModelProfileForm, type TriState,
 } from '../lib/modelProfiles';
 import { fixed } from '../lib/numbers';
+import ModalHeader from '../components/shared/ModalHeader';
 
 const TIER_TIP = 'Tier routing uses for captains on this profile when the captain has no explicit tier. Blank classifies them from the model name. A suggested tier never changes routing until applied here or from its Needs You alert.';
 const TEMPLATE_TIP = 'Employee prompt variant the profile renders. Blank picks one from the served context: Compact below 32K tokens, Lean below 64K, else Current.';
@@ -218,7 +219,7 @@ export default function ModelProfileDetail() {
       {form && (
         <div className="modal-overlay" onClick={() => setForm(null)}>
           <form className="modal modal-large" onClick={e => e.stopPropagation()} onSubmit={handleSave} aria-label={t('Edit model profile')}>
-            <h3>{t('Edit model profile')}</h3>
+            <ModalHeader onClose={() => setForm(null)}><h3>{t('Edit model profile')}</h3></ModalHeader>
             <div className="detail-form-grid">
               <label title={t(TIER_TIP)}>{t('Tier')}
                 <select aria-label={t('Tier')} value={form.tier} onChange={e => setForm({ ...form, tier: e.target.value as ModelProfileForm['tier'] })} title={t(TIER_TIP)}>

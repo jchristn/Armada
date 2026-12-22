@@ -45,6 +45,7 @@ import { reconcileServerPage, useListRequestGuard } from '../lib/serverPage';
 import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import RequestHistoryChart from '../components/activity/RequestHistoryChart';
 import { fixed } from '../lib/numbers';
+import CloseButton from '../components/shared/CloseButton';
 
 type FiltersState = RequestHistoryFilters;
 
@@ -531,9 +532,7 @@ export default function RequestHistory() {
                     </button>
                   </>
                 )}
-                <button className="btn btn-sm" onClick={() => { setDetailRecord(null); navigate('/activity?source=requests'); }} title={t('Close the request detail.')}>
-                  {t('Close')}
-                </button>
+                <CloseButton onClick={() => { setDetailRecord(null); navigate('/activity?source=requests'); }} title={t('Close the request detail.')} />
               </div>
             </div>
             {detailLoading || !detailRecord ? (

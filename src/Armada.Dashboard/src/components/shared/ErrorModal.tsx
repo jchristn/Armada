@@ -1,6 +1,7 @@
 import { useId, useRef } from 'react';
 import { useDialog } from '../../lib/dialogA11y';
 import { useLocale } from '../../context/LocaleContext';
+import CloseButton from './CloseButton';
 
 interface ErrorModalProps {
   error: string;
@@ -23,6 +24,7 @@ export default function ErrorModal({ error, onClose }: ErrorModalProps) {
         <div className="error-modal-header">
           <span className="error-modal-icon" aria-hidden="true">!</span>
           <h3 id={titleId}>{t('Error')}</h3>
+          <CloseButton className="error-modal-close" onClick={onClose} title={t('Close this message. Nothing is retried; fix the problem and try the action again.')} />
         </div>
         <p id={messageId} className="error-modal-message">{t(error)}</p>
         <div className="modal-actions">

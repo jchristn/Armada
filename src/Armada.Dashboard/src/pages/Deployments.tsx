@@ -40,6 +40,7 @@ import { buildEnvironmentOptions } from '../lib/deploymentEnvironments';
 import { sortByName } from '../lib/sortByName';
 import { DEPLOYMENT_STATUSES, VERIFICATION_STATUSES } from '../lib/deliveryForms';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import ModalHeader from '../components/shared/ModalHeader';
 
 export default function Deployments() {
   const navigate = useNavigate();
@@ -380,7 +381,7 @@ export default function Deployments() {
       {showCreate && (
         <div className="modal-overlay" onClick={() => setShowCreate(false)}>
           <form className="modal modal-large" onClick={(event) => event.stopPropagation()} onSubmit={handleCreate}>
-            <h3>{editing ? t('Edit Deployment') : t('Create Deployment')}</h3>
+            <ModalHeader onClose={() => setShowCreate(false)}><h3>{editing ? t('Edit Deployment') : t('Create Deployment')}</h3></ModalHeader>
             <label title={tips.vessel}>{t('Vessel')}
               <select title={tips.vessel} value={createForm.vesselId} onChange={(event) => handleVesselChange(event.target.value)}>
                 <option value="">{t('Select a vessel')}</option>

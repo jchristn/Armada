@@ -64,11 +64,13 @@ describe('ConfirmDialog accessibility', () => {
     await act(async () => { fireEvent.click(opener); });
     const cancel = screen.getByRole('button', { name: 'Cancel' });
     const confirm = screen.getByRole('button', { name: 'Delete' });
+    const close = screen.getByRole('button', { name: 'Close' });
+    // The X in the upper right comes first in tab order, but the first focus goes to Cancel.
     expect(cancel).toHaveFocus();
     await tab();
     expect(confirm).toHaveFocus();
     await tab();
-    expect(cancel).toHaveFocus();
+    expect(close).toHaveFocus();
     await tab(true);
     expect(confirm).toHaveFocus();
     await act(async () => { fireEvent.keyDown(confirm, { key: 'Escape' }); });

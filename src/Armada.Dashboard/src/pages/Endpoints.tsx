@@ -57,6 +57,7 @@ import {
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import TruncationNote from '../components/shared/TruncationNote';
 import { fixed } from '../lib/numbers';
+import ModalHeader from '../components/shared/ModalHeader';
 
 const PROVIDERS = MODEL_PROVIDERS;
 const KINDS = MODEL_ENDPOINT_KINDS;
@@ -511,7 +512,7 @@ export default function Endpoints() {
       {showForm && (
         <div className="modal-overlay" onClick={() => setShowForm(false)}>
           <form className="modal modal-large" onClick={(e) => e.stopPropagation()} onSubmit={handleSave}>
-            <h3>{editing ? t('Edit Endpoint') : duplicateSource ? t('Duplicate Endpoint') : t('Create Endpoint')}</h3>
+            <ModalHeader onClose={() => setShowForm(false)}><h3>{editing ? t('Edit Endpoint') : duplicateSource ? t('Duplicate Endpoint') : t('Create Endpoint')}</h3></ModalHeader>
             <label title={t(EP_NAME_TIP)}>{t('Name')}
               <input type="text" title={t(EP_NAME_TIP)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
             </label>
@@ -736,7 +737,6 @@ export default function Endpoints() {
           open={probe.open}
           title={t('Validation Result')}
           onClose={() => setProbe({ open: false, endpoint: null, result: null, error: null })}
-          footer={<button type="button" className="btn" onClick={() => setProbe({ open: false, endpoint: null, result: null, error: null })}>{t('Close')}</button>}
         >
             <p><strong>{probe.endpoint.name}</strong> <span className="text-dim mono" style={{ fontSize: '0.78rem' }}>{probe.endpoint.id}</span></p>
             {!probe.result && !probe.error && <LoadingIndicator label={t('Validating...')} />}
@@ -758,7 +758,7 @@ export default function Endpoints() {
       {health.open && health.endpoint && (
         <div className="modal-overlay" onClick={() => setHealth({ open: false, endpoint: null })}>
           <div className="modal modal-large" onClick={(e) => e.stopPropagation()}>
-            <h3>{t('Health')}: {health.endpoint.name}</h3>
+            <ModalHeader onClose={() => setHealth({ open: false, endpoint: null })}><h3>{t('Health')}: {health.endpoint.name}</h3></ModalHeader>
             <div className="health-modal">
               <div className="health-meta">
                 <span><strong>{t('Base URL')}:</strong> <code>{health.endpoint.baseUrl}</code></span>
@@ -826,14 +826,13 @@ export default function Endpoints() {
                 </div>
               )}
             </div>
-            <div className="modal-actions">
-              {canManage && (
+            {canManage && (
+              <div className="modal-actions">
                 <button type="button" className="btn btn-primary" disabled={validating === health.endpoint.id} title={t('Send a real request to the configured model with the stored credentials. The provider may bill for it.')} onClick={() => { const ep = health.endpoint!; setHealth({ open: false, endpoint: null }); handleValidate(ep); }}>
                   {validating === health.endpoint.id ? t('Validating...') : t('Validate Now')}
                 </button>
-              )}
-              <button type="button" className="btn" onClick={() => setHealth({ open: false, endpoint: null })}>{t('Close')}</button>
-            </div>
+              </div>
+            )}
           </div>
         </div>
       )}

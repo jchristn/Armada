@@ -20,6 +20,7 @@ import StatusBadge from '../components/shared/StatusBadge';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { RELEASE_STATUSES, splitList } from '../lib/deliveryForms';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import ModalHeader from '../components/shared/ModalHeader';
 
 export default function Releases() {
   const navigate = useNavigate();
@@ -312,7 +313,7 @@ export default function Releases() {
       {showCreate && (
         <div className="modal-overlay" onClick={() => setShowCreate(false)}>
           <form className="modal modal-large" onClick={(event) => event.stopPropagation()} onSubmit={handleCreate}>
-            <h3>{editing ? t('Edit Release') : t('Create Release')}</h3>
+            <ModalHeader onClose={() => setShowCreate(false)}><h3>{editing ? t('Edit Release') : t('Create Release')}</h3></ModalHeader>
             <label title={tips.title}>{t('Title')}
               <input title={tips.title} value={createForm.title} onChange={(event) => setCreateForm((current) => ({ ...current, title: event.target.value }))} />
             </label>

@@ -67,6 +67,7 @@ import { useLocale } from '../context/LocaleContext';
 import { isOutOfDate } from '../lib/answeredElsewhere';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import { MISSION_TRANSITION_STATUSES, formatMissionDuration, isMissionLogCompleted, missionLandingState } from '../lib/missionActions';
+import ModalHeader from '../components/shared/ModalHeader';
 
 const MISSION_STATUSES = MISSION_TRANSITION_STATUSES;
 
@@ -666,7 +667,7 @@ export default function MissionDetail() {
       {editModal && (
         <div className="modal-overlay" onClick={() => setEditModal(false)}>
           <form className="modal" onClick={e => e.stopPropagation()} onSubmit={handleSaveEdit}>
-            <h3>{t('Edit Mission')}</h3>
+            <ModalHeader onClose={() => setEditModal(false)}><h3>{t('Edit Mission')}</h3></ModalHeader>
             <label title={t('Short name for the mission, shown in lists and notifications. Required.')}>{t('Title')}<input value={editTitle} onChange={e => setEditTitle(e.target.value)} required title={t('Short name for the mission, shown in lists and notifications. Required.')} /></label>
             <label title={t('Instructions the captain works from. A captain already running keeps the instructions it started with; restart to apply changes.')}>{t('Description')}<textarea value={editDescription} onChange={e => setEditDescription(e.target.value)} rows={3} title={t('Instructions the captain works from. A captain already running keeps the instructions it started with; restart to apply changes.')} /></label>
             <label title={t('Dispatch order from 0 to 1000. Lower numbers are assigned to a captain first; the default is 100.')}>{t('Priority')}<input type="number" value={editPriority} onChange={e => setEditPriority(Number(e.target.value))} min={0} max={1000} title={t('Dispatch order from 0 to 1000. Lower numbers are assigned to a captain first; the default is 100.')} /></label>
@@ -682,7 +683,7 @@ export default function MissionDetail() {
       {showTransition && (
         <div className="modal-overlay" onClick={() => setShowTransition(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
-            <h3>{t('Transition Mission Status')}</h3>
+            <ModalHeader onClose={() => setShowTransition(false)}><h3>{t('Transition Mission Status')}</h3></ModalHeader>
             <p className="text-dim">{t('Current status')}: <StatusBadge status={mission.status} /></p>
             <label style={{ marginTop: 12 }} title={t('Status to move the mission to. The server rejects moves that are not valid from the current status.')}>
               {t('New Status')}
@@ -704,7 +705,7 @@ export default function MissionDetail() {
       {reviewDecision && (
         <div className="modal-overlay" onClick={() => setReviewDecision(null)}>
           <div className="modal review-verdict-modal" onClick={e => e.stopPropagation()}>
-            <h3>{t('Resolve Review')}</h3>
+            <ModalHeader onClose={() => setReviewDecision(null)}><h3>{t('Resolve Review')}</h3></ModalHeader>
             <CliPermissionCountdown expiresUtc={mission.reviewDeadlineUtc} active={!!reviewApproval && !!mission.reviewDeadlineUtc} timeoutDecision={reviewApproval?.timeoutDecision} />
             <p className="text-dim">
               {t('Choose how to resolve this review gate. Your feedback is carried into the next step or the re-run.')}

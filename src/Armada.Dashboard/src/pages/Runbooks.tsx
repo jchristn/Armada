@@ -40,6 +40,7 @@ import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { buildRunbookDuplicatePayload } from '../lib/duplicates';
 import { RUNBOOK_CHECK_TYPES } from '../lib/deliveryForms';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import ModalHeader from '../components/shared/ModalHeader';
 
 interface RunbookPageState {
   prefillExecution?: Partial<RunbookExecutionStartRequest>;
@@ -370,7 +371,7 @@ export default function Runbooks() {
       {showCreate && (
         <div className="modal-overlay" onClick={() => setShowCreate(false)}>
           <form className="modal modal-large" onClick={(event) => event.stopPropagation()} onSubmit={handleCreate}>
-            <h3>{t('Create Runbook')}</h3>
+            <ModalHeader onClose={() => setShowCreate(false)}><h3>{t('Create Runbook')}</h3></ModalHeader>
             <label title={tips.fileName}>{t('File Name')}
               <input title={tips.fileName} type="text" value={createForm.fileName} onChange={(event) => setCreateForm({ ...createForm, fileName: event.target.value })} required />
             </label>

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useDialog } from '../../lib/dialogA11y';
 import { useLocale } from '../../context/LocaleContext';
+import ModalHeader from './ModalHeader';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -55,7 +56,7 @@ export default function ConfirmDialog({
         style={width ? { maxWidth: width } : undefined}
         onClick={e => e.stopPropagation()}
       >
-        <h3 id={titleId} style={{ marginTop: 0, marginBottom: '1rem' }}>{t(title)}</h3>
+        <ModalHeader onClose={onCancel} closeTitle={t('Close this dialog without making any change. Escape does the same.')}><h3 id={titleId}>{t(title)}</h3></ModalHeader>
         <p id={messageId} style={{ fontSize: '0.9rem', marginBottom: '1.25rem', color: 'var(--text)' }}>
           {message}
         </p>
