@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
   Animated,
   Easing,
@@ -7,7 +7,6 @@ import {
   Pressable,
   StyleSheet,
   View,
-  useAnimatedValue,
   useWindowDimensions,
   type StyleProp,
   type ViewStyle,
@@ -62,7 +61,8 @@ export function ModalOverlay({ visible, onRequestClose, onShow, kind, onBackdrop
   const { height } = useWindowDimensions();
   const entrance = modalEntrance(kind, reduceMotion);
   // 0 = hidden (below the screen, or transparent), 1 = in place. Reset while closed so every opening starts hidden.
-  const progress = useAnimatedValue(0);
+  // useRef, not useAnimatedValue: react-native-web 0.21 (the phone's web build) has no useAnimatedValue.
+  const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (!visible) {
