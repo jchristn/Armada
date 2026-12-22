@@ -19,6 +19,7 @@ import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import { canDeleteHistoryEntry } from '../lib/history';
 import { buildHistoryCsv, buildHistoryJson, buildHistoryMarkdown, buildHistoryTimelineQuery } from '../lib/historyExport';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import ModalHeader from '../components/shared/ModalHeader';
 
 interface SavedHistoryView {
   id: string;
@@ -440,7 +441,7 @@ export default function History() {
       {saveViewOpen && (
         <div className="modal-overlay" onClick={() => setSaveViewOpen(false)}>
           <div className="modal modal-sm" onClick={(event) => event.stopPropagation()}>
-            <h3>{t('Save History View')}</h3>
+            <ModalHeader onClose={() => setSaveViewOpen(false)}><h3>{t('Save History View')}</h3></ModalHeader>
             <label title={t('Name for this set of filters, such as Staging failures.')}>
               {t('View Name')}
               <input title={t('Name for this set of filters, such as Staging failures.')} value={saveViewName} onChange={(event) => setSaveViewName(event.target.value)} placeholder={t('Staging failures')} />

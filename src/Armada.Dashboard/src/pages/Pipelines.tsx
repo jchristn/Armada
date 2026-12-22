@@ -31,6 +31,7 @@ import MaxArchitectSlicesField from '../components/pipelines/MaxArchitectSlicesF
 import { sliceCapFormError, sliceCapFormFrom, sliceCapPayload } from '../lib/sliceCap';
 import MaxParallelSlicesField from '../components/pipelines/MaxParallelSlicesField';
 import { parallelSlicesFormError, parallelSlicesFormFrom, parallelSlicesPayload } from '../lib/parallelSlices';
+import ModalHeader from '../components/shared/ModalHeader';
 
 interface StageFormEntry {
   employeeName: string;
@@ -280,7 +281,7 @@ export default function Pipelines() {
       {showForm && (
         <div className="modal-overlay" onClick={() => setShowForm(false)}>
           <form className="modal" onClick={e => e.stopPropagation()} onSubmit={handleSubmit} style={{ maxWidth: '720px', width: '90%' }}>
-            <h3>{editing ? t('Edit Pipeline') : t('Create Pipeline')}</h3>
+            <ModalHeader onClose={() => setShowForm(false)}><h3>{editing ? t('Edit Pipeline') : t('Create Pipeline')}</h3></ModalHeader>
             {!editing && pipelines.some(p => p.isBuiltIn) && (
               <label title={t('Start from a built-in pipeline, such as a reference pipeline: its description, stages and Judge rule are copied into this form for you to change.')}>{t('Create from template')}
                 <select aria-label={t('Create from template')} value={templateName} onChange={e => applyTemplate(e.target.value)}>

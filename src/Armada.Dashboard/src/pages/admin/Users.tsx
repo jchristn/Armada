@@ -17,6 +17,7 @@ import { useNotifications } from '../../context/NotificationContext';
 import { useProxySessionContext } from '../../lib/useProxySessionContext';
 import { usePersistedPageSize } from '../../lib/usePersistedPageSize';
 import { useDeleteProgress } from '../../lib/useDeleteProgress';
+import ModalHeader from '../../components/shared/ModalHeader';
 
 type SortField = 'email' | 'firstName' | 'isAdmin' | 'active' | 'createdUtc';
 type SortDir = 'asc' | 'desc';
@@ -340,7 +341,7 @@ export default function Users() {
       {showForm && (
         <div className="modal-overlay" onClick={() => setShowForm(false)}>
           <form className="modal" onClick={e => e.stopPropagation()} onSubmit={handleSubmit}>
-            <h3>{editing ? t('Edit User') : t('Create User')}</h3>
+            <ModalHeader onClose={() => setShowForm(false)}><h3>{editing ? t('Edit User') : t('Create User')}</h3></ModalHeader>
             <label title={t('Sign-in address for this user, for example alex@example.com. Must be unique within the tenant.')}>{t('Email')}<input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required title={t('Sign-in address for this user, for example alex@example.com. Must be unique within the tenant.')} /></label>
             <label title={t('Optional given name shown in lists and on work the user starts.')}>{t('First Name')}<input value={form.firstName} onChange={e => setForm({ ...form, firstName: e.target.value })} title={t('Optional given name shown in lists and on work the user starts.')} /></label>
             <label title={t('Optional family name shown in lists.')}>{t('Last Name')}<input value={form.lastName} onChange={e => setForm({ ...form, lastName: e.target.value })} title={t('Optional family name shown in lists.')} /></label>

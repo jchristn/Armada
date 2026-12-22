@@ -3,6 +3,7 @@ import type { Conversation } from 'armada-ai-client/types/models';
 import { useLocale } from '../../context/LocaleContext';
 import ActionMenu, { type ActionMenuItem } from '../shared/ActionMenu';
 import { isThreadReplying, isThreadWorking, type ThreadActivityMap } from '../../lib/askThreads';
+import CloseButton from '../shared/CloseButton';
 
 export interface AskThreadListProps {
   threads: Conversation[];
@@ -132,9 +133,7 @@ export default function AskThreadList(props: AskThreadListProps) {
             </button>
           )}
           {onClose && (
-            <button type="button" className="ask-icon-btn ask-threads-close" onClick={onClose} aria-label={t('Close conversation list')} title={t('Close conversation list')}>
-              &times;
-            </button>
+            <CloseButton onClick={onClose} title={t('Close conversation list')} />
           )}
         </div>
         <button type="button" className="btn btn-primary btn-sm ask-new-btn" onClick={onNew} aria-label={t('New conversation')} title={t('Start an empty conversation. It is saved once you send the first message.')}>

@@ -45,6 +45,7 @@ import '../components/logins/CaptainLogins.css';
 import { useRuntimeLoginOptions } from '../lib/useRuntimeLoginOptions';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { isHarnessRuntime, loginBlocksCaptains, loginIdentity, runtimeLabel, runtimeLoginErrorDetail, runtimeLoginErrorText } from '../lib/runtimeLogins';
+import ModalHeader from '../components/shared/ModalHeader';
 
 type SortDir = 'asc' | 'desc';
 type SortField = 'name' | 'runtime' | 'state' | 'createdUtc';
@@ -575,7 +576,7 @@ export default function Captains() {
       {showForm && (
         <div className="modal-overlay" onClick={() => setShowForm(false)}>
           <form className={`modal modal-captain${isMuxRuntime(form.runtime) ? ' modal-mux' : ''}`} onClick={e => e.stopPropagation()} onSubmit={handleSubmit}>
-            <h3>{editing ? t('Edit Captain') : t('Create Captain')}</h3>
+            <ModalHeader onClose={() => setShowForm(false)}><h3>{editing ? t('Edit Captain') : t('Create Captain')}</h3></ModalHeader>
             <label title={t(CAPTAIN_NAME_TOOLTIP)}>{t('Name')}<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} title={t(CAPTAIN_NAME_TOOLTIP)} required /></label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 1rem' }}>
               <label title={t(CAPTAIN_RUNTIME_TOOLTIP)}>{t('Runtime')}

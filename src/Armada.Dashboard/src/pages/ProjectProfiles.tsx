@@ -23,6 +23,7 @@ import PageHeader from '../components/shared/PageHeader';
 import StatusBadge from '../components/shared/StatusBadge';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import ModalHeader from '../components/shared/ModalHeader';
 
 
 const NAME_TIP = 'Name for this project profile, for example web-app or payments-service. Required.';
@@ -307,7 +308,7 @@ export default function ProjectProfiles() {
       {showCreate && (
         <div className="modal-overlay" onClick={() => setShowCreate(false)}>
           <form className="modal" onClick={(event) => event.stopPropagation()} onSubmit={handleCreate}>
-            <h3>{editing ? t('Edit Project Profile') : t('Create Project Profile')}</h3>
+            <ModalHeader onClose={() => setShowCreate(false)}><h3>{editing ? t('Edit Project Profile') : t('Create Project Profile')}</h3></ModalHeader>
             <label title={t(NAME_TIP)}>{t('Name')}
               <input title={t(NAME_TIP)} value={createForm.name} onChange={(event) => setCreateForm((current) => ({ ...current, name: event.target.value }))} required />
             </label>

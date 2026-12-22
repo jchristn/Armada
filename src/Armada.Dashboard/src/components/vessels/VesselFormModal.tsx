@@ -10,6 +10,7 @@ import {
   vesselToForm,
   type VesselFormState,
 } from '../../lib/vesselForm';
+import ModalHeader from '../shared/ModalHeader';
 
 interface VesselFormModalProps {
   /** The vessel being edited, or null to create a new one. */
@@ -98,7 +99,7 @@ export default function VesselFormModal({ vessel, fleets, pipelines, onClose, on
   return (
     <div className="modal-overlay" onClick={onClose}>
       <form className="modal" aria-label={editing ? t('Edit Vessel') : t('Create Vessel')} style={{ width: '95vw', maxWidth: '95vw', height: '95vh', maxHeight: '95vh', overflowY: 'auto', boxSizing: 'border-box' }} onClick={e => e.stopPropagation()} onSubmit={handleSubmit}>
-        <h3>{editing ? t('Edit Vessel') : t('Create Vessel')}</h3>
+        <ModalHeader onClose={onClose}><h3>{editing ? t('Edit Vessel') : t('Create Vessel')}</h3></ModalHeader>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0 1.5rem' }}>
           <label title={tip.name}>{t('Name')}<input title={tip.name} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required /></label>

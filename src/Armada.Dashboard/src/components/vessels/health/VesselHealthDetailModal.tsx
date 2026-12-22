@@ -30,6 +30,7 @@ import LoadingIndicator from '../../shared/LoadingIndicator';
 import HealthStatusBadge from './HealthStatusBadge';
 import { criterionHelp } from './criterionHelp';
 import './vesselHealth.css';
+import CloseButton from '../../shared/CloseButton';
 
 export type HealthDetailSection = 'summary' | 'findings' | 'dependencies' | 'overrides' | 'json';
 
@@ -293,7 +294,7 @@ export default function VesselHealthDetailModal({
                 {evaluationRunning ? t('Evaluating...') : t('Re-evaluate')}
               </button>
             )}
-            <button type="button" className="btn btn-sm" onClick={onClose} aria-label={t('Close')} title={t('Close the health report.')}>&times;</button>
+            <CloseButton onClick={onClose} title={t('Close the health report.')} />
           </div>
         </div>
 

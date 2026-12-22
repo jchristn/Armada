@@ -3,6 +3,7 @@ import { useLocale } from '../../context/LocaleContext';
 import type { Captain, CaptainTarget, RuntimeLogin } from 'armada-ai-client/types/models';
 import { buildCaptainTarget, targetDraftError, targetDraftFromTarget, type CaptainTargetDraft } from '../../lib/captainTarget';
 import CaptainTargetPicker from './CaptainTargetPicker';
+import ModalHeader from '../shared/ModalHeader';
 
 interface StageTargetDialogProps {
   /** Already-translated heading, for example "Stage 2: Judge". */
@@ -43,7 +44,7 @@ export default function StageTargetDialog({ stageLabel, employee, initial, capta
   return (
     <div className="modal-overlay" onClick={onCancel}>
       <form ref={formRef} className="modal stage-target-dialog" role="dialog" aria-modal="true" aria-label={t('Stage target')} onClick={(e) => e.stopPropagation()} onSubmit={submit} style={{ maxWidth: '760px', width: '92%' }}>
-        <h3>{t('Who runs this stage')}</h3>
+        <ModalHeader onClose={onCancel} closeDisabled={saving}><h3>{t('Who runs this stage')}</h3></ModalHeader>
         <p className="text-dim" style={{ marginTop: 0 }}>
           {stageLabel}. {t('A target set on the mission, or a voyage assignment for this employee, still wins over the stage target.')}
         </p>

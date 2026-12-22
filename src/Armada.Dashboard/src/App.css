@@ -5029,6 +5029,12 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
 .modal-box h3,
 .modal h3 { margin-top: 0; margin-bottom: 1rem; }
 
+/* Header row of a legacy modal: heading left, the shared X (CloseButton) in the upper right. */
+.modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
+.modal-header-main { min-width: 0; flex: 1 1 auto; }
+.modal-header-main > h3 { margin: 0; overflow-wrap: anywhere; }
+.modal-header-close { flex-shrink: 0; margin-top: -0.15rem; }
+
 /* Git Sync Badges */
 .git-sync-badges { display: flex; gap: 0.25rem; flex-wrap: nowrap; }
 .git-sync-badge { display: inline-block; font-size: 0.7rem; padding: 0.1rem 0.4rem; border-radius: 10px; font-weight: 500; white-space: nowrap; }
@@ -5063,6 +5069,7 @@ table.table-dense td { padding-left: 0.45rem; padding-right: 0.45rem; }
 .error-modal { max-width: 480px; }
 .error-modal-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
 .error-modal-header h3 { margin: 0; font-size: 1rem; }
+.error-modal-close { margin-left: auto; flex-shrink: 0; }
 .error-modal-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--red); color: #fff; font-weight: 700; font-size: 0.9rem; flex-shrink: 0; }
 .error-modal-message { margin: 0 0 1rem; color: var(--text); font-size: 0.9rem; line-height: 1.5; }
 
@@ -6268,20 +6275,6 @@ a:hover { text-decoration: underline; }
     color: var(--text);
 }
 
-.json-viewer-close {
-    background: none;
-    border: none;
-    color: var(--text-dim);
-    font-size: 1.5rem;
-    cursor: pointer;
-    padding: 0;
-    line-height: 1;
-}
-
-.json-viewer-close:hover {
-    color: var(--text);
-}
-
 .json-viewer-sub {
     display: flex;
     align-items: center;
@@ -6585,19 +6578,6 @@ thead tr.column-filter-row td input.col-filter::placeholder {
     top: 12px;
     right: 14px;
     z-index: 5;
-    background: none;
-    border: none;
-    color: var(--text-dim);
-    font-size: 1.4rem;
-    line-height: 1;
-    padding: 4px 8px;
-    border-radius: var(--radius);
-    cursor: pointer;
-    pointer-events: auto;
-}
-.wizard-close:hover {
-    background: var(--bg-hover);
-    color: var(--text);
 }
 
 /* Table-of-contents sidebar */

@@ -127,7 +127,7 @@ export default function BlackBoxActionDialog({ open, entryId, target, onClose, o
 
   const footer = (
     <>
-      <button type="button" className="btn" onClick={onClose} title={t('Close this dialog. Nothing runs unless you confirmed.')}>{phase === 'done' ? t('Close') : t('Cancel')}</button>
+      {phase !== 'done' && <button type="button" className="btn" onClick={onClose} title={t('Close this dialog. Nothing runs unless you confirmed.')}>{t('Cancel')}</button>}
       {(phase === 'error' || phase === 'done') && (
         <button type="button" className="btn" onClick={() => void dryRun()} title={t('Ask the server for the current plan again without running anything.')}>{t('Dry run again')}</button>
       )}

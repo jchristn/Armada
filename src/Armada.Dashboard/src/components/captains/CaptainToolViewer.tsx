@@ -5,6 +5,7 @@ import { pageAt, pageCount } from 'armada-ai-client/paging';
 import DataTable, { type DataTableColumn, type DataTablePagination } from '../shared/DataTable';
 import LoadingIndicator from '../shared/LoadingIndicator';
 import type { CaptainToolAccessResult, CaptainToolServerSummary, CaptainToolSummary, CaptainToolsQuery, EnumerationResult } from 'armada-ai-client/types/models';
+import CloseButton from '../shared/CloseButton';
 
 interface CaptainToolViewerProps {
   open: boolean;
@@ -177,9 +178,7 @@ export default function CaptainToolViewer({ open, captainName, loading, error, d
             <h3>{t('Available Tools')}</h3>
             <p className="text-dim">{captainName}</p>
           </div>
-          <button type="button" className="btn btn-sm" onClick={onClose} title={t('Close the tool list.')}>
-            {t('Close')}
-          </button>
+          <CloseButton onClick={onClose} title={t('Close the tool list.')} />
         </div>
 
         {loading && <p className="text-dim">{t('Loading captain tool access...')}</p>}

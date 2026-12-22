@@ -35,6 +35,7 @@ import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { buildPipelineDuplicatePayload } from '../lib/duplicates';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import ModalHeader from '../components/shared/ModalHeader';
 
 function PipelineFlow({ stages, label }: { stages: PipelineStage[]; label: (key: string) => string }) {
   const ordered = stages.slice().sort((a, b) => a.order - b.order);
@@ -325,7 +326,7 @@ export default function PipelineDetail() {
       {showForm && (
         <div className="modal-overlay" onClick={() => setShowForm(false)}>
           <form className="modal" onClick={e => e.stopPropagation()} onSubmit={handleSubmit} style={{ maxWidth: '720px', width: '90%' }}>
-            <h3>{t('Edit Pipeline')}</h3>
+            <ModalHeader onClose={() => setShowForm(false)}><h3>{t('Edit Pipeline')}</h3></ModalHeader>
             <label title={t(PIPELINE_DESCRIPTION_TIP)}>{t('Description')}<textarea title={t(PIPELINE_DESCRIPTION_TIP)} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={3} /></label>
             <JudgeStrengthField value={form.judgeStrength} onChange={(judgeStrength) => setForm({ ...form, judgeStrength })} />
             <MaxArchitectSlicesField value={form.maxArchitectSlices} onChange={(maxArchitectSlices) => setForm({ ...form, maxArchitectSlices })} />
@@ -391,7 +392,7 @@ export default function PipelineDetail() {
       {showRun && (
         <div className="modal-overlay" onClick={() => setShowRun(false)}>
           <form className="modal" onClick={e => e.stopPropagation()} onSubmit={handleRun} style={{ maxWidth: '520px', width: '90%' }}>
-            <h3>{t('Run Pipeline')}</h3>
+            <ModalHeader onClose={() => setShowRun(false)}><h3>{t('Run Pipeline')}</h3></ModalHeader>
             <p className="text-dim" style={{ marginTop: 0 }}>{t('Dispatch a voyage that runs this pipeline\'s stages against a vessel.')}</p>
             <label title={t(RUN_VESSEL_TIP)}>{t('Vessel')}
               <select title={t(RUN_VESSEL_TIP)} value={runVesselId} onChange={e => setRunVesselId(e.target.value)} required>

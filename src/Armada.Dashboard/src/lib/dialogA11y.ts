@@ -114,7 +114,7 @@ function focusInitial(panel: HTMLElement): void {
   if (active && active !== document.body && panel.contains(active)) return; // autoFocus already placed it
   const focusable = getFocusable(panel);
   const field = focusable.find((el) => el.matches('input, select, textarea'));
-  const target = field ?? focusable.find((el) => !el.classList.contains('dialog-shell-close')) ?? focusable[0];
+  const target = field ?? focusable.find((el) => !el.classList.contains('dialog-close')) ?? focusable[0];
   if (target) {
     target.focus();
     return;

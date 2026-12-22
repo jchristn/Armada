@@ -37,6 +37,7 @@ import LoadingValue from '../components/shared/LoadingValue';
 import { useAutoRefresh } from '../lib/useAutoRefresh';
 import { INCIDENT_SEVERITIES, INCIDENT_STATUSES } from '../lib/deliveryForms';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import ModalHeader from '../components/shared/ModalHeader';
 
 
 interface IncidentPageState {
@@ -332,7 +333,7 @@ export default function Incidents() {
       {showCreate && (
         <div className="modal-overlay" onClick={() => setShowCreate(false)}>
           <form className="modal modal-large" onClick={(event) => event.stopPropagation()} onSubmit={handleCreate}>
-            <h3>{t('Create Incident')}</h3>
+            <ModalHeader onClose={() => setShowCreate(false)}><h3>{t('Create Incident')}</h3></ModalHeader>
             <label title={tips.title}>{t('Title')}
               <input title={tips.title} type="text" value={createForm.title} onChange={(event) => setCreateForm({ ...createForm, title: event.target.value })} required />
             </label>

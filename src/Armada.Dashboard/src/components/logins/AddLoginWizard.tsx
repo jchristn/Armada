@@ -174,8 +174,8 @@ export default function AddLoginWizard({ open, onClose, onCreated, initialStep =
         <button type="button" className="btn btn-primary" onClick={() => onBindCaptains(created)} title={t('Choose captains that run as this login.')}>{t('Next: bind captains')}</button>
       )}
       {step === 'done' || step === 'verify'
-        ? <button type="button" className="btn" onClick={onClose}>{ready || step === 'done' ? t('Done') : t('Close')}</button>
-        : <button type="button" className="btn" onClick={onClose} disabled={busy}>{created ? t('Close') : t('Cancel')}</button>}
+        ? (ready || step === 'done') && <button type="button" className="btn" onClick={onClose}>{t('Done')}</button>
+        : !created && <button type="button" className="btn" onClick={onClose} disabled={busy}>{t('Cancel')}</button>}
     </>
   );
 

@@ -23,6 +23,7 @@ import StatusBadge from '../components/shared/StatusBadge';
 import { buildWorkflowProfileDuplicatePayload } from '../lib/duplicates';
 import { duplicateDefaults } from '../lib/defaultProfiles';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
+import ModalHeader from '../components/shared/ModalHeader';
 
 
 
@@ -371,7 +372,7 @@ export default function WorkflowProfiles() {
       {showCreate && (
         <div className="modal-overlay" onClick={() => setShowCreate(false)}>
           <form className="modal modal-large" onClick={(event) => event.stopPropagation()} onSubmit={handleCreate}>
-            <h3>{editing ? t('Edit Workflow Profile') : t('Create Workflow Profile')}</h3>
+            <ModalHeader onClose={() => setShowCreate(false)}><h3>{editing ? t('Edit Workflow Profile') : t('Create Workflow Profile')}</h3></ModalHeader>
             <p className="text-dim" style={{ marginTop: 0 }}>
               {t('Set the core details here. Required inputs, environment commands, and the remaining commands can be configured after creation.')}
             </p>

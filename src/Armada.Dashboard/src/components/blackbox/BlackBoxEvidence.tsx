@@ -141,7 +141,6 @@ export default function BlackBoxEvidence({ entryId }: { entryId: string }) {
                 {t('Load more')}
               </button>
             )}
-            <button type="button" className="btn" onClick={() => setViewer(null)}>{t('Close')}</button>
           </>
         )}
       >

@@ -52,6 +52,7 @@ import { isHarnessRuntime, runtimeLoginErrorDetail, runtimeLoginErrorText } from
 import { evaluationsListPath } from '../lib/evaluationLinks';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import { captainLoginHostFilter } from '../lib/loginsTab';
+import ModalHeader from '../components/shared/ModalHeader';
 
 
 const ALLOWED_DUTIES_TIP = 'The duties this captain may work on. A duty is the kind of work a stage asks for. With none chosen it takes any work.';
@@ -390,7 +391,7 @@ export default function CaptainDetail() {
       {showForm && (
         <div className="modal-overlay" onClick={() => setShowForm(false)}>
           <form className={`modal modal-captain${isMuxRuntime(form.runtime) ? ' modal-mux' : ''}`} onClick={e => e.stopPropagation()} onSubmit={handleSubmit}>
-            <h3>{t('Edit Captain')}</h3>
+            <ModalHeader onClose={() => setShowForm(false)}><h3>{t('Edit Captain')}</h3></ModalHeader>
             <label title={t(CAPTAIN_NAME_TOOLTIP)}>{t('Name')}<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} title={t(CAPTAIN_NAME_TOOLTIP)} required /></label>
             <label title={t(CAPTAIN_RUNTIME_TOOLTIP)}>{t('Runtime')}
               <select value={form.runtime} onChange={e => { setLoginError(''); setForm({ ...form, runtime: e.target.value, ...(e.target.value !== form.runtime ? { loginId: '' } : {}) }); }} title={t(CAPTAIN_RUNTIME_TOOLTIP)} required>

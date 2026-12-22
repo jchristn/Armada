@@ -50,7 +50,7 @@ export default function EmployeeIncoming({ employee }: { employee: Employee }) {
         )}
         emptyMessage={state ? t('Nothing matches this filter.') : t('Nothing waits for this employee.')} />
       {shown && (
-        <DialogShell open title={t(INCOMING_KIND_TEXT[shown.kind] ?? shown.kind)} subtitle={formatDateTime(shown.createdUtc)} onClose={() => setShown(null)} footer={<button type="button" className="btn" onClick={() => setShown(null)}>{t('Close')}</button>}>
+        <DialogShell open title={t(INCOMING_KIND_TEXT[shown.kind] ?? shown.kind)} subtitle={formatDateTime(shown.createdUtc)} onClose={() => setShown(null)}>
           <dl className="approval-facts">
             <div><dt>{t('From')}</dt><dd>{sender(shown)}</dd></div>
             <div><dt>{t('Status')}</dt><dd>{stateTag(shown)} <span className="text-dim">{t(INCOMING_STATE_TEXT[shown.state]?.detail ?? '')}</span></dd></div>

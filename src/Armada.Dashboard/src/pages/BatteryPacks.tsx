@@ -169,7 +169,7 @@ export default function BatteryPacks() {
         className="battery-pack-dialog"
         title={detail ? (detail.info.name || detail.id) : t('Pack editor')}
         subtitle={detail ? <span className="mono">{detail.id}</span> : undefined}
-        onClose={closeEditor}
+        onClose={() => { if (!busy) closeEditor(); }}
         dismissible={!busy}
         footer={detail && <>
           <button type="button" className="btn" disabled={busy} onClick={() => void perform(() => validate(detail.id))}>{t('Validate')}</button>
@@ -177,7 +177,6 @@ export default function BatteryPacks() {
             const updated = await updateBatteryPackManifest(detail.id, manifest);
             setDetail(updated); setManifest(updated.manifestJson); await load();
           })}>{t('Save manifest')}</button>}
-          <button type="button" className="btn" disabled={busy} onClick={closeEditor}>{t('Close')}</button>
         </>}
       >
         {detail && <section aria-label={t('Pack editor')} className="form-stack">

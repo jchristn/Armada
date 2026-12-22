@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { useDialog } from '../../lib/dialogA11y';
 import { useLocale } from '../../context/LocaleContext';
+import CloseButton from './CloseButton';
 
 interface DeleteProgressDialogProps {
   /** True while a delete is in flight or has just failed. */
@@ -55,6 +56,7 @@ export default function DeleteProgressDialog({ open, title, message, error, onRe
             <div className="error-modal-header">
               <span className="error-modal-icon" aria-hidden="true">!</span>
               <h3 id={titleId}>{t('Error')}</h3>
+              <CloseButton className="error-modal-close" onClick={onDismiss} title={t('Close this message. Nothing is retried; fix the problem and try the action again.')} />
             </div>
             <p id={messageId} className="error-modal-message">{error}</p>
             <div className="modal-actions">

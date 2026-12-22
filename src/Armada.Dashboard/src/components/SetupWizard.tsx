@@ -26,6 +26,7 @@ import { useLocale } from '../context/LocaleContext';
 import FirstAnswerPanel from './FirstAnswerPanel';
 import HarborNeededNote from './HarborNeededNote';
 import { useHostedSetup } from '../lib/useHostedSetup';
+import CloseButton from './shared/CloseButton';
 
 const STORAGE_KEY = 'armada_setup_completed';
 
@@ -936,9 +937,7 @@ export default function SetupWizard({ onClose, onHighlightChange }: SetupWizardP
   return (
     <div className="wizard-overlay">
       <div ref={panelRef} className="wizard-container wizard-container-objective" role="dialog" aria-modal="true" aria-label={t('Setup Wizard')}>
-        <button type="button" className="wizard-close" onClick={finish} title={t('Close the wizard. What you created stays; open it again from the Dashboard.')} aria-label={t('Close setup wizard')}>
-          &times;
-        </button>
+        <CloseButton className="wizard-close" onClick={finish} title={t('Close the wizard. What you created stays; open it again from the Dashboard.')} />
 
         <div className="wizard-body">
           <div className="wizard-header">

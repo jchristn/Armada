@@ -53,7 +53,9 @@ describe('LineageDetail', () => {
   it('lets a person of the lineage close it after confirming', async () => {
     open();
     await userEvent.click(await screen.findByRole('button', { name: 'Close' }));
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Close' }));
+    // The confirm button says Close (the lineage action); the X of the dialog is also named Close and only cancels.
+    const confirm = within(await screen.findByRole('alertdialog')).getAllByRole('button', { name: 'Close' }).find((button) => !button.classList.contains('dialog-close'));
+    await userEvent.click(confirm as HTMLElement);
     await waitFor(() => expect(api.closeLineage).toHaveBeenCalledWith('lin_1'));
     expect(screen.getByRole('button', { name: 'Freeze' })).toBeInTheDocument();
   });

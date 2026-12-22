@@ -29,12 +29,7 @@ export default function EmployeeRevisionDialog({ shown, names, onClose, onRollBa
   return (
     <DialogShell open title={t('Revision {{number}}', { number: revision.number })} onClose={onClose} size="lg"
       subtitle={`${formatDateTime(revision.createdUtc)} \u00b7 ${t(REVISION_ORIGIN_TEXT[revision.origin] ?? revision.origin)}`}
-      footer={(
-        <>
-          <button type="button" className="btn" onClick={onClose}>{t('Close')}</button>
-          {onRollBack && <button type="button" className="btn btn-primary" onClick={onRollBack} title={t('Put this definition back in use, as a new revision. You confirm first.')}>{t('Roll Back to This')}</button>}
-        </>
-      )}>
+      footer={onRollBack && <button type="button" className="btn btn-primary" onClick={onRollBack} title={t('Put this definition back in use, as a new revision. You confirm first.')}>{t('Roll Back to This')}</button>}>
       <dl className="approval-facts">
         <div><dt>{t('Changed by')}</dt><dd>{revision.authorEmployeeId
           ? <EmployeeRef name={authorName ?? revision.authorEmployeeId} id={revision.authorEmployeeId} />

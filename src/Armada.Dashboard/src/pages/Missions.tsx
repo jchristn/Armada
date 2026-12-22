@@ -40,6 +40,7 @@ import { usePersistedPageSize } from '../lib/usePersistedPageSize';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import DispatchPreview, { DispatchWarningsBanner } from '../components/blackbox/DispatchWarnings';
 import { dispatchWarningsFrom, type DispatchWarnings } from '../lib/dispatchPreview';
+import ModalHeader from '../components/shared/ModalHeader';
 
 type SortDir = 'asc' | 'desc';
 type SortField = 'title' | 'status' | 'priority' | 'createdUtc' | 'startedUtc' | 'completedUtc' | 'lastUpdateUtc';
@@ -472,7 +473,7 @@ export default function Missions() {
       {showForm && (
         <div className="modal-overlay" onClick={() => setShowForm(false)}>
           <form className="modal" onClick={e => e.stopPropagation()} onSubmit={handleSubmit}>
-            <h3>{t(duplicateSource ? 'Duplicate Mission' : 'Create Mission')}</h3>
+            <ModalHeader onClose={() => setShowForm(false)}><h3>{t(duplicateSource ? 'Duplicate Mission' : 'Create Mission')}</h3></ModalHeader>
             <label title={t('Short name for the mission, shown in lists and notifications. Required. Example: Add retry to the webhook sender.')}>{t('Title')}<input value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} required title={t('Short name for the mission, shown in lists and notifications. Required. Example: Add retry to the webhook sender.')} /></label>
             <label title={t('Instructions the captain works from: what to change, where, and how to know it is done. Markdown is fine. Optional but strongly recommended.')}>{t('Description')}<textarea value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} rows={3} title={t('Instructions the captain works from: what to change, where, and how to know it is done. Markdown is fine. Optional but strongly recommended.')} /></label>
             <label title={t('Repository the captain works in. The mission gets its own worktree and branch in this vessel. Required.')}>{t('Vessel')}
@@ -511,7 +512,7 @@ export default function Missions() {
       {transitionModal && (
         <div className="modal-overlay" onClick={() => setTransitionModal(null)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
-            <h3>{t('Transition Mission Status')}</h3>
+            <ModalHeader onClose={() => setTransitionModal(null)}><h3>{t('Transition Mission Status')}</h3></ModalHeader>
             <p>{t('Current status:')} <strong>{t(transitionModal.currentStatus)}</strong></p>
             <label title={t('Status to move the mission to. The server rejects moves that are not valid from the current status.')}>{t('New Status')}
               <select value={transitionTarget} onChange={e => setTransitionTarget(e.target.value)} title={t('Status to move the mission to. The server rejects moves that are not valid from the current status.')}>

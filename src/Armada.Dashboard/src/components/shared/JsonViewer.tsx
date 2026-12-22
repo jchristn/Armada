@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { copyToClipboard } from './CopyButton';
 import { useLocale } from '../../context/LocaleContext';
+import CloseButton from './CloseButton';
 
 interface JsonViewerProps {
   open: boolean;
@@ -32,7 +33,7 @@ export default function JsonViewer({ open, title, subtitle, id, data, onClose }:
         <div className="json-viewer-header">
           {/* Titles arrive already rendered (translated label plus entity name); they are not passed through t() again. */}
           <h3>{title}</h3>
-          <button className="json-viewer-close" onClick={onClose} title={t('Close this viewer.')} aria-label={t('Close')}>&times;</button>
+          <CloseButton onClick={onClose} title={t('Close this viewer.')} />
         </div>
         {(subtitle || id) && (
           <div className="json-viewer-sub">

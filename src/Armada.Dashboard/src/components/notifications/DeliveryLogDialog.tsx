@@ -23,7 +23,7 @@ export default function DeliveryLogDialog({ endpoint, onClose }: { endpoint: Not
     { key: 'attempts', label: t('Attempts'), render: (row) => row.attempts },
   ];
   return (
-    <DialogShell open size="lg" title={t('Sent to {{name}}', { name: endpoint.name })} onClose={onClose} footer={<button type="button" className="btn" onClick={onClose}>{t('Close')}</button>}>
+    <DialogShell open size="lg" title={t('Sent to {{name}}', { name: endpoint.name })} onClose={onClose}>
       {table.error && <ErrorState message={table.error} onRetry={() => void table.reload()} />}
       <DataTable tableKey="notification-deliveries" columns={columns} rows={table.rows} rowKey={(row) => row.id} pagination={table.pagination} loading={table.loading} onRefresh={table.reload} ariaLabel={t('Sent to {{name}}', { name: endpoint.name })}
         toolbarExtra={(
