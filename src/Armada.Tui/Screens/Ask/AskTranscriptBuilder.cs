@@ -140,7 +140,8 @@ namespace Armada.Tui.Screens.Ask
                 wait.Kind = AskBlockKindEnum.Waiting;
                 wait.Focusable = false;
                 string phrase = ask.WaitingText;
-                wait.Lines.Add(StyledText.From((ask.Stopping ? loc.T("Stopping...") : (phrase.Length > 0 ? loc.T(phrase) : loc.T("Thinking..."))) + "   (Ctrl+C " + loc.T("Stop") + ")", theme.Muted.WithAttribute(CellAttributes.Italic, true)));
+                // Why a message waits, and whom to ask, is longer than a line: it wraps, so its end is not cut.
+                wait.Lines.AddRange(AskCardRenderer.Para((ask.Stopping ? loc.T("Stopping...") : (phrase.Length > 0 ? loc.T(phrase) : loc.T("Thinking..."))) + "   (Ctrl+C " + loc.T("Stop") + ")", theme.Muted.WithAttribute(CellAttributes.Italic, true), w));
                 blocks.Add(wait);
             }
 

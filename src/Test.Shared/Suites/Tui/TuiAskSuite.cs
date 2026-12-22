@@ -347,6 +347,25 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "wait_reason_wraps", "Why a message waits wraps in a narrow terminal, so whom to ask is not cut off", () =>
+            {
+                AskFixtures fx = new AskFixtures();
+                fx.AddThread(AskFixtures.Thread("ath_1", "Refunds"), AskFixtures.Message("amg_1", "ath_1", 1, ConversationMessageRoleEnum.User, ConversationMessageKindEnum.Text, "refunds?"));
+                using (TuiTestHost host = TuiCase.SignedIn(80, 30, "/conversations/ath_1", fx.Stub))
+                {
+                    AskController ask = host.Tui.Ask;
+                    EventPump events = host.Tui.Context.Events;
+                    AssertTrue(host.PumpUntil(() => ask.Conversation.Messages.Count == 1), "loaded");
+                    events.Inject(AskFixtures.EventJson("turn.changed", "{\"conversationId\":\"ath_1\",\"turnId\":\"atn_1\",\"state\":\"started\"}"));
+                    events.Inject(AskFixtures.EventJson("employee.inbox.changed", "{\"conversationId\":\"ath_1\",\"queuedMessageIds\":[\"amg_1\"],\"waitDetail\":\"CEO cannot answer you: no captain (AI agent) may work for you here. A message waits until this changes. No captain may work for you here. A message waits until this changes. Ask: admin@armada.\"}"));
+                    host.Pump();
+                    AssertTrue(host.WaitForText("Ctrl+C Stop"), "the waiting line");
+                    ActivitySystem.TuiScreenDump.Write("ask-wait-reason", host.Screen());
+                    string frame = host.Screen().Replace("\n", " ").Replace("│", " ");
+                    TuiCase.Contains(System.Text.RegularExpressions.Regex.Replace(frame, " +", " "), "Ask: admin@armada", "whom to ask is on screen\n" + host.Screen());
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "streaming","A scripted turn streams chunks, tools, and thinking, then the persisted reply replaces it", () =>
             {
                 AskFixtures fx = new AskFixtures();
