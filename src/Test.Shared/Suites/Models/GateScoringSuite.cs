@@ -2,7 +2,9 @@ namespace Test.Shared.Suites.Models
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
+    using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core.Enums;
@@ -63,6 +65,19 @@ namespace Test.Shared.Suites.Models
                     });
                     AssertEqual("Dock 1/1/0,Scratch 2/1/1", String.Join(",", kinds.Select(k => k.WorkspaceKind + " " + k.Attempts + "/" + k.Completed + "/" + k.Failed)));
                     AssertContains("| Scratch | 2 | 1 | 1 |", GateReportWriter.ToMarkdown(new GateReport { Workspaces = kinds }));
+                }),
+                Case("example_endpoints_parse", "The example endpoint file reads as the gate reads it and names a model for every open-model role of the reference pipelines", () =>
+                {
+                    string config = Path.Combine(DashboardSource.RepoRoot(), "benchmarks", "config");
+                    GatePresetFile preset = JsonSerializer.Deserialize<GatePresetFile>(File.ReadAllText(Path.Combine(config, "reference-pipelines.json")))!;
+                    GateEndpointsFile endpoints = JsonSerializer.Deserialize<GateEndpointsFile>(File.ReadAllText(Path.Combine(config, "gate-endpoints.example.json")))!;
+                    foreach (GateRole role in preset.Roles.Where(r => r.Source != null))
+                    {
+                        bool named = role.Source == "conductor"
+                            ? endpoints.Conductor != null && endpoints.Conductor.Models.ContainsKey(role.ModelKey!)
+                            : endpoints.OllamaCloud != null && endpoints.OllamaCloud.Models.ContainsKey(role.ModelKey!);
+                        AssertTrue(named, role.Name + " (" + role.Source + ", " + role.ModelKey + ") has a model in gate-endpoints.example.json");
+                    }
                 }),
                 Case("unmeasured_are_never_pass", "Measures checked by other suites are NotMeasured and name where they are checked", () =>
                 {
