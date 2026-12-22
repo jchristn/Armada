@@ -16,8 +16,6 @@ import './MissionFlow.css';
 export const FLOW_HASH = '#flow';
 const STEP_PARAM = 'step';
 const TICK_MS = 5000;
-/** From this width the panel stands beside the graph instead of below it. */
-const SIDE_PANEL_WIDTH = 900;
 
 /** The journey of the logical mission this mission is a stage of: who had it, what they handed over, what it took and how it ended. */
 export default function MissionFlowView({ mission }: { mission: Mission }) {
@@ -28,7 +26,6 @@ export default function MissionFlowView({ mission }: { mission: Mission }) {
   const [failure, setFailure] = useState<{ id: string; message: string } | null>(null);
   const [clock, setClock] = useState(() => Date.now());
   const [width, setWidth] = useState(0);
-  const [opened, setOpened] = useState(false);
   const root = useRef<HTMLElement>(null);
   const latest = useRef(0);
 
@@ -97,7 +94,6 @@ export default function MissionFlowView({ mission }: { mission: Mission }) {
     const search = new URLSearchParams(location.search);
     if (id) search.set(STEP_PARAM, id);
     else search.delete(STEP_PARAM);
-    setOpened(!!id);
     navigate({ search: search.toString(), hash: location.hash }, { replace: true, state: location.state, preventScrollReset: true });
   }, [navigate, location.search, location.hash, location.state]);
   const close = useCallback(() => {
@@ -111,7 +107,7 @@ export default function MissionFlowView({ mission }: { mission: Mission }) {
   const direction = width > 0 && width < NARROW_WIDTH ? 'down' : 'across';
 
   return (
-    <section ref={root} id="flow" className={`card mflow${width >= SIDE_PANEL_WIDTH ? ' has-side' : ''}`} aria-labelledby="mflow-title" style={{ marginBottom: '1rem' }}>
+    <section ref={root} id="flow" className="card mflow" aria-labelledby="mflow-title" style={{ marginBottom: '1rem' }}>
       <header className="mflow-header">
         <h3 id="mflow-title" title={t('Every employee this mission passed through, what each handed over, and how it ended.')}>{t('Flow')}</h3>
         {graph && stats && stats.reworkRounds > 0 && <span className="mflow-legend"><i aria-hidden="true" />{t('Work that came back')}</span>}
@@ -127,11 +123,11 @@ export default function MissionFlowView({ mission }: { mission: Mission }) {
         <>
           <FlowStatsStrip stats={stats} words={words} />
           {flow.truncated && <p className="mflow-notice">{t('This journey is very long. The oldest stages are not shown.')}</p>}
-          <div className={`mflow-stage${node ? ' has-panel' : ''}`}>
+          <div className="mflow-stage">
             <FlowCanvas key={whole ? 'whole' : 'one'} flow={flow} graph={graph} direction={direction} words={words} viewedId={viewedId} selectedId={selectedId} onSelect={select} />
-            {node && <FlowPanel flow={flow} graph={graph} stats={stats} node={node} edge={edge} words={words} now={now} takeFocus={opened} onClose={close} />}
-            <FlowTimeBars timeline={timeline} words={words} selectedStageId={node?.stage?.missionId ?? null} onSelect={latestRun} />
+                        <FlowTimeBars timeline={timeline} words={words} selectedStageId={node?.stage?.missionId ?? null} onSelect={latestRun} />
           </div>
+          {node && <FlowPanel flow={flow} graph={graph} stats={stats} node={node} edge={edge} words={words} now={now} onClose={close} />}
           <details className="mflow-list">
             <summary>{t('Steps as a list')}</summary>
             <ol>

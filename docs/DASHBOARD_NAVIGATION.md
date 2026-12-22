@@ -205,8 +205,10 @@ that stage has a blue ring. Flow in a row's action menu of the Missions list ope
   their own flow.
 - **The numbers** above it are for the whole journey, and stages that overlap count once. The bars below show per stage when a
   captain worked and when the stage waited. "Not recorded" is never a zero, and `~` marks tokens that were estimated.
-- **Details.** Select a card, an arrow or a bar for its inputs, output, telemetry and result. The instructions, the diff and the
-  log are read only when you press their button. The address keeps the selected step (`?step=`).
+- **Details.** Select a card, an arrow or a bar to open its details in a dialog that takes 95% of the window: inputs and output
+  in two tall columns, telemetry and result beside them (stacked on a narrow window, one column on a phone). The
+  instructions, the diff and the log are read only when you press their button, and open on top of it; Escape closes the
+  top one. The address keeps the selected step (`?step=`), so a link opens the same dialog.
 - **Moving.** Drag the background to pan; zoom with the buttons or Ctrl and the wheel. The arrow keys go from card to card, Enter
   opens one and Escape closes it. Steps as a list has the same steps and handovers as text.
 

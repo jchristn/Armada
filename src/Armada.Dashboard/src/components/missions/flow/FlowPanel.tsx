@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { enumerateArtifacts, getMission, getMissionDiff, getMissionInstructions, getMissionLog, getMissionWaits, listHandoffArtifacts, listMissionSubmissions } from 'armada-ai-client';
 import type { MissionFlow, MissionFlowRun, MissionFlowStage } from 'armada-ai-client/types/models';
@@ -8,6 +9,7 @@ import { summarizeWaits, waitBreakdown } from '../../../lib/missionWaits';
 import { submissionFindings, submissionHeadline } from '../../../lib/reliability';
 import { formatTokens } from '../../../lib/tokenUsage';
 import { useLocale } from '../../../context/LocaleContext';
+import DialogShell from '../../shared/DialogShell';
 import DiffViewer from '../../shared/DiffViewer';
 import LogViewer from '../../shared/LogViewer';
 import type { FlowWords } from './useFlowWords';
@@ -207,8 +209,11 @@ function RunSections({ flow, stage, run, words, now }: { flow: MissionFlow; stag
         </dl>
       </Section>
 
-      <LogViewer open={!!text} title={text?.title ?? ''} content={text?.content ?? ''} markdown={text?.markdown} completed onClose={() => setText(null)} />
-      <DiffViewer open={!!diff} title={t('Diff: {{title}}', { title: stage.title })} rawDiff={diff?.rawDiff ?? ''} loading={diff?.loading} error={diff?.error} onClose={() => setDiff(null)} />
+      {/* At the top of the page, not inside the step dialog: there they join the dialog stack, so Escape closes only them. */}
+      {createPortal(<>
+        <LogViewer open={!!text} title={text?.title ?? ''} content={text?.content ?? ''} markdown={text?.markdown} completed onClose={() => setText(null)} />
+        <DiffViewer open={!!diff} title={t('Diff: {{title}}', { title: stage.title })} rawDiff={diff?.rawDiff ?? ''} loading={diff?.loading} error={diff?.error} onClose={() => setDiff(null)} />
+      </>, document.body)}
     </>
   );
 }
@@ -281,44 +286,30 @@ interface FlowPanelProps {
   graph: FlowGraph;
   stats: FlowStats;
   node: FlowNode;
-  /** Set when a handover is selected; the panel then shows the step that handed it over. */
+  /** Set when a handover is selected; the dialog then shows the step that handed it over. */
   edge: FlowEdge | null;
   words: FlowWords;
   now: number;
-  /** The reader opened it just now, so the focus moves into it. */
-  takeFocus: boolean;
   onClose: () => void;
 }
 
-/** What is behind a node or an edge: inputs, output, telemetry and result. */
-export default function FlowPanel({ flow, graph, stats, node, edge, words, now, takeFocus, onClose }: FlowPanelProps) {
+/** What is behind a node or an edge: inputs, output, telemetry and result, in a dialog that takes most of the window. */
+export default function FlowPanel({ flow, graph, stats, node, edge, words, now, onClose }: FlowPanelProps) {
   const { t } = words;
-  const heading = useRef<HTMLHeadingElement>(null);
-  const subject = edge?.id ?? node.id;
-  useEffect(() => {
-    if (!takeFocus) return;
-    heading.current?.focus({ preventScroll: true });
-    heading.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [subject, takeFocus]);
   const target = edge ? graph.nodes.find((candidate) => candidate.id === edge.to) : null;
   const count = edge ? words.count(edge) : null;
   const duty = node.stage ? words.dutyOf(node.stage) : null;
   const name = words.title(node, flow);
+  const title = edge && target ? t('{{from}} to {{to}}', { from: name, to: words.title(target, flow) }) : name;
+  const subtitle = edge ? [words.cargo(edge), edge.detail, count].filter(Boolean).join(', ') : [duty !== name ? duty : null, node.kind === 'request' ? null : t(node.status), words.attempts(node)].filter(Boolean).join(', ');
   return (
-    <aside className="mflow-panel" aria-label={t('Step details')} onKeyDown={(event) => { if (event.key === 'Escape' && !event.defaultPrevented) onClose(); }}>
-      <header>
-        <div>
-          <h4 ref={heading} tabIndex={-1}>{edge && target ? t('{{from}} to {{to}}', { from: name, to: words.title(target, flow) }) : name}</h4>
-          <p className="text-dim">
-            {edge ? [words.cargo(edge), edge.detail, count].filter(Boolean).join(', ') : [duty !== name ? duty : null, node.kind === 'request' ? null : t(node.status), words.attempts(node)].filter(Boolean).join(', ')}
-          </p>
-        </div>
-        <button type="button" className="btn btn-sm" onClick={onClose} aria-label={t('Close')} title={t('Close')}>{'\u00d7'}</button>
-      </header>
-      {node.stage && <p><Link to={`/missions/${encodeURIComponent(node.stage.missionId)}`}>{t('Open the mission page of this stage')}</Link></p>}
-      {node.kind === 'request' && <RequestSections flow={flow} words={words} />}
-      {node.kind === 'result' && <ResultSections flow={flow} graph={graph} stats={stats} words={words} />}
-      {node.stage && node.run && <RunSections key={node.id} flow={flow} stage={node.stage} run={node.run} words={words} now={now} />}
-    </aside>
+    <DialogShell open title={title} subtitle={subtitle || undefined} onClose={onClose} className="mflow-panel mflow-modal">
+      {node.stage && <p className="mflow-modal-link"><Link to={`/missions/${encodeURIComponent(node.stage.missionId)}`}>{t('Open the mission page of this stage')}</Link></p>}
+      <div className="mflow-modal-grid">
+        {node.kind === 'request' && <RequestSections flow={flow} words={words} />}
+        {node.kind === 'result' && <ResultSections flow={flow} graph={graph} stats={stats} words={words} />}
+        {node.stage && node.run && <RunSections key={node.id} flow={flow} stage={node.stage} run={node.run} words={words} now={now} />}
+      </div>
+    </DialogShell>
   );
 }

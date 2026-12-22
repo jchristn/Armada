@@ -15,8 +15,6 @@
 .mflow-stats dd.mflow-stat-note { font-size: 0.74rem; font-weight: 400; color: var(--text-dim); }
 
 .mflow-stage { display: grid; gap: 0.75rem; min-width: 0; }
-.mflow.has-side .mflow-stage.has-panel { grid-template-columns: minmax(0, 1fr) 21rem; grid-template-rows: auto 1fr; align-items: start; }
-.mflow.has-side .mflow-stage.has-panel .mflow-panel { grid-column: 2; grid-row: 1 / span 2; }
 .mflow-canvas-wrap { min-width: 0; }
 .mflow-tools { display: flex; justify-content: flex-end; gap: 0.25rem; margin-bottom: 0.35rem; }
 .mflow-tools .btn { min-width: 2rem; justify-content: center; }
@@ -89,9 +87,6 @@
 .mflow-time-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin-bottom: 0.25rem; }
 .mflow-time-head h4 { margin: 0; font-size: 0.9rem; }
 .mflow-key i { width: 0.9rem; height: 0.6rem; border-radius: 2px; }
-/* Beside the panel the bars have the numbers below them, as on a phone. */
-.has-side .has-panel .mflow-time button { grid-template-columns: 8rem minmax(0, 1fr); row-gap: 0; }
-.has-side .has-panel .mflow-time-value { grid-column: 2; }
 .mflow-time ul { list-style: none; margin: 0; padding: 0; }
 .mflow-time button { display: grid; grid-template-columns: 11rem minmax(0, 1fr) 20rem; align-items: center; gap: 0.75rem; width: 100%; padding: 0.22rem 0.35rem; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; font-size: 0.8rem; text-align: start; cursor: pointer; }
 .mflow-time button:hover, .mflow-time button.is-selected { background: var(--bg-hover); }
@@ -113,20 +108,33 @@
 .mflow-list li { margin: 0.25rem 0; overflow-wrap: anywhere; }
 .mflow-list button { text-align: start; white-space: normal; }
 
-.mflow-panel { min-width: 0; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); font-size: 0.84rem; }
-.mflow.has-side .mflow-panel { max-height: 40rem; overflow: auto; }
-.mflow-panel header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
-.mflow-panel header p, .mflow-panel p { margin: 0.15rem 0 0.4rem; overflow-wrap: anywhere; }
-.mflow-panel h4 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
-.mflow-panel h4:focus { outline: none; }
+/* A step's details: a dialog of 95% of the window, its four sections side by side where they fit, so briefs, outputs and checks have room. */
+.dialog-shell.mflow-modal { width: 95vw; max-width: 95vw; height: 95vh; height: 95dvh; max-height: 95dvh; font-size: 0.9rem; }
+.dialog-shell-overlay-modal:has(> .mflow-modal) { padding: 0; }
+.mflow-modal-link { margin: 0 0 0.75rem; }
+/* Inputs and Output are the long ones: two tall columns. Telemetry and Result are short: stacked in a third. */
+.mflow-modal .dialog-shell-body { display: flex; flex-direction: column; }
+.mflow-modal-grid { flex: 1 1 auto; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(17rem, 24rem); grid-template-rows: auto 1fr; grid-template-areas: "inputs output telemetry" "inputs output result"; }
+.mflow-modal-grid > .mflow-panel-section { min-width: 0; padding: 0.75rem 0.9rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
+.mflow-modal-grid > [data-section="inputs"] { grid-area: inputs; }
+.mflow-modal-grid > [data-section="output"] { grid-area: output; }
+.mflow-modal-grid > [data-section="telemetry"] { grid-area: telemetry; }
+.mflow-modal-grid > [data-section="result"] { grid-area: result; align-self: start; }
+@media (max-width: 1100px) {
+  .mflow-modal-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; grid-template-areas: "inputs output" "telemetry result"; }
+  .mflow-modal-grid > [data-section="result"] { align-self: stretch; }
+}
+@media (max-width: 700px) {
+  .mflow-modal-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "inputs" "output" "telemetry" "result"; }
+}
+.mflow-panel p { margin: 0.15rem 0 0.4rem; overflow-wrap: anywhere; }
 .mflow-panel h5 { margin: 0 0 0.3rem; font-size: 0.88rem; }
 .mflow-panel h6 { margin: 0.2rem 0 0; font-size: 0.78rem; font-weight: 400; color: var(--text-dim); }
-.mflow-panel-section { padding: 0.65rem 0; border-top: 1px solid var(--border); }
 .mflow-panel dl { margin: 0.2rem 0 0.45rem; }
 .mflow-panel-fact { display: grid; grid-template-columns: 6.8rem minmax(0, 1fr); gap: 0.5rem; padding: 0.12rem 0; }
 .mflow-panel-fact dt { color: var(--text-dim); }
 .mflow-panel-fact dd { margin: 0; overflow-wrap: anywhere; }
-.mflow-panel .mflow-text { max-height: 11rem; overflow: auto; white-space: pre-wrap; }
+.mflow-panel .mflow-text { max-height: 60vh; max-height: 60dvh; overflow: auto; white-space: pre-wrap; }
 .mflow-quote { display: block; color: var(--text-dim); }
 .mflow-panel-error { color: var(--red); }
 .mflow-add { color: var(--green); }

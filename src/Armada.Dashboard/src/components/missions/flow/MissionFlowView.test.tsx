@@ -96,7 +96,7 @@ describe('MissionFlowView', () => {
     expect(node('link:msn_c')).toHaveTextContent('Child mission');
   });
 
-  it('opens a panel with four sections and only then reads the details; the heavy ones wait for their button', async () => {
+  it('opens a dialog with four sections and only then reads the details; the heavy ones wait for their button', async () => {
     api.getMissionFlow.mockResolvedValue(reworkLoop());
     api.listMissionSubmissions.mockResolvedValue([{ missionId: 'judge', kind: 'Verdict', submission: { kind: 'Verdict', verdict: { verdict: 'NEEDS_REVISION', summary: 'Add a test.', findings: [{ file: 'a.cs', line: 4, severity: 'Blocking', scenario: 'It throws.', requiredFix: null }] } } }]);
     await show(reworkLoop(), 'build');
@@ -119,6 +119,9 @@ describe('MissionFlowView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Log' }));
     await waitFor(() => expect(api.getMissionDiff).toHaveBeenCalledWith('judge'));
     expect(api.getMissionLog).toHaveBeenCalled();
+    // The viewers open at the top of the page, not inside the step dialog, so they join the dialog stack and Escape closes only them.
+    const overlay = await waitFor(() => { const found = document.querySelector('.viewer-overlay'); expect(found).not.toBeNull(); return found!; });
+    expect(screen.getByRole('dialog', { name: 'Reviewer' }).contains(overlay)).toBe(false);
   });
 
   it('opens a handover, the request and the result', async () => {
@@ -136,10 +139,10 @@ describe('MissionFlowView', () => {
   it('opens the step in the address', async () => {
     api.getMissionFlow.mockResolvedValue(reworkLoop());
     await show(reworkLoop(), 'build', '?step=run%3Ajudge1%3A1');
-    expect(await screen.findByRole('complementary', { name: 'Step details' })).toHaveTextContent('Reviewer');
+    expect(await screen.findByRole('dialog', { name: 'Reviewer' })).toHaveTextContent('Inputs');
   });
 
-  it('is walked with the arrow keys, one stop for Tab, and Escape closes the panel and returns to the card', async () => {
+  it('is walked with the arrow keys, one stop for Tab, and Escape closes the dialog and returns to the card', async () => {
     api.getMissionFlow.mockResolvedValue(reworkLoop());
     await show(reworkLoop());
     expect(document.querySelectorAll('[data-flow-node][tabindex="0"]')).toHaveLength(1);
@@ -148,10 +151,12 @@ describe('MissionFlowView', () => {
     expect(node('run:judge:1')).toHaveFocus();
     expect(node('run:judge:1')).toHaveAttribute('tabindex', '0');
     fireEvent.click(node('run:judge:1'));
-    const panel = await screen.findByRole('complementary', { name: 'Step details' });
-    expect(within(panel).getByRole('heading', { name: 'Reviewer' })).toHaveFocus();
-    fireEvent.keyDown(panel, { key: 'Escape' });
-    expect(screen.queryByRole('complementary')).toBeNull();
+    const dialog = await screen.findByRole('dialog', { name: 'Reviewer' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(dialog.classList.contains('mflow-modal')).toBe(true);
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    fireEvent.keyDown(document.activeElement ?? dialog, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(node('run:judge:1')).toHaveFocus();
   });
 
