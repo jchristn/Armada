@@ -52,11 +52,17 @@ function ItemHeader({ item, openLabel }: { item: InboxItem; openLabel?: string }
   const { t } = useLocale();
   const router = useRouter();
   const path = itemPath(item);
+  // A mission item names its vessel and employee, so that a failure says where it happened and whose work it was.
+  const where = [
+    item.vesselName ? `${t('Vessel')} ${item.vesselName}` : null,
+    item.employeeName ? `${t('Employee')} ${item.employeeName}` : null,
+  ].filter(Boolean).join(' · ');
   return (
     <View style={styles.head}>
       <View style={styles.headText}>
         <AppText variant="label">{inboxItemTitle(t, item)}</AppText>
         {item.detail ? <AppText variant="caption" muted>{inboxItemDetail(t, item)}</AppText> : null}
+        {where ? <AppText variant="caption" muted>{where}</AppText> : null}
       </View>
       <StatusBadge label={t(item.severity)} tone={item.severity === 'Critical' ? 'error' : item.severity === 'Warning' ? 'warning' : 'info'} />
       {path && path !== '/inbox' && openLabel && opensHere(path) ? (
