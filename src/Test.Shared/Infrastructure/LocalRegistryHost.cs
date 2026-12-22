@@ -176,7 +176,9 @@ namespace Test.Shared.Infrastructure
         public void Dispose()
         {
             try { _Listener.Stop(); } catch (ObjectDisposedException) { }
-            _Listener.Close();
+            // After Stop, the managed listener's Close binds the port again to remove its prefix; when another process has
+            // taken the port by then, it throws AddressAlreadyInUse (48) although nothing is left to release.
+            try { _Listener.Close(); } catch (HttpListenerException) { } catch (ObjectDisposedException) { }
         }
 
         #endregion
