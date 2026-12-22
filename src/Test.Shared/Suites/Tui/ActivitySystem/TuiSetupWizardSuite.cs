@@ -493,6 +493,19 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                     AssertFalse(host.Tui.Shell.Screen is SetupWizardScreen, "not opened");
                     AssertEqual("/missions", host.Tui.Context.Router.Current!.Path, "stays");
                 }
+
+                // A member of an organization sees none of its fleets or captains, which is no reason to set Armada up.
+                StubHttpHandler member = EmptyServer();
+                member.On("GET", "/api/v1/whoami", body => StubHttpHandler.Response(HttpStatusCode.OK, TuiFixtures.WhoAmI().Replace("\"IsAdmin\":true,\"IsTenantAdmin\":true", "\"IsAdmin\":false,\"IsTenantAdmin\":false")));
+                using (TuiTestHost host = TuiCase.SignedIn(120, 40, "/missions", member))
+                {
+                    AssertFalse(host.Tui.Context.Session.IsTenantAdmin, "signed in as a member");
+                    System.Threading.Tasks.Task check = SetupWizardAutoOpen.CheckAsync(host.Tui.Context);
+                    AssertTrue(host.PumpUntil(() => check.IsCompleted), "check finished");
+                    host.Pump();
+                    AssertFalse(host.Tui.Shell.Screen is SetupWizardScreen, "a member is not sent to the wizard");
+                    AssertEqual("/missions", host.Tui.Context.Router.Current!.Path, "and stays");
+                }
             }));
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "TUI setup wizard", cases: cases);
