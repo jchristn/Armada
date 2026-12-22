@@ -131,13 +131,13 @@ namespace Armada.Harbor
         public CopyableIdText(string? id, string label, bool isEditable = false)
         {
             FontFamily mono = new FontFamily(HarborUi.MonospaceFonts);
-            _Display = HarborUi.Secondary(new SelectableTextBlock
+            _Display = HarborUi.ReadOnlyValue(HarborUi.Secondary(new SelectableTextBlock
             {
                 FontFamily = mono,
                 FontSize = 12.5,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis
-            });
+            }));
             _Input = new TextBox { FontFamily = mono, FontSize = 13, VerticalContentAlignment = VerticalAlignment.Center };
             _Input.TextChanged += (sender, args) => UpdateCopyEnabled();
 

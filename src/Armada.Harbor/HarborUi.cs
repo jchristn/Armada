@@ -101,7 +101,7 @@ namespace Armada.Harbor
             Grid.SetColumn(labelBlock, 0);
             grid.Children.Add(labelBlock);
 
-            SelectableTextBlock valueBlock = Secondary(new SelectableTextBlock { Text = value ?? "-", TextWrapping = TextWrapping.Wrap });
+            SelectableTextBlock valueBlock = ReadOnlyValue(Secondary(new SelectableTextBlock { Text = value ?? "-", TextWrapping = TextWrapping.Wrap }), labelBlock);
             Grid.SetRow(valueBlock, row);
             Grid.SetColumn(valueBlock, 1);
             grid.Children.Add(valueBlock);
@@ -129,6 +129,7 @@ namespace Armada.Harbor
             grid.Children.Add(labelBlock);
 
             if (value is CopyableIdText) value.HorizontalAlignment = HorizontalAlignment.Left;
+            if (value is SelectableTextBlock) ReadOnlyValue(value, labelBlock);
             Grid.SetRow(value, row);
             Grid.SetColumn(value, 1);
             grid.Children.Add(value);
@@ -326,6 +327,24 @@ namespace Armada.Harbor
             border.Bind(Border.BackgroundProperty, border.GetResourceObservable("HarborAccentSoftBrush"));
             text.Bind(TextBlock.ForegroundProperty, text.GetResourceObservable("HarborTextBrush"));
             return border;
+        }
+
+        /// <summary>
+        /// Mark a control that shows a read-only value (a name, a path, a status, a message) as no Tab stop: Tab moves
+        /// through the controls a person can act on, while a click still selects the text and a screen reader still
+        /// reads it (with its row label, when one is given).
+        /// </summary>
+        /// <typeparam name="T">Control type.</typeparam>
+        /// <param name="control">Control.</param>
+        /// <param name="label">The label of its row, read with the value by a screen reader, or null.</param>
+        /// <returns>The control.</returns>
+        /// <exception cref="ArgumentNullException">The control is null.</exception>
+        public static T ReadOnlyValue<T>(T control, Control? label = null) where T : Control
+        {
+            if (control == null) throw new ArgumentNullException(nameof(control));
+            control.IsTabStop = false;
+            if (label != null) AutomationProperties.SetLabeledBy(control, label);
+            return control;
         }
 
         /// <summary>

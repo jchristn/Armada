@@ -59,7 +59,7 @@ namespace Armada.Harbor
 
             StackPanel root = new StackPanel { Margin = new Avalonia.Thickness(20), Spacing = 16 };
             root.Children.Add(new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
-            root.Children.Add(new SelectableTextBlock { Text = message ?? String.Empty, TextWrapping = TextWrapping.Wrap });
+            root.Children.Add(HarborUi.ReadOnlyValue(new SelectableTextBlock { Text = message ?? String.Empty, TextWrapping = TextWrapping.Wrap }));
             root.Children.Add(buttons);
             Content = root;
         }

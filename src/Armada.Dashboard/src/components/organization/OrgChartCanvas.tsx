@@ -249,6 +249,8 @@ export default function OrgChartCanvas(props: OrgChartCanvasProps) {
     const title = jobTitle(employee);
     const nameId = `org-card-name-${employee.id}`;
     const describedBy = `org-card-about-${employee.id}`;
+    const titleId = `org-card-title-${employee.id}`;
+    const statusId = `org-card-status-${employee.id}`;
     const onDragOver = (event: DragEvent) => {
       if (!droppable) return;
       event.preventDefault();
@@ -263,7 +265,7 @@ export default function OrgChartCanvas(props: OrgChartCanvasProps) {
     };
     return (
       <li key={employee.id} role="treeitem" className={`org-node${expanded ? ' is-open' : ''}`} aria-level={depth + 1} aria-posinset={position} aria-setsize={siblings}
-        aria-expanded={hasReports ? expanded : undefined} aria-selected={employee.id === activeId} aria-labelledby={nameId} aria-describedby={describedBy}
+        aria-expanded={hasReports ? expanded : undefined} aria-selected={employee.id === activeId} aria-labelledby={nameId} aria-describedby={`${title ? `${titleId} ` : ''}${statusId} ${describedBy}`}
         tabIndex={employee.id === activeId ? 0 : -1} data-employee-id={employee.id}
         ref={(element) => { if (element) cardRefs.set(employee.id, element); else cardRefs.delete(employee.id); }}
         onFocus={(event) => { if (event.target === event.currentTarget) onActive(employee); }}>
@@ -278,10 +280,10 @@ export default function OrgChartCanvas(props: OrgChartCanvasProps) {
             <span className="org-card-avatar" aria-hidden="true" style={{ '--avatar-hue': avatarHue(employee.id) } as CSSProperties} data-i18n-skip="true">{initials(employee.name)}</span>
             <span className="org-card-names">
               <Link id={nameId} to={employeeHref(employee.id)} className="org-card-name" tabIndex={-1} data-i18n-skip="true">{employee.name}</Link>
-              {title && <span className="org-card-title text-dim" data-i18n-skip="true">{title}</span>}
+              {title && <span id={titleId} className="org-card-title text-dim" data-i18n-skip="true">{title}</span>}
             </span>
             {movable && (
-              <ActionMenu id={`org-card-${employee.id}`} triggerLabel={t('Actions for {{name}}', { name: employee.name })} items={[
+              <ActionMenu id={`org-card-${employee.id}`} triggerLabel={t('Actions for {{name}}', { name: employee.name })} triggerTabIndex={employee.id === activeId ? 0 : -1} items={[
                 { label: 'Move to...', title: 'Choose a new manager. You see the authority it would lose before it moves.', onClick: () => onMove(employee) },
                 { label: 'Hire under it', title: 'Hire an employee that reports to this one.', onClick: () => onHire(employee) },
                 ...(employee.isBuiltIn ? [] : [{ label: 'Retire', danger: true as const, title: 'Stop giving this employee work. Its record and history stay. You confirm first.', onClick: () => onRetire(employee) }]),
@@ -292,7 +294,7 @@ export default function OrgChartCanvas(props: OrgChartCanvasProps) {
           <div className="org-card-foot">
             <span className="sr-only">{t('Duties')}: </span>
             <DutyBadges duties={employee.duties} />
-            <span className={`tag org-card-status ${CARD_STATUS_CLASS[status]}`} title={statusTitle || undefined}>{t(CARD_STATUS_TEXT[status])}</span>
+            <span id={statusId} className={`tag org-card-status ${CARD_STATUS_CLASS[status]}`} title={statusTitle || undefined}>{t(CARD_STATUS_TEXT[status])}</span>
           </div>
           <span id={describedBy} className="sr-only">{[provenance(employee), hasReports && !expanded ? t('{count, plural, one {# below} other {# below}}', { count: below }) : ''].filter(Boolean).join('. ')}</span>
           {hasReports && (
@@ -315,7 +317,7 @@ export default function OrgChartCanvas(props: OrgChartCanvasProps) {
     <div className="org-canvas-wrap">
       <div className="org-canvas-tools" role="toolbar" aria-label={t('Zoom')}>
         <button type="button" className="btn btn-sm" onClick={() => chooseZoom((current) => stepZoom(current, -1))} disabled={zoom <= MIN_ZOOM} aria-label={t('Zoom out')} title={t('Zoom out')}>{'\u2212'}</button>
-        <button type="button" className="btn btn-sm org-canvas-zoom" onClick={() => chooseZoom(1)} title={t('Actual size')} aria-label={`${t('Actual size')} (${Math.round(zoom * 100)}%)`}>{Math.round(zoom * 100)}%</button>
+        <button type="button" className="btn btn-sm org-canvas-zoom" onClick={() => chooseZoom(1)} title={t('Actual size')} aria-label={`${Math.round(zoom * 100)}% (${t('Actual size')})`}>{Math.round(zoom * 100)}%</button>
         <button type="button" className="btn btn-sm" onClick={() => chooseZoom((current) => stepZoom(current, 1))} disabled={zoom >= MAX_ZOOM} aria-label={t('Zoom in')} title={t('Zoom in')}>+</button>
         <button type="button" className="btn btn-sm" onClick={fit} title={t('Zoom so the whole chart fits.')}>{t('Fit to window')}</button>
       </div>

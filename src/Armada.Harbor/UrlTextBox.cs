@@ -46,7 +46,12 @@ namespace Armada.Harbor
         public bool IsReadOnly
         {
             get { return _Input.IsReadOnly; }
-            set { _Input.IsReadOnly = value; }
+            set
+            {
+                // A read-only address is a value, not a field: Tab goes on to its Validate button.
+                _Input.IsReadOnly = value;
+                _Input.IsTabStop = !value;
+            }
         }
 
         /// <summary>
