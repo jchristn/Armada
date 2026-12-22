@@ -99,7 +99,7 @@ namespace Armada.Tui.Shell
         {
             AskController? ask = _Context?.Ask;
             List<KeyHint> hints = new List<KeyHint> { new KeyHint("Tab", "Leave the dock"), new KeyHint("Enter", "Send") };
-            if (_Context != null && _Context.Approvals.DecisionCount > 0) hints.Add(new KeyHint("Ctrl+A", "Needs You"));
+            if (_Context != null && Armada.Tui.Approvals.NeedsYouDecisions.Count(_Context) > 0) hints.Add(new KeyHint("Ctrl+A", "Needs You"));
             if (ask != null && ask.Conversation.TurnActive) hints.Add(new KeyHint("Ctrl+C", "Stop"));
             hints.Add(new KeyHint("Alt+E", "Switch executive"));
             hints.Add(new KeyHint("Ctrl+J", "Hide dock"));
@@ -146,7 +146,7 @@ namespace Armada.Tui.Shell
             AskConversation conv = ask.Conversation;
             string title = conv.Thread != null ? conv.Thread.Title : T("New conversation");
             string state = ask.Stopping ? T("Stopping...") : conv.TurnActive ? T("Replying...") : "";
-            int pending = _Context.Approvals.DecisionCount;
+            int pending = Armada.Tui.Approvals.NeedsYouDecisions.Count(_Context);
             bool frozen = _Context.Status.Freezes.Any(f => FreezeText.Covers(f, ask.ConversationExecutiveId));
             string head = "-- " + ask.Executives.Label(ask.ConversationExecutiveId) + ": " + title + (frozen ? "  [" + T("Frozen") + "]" : "") + (state.Length > 0 ? "  [" + state + "]" : "") + " ";
             SurfaceText.Draw(surface, 0, 0, head + new string('-', Math.Max(0, width)), rule, width);
