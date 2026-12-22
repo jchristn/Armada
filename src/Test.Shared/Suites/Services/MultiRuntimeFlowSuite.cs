@@ -193,6 +193,37 @@ namespace Test.Shared.Suites.Services
                 AssertContains("Do not do any new work", request!.Prompt);
             }));
 
+            cases.Add(CaseAsync("format_normalizer_of_the_same_tenant", "sec3: the server-wide format repair captain runs a turn only for work of its own tenant; the output of another tenant's Judge goes to that Judge's own captain", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                Harness h = new Harness(testDb, new DirCreatingGitService());
+                CannedModelProbeExecutor executor = new CannedModelProbeExecutor();
+                executor.Answer = _ => new ModelProbeExchange { Output = FormatLenses + "Inspected: src/app/feature.cs\n## Verdict\n[ARMADA:VERDICT] PASS", ExitCode = 0 };
+                h.Missions.FormatRepairExecutor = executor;
+                h.Missions.OnMissionComplete = (m, d) => Task.CompletedTask;
+                h.Missions.OnGetMissionOutput = _ => FormatLenses + "I inspected src/app/feature.cs and it is right. Verdict: **PASS**";
+
+                Vessel vessel = await CreateVesselAsync(testDb).ConfigureAwait(false);
+                TenantMetadata other = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("normalizer-other")).ConfigureAwait(false);
+                Captain foreign = await CreateCaptainAsync(testDb, "Foreign normalizer", AgentRuntimeEnum.ClaudeCode, CaptainStateEnum.Idle, null, other.Id).ConfigureAwait(false);
+                Captain judgeCaptain = await CreateCaptainAsync(testDb, "Codex", AgentRuntimeEnum.Codex, CaptainStateEnum.Working).ConfigureAwait(false);
+                Captain own = await CreateCaptainAsync(testDb, "Own normalizer", AgentRuntimeEnum.ClaudeCode, CaptainStateEnum.Idle, null, judgeCaptain.TenantId).ConfigureAwait(false);
+                Voyage voyage = await testDb.Driver.Voyages.CreateAsync(new Voyage("normalized")).ConfigureAwait(false);
+
+                h.Settings.OutputRepairNormalizerCaptainId = foreign.Id;
+                Mission first = await CreateRunningMissionAsync(testDb, h, vessel, voyage, judgeCaptain, "Judge", false).ConfigureAwait(false);
+                await h.Missions.HandleCompletionAsync(judgeCaptain, first.Id).ConfigureAwait(false);
+                AssertTrue(executor.Requests.TryDequeue(out ModelProbeExchangeRequest? refused), "one format call");
+                AssertEqual(judgeCaptain.Id, refused!.Captain.Id, "another tenant's normalizer is not used");
+
+                h.Settings.OutputRepairNormalizerCaptainId = own.Id;
+                Captain secondJudge = await CreateCaptainAsync(testDb, "Codex two", AgentRuntimeEnum.Codex, CaptainStateEnum.Working).ConfigureAwait(false);
+                Mission second = await CreateRunningMissionAsync(testDb, h, vessel, voyage, secondJudge, "Judge", false).ConfigureAwait(false);
+                await h.Missions.HandleCompletionAsync(secondJudge, second.Id).ConfigureAwait(false);
+                AssertTrue(executor.Requests.TryDequeue(out ModelProbeExchangeRequest? used), "a second format call");
+                AssertEqual(own.Id, used!.Captain.Id, "the normalizer of the same tenant is used");
+            }));
+
             cases.Add(CaseAsync("judge_pass_without_evidence_reruns", "RS-6.8: a PASS that cites no check and no file is a format failure with nothing to restate, so the Judge runs again without a format call", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);

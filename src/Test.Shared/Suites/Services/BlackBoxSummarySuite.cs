@@ -97,6 +97,17 @@ namespace Test.Shared.Suites.Services
                 await t.Driver.ModelEndpoints.UpdateAsync(endpoint).ConfigureAwait(false);
                 AssertNull(await writer.WriteSummaryAsync(endpoint.Id, record, analysis).ConfigureAwait(false), "disabled endpoint");
                 AssertNull(await writer.WriteSummaryAsync(" ", record, analysis).ConfigureAwait(false), "blank id");
+
+                // sec3: the setting is server-wide, the endpoint may be a tenant's: another tenant's record never reaches it.
+                endpoint.Enabled = true;
+                endpoint.TenantId = "ten_endpoint_owner";
+                await t.Driver.ModelEndpoints.UpdateAsync(endpoint).ConfigureAwait(false);
+                int before = fake.Requests.Count;
+                record.Subject!.TenantId = "ten_someone_else";
+                AssertNull(await writer.WriteSummaryAsync(endpoint.Id, record, analysis).ConfigureAwait(false), "another tenant's record");
+                AssertEqual(before, fake.Requests.Count, "the endpoint was not called");
+                record.Subject.TenantId = "ten_endpoint_owner";
+                AssertEqual(fake.Reply, await writer.WriteSummaryAsync(endpoint.Id, record, analysis).ConfigureAwait(false), "a record of the endpoint's own tenant");
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Black box model-written summary", cases: cases);

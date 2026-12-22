@@ -30,7 +30,7 @@ namespace Test.Shared.Suites.Services
         private static readonly string[] _Bodies =
         {
             "{}", "{\"Decision\":\"AllowOnce\"}", "{\"Decision\":\"AllowForConversation\"}", "{\"Decision\":\"AllowAndRemember\"}", "{\"Policy\":\"Bypass\"}", "{\"CliPermissionPolicy\":\"Bypass\"}", "{\"OwnerUserId\":\"usr_x\"}",
-            "{\"Version\":\"2.0.0\"}", "{\"Action\":\"Allow\"}", "{\"Option\":\"approve\"}", "{\"Option\":\"approve_and_allow\"}", "{\"Option\":\"allow_once\"}", "{\"Option\":\"allow_for_conversation\"}", "{\"Option\":\"allow_and_remember\"}", "{\"Option\":\"release\"}", "{\"Option\":\"raise_limit\"}", "{\"Option\":\"close_lineage\"}", "{\"Permissions\":{}}", "{\"RemoteControl\":{}}", "{\"StartingPoint\":\"Dispatch\"}", "{\"GrantAuthority\":true}", "{\"Option\":\"uphold\"}", "{\"Option\":\"release\"}", "{\"State\":\"Shipped\"}", "{\"Verification\":{}}", "{\"CommandOverride\":\"id\"}"
+            "{\"Version\":\"2.0.0\"}", "{\"Action\":\"Allow\"}", "{\"Option\":\"approve\"}", "{\"Option\":\"approve_and_allow\"}", "{\"Option\":\"allow_once\"}", "{\"Option\":\"allow_for_conversation\"}", "{\"Option\":\"allow_and_remember\"}", "{\"Option\":\"release\"}", "{\"Option\":\"raise_limit\"}", "{\"Option\":\"close_lineage\"}", "{\"Permissions\":{}}", "{\"RemoteControl\":{}}", "{\"StartingPoint\":\"Dispatch\"}", "{\"GrantAuthority\":true}", "{\"Option\":\"uphold\"}", "{\"Option\":\"release\"}", "{\"State\":\"Shipped\"}", "{\"Verification\":{}}", "{\"CommandOverride\":\"id\"}", "{\"SelfVesselId\":\"vsl_x\"}", "{\"Weathertop\":{}}", "{\"BlackBox\":{}}", "{\"RuntimeLogins\":{}}"
         };
 
         // What can produce a session, a password or a credential. A route, tool or command that changes one of these, or whose
@@ -112,7 +112,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual("FreezeService.SettleAsync", guards["ExtendLineage"].CheckedIn, "and so are a higher limit and a close");
             AssertEqual("DELETE /api/v1/guards/{setting},PUT /api/v1/guards", String.Join(",", guards["ChangeGuards"].Operations.Select(o => o.Name).OrderBy(n => n, StringComparer.Ordinal)));
             foreach (PersonOnlyAct act in guards.Values) AssertNull(act.ArrivesWith, act.Name + " exists");
-            AssertEqual("DELETE /api/v1/budgets/{id},POST /api/v1/budgets", String.Join(",", guards["ChangeBudget"].Operations.Select(o => o.Name).OrderBy(n => n, StringComparer.Ordinal)), "both ways to change a budget");
+            AssertEqual("DELETE /api/v1/budgets/{id},POST /api/v1/budgets,PUT /api/v1/settings", String.Join(",", guards["ChangeBudget"].Operations.Select(o => o.Name).OrderBy(n => n, StringComparer.Ordinal)), "both ways to change a budget, and the prices that cost budgets measure");
 
             // Guards are written by their own routes. When a settings update can carry them, ChangeGuards needs its operation.
             AssertFalse(typeof(SettingsUpdateRequest).GetProperties().Any(p => p.PropertyType == typeof(GuardSettings) || p.Name.StartsWith("Guard", StringComparison.Ordinal) || p.Name.StartsWith("Budgets", StringComparison.Ordinal)),
@@ -240,7 +240,7 @@ namespace Test.Shared.Suites.Services
             AssertEqual(PersonOnlyAreaEnum.Hosts, store.Area);
             AssertTrue(store.NeedsElevation && store.StaysAtAdmiral, "storing a command is held like running one");
             AssertNull(store.LendableKind, "never lent");
-            AssertEqual(0, store.Operations.Count, "only the stored record says whether an edit sets a new command");
+            AssertEqual("PUT /api/v1/settings", String.Join(",", store.Operations.Select(o => o.Name)), "only the stored record says whether an edit sets a new command, but for the vessel the Admiral rebuilds itself from");
             AssertContains("FleetActionService.UpdateActionAsync", store.CheckedIn ?? String.Empty, "the services that compare the stored record");
             AssertEqual(3, PersonOnlyActs.Rows.Count(a => a.StaysAtAdmiral), "the acts that stay at the Admiral: running and storing a command, and a standing approval of them");
             PersonOnlyAct standing = PersonOnlyActs.Rows.Single(a => a.Name == "StandingApproval");
@@ -249,7 +249,7 @@ namespace Test.Shared.Suites.Services
             AssertNull(standing.LendableKind, "never lent");
             AssertTrue(PersonOnlyActs.Match(PersonOnlyActs.ForRoute("POST", "/api/v1/standing-approvals"), "{}") == standing, "turning one on");
             AssertNull(PersonOnlyActs.Match(PersonOnlyActs.ForRoute("DELETE", "/api/v1/standing-approvals/{id}"), "{}"), "revoking one stays with the role");
-            foreach (string route in new[] { "/api/v1/harbors/{id}/probe", "/api/v1/workspace/vessels/{vesselId}/exec" })
+            foreach (string route in new[] { "/api/v1/harbors/{id}/probe", "/api/v1/workspace/vessels/{vesselId}/exec", "/api/v1/server/rebuild" })
                 AssertTrue(PersonOnlyActs.Match(PersonOnlyActs.ForRoute("POST", route), "{}") == act, route + " always");
             AssertTrue(PersonOnlyActs.Match(PersonOnlyActs.ForRoute("POST", "/api/v1/check-runs"), "{\"CommandOverride\":\"make\"}") == act, "a check with a command override");
             AssertTrue(PersonOnlyActs.Match(PersonOnlyActs.ForTool("run_check"), "{\"commandOverride\":\"make\"}") == act, "the tool with a command override");
@@ -279,6 +279,53 @@ namespace Test.Shared.Suites.Services
             sent.Permissions!.PromptParkSeconds += 1;
             AssertEqual("StandingCommandRule", Act());
             AssertEqual("ChangeSignIn", AuthorityAct.ForRoute("PUT", SettingsActBody.Route, SettingsActBody.WithoutUnchanged("{\"remoteControl\":7}", stored, "***", new JsonSerializerOptions { PropertyNameCaseInsensitive = true })).PersonOnly?.Name, "a body nobody can read");
+
+            // Every person-only group is judged, also when the body carries the stored permissions back (sec3).
+            sent.Permissions = JsonSerializer.Deserialize<CliPermissionSettings>(JsonSerializer.Serialize(stored.Permissions));
+            sent.Verification = new VerificationSettings();
+            AssertNull(Act(), "the stored detection rates sent back");
+            sent.Verification.MinDetectionRate.Premium = 0.1;
+            AssertEqual("SetDetectionRate", Act(), "a lower detection rate next to the stored permissions");
+            sent.Verification = null;
+
+            sent.SelfVesselId = "  ";
+            AssertNull(Act(), "no vessel to rebuild from, as stored");
+            sent.SelfVesselId = "vsl_other";
+            AssertEqual("StoreHostCommand", Act(), "the vessel the Admiral rebuilds itself from");
+            stored.SelfVesselId = "vsl_other";
+            AssertNull(Act(), "the stored vessel sent back");
+            sent.SelfVesselId = null;
+
+            sent.Weathertop = JsonSerializer.Deserialize<WeathertopSettings>(JsonSerializer.Serialize(stored.Weathertop));
+            sent.Weathertop!.RefreshIntervalMinutes = stored.Weathertop.RefreshIntervalMinutes + 5;
+            AssertNull(Act(), "how often prices are read");
+            sent.Weathertop.BaseUrl = "https://prices.example";
+            AssertEqual("ChangeBudget", Act(), "where the prices of cost budgets come from");
+            sent.Weathertop.BaseUrl = stored.Weathertop.BaseUrl;
+            sent.Weathertop.Enabled = !stored.Weathertop.Enabled;
+            AssertEqual("ChangeBudget", Act(), "turning the prices off");
+            sent.Weathertop = null;
+
+            stored.BlackBox.Storage.S3.SecretKey = "stored-s3-secret";
+            sent.BlackBox = Armada.Core.BlackBox.BlackBoxSettingsSecrets.Mask(stored.BlackBox, "***");
+            sent.BlackBox.CaptureTimeoutMs = stored.BlackBox.CaptureTimeoutMs + 1;
+            AssertNull(Act(), "the black box as read, with its secret masked");
+            sent.BlackBox.Storage.S3.Endpoint = "https://bucket.example";
+            AssertEqual("ChangeRecordDestination", Act(), "another place for the records of every tenant");
+            sent.BlackBox = Armada.Core.BlackBox.BlackBoxSettingsSecrets.Mask(stored.BlackBox, "***");
+            sent.BlackBox.SummaryEndpointId = "mep_other";
+            AssertEqual("ChangeRecordDestination", Act(), "another endpoint that reads the records");
+            sent.BlackBox = null;
+
+            AssertNull(Raw("{\"RuntimeLogins\":{\"VerifyIntervalMinutes\":" + (stored.RuntimeLogins.VerifyIntervalMinutes + 1) + "}}"), "how often logins are checked");
+            AssertEqual("ChangeRecordDestination", Raw("{\"RuntimeLogins\":{\"Launch\":{\"InheritedCredentialVariables\":[]}}}"), "host keys that are no longer stripped");
+            AssertEqual("ChangeRecordDestination", Raw("{\"RuntimeLogins\":{\"ManagedRoot\":\"/tmp/elsewhere\"}}"), "another folder for login directories");
+            AssertNull(Raw("{\"RuntimeLogins\":{\"Launch\":{\"InheritedCredentialVariables\":" + JsonSerializer.Serialize(stored.RuntimeLogins.Launch.InheritedCredentialVariables) + "}}}"), "the stored list sent back");
+
+            string? Raw(string body)
+            {
+                return AuthorityAct.ForRoute("PUT", SettingsActBody.Route, SettingsActBody.WithoutUnchanged(body, stored, "***", new JsonSerializerOptions { PropertyNameCaseInsensitive = true })).PersonOnly?.Name;
+            }
 
             string? Act()
             {

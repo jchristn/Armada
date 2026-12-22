@@ -6,7 +6,7 @@
 > **Scope:** the Admiral (REST, MCP, WebSocket, Harbor link, remote tunnel and dashboard relay), Armada.Proxy,
 > the Helm CLI's stdio MCP server, and every place that touches the host file system or runs a process.
 >
-> **Last updated:** 2026-12-19 (2.0.0: [the second run of the threat model on the finished branch](#second-run-finished-branch-2026-12-19), F-83, O-26..O-33). Earlier the same day (2.0.0: [the threat model of the agent layer](#threat-model-of-the-agent-layer), F-71..F-76, O-21..O-25, of which O-21 to O-25 were closed the same day: F-77..F-82). Before that 2026-12-17 (2.0.0: F-57..F-64, the employee principal, the end of acting as an administrator with no identity, acts that stay with a person; O-18 and O-20 closed). Before that 2026-10-05 (the passes before 1.0: F-33..F-37, O-04/O-06/O-17 closed, O-20 mostly closed, O-11 narrowed). **Review by an outside party:** not yet performed.
+> **Last updated:** 2026-12-22 (2.0.0: [the third run](#third-run-settings-and-what-merged-after-the-second-2026-12-22), every field of `PUT /api/v1/settings` and what merged after `f94c4917b`, F-84..F-88, O-34..O-36). Before that 2026-12-19 (2.0.0: [the second run of the threat model on the finished branch](#second-run-finished-branch-2026-12-19), F-83, O-26..O-33). Earlier the same day (2.0.0: [the threat model of the agent layer](#threat-model-of-the-agent-layer), F-71..F-76, O-21..O-25, of which O-21 to O-25 were closed the same day: F-77..F-82). Before that 2026-12-17 (2.0.0: F-57..F-64, the employee principal, the end of acting as an administrator with no identity, acts that stay with a person; O-18 and O-20 closed). Before that 2026-10-05 (the passes before 1.0: F-33..F-37, O-04/O-06/O-17 closed, O-20 mostly closed, O-11 narrowed). **Review by an outside party:** not yet performed.
 
 ## How to read this document
 
@@ -129,8 +129,8 @@ by `PushNotificationService`; device access lives in `PushDeviceAccess`.
 
 - Every shell command or process Armada runs on a user's behalf writes an `audit.command` event before it starts:
   workspace exec (`WorkspaceExec`), fleet action Command runs (`FleetAction`), check runs including deployment and
-  verification commands (`CheckRun`), Harbor probes (`HarborProbe`), and merge queue test commands
-  (`MergeQueueTest`). The payload records source, command (secret-shaped values redacted, 4,000 characters max),
+  verification commands (`CheckRun`), Harbor probes (`HarborProbe`), merge queue test commands
+  (`MergeQueueTest`), and rebuilds of the Admiral (`ServerRebuild`). The payload records source, command (secret-shaped values redacted, 4,000 characters max),
   working directory, host (Admiral or Harbor id), tenant, user, vessel, and the owning record. Only a global admin can
   delete `audit.*` events.
 - Request history records REST calls with redacted headers, bodies, and query strings.
@@ -262,6 +262,16 @@ F-83 comes from the second review of the agent layer, on the finished branch.
 |----|----------|---------|---------|-----|
 | F-83 | Medium | Slack and Teams | What an account that the link does not let in (not linked, not named, not in the office) said to Armada in a mention or a direct message was kept in its chat event until retention, although the review said it was not kept. Only the path of a message an employee merely hears dropped the text. | `ChatIntake.RefuseStrangerAsync` empties the text before the refusal is stored, for the office, the feed and a card answer. `Services.ChatOffice` (`strangers_start_nothing`), `Services.ChatFeed` (`strangers`) |
 
+F-84 to F-88 come from the third run: every field of `PUT /api/v1/settings`, and what merged after the second run.
+
+| Id | Severity | Surface | Finding | Fix |
+|----|----------|---------|---------|-----|
+| F-84 | Medium | REST (AdminOnly) | A settings update is judged by `SettingsActBody`, which keeps only the person-only groups that change what is stored. When the body held `permissions` or `remoteControl` (the clients send the whole object back), the judged body kept only those two groups, so `verification` (`SetDetectionRate`) was dropped: a server admin's token could lower the detection rate that a reviewer must reach by sending the stored permissions along. | Every group that a row of `PersonOnlyActs` reads is judged by change, whatever else the body holds. `Services.PersonOnly` (`settings_sent_back`), `E2E.HostCommands` (`server_rebuild_and_settings`) |
+| F-85 | High | REST, WebSocket (AdminOnly) | `POST /api/v1/server/rebuild` builds the code of any `SourcePath` on the Admiral host, or of the vessel `selfVesselId` names, and runs it as the Admiral: the database, the master key and every tenant's records. It took a server admin's credential only, so a personal token (or the CLI's stored session, which needs no elevation for it) did what restoring a backup or running a workspace command takes a person with an elevation for, and it wrote no `audit.command` record. `selfVesselId`, which chooses that code, was set the same way. | A rebuild is `RunHostCommand` (a signed-in person, an elevation from every client, refused through the Proxy, which already blocked the route) and writes `audit.command` with source `ServerRebuild`. A change of `selfVesselId` is `StoreHostCommand`. `Services.PersonOnly` (`host_commands`, `settings_sent_back`), `E2E.HostCommands` (`server_rebuild_and_settings`) |
+| F-86 | Medium | REST (AdminOnly) | Where the black box keeps and sends records (`blackBox.storage`: the target, the S3, Azure, Google Cloud, CIFS and NFS addresses, the disk folder, their credentials, and `blackBox.summaryEndpointId`) could be changed by a server admin's token. The records hold the diffs, captain output and logs of every tenant's failed work, so a token could send them to an address of its choice. The same held for `runtimeLogins.launch` (the list of host variables stripped from a captain under a login, the variable and file that carry a login's key) and `runtimeLogins.managedRoot`: emptying the strip list hands the host's own API keys to every captain under a login. | The act `ChangeRecordDestination` (area Secrets, an elevation): a change of the storage settings or the summary endpoint (masked secrets sent back count as unchanged), of `managedRoot` or of `launch`. Other black box and login settings stay with the role. `Services.PersonOnly` (`settings_sent_back`), `E2E.HostCommands` (`server_rebuild_and_settings`) |
+| F-87 | Medium | REST (AdminOnly) | A cost budget measures usage that reports no cost at Weathertop prices (`BudgetMeter`). Turning `weathertop.enabled` off or pointing `weathertop.baseUrl` at a server that publishes zero prices stops such budgets counting, which a token could do, while setting a budget is a person's act (`ChangeBudget`). | A change of `weathertop.enabled` or `weathertop.baseUrl` is `ChangeBudget`. The refresh interval and timeout stay with the role. `Services.PersonOnly` (`guard_rows`, `settings_sent_back`), `E2E.HostCommands` (`server_rebuild_and_settings`) |
+| F-88 | Medium | Missions, black box (several tenants) | Two server-wide settings name one record for the work of every tenant: `outputRepairNormalizerCaptainId` (the captain that rewrites a stage's output into its contract) and `blackBox.summaryEndpointId` (the model endpoint that summarizes a failure). Both were read with no tenant, so with the record of one tenant the output and failure records of every other tenant went to that tenant's captain, login, Harbor or endpoint address. | The normalizer runs only for missions of its own tenant (others use their own captain, with a warning in the log), and a summary endpoint that belongs to a tenant writes summaries only for that tenant's entries (others keep the rules summary). `Services.MultiRuntimeFlow` (`format_normalizer_of_the_same_tenant`), `Services.BlackBoxSummary` (`model_endpoint_writer`) |
+
 ### Open
 
 | Id | Severity | Surface | Finding | Owner |
@@ -299,6 +309,9 @@ F-83 comes from the second review of the agent layer, on the finished branch.
 | O-31 | Low | Releases on a Harbor | When a push on a Harbor succeeded and ending the lease of its key then failed, the step answers an error and the Admiral clears `PushStartedUtc`, so a later publish could push the same digests again. Registries refuse an existing version in most cases. | Fixed (v2-harden 2c8087bbd). A failed lease end after a push no longer turns the push's answer into an error. `Services.HarborReleaseSteps` (`push_lease_end_fails`). |
 | O-32 | Low | Commit secret check | A commit found holding a granted secret stays refused through the holds of its mission or vessel route (the newest 100); after the key is replaced and its delivered value expires, another route of the same vessel can push that commit. The check on the release tag runs after the packages are published and over a range that is usually empty, so it is a backstop only. | Partly fixed (v2-harden 2c8087bbd). Holds are looked up by vessel (newest 1000) and apply to every route of the vessel, including one given no secret. `Services.CommitSecrets` (`other_route`). The tag check stays a late backstop. |
 | O-33 | Low | Commit secret check, releases | The Harbor takes a registry key of 8 characters while the commit check looks only for values of 12 or more, so a key of 8 to 11 characters is never found in a commit. | Fixed (v2-harden 2c8087bbd). One minimum: the commit scan looks for values of 8 characters or more, as delivery and the Harbor do. `Services.CommitSecrets` (`short_value`). |
+| O-34 | Low | Harbors (in a tenant) | When an interactive launch finds no Harbor that can run it, the reason names the Harbors of other people in the tenant (`HarborLaunchObstacle`, outside hosted mode, where the candidates are not limited to the owner), while Diagnostics names only the caller's own (`RuntimeHostCheck`). | Open. Name only the caller's own Harbors, or those a tenant admin may see, and say "a Harbor" for the rest. |
+| O-35 | Low | Conversations (hosted) | `ConversationService.ReadVisibleCaptainAsync` reads any captain for a server admin, also in hosted mode, so the operator's conversation can be put on (created on, changed to, and since 2.0.0 moved to) a captain of another tenant and run on its login and Harbor. Elsewhere the admin bypass is off in hosted mode. | Open. Read the captain by the conversation's tenant in hosted mode. |
+| O-36 | Low | REST (AdminOnly) | Settings that a server admin's token still changes and that make records shorter or reach wider: `retention` (including `agentAuditRetentionDays`), `dataRetentionDays` and `requestHistoryRetentionDays` shorten the record of what agents and people did (a server admin may delete `audit.*` events anyway); `import.allowedRoots` widens the folders tenant admins may browse (O-07); `requireHarborForLaunch` off lets captains run on the Admiral host (hosted mode refuses that host whatever it says, `HostedModePolicy`); `weathertop.baseUrl` makes the Admiral send a GET to any http or https address without `OutboundAddressPolicy` (the answer is read as rate cards and not shown); `permissions` is a person's act without an elevation from the dashboard (the CLI and the TUI ask for one); the tool `update_usage_selection_settings` lets a server admin's harness token change how captains are chosen. | Open, accepted for 2.0.0: each is a choice of the server's owner and none reaches a secret, a command or another tenant on its own. Revisit with O-07 and O-09. |
 
 ### Permission changes before 1.0
 
@@ -513,6 +526,76 @@ captain, no fuzzing and no containment test ran (the authority fuzz does that). 
 Not checked by the second run: anything at runtime (no build of an attack, no hostile captain, no fuzzing; the authority fuzz does that),
 each field of `PUT /api/v1/settings`, the dashboard, mobile and VS Code clients, real Slack and Teams services, and the
 Harbor's own handling of a probe beyond the route.
+
+### Third run (settings, and what merged after the second, 2026-12-22)
+
+The third run, on `7b1f1560c`, by a session that built none of it. It reads each field of `PUT /api/v1/settings`, which the
+first two runs left out, and the code that merged after `f94c4917b` (chat threads and the team feed, standing orders set
+from a conversation, the company structure, Diagnostics, battery packs and leased secrets as stored commands, standing
+approvals, `armada wake cancel`, landing modes and parked work, the Harbor token, the mission flow dialogs). It is a reading
+of the code with tests for what it fixed: no hostile captain, no containment run, no fuzzing. O-27 is inherent to Bot
+Framework and stays as it is.
+
+#### Settings, field by field
+
+Who may call: `PUT /api/v1/settings` is `AdminOnly`, a server admin; a tenant admin gets `403`. The WebSocket command
+`update_settings` runs as the route. Through the remote-access Proxy the route is read-only (`RelayedRoutePolicy`). A run
+of an employee is refused on REST, and MCP has only `get_usage_selection_settings` and `update_usage_selection_settings`
+(`AdminOnly`). So the question for each field is what a server admin's credential that is not a person (a personal token, a
+harness token, the CLI's stored session) can do with it. `SettingsActBody` judges each person-only group by whether it
+changes what is stored, so the settings as read go back unchanged with a token (`E2E.HostCommands`
+`server_rebuild_and_settings`).
+
+| Field or group | What a caller could do with it | What defends it | Third run |
+|---|---|---|---|
+| `remoteControl` (tunnel address, password, enrollment token) | Point the Admiral's tunnel at another relay, learn its secrets | `ChangeSignIn`: a person with an elevation; secrets masked on read, a masked value keeps the stored one | Holds (F-13, `Services.PersonOnly` `settings_sent_back`) |
+| `permissions` (turn and mission default policy, owner approval, prompt park) | `Bypass` for every run, so commands on hosts run without asking | `StandingCommandRule`: a person; an elevation from the CLI and the TUI | Holds; no elevation from the dashboard (O-36) |
+| `verification` | Lower the detection rate a reviewer must reach | `SetDetectionRate`: a person | Fixed (F-84) |
+| `selfVesselId`, with `POST /api/v1/server/rebuild` | Build and run code on the Admiral host as the Admiral | `RunHostCommand` for the rebuild, `StoreHostCommand` for the vessel; `audit.command` `ServerRebuild` | Fixed (F-85) |
+| `blackBox.storage`, `blackBox.summaryEndpointId` | Send the diffs and output of every tenant's failed work to an address of one's choice | `ChangeRecordDestination`: a person with an elevation | Fixed (F-86); the endpoint of one tenant serves only that tenant (F-88) |
+| The rest of `blackBox` (capture timeout, retention, sweeper, insight interval) | Keep evidence for less time | The role | Holds |
+| `runtimeLogins.managedRoot`, `runtimeLogins.launch` | Stop stripping the host's API keys from captains under a login, or move a login's key into another variable | `ChangeRecordDestination` | Fixed (F-86) |
+| The rest of `runtimeLogins` (verify and renewal intervals, the Admiral opening a sign-in terminal, Antigravity versions) | Start the vendor's own sign-in program on the Admiral host | The role; the programs are fixed | Holds |
+| `weathertop.enabled`, `weathertop.baseUrl` | Stop cost budgets counting usage that reports no cost; make the Admiral send a GET to any address | `ChangeBudget`: a person | Fixed for budgets (F-87); the address is not checked by `OutboundAddressPolicy` (O-36) |
+| `push` | The Expo token | Masked on read, kept when sent back; the address is fixed (`exp.host`) | Holds |
+| `outputRepairNormalizerCaptainId` | Send every tenant's stage output to one captain | Same tenant only (`OutputRepairService`) | Fixed (F-88) |
+| `retention`, `dataRetentionDays`, `requestHistoryRetentionDays` | Shorten the record of what agents and people did | The role; a server admin may delete `audit.*` events anyway | O-36 |
+| `import` | Widen the folders tenant admins may browse and import | The role | O-36, with O-07 |
+| `requireHarborForLaunch` | Run captains on the Admiral host | The role; hosted mode refuses that host (`HostedModePolicy`) | O-36 |
+| `landingMode`, `blockDependentsOfFailedStages`, merge queue numbers, recovery counts, tier-ups, Judge rework rounds, slice caps, stage timeouts and budgets | Change the default landing and the retry budgets | Range checks before anything is applied; the review gate and `CommitSecretCheck` hold in every landing mode; loop limits are guard settings (`ChangeGuards`) | Holds |
+| `usageSelection` (also the MCP tool), `concurrency`, `maxCaptains`, heartbeat and stall, `admiralPort`, `mcpPort`, `executives`, `conversations`, `usageCapture`, `routingData`, `repositoryHealth`, `fleetActions`, `storage`, prompt variant numbers, `stageInstructionsByReference` | Choose captains differently, slow or stop the server, move its listeners at the next restart, run the vendors' fixed usage programs | The role; bounds on every number and list (`CollectionBounds`) | Holds (a harness token changes captain selection: O-36) |
+
+Should more be a person's? Every field is a server admin's already. After this run the fields that reach a secret, a
+command, an address or a guard are a person's (`remoteControl`, `permissions`, `verification`, `selfVesselId`, the black box
+destination, the login variables, the Weathertop prices), those that reach a secret or a command with an elevation. The
+rest (O-36) are left with the role on purpose.
+
+#### Added since the second run
+
+| Case | What defends it | Where | Proof | Third run |
+|------|-----------------|-------|-------|-----------|
+| Reorganizing into the company structure | `TenantAdmin`; the act `AdoptCompanyStructure` when the call changes something (a dry run does not); checked again before an approval is stored; a freeze stops it; tenant from the caller | `CompanyReorganizationService`, `PersonOnlyActs`, `PersonProof` | `Services.CompanyReorganization` (`persons_only`), `E2E.CompanyStructure` (`deny`) | Holds |
+| Diagnostics of the agent CLIs on Harbors | Reads what each Harbor reported; runs no command on a Harbor; names a Harbor and its paths only to its owner, a tenant admin or a server admin | `RuntimeHostCheck` | `Services.RuntimeHostCheck` (`other_peoples_harbors`) | Holds |
+| The Harbor probe (hardened) | Only the Harbor's owner or a server admin, only a listed version or status command, word for word, at most 60 seconds | `AuthorityDecisionTable` (`OnForeignHarbor`), `HarborProbeCommands` | `Services.AuthorityDecisionTable` (`harbor_probe_owner_or_server_admin`), `Models.HarborProbeRequest` (`only_listed_commands_run`, `timeout_is_bounded`) | Holds |
+| The factory reset (hardened) | `AdminOnly`, `RestoreBackup` with an elevation, refused on PostgreSQL and while a captain works | `FactoryResetService` | `Database.FactoryReset` (`reset_or_refuse_by_provider`, `refused_while_a_captain_works`) | Holds |
+| Completing a mission that a person merged by hand, with a target branch | `TenantAdmin`; a safe branch name (no leading `-`, `..`, `refs/`, `armada/`); holds, the review gate and the merge queue checked; nothing is pushed, only checked on origin | `GitRevisionNames`, `HeldLandingTree` | `E2E.CompleteLandingEvidence` (`rest_explicit_review_gate_preserved`, `mcp_explicit_review_gate_preserved`) | Holds |
+| Landing mode of a vessel or voyage, and parked work | `TenantAdmin`, tenant and owner scope, an event for each change; `LocalMerge` needs paths a hosted tenant cannot set; parked work lands only on an explicit Land | `VesselRoutes`, `VoyageRoutes`, `HostedModePolicy`, `StageCompletionHandler` | `Client.Contract.LandingMode`, `Services.LostLandingRecovery` | Holds |
+| Moving a waiting reply to another captain | Only the conversation's owner; the captain must be one the caller can see, active and able to hold approvals | `ConversationService` | `E2E.OfficeQueue` (`waiting_reply_move_refusals`) | Holds for people of a tenant; a server admin in hosted mode can pick another tenant's captain (O-35) |
+| Dismissing failed background tasks | Writes only the caller's own dismissals | `InboxAnswers` | `E2E.Escalations`, `Services.InboxKinds` | Holds |
+| A mission reading the files handed to it (`get_artifact`), a Release stage calling `check_published` | Tenant scope first, then only the run's own mission, its attachments, lineage, findings and reports; a duty opens a tool only to its stage | `ArtifactService`, `McpRunScope`, `DutyCatalog` | `Services.RunTokens` (`reads_what_it_is_told_to`) | Holds |
+| Commands on Windows reach `cmd.exe` and PowerShell as written | Only command text that is a shell command by design (stored and chosen commands, held by O-26); path and variable probes refuse quotes and shell characters | `WindowsCommandPrompt`, `LocalHostCommandExecutor` | `Services.LocalHostCommandExecutor` (`shell_command_keeps_its_quotes`) | Holds |
+| Standing orders set from a conversation, team feed threads, two tenants with their own Slack app and Teams bot | The conversation comes from the run token only, for an employee's own order; a feed post uses the review's tenant; Slack text is escaped, so a title cannot write `<!channel>`; inbound goes to its tenant only | `WakeConversation`, `ChatFeedHandler`, `SlackText`, `ChatLinkService` | `Services.ChatTenants` (`inbound_goes_to_its_tenant`, `nothing_of_the_other`) | Holds. Not checked: whether a recurring wake in a person's conversation checks again that the person is active and still holds their role |
+| A release choosing its employees | A filter that names a tenant is always limited to it | `ScopedEnumerationFilter` | `Database.ScopedPaging` (`employees_page_with_viewer_scope`) | Holds (this change closed an earlier cross-tenant read) |
+| Waiting for a Harbor that reconnects on an interactive launch | Candidates by tenant and owner; at most 30 seconds, no lock held | `CaptainLaunchRouter`, `HarborLaunchObstacle` | `Services.HarborInteractiveLaunch` | Holds; the reason names other people's Harbors (O-34) |
+| Battery pack commands, leased secret programs, standing approvals | Stored commands (O-26); a standing approval asks the same checks as a manual one and never covers relayed proposals, a freeze or a held account | `HostCommandRule`, `StoredCommands`, `StandingApprovalService` | `E2E.StoredCommands` (`battery_pack`, `secret_lease`), `E2E.StandingApprovals` | Holds |
+| `armada wake cancel` | Asks before it cancels, `--yes` for scripts | `HelmConfirmation` | `Services.HelmConfirmation` | Holds |
+| The Harbor token | A new name for the Harbor credential on every surface; its kind, scope and checks are unchanged | `CredentialSurface` | `E2E.HarnessTokens`, `E2E.Authentication` | Holds |
+| Text an employee wrote, drawn as markdown in the mission flow dialogs, and the diff, log and record viewers | Markdown with no raw HTML, images of untrusted text shown as their address and never loaded; the diff is escaped before it becomes HTML | `Markdown` (`untrusted`), `DiffViewer` | `MissionFlowView.test.tsx` (rendering, not an attack) | Holds |
+| Rebuilding the Admiral | See F-85 | `PersonOnlyActs` (`RunHostCommand`), `CommandAudit` | `E2E.HostCommands` (`server_rebuild_and_settings`) | Fixed here (F-85) |
+
+Not checked by the third run: anything at runtime beyond the suites named, the recurring wake noted above, the
+dependencies (the build warns of advisory GHSA-r5w3-c3gf-w53h in YamlDotNet 16.3.0; whether Armada reaches the affected
+code was not checked), the dashboard, mobile and VS Code clients beyond the markdown above, and real Slack and Teams.
 
 ## Running agents safely
 
@@ -910,11 +993,11 @@ only within the caller's tenant (tenant admins) or the caller's own records (reg
 | GET | `/api/v1/doctor` | StatusRoutes | Status:Read | Authenticated | server-wide | path | - |
 | POST | `/api/v1/server/stop` | StatusRoutes | Server:Admin | AdminOnly | server-wide (admin) | no body / path | F-01 Fixed |
 | POST | `/api/v1/server/restart` | StatusRoutes | Server:Admin | AdminOnly | server-wide (admin) | no body / path | F-01 Fixed |
-| POST | `/api/v1/server/rebuild` | StatusRoutes | Server:Admin | AdminOnly | server-wide (admin) | typed JSON body | F-01 Fixed |
+| POST | `/api/v1/server/rebuild` | StatusRoutes | Server:Admin | AdminOnly | server-wide (admin) | typed JSON body | F-01 Fixed; F-85 Fixed |
 | GET | `/api/v1/server/rebuild/status` | StatusRoutes | Server:Read | AdminOnly | server-wide (admin) | path | - |
 | POST | `/api/v1/server/rollback` | StatusRoutes | Server:Admin | AdminOnly | server-wide (admin) | no body / path | F-01 Fixed |
 | GET | `/api/v1/settings` | StatusRoutes | Settings:Read | AdminOnly | server-wide (admin) | path | F-13 Fixed |
-| PUT | `/api/v1/settings` | StatusRoutes | Settings:Admin | AdminOnly | server-wide (admin) | typed JSON body | F-13 Fixed |
+| PUT | `/api/v1/settings` | StatusRoutes | Settings:Admin | AdminOnly | server-wide (admin) | typed JSON body | F-13 Fixed; F-84..F-88 Fixed ([each field](#settings-field-by-field)) |
 | POST | `/api/v1/server/reset` | StatusRoutes | Server:Admin | AdminOnly | server-wide (admin) | typed JSON body | - |
 | GET | `/api/v1/tenants` | TenantRoutes | Tenant:Read | AdminOnly | tenant (handler) | path + query | - |
 | POST | `/api/v1/tenants/enumerate` | TenantRoutes | Tenant:Read | AdminOnly | tenant (handler) | typed JSON body | - |
@@ -1196,7 +1279,7 @@ request logs (F-15).
 | Vessel health evaluation (`dotnet list package`, `npm outdated`/`audit`, git in the working tree) | Credential | TenantAdmin | Caller tenant | Fixed commands; repository-controlled MSBuild props can run during `dotnet list` | O-07 Open (untrusted repositories) |
 | Docks and git (provision, worktrees, push, merge, purge, repair) | Credential | TenantAdmin for writes | Caller tenant | Branch names passed as git arguments (ArgumentList) | F-11 Fixed |
 | Vessel delete (bare repository and dock directory removal) | Credential | TenantAdmin | Caller tenant | Managed-root guard | F-11 Fixed |
-| Self-rebuild (`POST /server/rebuild`: git worktree, `dotnet publish`, `npm run build`, cutover), restart, rollback | Credential | AdminOnly | Server-wide | `SourcePath` must exist; `Ref` passed to git | F-01 Fixed |
+| Self-rebuild (`POST /server/rebuild`: git worktree, `dotnet publish`, `npm run build`, cutover), restart, rollback | Credential; a rebuild a signed-in person with an elevation (`RunHostCommand`) | AdminOnly | Server-wide | `SourcePath` must exist; `Ref` passed to git; `audit.command` `ServerRebuild` | F-01 Fixed; F-85 Fixed |
 | Backup and restore (REST download and upload; MCP and WebSocket with host paths) | Credential | AdminOnly | Server-wide (backups include `settings.json` with secrets) | Restore replaces the database and settings from the zip | F-03 Fixed; O-12 Accepted |
 | Factory reset (`POST /server/reset`: deletes logs, docks, repos, and the database) | Credential | AdminOnly | Server-wide | none | - |
 | Status doctor (`GET /doctor`: `git --version`, `command -v` for fixed names) | Credential | Authenticated | Server-wide | Fixed inputs | - |
