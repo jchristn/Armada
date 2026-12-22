@@ -55,6 +55,27 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("mission_names_its_vessel_and_employee", "A failed mission's item names its vessel and the employee whose work it is, so its card says where it belongs", async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    DatabaseDriver db = testDb.Driver;
+                    Vessel vessel = await db.Vessels.CreateAsync(new Vessel("payments-api", "https://example.invalid/repo"));
+                    Employee engineer = await db.Employees.CreateAsync(new Employee("Software Engineer", "employee.worker"));
+                    await db.Missions.CreateAsync(new Mission("Append line") { Status = MissionStatusEnum.Failed, VesselId = vessel.Id, EmployeeId = engineer.Id });
+                    await db.Missions.CreateAsync(new Mission("No vessel") { Status = MissionStatusEnum.Failed });
+
+                    InboxService inbox = new InboxService(db, CreateLogging());
+                    List<InboxItem> items = await InboxTestPages.AllAsync(inbox, AuthContext.Authenticated("ten_inbox", "usr_inbox", true, false, "Test"));
+                    InboxItem failed = items.Single(i => i.EntityName == "Append line");
+                    AssertEqual(vessel.Id, failed.VesselId, "vessel id");
+                    AssertEqual("payments-api", failed.VesselName, "vessel name");
+                    AssertEqual("Software Engineer", failed.EmployeeName, "employee name");
+                    InboxItem alone = items.Single(i => i.EntityName == "No vessel");
+                    AssertNull(alone.VesselName, "a mission without a vessel names none");
+                }
+            }));
+
             cases.Add(CaseAsync("no_category_cap", "Every failed mission is in the inbox: 181 failed missions list as 181, not a capped 100", async () =>
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())

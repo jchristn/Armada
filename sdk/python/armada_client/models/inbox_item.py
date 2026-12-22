@@ -54,6 +54,9 @@ _WIRE_NAMES = camel_names(
     "ExpiresUtc",
     "TimeoutDecision",
     "EmployeeId",
+    "EmployeeName",
+    "VesselId",
+    "VesselName",
     "AskedBy",
     "Recommendation",
     "LineageId",
@@ -95,6 +98,9 @@ class InboxItem:
         expires_utc (datetime.datetime | None | Unset):
         timeout_decision (ApprovalTimeoutDecisionEnum | None | Unset):
         employee_id (None | str | Unset):
+        employee_name (None | str | Unset):
+        vessel_id (None | str | Unset):
+        vessel_name (None | str | Unset):
         asked_by (None | str | Unset):
         recommendation (None | str | Unset):
         lineage_id (None | str | Unset):
@@ -131,6 +137,9 @@ class InboxItem:
     expires_utc: datetime.datetime | None | Unset = UNSET
     timeout_decision: ApprovalTimeoutDecisionEnum | None | Unset = UNSET
     employee_id: None | str | Unset = UNSET
+    employee_name: None | str | Unset = UNSET
+    vessel_id: None | str | Unset = UNSET
+    vessel_name: None | str | Unset = UNSET
     asked_by: None | str | Unset = UNSET
     recommendation: None | str | Unset = UNSET
     lineage_id: None | str | Unset = UNSET
@@ -287,6 +296,24 @@ class InboxItem:
         else:
             employee_id = self.employee_id
 
+        employee_name: None | str | Unset
+        if isinstance(self.employee_name, Unset):
+            employee_name = UNSET
+        else:
+            employee_name = self.employee_name
+
+        vessel_id: None | str | Unset
+        if isinstance(self.vessel_id, Unset):
+            vessel_id = UNSET
+        else:
+            vessel_id = self.vessel_id
+
+        vessel_name: None | str | Unset
+        if isinstance(self.vessel_name, Unset):
+            vessel_name = UNSET
+        else:
+            vessel_name = self.vessel_name
+
         asked_by: None | str | Unset
         if isinstance(self.asked_by, Unset):
             asked_by = UNSET
@@ -378,6 +405,12 @@ class InboxItem:
             field_dict["TimeoutDecision"] = timeout_decision
         if employee_id is not UNSET:
             field_dict["EmployeeId"] = employee_id
+        if employee_name is not UNSET:
+            field_dict["EmployeeName"] = employee_name
+        if vessel_id is not UNSET:
+            field_dict["VesselId"] = vessel_id
+        if vessel_name is not UNSET:
+            field_dict["VesselName"] = vessel_name
         if asked_by is not UNSET:
             field_dict["AskedBy"] = asked_by
         if recommendation is not UNSET:
@@ -642,6 +675,33 @@ class InboxItem:
 
         employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
 
+        def _parse_employee_name(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        employee_name = _parse_employee_name(d.pop("EmployeeName", UNSET))
+
+        def _parse_vessel_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        vessel_id = _parse_vessel_id(d.pop("VesselId", UNSET))
+
+        def _parse_vessel_name(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        vessel_name = _parse_vessel_name(d.pop("VesselName", UNSET))
+
         def _parse_asked_by(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -741,6 +801,9 @@ class InboxItem:
             expires_utc=expires_utc,
             timeout_decision=timeout_decision,
             employee_id=employee_id,
+            employee_name=employee_name,
+            vessel_id=vessel_id,
+            vessel_name=vessel_name,
             asked_by=asked_by,
             recommendation=recommendation,
             lineage_id=lineage_id,

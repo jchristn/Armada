@@ -9803,6 +9803,7 @@ tr.is-wanted-row > td { background: color-mix(in srgb, var(--accent) 12%, transp
 .freeze-banner-text { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 .freeze-work { margin: 0.25rem 0; padding-left: 1.1rem; max-height: 12rem; overflow-y: auto; }
 .what-changed-grant { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.what-changed-keep { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
 .lineage-timeline { list-style: none; margin: 0.75rem 0; padding: 0 0 0 1rem; border-left: 2px solid var(--border); }
 .lineage-timeline li { position: relative; display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 0.75rem; padding: 0.45rem 0; font-size: 0.88rem; }
 .lineage-timeline li::before { content: ''; position: absolute; left: calc(-1rem - 6px); top: 0.8rem; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }

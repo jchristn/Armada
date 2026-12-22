@@ -12,8 +12,8 @@ export function isFeedbackItem(item: InboxItem): boolean {
 }
 
 /** The card of a question, a dispute or a stop by a limit. */
-export default function FeedbackItemCard({ item, highlighted, onChanged }: { item: InboxItem; highlighted?: boolean; onChanged: () => void }) {
-  if (item.kind === INBOX_KINDS.escalation && item.escalation) return <EscalationCard escalation={item.escalation} highlighted={highlighted} onChanged={onChanged} />;
-  if (item.kind === INBOX_KINDS.dispute && item.dispute) return <DisputeCard dispute={item.dispute} highlighted={highlighted} onChanged={onChanged} />;
+export default function FeedbackItemCard({ item, highlighted, onChanged, onGone }: { item: InboxItem; highlighted?: boolean; onChanged: () => void; /** Answered elsewhere first. */ onGone?: () => void }) {
+  if (item.kind === INBOX_KINDS.escalation && item.escalation) return <EscalationCard escalation={item.escalation} highlighted={highlighted} onChanged={onChanged} onGone={onGone} />;
+  if (item.kind === INBOX_KINDS.dispute && item.dispute) return <DisputeCard dispute={item.dispute} highlighted={highlighted} onChanged={onChanged} onGone={onGone} />;
   return <GuardFreezeCard item={item} highlighted={highlighted} onChanged={onChanged} />;
 }

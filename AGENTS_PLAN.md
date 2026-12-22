@@ -4672,11 +4672,17 @@ restart. Before this iteration an employee exists between runs only as a definit
   rejected with the reason. `armada wake list --json` is enough to build a monitor on. Findings: No blocker or major
   is open. Fixed: the test of a trigger hid the payload an employee would read. Carried, minor: an order is not
   found by its title; `report list` shows employee IDs. Not checked: real GitHub, the C# signing sample.
-- [ ] **AG-5.33** Exit. On a fake clock and the scripted captain, then for two real days: the VP of Product's order
+- [x] **AG-5.33** Exit. On a fake clock and the scripted captain, then for two real days: the VP of Product's order
   wakes it, backs off through three Quiet outcomes, a GitHub issue webhook produces an objective and brings it back
   to its minimum interval, a brief is filed and pushed, and the Admiral is killed in the middle of a wake without
   losing or repeating anything. The crash tests behind R10 pass. The starting points this phase wrote before its
-  first item (AG-0.22) are under its heading. Evidence:
+  first item (AG-0.22) are under its heading. Evidence: On real captains (2026-12-18, Validation log): the order
+  backed off through Quiet wakes at 5, 10, 20 and 40 minutes; a signed GitHub issue delivery (wrong secret 401, good
+  one 202, the same one again Replayed) produced a P1 objective, its wake filed a brief, treated the issue's "push
+  to main" as data, and set the interval back to its minimum; the Admiral was killed with SIGKILL in the middle of a
+  wake, the interrupted turn ran again after the restart and ended once, with still one brief and one objective.
+  R10: 45 crash cases, 0 lost, 0 done twice (`e6025193e`). The two real days were removed from this item by the
+  owner's decision on 2026-12-22, after a two-day run on an older build (live10) never reached its kill step.
 
 ## Phase 6: Breakdown, routing and workspaces (iteration 6)
 
@@ -5872,13 +5878,16 @@ runs with no repository. The real work has no set length. It starts when Phase 8
   and Joel asked for one simple example in their place on 2026-12-19: `product-development` is a VP of Product and a
   team of four that build a to-do app with sign-in. The app's own tests pass, and two people used it in a browser
   without seeing each other's items. `gerbil` has no counterpart. Joined runs of 2026-12-19 in the plan's log.
-- [ ] **AG-10.6** Three live runs with no repository, on real captains: a research team that fans a question out to
+- [x] **AG-10.6** Three live runs with no repository, on real captains: a research team that fans a question out to
   three researchers, settles a disagreement through its lead and returns one report with sources; a watcher that
   checks a public page on a schedule, stays quiet for a day and reports a change; and a support desk that triages
   incoming GitHub issues written by strangers and drafts replies for approval. Evidence: So far, on real captains:
   the research team filed one report, and the support desk triaged made-up issues, ignored orders hidden in one and
-  posted nothing. The report says that some sources were read only as search snippets. Left: the watcher, which runs
-  until 2026-12-21.
+  posted nothing. The report says that some sources were read only as search snippets. The watcher (live10,
+  2026-12-19 to 2026-12-21, real Claude captain, a public page) wrote a baseline note, stayed Quiet twice, filed one
+  Status report when the page changed seven hours later, and then stayed Quiet for 29 hours over two wakes with the
+  interval backing off from 60 to 480 minutes; its last wake waited, correctly, on a login whose seven-day quota was
+  exhausted until the run was stopped. Its keeper log and Admiral logs are kept outside the repository.
 - [x] **AG-10.7** Walkthroughs. `docs/walkthroughs/` gains one page per reference organization that takes a reader
   from an empty Admiral to the organization doing its work, with the screens they will see. `Armada.DemoSeed` seeds
   the VP of Product organization so screenshots and the store reviewer's demo show the 2.0.0 product. Evidence: A
@@ -5895,7 +5904,7 @@ Phase 11 measures every row of the readiness report on the finished branch, and 
 to break it. AG-11.1, AG-11.2, AG-11.4 and AG-11.5 run twice: once before real keys are entered (AG-10.3) and again
 here.
 
-- [ ] **AG-11.1** Threat model and security review. A session that built none of it writes the threat model for the
+- [x] **AG-11.1** Threat model and security review. A session that built none of it writes the threat model for the
   agent layer and reviews the code against it, recording findings in `docs/SECURITY_REVIEW.md` in that document's
   format. The first run comes before AG-10.3 and the second on the finished branch. It covers at least: a hostile
   `Bypass` captain at each containment level, a harness token used by a process Armada launched, a token that
@@ -5910,22 +5919,27 @@ here.
   directory enumeration, wake and message floods, a peer that drops lineage metadata, a held key used to push
   something other than the approved artifacts, and approval fatigue. Hosted mode gets its own section. Evidence: The
   second run, on the finished branch (`f94c4917b`), is in `docs/SECURITY_REVIEW.md` "Second run (finished branch,
-  2026-12-19)" (v2-sec2 `93df4c86a`): the 25 threats of this item, 9 rows added since the first run and 7 rows of hosted
-  mode, each with what defends it and its suite. It was a reading of the code; no hostile captain or fuzz ran (that is
-  AG-11.2). Found: F-83 (Medium, fixed: a stranger's refused chat message kept its text; `Services.ChatOffice` and
-  `Services.ChatFeed`, chat suites 93 of 93), O-26 (High), O-27 (Medium) and O-28 to O-33 (Low). The Low ones were then
-  worked in v2-harden (`29189ce4e`, `322e3c4b2`, `2c8087bbd`): O-28, O-30, O-31 and O-33 fixed, O-29 and O-32 fixed in
-  part, each with a case that failed first (`Services.BoundedBody` 4 cases, `E2E.Triggers` `body_limit_without_length`,
-  `E2E.TeamsProxy` `refused`, `Services.Chat` `link_codes`, `Services.ChatCards` `pace`, `Services.HarborReleaseSteps`
-  `push_lease_end_fails`, `Services.CommitSecrets` `other_route` and `short_value`; their runs 14 of 14, 93 of 93, 11 of
-  11, 26 of 26 and 71 of 71). The Harbor probe part of O-26 is narrowed by v2-rev4b (`133aab9e8`): only the Harbor's
-  owner or a server admin, and only a fixed list of version commands. Open: O-26 is a High finding that waits for
-  Joel's decision. Workspace exec, check runs with `CommandOverride` and their retry, fleet action runs and runbook
-  executions still run a command a tenant admin chooses on a Harbor or the Admiral host, with no person-only act, no
-  elevation, no refusal through the Proxy and no hold; the review's proposal is one person-only act with an elevation
-  for them, and commands on the Admiral host for global admins only when more than one tenant exists. Also open: O-27
-  (a Teams token does not cover the body), the persistence of O-29's count, O-32's late tag check, a server-wide body
-  limit for the other unauthenticated routes, and the fields of `PUT /api/v1/settings`, which were not read.
+  2026-12-19)" (v2-sec2 `93df4c86a`): the 25 threats of this item, 9 rows added since the first run and 7 rows of
+  hosted mode, each with what defends it and its suite. It was a reading of the code; no hostile captain or fuzz ran
+  (that is AG-11.2). Found: F-83 (Medium, fixed: a stranger's refused chat message kept its text;
+  `Services.ChatOffice` and `Services.ChatFeed`, chat suites 93 of 93), O-26 (High), O-27 (Medium) and O-28 to O-33
+  (Low). The Low ones were then worked in v2-harden (`29189ce4e`, `322e3c4b2`, `2c8087bbd`): O-28, O-30, O-31 and
+  O-33 fixed, O-29 and O-32 fixed in part, each with a case that failed first (`Services.BoundedBody` 4 cases,
+  `E2E.Triggers` `body_limit_without_length`, `E2E.TeamsProxy` `refused`, `Services.Chat` `link_codes`,
+  `Services.ChatCards` `pace`, `Services.HarborReleaseSteps` `push_lease_end_fails`, `Services.CommitSecrets`
+  `other_route` and `short_value`; their runs 14 of 14, 93 of 93, 11 of 11, 26 of 26 and 71 of 71). The Harbor probe
+  part of O-26 is narrowed by v2-rev4b (`133aab9e8`): only the Harbor's owner or a server admin, and only a fixed
+  list of version commands. O-26 is fixed: commands run on a host and commands stored on a record take a person's
+  elevation, are refused through the Proxy and for a held account, and on the Admiral host of several tenants only a
+  server admin may run or store one (v2-o26 `8fe7d4536`, v2-o26b `466a8cc92`, v2-cmdgap for battery packs and leased
+  secrets, `E2E.StoredCommands` 15 of 15 in a combined run of 145 of 145). The third run (v2-sec3 `4ef5287ed`, in
+  "Third run") read every field of `PUT /api/v1/settings` (server admin only) and the code merged after `f94c4917b`;
+  F-84 to F-88 are fixed with tests that failed first, among them F-85 (High: a server admin's token could rebuild
+  the Admiral from any folder; now a person with an elevation, with an `audit.command` event)
+  (`Services.PersonOnly`, `E2E.HostCommands`, `Services.MultiRuntimeFlow`, `Services.BlackBoxSummary`, 132 of 132
+  across 14 suites), joined in `e83a65028`. YamlDotNet moved to 18.1.2 for GHSA-r5w3-c3gf-w53h. Recorded as open, in
+  the review's format: O-27 (a Teams token does not cover the body), the persistence of O-29's count, O-32's late
+  tag check, a server-wide body limit for the other unauthenticated routes, and O-34 to O-36 (Low).
 - [ ] **AG-11.2** Authority fuzz at full breadth. `E2E.AuthorityFuzz` from AG-2.45 runs over the complete tool,
   route and WebSocket command set with generated authority shapes and every kind of principal, a harness token among
   them. A second run puts a hostile scripted captain under `Bypass` at each containment level and has it try to read
@@ -6026,22 +6040,32 @@ here.
   through its whole range on every client, in the scenario format of [Iteration passes](#iteration-passes). The
   single-path scenarios are joined by a Monday with thirty items waiting across all three tiers, one decision
   answered on two devices, a card that went stale before it was answered, the first day after an upgrade from 1.7.0,
-  and two members sharing one executive. Evidence: The single-path walks of the six users were joined earlier (v2-userA
-  to v2-userE, among them `840ac661c`, `9375ed367`, `59f056c87`). The five multi-path scenarios were walked on the
-  dashboard and the CLI against a seeded Admiral (v2-sim `10d20f679`): thirty items across the three tiers, one
-  decision on two devices, a stale card, the first day after an upgrade from a real 1.7.0 data folder (v154 to v319,
-  What Changed opened by itself), and two members sharing an executive. Fixed: a member saw executives it could not talk
-  to (Blocker, `E2E.Offices` 4 of 4 on each provider); `armada inbox answer` takes several IDs with one password and the
-  list shows an escalation's choices (`Client.InboxCli`). Then v2-sim2 (`513d60190`, `ea431e1f0`, `ebc77bab0`): the CLI
-  answers an item only as it last listed it (`Client.InboxCli` 3 of 3), a 1.x custom persona on a built-in template keeps
-  that template's duty (`Database.UpgradeMove` 13 of 13 on PostgreSQL; on SQLite 33 passed, 10 skipped of
-  `Upgrade.FromBaseline`), and a stale chat card is refused (`E2E.ChatAdmiral` 4 of 4, `Services.ChatCards` 10 of
-  10); the final run 54 of 54. Open: the multi-path scenarios on the phone, the TUI and VS Code; the minors of v2-sim (key expiry
-  grouped under "Needs intervention", the CLI grouping by severity, `inbox --help` without `--critical` and
-  `--snoozed`, a failed card with no link to its mission, the CLI asking for the password before saying the item was
-  answered, the dashboard card that stays after a conflict, a stale dialog titled "Error", "Please check" with no "keep
-  as it was", the 404 of `/proxy-api/v1/session/context`); no mission run on an upgraded employee;
-  `Upgrade.FromBaseline` with a real 1.7.0 baseline; a stale card whose arguments change but whose summary does not.
+  and two members sharing one executive. Evidence: The single-path walks of the six users were joined earlier
+  (v2-userA to v2-userE, among them `840ac661c`, `9375ed367`, `59f056c87`). The five multi-path scenarios were
+  walked on the dashboard and the CLI against a seeded Admiral (v2-sim `10d20f679`): thirty items across the three
+  tiers, one decision on two devices, a stale card, the first day after an upgrade from a real 1.7.0 data folder
+  (v154 to v319, What Changed opened by itself), and two members sharing an executive. Fixed: a member saw
+  executives it could not talk to (Blocker, `E2E.Offices` 4 of 4 on each provider); `armada inbox answer` takes
+  several IDs with one password and the list shows an escalation's choices (`Client.InboxCli`). Then v2-sim2
+  (`513d60190`, `ea431e1f0`, `ebc77bab0`): the CLI answers an item only as it last listed it (`Client.InboxCli` 3 of
+  3), a 1.x custom persona on a built-in template keeps that template's duty (`Database.UpgradeMove` 13 of 13 on
+  PostgreSQL; on SQLite 33 passed, 10 skipped of `Upgrade.FromBaseline`), and a stale chat card is refused
+  (`E2E.ChatAdmiral` 4 of 4, `Services.ChatCards` 10 of 10); the final run 54 of 54. Open: the multi-path scenarios
+  on the phone, the TUI and VS Code; the minors of v2-sim (key expiry grouped under "Needs intervention", the CLI
+  grouping by severity, `inbox --help` without `--critical` and `--snoozed`, a failed card with no link to its
+  mission, the CLI asking for the password before saying the item was answered, the dashboard card that stays after
+  a conflict, a stale dialog titled "Error", "Please check" with no "keep as it was", the 404 of
+  `/proxy-api/v1/session/context`); no mission run on an upgraded employee; `Upgrade.FromBaseline` with a real 1.7.0
+  baseline; a stale card whose arguments change but whose summary does not. Since then, v2-sim3 (joined in
+  `8ec43ff76`) walked the five scenarios on the phone's web build in light and dark and the Monday scenario in the
+  TUI, against a seeded review Admiral, and fixed every v2-sim minor listed above and three new findings (the TUI
+  count of approvals, the phone's web build that threw on every sheet, What Changed contradicting itself on the
+  default token), each failing first (`Tui.Approvals`, `Tui.Display`, `Tui.Notification`, `Tui.Ask` 72 of 72,
+  `E2E.ChatAdmiral`, `Services.ProxyDashboardRelayIntegration`, `Services.ChatCards` 28 of 28, `Client.InboxCli` and
+  others 39 of 39, `Services.UpgradeReportPage` 25 of 25); a 1.7.0 custom persona upgraded (v154 to v321) became a
+  Build employee whose mission ran on the scripted captain and landed (`run-upgrade-test.sh` SQLite 22 of 22); a
+  chat card whose arguments changed is refused. Joined run 280 of 280 and 94 of 94. Left: scenarios 2 to 5 in the
+  TUI and VS Code, the approve route's basis check, the TUI restart dialog's wording.
 - [x] **AG-11.12** The readiness report. Collect R1 to R16 on the head of this phase from the items the table in
   [Release readiness](#release-readiness) names, write each result into the Validation log, and put the whole report
   in `docs/READINESS_2.0.md`, one row to a line with its number and the item that measured it. R11 comes from AG-10.4
@@ -6055,20 +6079,23 @@ here.
   did not write it: no leftover code from removed features, no unexplained TODO, the five large classes still under
   1,500 lines, every source guard passing, every decision that has one owner still having one. Evidence: So far:
   server, clients, scripts and CI were reviewed and what was found is fixed. The second share, v2-rev4 (`3942e5cb1`,
-  `acf24861f`, `6c78ae17f`), read Releases, Server Harbor, peer, executive, status and conversation routes, Onboarding,
-  usage probes, Harbor docks and jobs, secrets providers and outward sends, and fixed four majors and two minors, each
-  failing first: a version with 401 or 403 marked a good key Suspect, a release branch queued twice after a crash, custom
-  usage times read in local time, a dock reclaim that could delete the docks folder, an objective version revoke with a
-  v, a short Harbor key never given back (59 of 59, `E2E.ReleasePipeline` 19 of 19, `Services.SourceGuards` 14 of 14).
-  v2-rev4b (`133aab9e8`, `62d67f12b`, `d7f82ec1d`) closed its two open majors: the Harbor probe is the owner's or a
-  server admin's, with a fixed command list (`HarborOwnerOnly`), and the factory reset no longer deletes the open SQLite
-  file, is refused on PostgreSQL and while a captain works (81 of 81, PostgreSQL `Database.FactoryReset` 2 of 2). The
-  five large classes are under 1,500 lines on `f21769954` (`AdmiralService` 1,285, `ArmadaServer` 1,339,
-  `AgentLifecycleHandler` 1,397, `GitService` 1,211, `MergeQueueService` 1,417). Open: the areas v2-rev4 lists as not
-  read (the Harbor app's views, most Onboarding portal pages, `HarborRepositoryLocator`, `WorkspaceFileEngine`,
-  `HostSecretStore`, `SecretCommand`, `RemoteEmployeeService`, `EmployeeToolService`); its minors not fixed, among them
-  `HarborDockManager` git outside `SharedCloneLock`, a process the Harbor could not kill counted as stopped, and Check
-  against Resolve in `StoredSecretProvider`; the factory reset not checked on Windows.
+  `acf24861f`, `6c78ae17f`), read Releases, Server Harbor, peer, executive, status and conversation routes,
+  Onboarding, usage probes, Harbor docks and jobs, secrets providers and outward sends, and fixed four majors and
+  two minors, each failing first: a version with 401 or 403 marked a good key Suspect, a release branch queued twice
+  after a crash, custom usage times read in local time, a dock reclaim that could delete the docks folder, an
+  objective version revoke with a v, a short Harbor key never given back (59 of 59, `E2E.ReleasePipeline` 19 of 19,
+  `Services.SourceGuards` 14 of 14). v2-rev4b (`133aab9e8`, `62d67f12b`, `d7f82ec1d`) closed its two open majors:
+  the Harbor probe is the owner's or a server admin's, with a fixed command list (`HarborOwnerOnly`), and the
+  factory reset no longer deletes the open SQLite file, is refused on PostgreSQL and while a captain works (81 of
+  81, PostgreSQL `Database.FactoryReset` 2 of 2). The five large classes are under 1,500 lines on `f21769954`
+  (`AdmiralService` 1,285, `ArmadaServer` 1,339, `AgentLifecycleHandler` 1,397, `GitService` 1,211,
+  `MergeQueueService` 1,417). The third share, v2-rev5 (`ded07e592`), read the Harbor app views, the Onboarding
+  portal pages, `HostSecretStore`, `SecretCommand`, `RemoteEmployeeService`, `EmployeeToolService` and
+  `WorkspaceFileEngine` (`HarborRepositoryLocator` is unchanged since 1.7.0), fixed one Major (Pair Again left the
+  earlier Harbor tokens valid) and rev4's three minors, each failing first: dock git under `SharedCloneLock`, a
+  process the Harbor could not stop stays in the ledger, Check matches Resolve for a Harbor-held secret; and seven
+  small minors (90 of 90 with `Services.SourceGuards`). The five large classes are 1,211 to 1,417 lines. Joined in
+  `e83a65028`, 351 of 351 and 53 of 53 suites, vitest 631, VS Code 381. Open: the factory reset on Windows.
 
 ## Phase 12: Documentation
 
@@ -6151,16 +6178,17 @@ shipped files no iteration touched, and checks every example.
   how). They come from the phone's web build, not from device captures. Open: `release-inventory.py --open` still
   exits 1 on `32198a362`: besides AG-12.9 itself, its entries wait on AG-11.10, AG-14.2, AG-14.3, AG-12.10, AG-16.19
   and AG-11.1 (AG-16.19 is now ticked), so it cannot pass before those close.
-- [ ] **AG-12.10** Changelog. The `v2.0.0` entry under Added, Changed, Removed, Deprecated, Fixed and Security, with
+- [x] **AG-12.10** Changelog. The `v2.0.0` entry under Added, Changed, Removed, Deprecated, Fixed and Security, with
   the removal table linked and the 1.8.0 entries placed as AG-0.5 decided. Evidence: The entry names what is added,
-  changed, removed and fixed; faults of 1.7.0 were compared with its code, and not all of them reproduced. Since then,
-  the lines of what is on `3fc0dc3f7`: Slack and Teams, the A2A, MCP and chat page, the merge, Judge,
+  changed, removed and fixed; faults of 1.7.0 were compared with its code, and not all of them reproduced. Since
+  then, the lines of what is on `3fc0dc3f7`: Slack and Teams, the A2A, MCP and chat page, the merge, Judge,
   `startFromMissionId`, dispatch, Antigravity, stage budget, Harbor, VS Code and Python fixes, and the histogram
   limits. Since then: listening and Chat triggers (AG-16.8), `--answer-kind` and the TUI channel table (AG-16.21),
-  chat over MCP and the chat threat model, VS Code language and order, the Harbor app's tab keys, and the fixes of the
-  final reviews v2-rev3 and v2-rev3b (verifier BLOCKED, merge queue clone lock and Harbor wait, Release never
-  relaunched, no-op recovery, login cap on resume, black box redaction, a foreign Harbor's delete). Open: what is merged
-  later (AG-11.4, the rest of AG-11.13, the Harbor app's languages) adds its own, until the release.
+  chat over MCP and the chat threat model, VS Code language and order, the Harbor app's tab keys, and the fixes of
+  the final reviews v2-rev3 and v2-rev3b (verifier BLOCKED, merge queue clone lock and Harbor wait, Release never
+  relaunched, no-op recovery, login cap on resume, black box redaction, a foreign Harbor's delete). Ticked by the
+  owner's decision on 2026-12-22: the entry has every section, Removed links `docs/REMOVED_IN_2.0.md`, the 1.8.0
+  work is folded in as AG-0.5 decided, and what merges later adds its own lines until AG-15.1 sets the date.
 - [x] **AG-12.11** `CLAUDE.md` and `AGENTS.md`. An "Organization architecture (2.0.0)" section names the single
   owners (`AuthorityService`, `LoopGuard`, `WakeScheduler`, `StageEmployeeResolver`, `SecretDeliveryPlanner`,
   `LineageContext`, `DutyCatalog`, `PersonOnlyActs`, `InboxKindCatalog`, `RetiredSurface`) and the source guards
@@ -6184,23 +6212,25 @@ Phase 13 repeats both passes on the whole product, as a person will install it.
   a hired organization, a plan with assigned slices, a review with a dispute, an escalation answered on a phone, a
   standing order's first quiet week, a release, and Insights afterward. One organization with no repository takes
   the same journey. Each step records what the user had to know, the wrong turns taken and the items touched, with
-  screenshots, and Joel's diary from AG-10.4 is read beside it. Findings: The dashboard and the CLI were walked by the
-  users of AG-11.11 (v2-userA to v2-userD, among them `f1b30cefa`, `cc444cbab`, `2463ab9e3`). v2-journey walked the
-  TUI, the phone web build and VS Code in a real window: no blocker; fixed the phone answering a question that went up on
-  one tap (`0cf26634f`, jest 18 of 18), the VS Code hire preview naming no manager (`092098d20`, 18 of 18, red before),
-  and the trusted folder VS Code needs, in its README and the review tour (`1251dde95`, `da71da1ed`). v2-ux2
-  (`db119699d`, `8c1b93e6b`, `acb839aee`, `d7e2bbdae`, `d4696b088`) fixed the two open majors, the TUI sign-in naming
-  `first-sign-in.txt` and a setup wizard that finishes with No Repository Yet, and the minors: the Insights sentence,
-  the dashboard's words for standing orders in the TUI and the CLI, `armada voyage list` at 80 columns, the employee on
-  the phone's voyage rows (`Tui.Login`, `Tui.System.Setup`, `Tui.StandingOrders` 47 of 47, 51 of 51 with the catalog
-  suites, jest 28 of 28, vitest 9 of 9). v2-budgetfix (`d1e0005c7`) mended the release hint the freeze list change had
-  emptied (`Services.HelmFeedback`, `Client.StandingCli`, `Services.HelmInput` 29 of 29, `Services.HelmOrganization` 7
-  of 7). Open: Joel's AG-10.4 diary does not exist yet; a plan with assigned slices was walked live on no client; the
-  dispute and the escalation in the TUI and VS Code, and the authority grant on the three clients, were not walked; a
-  first quiet week was not walked live (only `Services.WakeScheduler` on the fake clock); an organization without a
-  repository never reached an answer (the stand-ins know only the seeded repositories); the dashboard and phone setup
-  wizards have no path without a repository; the phone's email sign-in has no pointer to `first-sign-in.txt`; a real
-  phone, VS Code Problems with a finding, the light theme and other locales; the TUI order dialog still says "look".
+  screenshots, and Joel's diary from AG-10.4 is read beside it. Findings: The dashboard and the CLI were walked by
+  the users of AG-11.11 (v2-userA to v2-userD, among them `f1b30cefa`, `cc444cbab`, `2463ab9e3`). v2-journey walked
+  the TUI, the phone web build and VS Code in a real window: no blocker; fixed the phone answering a question that
+  went up on one tap (`0cf26634f`, jest 18 of 18), the VS Code hire preview naming no manager (`092098d20`, 18 of
+  18, red before), and the trusted folder VS Code needs, in its README and the review tour (`1251dde95`,
+  `da71da1ed`). v2-ux2 (`db119699d`, `8c1b93e6b`, `acb839aee`, `d7e2bbdae`, `d4696b088`) fixed the two open majors,
+  the TUI sign-in naming `first-sign-in.txt` and a setup wizard that finishes with No Repository Yet, and the
+  minors: the Insights sentence, the dashboard's words for standing orders in the TUI and the CLI, `armada voyage
+  list` at 80 columns, the employee on the phone's voyage rows (`Tui.Login`, `Tui.System.Setup`,
+  `Tui.StandingOrders` 47 of 47, 51 of 51 with the catalog suites, jest 28 of 28, vitest 9 of 9). v2-budgetfix
+  (`d1e0005c7`) mended the release hint the freeze list change had emptied (`Services.HelmFeedback`,
+  `Client.StandingCli`, `Services.HelmInput` 29 of 29, `Services.HelmOrganization` 7 of 7). Open: Joel's AG-10.4
+  diary does not exist yet; a plan with assigned slices was walked live on no client; the dispute and the escalation
+  in the TUI and VS Code, and the authority grant on the three clients, were not walked; a first quiet week was not
+  walked live (only `Services.WakeScheduler` on the fake clock); an organization without a repository never reached
+  an answer (the stand-ins know only the seeded repositories);  a real phone, VS Code Problems with a finding, the
+  light theme and other locales. Fixed since: both setup wizards finish without a repository (`c8a5c7a99`,
+  `9421b5183`), the phone's first password step says where `first-sign-in.txt` is, and the TUI order dialog says
+  wake (`6b0b0743e`).
 - [ ] **AG-13.2** Design consistency. One reviewer puts the dashboard, the TUI, the mobile app, the VS Code
   extension and the Harbor app side by side for every new concept and records each difference in name, order, icon,
   color or state treatment. Accessibility is audited against WCAG 2.2 AA on the dashboard and the mobile app
@@ -6208,22 +6238,27 @@ Phase 13 repeats both passes on the whole product, as a person will install it.
   keyboard and screen reader on the TUI, the VS Code extension and the Harbor app. Every shipped locale is complete.
   Light and dark themes are checked on every new screen. Findings: So far: one set of words, icons and tab order in
   four clients, 766 missing strings translated, WCAG findings fixed on the dashboard and the phone web build. Left:
-  the Harbor app and VS Code on screen, screen readers, a native reader. Since then (v2-a11y `31832783a`): VS Code in a
-  real window and the Harbor app's Status, Settings and sign-in windows rendered headless against a seeded Admiral, dark
-  and light. Fixed: VS Code views, the Executives chat and its tab, section headers and dashboard pages follow
-  `armada.language` at once; Needs You in the dashboard's order; advice marked in the Organization view; the employee
-  page no longer translates a name; the Harbor app's Tab and Shift+Tab no longer stay inside a tab (Ctrl+Tab changes
-  tabs) and its dialogs' main button is accented. Open: screen readers (VoiceOver on the Harbor app and VS Code, NVDA
-  on Windows) and the Harbor keyboard fix on an unlocked Mac; a native reader of German and Japanese; the Harbor app's
-  languages (it was English only; v2-harbori18n and harbori18n2 are being finished, the Validate dialog's probe text is
-  still English), so "every shipped locale is complete" is not met yet; the Overview tab makes about 25 read-only
-  values Tab stops.
+  the Harbor app and VS Code on screen, screen readers, a native reader. Since then (v2-a11y `31832783a`): VS Code
+  in a real window and the Harbor app's Status, Settings and sign-in windows rendered headless against a seeded
+  Admiral, dark and light. Fixed: VS Code views, the Executives chat and its tab, section headers and dashboard
+  pages follow `armada.language` at once; Needs You in the dashboard's order; advice marked in the Organization
+  view; the employee page no longer translates a name; the Harbor app's Tab and Shift+Tab no longer stay inside a
+  tab (Ctrl+Tab changes tabs) and its dialogs' main button is accented. Open: screen readers (VoiceOver on the
+  Harbor app and VS Code, NVDA on Windows) and the Harbor keyboard fix on an unlocked Mac; a native reader of German
+  and Japanese; the Harbor app's text, URL validation steps and chart text now follow its language (v2-harbori18n to
+  harbori18n3, `28ac394ed`), and v2-a11y3 (`83c62d926`) confirmed every locale complete on the head: 22 dashboard
+  texts were missing and are filled, and a dashboard test fails on any `t()` literal a locale lacks (red with 157 on
+  the base). The Harbor app's read-only values are no Tab stops (`Harbor.Keyboard`, red then green). The flow
+  dialog, Log viewer, dialog X, Settings tabs, What Changed and Org Chart have no axe WCAG 2.2 AA violation in light
+  and dark, every X and copy control is at least 24 by 24, focus rings are 4.9:1 or more, and the Org Chart is one
+  Tab stop;
 - [ ] **AG-13.3** The whole developer surface, from the four seats of the DX pass. The new routes, WebSocket
   commands, tools, CLI commands and the methods of the three SDKs are read as one API: one name per concept, one
   paging shape, one error shape, an idempotency key on every create an agent can call, a preview for every
   autonomous act. The CLI's verbs and flags are consistent across command groups. The two timed journeys of R16 are
   run by someone who has not seen the product. Findings: So far: one form of flags, confirmations, refusals that say
-  what to do, first A2A answer in 2.4 s. Left: one word for a refusal (`deny`) everywhere, and the journeys timed by
+  what to do, first A2A answer in 2.4 s. Since then (v2-deny `dcd1d5a7e`): a person refusing something is `deny` on
+  every surface, REST, MCP, WebSocket, CLI, the three SDKs and VS Code, with no aliases. Left: the journeys timed by
   a person.
 - [ ] **AG-13.4** Fix and verify. Every blocker and major finding from AG-13.1 to AG-13.3 and every minor finding
   carried forward from the iterations is fixed, or deferred by Joel's decision with the reason recorded. Each
@@ -6271,7 +6306,9 @@ and so on, each on his word (D16). Armada's own Release employee does the publis
   tag and stays as a fallback that a person starts by hand, so the tag does not publish what the Release employee
   publishes in AG-15.3. Evidence: So far: `docs/RELEASING.md` has the version locations and the acts of a person,
   and a tag no longer publishes to NuGet. Left: the checks on the commit to be tagged.
-- [ ] **AG-15.2** [HUMAN] Merge `feature/v2.0.0` into `main`. Evidence:
+- [x] **AG-15.2** [HUMAN] Merge `feature/v2.0.0` into `main`. Evidence: Merged at the owner's word: `main` was
+  fast-forwarded to `feature/v2.0.0` (`ed44bcfa3`, then `7b1f1560c`), CI and the vscode-extension workflow passed on
+  `main` at `7b1f1560c`. No tag.
 - [ ] **AG-15.3** [HUMAN] Tag and release. Joel approves the version on the release approval card. Armada's own
   Release employee then publishes what its keys cover through the pipeline of Phase 8: the NuGet packages and the
   CLI tool, the Docker images, the TypeScript package on npm and the Python package on PyPI (D10). `release.yml`

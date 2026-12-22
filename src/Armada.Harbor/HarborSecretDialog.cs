@@ -87,6 +87,8 @@ namespace Armada.Harbor
             root.Children.Add(buttons);
             Content = root;
             Opened += (sender, args) => (_IsNew ? _Name : _Value).Focus();
+            // The typed value does not stay in the window after Cancel, an error or closing it.
+            Closed += (sender, args) => _Value.Text = String.Empty;
         }
 
         #endregion

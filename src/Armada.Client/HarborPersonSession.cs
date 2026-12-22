@@ -182,7 +182,7 @@ namespace Armada.Client
                 try
                 {
                     Credential? created = await client.Credentials.CreateHarborAsync(new CredentialIssueRequest { HarborId = harborId.Trim(), Name = name }, token).ConfigureAwait(false);
-                    return String.IsNullOrEmpty(created?.BearerToken) ? HarborPairing.Failed(new ServerMessage(HarborMessages.NoCredential)) : HarborPairing.Paired(created.BearerToken);
+                    return String.IsNullOrEmpty(created?.BearerToken) ? HarborPairing.Failed(new ServerMessage(HarborMessages.NoCredential)) : HarborPairing.Paired(created.BearerToken, created.Id);
                 }
                 catch (ArmadaApiException ex)
                 {
@@ -200,47 +200,53 @@ namespace Armada.Client
         /// <param name="token">Cancellation token.</param>
         /// <returns>Null when none is left, also when there was none; else why not, as a message the Harbor app words in its language.</returns>
         /// <exception cref="ArgumentNullException">harborId is empty.</exception>
-        public async Task<ServerMessage?> UnpairAsync(string harborId, CancellationToken token = default)
+        public Task<ServerMessage?> UnpairAsync(string harborId, CancellationToken token = default)
         {
             if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
-            string scope = harborId.Trim();
+            return RevokeHarborCredentialsAsync(harborId.Trim(), null, token);
+        }
+
+        /// <summary>
+        /// After pairing again and saving the new access key: revoke every other credential the Admiral holds for this
+        /// Harbor, so an earlier token (in a settings backup, say) stops working.
+        /// </summary>
+        /// <param name="harborId">This Harbor's ID.</param>
+        /// <param name="keepCredentialId">The new credential, which stays.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Null when only the new one is left; else why not, as a message the Harbor app words in its language.</returns>
+        /// <exception cref="ArgumentNullException">harborId or keepCredentialId is empty.</exception>
+        public Task<ServerMessage?> RevokeEarlierAsync(string harborId, string keepCredentialId, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(harborId)) throw new ArgumentNullException(nameof(harborId));
+            if (String.IsNullOrWhiteSpace(keepCredentialId)) throw new ArgumentNullException(nameof(keepCredentialId));
+            return RevokeHarborCredentialsAsync(harborId.Trim(), keepCredentialId.Trim(), token);
+        }
+
+        /// <summary>
+        /// Revoke one credential, such as a new Harbor credential whose access key could not be saved.
+        /// </summary>
+        /// <param name="credentialId">The credential.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Null when it is gone, also when it was gone already; else why not.</returns>
+        /// <exception cref="ArgumentNullException">credentialId is empty.</exception>
+        public async Task<ServerMessage?> RevokeCredentialAsync(string credentialId, CancellationToken token = default)
+        {
+            if (String.IsNullOrWhiteSpace(credentialId)) throw new ArgumentNullException(nameof(credentialId));
             using (ArmadaClient? client = CreateClient())
             {
                 if (client == null) return new ServerMessage(HarborMessages.SignInFirst);
                 try
                 {
-                    List<string> found = new List<string>();
-                    for (int skip = 0; ; skip += _PageSize)
-                    {
-                        EnumerationResult<Credential>? page = await client.Credentials.ListAsync(new PagedQuery { MaxResults = _PageSize, Skip = skip }, token).ConfigureAwait(false);
-                        List<Credential> credentials = page?.Objects ?? new List<Credential>();
-                        foreach (Credential credential in credentials)
-                        {
-                            if (credential.Kind == CredentialKindEnum.Harbor && String.Equals(credential.Scope, scope, StringComparison.Ordinal)) found.Add(credential.Id);
-                        }
-
-                        if (credentials.Count < _PageSize) break;
-                    }
-
-                    foreach (string id in found)
-                    {
-                        try
-                        {
-                            await client.Credentials.DeleteAsync(id, token).ConfigureAwait(false);
-                        }
-                        catch (ArmadaApiException ex) when (ex.StatusCode == 404)
-                        {
-                            // Revoked elsewhere in the meantime.
-                        }
-                    }
-
+                    await client.Credentials.DeleteAsync(credentialId.Trim(), token).ConfigureAwait(false);
+                    return null;
+                }
+                catch (ArmadaApiException ex) when (ex.StatusCode == 404)
+                {
                     return null;
                 }
                 catch (ArmadaApiException ex)
                 {
-                    if (ex.StatusCode == 0) return new ServerMessage(HarborMessages.Unreachable, "address", client.BaseUrl);
-                    if (ex.StatusCode == 401) return new ServerMessage(HarborMessages.SessionEnded);
-                    return new ServerMessage(HarborMessages.RevokeRefused, "error", ex.Message);
+                    return Refused(ex, client);
                 }
             }
         }
@@ -270,6 +276,55 @@ namespace Armada.Client
         #endregion
 
         #region Private-Methods
+
+        private async Task<ServerMessage?> RevokeHarborCredentialsAsync(string scope, string? keep, CancellationToken token)
+        {
+            using (ArmadaClient? client = CreateClient())
+            {
+                if (client == null) return new ServerMessage(HarborMessages.SignInFirst);
+                try
+                {
+                    List<string> found = new List<string>();
+                    for (int skip = 0; ; skip += _PageSize)
+                    {
+                        EnumerationResult<Credential>? page = await client.Credentials.ListAsync(new PagedQuery { MaxResults = _PageSize, Skip = skip }, token).ConfigureAwait(false);
+                        List<Credential> credentials = page?.Objects ?? new List<Credential>();
+                        foreach (Credential credential in credentials)
+                        {
+                            if (credential.Kind == CredentialKindEnum.Harbor && String.Equals(credential.Scope, scope, StringComparison.Ordinal)
+                                && !String.Equals(credential.Id, keep, StringComparison.Ordinal)) found.Add(credential.Id);
+                        }
+
+                        if (credentials.Count < _PageSize) break;
+                    }
+
+                    foreach (string id in found)
+                    {
+                        try
+                        {
+                            await client.Credentials.DeleteAsync(id, token).ConfigureAwait(false);
+                        }
+                        catch (ArmadaApiException ex) when (ex.StatusCode == 404)
+                        {
+                            // Revoked elsewhere in the meantime.
+                        }
+                    }
+
+                    return null;
+                }
+                catch (ArmadaApiException ex)
+                {
+                    return Refused(ex, client);
+                }
+            }
+        }
+
+        private static ServerMessage Refused(ArmadaApiException ex, ArmadaClient client)
+        {
+            if (ex.StatusCode == 0) return new ServerMessage(HarborMessages.Unreachable, "address", client.BaseUrl);
+            if (ex.StatusCode == 401) return new ServerMessage(HarborMessages.SessionEnded);
+            return new ServerMessage(HarborMessages.RevokeRefused, "error", ex.Message);
+        }
 
         private ArmadaClientOptions NewOptions(string baseUrl)
         {

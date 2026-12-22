@@ -295,10 +295,15 @@ namespace Armada.Core.Authorization
                 Act(secrets, "RevealToken", "Reveal a bearer token.", true).Route("POST /api/v1/credentials/{id}/reveal"),
                 Act(secrets, "LendApproval", "Give a token the right to approve.", true).Route("PUT /api/v1/credentials/{id}/approvals"),
                 Act(secrets, "LendReveal", "Give a token the right to reveal.", true).Route("PUT /api/v1/credentials/{id}/reveal-scope"),
+                // The black box keeps the diffs, output and logs of every tenant's failed work, and a login's captain gets the
+                // host variables that the strip list leaves. Where they go is chosen like where a secret goes.
+                Act(secrets, "ChangeRecordDestination", "Change where the black box keeps and sends the records of every tenant (its storage target and summary endpoint), or which host variables and key files reach a captain that runs under a login.", true)
+                    .Route("PUT /api/v1/settings", a => a.BlackBox != null || a.RuntimeLogins != null),
 
                 // Guards
                 Act(guards, "ChangeGuards", "Change guard settings.").Route("PUT /api/v1/guards").Route("DELETE /api/v1/guards/{setting}"),
-                Act(guards, "ChangeBudget", "Set or clear a budget.").Route("POST /api/v1/budgets").Route("DELETE /api/v1/budgets/{id}"),
+                Act(guards, "ChangeBudget", "Set or clear a budget, or change the prices that cost budgets measure (Weathertop).").Route("POST /api/v1/budgets").Route("DELETE /api/v1/budgets/{id}")
+                    .Route("PUT /api/v1/settings", a => a.Weathertop != null),
                 new PersonOnlyAct(guards, "ReleaseGuardFreeze", "Release the freeze of a guard.") { CheckedIn = nameof(FreezeService) + "." + nameof(FreezeService.SettleAsync) }
                     .Route(answerRoute, Answers("release")).Tool(answerTool, Answers("release")),
                 new PersonOnlyAct(guards, "ExtendLineage", "Give a lineage that a guard froze a higher limit, or close it.") { CheckedIn = nameof(FreezeService) + "." + nameof(FreezeService.SettleAsync) }
@@ -317,17 +322,18 @@ namespace Armada.Core.Authorization
                 // Commands on hosts (O-26). A command reads what the account of its host can read: a Harbor's credential and the
                 // work sent to it, or on the Admiral host the database and the master key. Whether a retry or a fleet action
                 // runs a chosen command only the stored record says, so their services refuse it with HostCommandRule.
-                new PersonOnlyAct(PersonOnlyAreaEnum.Hosts, "RunHostCommand", "Run a command on a Harbor or on the Admiral's host: probe a Harbor, run a workspace command, run a check with a command override or run such a check again, or run a fleet action that runs a command.")
+                new PersonOnlyAct(PersonOnlyAreaEnum.Hosts, "RunHostCommand", "Run a command on a Harbor or on the Admiral's host: probe a Harbor, run a workspace command, run a check with a command override or run such a check again, run a fleet action that runs a command, or rebuild the Admiral from a source folder or its own vessel.")
                     {
                         NeedsElevation = true,
                         StaysAtAdmiral = true,
                         CheckedIn = nameof(CheckRunService) + "." + nameof(CheckRunService.RunAsync) + ", " + nameof(FleetActionService) + "." + nameof(FleetActionService.StartRunAsync)
                     }
                     .Route("POST /api/v1/harbors/{id}/probe").Route("POST /api/v1/workspace/vessels/{vesselId}/exec")
-                    .Route("POST /api/v1/check-runs", OverridesCommand).Tool("run_check", OverridesCommand),
+                    .Route("POST /api/v1/check-runs", OverridesCommand).Tool("run_check", OverridesCommand)
+                    .Route("POST /api/v1/server/rebuild"),
                 // A command that a record stores runs later, unattended, so the edit is held and the run is not. Whether an edit
                 // sets a new command only the stored record says, so the services and handlers that write it refuse it.
-                new PersonOnlyAct(PersonOnlyAreaEnum.Hosts, "StoreHostCommand", "Create or change a command that a record stores and Armada runs later on a host: a workflow profile's commands and those of its environments, a vessel's Definition of Done, Test, Lint and Audit commands, a fleet action's command or applicability check, a stdio tool server's command, a registry package's commands, a merge entry's test command, a battery pack's commands and the files of a pack that runs commands, or the programs that mint and revoke a leased secret.")
+                new PersonOnlyAct(PersonOnlyAreaEnum.Hosts, "StoreHostCommand", "Create or change a command that a record stores and Armada runs later on a host: a workflow profile's commands and those of its environments, a vessel's Definition of Done, Test, Lint and Audit commands, a fleet action's command or applicability check, a stdio tool server's command, a registry package's commands, a merge entry's test command, a battery pack's commands and the files of a pack that runs commands, the programs that mint and revoke a leased secret, or the vessel the Admiral rebuilds itself from.")
                     {
                         NeedsElevation = true,
                         StaysAtAdmiral = true,
@@ -337,6 +343,7 @@ namespace Armada.Core.Authorization
                             + "RegistryService.CreateAsync, RegistryService.UpdateAsync, MergeQueueRoutes and McpMergeQueueTools, "
                             + "BatteryPackAccessService.CreatePackAsync, BatteryPackAccessService.UpdatePackManifestAsync, BatteryPackAccessService.WritePackFileAsync, SecretRoutes"
                     }
+                    .Route("PUT /api/v1/settings", a => a.SelfVesselId != null)
             }.AsReadOnly();
         }
 

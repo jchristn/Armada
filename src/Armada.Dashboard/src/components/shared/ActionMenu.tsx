@@ -19,9 +19,11 @@ interface ActionMenuProps {
   id: string;
   /** Accessible name and tooltip for the trigger (already localized); defaults to "Actions". */
   triggerLabel?: string;
+  /** Tab order of the trigger: -1 inside a widget with one Tab stop (a tree card that is not the active one). */
+  triggerTabIndex?: number;
 }
 
-export default function ActionMenu({ items: all, id, triggerLabel }: ActionMenuProps) {
+export default function ActionMenu({ items: all, id, triggerLabel, triggerTabIndex }: ActionMenuProps) {
   const member = useIsMember();
   const items = member ? all.filter((item) => !item.adminOnly) : all;
   const { t } = useLocale();
@@ -144,7 +146,7 @@ export default function ActionMenu({ items: all, id, triggerLabel }: ActionMenuP
 
   return (
     <div className="action-menu-wrap" ref={wrapRef} data-menu-id={id}>
-      <button ref={triggerRef} type="button" className="action-menu-btn" onClick={handleToggle} title={triggerLabel ?? t('Open the list of actions for this item, such as edit, copy or delete.')} aria-label={triggerLabel ?? t('Actions')} aria-haspopup="menu" aria-expanded={open}>
+      <button ref={triggerRef} type="button" className="action-menu-btn" tabIndex={triggerTabIndex} onClick={handleToggle} title={triggerLabel ?? t('Open the list of actions for this item, such as edit, copy or delete.')} aria-label={triggerLabel ?? t('Actions')} aria-haspopup="menu" aria-expanded={open}>
         &#8942;
       </button>
       {open && createPortal(

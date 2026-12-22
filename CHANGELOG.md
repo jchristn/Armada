@@ -451,6 +451,24 @@ Nothing. What 1.x had deprecated is removed.
   process that crashes counts as a crash and not as an interruption. The checks whether a path or a variable exists on a Harbor
   always answered no.
 - The reason why PostgreSQL could not be reached was not told when the first attempt used up the whole wait.
+- **Harbor:** a Harbor's dock git commands that write a repository's refs (fetch, branch, worktree add, remove and prune) wait
+  for that repository's clone lock, as the Admiral's do. An agent process the Harbor could not stop at startup stays recorded,
+  so the next start tries again, instead of being reported as stopped. Checking a vault secret that a Harbor holds says it is
+  on another host, as reading it does. Trying Add secret again after a local failure finishes the secret already created.
+- **Languages:** every language has the dashboard's Storage columns and log groups, the Recent Events tip, N/A and the diff's
+  "files changed". A dashboard test now fails on any text of the dashboard or the phone that a language lacks.
+- **Keyboard:** in the Harbor app, Tab moves through buttons and fields only; read-only values are skipped but still read with
+  their label by a screen reader. The dashboard's Org Chart is one Tab stop, and a screen reader hears each card's title and
+  status.
+- **Needs You:** the dashboard, `armada inbox` and the TUI count group by the server's tier, so the TUI no longer says 7
+  approvals beside 16 decisions. A failed mission's card names its vessel and employee and opens the mission. A question or
+  dispute answered elsewhere leaves its card, and the CLI says so before asking for a password. A late review answer is a
+  note, not an error. A chat card whose proposal arguments changed is refused.
+- **What Changed:** "Keep as it was" keeps 1.x captain preferences, and a retired default password or token is listed once, no
+  longer as both accepted and refused.
+- **Dashboard:** it asks for the remote-access proxy session only on a page the Proxy served, so an Admiral no longer answers
+  404 for it.
+- **Phone:** the web build loads again; every sheet threw on react-native-web.
 
 ### Security
 
@@ -501,6 +519,15 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
   Harbor with no time limit.
 - **On Windows the MCP listener refuses a request whose `Host` is not the one it is bound to** (403), as it already did on macOS
   and Linux. This stops a web page that points its own name at your computer.
+- **Pairing a Harbor again revokes its earlier Harbor tokens** once the new one is saved, including one kept in a settings
+  backup. A new token that could not be saved is revoked at once.
+- **Rebuilding the Admiral, and naming the vessel it rebuilds from, take a signed-in person with a fresh elevation,** and a
+  rebuild writes an `audit.command` event (F-85). Before, a server admin's token could rebuild from any folder.
+- **Settings a token can no longer change:** reviewers' detection rates, when the stored permissions are sent back (F-84);
+  where the black box keeps and sends records, and which host variables and key files reach a login's captain (F-86);
+  Weathertop prices and their address, now a person's act like changing a budget (F-87).
+- **The server-wide format repair captain and black box summary endpoint serve only their own tenant's work** (F-88).
+- **YamlDotNet 18.1.2:** deeply nested YAML in a manifest could exhaust the stack (GHSA-r5w3-c3gf-w53h).
 
 ## v1.7.0 (2026-12-03)
 

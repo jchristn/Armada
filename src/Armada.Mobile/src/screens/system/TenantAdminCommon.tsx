@@ -18,7 +18,8 @@ import { ModalOverlay } from '../../components/ui/ModalOverlay';
  * delete message, and the one-time secret dialog.
  */
 export function useRemoteProxyMode(): { remote: boolean; instanceId: string | null } {
-  const context = useProxySessionContext();
+  // The phone has no page the Proxy could mark, so it always asks.
+  const context = useProxySessionContext(false);
   const instanceId = context?.selectedInstanceId ?? null;
   return { remote: Boolean(instanceId), instanceId };
 }

@@ -70,7 +70,7 @@ namespace Armada.Harbor
             _LinkValue = HarborUi.AddRow(harbor, "Connection", null);
             _LinkUrlValue = HarborUi.AddUrlRow(harbor, "Admiral address", null);
             _McpValue = new UrlTextBox(null, "MCP URL", true);
-            _McpNote = HarborUi.Secondary(new SelectableTextBlock { Text = "- (sent by the Admiral when connected)", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+            _McpNote = HarborUi.ReadOnlyValue(HarborUi.Secondary(new SelectableTextBlock { Text = "- (sent by the Admiral when connected)", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center }));
             HarborUi.AddControlRow(harbor, "MCP URL", Either(_McpValue, _McpNote));
             _HarborLogValue = HarborUi.AddRow(harbor, "Harbor log", null);
             HarborText.SetVerbatim(_HarborValue, true);
@@ -96,7 +96,7 @@ namespace Armada.Harbor
 
             Grid admiral = HarborUi.DetailGrid();
             _RestValue = new UrlTextBox(null, "REST address", true);
-            _RestNote = HarborUi.Secondary(new SelectableTextBlock { Text = "- (the Admiral address is not a ws:// or wss:// address)", TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+            _RestNote = HarborUi.ReadOnlyValue(HarborUi.Secondary(new SelectableTextBlock { Text = "- (the Admiral address is not a ws:// or wss:// address)", TextWrapping = Avalonia.Media.TextWrapping.Wrap }));
             HarborUi.AddControlRow(admiral, "Address", Either(_RestValue, _RestNote));
             _HealthValue = HarborUi.AddRow(admiral, "Health", "Checking...");
             _VersionValue = HarborUi.AddRow(admiral, "Version", null);

@@ -81,13 +81,22 @@ export function isNotice(item: Pick<InboxItem, 'kind' | 'tier'>): boolean {
   return item.tier === 'Notice' || NOTICE_KINDS.has(item.kind);
 }
 
-/** The same in three tiers: what waits for a decision, what went wrong, and what is only good to know. */
+/** The tier of an item: the server's, or for an item without one, the tier its kind stands for. */
+export function inboxTier(item: Pick<InboxItem, 'kind' | 'tier'>): 'Decision' | 'Problem' | 'Notice' {
+  if (item.tier === 'Decision' || item.tier === 'Problem' || item.tier === 'Notice') return item.tier;
+  return isApprovalKind(item.kind) ? 'Decision' : isNotice(item) ? 'Notice' : 'Problem';
+}
+
+/**
+ * The same in three tiers: what waits for a decision, what went wrong, and what is only good to know. The server's tier
+ * decides, so the headings count what Needs You and the briefs count (a registry key that stops a release is a decision).
+ */
 export function splitInboxTiers(items: InboxItem[]): { decisions: InboxItem[]; problems: InboxItem[]; notices: InboxItem[] } {
-  const { approvals, interventions } = splitInbox(items);
+  const sorted = sortInbox(items);
   return {
-    decisions: approvals,
-    problems: interventions.filter((i) => !isNotice(i)),
-    notices: interventions.filter(isNotice),
+    decisions: sorted.filter((i) => inboxTier(i) === 'Decision'),
+    problems: sorted.filter((i) => inboxTier(i) === 'Problem'),
+    notices: sorted.filter((i) => inboxTier(i) === 'Notice'),
   };
 }
 

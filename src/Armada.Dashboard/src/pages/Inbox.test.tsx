@@ -126,6 +126,18 @@ describe('Needs You on a Monday with many things', () => {
   });
 });
 
+describe('Needs You failed missions', () => {
+  it('says in which repository and whose work a failed mission is, and opens the mission', async () => {
+    vi.mocked(getInbox).mockResolvedValue([{ ...item('failed', 'Failed: Append line', '/missions/msn_9'), id: 'msn_9', entityId: 'msn_9', entityType: 'mission', vesselId: 'vsl_1', vesselName: 'payments-api', employeeId: 'emp_1', employeeName: 'Software Engineer', options: ['restart'] }]);
+    render(<MemoryRouter initialEntries={['/inbox']}><Routes><Route path="*" element={<><Inbox /><Probe /></>} /></Routes></MemoryRouter>);
+    const section = await screen.findByRole('region', { name: 'Needs intervention' });
+    expect(within(section).getByRole('link', { name: 'payments-api' })).toHaveAttribute('href', '/vessels/vsl_1');
+    expect(within(section).getByText('Software Engineer')).toBeInTheDocument();
+    await userEvent.click(within(section).getByRole('button', { name: 'Open Mission' }));
+    expect(screen.getByTestId('location').textContent).toBe('/missions/msn_9');
+  });
+});
+
 describe('Needs You answered several at once', () => {
   it('says which item refused, why, and keeps it selected', async () => {
     const failed = (n: number): InboxItem => ({ ...item('failed', `Failed: Job ${n}`, `/missions/msn_${n}`), id: `msn_${n}`, entityId: `msn_${n}`, options: ['restart'], groupAnswer: true });

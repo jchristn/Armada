@@ -35,6 +35,8 @@ namespace Armada.Harbor
         public static bool Show(string title, string body, string? url, out string? error)
         {
             error = null;
+            // A notice with no title of its own (a Needs You item named by nobody) still reaches the person.
+            if (String.IsNullOrWhiteSpace(title)) title = "Armada Harbor";
             if (MacUserNotifications.Show(title, body, url)) return true;
             try
             {

@@ -388,8 +388,10 @@ namespace Armada.Helm
 
             config.AddBranch("inbox", inbox =>
             {
-                inbox.SetDescription("Show items awaiting your attention, and answer them");
+                inbox.SetDescription("Show items awaiting your attention, grouped as Needs You groups them, and answer them");
                 inbox.SetDefaultCommand<InboxCommand>();
+                inbox.AddExample("inbox", "--critical");
+                inbox.AddExample("inbox", "--snoozed");
                 inbox.AddCommand<InboxAnswerCommand>("answer")
                     .WithDescription("Answer an item of any kind with one of its options")
                     .WithExample("inbox", "answer", "aap_abc123", "approve")

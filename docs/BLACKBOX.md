@@ -834,6 +834,11 @@ Metrics on the Admiral's Prometheus endpoint: `armada_blackbox_entries_total{pha
   Matches become `[REDACTED]`; the record's `redaction` section lists rule names and counts, never values.
 - **Tenancy.** Entries are tenant-scoped. An entry you cannot see is 404, never 403, so nothing leaks whether another
   tenant's entry exists. A WebSocket command follows the same rules, because it calls its REST route.
+- **Where records go.** The storage target and `blackBox.summaryEndpointId` are server-wide, and the records hold the
+  diffs and output of every tenant's failed work. Changing either takes a signed-in person with a fresh elevation (the
+  act `ChangeRecordDestination`, [AUTHORITY.md](AUTHORITY.md#acts-that-stay-with-a-person)); a token gets `403`
+  `PersonOnly`, and the settings as read sent back unchanged are no act. A summary endpoint that belongs to a tenant writes
+  summaries only for that tenant's entries; the others keep the rules summary.
 - **Host details.** Briefs include absolute paths and host names (they are your machines).
   Anything that leaves the installation (a brief, the maintainer bundle) can be rendered with `redactHosts=true`, which
   strips absolute paths, host names and user names. `export-fixture` also removes tenant and user ids and the

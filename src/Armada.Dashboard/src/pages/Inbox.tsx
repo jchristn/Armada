@@ -222,6 +222,13 @@ export default function Inbox() {
             ) : (
               <div className="text-dim" style={{ marginTop: '0.2rem' }}>{inboxItemDetail(t, item)}</div>
             )}
+            {item.entityType === 'mission' && (item.vesselName || item.employeeName) && (
+              <div className="inbox-work-of" style={{ marginTop: '0.2rem', fontSize: '0.8rem' }} onClick={(e) => e.stopPropagation()}>
+                {item.vesselName && <><span className="text-dim">{t('Vessel')}</span>{' '}{item.vesselId ? <Link to={`/vessels/${item.vesselId}`}>{item.vesselName}</Link> : item.vesselName}</>}
+                {item.vesselName && item.employeeName && <span className="text-dim"> · </span>}
+                {item.employeeName && <><span className="text-dim">{t('Employee')}</span>{' '}<EmployeeRef name={item.employeeName} id={item.employeeId} /></>}
+              </div>
+            )}
             {item.registryKey && !item.registryKey.chatConnectionId && <KeyExpiryNote status={item.registryKey} />}
             {item.kind === INBOX_KINDS.modelAlert && item.modelAlert?.employeeName && (
               <div style={{ marginTop: '0.2rem' }}>
@@ -283,6 +290,9 @@ export default function Inbox() {
                   {t('Ask an executive')}
                 </button>
               </>
+            )}
+            {(item.kind === INBOX_KINDS.failed || item.kind === INBOX_KINDS.landingFailed) && item.entityId && (
+              <button type="button" className="btn btn-sm inbox-open-mission" onClick={(e) => { e.stopPropagation(); navigate(item.href); }} title={t('Click to open the page where you can act on this item.')}>{t('Open Mission')}</button>
             )}
             <InboxAnswers item={item} own={RETRY} onSent={(sent) => settledHere([sent])} onError={setError} onAnswered={() => { void load(); }} />
             {(item.kind === INBOX_KINDS.backgroundJobFailed || item.kind === INBOX_KINDS.keyExpiry || item.kind === INBOX_KINDS.propagationLeft) && (
@@ -347,7 +357,7 @@ export default function Inbox() {
         void acted([item]);
       }}
     /></div>;
-    if (isFeedbackItem(item)) return <FeedbackItemCard key={inboxItemKey(item, index)} item={item} highlighted={isWanted(item)} onChanged={() => { void acted([item]); }} />;
+    if (isFeedbackItem(item)) return <FeedbackItemCard key={inboxItemKey(item, index)} item={item} highlighted={isWanted(item)} onChanged={() => { void acted([item]); }} onGone={() => { void load(); }} />;
     return renderItem(item, index);
   }
 

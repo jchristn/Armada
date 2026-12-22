@@ -85,13 +85,13 @@ namespace Armada.Harbor
 
             StackPanel root = new StackPanel { Margin = new Thickness(20), Spacing = 14 };
             root.Children.Add(new TextBlock { Text = Title, FontSize = 16, FontWeight = FontWeight.SemiBold });
-            SelectableTextBlock urlText = HarborUi.Secondary(new SelectableTextBlock
+            SelectableTextBlock urlText = HarborUi.ReadOnlyValue(HarborUi.Secondary(new SelectableTextBlock
             {
                 Text = _Url.Length > 0 ? _Url : "(empty)",
                 FontFamily = new FontFamily(HarborUi.MonospaceFonts),
                 FontSize = 12.5,
                 TextWrapping = TextWrapping.Wrap
-            });
+            }));
             root.Children.Add(urlText);
             root.Children.Add(HarborUi.Help("Tests whether this computer can reach the address. No Harbor token, password, or other credential is sent."));
             root.Children.Add(_Progress);
@@ -282,7 +282,7 @@ namespace Armada.Harbor
             Grid.SetColumn(name, 1);
             row.Children.Add(name);
 
-            SelectableTextBlock detail = HarborUi.Secondary(new SelectableTextBlock { Text = StepDetail(step), TextWrapping = TextWrapping.Wrap, FontSize = 12.5 });
+            SelectableTextBlock detail = HarborUi.ReadOnlyValue(HarborUi.Secondary(new SelectableTextBlock { Text = StepDetail(step), TextWrapping = TextWrapping.Wrap, FontSize = 12.5 }));
             Grid.SetColumn(detail, 2);
             row.Children.Add(detail);
 

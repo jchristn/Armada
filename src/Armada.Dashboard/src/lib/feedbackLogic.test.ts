@@ -138,6 +138,14 @@ describe('the tiers of Needs You', () => {
     expect(inboxActionLabel(t, { kind: INBOX_KINDS.dispute })).toBe('Decide');
   });
 
+  it('follows the tier the server gives, so a key that stops a release counts as a decision', () => {
+    const items = [item('key_expiry', { tier: 'Decision' }), item('key_expiry', { tier: 'Notice' }), item('wake_attention', { tier: 'Decision' }), item('failed', { tier: 'Problem' })];
+    const tiers = splitInboxTiers(items);
+    expect(tiers.decisions.map((i) => i.kind)).toEqual(['key_expiry', 'wake_attention']);
+    expect(tiers.problems.map((i) => i.kind)).toEqual(['failed']);
+    expect(tiers.notices.map((i) => i.kind)).toEqual(['key_expiry']);
+  });
+
   it('keeps a group together, and an item without one alone', () => {
     const groups = groupInbox([item('a', { groupKey: 'x' }), item('b'), item('c', { groupKey: 'x' }), item('d')]);
     expect(groups.map((group) => group.map((i) => i.kind))).toEqual([['a', 'c'], ['b'], ['d']]);

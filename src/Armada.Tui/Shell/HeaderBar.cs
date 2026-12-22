@@ -67,7 +67,7 @@ namespace Armada.Tui.Shell
             right.Add(Pair(live ? "* " + T("Live") : "o " + T("Offline"), live ? Theme.Success : Theme.Muted));
             int jobs = _Context.Status.ActiveJobs.Count;
             if (jobs > 0) right.Add(Pair("(" + _Context.Loc.T("{count, plural, one {# running} other {# running}}", LocalizationArgs.Of("count", jobs)) + ")", Theme.Info));
-            int approvals = _Context.Approvals.DecisionCount;
+            int approvals = Armada.Tui.Approvals.NeedsYouDecisions.Count(_Context);
             if (approvals > 0) right.Add(Pair("[!" + approvals.ToString(CultureInfo.InvariantCulture) + " " + T("approvals") + "]", Theme.Warning));
             int unread = _Context.Notifications.UnreadCount;
             right.Add(Pair("[" + T("bell") + " " + unread.ToString(CultureInfo.InvariantCulture) + "]", unread > 0 ? Theme.Warning : Theme.Muted));

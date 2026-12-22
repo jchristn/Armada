@@ -507,8 +507,9 @@ namespace Armada.Core.Services.Remote
 
         private async Task<string> FreeNameAsync(string tenantId, string name, CancellationToken token)
         {
-            string candidate = name.Length > 90 ? name.Substring(0, 90) : name;
-            for (int i = 2; await _Database.Employees.ReadByNameAsync(tenantId, candidate, token).ConfigureAwait(false) != null; i++) candidate = name + " (" + i + ")";
+            string basis = name.Length > 90 ? name.Substring(0, 90) : name;
+            string candidate = basis;
+            for (int i = 2; await _Database.Employees.ReadByNameAsync(tenantId, candidate, token).ConfigureAwait(false) != null; i++) candidate = basis + " (" + i + ")";
             return candidate;
         }
 

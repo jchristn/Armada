@@ -283,7 +283,9 @@ namespace Armada.Core.Services
             if (!String.IsNullOrWhiteSpace(normalizerId))
             {
                 Captain? normalizer = await _Database.Captains.ReadAsync(normalizerId!.Trim(), token).ConfigureAwait(false);
-                if (normalizer != null) runner = normalizer;
+                // The output of one tenant's work never goes to a captain, login or host of another tenant.
+                if (normalizer != null && String.Equals(normalizer.TenantId, mission.TenantId, StringComparison.Ordinal)) runner = normalizer;
+                else if (normalizer != null) _Logging.Warn(_Header + "format repair normalizer captain " + normalizerId + " belongs to another tenant than mission " + mission.Id + "; using captain " + captain.Id);
                 else _Logging.Warn(_Header + "format repair normalizer captain " + normalizerId + " was not found; using captain " + captain.Id);
             }
 

@@ -301,7 +301,8 @@ to let nobody answer from chat again):
 Every approval stays with a signed-in person, as do the answers that need proof, a confirmation or words. Those are given in Armada.
 
 **When a click counts.** It counts once, for a linked account that the link lets write, with the rights that person has in Armada when they
-click. A click on a card that changed meanwhile does nothing, and the thread says why. Text is never an answer, whatever it says.
+click. A click on a card that changed meanwhile does nothing, and the thread says why. That holds for a change the card
+does not show too: a proposal whose arguments changed under the same summary is drawn again and asked anew. Text is never an answer, whatever it says.
 
 ## Who can read it
 

@@ -601,13 +601,11 @@ namespace Armada.Server.Routes
             app.Post<ServerRebuildRequest>("/api/v1/server/rebuild", async (ApiRequest req) =>
             {
                 // Always requires a global admin.
+                AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
+                if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
                 {
-                    AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
-                    if (!authz.IsAuthorized(ctx, req.Http.Request.Method.ToString(), req.Http.Request.Url.RawWithoutQuery))
-                    {
-                        req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
-                        return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
-                    }
+                    req.Http.Response.StatusCode = ctx.IsAuthenticated ? 403 : 401;
+                    return new ApiErrorResponse { Error = ctx.IsAuthenticated ? ApiResultEnum.Forbidden : ApiResultEnum.NotAuthorized, Message = ctx.IsAuthenticated ? "You do not have permission to perform this action" : "Authentication required" };
                 }
 
                 ServerRebuildRequest body = new ServerRebuildRequest();
@@ -618,6 +616,18 @@ namespace Armada.Server.Routes
 
                 try
                 {
+                    // A rebuild builds and runs code on the Admiral host as the Admiral: a person's act with an elevation
+                    // (PersonOnlyActs RunHostCommand), recorded like every command Armada runs for somebody.
+                    await CommandAudit.RecordAsync(_database, new CommandAuditRecord
+                    {
+                        Source = "ServerRebuild",
+                        Command = "rebuild " + (!String.IsNullOrWhiteSpace(body.SourcePath) ? body.SourcePath : "vessel " + (_settings.SelfVesselId ?? "(none)")) + " at " + (String.IsNullOrWhiteSpace(body.Ref) ? "HEAD" : body.Ref),
+                        WorkingDirectory = body.SourcePath,
+                        TenantId = ctx.TenantId,
+                        UserId = ctx.UserId,
+                        VesselId = String.IsNullOrWhiteSpace(body.SourcePath) ? _settings.SelfVesselId : null,
+                        EntityType = "Server"
+                    }, _logging, req.CancellationToken).ConfigureAwait(false);
                     ServerRebuildStatus status = _rebuild.StartRebuild(body);
                     _logging.Info(_Header + "rebuild requested via API; building slot " + (status.Slot ?? "(pending)"));
                     return status;

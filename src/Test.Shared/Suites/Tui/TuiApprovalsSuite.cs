@@ -67,6 +67,24 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "header_counts_every_decision", "The header counts every decision that Needs You lists: questions, disputes and registry keys too, not only the queue's own kinds", () =>
+            {
+                string inbox = "[" +
+                    "{\"Kind\":\"review\",\"Tier\":\"Decision\",\"Severity\":\"Warning\",\"Title\":\"Review: Fix tables\",\"EntityName\":\"Fix tables\",\"Detail\":\"\",\"EntityType\":\"mission\",\"EntityId\":\"msn_r\",\"Href\":\"/missions/msn_r\"}," +
+                    "{\"Id\":\"esc_1\",\"Kind\":\"escalation\",\"Tier\":\"Decision\",\"Severity\":\"Warning\",\"Title\":\"Senior Engineer asks: Refund?\",\"EntityName\":\"Refund?\",\"Detail\":\"\",\"EntityType\":\"escalation\",\"EntityId\":\"esc_1\",\"Href\":\"/inbox?item=esc_1\"}," +
+                    "{\"Id\":\"sec_1\",\"Kind\":\"key_expiry\",\"Tier\":\"Decision\",\"Severity\":\"Warning\",\"Title\":\"Registry key npm expires\",\"EntityName\":\"npm\",\"Detail\":\"\",\"EntityType\":\"secret\",\"EntityId\":\"sec_1\",\"Href\":\"/server?tab=vault\"}," +
+                    "{\"Id\":\"sec_2\",\"Kind\":\"key_expiry\",\"Tier\":\"Notice\",\"Severity\":\"Info\",\"Title\":\"Registry key oci expires\",\"EntityName\":\"oci\",\"Detail\":\"\",\"EntityType\":\"secret\",\"EntityId\":\"sec_2\",\"Href\":\"/server?tab=vault\"}," +
+                    "{\"Id\":\"msn_f\",\"Kind\":\"failed\",\"Tier\":\"Problem\",\"Severity\":\"Warning\",\"Title\":\"Failed: Other\",\"EntityName\":\"Other\",\"Detail\":\"\",\"EntityType\":\"mission\",\"EntityId\":\"msn_f\",\"Href\":\"/missions/msn_f\"}]";
+                using (TuiTestHost host = Host(out StubHttpHandler stub, inbox))
+                {
+                    host.Tui.Context.Status.PollAllAsync().GetAwaiter().GetResult();
+                    AssertTrue(host.PumpUntil(() => host.Screen().Contains("(5 waiting)", StringComparison.Ordinal)), "five items");
+                    string frame = host.Screen();
+                    TuiCase.Contains(frame, "Waiting for your approval (3)", "the screen's decisions");
+                    TuiCase.Contains(frame, "[!3 approvals]", "the header says the same number");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "several_and_put_aside", "Space selects several for z and t, the one that refuses is named, and Z brings back what was put aside", () =>
             {
                 string Failed(string id) => "{\"Id\":\"" + id + "\",\"Kind\":\"failed\",\"Severity\":\"Warning\",\"Title\":\"Failed: " + id + "\",\"EntityName\":\"" + id + "\",\"Detail\":\"\",\"EntityType\":\"mission\",\"EntityId\":\"" + id + "\",\"Href\":\"/missions/" + id + "\",\"Options\":[\"restart\"]}";

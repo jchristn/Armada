@@ -13,10 +13,12 @@ interface EscalationCardProps {
   escalation: Escalation;
   highlighted?: boolean;
   onChanged: () => void;
+  /** It was answered elsewhere first. */
+  onGone?: () => void;
 }
 
 /** A question that reached a person, with everything needed to answer it in place. */
-export default function EscalationCard({ escalation, highlighted, onChanged }: EscalationCardProps) {
+export default function EscalationCard({ escalation, highlighted, onChanged, onGone }: EscalationCardProps) {
   const { t, formatRelativeTime } = useLocale();
   const questionId = useId();
   const names = useActorNames([escalation.employeeId, escalation.holderEmployeeId]);
@@ -40,7 +42,7 @@ export default function EscalationCard({ escalation, highlighted, onChanged }: E
       {shown.context && <p className="feedback-text">{shown.context}</p>}
       <ApprovalFacts facts={facts} />
       {open
-        ? <EscalationAnswerForm escalation={shown} describedBy={questionId} canSnooze onAnswered={(saved) => { setAnswered(saved); onChanged(); }} onSnoozed={onChanged} />
+        ? <EscalationAnswerForm escalation={shown} describedBy={questionId} canSnooze onAnswered={(saved) => { setAnswered(saved); onChanged(); }} onSnoozed={onChanged} onGone={onGone} />
         : <p className="feedback-text" role="status">{t('Answered: {{answer}}', { answer: escalationAnswerText(shown) ?? '' })}</p>}
     </ApprovalFrame>
   );

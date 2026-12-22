@@ -102,6 +102,16 @@ shipped code; `LocaleChoice` resolves it.
 It also fails when a Harbor source shows that English from Core or the client, and when the Core and client files that
 build those sentences join English instead of building a message.
 
+## Add text to the dashboard and the mobile app
+
+Pass the English text to `t(...)` as a literal, a whole sentence with `{{name}}` placeholders, and add it to every
+locale of `armada.json`. A one-word text may be a term of the locale; text with a space must be a phrase. The test
+`src/i18n/completeness.test.ts` of the dashboard reads the dashboard's and the mobile app's sources and fails on a literal
+passed to `t(...)` (also both arms of `t(cond ? 'a' : 'b')`), a literal `title`, `aria-label` or `placeholder` that reads
+as words, or a keyed storage or usage message, that some locale lacks. A text built in a variable is not seen: check it
+with a catalog test of its own, as `src/lib/missionFlowCatalog.test.ts` does. The VS Code extension's `package.nls.*.json`
+files carry the same keys as `package.nls.json`.
+
 ## Check a screen in the pseudo-locale
 
 The locale `en-XA` shows every catalog message with accented letters, in brackets and about a third longer:

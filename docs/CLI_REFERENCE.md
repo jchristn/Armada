@@ -58,7 +58,7 @@ takes them says so. A list without them prints every record.
 | [`go`](#armada-go) | Dispatch a task in natural language |
 | [`guard`](#armada-guard) | The limits that stop agents from keeping each other busy |
 | [`health`](#armada-health) | Show vessel health (outdated dependencies, tests, branches, divergence) |
-| [`inbox`](#armada-inbox) | Show items awaiting your attention, and answer them |
+| [`inbox`](#armada-inbox) | Show items awaiting your attention, grouped as Needs You groups them, and answer them |
 | [`insights`](#armada-insights) | How the organization does, with the interval of every rate |
 | [`lineage`](#armada-lineage) | What one piece of work caused |
 | [`log`](#armada-log) | Tail a captain's output log |
@@ -3073,7 +3073,7 @@ armada health --fleet flt_abc123 --evaluate
 
 ## armada inbox
 
-Show items awaiting your attention, and answer them
+Show items awaiting your attention, grouped as Needs You groups them, and answer them
 
 ```
 armada inbox [options]

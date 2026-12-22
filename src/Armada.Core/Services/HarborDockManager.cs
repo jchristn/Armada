@@ -42,6 +42,17 @@ namespace Armada.Core.Services
         /// </summary>
         public Voltaic.Core.OutboundAddressPolicy LinkPolicy { get; set; } = new Voltaic.Core.OutboundAddressPolicy();
 
+        /// <summary>
+        /// The lock every git process of this manager that writes a repository's shared refs holds while it runs, its own
+        /// commands and those through its <see cref="GitService"/>. Default <see cref="SharedCloneLock.Default"/>; tests set
+        /// their own.
+        /// </summary>
+        internal SharedCloneLock CloneLock
+        {
+            get { return _Git.CloneLock; }
+            set { _Git.CloneLock = value ?? throw new ArgumentNullException(nameof(CloneLock)); }
+        }
+
         #endregion
 
         #region Private-Members
@@ -712,6 +723,36 @@ namespace Armada.Core.Services
         }
 
         private async Task<HostCommandResult> RunGitAsync(string workingDirectory, CancellationToken token, params string[] arguments)
+        {
+            // A git process that writes the repository's shared refs (fetch, branch, worktree add, remove, prune) holds the
+            // clone's lock, as GitService's own commands do, so two docks of one repository never write its refs at once.
+            if (String.IsNullOrEmpty(workingDirectory) || !Directory.Exists(workingDirectory) || !GitRefWriteClassifier.WritesSharedRefs(arguments))
+                return await RunGitUnlockedAsync(workingDirectory, token, arguments).ConfigureAwait(false);
+            string clone = await ClonePathAsync(workingDirectory, token).ConfigureAwait(false);
+            using (SharedCloneLockHandle held = await CloneLock.AcquireAsync(clone, "git " + String.Join(" ", arguments.Take(2)), token).ConfigureAwait(false))
+            {
+                return await RunGitUnlockedAsync(workingDirectory, token, arguments).ConfigureAwait(false);
+            }
+        }
+
+        // The repository whose refs a command in this folder writes: its common git directory, as GitService keys its lock.
+        private async Task<string> ClonePathAsync(string workingDirectory, CancellationToken token)
+        {
+            HostCommandResult absolute = await RunGitUnlockedAsync(workingDirectory, token, "rev-parse", "--path-format=absolute", "--git-common-dir").ConfigureAwait(false);
+            if (absolute.Success)
+            {
+                string? line = absolute.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .FirstOrDefault(l => !l.StartsWith("--", StringComparison.Ordinal));
+                if (!String.IsNullOrEmpty(line) && Path.IsPathRooted(line)) return line;
+            }
+
+            HostCommandResult common = await RunGitUnlockedAsync(workingDirectory, token, "rev-parse", "--git-common-dir").ConfigureAwait(false);
+            string dir = common.Success ? common.StandardOutput.Trim() : String.Empty;
+            if (String.IsNullOrEmpty(dir)) return workingDirectory;
+            return Path.IsPathRooted(dir) ? dir : Path.GetFullPath(Path.Combine(workingDirectory, dir));
+        }
+
+        private async Task<HostCommandResult> RunGitUnlockedAsync(string workingDirectory, CancellationToken token, params string[] arguments)
         {
             return await _Commands.RunAsync(new HostCommandRequest
             {

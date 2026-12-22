@@ -85,6 +85,12 @@ namespace Armada.Core.BlackBox
                 _Logging.Debug(_Header + "summary endpoint " + endpointId + " is missing, disabled or not an inference endpoint");
                 return null;
             }
+            // The server-wide setting names one endpoint. The record of one tenant goes only to an endpoint of no tenant or of its own.
+            if (endpoint.TenantId != null && !String.Equals(endpoint.TenantId, record.Subject?.TenantId, StringComparison.Ordinal))
+            {
+                _Logging.Debug(_Header + "summary endpoint " + endpointId + " belongs to another tenant than entry " + record.EntryId);
+                return null;
+            }
             string prompt = BuildPrompt(record, analysis);
             using (ProviderClientBase client = _ClientFactory(endpoint, _Logging))
             {
