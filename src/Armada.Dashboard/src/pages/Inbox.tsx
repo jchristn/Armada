@@ -223,7 +223,7 @@ export default function Inbox() {
               <div className="text-dim" style={{ marginTop: '0.2rem' }}>{inboxItemDetail(t, item)}</div>
             )}
             {item.entityType === 'mission' && (item.vesselName || item.employeeName) && (
-              <div className="inbox-work-of" style={{ marginTop: '0.2rem' }} onClick={(e) => e.stopPropagation()}>
+              <div className="inbox-work-of" style={{ marginTop: '0.2rem', fontSize: '0.8rem' }} onClick={(e) => e.stopPropagation()}>
                 {item.vesselName && <><span className="text-dim">{t('Vessel')}</span>{' '}{item.vesselId ? <Link to={`/vessels/${item.vesselId}`}>{item.vesselName}</Link> : item.vesselName}</>}
                 {item.vesselName && item.employeeName && <span className="text-dim"> · </span>}
                 {item.employeeName && <><span className="text-dim">{t('Employee')}</span>{' '}<EmployeeRef name={item.employeeName} id={item.employeeId} /></>}
