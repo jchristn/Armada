@@ -38,7 +38,7 @@ you create.
 |---|---|
 | Dashboard | **Executives** in the sidebar (`/executives`). A conversation has its own address, `/conversations/{id}` |
 | TUI | Executives (`/ask` still opens it). See [TUI.md](TUI.md#executives) |
-| Mobile app | The Executives tab |
+| Mobile app | The Executives tab. On a phone the back arrow beside a conversation's title opens the list of conversations; on a tablet the list stands beside the conversation. See [MOBILE.md](MOBILE.md#what-the-app-does) |
 | CLI | `armada executive say Product "What is left for the release?" --follow` |
 
 `armada executive list` shows the executives you may talk to, `armada executive conversations Product` your conversations
