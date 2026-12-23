@@ -85,6 +85,20 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "age_from_when_it_waits", "A decision says how long it has waited for a person, not how long the TUI has known it", () =>
+            {
+                string since = DateTime.UtcNow.AddHours(-3).AddMinutes(-5).ToString("o", System.Globalization.CultureInfo.InvariantCulture);
+                string inbox = "[{\"Id\":\"esc_1\",\"Kind\":\"escalation\",\"Tier\":\"Decision\",\"Severity\":\"Warning\",\"Title\":\"Senior Engineer asks: Refund?\",\"EntityName\":\"Refund?\",\"Detail\":\"\",\"EntityType\":\"escalation\",\"EntityId\":\"esc_1\",\"Href\":\"/inbox?item=esc_1\",\"WaitingSinceUtc\":\"" + since + "\"}]";
+                using (TuiTestHost host = Host(out StubHttpHandler stub, inbox))
+                {
+                    host.Tui.Context.Status.PollAllAsync().GetAwaiter().GetResult();
+                    AssertTrue(host.PumpUntil(() => host.Screen().Contains("(1 waiting)", StringComparison.Ordinal)), "the question");
+                    string frame = host.Screen();
+                    TuiCase.Contains(frame, "3h ago", "asked three hours ago");
+                    AssertFalse(frame.Contains("just now", StringComparison.Ordinal), "not since the TUI read it");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "several_and_put_aside", "Space selects several for z and t, the one that refuses is named, and Z brings back what was put aside", () =>
             {
                 string Failed(string id) => "{\"Id\":\"" + id + "\",\"Kind\":\"failed\",\"Severity\":\"Warning\",\"Title\":\"Failed: " + id + "\",\"EntityName\":\"" + id + "\",\"Detail\":\"\",\"EntityType\":\"mission\",\"EntityId\":\"" + id + "\",\"Href\":\"/missions/" + id + "\",\"Options\":[\"restart\"]}";

@@ -584,7 +584,9 @@ namespace Armada.Tui.Screens.Operations
         {
             if (item.Kind == ApprovalKindEnum.CliPermission && item.ExpiresUtc != null)
                 return item.CliPermission?.ParkedUtc != null ? Tr("Waiting") : CliPermissionText.ExpiresIn(Context.Loc, item.ExpiresUtc.Value, Context.Clock.UtcNow);
-            // The inbox sends no time for the items that are not decisions.
+            // Since when it waits for a person, as the dashboard says it. Without that time, a decision or an item from an event
+            // shows how long the TUI has known it.
+            if (item.Inbox?.WaitingSinceUtc != null) return Context.Loc.FormatRelative(item.Inbox.WaitingSinceUtc.Value, Context.Clock.UtcNow);
             return item.Tier == InboxTierEnum.Decision || item.Inbox == null ? Context.Loc.FormatRelative(item.CreatedUtc, Context.Clock.UtcNow) : "";
         }
 
