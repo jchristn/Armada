@@ -6056,7 +6056,8 @@ here.
   waits for the refresh). Run on `2612c764b`: four new cases failed, all real bugs, fixed in `c5fea8da5` (an A2A
   rejection read across its save, a voyage saved Complete before its slices, an export judged abandoned as it finished,
   the black box drain), and `cancel_stops_turn` (a stopped turn read as failed was queued again) in `5cbb1851a`.
-  Left: a green full run, `e2e-split-mode.sh --logins` (expects pre-2.0 behaviour), R1 (needs real captains). R13:
+  `full.yml` green on `163ca14d2` (run 51348014124, 2026-12-23: every job on ubuntu, windows and macos); security
+  green on `0338875f0` (no dependency change since). Left: `e2e-split-mode.sh --logins` (expects pre-2.0 behaviour), R1 (needs real captains). R13:
   executive tools 14,669 tokens of 14,700.
 - [ ] **AG-11.11** Simulated user testing. The six users of `SIMULATED_USER_TESTING.md` take the head of the branch
   through its whole range on every client, in the scenario format of [Iteration passes](#iteration-passes). The
