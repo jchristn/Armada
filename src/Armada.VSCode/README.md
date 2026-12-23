@@ -34,7 +34,8 @@ A third one, on a warning background, appears while work is frozen (click it for
   such. Opening one, or **Review Request...** in its menu, shows the proposed definition or the diff of each changed
   field with the employee's reason, then asks: **Approve**, **Edit, Then Approve...** (a hire only: change its name,
   title, duties, manager or instructions first), **Deny...** with a reason the employee reads, or open the
-  conversation it came from.
+  conversation it came from. A request that changed after you opened it is refused and nothing runs; it opens again
+  as it reads now.
   Three more kinds ask for a choice instead of a yes or no, and each has its own icon. A **question that went up** lists
   the options of the employee that asks, with the recommended one marked, and takes an answer in words. A **dispute**
   opens both sides in the editor, then asks which one stands, or whether the plan or the specification changes, and why.
