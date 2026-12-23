@@ -110,6 +110,33 @@ namespace Test.Shared.Suites.A2A
             }
         }
 
+        internal static async Task RejectionReadAcrossItsSaveAsync(A2AWorld world)
+        {
+            // A poll read the binding while the handler still followed the task (Submitted), and asked whether anybody
+            // follows it only after the Rejected state was saved: it built the status from the record, without the
+            // armadaCode, and E2E.A2AConformance freezes_reject met a status message without metadata on macOS CI.
+            A2AClient client = world.Rpc(world.Server.AdminToken);
+            using HttpClient http = world.Http(world.Server.Admin.Session);
+            http.DefaultRequestHeaders.Add(ElevationService.HeaderName, world.Server.Admin.Elevation);
+            HttpResponseMessage placed = await SendAsync(http, world.Server.BaseUrl + "/api/v1/freezes", "{\"scope\":\"Employee\",\"scopeId\":\"" + world.Executive.Id + "\",\"reason\":\"a private reason\"}").ConfigureAwait(false);
+            AssertTrue(placed.IsSuccessStatusCode, await placed.Content.ReadAsStringAsync().ConfigureAwait(false));
+            A2ATask accepted = (await client.SendMessageAsync(A2AWorld.Ask("Anything", returnImmediately: true)).ConfigureAwait(false)).Task!;
+            A2ATask rejected = await world.WaitForAsync(client, accepted.Id, TaskState.Rejected).ConfigureAwait(false);
+            AssertEqual("Frozen", rejected.Status.Message?.Metadata?["armadaCode"]?.ToString(), "the saved rejection has the code");
+
+            A2AServices services = world.Server.Server!.Components.A2A!.Services;
+            A2ATaskBinding saved = (await world.Db.A2A.ReadBindingAsync(Armada.Core.Constants.DefaultTenantId + "/" + world.Executive.Handle, accepted.Id).ConfigureAwait(false))!;
+            AssertEqual(AgentTaskStateEnum.Rejected, saved.ProtocolState, "the binding holds the rejection");
+            AssertFalse(services.Followers.IsFollowing(saved.TaskId), "nobody follows the ended task");
+            A2ATaskBinding readBeforeTheSave = JsonSerializer.Deserialize<A2ATaskBinding>(JsonSerializer.Serialize(saved))!;
+            readBeforeTheSave.ProtocolState = AgentTaskStateEnum.Submitted;
+            readBeforeTheSave.Metadata = null;
+
+            A2ATask built = await services.Store.BuildAsync(readBeforeTheSave, default).ConfigureAwait(false);
+            AssertEqual(TaskState.Rejected, built.Status.State, "rejected");
+            AssertEqual("Frozen", built.Status.Message?.Metadata?["armadaCode"]?.ToString(), "with the code of the save, not a status rebuilt from the record");
+        }
+
         internal static async Task ContentTypesAsync(A2AWorld world)
         {
             string prompt = "";

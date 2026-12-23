@@ -67,6 +67,7 @@ namespace Test.Shared.Suites.A2A
                 Case("unreadable_requests", "A path, a verb, a body or a method that is no A2A says what would have been read, with a reason and armadaCode", A2AWireCases.UnreadableAsync),
                 Case("exposure_is_named", "A change of exposure that names none is refused and changes nothing", ExposureNamedAsync),
                 Case("freezes_reject", "A freeze of the employee or its tenant rejects a task at once, with armadaCode Frozen and without the freeze's reason", A2AWireCases.FreezesRejectAsync),
+                Case("rejection_read_across_its_save", "A rejection read with a binding taken before its save still carries armadaCode, and is not rebuilt from the record", A2AWireCases.RejectionReadAcrossItsSaveAsync),
                 Case("content_types", "Data parts and text files are read; a picture or a file named by address is ContentTypeNotSupported", A2AWireCases.ContentTypesAsync),
                 Case("cancel_stops_turn", "Cancelling a task stops the turn that runs for it", A2AWireCases.CancelStopsTurnAsync)
             };

@@ -118,6 +118,11 @@ namespace Armada.Server.A2A
         internal A2AResumer Resumer => _Resumer;
 
         /// <summary>
+        /// The services the handlers share, for the tests.
+        /// </summary>
+        internal A2AServices Services => _Services;
+
+        /// <summary>
         /// Use an outbound address policy for push notifications. The Admiral uses the vault's policy for no tenant
         /// (<see cref="Armada.Core.Services.Interfaces.IOutboundAddressPolicy.PolicyForAsync"/>): Voltaic's endpoint takes one policy for every agent, so a
         /// tenant's allowed private networks do not reach a push. Tests allow loopback.
