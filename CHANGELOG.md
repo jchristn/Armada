@@ -491,6 +491,7 @@ Nothing. What 1.x had deprecated is removed.
 - A voyage is saved Complete only after its pipeline stages are settled, so a reader of a completed voyage no longer finds
   stages still WorkProduced and without a completion time.
 - **A2A:** a task read just as its last state is saved keeps that state's message, so a rejection keeps its `armadaCode`.
+- A turn stopped while its captain runs (an A2A task cancel, Stop, a freeze) is cancelled even when the captain's exit is read before the stop; a cancelled task is no longer answered again a minute later.
 
 ### Security
 
