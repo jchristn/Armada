@@ -4,6 +4,7 @@ namespace Test.Shared.Infrastructure
     using System.Collections.Generic;
     using System.IO;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -65,8 +66,7 @@ namespace Test.Shared.Infrastructure
         public static async Task<StallTestFixture> CreateAsync(DatabaseDriver db, ArmadaSettings settings, DateTime lastHeartbeatUtc)
         {
             StallTestFixture fixture = new StallTestFixture();
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             StubGitService git = new StubGitService { IsRepositoryResult = true };
             IDockService docks = new DockService(logging, db, settings, git);
             CaptainService captains = new CaptainService(logging, db, settings, git, docks);

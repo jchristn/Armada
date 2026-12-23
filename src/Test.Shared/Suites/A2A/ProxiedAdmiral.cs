@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.A2A
     using System;
     using System.IO;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Proxy;
     using Armada.Proxy.Settings;
@@ -30,8 +31,7 @@ namespace Test.Shared.Suites.A2A
             ProxySettings settings = new ProxySettings { Hostname = "127.0.0.1", Password = password, DataDirectory = directory, LogDirectory = Path.Combine(directory, "logs") };
             configure?.Invoke(settings);
             settings.InitializeDirectories();
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             ProxiedAdmiral home = new ProxiedAdmiral { Settings = settings };
             try
             {

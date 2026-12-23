@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Database
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Enums;
@@ -45,8 +46,7 @@ namespace Test.Shared.Suites.Database
         private static async Task UpgradeLeavesUnsetAsync(CancellationToken ct)
         {
             using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("parallel154", token: ct);
-            LoggingModule log = new LoggingModule();
-            log.Settings.EnableConsole = false;
+            LoggingModule log = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(isolated.Settings, log);
             string provider = isolated.Type.ToString();
             using (DbConnection connection = Connection(isolated))

@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Services
     using System;
     using System.Collections.Generic;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -116,8 +117,7 @@ namespace Test.Shared.Suites.Services
             {
                 Harness h = new Harness();
                 h.Fixture = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                LoggingModule log = new LoggingModule();
-                log.Settings.EnableConsole = false;
+                LoggingModule log = LocalLogging.Create();
                 h.Settings = new ArmadaSettings
                 {
                     DocksDirectory = TestTemp.NewDirectory("provision_limit_docks"),

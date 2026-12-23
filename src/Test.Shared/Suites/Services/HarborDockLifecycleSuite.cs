@@ -794,8 +794,7 @@ namespace Test.Shared.Suites.Services
             {
                 Db = db;
                 _Git = git;
-                Logging = new LoggingModule();
-                Logging.Settings.EnableConsole = false;
+                Logging = LocalLogging.Create();
                 Settings = new ArmadaSettings();
                 Settings.LogDirectory = Path.Combine(git.AdmiralData, "logs");
                 Settings.DocksDirectory = Path.Combine(git.AdmiralData, "docks");

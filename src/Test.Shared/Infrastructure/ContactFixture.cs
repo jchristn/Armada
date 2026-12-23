@@ -2,6 +2,7 @@ namespace Test.Shared.Infrastructure
 {
     using System;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -34,7 +35,7 @@ namespace Test.Shared.Infrastructure
         /// <summary>
         /// A quiet log.
         /// </summary>
-        public LoggingModule Logging { get; } = new LoggingModule();
+        public LoggingModule Logging { get; } = LocalLogging.Create(true);
 
         /// <summary>
         /// Guards, freezes and lineages.

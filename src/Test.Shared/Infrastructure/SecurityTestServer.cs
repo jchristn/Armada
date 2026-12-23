@@ -130,8 +130,7 @@ namespace Test.Shared.Infrastructure
 
             if (!String.IsNullOrEmpty(newAdminPassword))
             {
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 using (DatabaseDriver db = DatabaseDriverFactory.Create(dbSettings, quiet))
                 {
                     await db.InitializeAsync().ConfigureAwait(false);
@@ -157,8 +156,7 @@ namespace Test.Shared.Infrastructure
         /// <returns>Task.</returns>
         public async Task StartAsync()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             logging.Settings.FileLogging = FileLoggingMode.SingleLogFile;
             logging.Settings.LogFilename = Path.Combine(LogDirectory, "security-test.log");
             logging.Settings.MinimumSeverity = Severity.Debug;

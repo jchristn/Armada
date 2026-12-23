@@ -91,8 +91,7 @@ namespace Test.Shared.Infrastructure
         public static async Task<string> CreateTokenAsync(ArmadaSettings settings, string? harborId = null, CancellationToken token = default)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             using (DatabaseDriver database = DatabaseDriverFactory.Create(settings.Database, quiet))
             {
                 CredentialService credentials = new CredentialService(database, new SecretProtector(MasterKeyProvider.ForSettings(settings)));

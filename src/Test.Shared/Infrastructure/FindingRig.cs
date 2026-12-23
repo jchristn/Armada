@@ -3,6 +3,7 @@ namespace Test.Shared.Infrastructure
     using System;
     using System.Collections.Generic;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -52,8 +53,7 @@ namespace Test.Shared.Infrastructure
         private FindingRig(AuthorityFixture fx)
         {
             Fx = fx;
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             string root = TestTemp.NewDirectory("finding_rig");
             Settings = new ArmadaSettings { DocksDirectory = System.IO.Path.Combine(root, "docks"), ReposDirectory = System.IO.Path.Combine(root, "repos"), LogDirectory = System.IO.Path.Combine(root, "logs") };
             StubGitService git = new StubGitService();

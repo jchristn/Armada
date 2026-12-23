@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.E2E
     using System.Text.Json.Nodes;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -270,8 +271,7 @@ namespace Test.Shared.Suites.E2E
                 AssertFalse((await open.CallToolResultAsync("mission_status", JsonHelper.Serialize(new { missionId = _ReportMissionId })).ConfigureAwait(false)).IsError, "good before the revocation");
                 using (DatabaseDriver db = await OpenDatabaseAsync().ConfigureAwait(false))
                 {
-                    LoggingModule quiet = new LoggingModule();
-                    quiet.Settings.EnableConsole = false;
+                    LoggingModule quiet = LocalLogging.Create();
                     AssertEqual(1, await db.RunTokens.RevokeForMissionAsync(_ReportMissionId, null, "revoked by the test").ConfigureAwait(false), "one token revoked");
                     AssertEqual(MissionStatusEnum.InProgress, (await db.Missions.ReadAsync(_ReportMissionId).ConfigureAwait(false))!.Status, "the mission still runs");
                 }
@@ -415,8 +415,7 @@ namespace Test.Shared.Suites.E2E
 
         private async Task<DatabaseDriver> OpenDatabaseAsync()
         {
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             DatabaseDriver db = DatabaseDriverFactory.Create(_Server!.Settings.Database, quiet);
             await db.InitializeAsync().ConfigureAwait(false);
             return db;

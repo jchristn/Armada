@@ -465,8 +465,7 @@ namespace Test.Shared.Suites.Services
             public Scenario(TestDatabase db)
             {
                 _Db = db;
-                Logging = new LoggingModule();
-                Logging.Settings.EnableConsole = false;
+                Logging = LocalLogging.Create();
                 Settings = new ArmadaSettings();
                 Settings.LogDirectory = Path.Combine(Path.GetTempPath(), "armada_affinity_logs_" + Guid.NewGuid().ToString("N"));
                 Settings.DocksDirectory = Path.Combine(Path.GetTempPath(), "armada_affinity_docks_" + Guid.NewGuid().ToString("N"));

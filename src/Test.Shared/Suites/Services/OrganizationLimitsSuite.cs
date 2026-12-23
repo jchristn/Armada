@@ -289,7 +289,7 @@ namespace Test.Shared.Suites.Services
             {
                 using AuthorityFixture fixture = await AuthorityFixture.CreateAsync();
                 ArmadaSettings settings = new ArmadaSettings();
-                LineageContext lineages = new LineageContext(fixture.Db, settings, new SyslogLogging.LoggingModule());
+                LineageContext lineages = new LineageContext(fixture.Db, settings, LocalLogging.Create(true));
                 HiringService hiring = new HiringService(fixture.Db, fixture.Employees.Employees, fixture.Grants, lineages.Guard);
                 await body(new HiringTestContext(fixture, settings, hiring));
             }, tags: new List<string> { tag, TestTags.Database });

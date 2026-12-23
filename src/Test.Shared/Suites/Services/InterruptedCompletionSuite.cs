@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -181,7 +182,7 @@ namespace Test.Shared.Suites.Services
 
         private sealed class Rig : IDisposable
         {
-            private readonly LoggingModule _Logging = new LoggingModule();
+            private readonly LoggingModule _Logging = LocalLogging.Create(true);
             private TestDatabase _Test = null!;
             private ArmadaSettings _Settings = null!;
             private AdmiralService _Admiral = null!;

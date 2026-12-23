@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.E2E
     using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Authorization;
     using Armada.Core.BlackBox;
     using Armada.Core.Database;
@@ -150,8 +151,7 @@ namespace Test.Shared.Suites.E2E
         {
             _A = await E2ETenantUser.CreateAsync(fixture.AuthClient, "org-a").ConfigureAwait(false);
             _B = await E2ETenantUser.CreateAsync(fixture.AuthClient, "org-b").ConfigureAwait(false);
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(fixture.Settings.Database, quiet);
             OrganizationSeed seed = await OrganizationSeed.CreateAsync(db, _A.TenantId, _A.UserId).ConfigureAwait(false);
             Employee employee = (await db.Employees.ReadAsync(seed.Ids["employee"]).ConfigureAwait(false))!;

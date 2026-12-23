@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -92,8 +93,7 @@ namespace Test.Shared.Suites.Services
                         Status = MissionStatusEnum.Complete
                     }).ConfigureAwait(false);
 
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     VoyageService service = new VoyageService(logging, database);
                     await service.CheckCompletionsAsync(token: token).ConfigureAwait(false);
 
@@ -144,8 +144,7 @@ namespace Test.Shared.Suites.Services
                 Voyage voyage = await database.Voyages.CreateAsync(new Voyage("repaired") { Status = VoyageStatusEnum.Failed }).ConfigureAwait(false);
                 Mission first = await database.Missions.CreateAsync(new Mission("first") { VoyageId = voyage.Id, Status = MissionStatusEnum.LandingFailed }).ConfigureAwait(false);
                 Mission second = await database.Missions.CreateAsync(new Mission("second") { VoyageId = voyage.Id, Status = MissionStatusEnum.LandingFailed }).ConfigureAwait(false);
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings();
                 StubGitService git = new StubGitService();
                 MissionService service = new MissionService(logging, database, settings, new DockService(logging, database, settings, git), new CaptainService(logging, database, settings, git, new DockService(logging, database, settings, git)), git: git);

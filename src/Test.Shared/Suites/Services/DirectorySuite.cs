@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -358,7 +359,7 @@ namespace Test.Shared.Suites.Services
 
             AssertEqual("Body\n" + full.TrimStart('\n') + "\n", "Body\n" + EmployeeDirectoryService.EnsurePromptSection("Body", "An edited template", full).Substring("Body".Length).TrimStart('\n'), "appended to an edited template");
             AssertEqual("Body", EmployeeDirectoryService.EnsurePromptSection("Body", "Has " + EmployeeDirectoryService.PromptPlaceholder, full), "a template with the placeholder places it");
-            PromptTemplateService templates = new PromptTemplateService(fx.Db, new SyslogLogging.LoggingModule());
+            PromptTemplateService templates = new PromptTemplateService(fx.Db, LocalLogging.Create(true));
             foreach (string name in new[] { "employee.worker", "employee.judge", "employee.architect", "employee.worker.lean", "employee.worker.compact" })
             {
                 string? content = templates.GetEmbeddedDefault(name);

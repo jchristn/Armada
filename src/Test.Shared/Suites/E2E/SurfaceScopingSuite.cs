@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.E2E
     using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -221,8 +222,7 @@ namespace Test.Shared.Suites.E2E
 
         private async Task<DatabaseDriver> OpenDatabaseAsync()
         {
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             DatabaseDriver db = DatabaseDriverFactory.Create(_Server!.Settings.Database, quiet);
             await db.InitializeAsync().ConfigureAwait(false);
             return db;

@@ -7,6 +7,7 @@ namespace Test.Shared.Infrastructure
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Secrets;
@@ -71,8 +72,7 @@ namespace Test.Shared.Infrastructure
         {
             if (server == null) throw new ArgumentNullException(nameof(server));
             if (behavior == null) throw new ArgumentNullException(nameof(behavior));
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             foreach (AgentRuntimeEnum runtime in runtimes.Length == 0 ? new[] { AgentRuntimeEnum.ClaudeCode } : runtimes)
                 server.RuntimeFactory.Override(runtime, () => new StubCaptainRuntime(logging, behavior));
         }

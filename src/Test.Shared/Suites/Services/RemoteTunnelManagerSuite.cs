@@ -77,8 +77,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("build_capability_manifest_uses_current_release_version", "BuildCapabilityManifest UsesCurrentReleaseVersion", TestTags.Positive, () =>
             {
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings();
                 RemoteTunnelManager manager = new RemoteTunnelManager(logging, settings);
 
@@ -106,8 +105,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("get_status_defaults_to_disabled_when_feature_disabled", "GetStatus DefaultsToDisabledWhenFeatureDisabled", TestTags.Positive, () =>
             {
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings();
                 settings.RemoteControl.Enabled = false;
 
@@ -122,8 +120,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("status_reports_typed_error_code", "A misconfigured tunnel reports LastErrorCode in the status", TestTags.Negative, () =>
             {
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings();
                 settings.RemoteControl.Enabled = true;
                 settings.RemoteControl.TunnelUrl = "ftp://example.invalid/tunnel";
@@ -150,8 +147,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("no_password_no_tunnel", "A tunnel without a shared password does not start and says what to set", TestTags.Negative, () =>
             {
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings();
                 settings.RemoteControl.Enabled = true;
                 settings.RemoteControl.TunnelUrl = "ws://127.0.0.1:9/tunnel";

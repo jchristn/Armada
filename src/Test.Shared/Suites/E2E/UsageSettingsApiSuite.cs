@@ -43,7 +43,7 @@ namespace Test.Shared.Suites.E2E
                     DatabaseDriver database = runtime.Database;
                     HarborConnectionManager manager = runtime.HarborConnections;
                     UsageCaptureScheduler scheduler = runtime.UsageCaptureScheduler;
-                    LoggingModule logging = new LoggingModule(); logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     IdleUsageProbe probe = new IdleUsageProbe();
                     using InProcessHarbor harbor = await InProcessHarbor.ConnectAsync(manager, "hbr_idle_usage", Constants.DefaultTenantId, Constants.SystemUserId, new AgentRuntimeFactory(logging), new string[] { "usage-probe", "ClaudeCode" }, logging, usageProbe: probe).ConfigureAwait(false);
                     Captain captain = await CaptainAssignmentFixture.CreateAsync(database, new Captain("idle-usage") { TenantId = Constants.DefaultTenantId, UserId = Constants.SystemUserId, UsageCaptureEnabled = true }).ConfigureAwait(false);

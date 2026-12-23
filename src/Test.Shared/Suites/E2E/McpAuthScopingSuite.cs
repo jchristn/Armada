@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.E2E
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Models;
     using Armada.Core.Database;
     using SyslogLogging;
@@ -179,7 +180,7 @@ namespace Test.Shared.Suites.E2E
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);
                 string sessionId = await InitMcpSessionAsync(_McpA!);
-                LoggingModule quiet = new LoggingModule(); quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 using DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
                 await db.InitializeAsync();
                 // Arrange owned data directly: creating vessels is deliberately not granted to this reader.

@@ -98,8 +98,7 @@ namespace Test.Shared.Suites.E2E
             string docs = File.ReadAllText(Path.Combine(DashboardSource.RepoRoot(), "docs", "TELEMETRY.md"));
             await TestPorts.StartOnFreePortsAsync(1, async ports =>
             {
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 using (ArmadaTelemetryHost host = new ArmadaTelemetryHost(logging))
                 using (HttpClient client = new HttpClient())
                 {

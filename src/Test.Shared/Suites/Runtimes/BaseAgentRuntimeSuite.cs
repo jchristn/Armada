@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Runtimes
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Services;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -364,8 +365,7 @@ namespace Test.Shared.Suites.Runtimes
 
         private static LoggingModule CreateLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

@@ -89,8 +89,7 @@ namespace Test.Shared.Suites.Services
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 FleetCategorizationHarness h = NewHarness(testDb);
                 DelayedVesselDiscoveryService discovery = new DelayedVesselDiscoveryService(new VesselDiscoveryService(testDb.Driver, h.Settings));
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 VesselImportService import = new VesselImportService(testDb.Driver, h.Settings, discovery, new VesselService(testDb.Driver), h.Jobs, logging, h.Categorization);
                 import.DiscoveryPollIntervalMs = 50;
                 int run = 0;
@@ -432,8 +431,7 @@ namespace Test.Shared.Suites.Services
                 FleetCategorizationHarness h = NewHarness(hooked);
                 DelayedVesselDiscoveryService discovery = new DelayedVesselDiscoveryService(new VesselDiscoveryService(hooked, h.Settings));
                 discovery.Delay = () => TimeSpan.FromSeconds(60);
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 VesselImportService import = new VesselImportService(hooked, h.Settings, discovery, new VesselService(hooked), h.Jobs, logging, h.Categorization);
                 import.DiscoveryPollIntervalMs = 50;
                 MakeRepo(Path.Combine(h.Root, "one"), "One", "A web API.");
@@ -771,8 +769,7 @@ namespace Test.Shared.Suites.Services
             settings.Import.AllowedRoots = new List<string> { h.Root };
             h.Settings = settings;
 
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             h.Jobs = new JobService(db, logging);
             h.Runner = new StubCaptainPromptRunner();
             h.Categorization = new FleetCategorizationService(db, settings, h.Jobs, h.Runner, new PromptTemplateService(db, logging), logging);

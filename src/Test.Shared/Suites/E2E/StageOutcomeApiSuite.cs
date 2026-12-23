@@ -699,8 +699,7 @@ namespace Test.Shared.Suites.E2E
 
         private static LoggingModule Quiet()
         {
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             return quiet;
         }
 

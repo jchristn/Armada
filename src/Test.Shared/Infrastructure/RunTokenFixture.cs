@@ -3,6 +3,7 @@ namespace Test.Shared.Infrastructure
     using System;
     using System.IO;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -92,8 +93,7 @@ namespace Test.Shared.Infrastructure
 
         private static LoggingModule Quiet()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -258,8 +259,7 @@ namespace Test.Shared.Suites.Services
 
         private static EmployeeSeedService Seeds(EmployeeFixture fx)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return new EmployeeSeedService(fx.Db, fx.Employees, logging);
         }
 

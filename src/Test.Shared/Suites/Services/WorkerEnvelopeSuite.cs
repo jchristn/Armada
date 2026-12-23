@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -182,8 +183,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     ArmadaSettings settings = new ArmadaSettings();
                     settings.DocksDirectory = Path.Combine(Path.GetTempPath(), "armada_envelope_limit_docks_" + Guid.NewGuid().ToString("N"));
                     settings.ReposDirectory = Path.Combine(Path.GetTempPath(), "armada_envelope_limit_repos_" + Guid.NewGuid().ToString("N"));
@@ -235,8 +235,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
                     string[] names = { "employee.architect", "employee.judge", "employee.architect.lean", "employee.judge.lean", "employee.architect.compact", "employee.judge.compact" };
                     foreach (string name in names)
@@ -599,8 +598,7 @@ namespace Test.Shared.Suites.Services
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     List<string> warnings = new List<string>();
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     logging.MessageLogged += (entry) =>
                     {
                         if (entry.Severity == Severity.Warn && entry.Message.Contains("{WorkerEnvelope}", StringComparison.Ordinal))
@@ -692,8 +690,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task<Harness> BuildHarnessAsync(DatabaseDriver db, WorkerEnvelope? vesselEnvelope)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
 
             ArmadaSettings settings = new ArmadaSettings();
             settings.DocksDirectory = Path.Combine(Path.GetTempPath(), "armada_envelope_docks_" + Guid.NewGuid().ToString("N"));
@@ -757,8 +754,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task<McpHarness> BuildMcpHarnessAsync(DatabaseDriver db, WorkerEnvelope? vesselEnvelope)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             ArmadaSettings settings = new ArmadaSettings();
             settings.DocksDirectory = Path.Combine(Path.GetTempPath(), "armada_envelope_mcp_docks_" + Guid.NewGuid().ToString("N"));
             settings.ReposDirectory = Path.Combine(Path.GetTempPath(), "armada_envelope_mcp_repos_" + Guid.NewGuid().ToString("N"));

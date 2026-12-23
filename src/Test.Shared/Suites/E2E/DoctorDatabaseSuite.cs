@@ -112,8 +112,7 @@ namespace Test.Shared.Suites.E2E
             DatabaseSettings database = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(dataDirectory, "armada.db") };
             using (InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(dataDirectory, database).ConfigureAwait(false))
             {
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 using (DatabaseDriver db = DatabaseDriverFactory.Create(database, quiet))
                 {
                     Harbor harbor = new Harbor { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, Name = "doctor-mac" };

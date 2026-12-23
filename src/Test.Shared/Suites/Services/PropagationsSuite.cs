@@ -296,7 +296,7 @@ namespace Test.Shared.Suites.Services
 
             // A person is told, and the item goes when they say it is done (AG-8.17).
             AuthContext person = AuthContext.Authenticated(Tenant, Constants.DefaultUserId, true, true, "Session");
-            InboxService inbox = new InboxService(fx.Db, new SyslogLogging.LoggingModule());
+            InboxService inbox = new InboxService(fx.Db, LocalLogging.Create(true));
             InboxItem item = (await inbox.EnumerateAsync(person, new EnumerationQuery(), ct).ConfigureAwait(false)).Objects.Single(i => i.Kind == InboxItemKinds.PropagationLeft);
             AssertEqual(propagation.Id, item.EntityId);
             AssertContains("Ant", item.Detail);

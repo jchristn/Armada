@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -393,7 +394,7 @@ namespace Test.Shared.Suites.Services
 
             internal FindingService Findings => Base.Findings;
 
-            internal LoggingModule Logging { get; } = new LoggingModule();
+            internal LoggingModule Logging { get; } = LocalLogging.Create(true);
 
             internal DisputeService Disputes { get; private set; } = null!;
 

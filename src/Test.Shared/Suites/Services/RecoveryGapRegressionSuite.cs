@@ -45,8 +45,7 @@ namespace Test.Shared.Suites.Services
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings();
                 StubGitService git = new StubGitService();
                 DockService docks = new DockService(logging, db, settings, git);

@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Settings;
@@ -176,7 +177,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    LoggingModule logging = new LoggingModule();
+                    LoggingModule logging = LocalLogging.Create(true);
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
                     PromptTemplate? preamble = await testDb.Driver.PromptTemplates.ReadByNameAsync("commit.instructions_preamble").ConfigureAwait(false);
@@ -196,7 +197,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    LoggingModule logging = new LoggingModule();
+                    LoggingModule logging = LocalLogging.Create(true);
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
                     PromptTemplate? row = await testDb.Driver.PromptTemplates.ReadByNameAsync("commit.instructions_preamble").ConfigureAwait(false);
@@ -339,7 +340,7 @@ namespace Test.Shared.Suites.Services
 
         private static MessageTemplateService CreateService()
         {
-            LoggingModule logging = new LoggingModule();
+            LoggingModule logging = LocalLogging.Create(true);
             return new MessageTemplateService(logging);
         }
 

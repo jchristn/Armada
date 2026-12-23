@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -90,8 +91,7 @@ namespace Test.Shared.Suites.Services
                     using (TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                     {
                         ArmadaSettings settings = new ArmadaSettings { DataDirectory = Temp("storage_remote") };
-                        LoggingModule logging = new LoggingModule();
-                        logging.Settings.EnableConsole = false;
+                        LoggingModule logging = LocalLogging.Create();
                         HarborService service = new HarborService(db.Driver, logging, settings.Harbor);
                         HarborConnectionManager connections = new HarborConnectionManager(service, logging, null);
                         using (StorageInventoryService inventory = new StorageInventoryService(db.Driver, settings, connections.IsConnected))

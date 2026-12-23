@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Hosting;
     using Armada.Core.Models;
@@ -154,7 +155,7 @@ namespace Test.Shared.Suites.Services
         private static ArmadaSettings Settings(string directory) => new ArmadaSettings { DataDirectory = directory, SettingsFilePath = Path.Combine(directory, "settings.json") };
         private static UsageSelectionConfigurationService Service(ArmadaSettings settings, TestDatabase database, string environment = "")
         {
-            LoggingModule logging = new LoggingModule(); logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return new UsageSelectionConfigurationService(settings, database.Driver, logging, environmentPolicy: environment);
         }
         private static async Task<AuthContext> ActorAsync(TestDatabase database, CancellationToken token)

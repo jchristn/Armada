@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -271,7 +272,7 @@ namespace Test.Shared.Suites.Services
 
             internal OutboundAddressPolicy Policy { get; }
 
-            private readonly LoggingModule _Logging = new LoggingModule();
+            private readonly LoggingModule _Logging = LocalLogging.Create(true);
 
             internal Rig(TestDatabase database)
             {

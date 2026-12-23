@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Enums;
@@ -878,8 +879,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task<RoutingHarness> BuildHarnessAsync(DatabaseDriver db, bool excludeReviewAuthors = false)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
 
             ArmadaSettings settings = new ArmadaSettings();
             settings.DocksDirectory = Path.Combine(Path.GetTempPath(), "armada_routing_docks_" + Guid.NewGuid().ToString("N"));

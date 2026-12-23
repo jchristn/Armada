@@ -68,8 +68,7 @@ echo '[ARMADA:RESULT] COMPLETE'
             string proof = Path.Combine(root, "proof");
             string script = Path.Combine(root, "captain.sh");
             await File.WriteAllTextAsync(script, Script.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("{proof}", proof, StringComparison.Ordinal), token).ConfigureAwait(false);
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             server.Server!.RuntimeFactory.Override(AgentRuntimeEnum.ClaudeCode, () => new TestAgentRuntime(logging) { CommandOverride = "/bin/sh", ArgsOverride = new List<string> { script } });
 
             VesselSetup setup = await LiveServerSetup.CreateVesselAsync(client, "canary", LandingModeEnum.None).ConfigureAwait(false);

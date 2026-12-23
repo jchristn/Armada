@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Client
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -39,8 +40,7 @@ namespace Test.Shared.Suites.Client
         private static async Task DeskAsync(ArmadaClient c, E2EServerFixture fx)
         {
             Employee employee = (await c.Employees.CreateAsync(new EmployeeCreateRequest { Name = "Desk " + ClientContract.Suffix() }))!;
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             EmployeeInboxItem filed = new EmployeeInboxItem { TenantId = employee.TenantId ?? String.Empty, EmployeeId = employee.Id, Kind = InboxItemKindEnum.Assignment, Body = "Contract work" };
             AssertTrue(await fx.Server.Database.EmployeeInbox.TryCreateAsync(filed), "filed");
             Report report = await new ReportService(fx.Server.Database, logging).FileAsync(employee, new ReportFiling { Title = "Contract status", Body = "On track.", Health = ReportHealthEnum.Healthy }, null, null);

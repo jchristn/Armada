@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -45,8 +46,7 @@ namespace Test.Shared.Suites.Services
         {
             Clock = clock ?? new SettableTimeProvider();
             Fx = fx;
-            Logging = new LoggingModule();
-            Logging.Settings.EnableConsole = false;
+            Logging = LocalLogging.Create();
             Lineages = new LineageContext(fx.Db, Settings, Logging, () => Clock.GetUtcNow().UtcDateTime);
             Turns = new RecordingManagementTurns(fx.Db);
             Outcomes = new WakeOutcomeService(fx.Db, Settings, Logging, Clock) { Desk = Desk, Sample = () => 0 };

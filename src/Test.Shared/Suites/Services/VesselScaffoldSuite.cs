@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -111,8 +112,7 @@ namespace Test.Shared.Suites.Services
             Dictionary<string, Func<JsonElement?, Task<object>>> handlers = new Dictionary<string, Func<JsonElement?, Task<object>>>();
             McpVesselScaffoldTools.Register((name, description, schema, body) => handlers[name] = body, rig.Scaffolds);
             McpAuthorityGate gate = new McpAuthorityGate(rig.Fx.Db, rig.Fx.Authority);
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             AskActionService actions = new AskActionService(rig.Fx.Db, new ConversationService(rig.Fx.Db, rig.Settings, quiet), rig.Settings, quiet) { Authority = rig.Fx.Authority };
             Func<JsonElement?, Task<object>> tool = actions.WrapTool(VesselScaffoldService.Tool, gate.Wrap(VesselScaffoldService.Tool, handlers[VesselScaffoldService.Tool]));
             JsonElement args = JsonSerializer.Deserialize<JsonElement>(JsonSerializer.Serialize(new { name = "asked-for", account = "acme", visibility = "Public", fleetId = rig.Fx.Fleet2.Id }));
@@ -274,8 +274,7 @@ namespace Test.Shared.Suites.Services
                 Settings.Scaffolding.LocalRepositoryRoot = Path.Combine(Settings.DataDirectory, "remotes");
                 Settings.Scaffolding.TemplateDirectory = Path.Combine(Settings.DataDirectory, "templates");
                 Directory.CreateDirectory(Settings.Scaffolding.TemplateDirectory);
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 Scaffolds = new VesselScaffoldService(fx.Db, Settings, fx.Authority, new VesselService(fx.Db), logging);
             }
 

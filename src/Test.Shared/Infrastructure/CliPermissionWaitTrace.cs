@@ -8,6 +8,7 @@ namespace Test.Shared.Infrastructure
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -150,8 +151,7 @@ namespace Test.Shared.Infrastructure
         {
             try
             {
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 DatabaseSettings settings = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(fx.TempDir, "armada.db") };
                 // Read only (no InitializeAsync, which writes), and bounded: a database that is stalled for writers must
                 // not hold the report up; the error then says so.

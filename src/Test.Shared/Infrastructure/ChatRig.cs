@@ -3,6 +3,7 @@ namespace Test.Shared.Infrastructure
     using System;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -49,7 +50,7 @@ namespace Test.Shared.Infrastructure
         public ScriptedChatConnector Service { get; } = new ScriptedChatConnector();
 
         /// <summary>Logging.</summary>
-        public LoggingModule Logging { get; } = new LoggingModule();
+        public LoggingModule Logging { get; } = LocalLogging.Create(true);
 
         /// <summary>
         /// Instantiate.

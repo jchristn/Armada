@@ -12,6 +12,7 @@ namespace Test.Shared.Suites.E2E
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.BlackBox;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -1035,8 +1036,7 @@ namespace Test.Shared.Suites.E2E
 
         private async Task<DatabaseDriver> OpenDatabaseAsync()
         {
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             DatabaseSettings settings = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(_Fx!.TempDir, "armada.db") };
             DatabaseDriver db = DatabaseDriverFactory.Create(settings, quiet);
             await db.InitializeAsync().ConfigureAwait(false);

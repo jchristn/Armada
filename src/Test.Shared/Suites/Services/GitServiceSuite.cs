@@ -1912,15 +1912,13 @@ namespace Test.Shared.Suites.Services
 
         private static GitService CreateService()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return new GitService(logging);
         }
 
         private static GitService CreateService(IHostCommandExecutor commands)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return new GitService(logging, commands);
         }
 

@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Services
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -50,8 +51,7 @@ namespace Test.Shared.Suites.Services
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings { MaxRecoveryAttempts = 2 };
                 StubGitService git = new StubGitService();
                 DockService docks = new DockService(logging, db, settings, git);
@@ -103,8 +103,7 @@ namespace Test.Shared.Suites.Services
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings { MaxRecoveryAttempts = 2 };
                 StubGitService git = new StubGitService();
                 DockService docks = new DockService(logging, db, settings, git);
@@ -179,8 +178,7 @@ namespace Test.Shared.Suites.Services
                 {
                     using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                     DatabaseDriver db = testDb.Driver;
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     ArmadaSettings settings = new ArmadaSettings();
                     StubGitService git = new StubGitService();
                     DockService docks = new DockService(logging, db, settings, git);
@@ -230,8 +228,7 @@ namespace Test.Shared.Suites.Services
                 {
                     using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                     DatabaseDriver db = testDb.Driver;
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     ArmadaSettings settings = new ArmadaSettings { LandingMode = LandingModeEnum.MergeQueue };
                     StubGitService git = new StubGitService();
                     DockService docks = new DockService(logging, db, settings, git);
@@ -293,8 +290,7 @@ namespace Test.Shared.Suites.Services
                 {
                     using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                     DatabaseDriver db = testDb.Driver;
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     ArmadaSettings settings = new ArmadaSettings { LandingMode = LandingModeEnum.MergeQueue, MergeQueueRequeueLimit = 2 };
                     StubGitService git = new StubGitService();
                     DockService docks = new DockService(logging, db, settings, git);
@@ -349,8 +345,7 @@ namespace Test.Shared.Suites.Services
                     // mission stayed WorkProduced with nothing to land it, holding its voyage open.
                     using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                     DatabaseDriver db = testDb.Driver;
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     ArmadaSettings settings = new ArmadaSettings { LandingMode = LandingModeEnum.MergeAndPush, MergeQueueRequeueLimit = 2 };
                     StubGitService git = new StubGitService();
                     DockService docks = new DockService(logging, db, settings, git);
@@ -412,8 +407,7 @@ namespace Test.Shared.Suites.Services
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings();
                 StubGitService git = new StubGitService();
                 DockService docks = new DockService(logging, db, settings, git);
@@ -451,8 +445,7 @@ namespace Test.Shared.Suites.Services
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 DatabaseDriver db = testDb.Driver;
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings();
                 StubGitService git = new StubGitService();
                 DockService docks = new DockService(logging, db, settings, git);

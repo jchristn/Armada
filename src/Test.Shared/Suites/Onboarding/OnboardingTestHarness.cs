@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Onboarding
     using System.Net.Http;
     using System.Text.RegularExpressions;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Onboarding;
     using Armada.Onboarding.Admiral;
     using Armada.Onboarding.Database;
@@ -105,8 +106,7 @@ namespace Test.Shared.Suites.Onboarding
             OnboardingTestHarness harness = new OnboardingTestHarness(billing, configure);
             await harness.Database.InitializeAsync().ConfigureAwait(false);
             SecretProtector protector = await SecretProtector.CreateAsync(null, harness.Database, harness.Time.GetUtcNow().UtcDateTime).ConfigureAwait(false);
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             IPaymentProvider payments = harness.Payments != null ? harness.Payments : new DisabledPaymentProvider();
             AdmiralRegistry registry = new AdmiralRegistry(new List<IAdmiralGateway> { harness.Admiral }, "adm_default");
             OnboardingContext context = new OnboardingContext(harness.Settings, harness.Database, registry, harness.Outbox, payments, protector, harness.Time, logging);

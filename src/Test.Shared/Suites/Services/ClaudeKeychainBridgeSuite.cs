@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Services
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Runtimes.Interfaces;
@@ -239,8 +240,7 @@ namespace Test.Shared.Suites.Services
                 string directory = root.Login("bound");
                 FakeClaudeKeychain keychain = new FakeClaudeKeychain();
                 LoginTestDirectory.WriteFile(directory, LoginTestDirectory.Claude("saved", 1000));
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 CredentialSessionClaudeRuntime runtime = new CredentialSessionClaudeRuntime(logging) { KeychainBridge = new ClaudeKeychainBridge(keychain) };
                 ProcessStartInfo info = new ProcessStartInfo("claude");
                 info.Environment["CLAUDE_CONFIG_DIR"] = directory;

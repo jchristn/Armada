@@ -80,8 +80,7 @@ namespace Armada.Core.Services
             _Employees = employees ?? throw new ArgumentNullException(nameof(employees));
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _UtcNow = utcNow ?? (() => DateTime.UtcNow);
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             Guard = new LoopGuard(database, settings, quiet, new FreezeRegistry(database, quiet), _UtcNow);
             Skills = new EmployeeSkillService(database);
         }

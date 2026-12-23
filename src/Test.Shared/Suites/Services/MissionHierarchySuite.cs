@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -248,7 +249,7 @@ namespace Test.Shared.Suites.Services
                 Harness h = new Harness();
                 h._Fixture = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 h.Settings = new ArmadaSettings { DocksDirectory = TestTemp.NewDirectory("hierarchy_docks"), ReposDirectory = TestTemp.NewDirectory("hierarchy_repos") };
-                LoggingModule logging = new LoggingModule(); logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 h.Git = new StubGitService();
                 IDockService docks = new DockService(logging, h.Db, h.Settings, h.Git);
                 CaptainService captainService = new CaptainService(logging, h.Db, h.Settings, h.Git, docks);

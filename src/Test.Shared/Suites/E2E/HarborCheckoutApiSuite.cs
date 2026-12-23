@@ -59,8 +59,7 @@ namespace Test.Shared.Suites.E2E
                     using (InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(dataDir, dbSettings).ConfigureAwait(false))
                     using (CancellationTokenSource session = new CancellationTokenSource())
                     {
-                        LoggingModule logging = new LoggingModule();
-                        logging.Settings.EnableConsole = false;
+                        LoggingModule logging = LocalLogging.Create();
                         HarborDockSettings harborSettings = git.Settings.Clone();
                         harborSettings.Repositories.Add(new HarborRepositoryMapping("e2e-app", git.Checkout));
                         Task harborSession = await ConnectHarborAsync(server, harborSettings, logging, session.Token).ConfigureAwait(false);

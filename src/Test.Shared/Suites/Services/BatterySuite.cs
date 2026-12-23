@@ -975,8 +975,7 @@ namespace Test.Shared.Suites.Services
 
         private static LoggingModule Logging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

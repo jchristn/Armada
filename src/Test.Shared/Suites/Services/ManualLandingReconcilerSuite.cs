@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -169,8 +170,7 @@ namespace Test.Shared.Suites.Services
 
         private static ManualLandingReconciler CreateReconciler(TestDatabase testDb)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return new ManualLandingReconciler(testDb.Driver, new ArmadaSettings(), new GitService(logging), logging);
         }
 

@@ -233,8 +233,7 @@ namespace Test.Shared.Suites.Services
                 git.Settings.Repositories.Add(new HarborRepositoryMapping("app", git.Checkout));
                 SharedCloneLock cloneLock = new SharedCloneLock();
                 CloneLockRecordingExecutor recorder = new CloneLockRecordingExecutor(cloneLock);
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 HarborDockManager manager = new HarborDockManager(() => git.Settings, logging, recorder) { CloneLock = cloneLock };
 
                 HarborDockResult dock = await manager.HandleAsync(Provision("https://github.com/example/app.git", "armada/locked", "msn_locked")).ConfigureAwait(false);
@@ -301,8 +300,7 @@ namespace Test.Shared.Suites.Services
 
         private static HarborDockManager NewManager(HarborDockGitFixture git)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return new HarborDockManager(() => git.Settings, logging);
         }
 

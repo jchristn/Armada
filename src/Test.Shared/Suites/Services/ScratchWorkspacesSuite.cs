@@ -302,7 +302,7 @@ namespace Test.Shared.Suites.Services
 
             internal ArmadaSettings Settings { get; } = new ArmadaSettings();
 
-            internal LoggingModule Logging { get; } = new LoggingModule();
+            internal LoggingModule Logging { get; } = LocalLogging.Create(true);
 
             internal SettableTimeProvider Clock { get; } = new SettableTimeProvider();
 

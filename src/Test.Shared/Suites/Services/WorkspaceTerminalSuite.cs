@@ -236,8 +236,7 @@ namespace Test.Shared.Suites.Services
             {
                 Db = db;
                 _Git = git;
-                Logging = new LoggingModule();
-                Logging.Settings.EnableConsole = false;
+                Logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings();
                 settings.LogDirectory = Path.Combine(git.AdmiralData, "logs");
                 settings.DocksDirectory = Path.Combine(git.AdmiralData, "docks");

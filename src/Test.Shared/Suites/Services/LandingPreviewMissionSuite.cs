@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -236,7 +237,7 @@ namespace Test.Shared.Suites.Services
                 LandingPreviewResult server = await PreviewAsync(MissionStatusEnum.WorkProduced, null, null).ConfigureAwait(false);
                 AssertEqual("Server", server.EffectiveLandingModeSource);
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                LandingPreviewService service = new LandingPreviewService(db.Driver, new LoggingModule());
+                LandingPreviewService service = new LandingPreviewService(db.Driver, LocalLogging.Create(true));
                 LandingPreviewResult builtIn = await service.PreviewForVesselAsync(AuthContext.Authenticated("default", "default", true, true, "UnitTest"), new Vessel("default", "https://example.invalid/repo")).ConfigureAwait(false);
                 AssertEqual("BuiltInDefault", builtIn.EffectiveLandingModeSource);
                 AssertEqual(LandingModeEnum.MergeAndPush, builtIn.EffectiveLandingMode);
@@ -264,8 +265,7 @@ namespace Test.Shared.Suites.Services
         {
             using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
             {
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings previewSettings = settings ?? new ArmadaSettings();
                 LandingPreviewService service = new LandingPreviewService(testDb.Driver, logging, previewSettings);
 
@@ -301,8 +301,7 @@ namespace Test.Shared.Suites.Services
         {
             using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
             {
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 LandingPreviewService service = new LandingPreviewService(testDb.Driver, logging, settings);
 
                 Vessel vessel = new Vessel("preview-vessel", "https://github.com/test/repo.git");

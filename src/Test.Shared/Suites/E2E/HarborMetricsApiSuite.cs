@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.E2E
     using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
@@ -146,8 +147,7 @@ namespace Test.Shared.Suites.E2E
             AssertNull(memberView.Employees.Single(e => e.IsOther).EmployeeId);
             AssertEqual(100L, memberView.Employees.Sum(e => e.TotalTokens), "and only its own tokens");
 
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             Credential machine = new Credential(owner.TenantId, owner.UserId) { Kind = CredentialKindEnum.Harbor, Scope = harbor.Id };
             using (DatabaseDriver db = DatabaseDriverFactory.Create(server.Settings.Database, quiet))
             {
@@ -174,8 +174,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task SeedAsync(InProcessArmadaServer server, Harbor harbor, E2ETenantUser owner, E2ETenantUser member, DateTime now)
         {
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             using (DatabaseDriver db = DatabaseDriverFactory.Create(server.Settings.Database, quiet))
             {
                 await db.InitializeAsync().ConfigureAwait(false);

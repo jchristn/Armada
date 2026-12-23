@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Enums;
@@ -68,8 +69,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     DataExpiryService service = new DataExpiryService(logging, "Data Source=dummy;Mode=Memory;Cache=Shared", 0);
                     int deleted = await service.PurgeExpiredDataAsync();
@@ -83,8 +83,7 @@ namespace Test.Shared.Suites.Services
                 {
                     Mission mission = new Mission { Title = "Synthetic retention test", Status = MissionStatusEnum.Complete, CreatedUtc = DateTime.UtcNow.AddDays(-46), CompletedUtc = DateTime.UtcNow.AddDays(-45) };
                     await testDb.Driver.Missions.CreateAsync(mission);
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     DataExpiryService service = new DataExpiryService(logging, TestDatabaseConfig.Type, testDb.ConnectionString, 30);
                     service.RetentionDays = 60;
                     await service.PurgeExpiredDataAsync();
@@ -103,8 +102,7 @@ namespace Test.Shared.Suites.Services
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
                     DatabaseDriver db = testDb.Driver;
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     Voyage oldVoyage = new Voyage("Old Voyage");
                     oldVoyage.Status = VoyageStatusEnum.Complete;
@@ -139,8 +137,7 @@ namespace Test.Shared.Suites.Services
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
                     DatabaseDriver db = testDb.Driver;
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     ArmadaEvent oldEvent = new ArmadaEvent("test.event", "Old event");
                     oldEvent.CreatedUtc = DateTime.UtcNow.AddDays(-60);
@@ -187,8 +184,7 @@ namespace Test.Shared.Suites.Services
 
         private static LoggingModule QuietLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

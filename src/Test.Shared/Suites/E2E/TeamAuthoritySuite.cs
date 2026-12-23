@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.E2E
     using System.Net;
     using System.Net.Http;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -248,8 +249,7 @@ namespace Test.Shared.Suites.E2E
             {
                 Team team = new Team { _Fx = fx, Owner = await E2ETenantUser.CreateAsync(fx.AuthClient, name).ConfigureAwait(false) };
                 team.Person = team.Owner.CreateSessionClient(fx);
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 team.Db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
                 await team.Db.InitializeAsync().ConfigureAwait(false);
                 team.Vessel = await team.VesselAsync().ConfigureAwait(false);

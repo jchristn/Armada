@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
@@ -175,8 +176,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("held_jobs", "A Harbor is told which of its jobs a freeze holds, and that they are free again after the release", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 HarborConnectionManager manager = CreateManager(testDb.Driver, new ManualUtcClock(_Start), out HarborMetricsRecorder _);
                 manager.HeldJobs = new HarborHeldJobs(testDb.Driver, logging);
                 ConcurrentQueue<HarborMessage> sent = new ConcurrentQueue<HarborMessage>();
@@ -429,8 +429,7 @@ namespace Test.Shared.Suites.Services
 
         private static LoggingModule Quiet()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

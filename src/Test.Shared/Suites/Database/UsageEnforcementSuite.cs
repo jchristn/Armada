@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Database
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -347,7 +348,7 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(0L, (await fixture.Database.CaptainSelections.EnumerateActionableWaitsAsync(fixture.Tenant.Id, "usr_other", UsageSelectionReasonCodes.OperatorActionable, cutoff, token: token).ConfigureAwait(false)).TotalRecords, "owner scoped");
                 AssertEqual(1L, (await fixture.Database.CaptainSelections.EnumerateActionableWaitsAsync(fixture.Tenant.Id, fixture.Owner.Id, UsageSelectionReasonCodes.OperatorActionable, cutoff, token: token).ConfigureAwait(false)).TotalRecords, "owner sees own");
 
-                InboxService inbox = new InboxService(fixture.Database, new SyslogLogging.LoggingModule());
+                InboxService inbox = new InboxService(fixture.Database, LocalLogging.Create(true));
                 AuthContext owner = AuthContext.Authenticated(fixture.Tenant.Id, fixture.Owner.Id, false, false, "Session");
                 EnumerationResult<InboxItem> items = await inbox.EnumerateAsync(owner, new EnumerationQuery { MaxResults = 25 }, token).ConfigureAwait(false);
                 InboxItem item = items.Objects.Single(i => i.Kind == InboxItemKinds.SelectionBlocked);

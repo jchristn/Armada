@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -149,8 +150,7 @@ namespace Test.Shared.Suites.Services
             internal Rig(AuthorityFixture fx)
             {
                 Fx = fx;
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings();
                 settings.RemoteEmployees.PollIntervalMs = 100;
                 StubGitService git = new StubGitService();

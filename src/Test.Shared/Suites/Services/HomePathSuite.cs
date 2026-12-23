@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Harbor;
     using Armada.Core.Hosting;
     using Armada.Runtimes;
@@ -73,8 +74,7 @@ namespace Test.Shared.Suites.Services
 
             cases.Add(Case("harbor_runner_expands_working_directory", "The Harbor job runner expands ~ in a launch's working directory before deciding on a scratch folder", TestTags.Positive, () =>
             {
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 string scratchRoot = TestTemp.NewDirectory("homepath_scratch");
                 try
                 {

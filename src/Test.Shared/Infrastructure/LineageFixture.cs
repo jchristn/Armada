@@ -25,7 +25,7 @@ namespace Test.Shared.Infrastructure
         public ArmadaSettings Settings { get; } = new ArmadaSettings();
 
         /// <summary>Silent logging.</summary>
-        public LoggingModule Logging { get; } = new LoggingModule();
+        public LoggingModule Logging { get; } = LocalLogging.Create(true);
 
         /// <summary>The time that lineages and guards see.</summary>
         public DateTime Now { get; set; } = DateTime.UtcNow.Date.AddHours(6);

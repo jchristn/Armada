@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -245,8 +246,7 @@ namespace Test.Shared.Suites.Services
             private Scenario(TestDatabase db, HarborDockGitFixture git, StubCaptainBehavior behavior)
             {
                 Db = db;
-                _Logging = new LoggingModule();
-                _Logging.Settings.EnableConsole = false;
+                _Logging = LocalLogging.Create();
                 Settings = new ArmadaSettings();
                 Settings.LogDirectory = Path.Combine(git.AdmiralData, "logs");
                 Settings.DocksDirectory = Path.Combine(git.AdmiralData, "docks");

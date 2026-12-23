@@ -8,6 +8,7 @@ namespace Test.Shared.Infrastructure
     using System.Net.Sockets;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Settings;
     using Armada.Runtimes;
     using Armada.Server;
@@ -142,8 +143,7 @@ namespace Test.Shared.Infrastructure
 
             Settings.InitializeDirectories();
 
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
 
             // Bind through TestPorts: a reserved port that something else bound before the Admiral did is replaced
             // by fresh ports instead of failing the start with "Address already in use".

@@ -81,8 +81,7 @@ namespace Test.Shared.Suites.E2E
                 new TestCaseDescriptor(suiteId: suite, caseId: "enqueue_complete_without_evidence_reports_mismatch", displayName: "REST and MCP require landing evidence", tags: new List<string> { TestTags.Negative }, executeAsync: async _ =>
                 {
                     E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     using DatabaseDriver db = DatabaseDriverFactory.Create(new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(fx.TempDir, "armada.db") }, logging);
                     await db.InitializeAsync().ConfigureAwait(false);
                     Vessel vessel = await db.Vessels.CreateAsync(new Vessel("landing-evidence", "https://example.invalid/repo.git") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
@@ -225,8 +224,7 @@ namespace Test.Shared.Suites.E2E
             return new TestCaseDescriptor("E2E.CompleteLandingEvidence", id, id, async token =>
             {
                 E2EServerFixture server = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 using DatabaseDriver db = DatabaseDriverFactory.Create(new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(server.TempDir, "armada.db") }, logging);
                 await db.InitializeAsync().ConfigureAwait(false);
                 RealLandingFixture fx = await RealLandingFixture.CreateAsync(db, mode).ConfigureAwait(false);

@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Runtimes
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -317,8 +318,7 @@ namespace Test.Shared.Suites.Runtimes
                     BaseUrl = sim.BaseUrl,
                     InferenceOptions = new InferenceOptions { McpToolsEnabled = false, MaxIterations = 8, ContextLength = 32768 }
                 };
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ApiAgentRuntime runtime = new ApiAgentRuntime(endpoint, logging, 8);
                 using ManualResetEventSlim exited = new ManualResetEventSlim(false);
                 runtime.OnProcessExited += (pid, value) => exited.Set();
@@ -354,8 +354,7 @@ namespace Test.Shared.Suites.Runtimes
                     BaseUrl = sim.BaseUrl,
                     InferenceOptions = new InferenceOptions { StreamingMode = InferenceStreamingModeEnum.Off, McpToolsEnabled = false, MaxIterations = 6, ContextLength = 32768 }
                 };
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ApiAgentRuntime runtime = new ApiAgentRuntime(endpoint, logging, 8);
                 runtime.InferenceRetryBaseDelay = TimeSpan.Zero;
                 runtime.Behaviors = behaviors;
@@ -396,8 +395,7 @@ namespace Test.Shared.Suites.Runtimes
                     BaseUrl = sim.BaseUrl,
                     InferenceOptions = new InferenceOptions { StreamingMode = streaming ? InferenceStreamingModeEnum.On : InferenceStreamingModeEnum.Off, McpToolsEnabled = false, MaxIterations = 4, ContextLength = 32768 }
                 };
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ApiAgentRuntime runtime = new ApiAgentRuntime(endpoint, logging, 8);
                 runtime.InferenceRetryBaseDelay = TimeSpan.Zero;
                 RuntimeProviderError? reported = null;

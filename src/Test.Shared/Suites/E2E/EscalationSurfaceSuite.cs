@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.E2E
     using System.Net;
     using System.Net.Http;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -118,8 +119,7 @@ namespace Test.Shared.Suites.E2E
             string id = "fnd_" + Guid.NewGuid().ToString("N").Substring(0, 12);
             using (DatabaseDriver db = await OpenAsync(fx))
             {
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 await new DisputeService(db, new LineageContext(db, fx.Settings, logging).Guard, logging).OpenAsync(new DisputeOpening
                 {
                     FindingId = id, TenantId = owner.TenantId, UserId = owner.UserId, Subject = "No test",
@@ -188,8 +188,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task<DatabaseDriver> OpenAsync(E2EServerFixture fx)
         {
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
             await db.InitializeAsync();
             return db;

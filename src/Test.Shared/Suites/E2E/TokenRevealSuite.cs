@@ -118,8 +118,7 @@ namespace Test.Shared.Suites.E2E
             Armada.Core.Database.DatabaseDriver db = server.Server!.Database;
             Captain captain = await db.Captains.CreateAsync(new Captain("reveal-run") { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, State = CaptainStateEnum.Working }, ct).ConfigureAwait(false);
             Mission mission = await db.Missions.CreateAsync(new Mission("reveal run", "x") { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, CaptainId = captain.Id, Status = MissionStatusEnum.InProgress }, ct).ConfigureAwait(false);
-            SyslogLogging.LoggingModule quiet = new SyslogLogging.LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            SyslogLogging.LoggingModule quiet = LocalLogging.Create();
             MintedRunToken run = (await new RunTokenService(db, quiet).MintForMissionAsync(mission, captain, TimeSpan.FromMinutes(10), ct).ConfigureAwait(false))!;
             await CredentialApi.AssertRefusedAsync(ActRefusal.NotRevealable, 409, await PostAsync(client, run.Token.Id, "why", server.Admin.Session, server.Admin.Elevation).ConfigureAwait(false), "a run token").ConfigureAwait(false);
 

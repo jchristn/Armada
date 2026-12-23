@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Services
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -524,8 +525,7 @@ namespace Test.Shared.Suites.Services
                 Directory.CreateDirectory(h.Root);
                 h.Db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
 
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings();
                 settings.DocksDirectory = Path.Combine(h.Root, "docks");
                 settings.ReposDirectory = Path.Combine(h.Root, "repos");

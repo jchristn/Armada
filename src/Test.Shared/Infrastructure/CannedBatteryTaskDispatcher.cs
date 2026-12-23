@@ -92,8 +92,7 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public CannedBatteryTaskDispatcher()
         {
-            _Logging = new LoggingModule();
-            _Logging.Settings.EnableConsole = false;
+            _Logging = LocalLogging.Create();
         }
 
         #endregion

@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Database
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Database.Sqlite.Queries;
@@ -758,8 +759,7 @@ namespace Test.Shared.Suites.Database
             {
                 string path = TestTemp.NewFile("usage_upgrade", ".db");
                 string databaseName = "usage_upgrade_" + Guid.NewGuid().ToString("N");
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 try
                 {
                     DatabaseSettings settings;
@@ -862,8 +862,7 @@ namespace Test.Shared.Suites.Database
             cases.Add(Case("atomic_capture_survives_database_reopen", "Atomic latest state retains stable identity, members and intervals after reopen and raw retention", TestTags.Positive, async ct =>
             {
                 using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("usage_restart", token: ct).ConfigureAwait(false);
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 UsageSnapshot snapshot = new UsageSnapshot { TenantId = "ten_restart", HostId = "host", AccountKey = "account", Provider = "anthropic", CapturedUtc = UtcClock.NowToMicroseconds().AddDays(-8), ReceivedUtc = UtcClock.NowToMicroseconds().AddDays(-8), Status = UsageSnapshotStatusEnum.Ok, WindowsJson = "[]" };
                 UsageLatestState state = new UsageLatestState { TenantId = snapshot.TenantId, HostId = snapshot.HostId, Runtime = snapshot.Runtime, AccountKey = snapshot.AccountKey!, Provider = snapshot.Provider, LastGoodSnapshotId = snapshot.Id, LastGoodCapturedUtc = snapshot.CapturedUtc, LastGoodWindowsJson = snapshot.WindowsJson, RequestedIntervalSeconds = 120, EffectiveIntervalSeconds = 180, CaptureContextKey = "restart-context" };
                 using (DatabaseDriver first = DatabaseDriverFactory.Create(isolated.Settings, logging))
@@ -898,8 +897,7 @@ namespace Test.Shared.Suites.Database
             cases.Add(Case("v115_raw_observations_recover_latest_on_upgrade", "Upgrade recovers missing latest projection and durable member identity from raw observations", TestTags.Positive, async ct =>
             {
                 using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("usage_recover", token: ct).ConfigureAwait(false);
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 if (isolated.Type == DatabaseTypeEnum.Sqlite) await ApplyMigrationsUpToV110(isolated.SqlitePath!, ct, 115).ConfigureAwait(false);
                 else await ApplyServerMigrationsUpToV110(isolated.Settings, logging, ct, 115).ConfigureAwait(false);
                 UsageSnapshot good = new UsageSnapshot { TenantId = "ten_recover", HostId = "host", AccountKey = "account", Provider = "anthropic", Status = UsageSnapshotStatusEnum.Ok, CapturedUtc = UtcClock.NowToMicroseconds().AddHours(-2), WindowsJson = "[]" };

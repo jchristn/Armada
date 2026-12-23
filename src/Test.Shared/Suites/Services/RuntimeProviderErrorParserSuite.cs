@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -199,8 +200,7 @@ namespace Test.Shared.Suites.Services
                             string stub = Path.Combine(root, "stub.sh");
                             File.WriteAllText(stub, "#!/bin/sh\ncat > /dev/null\necho 'reading files...' >&2\necho 'Changed the parser.'\necho '[ARMADA:RESULT] COMPLETE'\nexit " + exit + "\n");
                             File.SetUnixFileMode(stub, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-                            LoggingModule logging = new LoggingModule();
-                            logging.Settings.EnableConsole = false;
+                            LoggingModule logging = LocalLogging.Create();
                             BaseAgentRuntime runtime = factory(logging, stub);
                             string finalMessage = Path.Combine(root, "final.txt");
                             using ManualResetEventSlim exited = new ManualResetEventSlim(false);
@@ -291,8 +291,7 @@ namespace Test.Shared.Suites.Services
                 string stub = Path.Combine(root, "stub.sh");
                 File.WriteAllText(stub, "#!/bin/sh\ncat > /dev/null\necho 'Error: Request failed with status code 429 Too Many Requests' " + redirect + "\nexit 1\n");
                 File.SetUnixFileMode(stub, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 BaseAgentRuntime runtime = factory(logging, stub);
                 RuntimeProviderError? error = null;
                 int? exitCode = null;

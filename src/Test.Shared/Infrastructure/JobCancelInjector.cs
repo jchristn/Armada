@@ -3,6 +3,7 @@ namespace Test.Shared.Infrastructure
     using System;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -54,8 +55,7 @@ namespace Test.Shared.Infrastructure
             _Real = real ?? throw new ArgumentNullException(nameof(real));
             _Moment = moment;
             _Match = match ?? throw new ArgumentNullException(nameof(match));
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             _Jobs = new JobService(real, logging);
             hooked.HookedJobs.BeforeWriteAsync = BeforeWriteAsync;
         }

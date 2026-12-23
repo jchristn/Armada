@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -345,7 +346,7 @@ namespace Test.Shared.Suites.Services
 
             internal DateTime Start { get; }
 
-            internal LoggingModule Logging { get; } = new LoggingModule();
+            internal LoggingModule Logging { get; } = LocalLogging.Create(true);
 
             internal RecordingNotificationEvents Events { get; } = new RecordingNotificationEvents();
 

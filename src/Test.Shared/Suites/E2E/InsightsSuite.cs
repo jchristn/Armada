@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.E2E
     using System.Net.Http.Headers;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Client;
     using Armada.Client.Socket;
     using Armada.Core.Database;
@@ -300,8 +301,7 @@ namespace Test.Shared.Suites.E2E
             {
                 DatabaseDriver db = _Fixture.Server.Components.Database;
                 Mission mission = await db.Missions.CreateAsync(new Mission("running", "d") { TenantId = Admin.TenantId, UserId = Admin.UserId, Status = MissionStatusEnum.InProgress, EmployeeId = employee.Id, CaptainId = _Captain.Id, LineageId = LineageId }).ConfigureAwait(false);
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 return (await new RunTokenService(db, quiet).MintForMissionAsync(mission, _Captain, TimeSpan.FromMinutes(10)).ConfigureAwait(false))!.Value;
             }
 

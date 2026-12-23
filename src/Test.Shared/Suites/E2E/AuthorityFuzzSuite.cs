@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.E2E
     using System.Linq;
     using System.Text.Json;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Authorization;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -60,8 +61,7 @@ namespace Test.Shared.Suites.E2E
         {
             using AuthorityFixture fx = await AuthorityFixture.CreateAsync();
             Random random = new Random(_Seed + 2);
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             LineageContext lineages = new LineageContext(fx.Db, new ArmadaSettings(), quiet);
             FreezeService freezes = new FreezeService(fx.Db, quiet, lineages);
             const string owner = "usr_fz_owner", member = "usr_fz_member", approver = "usr_fz_approver", nobody = "usr_fz_nobody", direct = "usr_fz_direct";
@@ -197,8 +197,7 @@ namespace Test.Shared.Suites.E2E
         {
             using AuthorityFixture fx = await AuthorityFixture.CreateAsync();
             Random random = new Random(_Seed + 1);
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             ArmadaSettings settings = new ArmadaSettings();
             McpAuthorityGate gate = new McpAuthorityGate(fx.Db, fx.Authority);
             AskActionService actions = new AskActionService(fx.Db, new ConversationService(fx.Db, settings, quiet), settings, quiet) { Authority = fx.Authority };

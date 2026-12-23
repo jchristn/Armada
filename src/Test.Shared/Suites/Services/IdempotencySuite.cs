@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Client;
     using Armada.Core.Authorization;
     using Armada.Core.Enums;
@@ -207,8 +208,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task McpAsync(EmployeeFixture fx)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             await using AgentAuditService audit = new AgentAuditService(fx.Db, logging);
             McpCallRecords records = new McpCallRecords(audit, new AttentionService(fx.Db, logging), new IdempotencyService(fx.Db));
             int runs = 0;

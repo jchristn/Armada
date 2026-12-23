@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Services;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -183,8 +184,7 @@ namespace Test.Shared.Suites.Services
                 fixture.CloneLock.WaitTimeout = TimeSpan.FromSeconds(1);
                 GitService git = fixture.CreateGitService();
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                SyslogLogging.LoggingModule logging = new SyslogLogging.LoggingModule();
-                logging.Settings.EnableConsole = false;
+                SyslogLogging.LoggingModule logging = LocalLogging.Create();
                 MergeQueueService queue = new MergeQueueService(logging, testDb.Driver, new Armada.Core.Settings.ArmadaSettings(), git);
                 MergeQueueHost host = new MergeQueueHost(fixture.ClonePath, TestTemp.NewDirectory("mq-integration"), null, null, OperatingSystem.IsWindows());
                 using (SharedCloneLockHandle held = await fixture.CloneLock.AcquireAsync(fixture.CanonicalClonePath, "test holder").ConfigureAwait(false))

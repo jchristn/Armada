@@ -162,8 +162,7 @@ namespace Test.Shared.Suites.Services
                 await db.ModelAlerts.CreateAsync(new ModelAlert { TenantId = Constants.DefaultTenantId, ProfileId = "mpr_1", Model = "m", EmployeeName = "Worker", Rule = ModelAlertRuleEnum.TierUpsInARow, Count = 3, Title = "t", Detail = "d" }, "key").ConfigureAwait(false);
                 await db.CliPermissionRequests.CreateAsync(new CliPermissionRequest { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, ToolName = "Bash", SummaryText = "ls", ExpiresUtc = DateTime.UtcNow.AddMinutes(5) }).ConfigureAwait(false);
 
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 AuthContext admin = AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, true, true, "Test");
                 List<InboxItem> items = (await new InboxService(db, logging, new ArmadaSettings()).EnumerateAsync(admin, new EnumerationQuery { MaxResults = 100 }).ConfigureAwait(false)).Objects;
                 // Ask proposals and selection waits need rows of other services; their builders are covered by the source guard.

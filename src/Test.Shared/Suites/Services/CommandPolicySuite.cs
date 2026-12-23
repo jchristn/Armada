@@ -306,8 +306,7 @@ namespace Test.Shared.Suites.Services
 
         private static CliPermissionService Service(StallTestFixture run, DatabaseDriver db)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return new CliPermissionService(db, new ArmadaSettings(), logging) { PromptTimeoutOverride = TimeSpan.FromMilliseconds(50), Missions = run.Admiral.ApprovalParking };
         }
 

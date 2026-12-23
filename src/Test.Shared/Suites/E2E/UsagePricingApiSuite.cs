@@ -139,8 +139,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task SeedAsync(SecurityTestServer server, DateTime now)
         {
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             using (DatabaseDriver db = DatabaseDriverFactory.Create(server.Settings.Database, quiet))
             {
                 await db.InitializeAsync().ConfigureAwait(false);

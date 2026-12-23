@@ -514,8 +514,7 @@ namespace Test.Shared.Suites.Database
 
         private static LoggingModule QuietLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

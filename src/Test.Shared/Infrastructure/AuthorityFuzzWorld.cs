@@ -92,8 +92,7 @@ namespace Test.Shared.Infrastructure
         /// <returns>The driver; the caller disposes it.</returns>
         public async Task<DatabaseDriver> OpenDatabaseAsync()
         {
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             DatabaseDriver db = DatabaseDriverFactory.Create(Server.Settings.Database, quiet);
             await db.InitializeAsync().ConfigureAwait(false);
             return db;
@@ -259,8 +258,7 @@ namespace Test.Shared.Infrastructure
             Tokens[FuzzPrincipalEnum.RevokedToken] = revoked.BearerToken!;
             await db.Credentials.DeleteAsync(TenantId, revoked.Id).ConfigureAwait(false);
             Tokens[FuzzPrincipalEnum.MissionRun] = await RunTokenFixture.ForMissionAsync(db, mission.Id).ConfigureAwait(false);
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             Turn turn = await new TurnService(db, quiet).CreateAsync(new Turn { TenantId = TenantId, UserId = OwnerId, ConversationId = conversation.Id, CaptainId = captain.Id, EmployeeId = Executive.Id }).ConfigureAwait(false);
             AssertTrue(await db.Turns.TryClaimAsync(turn.Id, captain.Id, 32, 64).ConfigureAwait(false), "the turn runs");
             turn = (await db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!;

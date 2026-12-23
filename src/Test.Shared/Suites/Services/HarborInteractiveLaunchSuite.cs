@@ -877,8 +877,7 @@ namespace Test.Shared.Suites.Services
             private Scenario(TestDatabase db)
             {
                 Db = db;
-                Logging = new LoggingModule();
-                Logging.Settings.EnableConsole = false;
+                Logging = LocalLogging.Create();
                 Root = TestTemp.NewDirectory("harbor_interactive");
                 LocalRecord = Path.Combine(Root, "local-record");
                 HarborRecord = Path.Combine(Root, "harbor-record");

@@ -276,8 +276,7 @@ namespace Test.Shared.Suites.Services
                 for (int i = 0; i < 25; i++) MakeFakeRepo(Path.Combine(root, "cancel-repo-" + i.ToString("D2")));
                 ArmadaSettings settings = NewSettings(root);
                 settings.Import.InlineBatchLimit = 5;
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 GatedVesselService gated = new GatedVesselService(new VesselService(testDb.Driver), 3);
                 JobService jobs = new JobService(testDb.Driver, logging);
                 VesselImportService service = new VesselImportService(testDb.Driver, settings, new VesselDiscoveryService(testDb.Driver, settings), gated, jobs, logging);
@@ -320,8 +319,7 @@ namespace Test.Shared.Suites.Services
                 for (int i = 0; i < 25; i++) MakeFakeRepo(Path.Combine(root, "race-repo-" + i.ToString("D2")));
                 ArmadaSettings settings = NewSettings(root);
                 settings.Import.InlineBatchLimit = 5;
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 VesselImportService service = new VesselImportService(hooked, settings, new VesselDiscoveryService(hooked, settings), new VesselService(hooked), new JobService(hooked, logging), logging);
                 VesselImportDiscoverResponse discovered = await DiscoverRoot(service, root).ConfigureAwait(false);
                 JobCancelInjector injector = new JobCancelInjector(hooked, testDb.Driver, JobWriteMomentEnum.Heartbeat, j => j.Kind == JobKindEnum.VesselImport);
@@ -359,7 +357,7 @@ namespace Test.Shared.Suites.Services
                 VesselImportDiscoverResponse discovered = await DiscoverRoot(service, root).ConfigureAwait(false);
 
                 // Simulate the state a crash leaves behind: the batch Importing with a Running job.
-                JobService jobs = new JobService(testDb.Driver, new LoggingModule());
+                JobService jobs = new JobService(testDb.Driver, LocalLogging.Create(true));
                 Job job = await jobs.EnqueueAsync("Vessel import " + discovered.BatchId, JobKindEnum.VesselImport, Constants.DefaultTenantId, Constants.DefaultUserId).ConfigureAwait(false);
                 job.Status = JobStatusEnum.Running;
                 await testDb.Driver.Jobs.UpdateAsync(job).ConfigureAwait(false);
@@ -421,8 +419,7 @@ namespace Test.Shared.Suites.Services
 
         private static VesselImportService NewService(TestDatabase testDb, ArmadaSettings settings)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             DatabaseDriver db = testDb.Driver;
             return new VesselImportService(db, settings, new VesselDiscoveryService(db, settings), new VesselService(db), new JobService(db, logging), logging);
         }
