@@ -757,6 +757,12 @@ Database (user customization) -> Embedded Default (shipped with code) -> Hardcod
 
 Mission prompts use the template named by the employee's `PromptTemplateName`, so a custom employee can point at any template. The conventional `employee.{snake_case}` name is the fallback when that template is missing.
 
+Codex loads `AGENTS.override.md` itself at startup, up to its size limit (32 KiB by default). A Codex mission's file therefore
+ends, after the output contract and on every duty, with the comment `<!-- armada:end:<missionId> -->`, and its launch
+prompt says the instructions are already loaded: when that marker is missing the copy is incomplete or stale, and Codex
+reads only the missing sections from the file instead of the whole file again. Other runtimes are told to read their
+file, and a Release stage in a scratch workspace gets its brief in the launch prompt, as before.
+
 All built-in templates are seeded into the database on startup via `PromptTemplateService.SeedDefaultsAsync()`. Users can edit them via dashboard, MCP, or REST without touching code.
 
 **Source:** `src/Armada.Core/Services/MissionInstructionWriter.cs`, `src/Armada.Core/Services/PromptTemplateService.cs`
