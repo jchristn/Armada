@@ -79,7 +79,9 @@ namespace Armada.Tui.Screens.Feedback
                 await _Context.Client.Escalations.AnswerAsync(escalation.Id, request).ConfigureAwait(false);
                 return null;
             };
-            _Context.Modals.Show(modal, result => Told(result, "Answered. The work that waited goes on.", done));
+            // The card said whether work waits for the answer (InboxService: a blocking question about a mission).
+            bool workWaits = escalation.Blocking && escalation.MissionId != null;
+            _Context.Modals.Show(modal, result => Told(result, workWaits ? "Answered. The work that waited goes on." : "Answered.", done));
             return modal;
         }
 
