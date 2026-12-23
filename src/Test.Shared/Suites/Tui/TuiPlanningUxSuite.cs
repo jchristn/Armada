@@ -32,6 +32,15 @@ namespace Test.Shared.Suites.Tui
         public TestSuiteDescriptor Build()
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
+            cases.Add(TuiCase.Sync(Suite, "no_estimate_summary", "A plan whose slices have no estimate says so, instead of that they were not checked", () =>
+            {
+                Armada.Client.Localization.LocalizationService loc = new Armada.Client.Localization.LocalizationService();
+                PlanFitReport report = new PlanFitReport { Fits = true, Result = SliceFitResultEnum.Unknown };
+                report.Slices.Add(new SliceFit { Slice = 1, Result = SliceFitResultEnum.Unknown });
+                AssertEqual("1 slice has no estimate, so its size is not checked", PlanSliceText.Summary(loc, report));
+                report.Slices.Add(new SliceFit { Slice = 2, Result = SliceFitResultEnum.Unknown, Estimate = new SliceEstimate { Files = 2 } });
+                AssertEqual("2 of 2 slices not checked for size", PlanSliceText.Summary(loc, report));
+            }));
             foreach (int[] size in new[] { new[] { 80, 24 }, new[] { 120, 40 } })
             {
                 int width = size[0];

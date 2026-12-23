@@ -238,6 +238,9 @@ namespace Armada.Tui.Screens.Plans
             int unknown = report.Slices.Count(s => s.Result == SliceFitResultEnum.Unknown);
             if (blocked > 0) return loc.T(blocked == 1 ? "1 of {{total}} slices does not fit" : "{{count}} of {{total}} slices do not fit", LocalizationArgs.Of("count", loc.FormatNumber(blocked), "total", loc.FormatNumber(total)));
             if (!report.Fits) return loc.T("The plan has a problem");
+            int noEstimate = report.Slices.Count(s => s.Result == SliceFitResultEnum.Unknown && s.Estimate == null);
+            if (unknown > 0 && noEstimate == unknown)
+                return loc.T("{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}", LocalizationArgs.Of("count", unknown));
             if (unknown > 0) return loc.T("{{count}} of {{total}} slices not checked for size", LocalizationArgs.Of("count", loc.FormatNumber(unknown), "total", loc.FormatNumber(total)));
             return loc.T(total == 1 ? "The slice fits" : "All {{total}} slices fit", LocalizationArgs.Of("total", loc.FormatNumber(total)));
         }

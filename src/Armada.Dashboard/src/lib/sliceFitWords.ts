@@ -94,6 +94,9 @@ function captainReasons(fit: SliceFit): string[] {
   return (fit.reasons ?? []).slice(1);
 }
 
+/** The summary when every slice that was not checked has no estimate (the TUI's PlanSliceText says the same). */
+export const NO_ESTIMATE_SUMMARY = '{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}';
+
 /** What a plan's check found, in one line for the top of its slices. */
 export function planFitSummary(report: PlanFitReport, t: Translate): FitWord {
   const blocked = report.slices.filter((slice) => blocksDispatch(slice.result)).length;
@@ -101,6 +104,8 @@ export function planFitSummary(report: PlanFitReport, t: Translate): FitWord {
   if (blocked > 0) return { text: t(blocked === 1 ? '1 of {{total}} slices does not fit' : '{{count}} of {{total}} slices do not fit', { count: blocked, total }), tone: 'failed' };
   if (!report.fits) return { text: t('The plan has a problem'), tone: 'failed' };
   const unknown = report.slices.filter((slice) => slice.result === 'Unknown').length;
+  const noEstimate = report.slices.filter((slice) => slice.result === 'Unknown' && !slice.estimate).length;
+  if (unknown > 0 && noEstimate === unknown) return { text: t(NO_ESTIMATE_SUMMARY, { count: unknown }), tone: 'warning' };
   if (unknown > 0) return { text: t('{{count}} of {{total}} slices not checked for size', { count: unknown, total }), tone: 'warning' };
   return { text: t(total === 1 ? 'The slice fits' : 'All {{total}} slices fit', { total }), tone: 'success' };
 }
