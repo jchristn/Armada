@@ -6059,7 +6059,7 @@ here.
   `full.yml` green on `163ca14d2` (run 51348014124, 2026-12-23: every job on ubuntu, windows and macos); security
   green on `0338875f0` (no dependency change since). Left: `e2e-split-mode.sh --logins` (expects pre-2.0 behaviour), R1 (needs real captains). R13:
   executive tools 14,669 tokens of 14,700.
-- [ ] **AG-11.11** Simulated user testing. The six users of `SIMULATED_USER_TESTING.md` take the head of the branch
+- [x] **AG-11.11** Simulated user testing. The six users of `SIMULATED_USER_TESTING.md` take the head of the branch
   through its whole range on every client, in the scenario format of [Iteration passes](#iteration-passes). The
   single-path scenarios are joined by a Monday with thirty items waiting across all three tiers, one decision
   answered on two devices, a card that went stale before it was answered, the first day after an upgrade from 1.7.0,
@@ -6095,7 +6095,13 @@ here.
   Armada client, the CLI and MCP. A member's message that waits 5 minutes with no captain allowed to answer it is a
   `turn_waiting` item for the tenant's admins. Joined run 299 of 299 and 35 of 35, vitest 231, VS Code 382. Left:
   the multi-path scenarios in VS Code live (unit tests only), and two TUI minors (PgDn and End on What Changed,
-  where the sign-in code is).
+  where the sign-in code is). Since then, v2-vsc13 (`de048bdf9` to `41947cafa`, joined in `4fa7e5919`)
+  walked the five multi-path scenarios live in VS Code 1.149, in isolated windows against a seeded review Admiral and
+  a 1.7.0 copy upgraded from v154 to v321, and fixed four majors (a Needs You tier hidden past 25 items, a stale
+  hire request kept on screen, the refused default password with no word of the code, the admin's waiting item never
+  showing without a refresh) and two minors (your own answer on another device, the TUI's PgDn and End on What
+  Changed and where the sign-in code is), each failing first. VS Code 386 of 386; 83 of 83 and 45 of 45 suites.
+  Carried to AG-13.4: the CLI says only "It no longer waits for an answer." when a freeze was answered elsewhere.
 - [x] **AG-11.12** The readiness report. Collect R1 to R16 on the head of this phase from the items the table in
   [Release readiness](#release-readiness) names, write each result into the Validation log, and put the whole report
   in `docs/READINESS_2.0.md`, one row to a line with its number and the item that measured it. R11 comes from AG-10.4

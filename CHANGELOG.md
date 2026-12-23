@@ -498,6 +498,9 @@ Nothing. What 1.x had deprecated is removed.
 - Phone app on iOS: sign-in and sign-out are fast again. A loop in push-token handling made hundreds of thousands of Keychain calls and Expo token requests a minute; a new push token is now turned into an Expo token without asking the platform again.
 - Overlap checks keep the literal prefix of an owned subtree glob such as `src/batch28*/**`, so missions owning sibling subtrees no longer serialize; warnings list the glob (contributed, #123).
 - A conversation turn that runs past its time limit names the limit and keeps its duration and the tool calls it made on the Error message, and a continued session is never rerun fresh after it, so work is not dispatched twice. The dashboard and the phone show the error once, with its duration (contributed, #122).
+- VS Code Needs You shows every tier with its count and pages each tier on its own, and reloads every 20 seconds, so an item that comes due by time alone shows up.
+- VS Code says "You answered this on another device" when the first answer was your own, and opens a hire request again as it reads now when it changed before the approval; nothing runs.
+- After an upgrade, the refused default password and What Changed say where the one-time sign-in code is; the TUI's What Changed scrolls with PgUp, PgDn, Home and End while a header button has the focus.
 
 ### Security
 
