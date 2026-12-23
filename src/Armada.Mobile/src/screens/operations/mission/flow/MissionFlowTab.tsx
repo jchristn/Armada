@@ -39,7 +39,7 @@ function FlowNumbers({ stats, words }: { stats: FlowStats; words: FlowWords }) {
       {items.map((item) => (
         <View key={item.key} accessible accessibilityLabel={`${item.label}: ${item.value}`} style={[styles.number, { backgroundColor: colors.surface, borderColor: colors.border }]} testID={`flow-number-${item.key}`}>
           <AppText variant="caption" muted numberOfLines={1}>{item.label}</AppText>
-          <AppText variant="label" numberOfLines={1}>{item.value}</AppText>
+          <AppText variant="label">{item.value}</AppText>
         </View>
       ))}
     </View>
