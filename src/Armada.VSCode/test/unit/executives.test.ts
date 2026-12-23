@@ -9,7 +9,7 @@ import { hostHandledRoute } from '../../src/surfaces/dashboard/protocol';
 import { OpsStatusBar } from '../../src/surfaces/ops/opsStatusBar';
 import { OpsStore } from '../../src/surfaces/ops/opsStore';
 import { inboxTier, NEEDS_YOU_MORE_COMMAND, NeedsYouTreeProvider, type OpsNode } from '../../src/surfaces/ops/opsTrees';
-import { useAdmiral } from '../../src/transport/hostClient';
+import { useAdmiral, useSignedInUser } from '../../src/transport/hostClient';
 import { MockFetch } from '../fakes/fetch';
 import { fake } from '../fakes/vscode';
 
@@ -139,6 +139,18 @@ describe('answering a request', () => {
     admiral().on('POST', '/api/v1/inbox/prp_1/answer', { status: 409, json: { Error: 'Conflict', Message: 'answered' } });
     assert.strictEqual((await answerProposal('prp_1', 'approve')).outcome, 'gone');
     assert.ok(fake.messages.some((m) => m.text.includes('This no longer waits for an answer.')));
+  });
+
+  it('says you answered on another device when the first answer was your own', async () => {
+    admiral().on('POST', '/api/v1/inbox/prp_1/answer', { status: 409, json: { Error: 'Conflict', Message: 'answered', Data: { Code: 'AlreadyAnswered', AnsweredByUserId: 'usr_me', AnsweredByName: 'admin@armada', Answer: 'Yes, as store credit', AnsweredUtc: '2026-12-23T22:26:29Z' } } });
+    useSignedInUser('usr_me');
+    assert.strictEqual((await answerProposal('prp_1', 'approve')).outcome, 'gone');
+    assert.ok(fake.messages.some((m) => m.text.includes('You answered this on another device: Yes, as store credit')), JSON.stringify(fake.messages));
+    fake.reset();
+    admiral().on('POST', '/api/v1/inbox/prp_1/answer', { status: 409, json: { Error: 'Conflict', Message: 'answered', Data: { Code: 'AlreadyAnswered', AnsweredByUserId: 'usr_me', AnsweredByName: 'admin@armada', Answer: 'No', AnsweredUtc: '2026-12-23T22:26:29Z' } } });
+    useSignedInUser('usr_other');
+    await answerProposal('prp_1', 'approve');
+    assert.ok(fake.messages.some((m) => m.text.includes('admin@armada answered this: No')), JSON.stringify(fake.messages));
   });
 
   it('says what moved when the question went out of date, and that nothing was applied', async () => {

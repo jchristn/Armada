@@ -20,7 +20,7 @@ import { ApiError, authenticate, changePassword, lookupTenants, whoami } from 'a
 import type { AuthenticateRequest, WhoAmIResult } from 'armada-ai-client/types/models';
 import { ArmadaSettings, readSettings } from '../config';
 import { describeError, NotConnectedError } from '../transport/errors';
-import { CONTRACT_HEADERS, HostCredential, normalizeBaseUrl, readHealth, useAdmiral } from '../transport/hostClient';
+import { CONTRACT_HEADERS, HostCredential, normalizeBaseUrl, readHealth, useAdmiral, useSignedInUser } from '../transport/hostClient';
 import { checkContract } from './contract';
 import { AdmiralEndpoint, canonicalBaseUrl, discoverEndpoints, EndpointCredential } from './endpoints';
 import { isLoopbackUrl } from './localDiscovery';
@@ -413,6 +413,7 @@ export class ConnectionManager implements vscode.Disposable {
         globalAdmin: user.isAdmin === true,
         tenantAdmin: user.isAdmin === true || user.isTenantAdmin === true,
       };
+      useSignedInUser(identity.userId);
       await this.setState({ phase: 'connected', target, ...versions, identity, credentialOrigin: credential.origin }, credential);
       this._Deps.log.info(`[connect] connected to ${target.baseUrl} with the ${credential.origin} as ${identity.email ?? 'unknown user'}${identity.tenantName ? ` (${identity.tenantName})` : ''}; global admin ${identity.globalAdmin}, tenant admin ${identity.tenantAdmin}`);
       return undefined;
