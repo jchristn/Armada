@@ -74,10 +74,23 @@ describe('questions, disputes and freezes in Needs You (AG-7.27)', () => {
       return rows[1];
     });
     assert.ok(isFeedbackItem(ESCALATION));
+    fake.warning.push('Send the answer');
     assert.strictEqual(await answerFeedback(ESCALATION, noPage), true);
     assert.deepStrictEqual(sent(mock), [{ path: '/api/v1/inbox/esc_1/answer', option: 'choose', choice: '2', reason: undefined }]);
+    const asked = fake.messages.find((m) => m.level === 'warning');
+    assert.ok(asked, 'it asks before it sends');
+    assert.deepStrictEqual(asked!.items, ['Send the answer']);
+    assert.strictEqual((asked!.options as { modal?: boolean }).modal, true);
     assert.strictEqual(fake.documents[0].language, 'plaintext');
     assert.match(String(fake.documents[0].content), /2\. \$\(check\) Two \(Recommended\)\n {3}Faster\./);
+  });
+
+  it('a chosen option is sent only after Send the answer: Cancel sends nothing, as on the dashboard and the phone', async () => {
+    const mock = answers();
+    choose(/One/);
+    fake.warning.push(undefined);
+    assert.strictEqual(await answerFeedback(ESCALATION, noPage), false);
+    assert.deepStrictEqual(sent(mock), []);
   });
 
   it('a question takes an answer in words, and leaving the box sends nothing', async () => {

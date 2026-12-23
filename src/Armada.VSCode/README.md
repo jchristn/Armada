@@ -35,7 +35,8 @@ A third one, on a warning background, appears while work is frozen (click it for
   title, duties, manager or instructions first), **Deny...** with a reason the employee reads, or open the
   conversation it came from.
   Three more kinds ask for a choice instead of a yes or no, and each has its own icon. A **question that went up** lists
-  the options of the employee that asks, with the recommended one marked, and takes an answer in words. A **dispute**
+  the options of the employee that asks, with the recommended one marked, and takes an answer in words. A chosen
+  option is sent after **Send the answer**, because an answer cannot be taken back. A **dispute**
   opens both sides in the editor, then asks which one stands, or whether the plan or the specification changes, and why.
   A **limit that stopped work** says what was reached and offers **Let it go on**, **Go on with a higher limit** and
   **End this work**, which asks first.
