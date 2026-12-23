@@ -493,6 +493,7 @@ Nothing. What 1.x had deprecated is removed.
 - **A2A:** a task read just as its last state is saved keeps that state's message, so a rejection keeps its `armadaCode`.
 - A turn stopped while its captain runs (an A2A task cancel, Stop, a freeze) is cancelled even when the captain's exit is read before the stop; a cancelled task is no longer answered again a minute later.
 - Phone app: a sign-in no longer spins forever on "Signing in...". Each step on the device (secure storage, the profile list, a saved-password read waiting on Face ID) has a deadline; a token that cannot be stored ends with a clear message.
+- Phone app on iOS: sign-in and sign-out are fast again. A loop in push-token handling made hundreds of thousands of Keychain calls and Expo token requests a minute; a new push token is now turned into an Expo token without asking the platform again.
 
 ### Security
 
