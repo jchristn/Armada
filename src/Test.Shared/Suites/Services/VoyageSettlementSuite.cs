@@ -74,6 +74,21 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(VoyageStatusEnum.Complete, settled, "work produced only");
             }));
 
+            cases.Add(CaseAsync("held_landing_keeps_voyage_open", "A stage whose landing waits for approval keeps the voyage open; once allowed or denied it settles", TestTags.Positive, async () =>
+            {
+                Mission built = new Mission("Build") { Status = MissionStatusEnum.Complete };
+                Mission held = new Mission("Land") { Status = MissionStatusEnum.WorkProduced, LandingHeld = true, StartedUtc = DateTime.UtcNow.AddMinutes(-5) };
+                List<Mission> missions = new List<Mission> { built, held };
+                Func<Task<HashSet<string>>> noQueue = () => Task.FromResult(new HashSet<string>());
+                AssertEqual(VoyageStatusEnum.Complete, await VoyageSettlement.DecideAsync(missions, _ => false, noQueue).ConfigureAwait(false), "never proposed (landing mode None): nobody is asked, so it does not wait");
+                held.LandingProposedUtc = DateTime.UtcNow.AddMinutes(-1);
+                AssertNull(await VoyageSettlement.DecideAsync(missions, _ => false, noQueue).ConfigureAwait(false), "the landing still waits for its approvers");
+                AssertNull(await VoyageSettlement.DecideAsync(missions, _ => false, noQueue, _ => Task.FromResult(false)).ConfigureAwait(false), "not denied: it still waits");
+                AssertEqual(VoyageStatusEnum.Complete, await VoyageSettlement.DecideAsync(missions, _ => false, noQueue, m => Task.FromResult(m.Id == held.Id)).ConfigureAwait(false), "a denied landing no longer waits");
+                held.LandingReleasedUtc = DateTime.UtcNow;
+                AssertEqual(VoyageStatusEnum.Complete, await VoyageSettlement.DecideAsync(missions, _ => false, noQueue).ConfigureAwait(false), "an allowed landing is no longer held");
+            }));
+
             cases.Add(new TestCaseDescriptor(
                 suiteId: SuiteId,
                 caseId: "completed_voyage_records_one_event",

@@ -53,7 +53,7 @@ namespace Armada.Server.Ask
                 ExecutiveId = await _Rules.FindExecutiveAsync(tenantId, landing.RequestedByEmployeeId, token).ConfigureAwait(false),
                 LineageId = landing.LineageId,
                 MissionId = landing.MissionId,
-                ToolName = "retry_landing",
+                ToolName = HeldLandingDenials.LandingToolName,
                 ArgumentsText = JsonSerializer.Serialize(new { missionId = landing.MissionId }),
                 SummaryText = "Land \"" + landing.Title + "\"" + (String.IsNullOrEmpty(landing.TargetBranch) ? "" : " on " + landing.TargetBranch)
                     + " (" + landing.FilesChanged + " files, +" + landing.LinesAdded + " -" + landing.LinesRemoved + ")",

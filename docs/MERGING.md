@@ -159,6 +159,8 @@ Held work stops at `WorkProduced`, as with `None`. Its branch is kept and nothin
 proposal to land once for each run: the event `mission.landing_proposed`, with the approvers, the landing mode, the commit and
 the size of the diff. Read the diff on the mission. **Land** (`POST /api/v1/missions/{id}/retry-landing`) allows the landing
 and lands the work. That covers the run you saw; another run is held and proposed again.
+While the proposal waits, the voyage stays open and its blocker says *Awaiting landing*. It settles once the work lands
+or the landing is denied.
 
 ### The landing reconciler
 

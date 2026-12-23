@@ -426,7 +426,8 @@ namespace Armada.Core.Services
 
             List<Mission> missions = await _Database.Missions.EnumerateByVoyageAsync(voyageId, token).ConfigureAwait(false);
             VoyageStatusEnum? settled = await VoyageSettlement.DecideAsync(missions, _Service.IsCompletionInFlight,
-                () => MergeQueueMissionActivity.GetMissionIdsWithActiveEntriesAsync(_Database, token)).ConfigureAwait(false);
+                () => MergeQueueMissionActivity.GetMissionIdsWithActiveEntriesAsync(_Database, token),
+                held => HeldLandingDenials.IsDeniedAsync(_Database, held, token)).ConfigureAwait(false);
             if (settled == null) return;
 
             await VoyageSettlement.ApplyAsync(_Database, voyage, settled.Value, missions, token, _Service.BlackBox, _Logging).ConfigureAwait(false);
