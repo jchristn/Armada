@@ -248,6 +248,10 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   uses each once against a throwaway Admiral.
 - **`turn_waiting` in Needs You:** a tenant's admins see a member's message that has waited 5 minutes with no captain allowed
   to answer it.
+- **The phone shows the flow of a mission:** a Flow tab on every mission draws the steps as cards in the order the work took,
+  with reworks, retries and stronger captains marked. On a tablet the chain stays in one column and the linked missions stand
+  beside it. Tap a step for its Inputs, Output, Telemetry and Result, each drawn as markdown with a copy button, and its log.
+  A dashboard link to a mission's flow (`/missions/{id}#flow`) opens the tab.
 
 ### Changed
 
