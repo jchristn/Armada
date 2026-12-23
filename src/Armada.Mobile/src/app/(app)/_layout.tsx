@@ -1,10 +1,13 @@
 import { Tabs } from 'expo-router/tabs';
+import { NavDrawer } from '../../components/app/NavDrawer';
 import { Sidebar } from '../../components/app/Sidebar';
+import { useEffect } from 'react';
 import { Platform, StyleSheet, View, type ColorValue } from 'react-native';
 import { AppText, CountBadge, Icon, type IconName } from '../../components/ui';
 import { useLegacyServer } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
 import { anchorUnvisitedTabs } from '../../navigation/anchoredTabs';
+import { NavDrawerProvider, useNavDrawer } from '../../navigation/NavDrawerContext';
 import { useOpenWhatChanged } from '../../navigation/useOpenWhatChanged';
 import { useLayout } from '../../navigation/useLayout';
 import { useApprovals } from '../../notifications/ApprovalsContext';
@@ -40,13 +43,26 @@ function TabLabel({ focused, color, children }: { focused: boolean; color: Color
 
 /**
  * The adaptive shell. Narrow windows (under 600 dp: phones in portrait, Slide Over, narrow Split View, folded
- * foldables): bottom tabs (Executives, Needs You, Work, More), each with its own stack. Wider windows: the same stacks
- * behind the dashboard-style sidebar (an icon rail below 1024 dp) instead of the tab bar. The switch follows the
+ * foldables): bottom tabs (Executives, Needs You, Work, Menu), each with its own stack. Menu does not switch tabs: it
+ * opens the drawer that lists every place (NavDrawer), as does the menu button at the top left of each tab's first
+ * screen; the screens the drawer opens from the setup sections live in the Menu tab's stack. Wider windows: the same
+ * stacks behind the dashboard-style sidebar (an icon rail below 1024 dp) instead of the tab bar, and no drawer. The switch follows the
  * window (useLayout), so rotation, iPad Split View, Stage Manager, and Android multi-window re-layout live; the
  * tab navigator and its stacks stay mounted, so nothing on screen is lost.
  */
 export default function AppTabsLayout() {
+  return (
+    <NavDrawerProvider>
+      <AppTabs />
+    </NavDrawerProvider>
+  );
+}
+
+function AppTabs() {
   const { isTablet } = useLayout();
+  const { openDrawer, closeDrawer } = useNavDrawer();
+  // A window that grows to the sidebar layout (rotation, Split View) has no drawer.
+  useEffect(() => { if (isTablet) closeDrawer(); }, [isTablet, closeDrawer]);
   const { t } = useLocale();
   const { colors } = useTheme();
   const { count } = useApprovals();
@@ -88,9 +104,11 @@ export default function AppTabsLayout() {
       />
       <Tabs.Screen
         name="(more)"
-        options={{ title: t('More'), tabBarButtonTestID: 'tab-more', tabBarIcon: tabIcon('menu-outline', 'menu') }}
+        options={{ title: t('Menu'), tabBarButtonTestID: 'tab-more', tabBarAccessibilityLabel: t('Menu'), tabBarIcon: tabIcon('menu-outline', 'menu') }}
+        listeners={{ tabPress: (event) => { event.preventDefault(); openDrawer(); } }}
       />
     </Tabs>
+    {isTablet ? null : <NavDrawer />}
     </FreezeProvider>
   );
 }

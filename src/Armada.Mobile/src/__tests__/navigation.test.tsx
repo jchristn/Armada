@@ -15,7 +15,7 @@ import { appPathFromLink, isRootLink } from '../navigation/deepLinks';
 import { redirectSystemPath } from '../app/+native-intent';
 import { DASHBOARD_ROUTES } from '../navigation/dashboardRoutes.generated';
 import { cliPermissionsHref, conversationHref } from '../navigation/hubLinks';
-import { NAV_SECTIONS, activeNavKey, allNavItems, sectionsForTab } from '../navigation/navItems';
+import { NAV_SECTIONS, activeNavKey, allNavItems, navGroups } from '../navigation/navItems';
 import { insightsRedirectTarget, planningRedirectTarget } from '../navigation/retiredRedirects';
 import { matchRoute } from '../navigation/routeMatch';
 import { SidebarPreferenceProvider } from '../navigation/SidebarPreferenceProvider';
@@ -65,10 +65,6 @@ describe('navigation model mirrors the dashboard', () => {
   it('follows the v1.2.0 consolidation: Activity on Work, no ACTIVITY or DELIVERY section, hub tabs are not items', () => {
     expect(NAV_SECTIONS.map((s) => s.key)).not.toContain('activity');
     expect(NAV_SECTIONS.map((s) => s.key)).not.toContain('delivery');
-    const work = sectionsForTab('work').flatMap((s) => s.items.map((x) => x.to));
-    expect(work).toEqual(expect.arrayContaining(['/activity', '/delivery', '/dispatch']));
-    const more = sectionsForTab('more').flatMap((s) => s.items.map((x) => x.to));
-    expect(more).not.toContain('/activity');
     const all = allNavItems().map((x) => x.to);
     for (const gone of ['/jobs', '/storage', '/cli-permissions', '/planning']) expect(all).not.toContain(gone);
     // The Activity family is served from the Work tab's stack.
@@ -77,9 +73,11 @@ describe('navigation model mirrors the dashboard', () => {
     }
   });
 
-  it('phones split the sections between Work and More without losing any', () => {
-    const split = [...sectionsForTab('work'), ...sectionsForTab('more')].map((s) => s.key).sort();
-    expect(split).toEqual(NAV_SECTIONS.map((s) => s.key).sort());
+  it('one list holds every place: the top items, every dashboard section in order, then the app section', () => {
+    expect(navGroups().map((g) => g.key)).toEqual(['top', ...NAV_SECTIONS.map((s) => s.key), 'app']);
+    expect(navGroups()[0].items.map((x) => x.to)).toEqual(['/executives', '/inbox', '/notification-center', '/home']);
+    expect(navGroups().at(-1)?.items.map((x) => x.to)).toEqual(['/preferences', '/profiles']);
+    expect(allNavItems().map((x) => x.to)).toEqual(expect.arrayContaining(['/activity', '/delivery', '/dispatch', '/configuration', '/server']));
   });
 
   it('every nav destination resolves to a screen', () => {
@@ -275,7 +273,7 @@ describe('adaptive shell', () => {
   it('tab labels grow with the text size only up to the chrome cap, so large text does not cut them off', async () => {
     setWindow(390, 844);
     await renderApp('/executives');
-    for (const label of ['Executives', 'Needs You', 'Work', 'More']) {
+    for (const label of ['Executives', 'Needs You', 'Work', 'Menu']) {
       expect(screen.getByText(label).props.maxFontSizeMultiplier).toBe(CHROME_MAX_FONT_SCALE);
     }
     expect(screen.getByTestId('tab-ask').props.accessibilityLabel).toBe('Executives');
