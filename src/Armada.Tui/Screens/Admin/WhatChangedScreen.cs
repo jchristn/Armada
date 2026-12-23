@@ -14,6 +14,7 @@ namespace Armada.Tui.Screens.Admin
     using Armada.Tui.Screens.Organization;
     using Armada.Tui.Services;
     using Armada.Tui.Widgets;
+    using TUIKit.Input;
 
     /// <summary>
     /// What the last upgrade changed for this person (dashboard <c>pages/WhatChanged.tsx</c>): what moved, how to sign
@@ -74,6 +75,16 @@ namespace Armada.Tui.Screens.Admin
         public override IEnumerable<ArmadaCommand> Commands()
         {
             return new List<ArmadaCommand> { new ArmadaCommand("what-changed.grant", "Give a permission", CommandMenuEnum.Actions, () => GrantStartWork(), "g") { Group = "What Changed", IsEnabled = () => _Grant.Visible } };
+        }
+
+        /// <inheritdoc />
+        /// <remarks>The page is one text to read: PgUp, PgDn, Home and End scroll it also while a header button has the focus.</remarks>
+        public override bool HandleKey(KeyEvent key)
+        {
+            bool page = key.Modifiers == KeyModifiers.None
+                && (key.Code == KeyCode.PageUp || key.Code == KeyCode.PageDown || key.Code == KeyCode.Home || key.Code == KeyCode.End);
+            if (page && !Body.IsFocused) return Body.HandleKey(key);
+            return base.HandleKey(key);
         }
 
         /// <inheritdoc />

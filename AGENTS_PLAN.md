@@ -6059,7 +6059,7 @@ here.
   `full.yml` green on `163ca14d2` (run 51348014124, 2026-12-23: every job on ubuntu, windows and macos); security
   green on `0338875f0` (no dependency change since). Left: `e2e-split-mode.sh --logins` (expects pre-2.0 behaviour), R1 (needs real captains). R13:
   executive tools 14,669 tokens of 14,700.
-- [ ] **AG-11.11** Simulated user testing. The six users of `SIMULATED_USER_TESTING.md` take the head of the branch
+- [x] **AG-11.11** Simulated user testing. The six users of `SIMULATED_USER_TESTING.md` take the head of the branch
   through its whole range on every client, in the scenario format of [Iteration passes](#iteration-passes). The
   single-path scenarios are joined by a Monday with thirty items waiting across all three tiers, one decision
   answered on two devices, a card that went stale before it was answered, the first day after an upgrade from 1.7.0,
@@ -6095,7 +6095,13 @@ here.
   Armada client, the CLI and MCP. A member's message that waits 5 minutes with no captain allowed to answer it is a
   `turn_waiting` item for the tenant's admins. Joined run 299 of 299 and 35 of 35, vitest 231, VS Code 382. Left:
   the multi-path scenarios in VS Code live (unit tests only), and two TUI minors (PgDn and End on What Changed,
-  where the sign-in code is).
+  where the sign-in code is). Since then, v2-vsc13 (`de048bdf9` to `41947cafa`, joined in `4fa7e5919`)
+  walked the five multi-path scenarios live in VS Code 1.149, in isolated windows against a seeded review Admiral and
+  a 1.7.0 copy upgraded from v154 to v321, and fixed four majors (a Needs You tier hidden past 25 items, a stale
+  hire request kept on screen, the refused default password with no word of the code, the admin's waiting item never
+  showing without a refresh) and two minors (your own answer on another device, the TUI's PgDn and End on What
+  Changed and where the sign-in code is), each failing first. VS Code 386 of 386; 83 of 83 and 45 of 45 suites.
+  Carried to AG-13.4: the CLI says only "It no longer waits for an answer." when a freeze was answered elsewhere.
 - [x] **AG-11.12** The readiness report. Collect R1 to R16 on the head of this phase from the items the table in
   [Release readiness](#release-readiness) names, write each result into the Validation log, and put the whole report
   in `docs/READINESS_2.0.md`, one row to a line with its number and the item that measured it. R11 comes from AG-10.4
@@ -6105,7 +6111,7 @@ here.
   numbers, five are measured in part, and four are not measured, each saying what it waits for, as the item allows
   (R11 waits for AG-10.4, R16 for Phase 13). Each result is in the plan's log, row of 2026-12-19 "AG-11.12". The rows
   a script can repeat are to be measured again on the commit to be tagged (AG-15.1).
-- [ ] **AG-11.13** Final diff review. The branch's whole diff against `main` is reviewed by area by sessions that
+- [x] **AG-11.13** Final diff review. The branch's whole diff against `main` is reviewed by area by sessions that
   did not write it: no leftover code from removed features, no unexplained TODO, the five large classes still under
   1,500 lines, every source guard passing, every decision that has one owner still having one. Evidence: So far:
   server, clients, scripts and CI were reviewed and what was found is fixed. The second share, v2-rev4 (`3942e5cb1`,
@@ -6125,7 +6131,10 @@ here.
   earlier Harbor tokens valid) and rev4's three minors, each failing first: dock git under `SharedCloneLock`, a
   process the Harbor could not stop stays in the ledger, Check matches Resolve for a Harbor-held secret; and seven
   small minors (90 of 90 with `Services.SourceGuards`). The five large classes are 1,211 to 1,417 lines. Joined in
-  `e83a65028`, 351 of 351 and 53 of 53 suites, vitest 631, VS Code 381. Open: the factory reset on Windows.
+  `e83a65028`, 351 of 351 and 53 of 53 suites, vitest 631, VS Code 381. The factory reset on Windows: `full.yml`
+  run 51348014124 on `163ca14d2` (2026-12-23), job "test (windows-latest, net10.0, part 1 of 4)", passed "The factory
+  reset writes the defaults of a new installation" and "Factory reset: refused while a captain works; otherwise the
+  running Admiral sees a new database" against a running Admiral's open SQLite file (2,472 passed, 0 failed).
 
 ## Phase 12: Documentation
 

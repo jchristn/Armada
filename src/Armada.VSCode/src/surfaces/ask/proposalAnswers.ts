@@ -11,6 +11,7 @@ import { answeredDetail, answeredElsewhereText } from '@dashboard/lib/answeredEl
 import { SNOOZE_CHOICES, scopeText } from '@dashboard/lib/approvals';
 import type { InboxAnswerRequest, Proposal } from 'armada-ai-client/types/models';
 import { describeError } from '../../transport/errors';
+import { signedInUserId } from '../../transport/hostClient';
 import { t, tf, TemplateParams } from '../../i18n';
 
 /** An answer to a request. */
@@ -121,7 +122,7 @@ async function confirmAllow(itemId: string): Promise<'yes' | 'no' | 'gone'> {
 function answeredFirst(err: unknown): string | null {
   const given = answeredDetail(err);
   if (given?.code === 'Stale') return answeredElsewhereText(translate, given, null);
-  return given ? `${answeredElsewhereText(translate, given, null)} (${new Date(given.answeredUtc!).toLocaleString()})` : null;
+  return given ? `${answeredElsewhereText(translate, given, signedInUserId())} (${new Date(given.answeredUtc!).toLocaleString()})` : null;
 }
 
 /** Says what an answer that failed means, reading the item again when the connection broke before a reply. */

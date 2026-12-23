@@ -256,6 +256,32 @@ namespace Test.Shared.Suites.Tui.ActivitySystem
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "what_changed_pages", "What Changed says where the sign-in code is, and scrolls a page with PgDn and to its end with End, also from its header", () =>
+            {
+                StubHttpHandler stub = PopulatedServer();
+                // The finding the upgrade writes when it disables the default password, as the server sends it, first.
+                string retired = System.Text.Json.JsonSerializer.Serialize(new UpgradeFinding(UpgradeFindingKindEnum.DefaultCredentialRetired, UpgradeFindingSeverityEnum.Warning, Armada.Core.Constants.DefaultUserEmail,
+                    new Armada.Core.Services.Localization.ServerMessage(Armada.Core.Services.Localization.UpgradeMessages.DefaultPasswordRetired), 1));
+                string findings = retired + "," + String.Join(",", Enumerable.Range(1, 40).Select(n => "{\"Kind\":\"NameNotResolved\",\"Severity\":\"Warning\",\"Subject\":\"Name " + n + "\",\"Message\":\"has no employee\"}"));
+                stub.Json("GET", "/api/v1/upgrade-report", "{\"Report\":{\"Id\":\"upg_1\",\"Status\":\"Completed\",\"ToProductVersion\":\"2.0.0\",\"CompletedUtc\":\"2026-12-01T00:00:00Z\",\"Detail\":{\"Findings\":[" + findings + "]}},\"Show\":true,\"Harbors\":[]}");
+                stub.Json("POST", "/api/v1/upgrade-report/seen", "{\"Show\":false}");
+                using (TuiTestHost host = TuiCase.SignedIn(100, 24, "/missions", stub))
+                {
+                    _ = SetupWizardAutoOpen.CheckAsync(host.Tui.Context);
+                    AssertTrue(host.WaitForText("What moved"), "opened\n" + host.Screen());
+                    WhatChangedScreen page = (WhatChangedScreen)((HubScreen)host.Tui.Shell.Screen!).Content;
+                    TuiCase.Contains(page.Body.PlainText, "first-sign-in.txt", "Please check says where the code is");
+                    TuiCase.Contains(page.Body.PlainText, "armada login --code", "and how to use it");
+                    // From the header's buttons too (where Shift+Tab or a tab change leaves the focus), as in v2-sim4.
+                    host.Press("shift+tab").Pump();
+                    AssertFalse(page.Body.IsFocused, "the header has the focus");
+                    host.Press("pgdn").Pump();
+                    AssertFalse(host.Screen().Contains("What moved", StringComparison.Ordinal), "PgDn scrolled\n" + host.Screen());
+                    host.Press("end").Pump();
+                    AssertTrue(host.Screen().Contains("Name 40", StringComparison.Ordinal), "End shows the last line\n" + host.Screen());
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "validation_and_back", "Validation blocks the step with the dashboard message and Back keeps entered values", () =>
             {
                 StubHttpHandler stub = EmptyServer();

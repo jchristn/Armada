@@ -20,11 +20,14 @@ import { ApiError, authenticate, changePassword, lookupTenants, whoami } from 'a
 import type { AuthenticateRequest, WhoAmIResult } from 'armada-ai-client/types/models';
 import { ArmadaSettings, readSettings } from '../config';
 import { describeError, NotConnectedError } from '../transport/errors';
-import { CONTRACT_HEADERS, HostCredential, normalizeBaseUrl, readHealth, useAdmiral } from '../transport/hostClient';
+import { CONTRACT_HEADERS, HostCredential, normalizeBaseUrl, readHealth, useAdmiral, useSignedInUser } from '../transport/hostClient';
 import { checkContract } from './contract';
 import { AdmiralEndpoint, canonicalBaseUrl, discoverEndpoints, EndpointCredential } from './endpoints';
 import { isLoopbackUrl } from './localDiscovery';
 import { t, tf } from '../i18n';
+
+/** The administrator every installation starts with (Armada.Core Constants.DefaultUserEmail). */
+const DEFAULT_ADMIN_EMAIL = 'admin@armada';
 
 /** Context key: connected to an Admiral. */
 export const CONNECTED_CONTEXT_KEY = 'armada.connected';
@@ -413,6 +416,7 @@ export class ConnectionManager implements vscode.Disposable {
         globalAdmin: user.isAdmin === true,
         tenantAdmin: user.isAdmin === true || user.isTenantAdmin === true,
       };
+      useSignedInUser(identity.userId);
       await this.setState({ phase: 'connected', target, ...versions, identity, credentialOrigin: credential.origin }, credential);
       this._Deps.log.info(`[connect] connected to ${target.baseUrl} with the ${credential.origin} as ${identity.email ?? 'unknown user'}${identity.tenantName ? ` (${identity.tenantName})` : ''}; global admin ${identity.globalAdmin}, tenant admin ${identity.tenantAdmin}`);
       return undefined;
@@ -506,7 +510,8 @@ export class ConnectionManager implements vscode.Disposable {
     return this.openSession(endpoint, { code: code.trim() }, t('session from a one-time code'), `Armada: ${t('The code is not right, was used already, or has expired.')}`);
   }
 
-  private async openSession(endpoint: AdmiralEndpoint, request: AuthenticateRequest, origin: string, refused: string): Promise<boolean> {
+  /** offerCode: a refused password offers Use a one-time code, which then signs in with the code. */
+  private async openSession(endpoint: AdmiralEndpoint, request: AuthenticateRequest, origin: string, refused: string, offerCode = false): Promise<boolean> {
     useAdmiral(endpoint.baseUrl, undefined);
     let token: string | null = null;
     let firstPassword = false;
@@ -515,16 +520,20 @@ export class ConnectionManager implements vscode.Disposable {
       token = result.success ? result.token : null;
       firstPassword = result.passwordChangeRequired === true;
     } catch (err) {
-      void vscode.window.showErrorMessage(err instanceof ApiError && err.status === 401 ? refused : `Armada: ${tf('Sign-in failed. {{error}}', { error: describeError(err) })}`);
+      if (err instanceof ApiError && err.status === 401) return this.refuse(endpoint, refused, offerCode);
+      void vscode.window.showErrorMessage(`Armada: ${tf('Sign-in failed. {{error}}', { error: describeError(err) })}`);
       return false;
     }
-    if (!token) {
-      void vscode.window.showErrorMessage(refused);
-      return false;
-    }
+    if (!token) return this.refuse(endpoint, refused, offerCode);
     const credential: EndpointCredential = { secret: token, header: 'X-Token', origin };
     if (firstPassword && !(await this.chooseFirstPassword(endpoint, credential))) return false;
     return this.keep(endpoint, credential);
+  }
+
+  private async refuse(endpoint: AdmiralEndpoint, refused: string, offerCode: boolean): Promise<boolean> {
+    const code = t('Use a one-time code');
+    const choice = await vscode.window.showErrorMessage(refused, ...(offerCode ? [code] : []));
+    return choice === code ? this.signInWithCode(endpoint) : false;
   }
 
   private async chooseFirstPassword(endpoint: AdmiralEndpoint, credential: HostCredential): Promise<boolean> {
@@ -563,7 +572,11 @@ export class ConnectionManager implements vscode.Disposable {
     }
     const password = await vscode.window.showInputBox({ title: `Armada: ${tf('Sign in to {{baseUrl}} (2/2)', { baseUrl: endpoint.baseUrl })}`, prompt: tf('Password for {{email}}', { email: email.trim() }), password: true, ignoreFocusOut: true });
     if (password === undefined) return false;
-    return this.openSession(endpoint, { email: email.trim(), password, tenantId }, tf('session for {{email}}', { email: email.trim() }), `Armada: ${t('The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.')}`);
+    // After an upgrade from 1.x the password every installation started with no longer works: the Admiral wrote a one-time
+    // code to first-sign-in.txt instead (Armada.Core Constants.DefaultUserEmail, FirstCredentialService).
+    const first = email.trim().toLowerCase() === DEFAULT_ADMIN_EMAIL;
+    const refused = `Armada: ${t('The email or password is not right. Check both and try again. If you forgot the password, an administrator can set a new one for you.')}${first ? ` ${t('First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.')}` : ''}`;
+    return this.openSession(endpoint, { email: email.trim(), password, tenantId }, tf('session for {{email}}', { email: email.trim() }), refused, first);
   }
 
   private async fail(target: ConnectionTarget | undefined, failure: Failure, versions: { serverVersion?: string | null; contractVersion?: string | null } = {}): Promise<Failure> {

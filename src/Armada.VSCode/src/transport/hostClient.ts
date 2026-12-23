@@ -51,6 +51,19 @@ export function useAdmiral(baseUrl: string | undefined, credential: HostCredenti
   setAuthToken(null);
   // The credential travels in the headers, which the shared client does not compare: whoever signs in next proves it again.
   clearElevation();
+  signedInUser = null;
+}
+
+let signedInUser: string | null = null;
+
+/** Who the credential of the current Admiral signs in as (null for a token that names no user), once the Admiral said so. */
+export function useSignedInUser(userId: string | null): void {
+  signedInUser = userId;
+}
+
+/** The signed-in user's id, so that an answer given first on another device reads as your own. */
+export function signedInUserId(): string | null {
+  return signedInUser;
 }
 
 /**

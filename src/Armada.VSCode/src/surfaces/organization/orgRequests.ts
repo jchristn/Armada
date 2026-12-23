@@ -9,8 +9,8 @@ import * as vscode from 'vscode';
 import * as api from 'armada-ai-client';
 import type { HireRequest, HireRequestRecord, InboxItem, Proposal, RetunePreview, RetuneRequest } from 'armada-ai-client/types/models';
 import { t, tf } from '../../i18n';
-import { describeError } from '../../transport/errors';
-import { answerProposal, noLongerWaits } from '../ask/proposalAnswers';
+import { describeError, serverMessage } from '../../transport/errors';
+import { answerProposal, noLongerWaits, PROPOSAL_CHANGED } from '../ask/proposalAnswers';
 import { showForm } from '../ops/formPanel';
 import { listEmployees } from './employeeSpec';
 import { FormRunner, hireBody } from './orgChanges';
@@ -141,32 +141,39 @@ async function editHire(record: HireRequestRecord, run: FormRunner): Promise<Hir
   });
 }
 
-async function decideHire(record: HireRequestRecord, choice: Choice, run: FormRunner): Promise<void> {
+/** 'changed' when the request changed after it was read, so nothing ran and it is to be shown again. */
+async function decideHire(record: HireRequestRecord, choice: Choice, run: FormRunner): Promise<'done' | 'changed'> {
   try {
     if (choice === 'deny') {
       const reason = await vscode.window.showInputBox({ title: t('Deny this request?'), prompt: t('The employee reads this and can try another way.'), ignoreFocusOut: true });
-      if (reason === undefined) return;
+      if (reason === undefined) return 'done';
       await api.denyHireRequest(record.id, reason.trim() || null);
       void vscode.window.showInformationMessage(t(REQUEST_TEXT.denied));
-      return;
+      return 'done';
     }
     const edited = choice === 'edit' ? await editHire(record, run) : undefined;
-    if (choice === 'edit' && !edited) return;
+    if (choice === 'edit' && !edited) return 'done';
     const decided = await api.approveHireRequest(record.id, { ...(edited ? { hire: edited } : {}), argumentsBasis: record.argumentsBasis ?? null });
     // The result of a tool is often the created record as JSON, which says nothing to a person.
     const said = decided.resultText?.trim();
     void vscode.window.showInformationMessage(tf(REQUEST_TEXT.approved, { result: said && !/^[[{]/.test(said) ? said : decided.summary || record.summary }));
   } catch (err) {
+    // The Admiral says what changed and that nothing ran; the request is then shown as it reads now.
+    if (api.apiErrorCode(err) === PROPOSAL_CHANGED) {
+      void vscode.window.showWarningMessage(`Armada: ${serverMessage(err) ?? t('This request changed after you read it, so nothing ran. Open it again to read what it asks now.')}`);
+      return 'changed';
+    }
     if (noLongerWaits(err)) void vscode.window.showInformationMessage(`Armada: ${t('This no longer waits for an answer.')}`);
     else void vscode.window.showErrorMessage(`Armada: ${describeError(err)}`);
   }
+  return 'done';
 }
 
 /**
  * Opens a hire or retune request from Needs You: shows it, then asks for the decision and sends it.
  * @returns false when the item is not such a request after all (the caller opens it the usual way).
  */
-export async function reviewRequest(item: InboxItem, run: FormRunner = showForm): Promise<boolean> {
+export async function reviewRequest(item: InboxItem, run: FormRunner = showForm, again = true): Promise<boolean> {
   if (!item.id) return false;
   let detail;
   try {
@@ -190,7 +197,7 @@ export async function reviewRequest(item: InboxItem, run: FormRunner = showForm)
     const choice = await decide('hire', proposal, record.reasonText ?? record.hire?.reason, allow);
     if (choice === 'conversation') await vscode.commands.executeCommand('armada.conversations.open', proposal.conversationId);
     else if (choice === 'allow') await answerProposal(item.id, 'allow', record.argumentsBasis ?? proposal.argumentsBasis);
-    else if (choice) await decideHire(record, choice, run);
+    else if (choice && (await decideHire(record, choice, run)) === 'changed' && again) return reviewRequest(item, run, false);
     return true;
   }
   const args = retuneArguments(proposal.argumentsText);

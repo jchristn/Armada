@@ -315,6 +315,27 @@ describe('hire and retune requests in Needs You', () => {
     assert.strictEqual(mock.calls('POST', '/api/v1/hire-requests/prp_h/approve').length, 0);
   });
 
+  it('shows a hire request again as it reads now when it changed before the approval, and nothing ran', async () => {
+    let reads = 0;
+    const changed = { ...HIRE_RECORD, Hire: { ...HIRE_RECORD.Hire, Duties: ['Test', 'Build'] }, ArgumentsBasis: 'b2' };
+    const mock = useMock(new MockFetch()
+      .on('GET', '/api/v1/inbox/prp_h', { json: { Id: 'prp_h', Kind: 'proposal', Options: [], Proposal: { Id: 'prp_h', ConversationId: 'cnv_1', ToolName: 'hire_employee', Source: 'Captain', Status: 'Pending' } } })
+      .on('GET', '/api/v1/hire-requests/prp_h', () => ({ json: reads++ === 0 ? { ...HIRE_RECORD, ArgumentsBasis: 'b1' } : changed }))
+      .on('GET', '/api/v1/employees/emp_vp', { json: VP })
+      .on('POST', '/api/v1/hire-requests/prp_h/approve', (req) => (req.body.argumentsBasis === 'b1'
+        ? { status: 409, json: { Error: 'Conflict', Message: 'This hire request changed after you read it, so nothing ran. Read it again, and approve or deny the hire it asks for now.', Data: { Code: 'ProposalChanged' } } }
+        : { json: { ...changed, Status: 'Executed', ResultText: 'Hired QA Lead.' } })));
+    fake.quickPick.push((items: Array<{ choice: string }>) => items.find((i) => i.choice === 'approve'));
+    fake.quickPick.push(() => undefined);
+    assert.ok(await reviewRequest(HIRE_ITEM));
+    const said = fake.messages.map((m) => m.text).join('\n');
+    assert.match(said, /This hire request changed after you read it, so nothing ran\./);
+    assert.doesNotMatch(said, /409/);
+    assert.strictEqual(fake.documents.length, 2, 'the request is shown again');
+    assert.match(String(fake.documents[1].content), /Build/);
+    assert.strictEqual(mock.calls('POST', '/api/v1/hire-requests/prp_h/approve').length, 1);
+  });
+
   it('shows a retune request with its diff and answers it through Needs You', async () => {
     const mock = useMock(new MockFetch()
       .on('GET', '/api/v1/inbox/prp_r', { json: { Id: 'prp_r', Kind: 'proposal', Options: [], Proposal: { Id: 'prp_r', ConversationId: 'cnv_1', ToolName: 'retune_employee', ArgumentsText: '{"employeeId":"emp_dev","instructions":"new"}', SummaryText: 'Retune Engineer', ReasonText: 'Reviews miss tests.', Source: 'Captain', Status: 'Pending' } } })
