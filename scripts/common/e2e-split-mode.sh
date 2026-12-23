@@ -24,15 +24,18 @@
 # 127.0.0.1 with random ports, each with its own data directory and HOME under a temp directory, and a fake
 # `codex` first on PATH that records the CODEX_HOME it was started with (no vendor account is used; a Harbor is
 # not started unless its PATH, login shell included, resolves codex to the fake). The older side is built from
-# --from-ref (default v1.5.0) with git archive. Three cases:
+# --from-ref (default v1.5.0; any 1.x release) with git archive. Three cases:
 #   1. current Admiral + current Harbor: the Harbor advertises runtime-logins, a login is created and verified on
-#      the Harbor, an Admiral-host captain cannot bind it (400), and a bound captain's mission runs on the Harbor
-#      with CODEX_HOME set to the login directory.
-#   2. current Admiral + older Harbor: no runtime-logins capability, the Admiral recommends an update, a bound
-#      captain's mission is held with HarborLacksRuntimeLogins (or the login is refused) with a message naming the
-#      capability, and a captain with no login still runs there.
-#   3. older Admiral + current Harbor: the Harbor connects and runs a captain with no login (the capability is
-#      ignored).
+#      the Harbor, a captain with no Harbor that is given the login moves to the login's Harbor (1.6.0, see
+#      docs/RUNTIME_LOGINS.md), a captain of another runtime cannot bind it (400), and a bound captain's mission runs
+#      on the Harbor with CODEX_HOME set to the login directory. The Harbor serves the vessel from a checkout it
+#      discovers under RepositoryRoots: since 1.7.0 placement never asks a Harbor to clone a repository that is a path
+#      on the Admiral host.
+#   2. current Admiral + older Harbor: the Admiral refuses the 1.x Harbor's link (Harbor protocol 2.0, see
+#      docs/UPGRADING.md "Update Harbors with the Admiral"); both logs say to install Harbor 2.0.0, the Harbor never
+#      shows as Connected and nothing runs on it.
+#   3. older Admiral + current Harbor: the Harbor refuses the 1.x Admiral, says to install Armada 2.0.0 on the
+#      Admiral's computer, and runs nothing.
 # Requires git, dotnet, curl, jq and python3. --keep leaves the work directory (logs, settings) in place.
 set -euo pipefail
 
@@ -248,7 +251,8 @@ start_harbor() {
   "HeartbeatIntervalMs": 2000,
   "MaxConcurrentJobs": 4,
   "DocksDirectory": "${HARBOR_HOME_DIR}/docks",
-  "ReposDirectory": "${HARBOR_HOME_DIR}/repos"
+  "ReposDirectory": "${HARBOR_HOME_DIR}/repos",
+  "RepositoryRoots": ["${WORK}/checkouts"]
 }
 JSON
     local path="${dir}/fake:$(base_path)"
@@ -295,7 +299,9 @@ wait_harbor() {
     return 1
 }
 
-# make_vessel <url> <key> <name>: a vessel on a local bare repository; prints its id.
+# make_vessel <url> <key> <name>: a vessel on a local bare repository; prints its id. A checkout of it under
+# ${WORK}/checkouts lets a Harbor serve the vessel: placement does not ask a Harbor to clone a repository that is a path on
+# the Admiral host (1.7.0), but a Harbor that discovers a checkout of it under its RepositoryRoots is used.
 make_vessel() {
     local url="$1" key="$2" name="$3"
     local origin="${WORK}/${name}.git"
@@ -306,6 +312,8 @@ make_vessel() {
         git -C "$seed" -c user.email=e2e@example.com -c user.name=e2e add README.md
         git -C "$seed" -c user.email=e2e@example.com -c user.name=e2e commit -q -m init
         git clone -q --bare "$seed" "$origin"
+        mkdir -p "${WORK}/checkouts"
+        git clone -q "$origin" "${WORK}/checkouts/${name}"
     fi
     api "$url" "$key" POST /api/v1/vessels "{\"Name\":\"${name}\",\"RepoUrl\":\"${origin}\",\"DefaultBranch\":\"main\"}" | jq -r '.Id // empty'
 }
@@ -320,15 +328,14 @@ wait_fake() {
     return 1
 }
 
-# wait_blocker <url> <key> <mission> <reason>: prints the mission's assignment blocker once it has that reason.
-wait_blocker() {
-    local url="$1" key="$2" mission="$3" reason="$4" json
-    for _ in $(seq 1 60); do
-        json="$(api "$url" "$key" GET "/api/v1/missions/${mission}" | jq -c '.AssignmentBlocker // empty' 2>/dev/null || true)"
-        if [ -n "$json" ] && [ "$(echo "$json" | jq -r '.Reason')" = "$reason" ]; then echo "$json"; return 0; fi
+# wait_log <dir> <pattern> [seconds]: true once a line of a log file in <dir> matches (extended regex).
+wait_log() {
+    local dir="$1" pattern="$2" seconds="${3:-60}"
+    for _ in $(seq 1 "$seconds"); do
+        # Files only (the Admiral's log folder has subfolders); -s keeps grep quiet about those, and -q exits 0 on a match.
+        if grep -Eqs -- "$pattern" "$dir"/*; then return 0; fi
         sleep 1
     done
-    echo "$json"
     return 1
 }
 
@@ -396,11 +403,19 @@ run_logins_mode() {
     discovered="$(api "$url1" "$key1" GET "/api/v1/runtime-logins/discover?harborId=${h1id}" | jq -r '.HarborId // empty' 2>/dev/null || true)"
     check "case1: the Harbor answers login discovery (HTTP $(api_status))" test "$discovered" = "$h1id"
 
-    local bad bad_status
-    bad="$(api "$url1" "$key1" POST /api/v1/captains "{\"Name\":\"e2e-admiral-host-codex\",\"Runtime\":\"Codex\",\"LoginId\":\"${login1id}\"}")"
+    # Since 1.6.0 (1cd5b4990, docs/RUNTIME_LOGINS.md) a captain with no Harbor that is given a Harbor's login moves to
+    # that Harbor instead of being refused; a login of another runtime is still refused.
+    local moved moved_id moved_harbor bad bad_status
+    moved="$(api "$url1" "$key1" POST /api/v1/captains "{\"Name\":\"e2e-moves-to-harbor\",\"Runtime\":\"Codex\",\"LoginId\":\"${login1id}\"}")"
+    moved_id="$(echo "$moved" | jq -r '.Id // empty' 2>/dev/null || true)"
+    moved_harbor="$(echo "$moved" | jq -r '.UsageCaptureHarborId // empty' 2>/dev/null || true)"
+    say "  a captain with no Harbor given the Harbor login: HTTP $(api_status), launch Harbor ${moved_harbor:-<none>}"
+    check "case1: a captain with no Harbor given the Harbor login moves to that Harbor" test "$moved_harbor" = "$h1id"
+    [ -z "$moved_id" ] || api "$url1" "$key1" DELETE "/api/v1/captains/${moved_id}" >/dev/null
+    bad="$(api "$url1" "$key1" POST /api/v1/captains "{\"Name\":\"e2e-claude-on-codex-login\",\"Runtime\":\"ClaudeCode\",\"LoginId\":\"${login1id}\"}")"
     bad_status="$(api_status)"
-    say "  binding an Admiral-host captain to the Harbor login: HTTP ${bad_status}: $(echo "$bad" | jq -r '.Message // empty' 2>/dev/null)"
-    check "case1: a captain on another host cannot bind the Harbor login" test "$bad_status" = "400"
+    say "  binding a ClaudeCode captain to the Codex login: HTTP ${bad_status}: $(echo "$bad" | jq -r '.Message // empty' 2>/dev/null)"
+    check "case1: a captain of another runtime cannot bind the Harbor login" test "$bad_status" = "400"
 
     local cap1 cap1id vessel1 mission1
     cap1="$(api "$url1" "$key1" POST /api/v1/captains "{\"Name\":\"e2e-harbor-codex\",\"Runtime\":\"Codex\",\"UsageCaptureHarborId\":\"${h1id}\",\"LoginId\":\"${login1id}\"}")"
@@ -413,53 +428,22 @@ run_logins_mode() {
     check "case1: nothing ran on the Admiral host" test ! -s "$admiral1_fake"
 
     # ---- Case 2: current Admiral, older Harbor ----
+    # 2.0.0 moved the Harbor link to protocol 2.0 and each side refuses a 1.x partner (docs/UPGRADING.md "Update Harbors
+    # with the Admiral", HarborProtocolVersion): the older Harbor connects no more and is told to update.
     say "Case 2: current Admiral + ${FROM_REF} Harbor"
     stop_pid "$harbor1_pid"
     start_harbor harbor-old-b "$old" "$url1" || { fail "case2: older Harbor starts"; return; }
-    local harbor2_pid="$HARBOR_PID" harbor2_fake="$HARBOR_FAKE_LOG"
-    local h2 h2id
-    h2="$(wait_harbor "$url1" "$key1" harbor-old-b || true)"
-    h2id="$(echo "$h2" | jq -r '.Id // empty' 2>/dev/null || true)"
-    check "case2: older Harbor connects to the current Admiral" test -n "$h2id"
-    check "case2: older Harbor does not advertise runtime-logins" test "$(echo "$h2" | jq -r '[.Capabilities[]? | select(.Name == "runtime-logins" and .Available == true)] | length' 2>/dev/null)" = "0"
-    check "case2: the Admiral recommends updating it (MissingCapabilities has runtime-logins)" test "$(echo "$h2" | jq -r '[.MissingCapabilities[]? | select(. == "runtime-logins")] | length' 2>/dev/null)" = "1"
-
-    local login2 login2id login2_status login2_msg
-    login2="$(api "$url1" "$key1" POST /api/v1/runtime-logins "{\"Name\":\"e2e-codex-old-harbor\",\"Runtime\":\"Codex\",\"HarborId\":\"${h2id}\",\"Mode\":\"ConfigDirectory\",\"ConfigDirectory\":\"~/.armada/logins/e2e-old\"}")"
-    login2_status="$(api_status)"
-    login2id="$(echo "$login2" | jq -r '.Id // empty' 2>/dev/null || true)"
-    login2_msg="$(echo "$login2" | jq -r '.Message // .StatusDetail // empty' 2>/dev/null || true)"
-    say "  login on the older Harbor: HTTP ${login2_status} ${login2id} ${login2_msg}"
-    if [ -n "$login2id" ]; then
-        local v2 v2msg
-        v2="$(api "$url1" "$key1" POST "/api/v1/runtime-logins/${login2id}/verify" '{}')"
-        v2msg="$(echo "$v2" | jq -r '.StatusDetail // .Message // empty' 2>/dev/null || true)"
-        say "  verify on the older Harbor: HTTP $(api_status) $(echo "$v2" | jq -r '.Status // empty' 2>/dev/null): ${v2msg}"
-        check "case2: verifying a login on the older Harbor says to update it" sh -c 'case "$1" in *"runtime logins"*update*|*"runtime-logins"*) exit 0 ;; *) exit 1 ;; esac' _ "$v2msg"
-        local cap2 cap2id vessel2 mission2 blocker
-        cap2="$(api "$url1" "$key1" POST /api/v1/captains "{\"Name\":\"e2e-old-harbor-bound\",\"Runtime\":\"Codex\",\"UsageCaptureHarborId\":\"${h2id}\",\"LoginId\":\"${login2id}\"}")"
-        cap2id="$(echo "$cap2" | jq -r '.Id // empty' 2>/dev/null || true)"
-        check "case2: captain on the older Harbor bound to a login (HTTP $(api_status))" test -n "$cap2id"
-        vessel2="$(make_vessel "$url1" "$key1" e2e-vessel-b)"
-        mission2="$(api "$url1" "$key1" POST /api/v1/missions "{\"Title\":\"e2e held mission\",\"Description\":\"Must wait for a Harbor update.\",\"VesselId\":\"${vessel2}\",\"CaptainTarget\":{\"Kind\":\"Captain\",\"CaptainId\":\"${cap2id}\",\"Strict\":true}}" | jq -r '.MissionId // .Id // empty' 2>/dev/null || true)"
-        blocker="$(wait_blocker "$url1" "$key1" "$mission2" HarborLacksRuntimeLogins || true)"
-        say "  blocker: $(echo "$blocker" | jq -r '.Summary // empty' 2>/dev/null)"
-        check "case2: the bound captain's mission is held with HarborLacksRuntimeLogins" test "$(echo "$blocker" | jq -r '.Reason // empty' 2>/dev/null)" = "HarborLacksRuntimeLogins"
-        check "case2: the hold message names the capability and says to update the Harbor" sh -c 'case "$1" in *runtime-logins*) exit 0 ;; *) exit 1 ;; esac' _ "$(echo "$blocker" | jq -r '[.Summary, (.Advice[]? | tostring)] | join(" ")' 2>/dev/null)"
-        check "case2: the held mission never launched on the older Harbor" test ! -s "$harbor2_fake"
-        api "$url1" "$key1" DELETE "/api/v1/missions/${mission2}" >/dev/null
-        api "$url1" "$key1" DELETE "/api/v1/captains/${cap2id}" >/dev/null
-    else
-        check "case2: the Admiral refuses a login on the older Harbor with a clear message" sh -c 'case "$1" in *"runtime logins"*|*runtime-logins*) exit 0 ;; *) exit 1 ;; esac' _ "$login2_msg"
-    fi
-    local cap2u cap2uid vessel2u mission2u
-    cap2u="$(api "$url1" "$key1" POST /api/v1/captains "{\"Name\":\"e2e-old-harbor-default\",\"Runtime\":\"Codex\",\"UsageCaptureHarborId\":\"${h2id}\"}")"
-    cap2uid="$(echo "$cap2u" | jq -r '.Id // empty' 2>/dev/null || true)"
-    check "case2: captain with no login on the older Harbor (HTTP $(api_status))" test -n "$cap2uid"
-    vessel2u="$(make_vessel "$url1" "$key1" e2e-vessel-c)"
-    mission2u="$(api "$url1" "$key1" POST /api/v1/missions "{\"Title\":\"e2e default login mission\",\"Description\":\"Fake harness run.\",\"VesselId\":\"${vessel2u}\",\"CaptainTarget\":{\"Kind\":\"Captain\",\"CaptainId\":\"${cap2uid}\",\"Strict\":true}}" | jq -r '.MissionId // .Id // empty' 2>/dev/null || true)"
-    say "  mission ${mission2u}"
-    check "case2: a captain with no login still runs on the older Harbor, as the host default" wait_fake "$harbor2_fake" "codex_home=<unset> .*args=.*exec"
+    local harbor2_pid="$HARBOR_PID" harbor2_fake="$HARBOR_FAKE_LOG" harbor2_home="$HARBOR_HOME_DIR"
+    local admiral1_log="${WORK}/admiral-a/data/logs"
+    check "case2: the current Admiral refuses the older Harbor's link and says to install Harbor 2.0.0" \
+        wait_log "$admiral1_log" "refused link .*Install Armada Harbor 2\.0\.0" 60
+    check "case2: the older Harbor logs the refusal with the same advice" \
+        wait_log "${harbor2_home}/logs" "rejected: .*Install Armada Harbor 2\.0\.0" 30
+    local h2state
+    h2state="$(api "$url1" "$key1" POST /api/v1/harbors/enumerate '{"MaxResults":100}' | jq -r '[.Objects[]? | select(.Name == "harbor-old-b") | .ConnectionStatus][0] // "absent"' 2>/dev/null || true)"
+    say "  the older Harbor on the current Admiral: ${h2state}"
+    check "case2: the older Harbor is not Connected" test "$h2state" != "Connected"
+    check "case2: nothing ran on the older Harbor" test ! -s "$harbor2_fake"
     check "case2: nothing ran on the Admiral host" test ! -s "$admiral1_fake"
     stop_pid "$harbor2_pid"
     stop_pid "$admiral1_pid"
@@ -469,22 +453,15 @@ run_logins_mode() {
     start_admiral admiral-old-c "$old" || { fail "case3: older Admiral starts"; return; }
     local url3="$ADMIRAL_URL" key3="$ADMIRAL_KEY" admiral3_fake="$ADMIRAL_FAKE_LOG"
     start_harbor harbor-new-c "$cur" "$url3" || { fail "case3: current Harbor starts"; return; }
-    local harbor3_fake="$HARBOR_FAKE_LOG" harbor3_dir="${WORK}/harbor-new-c"
-    local h3 h3id
-    h3="$(wait_harbor "$url3" "$key3" harbor-new-c || true)"
-    h3id="$(echo "$h3" | jq -r '.Id // empty' 2>/dev/null || true)"
-    check "case3: current Harbor connects to the older Admiral" test -n "$h3id"
-    say "  capabilities the older Admiral recorded: $(echo "$h3" | jq -r '[.Capabilities[]?.Name] | join(",")' 2>/dev/null)"
-    local cap3 cap3id vessel3 mission3
-    cap3="$(api "$url3" "$key3" POST /api/v1/captains "{\"Name\":\"e2e-new-harbor-on-old-admiral\",\"Runtime\":\"Codex\"}")"
-    cap3id="$(echo "$cap3" | jq -r '.Id // empty' 2>/dev/null || true)"
-    check "case3: captain created on the older Admiral (HTTP $(api_status))" test -n "$cap3id"
-    vessel3="$(make_vessel "$url3" "$key3" e2e-vessel-d)"
-    mission3="$(api "$url3" "$key3" POST /api/v1/missions "{\"Title\":\"e2e old admiral mission\",\"Description\":\"Fake harness run.\",\"VesselId\":\"${vessel3}\",\"RequestedCaptainId\":\"${cap3id}\"}" | jq -r '.MissionId // .Id // empty' 2>/dev/null || true)"
-    say "  mission ${mission3}"
-    check "case3: the older Admiral's mission runs on the current Harbor with no login" wait_fake "$harbor3_fake" "codex_home=<unset> .*args=.*exec"
+    local harbor3_fake="$HARBOR_FAKE_LOG" harbor3_home="$HARBOR_HOME_DIR"
+    check "case3: the current Harbor refuses the older Admiral and says to install Armada 2.0.0 there" \
+        wait_log "${harbor3_home}/logs" "Admiral refused by this Harbor: .*Install Armada 2\.0\.0 or later on the Admiral" 60
+    local h3state
+    h3state="$(api "$url3" "$key3" POST /api/v1/harbors/enumerate '{"MaxResults":100}' | jq -r '[.Objects[]? | select(.Name == "harbor-new-c") | .ConnectionStatus][0] // "absent"' 2>/dev/null || true)"
+    say "  the current Harbor on the older Admiral: ${h3state}"
+    check "case3: the current Harbor is not Connected to the older Admiral" test "$h3state" != "Connected"
+    check "case3: nothing ran on the current Harbor" test ! -s "$harbor3_fake"
     check "case3: nothing ran on the Admiral host" test ! -s "$admiral3_fake"
-    check "case3: the Harbor log shows no protocol error" sh -c '[ -f "$1" ] && ! grep -qi -e "unknown message" -e "protocol error" -e "handshake refused" "$1"' _ "$(ls "${HARBOR_HOME_DIR}"/logs/harbor.log* 2>/dev/null | head -1)"
 }
 
 logins_report() {
