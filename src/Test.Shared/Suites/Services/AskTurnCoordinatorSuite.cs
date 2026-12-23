@@ -228,6 +228,34 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(0, (await work.ListAsync(new FreezeReach { Scope = FreezeScopeEnum.Server }).ConfigureAwait(false)).Count, "nothing is left");
             }));
 
+            cases.Add(CaseAsync("stopped_turn_read_as_failed_is_cancelled", "A turn stopped while its captain runs is cancelled even when the runner reports a failure first, and the note it held is not redelivered", async () =>
+            {
+                using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                AuthContext owner = AskTestHarness.User("usr_stopfail");
+                Captain captain = await NewCaptainAsync(h, "usr_stopfail").ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
+                // As in the Admiral: a failed turn returns a note it held for redelivery.
+                h.Turns.Queue.Returns = new EmployeeInboxService(h.Db.Driver, h.Logging);
+                // The stop ends the captain's process, and its exit is read before the cancellation: the runner returns a failure.
+                h.Runner.FailsWhenStopped = true;
+                h.Runner.Gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                AssertTrue(await h.Turns.WakeAsync(thread.Id, "A task was handed to you.", null).ConfigureAwait(false), "the note is filed");
+                AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(h.Runner.Calls.Count == 1), 30000).ConfigureAwait(false), "the captain reads the note");
+                Turn running = (await h.Db.Driver.Turns.ReadAsync(h.Turns.ActiveTurnId(thread.Id)!).ConfigureAwait(false))!;
+
+                await h.Turns.StopAsync(running, "Task tsk_x was cancelled.").ConfigureAwait(false);
+                await WaitForTurnEndAsync(h, thread.Id).ConfigureAwait(false);
+
+                AssertEqual(TurnStateEnum.Cancelled, (await h.Db.Driver.Turns.ReadAsync(running.Id).ConfigureAwait(false))!.State, "the turn is cancelled");
+                EmployeeInboxItem note = (await h.Db.Driver.EmployeeInbox.ReadAsync(running.InboxItemId!).ConfigureAwait(false))!;
+                AssertEqual(InboxItemStateEnum.Done, note.State, "the note is settled, not returned for redelivery");
+                AssertEqual(InboxItemOutcomeEnum.Cancelled, note.Outcome, "as cancelled");
+                AssertNull(note.RedeliverUtc, "no redelivery is scheduled");
+                List<string?> states = h.EventsFor("usr_stopfail", "turn.changed").Select(e => AskTurnEventPayload.From(e.Payload).State).ToList();
+                AssertEqual("started,cancelled", String.Join(",", states), "clients are told it was cancelled");
+                AssertEqual(1, h.Runner.Calls.Count, "the captain ran once");
+            }));
+
             cases.Add(CaseAsync("one_turn_per_thread", "A second message while a turn runs waits with its place in the queue; cancel stops the turn and the next one answers it", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);

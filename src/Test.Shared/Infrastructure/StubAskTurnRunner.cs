@@ -53,6 +53,12 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public List<ConversationToolCall> ToolCalls { get; set; } = new List<ConversationToolCall>();
 
+        /// <summary>
+        /// When true, a turn stopped while it waits at the gate returns a failed result, as a captain whose process the stop
+        /// ended does when its exit is read before the cancellation, instead of throwing.
+        /// </summary>
+        public bool FailsWhenStopped { get; set; } = false;
+
         /// <inheritdoc />
         public async Task<CaptainChatTurnResult> RunTurnAsync(CaptainChatTurnOptions options, CancellationToken token = default)
         {
@@ -65,10 +71,18 @@ namespace Test.Shared.Infrastructure
             {
                 using (token.Register(() => gate.TrySetCanceled()))
                 {
-                    await gate.Task.ConfigureAwait(false);
+                    try
+                    {
+                        await gate.Task.ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (FailsWhenStopped)
+                    {
+                    }
                 }
             }
 
+            if (FailsWhenStopped && token.IsCancellationRequested)
+                return new CaptainChatTurnResult { Response = new CaptainChatResponse { Success = false, Error = "The captain exited with code -1 before producing a response." } };
             token.ThrowIfCancellationRequested();
             CaptainChatTurnResult result = new CaptainChatTurnResult();
             result.Response = Error == null

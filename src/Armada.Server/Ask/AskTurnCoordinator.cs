@@ -685,6 +685,7 @@ namespace Armada.Server.Ask
                 options.OnTool = activity => { handle.Live.ObserveTool(activity); Emit(conversation, "conversation.tool", new { conversationId = conversation.Id, turnId, phase = activity.Phase, id = activity.Id, name = activity.Name, arguments = activity.Arguments, ok = activity.Ok, elapsedMs = activity.ElapsedMs, result = activity.Result, permissionDenied = activity.PermissionDenied }); };
 
                 CaptainChatTurnResult result = await _Runner.RunTurnAsync(options, handle.Cancellation.Token).ConfigureAwait(false);
+                ThrowIfStopped(handle, result);
                 string sessionOutcome = options.ResumeSession ? SessionTelemetry.OutcomeResumed : SessionTelemetry.OutcomeFresh;
                 // A launch with no Harbor to run on says nothing about the session, and a second try would wait for the Harbor again.
                 if (options.ResumeSession && result.Response.ErrorCode != CaptainChatErrorCodeEnum.HarborRequired && (result.SessionUnavailable || (!result.Response.Success && result.ToolCalls.Count == 0 && String.IsNullOrEmpty(result.Response.Reply))))
@@ -697,6 +698,7 @@ namespace Armada.Server.Ask
                     options.SessionId = AskSessionContinuity.Starts(resumeSessions, current, captain) ? Guid.NewGuid().ToString() : null;
                     sessionOutcome = SessionTelemetry.OutcomeFellBack;
                     result = await _Runner.RunTurnAsync(options, handle.Cancellation.Token).ConfigureAwait(false);
+                    ThrowIfStopped(handle, result);
                 }
 
                 // Every turn records its prompt length, so the saving of continued sessions can be measured against fresh turns.
@@ -785,6 +787,14 @@ namespace Armada.Server.Ask
                 catch { }
                 ContinueQueue(conversation.Id);
             }
+        }
+
+        // A turn stopped while its captain ran is cancelled, whatever the runner returned. Its process may end because of the
+        // stop and be read as a failure first ("exited with code -1"); a failed turn would return a note it held for redelivery,
+        // and a cancelled task would then be answered again.
+        private static void ThrowIfStopped(AskTurnHandle handle, CaptainChatTurnResult result)
+        {
+            if (!result.Response.Success && handle.Cancellation.IsCancellationRequested) throw new OperationCanceledException(handle.Cancellation.Token);
         }
 
         private async Task<ConversationMessage> FinishReplyAsync(Conversation conversation, ConversationMessage? placeholder, ConversationMessage reply, List<ConversationToolCall>? toolCalls)
