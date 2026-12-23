@@ -425,7 +425,24 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(recorder.Cancelled.Contains(done.Id) || recorder.Cancelled.Contains(failed.Id), "finished missions are left alone");
             }));
 
-            cases.Add(CaseAsync("runner_cancel_stops_executing_run", "Runner: CancelAsync stops an executing run; it ends Cancelled with the reason and no further task is dispatched", TestTags.Reliability, async () =>
+            cases.Add(CaseAsync("dispatcher_release_leaves_a_complete_voyage_alone", "Release cancels nothing in a voyage that is already Complete: with landing mode None its stages end in WorkProduced, and a Complete voyage holds no slot", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("battery-release-done", "file:///tmp/x.git") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+                Voyage voyage = await db.Voyages.CreateAsync(new Voyage(AdmiralBatteryTaskDispatcher.VoyageTitlePrefix + "[csharp/bom-crlf #1]") { IsEvaluation = true, Status = VoyageStatusEnum.Complete }).ConfigureAwait(false);
+                Mission worker = await db.Missions.CreateAsync(new Mission("[Software Engineer] task") { VoyageId = voyage.Id, VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+                Mission judge = await db.Missions.CreateAsync(new Mission("[Code Reviewer] task") { VoyageId = voyage.Id, VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+
+                IAdmiralService admiral = RecordingBatteryAdmiral.Create(db);
+                RecordingBatteryAdmiral recorder = (RecordingBatteryAdmiral)(object)admiral;
+                AdmiralBatteryTaskDispatcher dispatcher = new AdmiralBatteryTaskDispatcher(admiral, db, Logging(), TimeSpan.FromMilliseconds(50));
+
+                AssertEqual(0, await dispatcher.ReleaseAsync(voyage.Id).ConfigureAwait(false), "a Complete voyage holds no slot");
+                AssertFalse(recorder.Cancelled.Contains(worker.Id) || recorder.Cancelled.Contains(judge.Id), "the stages that produced the graded work keep their status: " + String.Join(",", recorder.Cancelled));
+            }));
+
+            cases.Add(CaseAsync("runner_cancel_stops_executing_run","Runner: CancelAsync stops an executing run; it ends Cancelled with the reason and no further task is dispatched", TestTags.Reliability, async () =>
             {
                 using TempDir dir = new TempDir();
                 WriteSyntheticPack(dir, "syn", missingTool: false);

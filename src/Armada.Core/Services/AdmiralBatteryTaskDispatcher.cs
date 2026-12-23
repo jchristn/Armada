@@ -117,6 +117,11 @@ namespace Armada.Core.Services
             IBatteryTaskDispatcher? replacement = OverrideSource?.Invoke();
             if (replacement != null) return await replacement.ReleaseAsync(voyageId, token).ConfigureAwait(false);
             if (String.IsNullOrEmpty(voyageId)) return 0;
+
+            // A Complete voyage holds no slot (VoyageSlotPolicy.Runnable leaves it out), and under landing mode None its
+            // stages end in WorkProduced: cancelling them would mark the stages that produced the graded work Cancelled.
+            Voyage? voyage = await _Database.Voyages.ReadAsync(voyageId, token).ConfigureAwait(false);
+            if (voyage != null && voyage.Status == VoyageStatusEnum.Complete) return 0;
             int cancelled = 0;
             foreach (Mission open in (await _Database.Missions.EnumerateByVoyageAsync(voyageId, token).ConfigureAwait(false)).Where(m => VoyageSlotPolicy.HoldsVoyage(m.Status)))
             {
