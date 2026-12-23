@@ -17,7 +17,8 @@ The Armada icon in the activity bar opens nine views: **Needs You** (what waits 
 **Conversations** (its conversation list), **Briefs and Reports**, **Standing Orders**, **Releases**, **Organization** (your employees, each under its manager), **Missions**
 and **Manage** (everything else, in one tree laid out like the dashboard's navigation). Briefs and Reports, Standing Orders,
 Releases, Organization, Missions and Manage are collapsed at first. They
-update live from the Admiral's event stream. A status bar item shows the active mission count (click it
+update live from the Admiral's event stream; Needs You also reads again every 20 seconds, for what comes due by time
+alone (a message that has waited five minutes for a captain). A status bar item shows the active mission count (click it
 for Missions). A second one counts what needs you, while something does: point at it for how many requests wait for your
 answer, the item that has waited the longest and how often people had to act in the last seven days; click it for Needs You.
 A third one, on a warning background, appears while work is frozen (click it for the freezes and who can release them).

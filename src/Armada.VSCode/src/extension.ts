@@ -150,7 +150,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
   const documents = new ArmadaDocumentProvider(ops);
   context.subscriptions.push(details, documents, registerReadOnlyText(), vscode.workspace.registerTextDocumentContentProvider(ARMADA_DOCUMENT_SCHEME, documents), new OpsStatusBar(ops), new AttentionStatusBar(ops, () => getInsightsAttention({ range: '7d', table: 'trend' })));
   context.subscriptions.push(...registerOpsCommands({ store: ops, details, connection }));
-  context.subscriptions.push(bus.subscribe((event) => ops.onEvent(event.type)), bus.onPoll(() => void ops.refreshAll()));
+  context.subscriptions.push(bus.subscribe((event) => ops.onEvent(event.type)), bus.onPoll(() => void ops.refreshAll()), ops.watchInbox());
 
   // Backlog, Fleet Actions, Delivery, Configuration, Activity and System: every other kind of record, natively.
   // Planning happens in a conversation since 2.0.0: create it on the vessel and open it with the prompt as a draft.

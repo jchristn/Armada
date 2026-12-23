@@ -190,6 +190,26 @@ describe('needs you and the status bar', () => {
     assert.match(proposal.contextValue, /armadaInbox\.answerable\b/);
   });
 
+  it('reads Needs You again on a timer, so an item that comes due by time alone shows without an event', async () => {
+    let served = 0;
+    admiral().on('POST', '/api/v1/inbox/enumerate', () => ({ json: page(served++ === 0 ? [] : [{ Id: 'trn_1', Kind: 'turn_waiting', Tier: 'Problem', Severity: 'Warning', Title: 'App Reviewer waits for an answer from CEO', Detail: '', EntityType: 'turn', EntityId: 'trn_1', Href: '/captains' }]) }));
+    const ticks: Array<() => void> = [];
+    let connected = true;
+    const store = new OpsStore({ isConnected: () => connected, setInterval: (run) => { ticks.push(run); return { dispose: () => undefined }; } });
+    await store.refresh('inbox');
+    assert.strictEqual(store.inbox.length, 0);
+    const watch = store.watchInbox();
+    assert.strictEqual(ticks.length, 1, 'one timer');
+    ticks[0]();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.deepStrictEqual(store.inbox.map((i) => i.kind), ['turn_waiting']);
+    connected = false;
+    ticks[0]();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.strictEqual(served, 2, 'nothing is asked while disconnected');
+    watch.dispose();
+  });
+
   it('counts the missions at work and shows when work is frozen', async () => {
     admiral()
       .on('GET', '/api/v1/missions/summaries', { json: page([]) })
