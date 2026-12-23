@@ -405,7 +405,7 @@
       "status": "extension",
       "mobile": "src/app/(app)/(more)/more.tsx",
       "workstream": "W0.5",
-      "notes": "More tab root: SETUP and app settings (phone navigation)"
+      "notes": "Menu tab stack root: every place of the menu drawer as a page, with a line about each (phone navigation; the Menu tab itself opens the drawer)"
     },
     {
       "kind": "route",
