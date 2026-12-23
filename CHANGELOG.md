@@ -324,6 +324,7 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   (`FactoryResetWorkRunning`). On SQLite it copies a new database over the open one, where it deleted the file under the running
   Admiral, and says to restart. A step that failed answers `500` with what was already reset.
 - Test loggers no longer open a syslog UDP socket each; a long test run on Windows ran out of sockets.
+- A Codex mission's instructions end with `<!-- armada:end:<missionId> -->`, and its launch prompt says the instructions are already loaded and to read only missing sections when the marker is missing, instead of reading the whole file again (contributed, #121).
 
 ### Removed
 
@@ -495,6 +496,8 @@ Nothing. What 1.x had deprecated is removed.
 - A turn stopped while its captain runs (an A2A task cancel, Stop, a freeze) is cancelled even when the captain's exit is read before the stop; a cancelled task is no longer answered again a minute later.
 - Phone app: a sign-in no longer spins forever on "Signing in...". Each step on the device (secure storage, the profile list, a saved-password read waiting on Face ID) has a deadline; a token that cannot be stored ends with a clear message.
 - Phone app on iOS: sign-in and sign-out are fast again. A loop in push-token handling made hundreds of thousands of Keychain calls and Expo token requests a minute; a new push token is now turned into an Expo token without asking the platform again.
+- Overlap checks keep the literal prefix of an owned subtree glob such as `src/batch28*/**`, so missions owning sibling subtrees no longer serialize; warnings list the glob (contributed, #123).
+- A conversation turn that runs past its time limit names the limit and keeps its duration and the tool calls it made on the Error message, and a continued session is never rerun fresh after it, so work is not dispatched twice. The dashboard and the phone show the error once, with its duration (contributed, #122).
 
 ### Security
 
