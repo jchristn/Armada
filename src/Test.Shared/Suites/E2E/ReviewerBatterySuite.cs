@@ -135,7 +135,8 @@ namespace Test.Shared.Suites.E2E
                 ReviewerBatteryResult started = (await c.Battery.RunReviewersAsync(new ReviewerBatteryRequest { Employees = new List<string> { judge.Id }, Packs = new List<string> { "small" }, RunCount = 1, CreateFixtureVessel = true }).ConfigureAwait(false))!;
                 await WaitAsync(c, started.Runs.Single().RunId!).ConfigureAwait(false);
                 List<BatteryTaskResult> results = (await c.Battery.EnumerateRunResultsAsync(started.Runs.Single().RunId!).ConfigureAwait(false))!.Objects;
-                string detail = JsonSerializer.Serialize(results) + String.Join("; ", organization.Errors);
+                string detail = JsonSerializer.Serialize(results) + String.Join("; ", organization.Errors)
+                    + String.Join("; ", organization.Runs.SelectMany(r => r.Calls).Select(call => call.Tool + (call.IsError ? " refused: " + call.Text : " answered")));
                 AssertTrue(results.All(r => r.EmployeeId == judge.Id && r.EmployeeName == judge.Name), detail);
                 Mission mission = (await fx.Server.Database!.Missions.ReadAsync(results.Single(r => r.TaskId == "one").MissionId!).ConfigureAwait(false))!;
                 AssertEqual(judge.Id, mission.EmployeeId);

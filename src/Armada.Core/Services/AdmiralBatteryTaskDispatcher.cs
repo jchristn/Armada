@@ -209,7 +209,13 @@ namespace Armada.Core.Services
             {
                 List<Mission> missions = await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, CancellationToken.None).ConfigureAwait(false);
                 current = missions.OrderBy(m => m.CreatedUtc).LastOrDefault();
-                if (current != null && missions.All(m => FinishedStatuses.Contains(m.Status))) break;
+                if (current != null && missions.All(m => FinishedStatuses.Contains(m.Status)) && !await ChecksRunningAsync(missions).ConfigureAwait(false))
+                {
+                    // Read again: the missions read above may predate what the checks wrote before they ended.
+                    List<Mission> checkedMissions = await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, CancellationToken.None).ConfigureAwait(false);
+                    current = checkedMissions.OrderBy(m => m.CreatedUtc).LastOrDefault() ?? current;
+                    break;
+                }
                 if (HeldForReview(missions, DateTime.UtcNow))
                 {
                     // A stage went to a person (a Judge's SPEC_CONFLICT, a review gate) and everything else waits behind it.
@@ -278,6 +284,24 @@ namespace Armada.Core.Services
             }
 
             return result;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        // A mission is WorkProduced from the start of its completion checks: the handler stores a completion mark, moves the
+        // mission, and only then commits, captures the diff and the output, and appends the submitted result. Grading it
+        // before the mark is gone reads an output that is not there yet.
+        private async Task<bool> ChecksRunningAsync(List<Mission> missions)
+        {
+            if (_Database.RecoveryState == null) return false;
+            foreach (Mission mission in missions.Where(m => m.Status == MissionStatusEnum.WorkProduced))
+            {
+                if (await _Database.RecoveryState.ReadAsync(RecoveryStateKinds.Completion, mission.Id, CancellationToken.None).ConfigureAwait(false) != null) return true;
+            }
+
+            return false;
         }
 
         #endregion

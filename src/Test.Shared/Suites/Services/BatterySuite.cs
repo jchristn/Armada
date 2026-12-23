@@ -599,6 +599,44 @@ namespace Test.Shared.Suites.Services
                     new BatteryRunOptions { Pipeline = "P-A", CaptainOverrides = new List<CaptainAssignmentOverride> { new CaptainAssignmentOverride("Worker", "cpt_missing", null) } }), "an unknown captain is refused").ConfigureAwait(false);
             }));
 
+            cases.Add(CaseAsync("dispatcher_waits_for_the_checks_of_produced_work", "Dispatch: a mission that has produced work is graded only when its completion checks are over, so its output and submitted verdict are there", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("battery-checks", "file:///tmp/x.git") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+                Captain captain = await db.Captains.CreateAsync(new Captain("checks-captain") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+                IAdmiralService admiral = RecordingBatteryAdmiral.Create(db);
+                AdmiralBatteryTaskDispatcher dispatcher = new AdmiralBatteryTaskDispatcher(admiral, db, Logging(), TimeSpan.FromMilliseconds(20));
+                Task<BatteryDispatchResult> running = dispatcher.RunAsync(new BatteryDispatchRequest(vessel, captain, "[small/one #1] Review", "Review this.", "Judge", 60000));
+
+                Mission? mission = null;
+                MonotonicDeadline created = MonotonicDeadline.After(TimeSpan.FromSeconds(30));
+                while (mission == null && !created.Passed)
+                {
+                    mission = (await db.Missions.EnumerateAsync().ConfigureAwait(false)).FirstOrDefault(m => m.Title.Contains("small/one", StringComparison.Ordinal));
+                    if (mission == null) await Task.Delay(10).ConfigureAwait(false);
+                }
+
+                AssertNotNull(mission, "the mission is created");
+
+                // The completion handler stores its mark, moves the mission to WorkProduced, and only then commits, captures
+                // the diff and the output, and appends the submitted verdict (StageCompletionHandler.CompleteAsync).
+                RecoveryStateStore marks = new RecoveryStateStore(db, Logging());
+                await marks.SaveAsync(RecoveryStateKinds.Completion, mission!.Id, new { Resumptions = 0 }, DateTime.UtcNow.AddDays(1)).ConfigureAwait(false);
+                mission.Status = MissionStatusEnum.WorkProduced;
+                mission.AgentOutput = null;
+                await db.Missions.UpdateAsync(mission).ConfigureAwait(false);
+                await Task.Delay(300).ConfigureAwait(false);
+                AssertFalse(running.IsCompleted, "a mission whose checks still run is not graded yet");
+
+                mission.AgentOutput = "[ARMADA:VERDICT] FAIL";
+                await db.Missions.UpdateAsync(mission).ConfigureAwait(false);
+                await marks.DeleteAsync(RecoveryStateKinds.Completion, mission.Id).ConfigureAwait(false);
+                BatteryDispatchResult result = await running.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+                AssertEqual("[ARMADA:VERDICT] FAIL", result.Mission?.AgentOutput, "graded with the output the checks wrote");
+                AssertFalse(result.TimedOut, "not timed out");
+            }));
+
             cases.Add(CaseAsync("dispatcher_pipeline_mode_uses_pipeline_and_staffing", "Dispatch: a pipeline request dispatches under its pipeline with one strict override per employee and no pinned captain", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
