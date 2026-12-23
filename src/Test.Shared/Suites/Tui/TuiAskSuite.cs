@@ -168,6 +168,22 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "greeting_names_the_executive", "A new conversation's greeting names the executive that answers, the built-in one when none is chosen, as the dashboard does", () =>
+            {
+                AskFixtures fx = new AskFixtures();
+                fx.Threads.Clear();
+                fx.Stub.Page("/api/v1/executives/enumerate", "[{\"Id\":\"emp_ceo\",\"Name\":\"CEO\",\"IsBuiltIn\":true},{\"Id\":\"emp_vp\",\"Name\":\"VP of Product\"}]");
+                using (TuiTestHost host = TuiCase.SignedIn(140, 50, "/executives", fx.Stub))
+                {
+                    AskController ask = host.Tui.Ask;
+                    AssertTrue(host.PumpUntil(() => ask.Captains.Count > 0 && ask.Executives.All.Count == 2), "loaded");
+                    AssertTrue(host.WaitForText("CEO answers questions about your fleet"), "the built-in executive answers\n" + host.Screen());
+                    TuiCase.NotContains(host.Screen(), "claude-1 answers questions", "not the captain");
+                    ask.ChooseExecutive("emp_vp");
+                    AssertTrue(host.WaitForText("VP of Product answers questions about your fleet"), "the chosen executive answers\n" + host.Screen());
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "message_kinds", "Every message kind renders like the dashboard", () =>
             {
                 AskFixtures fx = new AskFixtures();
