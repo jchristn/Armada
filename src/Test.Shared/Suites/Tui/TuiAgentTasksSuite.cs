@@ -36,10 +36,13 @@ namespace Test.Shared.Suites.Tui
                 screen.EmployeeFilter.Value = "researcher";
                 screen.KindFilter.Choose(screen.KindFilter.Options.First(o => o.Value == "Question"));
                 screen.StateFilter.Choose(screen.StateFilter.Options.First(o => o.Value == "AuthRequired"));
-                TuiEntityFixtures.WaitFor(host, () => stub.LastBody<AgentTaskEnumerateRequest>("POST", "/api/v1/agent-tasks/enumerate").Status == "AuthRequired", "filtered");
-                AgentTaskEnumerateRequest sent = stub.LastBody<AgentTaskEnumerateRequest>("POST", "/api/v1/agent-tasks/enumerate");
+                // Each change starts a load on the thread pool and cancels the one before. A cancelled load can still reach the
+                // stub after the newest one, so the newest request is looked for among all of them, not as the last.
+                Func<AgentTaskEnumerateRequest?> filtered = () => stub.BodiesFor<AgentTaskEnumerateRequest>("POST", "/api/v1/agent-tasks/enumerate").LastOrDefault(b => b.Status == "AuthRequired" && b.Kind == AgentTaskKindEnum.Question);
+                TuiEntityFixtures.WaitFor(host, () => filtered() != null, "filtered", 30000);
+                AgentTaskEnumerateRequest sent = filtered()!;
                 AssertEqual("emp_open", sent.EmployeeId, "a name becomes the id");
-                AssertEqual(AgentTaskKindEnum.Question, sent.Kind, "kind");
+                AssertEqual("lin_1", sent.LineageId, "the lineage stays");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "page", "A task's page links what it belongs to, and its history opens an artifact in full", () =>
