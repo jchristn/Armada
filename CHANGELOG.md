@@ -492,6 +492,7 @@ Nothing. What 1.x had deprecated is removed.
   stages still WorkProduced and without a completion time.
 - **A2A:** a task read just as its last state is saved keeps that state's message, so a rejection keeps its `armadaCode`.
 - A turn stopped while its captain runs (an A2A task cancel, Stop, a freeze) is cancelled even when the captain's exit is read before the stop; a cancelled task is no longer answered again a minute later.
+- Phone app: a sign-in no longer spins forever on "Signing in...". Each step on the device (secure storage, the profile list, a saved-password read waiting on Face ID) has a deadline; a token that cannot be stored ends with a clear message.
 
 ### Security
 
