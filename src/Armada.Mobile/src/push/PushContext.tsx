@@ -152,10 +152,11 @@ export function PushProvider({ children, deps: injected, now = Date.now }: PushP
     return () => { cancelled = true; };
   }, [deps, session, activeProfileId, userId, permission]);
 
-  // A new push token from the platform: re-register every profile that had registered.
+  // A new push token from the platform: re-register every profile that had registered. The Expo token is made from the
+  // announced token; asking the platform again would announce it again, a loop that floods the Keychain.
   useEffect(() => {
-    const sub = deps.native.addTokenListener(() => {
-      void deps.env.expoToken().then(async (result) => {
+    const sub = deps.native.addTokenListener((device) => {
+      void deps.env.expoToken(device).then(async (result) => {
         if (!result.token) return;
         const ids = profilesRef.current.map((p) => p.id);
         await reRegisterProfiles(deps, ids, async (profileId) => {

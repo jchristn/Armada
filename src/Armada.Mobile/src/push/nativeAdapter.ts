@@ -3,11 +3,12 @@ import {
   configureForegroundPresentation,
   ensureAndroidChannel,
   nativePushEnvironment,
+  noteDeviceToken,
   registerApproveDenyCategory,
   requestPermission,
   setBadgeCount,
 } from './native';
-import type { PermissionState, PushEnvironment } from './registration';
+import type { DevicePushToken, PermissionState, PushEnvironment } from './registration';
 
 /** A notification this phone still shows in its list. */
 export interface ShownNotification {
@@ -36,7 +37,11 @@ export interface PushNative {
   ensureChannel: (name: string) => Promise<void>;
   requestPermission: () => Promise<PermissionState>;
   setBadge: (count: number) => Promise<void>;
-  addTokenListener: (listener: () => void) => Subscription;
+  /**
+   * A push token the platform announced that differs from the last one seen, handed to the listener. Pass it to
+   * `environment.expoToken` rather than asking the platform again.
+   */
+  addTokenListener: (listener: (device: DevicePushToken) => void) => Subscription;
   addResponseListener: (listener: (response: PushResponse) => void) => Subscription;
   /** Every push that arrives while the app runs, shown or not. */
   addReceivedListener: (listener: (data: unknown) => void) => Subscription;
@@ -62,7 +67,9 @@ export const defaultPushNative: PushNative = {
   ensureChannel: ensureAndroidChannel,
   requestPermission,
   setBadge: setBadgeCount,
-  addTokenListener: (listener) => Notifications.addPushTokenListener(() => listener()),
+  addTokenListener: (listener) => Notifications.addPushTokenListener((device) => {
+    if (noteDeviceToken(device)) listener(device);
+  }),
   addResponseListener: (listener) => Notifications.addNotificationResponseReceivedListener((response) => {
     const mapped = toResponse(response);
     if (mapped) listener(mapped);

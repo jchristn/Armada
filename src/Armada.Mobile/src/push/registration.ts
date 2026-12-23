@@ -25,9 +25,19 @@ export type TokenUnavailableReason = 'noProject' | 'unavailable';
 
 export type TokenResult = { token: string; reason: null } | { token: null; reason: TokenUnavailableReason };
 
+/** The platform's own push token (APNs or FCM), as the push-token event hands it over. */
+export interface DevicePushToken {
+  type: string;
+  data: unknown;
+}
+
 export interface PushEnvironment {
   permission: () => Promise<PermissionState>;
-  expoToken: () => Promise<TokenResult>;
+  /**
+   * The Expo push token. With `device` (a token the platform just announced) the platform is not asked again; without
+   * it, it is, and on iOS that request announces the token to every push-token listener once more.
+   */
+  expoToken: (device?: DevicePushToken) => Promise<TokenResult>;
   platform: PushPlatform;
   deviceName: string | null;
   appVersion: string | null;

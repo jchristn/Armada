@@ -54,6 +54,7 @@ jest.mock('expo-notifications', () => ({
   DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
   getPermissionsAsync: jest.fn(async () => ({ granted: false, status: 'undetermined', canAskAgain: true })),
   requestPermissionsAsync: jest.fn(async () => ({ granted: true, status: 'granted', canAskAgain: true })),
+  getDevicePushTokenAsync: jest.fn(async () => ({ type: 'ios', data: 'device-token-test' })),
   getExpoPushTokenAsync: jest.fn(async () => ({ type: 'expo', data: 'ExponentPushToken[test]' })),
   setNotificationHandler: jest.fn(),
   setNotificationCategoryAsync: jest.fn(async () => undefined),
