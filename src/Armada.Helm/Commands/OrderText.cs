@@ -17,7 +17,7 @@ namespace Armada.Helm.Commands
             return minutes > 60 ? minutes / 60 + "h" + minutes % 60 + "m" : minutes + "m";
         }
 
-        // The dashboard's words: "Every Monday at 06:00 (UTC)", or "Cron */15 * * * * (UTC)" for an expression the form does not name.
+        // The dashboard's words: "Every Monday at 06:00 (UTC)", or "Cron */15 * * * * (UTC)" for an expression that has no words.
         internal static string Schedule(StandingOrder order)
         {
             if (order.Definition.Schedule == StandingOrderScheduleEnum.Cron)

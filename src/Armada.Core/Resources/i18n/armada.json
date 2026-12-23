@@ -21152,7 +21152,13 @@
         "Linked missions": "Misiones vinculadas",
         "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "Este dispositivo no terminó de iniciar sesión. Inténtalo de nuevo. Si sigue ocurriendo, reinicia la aplicación.",
         "The default password no longer works. When it started, the Admiral wrote a one-time sign-in code to first-sign-in.txt in its data directory. Sign in with that code (armada login --code), then choose a password.": "La contraseña predeterminada ya no funciona. Al iniciarse, el Admiral escribió un código de inicio de sesión de un solo uso en first-sign-in.txt, en su directorio de datos. Inicia sesión con ese código (armada login --code) y luego elige una contraseña.",
-        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "¿Primer inicio de sesión, o el primero tras una actualización? El Admiral escribió un código de un solo uso en first-sign-in.txt, en su directorio de datos."
+        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "¿Primer inicio de sesión, o el primero tras una actualización? El Admiral escribió un código de un solo uso en first-sign-in.txt, en su directorio de datos.",
+        "Every Sunday": "Cada domingo",
+        "Every Tuesday": "Cada martes",
+        "Every Wednesday": "Cada miércoles",
+        "Every Thursday": "Cada jueves",
+        "Every Friday": "Cada viernes",
+        "Every Saturday": "Cada sábado"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41850,7 +41856,13 @@
         "Linked missions": "关联任务",
         "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "此设备未能完成登录。请重试。如果问题仍然存在，请重新启动应用。",
         "The default password no longer works. When it started, the Admiral wrote a one-time sign-in code to first-sign-in.txt in its data directory. Sign in with that code (armada login --code), then choose a password.": "默认密码不再有效。Admiral 启动时已将一次性登录代码写入其数据目录中的 first-sign-in.txt。请用该代码登录（armada login --code），然后设置密码。",
-        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "首次登录，或升级后的第一次登录？Admiral 已将一次性代码写入其数据目录中的 first-sign-in.txt。"
+        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "首次登录，或升级后的第一次登录？Admiral 已将一次性代码写入其数据目录中的 first-sign-in.txt。",
+        "Every Sunday": "每周日",
+        "Every Tuesday": "每周二",
+        "Every Wednesday": "每周三",
+        "Every Thursday": "每周四",
+        "Every Friday": "每周五",
+        "Every Saturday": "每周六"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -62526,7 +62538,13 @@
         "Linked missions": "關聯任務",
         "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "此裝置未能完成登入。請再試一次。如果問題持續發生，請重新啟動應用程式。",
         "The default password no longer works. When it started, the Admiral wrote a one-time sign-in code to first-sign-in.txt in its data directory. Sign in with that code (armada login --code), then choose a password.": "預設密碼不再有效。Admiral 啟動時已將一次性登入代碼寫入其資料目錄中的 first-sign-in.txt。請用該代碼登入（armada login --code），然後設定密碼。",
-        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "首次登入，或升級後的第一次登入？Admiral 已將一次性代碼寫入其資料目錄中的 first-sign-in.txt。"
+        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "首次登入，或升級後的第一次登入？Admiral 已將一次性代碼寫入其資料目錄中的 first-sign-in.txt。",
+        "Every Sunday": "每週日",
+        "Every Tuesday": "每週二",
+        "Every Wednesday": "每週三",
+        "Every Thursday": "每週四",
+        "Every Friday": "每週五",
+        "Every Saturday": "每週六"
       },
       "sections": {}
     },
@@ -83184,7 +83202,13 @@
         "Linked missions": "關聯任務",
         "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "呢部裝置未能完成登入。請再試一次。如果問題持續出現，請重新開啟個應用程式。",
         "The default password no longer works. When it started, the Admiral wrote a one-time sign-in code to first-sign-in.txt in its data directory. Sign in with that code (armada login --code), then choose a password.": "預設密碼唔再用得。Admiral 啟動嗰陣已經將一次性登入代碼寫咗落佢資料目錄入面嘅 first-sign-in.txt。用嗰個代碼登入（armada login --code），然後揀個密碼。",
-        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "第一次登入，定係升級之後第一次登入？Admiral 已經將一次性代碼寫咗落佢資料目錄入面嘅 first-sign-in.txt。"
+        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "第一次登入，定係升級之後第一次登入？Admiral 已經將一次性代碼寫咗落佢資料目錄入面嘅 first-sign-in.txt。",
+        "Every Sunday": "逢星期日",
+        "Every Tuesday": "逢星期二",
+        "Every Wednesday": "逢星期三",
+        "Every Thursday": "逢星期四",
+        "Every Friday": "逢星期五",
+        "Every Saturday": "逢星期六"
       },
       "sections": {}
     },
@@ -103849,7 +103873,13 @@
         "Linked missions": "リンクされたミッション",
         "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "このデバイスでサインインを完了できませんでした。もう一度お試しください。繰り返し起きる場合は、アプリを再起動してください。",
         "The default password no longer works. When it started, the Admiral wrote a one-time sign-in code to first-sign-in.txt in its data directory. Sign in with that code (armada login --code), then choose a password.": "既定のパスワードは使えなくなりました。Admiral は起動時に、データディレクトリの first-sign-in.txt に一度だけ使えるサインインコードを書き込みました。そのコードでサインインし（armada login --code）、パスワードを決めてください。",
-        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "初回のサインイン、またはアップグレード後の最初のサインインですか？Admiral はデータディレクトリの first-sign-in.txt にワンタイムコードを書き込みました。"
+        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "初回のサインイン、またはアップグレード後の最初のサインインですか？Admiral はデータディレクトリの first-sign-in.txt にワンタイムコードを書き込みました。",
+        "Every Sunday": "毎週日曜日",
+        "Every Tuesday": "毎週火曜日",
+        "Every Wednesday": "毎週水曜日",
+        "Every Thursday": "毎週木曜日",
+        "Every Friday": "毎週金曜日",
+        "Every Saturday": "毎週土曜日"
       },
       "sections": {}
     },
@@ -124509,7 +124539,13 @@
         "Linked missions": "Verknüpfte Missionen",
         "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "Dieses Gerät hat die Anmeldung nicht abgeschlossen. Versuchen Sie es erneut. Wenn das weiterhin passiert, starten Sie die App neu.",
         "The default password no longer works. When it started, the Admiral wrote a one-time sign-in code to first-sign-in.txt in its data directory. Sign in with that code (armada login --code), then choose a password.": "Das Standardpasswort gilt nicht mehr. Beim Start hat der Admiral einen einmaligen Anmeldecode in first-sign-in.txt in seinem Datenverzeichnis geschrieben. Melde dich mit diesem Code an (armada login --code) und wähle dann ein Passwort.",
-        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "Erste Anmeldung oder die erste nach einem Update? Der Admiral hat einen Einmalcode in first-sign-in.txt in seinem Datenverzeichnis geschrieben."
+        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "Erste Anmeldung oder die erste nach einem Update? Der Admiral hat einen Einmalcode in first-sign-in.txt in seinem Datenverzeichnis geschrieben.",
+        "Every Sunday": "Jeden Sonntag",
+        "Every Tuesday": "Jeden Dienstag",
+        "Every Wednesday": "Jeden Mittwoch",
+        "Every Thursday": "Jeden Donnerstag",
+        "Every Friday": "Jeden Freitag",
+        "Every Saturday": "Jeden Samstag"
       },
       "sections": {}
     },
@@ -145167,7 +145203,13 @@
         "Linked missions": "Missions liées",
         "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "Cet appareil n'a pas terminé la connexion. Réessayez. Si cela se reproduit, redémarrez l'application.",
         "The default password no longer works. When it started, the Admiral wrote a one-time sign-in code to first-sign-in.txt in its data directory. Sign in with that code (armada login --code), then choose a password.": "Le mot de passe par défaut ne fonctionne plus. À son démarrage, l'Admiral a écrit un code de connexion à usage unique dans first-sign-in.txt, dans son répertoire de données. Connectez-vous avec ce code (armada login --code), puis choisissez un mot de passe.",
-        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "Première connexion, ou la première après une mise à jour ? L'Admiral a écrit un code à usage unique dans first-sign-in.txt, dans son répertoire de données."
+        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "Première connexion, ou la première après une mise à jour ? L'Admiral a écrit un code à usage unique dans first-sign-in.txt, dans son répertoire de données.",
+        "Every Sunday": "Chaque dimanche",
+        "Every Tuesday": "Chaque mardi",
+        "Every Wednesday": "Chaque mercredi",
+        "Every Thursday": "Chaque jeudi",
+        "Every Friday": "Chaque vendredi",
+        "Every Saturday": "Chaque samedi"
       },
       "sections": {}
     },
@@ -165825,7 +165867,13 @@
         "Linked missions": "Missioni collegate",
         "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "Questo dispositivo non ha completato l'accesso. Riprova. Se continua a succedere, riavvia l'app.",
         "The default password no longer works. When it started, the Admiral wrote a one-time sign-in code to first-sign-in.txt in its data directory. Sign in with that code (armada login --code), then choose a password.": "La password predefinita non funziona più. All'avvio, l'Admiral ha scritto un codice di accesso monouso in first-sign-in.txt, nella sua directory dei dati. Accedi con quel codice (armada login --code), poi scegli una password.",
-        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "Primo accesso, o il primo dopo un aggiornamento? L'Admiral ha scritto un codice monouso in first-sign-in.txt, nella sua directory dei dati."
+        "First sign-in, or the first after an upgrade? The Admiral wrote a one-time code to first-sign-in.txt in its data directory.": "Primo accesso, o il primo dopo un aggiornamento? L'Admiral ha scritto un codice monouso in first-sign-in.txt, nella sua directory dei dati.",
+        "Every Sunday": "Ogni domenica",
+        "Every Tuesday": "Ogni martedì",
+        "Every Wednesday": "Ogni mercoledì",
+        "Every Thursday": "Ogni giovedì",
+        "Every Friday": "Ogni venerdì",
+        "Every Saturday": "Ogni sabato"
       },
       "sections": {}
     }
