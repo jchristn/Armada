@@ -105,15 +105,13 @@ describe('biometric check', () => {
     }
   });
 
-  it('never sends the secret when the app\'s own biometric check fails', async () => {
+  it('shows one prompt: the phone\'s own, with no check of the app before it', async () => {
     const localAuth = LocalAuthentication as unknown as { authenticateAsync: jest.Mock };
+    localAuth.authenticateAsync.mockClear();
     await renderWithProviders(<ElevationPrompt />);
-    localAuth.authenticateAsync.mockResolvedValueOnce({ success: false, error: 'authentication_failed' });
-    let answer!: Promise<client.ElevationAnswer | null>;
-    await act(async () => { answer = configured().askPassword!(null); });
-    expect(screen.getByTestId('elevation')).toBeOnTheScreen();
-    await userEvent.setup().press(screen.getByTestId('elevation-cancel'));
-    await expect(answer).resolves.toBeNull();
-    expect(secure.__store.has(KEY)).toBe(true);
+    let answer: client.ElevationAnswer | null = null;
+    await act(async () => { answer = await configured().askPassword!(null); });
+    expect(answer).toEqual({ elevationSecret: SECRET });
+    expect(localAuth.authenticateAsync).not.toHaveBeenCalled();
   });
 });

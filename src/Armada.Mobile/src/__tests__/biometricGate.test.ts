@@ -11,9 +11,8 @@ import {
   savedCredentialsKey,
 } from '../auth/savedCredentials';
 
-// An item that only biometrics may release is never read on the store's word alone: the iOS simulator released the
-// elevation secret with Face ID enrollment turned off. These tests stand in for a store that does not enforce its access
-// control, and check that the app itself refuses.
+// An item that only biometrics may release is not read while no strong biometrics are enrolled: the iOS simulator
+// released the elevation secret with Face ID enrollment turned off. The only prompt is the store's own (one prompt).
 
 const secure = SecureStore as unknown as {
   __store: Map<string, string>;
@@ -64,20 +63,12 @@ describe('elevation secret behind biometrics', () => {
     expect(secure.__store.has(ELEVATION_KEY)).toBe(false);
   });
 
-  test('biometric check cancelled or failed: the secret is not read and stays', async () => {
+  test('the store\'s prompt cancelled or failed: failed, nothing released, the secret stays', async () => {
     secure.__store.set(ELEVATION_KEY, strictItem({ secret: SECRET }));
-    localAuth.authenticateAsync.mockResolvedValue({ success: false, error: 'user_cancel' });
+    secure.getItemAsync.mockRejectedValueOnce(new Error('user cancel'));
     const read = await readElevationSecret(PROFILE, 'Confirm that it is you');
     expect(read).toEqual({ status: 'failed' });
-    expect(secure.getItemAsync).not.toHaveBeenCalled();
     expect(secure.__store.has(ELEVATION_KEY)).toBe(true);
-  });
-
-  test('biometric check throws: treated as failed, nothing read', async () => {
-    secure.__store.set(ELEVATION_KEY, strictItem({ secret: SECRET }));
-    localAuth.authenticateAsync.mockRejectedValue(new Error('no activity'));
-    expect(await readElevationSecret(PROFILE, 'Confirm')).toEqual({ status: 'failed' });
-    expect(secure.getItemAsync).not.toHaveBeenCalled();
   });
 
   test('enrolled but locked out: failed, the item stays for later', async () => {
@@ -90,18 +81,15 @@ describe('elevation secret behind biometrics', () => {
     expect(secure.__store.has(ELEVATION_KEY)).toBe(true);
   });
 
-  test('the check allows biometrics only (no passcode fallback) and comes before the read', async () => {
+  test('one prompt: the store\'s own, with the prompt text; the app shows no check of its own', async () => {
     secure.__store.set(ELEVATION_KEY, strictItem({ secret: SECRET }));
-    const order: string[] = [];
-    localAuth.authenticateAsync.mockImplementation(async () => { order.push('check'); return { success: true }; });
-    secure.getItemAsync.mockImplementationOnce(async (key: string) => { order.push('read'); return secure.__store.get(key) ?? null; });
     const read = await readElevationSecret(PROFILE, 'Confirm that it is you');
     expect(read).toEqual({ status: 'ok', credentials: { secret: SECRET } });
-    expect(order).toEqual(['check', 'read']);
-    expect(localAuth.authenticateAsync).toHaveBeenCalledWith(expect.objectContaining({
-      promptMessage: 'Confirm that it is you',
-      disableDeviceFallback: true,
-      biometricsSecurityLevel: 'strong',
+    expect(localAuth.authenticateAsync).not.toHaveBeenCalled();
+    expect(secure.getItemAsync).toHaveBeenCalledTimes(1);
+    expect(secure.getItemAsync).toHaveBeenCalledWith(ELEVATION_KEY, expect.objectContaining({
+      requireAuthentication: true,
+      authenticationPrompt: 'Confirm that it is you',
     }));
   });
 
@@ -125,7 +113,7 @@ describe('elevation secret behind biometrics', () => {
 });
 
 describe('items from a build before the check', () => {
-  test('after a successful check, an unmarked item is saved again under the strict options', async () => {
+  test('after the store\'s successful read, an unmarked item is saved again under the strict options', async () => {
     secure.__store.set(ELEVATION_KEY, JSON.stringify({ secret: SECRET }));
     const read = await readElevationSecret(PROFILE, 'Confirm');
     expect(read).toEqual({ status: 'ok', credentials: { secret: SECRET } });
@@ -147,12 +135,12 @@ describe('items from a build before the check', () => {
     expect(secure.__store.has(ELEVATION_KEY)).toBe(false);
   });
 
-  test('an unmarked item is never read when the check fails', async () => {
+  test('an unmarked item is not written again when the store\'s prompt fails', async () => {
     secure.__store.set(ELEVATION_KEY, JSON.stringify({ secret: SECRET }));
-    localAuth.authenticateAsync.mockResolvedValue({ success: false });
+    secure.getItemAsync.mockRejectedValueOnce(new Error('authentication failed'));
     expect(await readElevationSecret(PROFILE, 'Confirm')).toEqual({ status: 'failed' });
-    expect(secure.getItemAsync).not.toHaveBeenCalled();
     expect(secure.setItemAsync).not.toHaveBeenCalled();
+    expect(localAuth.authenticateAsync).not.toHaveBeenCalled();
   });
 });
 
@@ -170,15 +158,17 @@ describe('saved passwords behind biometrics', () => {
     expect(secure.__store.size).toBe(0);
   });
 
-  test('a failed check releases no password', async () => {
+  test('a failed store prompt releases no password', async () => {
     secure.__store.set(ADMIRAL_KEY, strictItem(ADMIRAL));
-    localAuth.authenticateAsync.mockResolvedValue({ success: false, error: 'authentication_failed' });
+    secure.getItemAsync.mockRejectedValueOnce(new Error('authentication failed'));
     expect(await readAdmiralCredentials(PROFILE, 'Sign in')).toEqual({ status: 'failed' });
-    expect(secure.getItemAsync).not.toHaveBeenCalled();
+    expect(secure.__store.has(ADMIRAL_KEY)).toBe(true);
   });
 
-  test('a successful check returns the password without the format mark', async () => {
+  test('one prompt: the password comes back without the format mark and without a check of the app', async () => {
     expect(await saveAdmiralCredentials(PROFILE, ADMIRAL)).toBe(true);
     expect(await readAdmiralCredentials(PROFILE, 'Sign in')).toEqual({ status: 'ok', credentials: ADMIRAL });
+    expect(await readProxyCredentials(PROFILE, 'Sign in')).toEqual({ status: 'none' });
+    expect(localAuth.authenticateAsync).not.toHaveBeenCalled();
   });
 });

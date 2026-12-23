@@ -313,8 +313,8 @@ Saving the password:
 - Adding a face or fingerprint on the device makes the saved password unreadable (by design); the app then forgets it
   and asks for the password once. Turning Face ID or the fingerprint off, or removing every face or fingerprint, does
   the same: the app deletes the saved password without reading it.
-- Before it reads the saved password or the elevation secret, the app runs its own Face ID, Touch ID or fingerprint
-  check (no passcode fallback), and the device then asks again to release the item, so you may see the check twice.
+- You see one Face ID, Touch ID or fingerprint prompt, the phone's own, when the saved password or the elevation
+  secret is read. The app reads neither while no face or fingerprint is set up.
 - Sign-out keeps the saved password; the sign-out confirmation offers **Sign out and forget saved password**.
   **Forget saved password** is also in Preferences and the server form. Deleting a server, or changing its address or
   connection kind, deletes it.
@@ -419,10 +419,9 @@ The device API (`/api/v1/push/devices`) and the payload format are documented in
   current biometric set (this device only, never backed up, removed if the device passcode is removed) or, on Android,
   encrypted with a Keystore key that requires biometric authentication for each use. Reading it needs Face ID,
   Touch ID, or a fingerprint; the device passcode is not accepted. It is never written to preferences or logs. The
-  elevation secret of a session is stored the same way. The app does not rely on the Keychain or Keystore alone: it
-  reads either item only after it finds strong biometrics enrolled and its own biometric check succeeds, deletes the
-  item when no biometrics are enrolled, and saves an item from an earlier build again under these options after that
-  check (or deletes it).
+  elevation secret of a session is stored the same way. The app reads either item only while strong biometrics are
+  enrolled (the read then shows the phone's own prompt), deletes it unread when none are, saves only when they are,
+  and saves an item from an earlier build again under these options after a successful read (or deletes it).
 - Notification taps and deep links are validated before they navigate: only known app routes and Armada-shaped
   ids are accepted, and an Approve or Deny on a notification is only sent for a device this app registered with
   that server.

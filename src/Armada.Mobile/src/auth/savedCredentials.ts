@@ -9,11 +9,11 @@ import * as SecureStore from 'expo-secure-store';
  * makes the OS show its biometric prompt. Enrolling a new face or fingerprint invalidates the item, which then reads as
  * absent.
  *
- * The app does not rely on the store alone to ask for the face or fingerprint (the iOS simulator released such an item
- * with Face ID enrollment turned off). Before every read it checks that strong biometrics are enrolled (none: the item
- * is deleted and reads as absent) and runs its own biometric check with no passcode fallback (cancelled or failed: the
- * item is not read at all). Only then does it read the item. An item without the current format mark (written by a
- * build before this check) is saved again under the strict options after that check, or deleted when it cannot be.
+ * The app does not read such an item unless strong biometrics are enrolled (the iOS simulator released one with Face ID
+ * enrollment turned off): with none enrolled the item is deleted unread and reads as absent; locked out, the read fails
+ * and the item stays. The only prompt is the store's own. An item without the current format mark (written by a build
+ * before this check) is saved again under the strict options after the store's successful read, or deleted when it
+ * cannot be.
  *
  * The password never goes anywhere else: not into AsyncStorage, the profile list, logs, or a plain secure-store item.
  * Profiles only remember, in non-secret form, which account is saved (ServerProfile.savedSignIn).
@@ -84,21 +84,6 @@ async function biometricGate(): Promise<BiometricGate> {
   }
 }
 
-/** The app's own biometric check before a read: biometrics only, no device passcode. True only on success. */
-async function biometricCheck(prompt: string): Promise<boolean> {
-  try {
-    const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: prompt,
-      disableDeviceFallback: true,
-      fallbackLabel: '',
-      biometricsSecurityLevel: 'strong',
-    });
-    return result.success === true;
-  } catch {
-    return false;
-  }
-}
-
 function options(prompt?: string): SecureStore.SecureStoreOptions {
   return {
     keychainService: SAVED_CREDENTIALS_SERVICE,
@@ -166,7 +151,6 @@ async function readItem<T extends object>(key: string, prompt: string, valid: (v
     return { status: 'none' };
   }
   if (gate !== 'ready') return { status: 'failed' };
-  if (!await biometricCheck(prompt)) return { status: 'failed' };
   let raw: string | null;
   try {
     raw = await SecureStore.getItemAsync(key, options(prompt));
@@ -187,7 +171,7 @@ async function readItem<T extends object>(key: string, prompt: string, valid: (v
   }
   const { format, ...credentials } = parsed as T & { format?: unknown };
   if (format !== SAVED_ITEM_FORMAT) {
-    // Written before the check above existed: keep it only under the strict options, now that the person was checked.
+    // Written before the check above existed: keep it only under the strict options, now that the store's prompt passed.
     const value = credentials as unknown as SavedAdmiralCredentials | SavedProxyCredentials | { secret: string };
     if (!await writeItem(key, value, prompt)) return { status: 'none' };
   }
@@ -208,12 +192,12 @@ export function saveProxyCredentials(profileId: string, credentials: SavedProxyC
   return writeItem(savedCredentialsKey(profileId, 'proxy'), { password: credentials.password }, prompt);
 }
 
-/** Read the saved Admiral password after the app's biometric check; the OS shows the biometric prompt with `prompt`. */
+/** Read the saved Admiral password; the OS shows the biometric prompt with `prompt`. */
 export function readAdmiralCredentials(profileId: string, prompt: string): Promise<SavedCredentialRead<SavedAdmiralCredentials>> {
   return readItem(savedCredentialsKey(profileId, 'admiral'), prompt, isAdmiralCredentials);
 }
 
-/** Read the saved Armada.Proxy password after the app's biometric check; the OS shows the biometric prompt with `prompt`. */
+/** Read the saved Armada.Proxy password; the OS shows the biometric prompt with `prompt`. */
 export function readProxyCredentials(profileId: string, prompt: string): Promise<SavedCredentialRead<SavedProxyCredentials>> {
   return readItem(savedCredentialsKey(profileId, 'proxy'), prompt, isProxyCredentials);
 }
@@ -250,8 +234,8 @@ export function saveElevationSecret(profileId: string, secret: string, prompt?: 
 }
 
 /**
- * Read the elevation secret, only after strong biometrics are found enrolled and the app's own biometric check succeeds;
- * the OS then shows its biometric prompt with `prompt`. Never released on the store's word alone.
+ * Read the elevation secret, only while strong biometrics are enrolled; the OS shows its biometric prompt with `prompt`.
+ * With none enrolled the secret is deleted unread.
  */
 export function readElevationSecret(profileId: string, prompt: string): Promise<SavedCredentialRead<{ secret: string }>> {
   return readItem(elevationKey(profileId), prompt, isElevation);
