@@ -249,7 +249,7 @@ each of them but the tracker interval and `resumeSessions` in its own turn setti
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
 | `historyTurns` | 20 | 2 to 200 | Messages of the conversation placed in a turn's prompt, beside its summary |
-| `turnTimeoutMinutes` | 15 | 1 to 120 | Longest turn |
+| `turnTimeoutMinutes` | 15 | 1 to 120 | Longest turn. A turn past it fails with the limit in its error, which keeps the turn's duration and the tool calls it made first |
 | `narrateMilestones` | true | | The captain writes the progress lines when it is idle; otherwise a fixed sentence |
 | `narrationTimeoutSeconds` | 60 | 10 to 600 | Longest wait for such a line |
 | `reportResultsOnCompletion` | true | | The executive reports back when work finishes |

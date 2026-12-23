@@ -760,6 +760,27 @@ describe('Ask Armada', () => {
     expectAnnouncement('The captain turn failed: runtime not found');
   });
 
+  it('a failed turn shows its error once, with its duration and tool calls, after the saved error arrives', async () => {
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread({ activeTurnId: 'turn_9' }), trackedWork: [] });
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ id: 'msg_1', sequence: 1, role: 'User', contentText: 'Dispatch the batch' })], hasMore: false });
+    await renderAsk('/conversations/thr_1');
+    await waitFor(() => expect(screen.getByTestId('ask-waiting')).toBeTruthy());
+    const reason = 'The captain reached the 15 min turn limit.';
+    await emit('turn.changed', { conversationId: 'thr_1', turnId: 'turn_9', state: 'failed', error: reason });
+    await waitFor(() => expect(screen.getByTestId('ask-turn-error')).toBeTruthy());
+    await emit('conversation.message', { conversationId: 'thr_1', message: message({
+      id: 'msg_2', sequence: 2, role: 'System', kind: 'Error', contentText: reason, durationMs: 900000,
+      toolCalls: [{ id: 'tc1', callId: 'c7', toolName: 'mcp__armada__armada_dispatch', ok: true, resultText: '{}' }],
+    }) });
+    await waitFor(() => expect(screen.getByTestId('ask-msg-2')).toBeTruthy());
+    // The saved error replaces the live alert: the reason is shown once.
+    expect(screen.queryByTestId('ask-turn-error')).toBeNull();
+    expect(screen.getAllByText(reason)).toHaveLength(1);
+    const error = screen.getByTestId('ask-msg-2');
+    expect(within(error).getByLabelText('Turn duration 900s')).toBeTruthy();
+    expect(within(error).getByTestId('tool-chip-c7')).toBeTruthy();
+  });
+
   it('links in captain replies open app pages in the app and web pages outside, after naming the real host', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);

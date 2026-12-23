@@ -82,7 +82,8 @@ continues the harness session of its last completed turn: the first turn starts 
 (`--session-id`), and later turns continue it (`--resume`) with only the messages the session has not seen and Armada's note.
 A turn runs fresh, with the whole prompt and a new session, when the setting is off, the captain is another runtime or runs on
 a Harbor, another captain answered last, the last turn did not complete, or messages fell out of the history window. A session
-that cannot be continued (the harness lost it) runs the turn fresh at once.
+that cannot be continued (the harness lost it) runs the turn fresh at once. A continued turn that ran past its time limit is
+never run again fresh: it may have dispatched work before the deadline, and a second run could dispatch it twice.
 
 The tool results of earlier turns stay in a continued session. Each such turn therefore opens with a reminder that records
 change and have to be read again, since a model otherwise answers from what it read before.

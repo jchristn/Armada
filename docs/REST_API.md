@@ -6162,7 +6162,9 @@ The collections are read page by page: tracked work with `POST .../work/enumerat
 the turn has streamed so far; its calls are read with `POST .../tool-calls/enumerate` (a call still running has a
 null `Ok` and no `ResultText`). The reply and its tool
 calls are persisted only when the turn ends, so a client that opens the conversation mid-turn restores the live reply from it.
-A turn that is stopped or fails keeps the tool calls it already made on its `Error` message.
+A turn that is stopped or fails keeps the tool calls it already made on its `Error` message. A turn that runs past
+`executives.turnTimeoutMinutes` says so with the limit ("The captain reached the 15 min turn limit."), adds how many tool
+calls it made first when there were any, and keeps its `DurationMs` and `Metrics`.
 
 `ConversationMessage`: `Id` (amg_), `ConversationId`, `UserId` and `UserName` (who wrote it), `ChatSource` (the outside chat it came from, or null), `Sequence` (per conversation, strictly increasing), `Role` (`User`, `Assistant`,
 `System`), `Kind` (`Text`, `ActionProposal`, `ActionResult`, `WorkUpdate`, `Summary`, `Error`, `CliPermission`,

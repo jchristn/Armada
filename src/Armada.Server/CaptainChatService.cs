@@ -3,6 +3,7 @@ namespace Armada.Server
     using System;
     using System.Collections.Generic;
     using System.Diagnostics;
+    using System.Globalization;
     using System.IO;
     using System.Text;
     using System.Text.Json;
@@ -819,7 +820,7 @@ namespace Armada.Server
                         catch { }
 
                         if (token.IsCancellationRequested) throw new OperationCanceledException(token);
-                        return Failed("The captain did not respond within the time limit.");
+                        return TimedOut(options.TimeoutMs, telemetry, toolCalls);
                     }
                 }
 
@@ -1000,6 +1001,31 @@ namespace Armada.Server
         {
             Employee? employee = String.IsNullOrEmpty(employeeId) ? null : await _Database.Employees.ReadAsync(employeeId, token).ConfigureAwait(false);
             return employee?.HasOffice == true ? ToolOffers.ExecutiveListTokens : ToolOffers.ManagerListTokens;
+        }
+
+        /// <summary>
+        /// The result of a turn that ran past its deadline. The deadline bounds the whole turn, tool calls included, so a
+        /// timed out turn may already have launched work: the result keeps the calls it made and its timing, and the
+        /// error names the limit. Partial text never becomes a reply.
+        /// </summary>
+        /// <param name="timeoutMs">The turn's deadline in milliseconds.</param>
+        /// <param name="telemetry">The turn's telemetry.</param>
+        /// <param name="toolCalls">The tool calls observed before the deadline.</param>
+        /// <returns>A failed result with metrics and tool calls.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when telemetry or toolCalls is null.</exception>
+        internal static CaptainChatTurnResult TimedOut(int timeoutMs, Armada.Core.Services.ChatTurnTelemetryRecorder telemetry, ToolCallCollector toolCalls)
+        {
+            if (telemetry == null) throw new ArgumentNullException(nameof(telemetry));
+            if (toolCalls == null) throw new ArgumentNullException(nameof(toolCalls));
+            List<ConversationToolCall> calls = toolCalls.ToList();
+            string limit = timeoutMs % 60000 == 0
+                ? (timeoutMs / 60000).ToString(CultureInfo.InvariantCulture) + " min"
+                : TimeSpan.FromMilliseconds(timeoutMs).TotalSeconds.ToString(CultureInfo.InvariantCulture) + " s";
+            string reason = "The captain reached the " + limit + " turn limit.";
+            if (calls.Count > 0) reason += " It made " + calls.Count.ToString(CultureInfo.InvariantCulture) + " tool call" + (calls.Count == 1 ? "" : "s") + " first: check the work they started before asking again, so nothing runs twice.";
+            CaptainChatResponse response = Fail(reason);
+            response.Metrics = telemetry.Build(null, calls);
+            return new CaptainChatTurnResult { Response = response, ToolCalls = calls, TimedOut = true };
         }
 
         private CaptainChatTurnResult Failed(string error)

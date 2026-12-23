@@ -688,7 +688,9 @@ namespace Armada.Server.Ask
                 ThrowIfStopped(handle, result);
                 string sessionOutcome = options.ResumeSession ? SessionTelemetry.OutcomeResumed : SessionTelemetry.OutcomeFresh;
                 // A launch with no Harbor to run on says nothing about the session, and a second try would wait for the Harbor again.
-                if (options.ResumeSession && result.Response.ErrorCode != CaptainChatErrorCodeEnum.HarborRequired && (result.SessionUnavailable || (!result.Response.Success && result.ToolCalls.Count == 0 && String.IsNullOrEmpty(result.Response.Reply))))
+                // A timed out turn may have started work before its deadline (a dispatch among its tool calls), so it is
+                // never run again.
+                if (options.ResumeSession && result.Response.ErrorCode != CaptainChatErrorCodeEnum.HarborRequired && !result.TimedOut && (result.SessionUnavailable || (!result.Response.Success && result.ToolCalls.Count == 0 && String.IsNullOrEmpty(result.Response.Reply))))
                 {
                     // The session could not be continued (gone, or the captain cannot): run the turn fresh with the whole prompt.
                     _Logging.Info(_Header + "turn " + handle.TurnId + " could not continue session " + options.SessionId + ", running it fresh: " + result.Response.Error);
@@ -731,6 +733,8 @@ namespace Armada.Server.Ask
                     reply.Role = ConversationMessageRoleEnum.System;
                     reply.Kind = ConversationMessageKindEnum.Error;
                     reply.ContentText = result.Response.Error ?? "The captain did not respond.";
+                    // A timed out turn keeps its metrics, as its duration does above.
+                    if (result.Response.Metrics?.TotalMs != null) reply.Metrics = result.Response.Metrics;
                     error = reply.ContentText;
                 }
 

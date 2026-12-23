@@ -39,6 +39,12 @@ namespace Test.Shared.Infrastructure
         public Armada.Core.Enums.CaptainChatErrorCodeEnum? ErrorCode { get; set; } = null;
 
         /// <summary>
+        /// When true, a turn with <see cref="Error"/> set returns as a turn that ran past its deadline: TimedOut set and
+        /// metrics with a total time of 1,500 ms.
+        /// </summary>
+        public bool TimesOut { get; set; } = false;
+
+        /// <summary>
         /// When set, every turn waits for this task before returning (or for cancellation).
         /// </summary>
         public TaskCompletionSource<bool>? Gate { get; set; } = null;
@@ -88,6 +94,11 @@ namespace Test.Shared.Infrastructure
             result.Response = Error == null
                 ? new CaptainChatResponse { Success = true, Reply = Reply, Model = "stub", Metrics = new CaptainChatMetrics { CostUsd = CostUsd } }
                 : new CaptainChatResponse { Success = false, Error = Error, ErrorCode = ErrorCode };
+            if (Error != null && TimesOut)
+            {
+                result.TimedOut = true;
+                result.Response.Metrics = new CaptainChatMetrics { TotalMs = 1500 };
+            }
             result.ToolCalls = new List<ConversationToolCall>();
             foreach (ConversationToolCall call in ToolCalls)
             {

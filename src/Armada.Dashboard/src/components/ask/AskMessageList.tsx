@@ -5,7 +5,7 @@ import Markdown from '../shared/Markdown';
 import ChatToolChips from '../shared/ChatToolChips';
 import AskMessageView from './AskMessageView';
 import AskWorkCard from './AskWorkCard';
-import { awaitsReply, cliRequestForMessage, proposalForMessage, workCardHosts, type StreamingTurn } from '../../lib/askConversation';
+import { awaitsReply, cliRequestForMessage, proposalForMessage, showsTurnError, workCardHosts, type StreamingTurn } from '../../lib/askConversation';
 import { messageWriter } from '../../lib/askThreads';
 import { permissionDeniedExplanation } from '../../lib/cliPermissions';
 
@@ -226,7 +226,7 @@ const AskMessageList = forwardRef<AskMessageListHandle, AskMessageListProps>(fun
       )}
 
       {showThinking && <div key={waitingText} className="text-dim ask-thinking ask-waiting" role="status">{waitingText || t('Thinking...')}</div>}
-      {turnError && !turnActive && (
+      {showsTurnError(messages, turnError, turnActive) && (
         <div className="ask-msg ask-msg-error" role="alert">
           <div className="ask-msg-error-text">{t('The captain turn failed: {{reason}}', { reason: turnError })}</div>
         </div>

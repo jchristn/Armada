@@ -243,6 +243,21 @@ function queueOf(detail: ConversationView): Pick<ConversationState, 'queuedMessa
   return { queuedMessageIds: (detail.queue ?? []).map((q) => q.messageId), waitDetail: detail.activeTurn?.waitDetail ?? null, waitReason: detail.activeTurn?.waitReason ?? null };
 }
 
+/**
+ * Whether the live alert of a failed turn is shown. A failed turn arrives both as a live event and as a saved Error
+ * message; the alert stays until that error appears in this turn (after the last user message), even when an older
+ * turn failed for the same reason.
+ */
+export function showsTurnError(messages: ConversationMessage[], turnError: string | null, turnActive: boolean): boolean {
+  if (!turnError || turnActive) return false;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i];
+    if (message.role === 'User') break;
+    if (message.kind === 'Error' && message.contentText === turnError) return false;
+  }
+  return true;
+}
+
 /** A reply was asked for and nothing of it can be read yet: the captain thinks, or the turn waits to start. */
 export function awaitsReply(turnActive: boolean, streaming: StreamingTurn | null): boolean {
   return turnActive && (!streaming || (!streaming.text && streaming.tools.length === 0));
