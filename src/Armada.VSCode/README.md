@@ -234,7 +234,9 @@ order, at:
    enter the URL. The Admiral's own `settings.json` is not read.
 
 Entries for the same Admiral are merged. When no stored session works, Connect offers to sign in with email and
-password, with a one-time code (a new Admiral prints one at its first start), or with a personal token. The session or
+password, with a one-time code (a new Admiral prints one at its first start, and an Admiral upgraded from 1.x writes
+one to `first-sign-in.txt` in its data directory in place of the old default password: when that password is refused,
+the message says so and offers the code), or with a personal token. The session or
 token is kept in VS Code secret storage for that Admiral; a password never is. At startup the extension connects to the
 Admiral last picked with **Armada: Connect**, else to the first one that answers and accepts a sign-in.
 
