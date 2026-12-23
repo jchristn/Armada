@@ -221,6 +221,7 @@ that stage has a blue ring. Flow in a row's action menu of the Missions list ope
   opens one and Escape closes it. Steps as a list has the same steps and handovers as text.
 
 It follows the work live. When the journey cannot be read, the page draws the one stage it knows and offers to try again.
+The phone has the same journey as the Flow tab of a mission ([MOBILE.md](MOBILE.md)); a link to `/missions/{id}#flow` opens it there.
 
 ## Findings, disputes, questions and guards
 

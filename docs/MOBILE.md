@@ -65,6 +65,23 @@ such as `/server?tab=vault` in a notification, open their section.
 After an upgrade from an older major version, the app opens **Settings > What Changed** once for each person. The tab stays
 there; a server that was never upgraded does not have it.
 
+**Flow** (v2.0.0) is a tab of every mission, next to Overview, Diff, Log and Instructions (also **View Flow** in its
+Actions, and `/missions/{id}?tab=flow`; a dashboard link `/missions/{id}#flow` opens it too). It shows the whole journey
+of the work, whichever stage you opened: who asked, one card for each run of each stage, and the result, with the
+numbers of the whole journey above them (elapsed, working, tokens in and out, cost, rework rounds). A card has the
+employee and its duty, its status in words and with an icon, the captain and model, the time and the tokens; the stage
+you opened is marked **This stage**. The line above a card says what was handed over (a plan, a commit, a verdict,
+findings). Work that came back or ran again (sent back, run again, a stronger captain, a rescue) has its own icon and an amber line
+that says so. On a phone the cards are one under the other in the order the work took, and a rework or a branch is moved in. On a
+tablet they stand two to a row (three on a wide window), numbered in the same order. A parent or child mission is a card
+that opens that mission's own flow. Tap a step to open it: a full-screen sheet on a phone, a large sheet on a tablet,
+with the X in its upper right. It has **Inputs** (the brief and what the step before handed over, with its summary),
+**Output** (the run summary), **Telemetry** and **Result**. Briefs and summaries are drawn as markdown. Each section has a
+copy button in its upper right that copies the section as text, with the brief and the summary as they were written.
+**Instructions**, **Diff** and **Log** open inside the sheet, and **Back** returns to the step. The Log shows the run's last
+500 lines and has its own **Copy**. When the journey cannot be read, the tab shows the one stage it knows and offers
+**Retry**.
+
 Mixed open-model and frontier pipelines (v1.5.0) appear on the same screens. A mission that a captain has run has
 an **Attempts (N)** section, newest first: each attempt's captain and model, its disposition, failure kind, runtime
 failure, contract repair, tier-up, Judge verdict, and duration, with the tier-up, redispatch, output repair,
