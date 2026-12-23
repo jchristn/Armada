@@ -442,6 +442,36 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(recorder.Cancelled.Contains(worker.Id) || recorder.Cancelled.Contains(judge.Id), "the stages that produced the graded work keep their status: " + String.Join(",", recorder.Cancelled));
             }));
 
+            cases.Add(CaseAsync("dispatcher_release_waits_for_a_finished_voyage_to_settle", "Release of a voyage whose stages all finished waits for it to settle instead of cancelling them: the last stage is graded as soon as it produced work, while the voyage settles a moment later. One that does not settle is released as before", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("battery-release-settle", "file:///tmp/x.git") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+                IAdmiralService admiral = RecordingBatteryAdmiral.Create(db);
+                RecordingBatteryAdmiral recorder = (RecordingBatteryAdmiral)(object)admiral;
+                AdmiralBatteryTaskDispatcher dispatcher = new AdmiralBatteryTaskDispatcher(admiral, db, Logging(), TimeSpan.FromMilliseconds(20)) { ReleaseSettleGrace = TimeSpan.FromSeconds(10) };
+
+                Voyage settling = await db.Voyages.CreateAsync(new Voyage(AdmiralBatteryTaskDispatcher.VoyageTitlePrefix + "[csharp/fix-bug #1]") { IsEvaluation = true, Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                Mission architect = await db.Missions.CreateAsync(new Mission("[Principal Architect] task") { VoyageId = settling.Id, VesselId = vessel.Id, Status = MissionStatusEnum.Complete }).ConfigureAwait(false);
+                Mission worker = await db.Missions.CreateAsync(new Mission("[Software Engineer] task") { VoyageId = settling.Id, VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+                Mission judge = await db.Missions.CreateAsync(new Mission("[Code Reviewer] task") { VoyageId = settling.Id, VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+                Task settle = Task.Run(async () =>
+                {
+                    await Task.Delay(300).ConfigureAwait(false);
+                    settling.Status = VoyageStatusEnum.Complete;
+                    await db.Voyages.UpdateAsync(settling).ConfigureAwait(false);
+                });
+                AssertEqual(0, await dispatcher.ReleaseAsync(settling.Id).ConfigureAwait(false), "the voyage settled Complete, so nothing held its slot");
+                await settle.ConfigureAwait(false);
+                AssertFalse(recorder.Cancelled.Contains(worker.Id) || recorder.Cancelled.Contains(judge.Id), "no stage of the settled voyage was cancelled: " + String.Join(",", recorder.Cancelled));
+
+                dispatcher.ReleaseSettleGrace = TimeSpan.FromMilliseconds(200);
+                Voyage stuck = await db.Voyages.CreateAsync(new Voyage(AdmiralBatteryTaskDispatcher.VoyageTitlePrefix + "[csharp/bom-crlf #1]") { IsEvaluation = true, Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                Mission held = await db.Missions.CreateAsync(new Mission("[Software Engineer] task") { VoyageId = stuck.Id, VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+                AssertEqual(1, await dispatcher.ReleaseAsync(stuck.Id).ConfigureAwait(false), "a voyage that does not settle is released");
+                AssertTrue(recorder.Cancelled.Contains(held.Id), "its stage that held the slot is cancelled");
+            }));
+
             cases.Add(CaseAsync("runner_cancel_stops_executing_run","Runner: CancelAsync stops an executing run; it ends Cancelled with the reason and no further task is dispatched", TestTags.Reliability, async () =>
             {
                 using TempDir dir = new TempDir();
