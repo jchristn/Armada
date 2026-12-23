@@ -187,6 +187,15 @@ namespace Test.Shared.Suites.A2A
                 return turn?.State == TurnStateEnum.Cancelled;
             }, A2AWorld.TimeoutMs).ConfigureAwait(false);
             AssertEqual(TurnStateEnum.Cancelled, turn?.State, "the captain's turn was stopped");
+            // The note that handed the task over is settled with the turn, not returned to be answered again.
+            EmployeeInboxItem? settled = null;
+            await LiveServerSetup.WaitUntilAsync(async () =>
+            {
+                settled = await world.Db.EmployeeInbox.ReadAsync(item.Id).ConfigureAwait(false);
+                return settled?.State != InboxItemStateEnum.Delivered;
+            }, A2AWorld.TimeoutMs).ConfigureAwait(false);
+            AssertEqual(InboxItemStateEnum.Done, settled?.State, "the task's note is settled");
+            AssertEqual(InboxItemOutcomeEnum.Cancelled, settled?.Outcome, "as cancelled");
             AssertEqual(AgentTaskStateEnum.Canceled, (await world.RecordOfAsync(accepted.Id).ConfigureAwait(false)).State, "the task stays cancelled");
         }
 
