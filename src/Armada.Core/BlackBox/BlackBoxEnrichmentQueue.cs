@@ -22,6 +22,7 @@ namespace Armada.Core.BlackBox
         private CancellationTokenSource? _Cts;
         private Task? _Worker;
         private readonly ConcurrentDictionary<string, byte> _Waiting = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
+        private readonly SemaphoreSlim _Processing = new SemaphoreSlim(1, 1);
         private bool _Disposed;
 
         #endregion
@@ -80,19 +81,29 @@ namespace Armada.Core.BlackBox
         }
 
         /// <summary>
-        /// Process everything queued now, on the caller's task (tests and shutdown).
+        /// Process everything queued now, on the caller's task (tests and shutdown). An entry the worker took before the call
+        /// is finished first, so every entry queued before the call is processed when it returns.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Entries processed.</returns>
         public async Task<int> DrainAsync(CancellationToken token = default)
         {
             int processed = 0;
-            while (_Channel.Reader.TryRead(out string? entryId))
+            await _Processing.WaitAsync(token).ConfigureAwait(false);
+            try
             {
-                _Waiting.TryRemove(entryId, out _);
-                await ProcessOneAsync(entryId, token).ConfigureAwait(false);
-                processed++;
+                while (_Channel.Reader.TryRead(out string? entryId))
+                {
+                    _Waiting.TryRemove(entryId, out _);
+                    await ProcessOneAsync(entryId, token).ConfigureAwait(false);
+                    processed++;
+                }
             }
+            finally
+            {
+                _Processing.Release();
+            }
+
             return processed;
         }
 
@@ -135,10 +146,19 @@ namespace Armada.Core.BlackBox
             {
                 while (await _Channel.Reader.WaitToReadAsync(token).ConfigureAwait(false))
                 {
-                    while (_Channel.Reader.TryRead(out string? entryId))
+                    // Held while an entry is taken and processed, so that a drain waits for the one in hand.
+                    await _Processing.WaitAsync(token).ConfigureAwait(false);
+                    try
                     {
-                        _Waiting.TryRemove(entryId, out _);
-                        await ProcessOneAsync(entryId, token).ConfigureAwait(false);
+                        while (_Channel.Reader.TryRead(out string? entryId))
+                        {
+                            _Waiting.TryRemove(entryId, out _);
+                            await ProcessOneAsync(entryId, token).ConfigureAwait(false);
+                        }
+                    }
+                    finally
+                    {
+                        _Processing.Release();
                     }
                 }
             }
