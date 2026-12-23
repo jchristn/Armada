@@ -6,7 +6,7 @@
 import type { Captain, CaptainSelectionDecisionView, MergeEntry, Mission, MissionAttempt, MissionAttemptHistory, MissionSummary, VoyageProgress } from 'armada-ai-client/types/models';
 import { usesRepository, WORKSPACE_KIND_TEXT } from '@dashboard/lib/workspaceKinds';
 import { serverWords } from '@dashboard/lib/serverWords';
-import { selectionBandText, selectionReasonKey } from '@dashboard/lib/usageSelection';
+import { runsAsBandText, selectionReasonKey } from '@dashboard/lib/usageSelection';
 import { t, tf } from '../../i18n';
 import { describeTarget, isLoginReason, loginKey, STRATEGY_TEXT, TARGET_SOURCE_TEXT } from './captainTargets';
 import { dutyLine, dutyName, EMPLOYEE_WORK } from '../organization/organizationText';
@@ -113,7 +113,7 @@ export function selectionSection(decision: CaptainSelectionDecisionView | null |
   const login = decision.selectedLoginId
     ? [
       loginName(decision.selectedLoginId) ?? decision.selectedLoginId,
-      decision.selectedBand ? t(selectionBandText[decision.selectedBand] ?? decision.selectedBand) : '',
+      decision.selectedBand ? t(runsAsBandText(decision.selectedBand)) : '',
       percent === null || percent === undefined || !Number.isFinite(percent) ? '' : tf(SELECTION.left, { percent: Math.max(0, Math.min(100, Math.round(percent))) }),
     ].filter(Boolean).join(' · ')
     : t('Host default login');

@@ -59,6 +59,11 @@ export const selectionBandText: Record<CaptainSelectionCandidateView['band'], st
   Blocked: 'Blocked',
 };
 
+/** The band beside the login a mission runs as: "Usage unknown" rather than a bare "Unknown" (a host default login has no reading). */
+export function runsAsBandText(band: CaptainSelectionCandidateView['band']): string {
+  return band === 'Unknown' ? 'Usage unknown' : selectionBandText[band] ?? band;
+}
+
 /** Routing buckets with an operator name; any other bucket is shown as its code split into words. */
 const routingBucketText: Record<string, string> = {
   RequestedTarget: 'Requested target',
@@ -80,7 +85,7 @@ export const LOGIN_SELECTION_CODES: readonly string[] = ['LoginMismatch', 'Targe
 /** Every English catalog key the 1.6.0 additions render (for the i18n catalog test). */
 export const LOGIN_SELECTION_KEYS: string[] = [
   ...LOGIN_SELECTION_CODES.map((c) => selectionReasons[c]),
-  ...Object.values(targetSourceText), ...Object.values(selectionBandText), ...Object.values(routingBucketText),
+  ...Object.values(targetSourceText), ...Object.values(selectionBandText), 'Usage unknown', ...Object.values(routingBucketText),
 ];
 export function selectionReasonKey(code?: string | null): string {
   return code ? selectionReasons[code] ?? 'usageSelection.reason.routing' : 'usageSelection.reason.eligible';

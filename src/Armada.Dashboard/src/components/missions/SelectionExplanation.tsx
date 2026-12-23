@@ -3,7 +3,7 @@ import { useLocale } from '../../context/LocaleContext';
 import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTarget, CaptainTargetSource, RuntimeLogin } from 'armada-ai-client/types/models';
 import { describeCaptainTarget, STRATEGY_TEXT } from '../../lib/captainTarget';
 import { loginIdentity, LOGIN_STATUS_TEXT } from '../../lib/runtimeLogins';
-import { routingBucketLabel, selectionBandText, targetSourceText } from '../../lib/usageSelection';
+import { routingBucketLabel, runsAsBandText, targetSourceText } from '../../lib/usageSelection';
 import './SelectionExplanation.css';
 import { percentOf } from '../../lib/numbers';
 
@@ -87,7 +87,7 @@ export default function SelectionExplanation({ fields, logins }: SelectionExplan
           ) : <span>{t('Host default login')}</span>}
           {(fields.selectedBand || left) && (
             <span className="selection-login-band">
-              {fields.selectedBand && <span className={`readiness-pill ${fields.selectedBand === 'Comfortable' ? 'ready' : fields.selectedBand === 'Constrained' ? 'proposed' : 'warning'}`}>{t(selectionBandText[fields.selectedBand])}</span>}
+              {fields.selectedBand && <span className={`readiness-pill ${fields.selectedBand === 'Comfortable' ? 'ready' : fields.selectedBand === 'Constrained' ? 'proposed' : 'warning'}`}>{t(runsAsBandText(fields.selectedBand))}</span>}
               {left && <span>{t('{{percent}} left', { percent: left })}</span>}
             </span>
           )}
