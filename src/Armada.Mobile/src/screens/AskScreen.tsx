@@ -1,7 +1,6 @@
-import { Stack, useFocusEffect, useRouter, type Href } from 'expo-router';
+import { Stack, useFocusEffect, useNavigation, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Modal, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Keyboard, Linking, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Conversation, TrackedWork, CaptainToolAccessResult } from 'armada-ai-client/types/models';
 import { jobTitle } from '@dashboard/lib/employees';
@@ -14,8 +13,11 @@ import { fallbackReasonText } from '@dashboard/lib/cliPermissions';
 import { runLocalCommand, type AskCommandOutcome, type AskLocalCommand } from '@dashboard/lib/askCommands';
 import { useAuth } from '../auth/AuthContext';
 import { useAsk } from '../ask/AskContext';
+import { claimListRequest, requestConversationList } from '../ask/listRequest';
 import { useAskConversation } from '../ask/useAskConversation';
 import { ExecutiveSheet } from '../components/executives/ExecutiveSheet';
+import { HeaderActions } from '../components/app/HeaderActions';
+import { MenuButton } from '../components/app/MenuButton';
 import { NotEncryptedIndicator, useNotEncrypted } from '../components/app/NotEncryptedIndicator';
 import { Composer, type ComposerHandle } from '../components/ask/Composer';
 import { CaptainMenu } from '../components/ask/CaptainMenu';
@@ -26,13 +28,13 @@ import { ThreadList } from '../components/ask/ThreadList';
 import { WorkStrip } from '../components/ask/WorkStrip';
 import { AppText, Banner, BottomSheet, Button, ErrorState, Icon, IconButton, KeyboardAvoidingPane, LoadingState, SplitView, StatusBadge, TextField } from '../components/ui';
 import { useLocale } from '../i18n/LocaleContext';
+import { useNavDrawer } from '../navigation/NavDrawerContext';
 import { useLayout } from '../navigation/useLayout';
-import { titleIsCramped, webTitleStyle } from '../navigation/webTitle';
+import { webTitleStyle } from '../navigation/webTitle';
 import { useTheme } from '../theme/ThemeContext';
 import { spacing } from '../theme/typography';
-import { useModalBack } from '../components/ui/useModalBack';
-import { focusElement, useReducedMotion } from '../lib/accessibility';
-import { MODAL_ORIENTATIONS } from '../components/ui/modalOrientations';
+import { usePaneBack } from '../components/ui/usePaneBack';
+import { focusElement } from '../lib/accessibility';
 
 /** The last conversation reopens once per app session. */
 let restoredLastThread = false;
@@ -44,27 +46,40 @@ function claimLastThreadRestore(): boolean {
   return true;
 }
 
+/**
+ * The unsent draft of each saved conversation, shared by /executives and a pushed /conversations/:id (leaving that one
+ * for the list keeps what was typed in it).
+ */
+let drafts: Record<string, string> = {};
+
 /** Test hook: forget that the last conversation was restored. */
 export function resetAskSessionForTests(): void {
   restoredLastThread = false;
+  claimListRequest();
+  drafts = {};
 }
 
 const HIGHLIGHT_MS = 2000;
 
 /**
  * Talking to an executive (the dashboard's Executives page): the executive's conversations and the open one, with a bar
- * that says whom the person talks to and switches to another executive. Phones show the
- * conversation with the list one tap away (a full-screen sheet); tablets show both side by side. Conversations
+ * that says whom the person talks to and switches to another executive. Phones show one at a time: the list, or a
+ * conversation whose back arrow (top left, beside its title) always leads to the list; tablets show both side by side.
+ * `routeShowList` (/executives?list=1) opens on the list. Conversations
  * stream captain replies, show approval cards for state-changing actions and CLI permission cards, and follow the
  * work they start with live cards and milestone messages, all from owner-scoped `ask.*` socket events.
  */
-export function AskScreen({ routeConversationId, routeExecutiveId = null, prefill = null }: { routeConversationId: string | null; routeExecutiveId?: string | null; prefill?: string | null }) {
+export function AskScreen({ routeConversationId, routeExecutiveId = null, prefill = null, routeShowList = false }: { routeConversationId: string | null; routeExecutiveId?: string | null; prefill?: string | null; routeShowList?: boolean }) {
   const { t, formatDateTime } = useLocale();
   const { colors } = useTheme();
   // Sidebar navigation (no header bell) vs. list and conversation side by side (pane width).
-  const { isTablet, split, contentWidth } = useLayout();
-  const reduceMotion = useReducedMotion();
   const router = useRouter();
+  const navigation = useNavigation();
+  const { isTablet, split, contentWidth } = useLayout();
+  const drawer = useNavDrawer();
+  // The list is only ever shown on /executives, the tab's first screen: the drawer's menu button on a phone, as TabStack gives it.
+  const withMenu = !isTablet && drawer.available;
+
   const { isAdmin, isTenantAdmin, user } = useAuth();
   const notEncrypted = useNotEncrypted();
   const ask = useAsk();
@@ -75,9 +90,10 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   } = ask;
 
   const [conversationId, setConversationId] = useState<string | null>(routeConversationId);
-  const [listOpen, setListOpen] = useState(false);
-  // Android back in the list's search closes the keyboard first, then the list.
-  const onListBack = useModalBack(useCallback(() => setListOpen(false), []));
+  // Phones: the conversation list fills the screen instead of a conversation. A pushed /conversations/:id never shows it
+  // (its back arrow returns to /executives, which then shows the list).
+  const pushed = !!routeConversationId;
+  const [listShown, setListShown] = useState(() => !pushed && (routeShowList || claimListRequest()));
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [executivesOpen, setExecutivesOpen] = useState(false);
   const [captainMenuOpen, setCaptainMenuOpen] = useState(false);
@@ -93,7 +109,6 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   const messageListRef = useRef<MessageListHandle>(null);
   const composerRef = useRef<ComposerHandle>(null);
   // Each saved conversation keeps its own unsent draft; a new conversation always starts empty.
-  const draftsRef = useRef<Record<string, string>>({});
   const shownThreadRef = useRef<string | null>(conversationId);
   const createdThreadRef = useRef<string | null>(null);
 
@@ -101,7 +116,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   const [seenRoute, setSeenRoute] = useState(routeConversationId);
   if (routeConversationId !== seenRoute) {
     setSeenRoute(routeConversationId);
-    if (routeConversationId) setConversationId(routeConversationId);
+    if (routeConversationId) { setConversationId(routeConversationId); setListShown(false); }
   }
 
   // /executives?executive= names whom to talk to: a new conversation with it, unless it is the one on screen already.
@@ -110,6 +125,13 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   if (routeExecutiveId && routeExecutiveId !== seenExecutive) {
     setSeenExecutive(routeExecutiveId);
     if (conversationId !== null) setConversationId(null);
+    setListShown(routeShowList && !prefill);
+  }
+  // /executives?list=1 (an executive page's Conversations) shows the list.
+  const [seenShowList, setSeenShowList] = useState(routeShowList);
+  if (routeShowList !== seenShowList) {
+    setSeenShowList(routeShowList);
+    if (routeShowList && !pushed) setListShown(true);
   }
 
   // A prefilled /executives (?prompt=) starts a new conversation with the text in the composer (applied below, once the
@@ -120,19 +142,49 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   if (prefill && prefill !== seenPrefill) {
     setSeenPrefill(prefill);
     if (conversationId !== null && !routeConversationId) setConversationId(null);
+    setListShown(false);
   }
 
   // The bare /executives route reopens the last conversation once per app session (not when it carries a prompt or an executive).
+  // Its back arrow leads to the list, as on every conversation.
   if (!routeConversationId && !routeExecutiveId && !prefill && lastThreadLoaded && claimLastThreadRestore() && lastConversationId && conversationId === null) {
     setConversationId(lastConversationId);
   }
 
   // The conversation on screen (unread stays zero, approval toasts skip it). Both /executives and /conversations/:conversationId can be in
   // the stack at once, so only the focused one registers.
+  // While the list fills the screen, no conversation is on screen.
+  const phoneList = listShown && !split;
+  const shownConversationId = phoneList ? null : conversationId;
   useFocusEffect(useCallback(() => {
-    setOpenConversationId(conversationId);
+    setOpenConversationId(shownConversationId);
     return () => setOpenConversationId(null);
-  }, [conversationId, setOpenConversationId]));
+  }, [shownConversationId, setOpenConversationId]));
+
+  // /executives focused again after a conversation pushed over it was left: the list, whatever was open before.
+  useFocusEffect(useCallback(() => {
+    if (!pushed && claimListRequest()) setListShown(true);
+  }, [pushed]));
+  // A pushed conversation that is left (back arrow, swipe or Android back) returns to the list.
+  useEffect(() => (pushed ? navigation.addListener('beforeRemove', () => {
+    const shown = shownThreadRef.current;
+    if (shown) drafts[shown] = composerRef.current?.getText() ?? '';
+    requestConversationList();
+  }) : undefined), [pushed, navigation]);
+
+  /** The conversation's back arrow: always the list. */
+  const showList = useCallback(() => {
+    Keyboard.dismiss();
+    setCaptainMenuOpen(false);
+    if (!pushed) { setListShown(true); return; }
+    requestConversationList();
+    if (navigation.canGoBack()) navigation.goBack();
+    else router.replace('/executives' as Href);
+  }, [pushed, navigation, router]);
+  // A pushed conversation over /executives keeps the stack's own back arrow; elsewhere the screen draws it.
+  const ownBackArrow = !split && !phoneList && (!pushed || !navigation.canGoBack());
+  // Android back in a conversation shown in place of the list returns to the list.
+  usePaneBack(ownBackArrow, showList);
 
   const onCreated = useCallback((id: string) => { createdThreadRef.current = id; setConversationId(id); }, []);
   const conversation = useAskConversation({ conversationId, onCreated });
@@ -165,8 +217,8 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
     if (previous === conversationId) return;
     shownThreadRef.current = conversationId;
     if (conversationId && conversationId === createdThreadRef.current) { createdThreadRef.current = null; return; }
-    if (previous) draftsRef.current[previous] = composerRef.current?.getText() ?? '';
-    composerRef.current?.reset({ text: conversationId ? draftsRef.current[conversationId] ?? '' : '', focus: conversationId === null });
+    if (previous) drafts[previous] = composerRef.current?.getText() ?? '';
+    composerRef.current?.reset({ text: conversationId ? drafts[conversationId] ?? '' : '', focus: conversationId === null });
   }, [conversationId]);
 
   // Runs after the effect above, so the prompt replaces the cleared draft of the new conversation.
@@ -206,7 +258,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   }, []);
 
   function selectThread(th: Conversation) {
-    setListOpen(false);
+    setListShown(false);
     setConversationId(th.id);
   }
 
@@ -219,7 +271,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
 
   /** Start a new conversation (New, /new, /clear): the composer is cleared and focused. */
   function newConversation(keepCaptain = false) {
-    setListOpen(false);
+    setListShown(false);
     if (keepCaptain && thread?.captainId) setDraftCaptainId(thread.captainId);
     if (conversationId === null) composerRef.current?.reset({ focus: true });
     else setConversationId(null);
@@ -288,26 +340,30 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
     </View>
   );
 
+  const executiveBar = (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={t('Executive: {{name}}. Change executive', { name: executiveText })}
+    accessibilityValue={frozen ? { text: t('Frozen') } : undefined}
+    onPress={() => setExecutivesOpen(true)}
+    style={[styles.captainBar, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}
+    testID="executive-bar"
+  >
+    <Icon name="people-outline" size={18} color="textMuted" />
+    <AppText variant="caption" muted>{t('Executive')}</AppText>
+    <AppText variant="body" numberOfLines={2} style={styles.fill} testID="executive-bar-name">{executiveText}</AppText>
+    {frozen ? <StatusBadge label={t('Frozen')} tone="warning" /> : null}
+    <Icon name="chevron-down" size={16} color="textMuted" />
+  </Pressable>
+  );
+
   const conversationPane = (
     // Measures its own place in the window, so the composer clears the keyboard in a split pane and in landscape.
     <KeyboardAvoidingPane testID="ask-conversation-pane">
       {/* Everything above the composer shares what is left and clips: on a phone in landscape with the keyboard up
           (about 140 dp), the captain bar and banners alone used to push the composer under the keyboard. */}
       <View style={styles.aboveComposer} testID="ask-above-composer">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('Executive: {{name}}. Change executive', { name: executiveText })}
-        accessibilityValue={frozen ? { text: t('Frozen') } : undefined}
-        onPress={() => setExecutivesOpen(true)}
-        style={[styles.captainBar, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}
-        testID="executive-bar"
-      >
-        <Icon name="people-outline" size={18} color="textMuted" />
-        <AppText variant="caption" muted>{t('Executive')}</AppText>
-        <AppText variant="body" numberOfLines={2} style={styles.fill} testID="executive-bar-name">{executiveText}</AppText>
-        {frozen ? <StatusBadge label={t('Frozen')} tone="warning" /> : null}
-        <Icon name="chevron-down" size={16} color="textMuted" />
-      </Pressable>
+      {executiveBar}
       <Pressable
         ref={captainBarRef}
         accessibilityRole="button"
@@ -444,45 +500,48 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
     />
   );
 
-  // The mark of an http:// server stays in the header. Where that would leave the title less than half of it, the list moves
-  // into the menu, whose button then carries the unread count.
+  // The mark of an http:// server stays in the header.
   const marked = notEncrypted && !isTablet;
-  const listInMenu = !split && !isTablet && titleIsCramped(contentWidth, marked ? 3 : 2);
-  const headerButtons = (split || listInMenu ? 0 : 1) + (isTablet && executive ? 1 : 0) + (isTablet && guest ? 0 : 1) + (marked ? 1 : 0);
+  const headerButtons = (isTablet && executive ? 1 : 0) + (isTablet && guest ? 0 : 1) + (marked ? 1 : 0);
   const unreadElsewhere = threads.reduce((sum, th) => sum + (th.id === conversationId ? 0 : (th.unreadCount ?? 0)), 0);
+  // The list on a phone keeps the tab's own header: the menu button (drawer) at its left, the bell at its right.
+  // Options set from a screen merge into the ones set before, so the list names the tab's own buttons again.
+  const listOptions = {
+    title: t('Conversations'),
+    headerTitleStyle: [{ color: colors.text }, webTitleStyle(contentWidth, isTablet ? 0 : 2)],
+    headerLeft: withMenu ? () => <MenuButton /> : undefined,
+    headerRight: isTablet ? undefined : () => <HeaderActions />,
+  };
+  const conversationOptions = {
+    title: thread?.title || executive?.name || t('Executives'),
+    headerTitleStyle: [{ color: colors.text }, webTitleStyle(contentWidth, headerButtons + (ownBackArrow ? 1 : 0))],
+    ...(ownBackArrow ? {
+      headerLeft: () => <IconButton icon="chevron-back" color="primary" label={t('Show conversations')} badge={unreadElsewhere} onPress={showList} testID="ask-back-to-list" />,
+    } : null),
+    headerRight: () => (
+      <View style={styles.headerRow}>
+        {isTablet && executive ? <IconButton icon="information-circle-outline" label={t('Open the page of {{name}}', { name: executive.name })} onPress={() => router.push(`/executives/${encodeURIComponent(executive.id)}?tab=desk` as Href)} testID="executive-open" /> : null}
+        {!isTablet || !guest ? <IconButton icon="options-outline" label={t('More conversation actions')} onPress={() => setOptionsOpen(true)} testID="ask-open-options" /> : null}
+        {!isTablet ? <NotEncryptedIndicator compact /> : null}
+      </View>
+    ),
+  };
 
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.fill, { backgroundColor: colors.background }]} testID="ask-screen">
-      <Stack.Screen
-        options={{
-          title: thread?.title || executive?.name || t('Executives'),
-          headerTitleStyle: [{ color: colors.text }, webTitleStyle(contentWidth, headerButtons)],
-          headerRight: () => (
-            <View style={styles.headerRow}>
-              {!split && !listInMenu ? (
-                <IconButton icon="chatbubbles-outline" label={t('Show conversations')} badge={unreadElsewhere} onPress={() => setListOpen(true)} testID="ask-open-list" />
-              ) : null}
-              {isTablet && executive ? <IconButton icon="information-circle-outline" label={t('Open the page of {{name}}', { name: executive.name })} onPress={() => router.push(`/executives/${encodeURIComponent(executive.id)}?tab=desk` as Href)} testID="executive-open" /> : null}
-              {!isTablet || !guest ? <IconButton icon="options-outline" label={t('More conversation actions')} badge={listInMenu ? unreadElsewhere : undefined} onPress={() => setOptionsOpen(true)} testID="ask-open-options" /> : null}
-              {!isTablet ? <NotEncryptedIndicator compact /> : null}
-            </View>
-          ),
-        }}
-      />
-      <SplitView master={threadList} detail={conversationPane} />
-
-      <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={listOpen && !split} animationType={reduceMotion ? 'fade' : 'slide'} presentationStyle="pageSheet" onRequestClose={onListBack}>
-        {/* A modal is a new native root: swipe actions in the list need their own gesture root. */}
-        <GestureHandlerRootView style={styles.fill} testID="ask-list-sheet">
-        <SafeAreaView style={[styles.fill, { backgroundColor: colors.background }]} edges={['top', 'bottom', 'left', 'right']}>
-          <View style={[styles.modalHead, { borderBottomColor: colors.border }]}>
-            <AppText variant="heading" accessibilityRole="header" style={styles.fill}>{t('Conversations')}</AppText>
-            <IconButton icon="close" label={t('Close conversation list')} color="textMuted" onPress={() => setListOpen(false)} testID="ask-close-list" />
+      <Stack.Screen options={phoneList ? listOptions : conversationOptions} />
+      {split ? (
+        <SplitView master={threadList} detail={conversationPane} />
+      ) : (
+        // One at a time; both stay mounted, so drafts, scroll and search survive the switch.
+        <>
+          <View style={phoneList ? styles.fill : styles.hidden} testID="ask-list-screen">
+            {executiveBar}
+            {threadList}
           </View>
-          {threadList}
-        </SafeAreaView>
-        </GestureHandlerRootView>
-      </Modal>
+          <View style={phoneList ? styles.hidden : styles.fill}>{conversationPane}</View>
+        </>
+      )}
 
       {executivesOpen ? <ExecutiveSheet selectedId={executive?.id ?? null} onSelect={changeExecutive} onClose={() => setExecutivesOpen(false)} /> : null}
 
@@ -490,7 +549,6 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
         open={optionsOpen}
         onClose={() => setOptionsOpen(false)}
         readOnly={guest}
-        onOpenList={listInMenu ? { unread: unreadElsewhere, open: () => setListOpen(true) } : null}
         onOpenExecutive={!isTablet && executive ? { name: executive.name, open: () => router.push(`/executives/${encodeURIComponent(executive.id)}?tab=desk` as Href) } : null}
         onOpenNotifications={isTablet ? null : () => router.push('/notification-center')}
         thread={thread}
@@ -544,5 +602,5 @@ const styles = StyleSheet.create({
   captainBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 44 },
   guest: { padding: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
   captainDropdown: { position: 'absolute', left: 0, right: 0 },
-  modalHead: { flexDirection: 'row', alignItems: 'center', paddingLeft: spacing.lg, paddingRight: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth },
+  hidden: { display: 'none' },
 });

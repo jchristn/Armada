@@ -66,54 +66,41 @@ name: 04-ask
 - extendedWaitUntil:
     visible: "Mobile E2E"
     timeout: 10000
+# The back arrow beside the conversation's title leads to the list (phones); tablets show the list beside it.
 - runFlow:
     when:
       visible:
-        id: "ask-open-list"
+        id: "ask-back-to-list"
     commands:
       - tapOn:
-          id: "ask-open-list"
-# A narrow phone on an http:// server has the conversations in the menu, so that the title keeps half the header.
-- runFlow:
-    when:
-      visible:
-        id: "tab-ask"
-      notVisible:
-        id: "ask-list-sheet"
-    commands:
-      - tapOn:
-          id: "ask-open-options"
-      - tapOn:
-          id: "ask-options-list"
-- runFlow:
-    when:
-      visible:
-        id: "ask-list-sheet"
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: "ask-thread-list"
-          timeout: 10000
-      # The row reads its title and time together.
-      - assertVisible: "Mobile E2E.*"
-      - takeScreenshot: ask-thread-list
-      # Delete from the row menu asks inside the list (it used to ask from the screen behind the list: on iOS
-      # nothing appeared, and afterwards the composer could not take focus). Cancel keeps the conversation.
-      - longPressOn: "Mobile E2E.*"
-      - extendedWaitUntil:
-          visible:
-            id: "ask-action-delete"
-          timeout: 10000
-      - tapOn:
-          id: "ask-action-delete"
-      - extendedWaitUntil:
-          visible:
-            id: "ask-delete-confirm"
-          timeout: 10000
-      - tapOn:
-          id: "ask-delete-confirm-cancel"
-      - tapOn:
-          id: "ask-close-list"
+          id: "ask-back-to-list"
+- extendedWaitUntil:
+    visible:
+      id: "ask-thread-list"
+    timeout: 10000
+# The row reads its title and time together.
+- assertVisible: "Mobile E2E.*"
+- takeScreenshot: ask-thread-list
+# Delete from the row menu asks in the list. Cancel keeps the conversation.
+- longPressOn: "Mobile E2E.*"
+- extendedWaitUntil:
+    visible:
+      id: "ask-action-delete"
+    timeout: 10000
+- tapOn:
+    id: "ask-action-delete"
+- extendedWaitUntil:
+    visible:
+      id: "ask-delete-confirm"
+    timeout: 10000
+- tapOn:
+    id: "ask-delete-confirm-cancel"
+# Opening the row returns to the conversation.
+- tapOn: "Mobile E2E.*"
+- extendedWaitUntil:
+    visible:
+      id: "ask-input"
+    timeout: 10000
 # Leave Ask, come back, and type: the composer must still take text.
 - tapOn:
     id: "tab-work"
