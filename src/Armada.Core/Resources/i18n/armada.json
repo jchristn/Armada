@@ -21150,7 +21150,8 @@
         "The journey could not be read.": "No se pudo leer el recorrido.",
         "Summary of {{name}}": "Resumen de {{name}}",
         "From {{name}}: {{what}}": "De {{name}}: {{what}}",
-        "Linked missions": "Misiones vinculadas"
+        "Linked missions": "Misiones vinculadas",
+        "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "Este dispositivo no terminó de iniciar sesión. Inténtalo de nuevo. Si sigue ocurriendo, reinicia la aplicación."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41846,7 +41847,8 @@
         "The journey could not be read.": "无法读取此流程。",
         "Summary of {{name}}": "{{name}} 的摘要",
         "From {{name}}: {{what}}": "来自 {{name}}：{{what}}",
-        "Linked missions": "关联任务"
+        "Linked missions": "关联任务",
+        "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "此设备未能完成登录。请重试。如果问题仍然存在，请重新启动应用。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -62520,7 +62522,8 @@
         "The journey could not be read.": "無法讀取此流程。",
         "Summary of {{name}}": "{{name}} 的摘要",
         "From {{name}}: {{what}}": "來自 {{name}}：{{what}}",
-        "Linked missions": "關聯任務"
+        "Linked missions": "關聯任務",
+        "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "此裝置未能完成登入。請再試一次。如果問題持續發生，請重新啟動應用程式。"
       },
       "sections": {}
     },
@@ -83176,7 +83179,8 @@
         "The journey could not be read.": "讀唔到呢個流程。",
         "Summary of {{name}}": "{{name}} 嘅摘要",
         "From {{name}}: {{what}}": "嚟自 {{name}}：{{what}}",
-        "Linked missions": "關聯任務"
+        "Linked missions": "關聯任務",
+        "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "呢部裝置未能完成登入。請再試一次。如果問題持續出現，請重新開啟個應用程式。"
       },
       "sections": {}
     },
@@ -103839,7 +103843,8 @@
         "The journey could not be read.": "経路を読み込めませんでした。",
         "Summary of {{name}}": "{{name}} の概要",
         "From {{name}}: {{what}}": "{{name}} から: {{what}}",
-        "Linked missions": "リンクされたミッション"
+        "Linked missions": "リンクされたミッション",
+        "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "このデバイスでサインインを完了できませんでした。もう一度お試しください。繰り返し起きる場合は、アプリを再起動してください。"
       },
       "sections": {}
     },
@@ -124497,7 +124502,8 @@
         "The journey could not be read.": "Der Ablauf konnte nicht gelesen werden.",
         "Summary of {{name}}": "Zusammenfassung von {{name}}",
         "From {{name}}: {{what}}": "Von {{name}}: {{what}}",
-        "Linked missions": "Verknüpfte Missionen"
+        "Linked missions": "Verknüpfte Missionen",
+        "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "Dieses Gerät hat die Anmeldung nicht abgeschlossen. Versuchen Sie es erneut. Wenn das weiterhin passiert, starten Sie die App neu."
       },
       "sections": {}
     },
@@ -145153,7 +145159,8 @@
         "The journey could not be read.": "Le parcours n'a pas pu être lu.",
         "Summary of {{name}}": "Résumé de {{name}}",
         "From {{name}}: {{what}}": "De {{name}} : {{what}}",
-        "Linked missions": "Missions liées"
+        "Linked missions": "Missions liées",
+        "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "Cet appareil n'a pas terminé la connexion. Réessayez. Si cela se reproduit, redémarrez l'application."
       },
       "sections": {}
     },
@@ -165809,7 +165816,8 @@
         "The journey could not be read.": "Non è stato possibile leggere il percorso.",
         "Summary of {{name}}": "Riepilogo di {{name}}",
         "From {{name}}: {{what}}": "Da {{name}}: {{what}}",
-        "Linked missions": "Missioni collegate"
+        "Linked missions": "Missioni collegate",
+        "This device did not finish signing in. Try again. If it keeps happening, restart the app.": "Questo dispositivo non ha completato l'accesso. Riprova. Se continua a succedere, riavvia l'app."
       },
       "sections": {}
     }
