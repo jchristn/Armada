@@ -6313,9 +6313,14 @@ is released after approval (D17), so this phase prepares the build and waits for
   profile in the seed. An upgrade to 2.0 under the open app was noticed. The bridge is
   `src/Armada.Mobile/src/contract/legacy/`. Not checked: an iOS or Android build, a delivered push, 1.8.0 (it does
   not exist). Joined run of 2026-12-19 in the plan's log.
-- [ ] **AG-14.2** [HUMAN] Store submission, when Joel says (D17), following the runbook he keeps outside this
+- [x] **AG-14.2** [HUMAN] Store submission, when Joel says (D17), following the runbook he keeps outside this
   repository. Reference its sections and copy nothing from it. Both stores are asked to hold the approved build for
-  manual release, so that the release is his act as well. Evidence:
+  manual release, so that the release is his act as well. Evidence: submitted 2026-12-23 at Joel's word, following
+  the runbook's section 12.11 ("2.0.0 submission"). The builds in review are from `87b96f81e`: App Store version 2.0.0
+  build 11 (`WAITING_FOR_REVIEW`) and Play production versionCode 8 (`completed`). They replaced the first builds
+  (iOS 8, Android 5) after the iOS push-token loop fix and the phone conversation list. Joel chose not to hold for
+  manual release: Apple releases on approval (`AFTER_APPROVAL`) and Play is public on approval. So AG-14.4 happens
+  when the stores approve.
 - [ ] **AG-14.3** The reviewer's demo Admiral runs the build Joel names, the head of the branch or a released 2.0.x,
   with the seeded VP of Product organization (`docs/DEMO_ADMIRAL.md`). Evidence:
 - [ ] **AG-14.4** [HUMAN] Release the approved build when Joel says (D17). The build works against a 1.x Admiral and
