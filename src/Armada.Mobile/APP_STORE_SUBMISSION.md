@@ -34,9 +34,10 @@ which opens the portal's sign-up page in the browser. A self-hosted Admiral has 
 its accounts are created by that server's administrator.
 
 **Account deletion (Apple 5.1.1(v), Google account deletion).** Because the app links to sign-up, account deletion is
-reachable from inside the app: **More > Delete account** (the sidebar's App section on iPad and tablets) opens the
+reachable from inside the app: **Menu > Delete account** (the menu drawer's App section on phones, opened from the Menu tab; the sidebar's App
+section on iPad and tablets) opens the
 portal's Data page in the browser, where the account owner deletes the account (with a grace period, during which it
-can be cancelled) and can export the data first. More also has **Manage account** and **Subscription**, both portal
+can be cancelled) and can export the data first. The same section also has **Manage account** and **Subscription**, both portal
 pages opened in the browser. These items appear only when the connected Admiral has an account portal. On a
 self-hosted Admiral, an administrator deletes users under Settings > Access > Users or in the web dashboard. A sign-in to an
 account that is suspended or scheduled for deletion shows a screen saying so, with a button to the portal.

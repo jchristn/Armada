@@ -148,7 +148,7 @@ in the system browser, never in the app:
 
 - **Create an account**: on the sign-in screen when the server has a `PortalUrl` (`<PortalUrl>/signup`). A hosted
   Admiral also hides the default credentials hint.
-- **Account** in More (and the sidebar on tablets), only with a `PortalUrl`: Manage account (`/account`),
+- **Account** in the menu drawer and the Menu page (and the sidebar on tablets), only with a `PortalUrl`: Manage account (`/account`),
   Subscription (`/subscription`) and Delete account (`/data`, where deletion and data export happen; Apple 5.1.1(v)).
   The app shows no plans, prices or purchases.
 - **Suspended account**: a sign-in that gets `403` with `AccountState` shows "This account is suspended" (button to

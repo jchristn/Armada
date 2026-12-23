@@ -23,8 +23,19 @@ Developer setup, the code layout, and the test tooling are in
 |---|---|
 | **Executives** | Conversations with an executive (the bar at the top names it and opens the list of executives, with **New executive**): streaming replies with thinking and tool steps, `/` commands (quick actions and forms, `/new`, `/rename`, and more), the captain picker, request cards, CLI permission cards, live work cards, and the captain's report when work finishes (tagged "Report"). **Shared with me** lists the conversations people of the office share with you, read-only |
 | **Needs You** | Everything that needs you, decided in place: **Waiting for your approval** (requests of employees, hire and retune requests, CLI permission requests, mission reviews, deployment approvals), **Needs intervention** (failed landings to retry, failed missions to restart, stalled captains to stop; a mission's card names its vessel and employee) and **Good to know**; filters for requests, problems and notices and for one executive, 20 at a time; **Your answers** below; recent alerts last |
-| **Work** | Home (status, KPIs, health, mission history, voyage progress, recent missions and events), then the dashboard's sections: **Agents** (Organization, Captains), **Work** (Dispatch, Missions with Voyages, the Merge Queue and the Black Box, Fleet Actions, Delivery, Vessels) and **Insights** (Activity; the Insights page itself is for a desk) |
-| **More** | **Setup** (Configuration, Settings, API Explorer), **Preferences** (theme, language, Face ID unlock and saved password, notifications), **Servers**, and **Sign out** |
+| **Work** | Home: status, KPIs, health, mission history, voyage progress, recent missions and events |
+| **Menu** | Opens the menu drawer (below) over the current screen |
+
+**The menu drawer** lists every place in the app, in the dashboard's order and with its names: **Executives**,
+**Needs You**, **Notifications** and **Dashboard** (Home), then **Agents** (Organization, Captains), **Work**
+(Dispatch, Missions with Voyages, the Merge Queue and the Black Box, Fleet Actions, Delivery, Vessels), **Insights**
+(Activity; the Insights page itself is for a desk), **Setup** (Configuration, Settings, API Explorer) and **App**
+(**Preferences**: theme, language, Face ID unlock and saved password, notifications; **Servers**; the account portal
+pages on a hosted Admiral; **Sign out**). It opens from the **Menu** tab and from the menu button at the top left of
+each tab's first screen, marks the place you are on, and closes when you choose a place, tap outside it, swipe it to
+the left, or press Android back. Configuration, Settings, API Explorer, Preferences and Servers open in the Menu tab's
+stack, whose first screen is the same list with a line about each place. Paths below such as **Menu > Preferences**
+mean "open the menu drawer, then Preferences".
 
 In a conversation, typing `/` opens the command menu: the quick actions plus `/new` (also `/clear`), `/help`, `/summarize`,
 `/rename <title>`, `/archive`, `/captain <name>`, and `/thinking on|off` (see "Commands in the message box" in
@@ -154,7 +165,8 @@ with a planning prompt, and **Refine** opens one with the employee that holds Sp
 employee does), which writes the item's summary, acceptance criteria, non-goals and rollout constraints. The old
 address `/planning` opens Executives, and `/planning/<id>` the conversation that planning session became.
 
-On a tablet (a window 600 dp and wider) the tabs become the dashboard's sidebar and lists open their detail side by side.
+On a tablet (a window 600 dp and wider) the tabs and the menu drawer become the dashboard's sidebar, which lists the
+same places as the drawer, and lists open their detail side by side.
 Links work both ways: `armada://` links and pasted dashboard URLs (`https://admiral.example.com/dashboard/missions/msn_...`)
 open the same screen in the app, and every screen can open its page on the web dashboard.
 
@@ -182,7 +194,7 @@ your organization (TestFlight on iOS, an internal-testing link or an APK on Andr
 
 ## Connecting to an Admiral
 
-The first launch asks for a server. A device can keep several server profiles and switch between them in **More >
+The first launch asks for a server. A device can keep several server profiles and switch between them in **Menu >
 Servers**; each profile keeps its own sign-in.
 
 ### Direct (LAN or a public URL)
@@ -279,8 +291,8 @@ the first 2.x minor after them: it is there so that a phone updated before its s
 
 ## Face ID, Touch ID, and fingerprint
 
-Two independent settings per server profile, both in **More > Preferences > Sign-in and security** (for the current
-server) and in the server's edit form (**More > Servers**). They appear once Face ID, Touch ID, or a fingerprint is set
+Two independent settings per server profile, both in **Menu > Preferences > Sign-in and security** (for the current
+server) and in the server's edit form (**Menu > Servers**). They appear once Face ID, Touch ID, or a fingerprint is set
 up on the device; the labels use the device's own method.
 
 | Setting | What it does |
@@ -331,7 +343,7 @@ The Admiral can notify your phone about the things that need a person, the same 
 - Tier-up and recovery-exhausted notifications open the mission; runtime login notifications open the login
   (`/captains/logins/<id>`, the payload's `entityId` is the login id). Expiry warnings are not pushed; they stay in the
   event log and the notification center.
-- **Two settings in More > Preferences decide what you see**, and the screen says which is which:
+- **Two settings in Menu > Preferences decide what you see**, and the screen says which is which:
   - **What is sent to you** applies to you on every phone and tablet. For requests, problems and notices you choose **Push to
     my phone now**, **Wait for the next brief** or **Only show it in Armada**, and may make an exception for one kind
     of item. **Quiet hours** (from, until, time zone) hold everything back; **Let requests through** still delivers the
@@ -339,7 +351,7 @@ The Admiral can notify your phone about the things that need a person, the same 
     [NOTIFICATIONS.md](NOTIFICATIONS.md#delivery-preferences).
   - **What this phone shows** has a switch for each category, on by default for a newly registered device. A switch that
     is off hides the category here; your other devices still get it.
-- The app asks for permission once after sign-in (or from **More > Preferences**), never at launch.
+- The app asks for permission once after sign-in (or from **Menu > Preferences**), never at launch.
 - Each signed-in server registers the device separately. Preferences shows whether this device receives
   notifications from the current server, a switch for each category, and **Send a test notification**.
 - Tapping a notification opens the matching screen. Employee requests and CLI permission requests carry **Approve** and

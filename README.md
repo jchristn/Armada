@@ -816,7 +816,8 @@ More captures: [login](docs/tui-screens/login-120x40.txt), [Dashboard](docs/tui-
 
 Armada for iPhone, iPad, and Android phones and tablets (`src/Armada.Mobile`, Expo / React Native) is a client of the Admiral like the web dashboard: the same REST API and WebSocket, the same data, and every dashboard screen, laid out for touch.
 
-- **Executives, Needs You, Work, and More tabs** on phones; a sidebar with list and detail side by side on tablets.
+- **Executives, Needs You, Work, and Menu tabs** on phones, with a menu drawer that lists every place; a sidebar with
+  the same places and list and detail side by side on tablets.
 - **Push notifications** for proposals, CLI permission requests, mission reviews, deployment approvals, failed missions and landings, stalled captains, and finished voyages. Deny from the notification; Approve opens the full request in the app.
 - **Face ID, Touch ID, or fingerprint** unlock, and an optional saved password in the device keychain.
 - **Connect** directly (LAN or public URL) or through Armada.Proxy, with several server profiles.
