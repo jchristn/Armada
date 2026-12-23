@@ -1,5 +1,6 @@
 import type { AuthorityKind, AuthorityScope, Proposal, ProposalApprover } from 'armada-ai-client/types/models';
 import type { Translate } from './deploymentApprovalLabel';
+import { dutyName } from './duties';
 import { PERMISSION_TEXT } from './executives';
 
 /** Pure words of the approval cards: why an act needs an approval, and why this person is asked. */
@@ -55,7 +56,7 @@ export function scopeText(t: Translate, scopes: readonly AuthorityScope[], nameO
   if (scopes.length === 0) return t('Everywhere');
   return scopes.map((scope) => (scope.value === '*'
     ? t(SCOPE_ANY[scope.kind] ?? 'Everywhere')
-    : `${t(SCOPE_LABEL[scope.kind] ?? scope.kind)}: ${nameOf(scope) ?? scope.value}`)).join(', ');
+    : `${t(SCOPE_LABEL[scope.kind] ?? scope.kind)}: ${nameOf(scope) ?? (scope.kind === 'Duty' ? dutyName(scope.value, t) : scope.value)}`)).join(', ');
 }
 
 export const SCOPE_ANY: Record<string, string> = {

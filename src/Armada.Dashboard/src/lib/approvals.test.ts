@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { whoCanAnswerText } from './approvals';
+import { scopeText, whoCanAnswerText } from './approvals';
 
 describe('whoCanAnswerText', () => {
   const approvers = [
@@ -15,5 +15,13 @@ describe('whoCanAnswerText', () => {
     expect(whoCanAnswerText(approvers, 'usr_2')).toBeNull();
     expect(whoCanAnswerText([], 'usr_9')).toBeNull();
     expect(whoCanAnswerText(null, 'usr_9')).toBeNull();
+  });
+});
+
+describe('scopeText', () => {
+  const t = (text: string) => text;
+  it('names a duty as the duty lists do, not by its code', () => {
+    expect(scopeText(t, [{ kind: 'Duty', value: 'ReviewUsability' }])).toBe('Duty: Review usability');
+    expect(scopeText(t, [{ kind: 'Vessel', value: 'vsl_1' }], () => 'storefront')).toBe('Vessel: storefront');
   });
 });

@@ -104,6 +104,8 @@ namespace Armada.Tui.Screens.Organization
             {
                 string kind = s.Kind.ToString();
                 string value = s.Value == AuthorityScope.Any ? (loc != null ? loc.T("All") : "All") : names != null && names.TryGetValue(s.Value, out string? name) ? name : s.Value;
+                if (s.Kind == AuthorityScopeKindEnum.Duty && s.Value != AuthorityScope.Any && Enum.TryParse(s.Value, out DutyEnum duty))
+                    value = DutyText.Name(duty, text => loc != null ? loc.T(text) : text);
                 if (s.Kind == AuthorityScopeKindEnum.Channel && s.Value.StartsWith(Constants.ChatLinkIdPrefix, StringComparison.Ordinal) && value != s.Value) return value;
                 if (s.Kind == AuthorityScopeKindEnum.Channel && s.Value.StartsWith(Constants.ChatConnectionIdPrefix, StringComparison.Ordinal))
                     return loc != null ? loc.T("Every linked channel of {{name}}", LocalizationArgs.Of("name", value)) : "Every linked channel of {{name}}".Replace("{{name}}", value, StringComparison.Ordinal);

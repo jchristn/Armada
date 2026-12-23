@@ -149,7 +149,7 @@ namespace Test.Shared.Suites.Tui
                 cases.Add(TuiCase.Sync(Suite, "outside_agent_waits_" + suffix, "A request at " + suffix + " names the outside agent that waits, and allowing it from now on says what that agent gains", () =>
                 {
                     StubHttpHandler stub = Server();
-                    Proposal proposal = new Proposal { Id = "aap_1", ToolName = "dispatch", EmployeeId = "emp_lead", SummaryText = "Dispatch the fix", ArgumentsText = "{}", StandingAllow = new StandingAllowPreview { EmployeeId = "emp_lead", EmployeeName = "Lead", Kind = AuthorityKindEnum.Dispatch } };
+                    Proposal proposal = new Proposal { Id = "aap_1", ToolName = "dispatch", EmployeeId = "emp_lead", SummaryText = "Dispatch the fix", ArgumentsText = "{}", StandingAllow = new StandingAllowPreview { EmployeeId = "emp_lead", EmployeeName = "Lead", Kind = AuthorityKindEnum.Dispatch, Scopes = new List<AuthorityScope> { new AuthorityScope { Kind = AuthorityScopeKindEnum.Duty, Value = "ReviewUsability" } } } };
                     stub.Page("/api/v1/inbox/enumerate", "[{\"Id\":\"inb_1\",\"Kind\":\"proposal\",\"Severity\":\"Warning\",\"Title\":\"Dispatch the fix\",\"EntityName\":\"Dispatch the fix\",\"EntityType\":\"proposal\",\"EntityId\":\"aap_1\",\"Href\":\"/inbox\"}]");
                     stub.Json("GET", "/api/v1/inbox/inb_1", ArmadaJson.Serialize(new InboxItemDetail { Id = "inb_1", Kind = "proposal", Proposal = proposal, WaitingPeerName = "Partner Co" }));
                     using TuiTestHost host = TuiCase.SignedIn(width, height, "/inbox", stub);
@@ -159,6 +159,10 @@ namespace Test.Shared.Suites.Tui
                     new InboxAnswers(host.Tui.Context).AllowFromNowOn(item);
                     AssertTrue(host.PumpUntil(() => host.App.Modals.Top is FormModal), "the confirmation\n" + host.Screen());
                     TuiCase.Contains(((FormModal)host.App.Modals.Top!).Intro, "What you allow here, Partner Co can have it do from now on too", "what the outside agent gains");
+                    string intro = ((FormModal)host.App.Modals.Top!).Intro;
+                    TuiCase.Contains(intro, "Duty: Review usability", "the duty by its name, as the dashboard says it");
+                    TuiCase.NotContains(intro, "ReviewUsability", "not the code");
+                    TuiCase.Contains(intro, "on the page of Lead, under Permissions", "the dashboard's word for where to take it back");
                 }));
 
                 cases.Add(TuiCase.Sync(Suite, "needs_you_row_" + suffix, "A proposal's row in Needs You at " + suffix + " says who asks, and a button that does not fit becomes a whole +N", () =>
