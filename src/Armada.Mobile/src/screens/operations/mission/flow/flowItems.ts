@@ -1,0 +1,72 @@
+import type { MissionFlow } from 'armada-ai-client/types/models';
+import type { FlowEdge, FlowEdgeKind, FlowGraph, FlowNode } from '@dashboard/lib/missionFlow';
+import { placeNodes } from '@dashboard/lib/missionFlowLayout';
+import type { FlowWords } from '@dashboard/lib/missionFlowWords';
+
+/** Lanes a card on a phone is moved in by at most, so a long run of reworks keeps its cards readable. */
+export const MAX_INDENT = 3;
+
+/** Panes at least this wide show the cards side by side (a tablet, or a phone in landscape beside nothing). */
+export const FLOW_GRID_MIN_WIDTH = 600;
+/** Panes at least this wide get three columns. */
+export const FLOW_THREE_COLUMN_WIDTH = 1000;
+
+/** One card of the flow on the phone and what came into it. */
+export interface FlowItem {
+  node: FlowNode;
+  /** 1 for the first card, in the order the work took. */
+  step: number;
+  /** How far the card is moved in: the lane of the dashboard's chart, so a branch or a rework stands apart. */
+  indent: number;
+  /** The handover into this card, when there is one. */
+  incoming: FlowEdge | null;
+  /** The card the handover came from, when it is not the card just before. */
+  from: FlowNode | null;
+}
+
+/** Whether a node opens its sheet; a linked mission opens its own page instead. */
+export const opensSheet = (node: FlowNode): boolean => node.kind === 'request' || node.kind === 'run' || node.kind === 'result';
+
+/** The cards of a journey in the order the work took, each with the handover into it. */
+export function flowItems(graph: FlowGraph): FlowItem[] {
+  const cells = placeNodes(graph);
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  return graph.nodes.map((node, index) => {
+    const incoming = graph.edges.find((edge) => edge.to === node.id) ?? null;
+    const previous = index > 0 ? graph.nodes[index - 1] : null;
+    const from = incoming && incoming.from !== previous?.id ? byId.get(incoming.from) ?? null : null;
+    return { node, step: index + 1, indent: Math.min(MAX_INDENT, cells.get(node.id)?.lane ?? 0), incoming, from };
+  });
+}
+
+/** How many columns of cards a pane of this width shows. */
+export function flowColumns(paneWidth: number): number {
+  if (paneWidth >= FLOW_THREE_COLUMN_WIDTH) return 3;
+  return paneWidth >= FLOW_GRID_MIN_WIDTH ? 2 : 1;
+}
+
+/** Work that came back or ran again, which the list marks as such. */
+export const isLoop = (kind: FlowEdgeKind): boolean => kind === 'rework' || kind === 'retry' || kind === 'tierUp' || kind === 'rescue';
+
+/** What a handover says in words: what was handed over, its detail and its count, and where it came from when that is not the card before. */
+export function handoverText(item: FlowItem, flow: MissionFlow, words: FlowWords): string | null {
+  const edge = item.incoming;
+  if (!edge) return null;
+  const what = [words.cargo(edge), edge.detail, words.count(edge)].filter(Boolean).join(', ');
+  return item.from ? words.t('From {{name}}: {{what}}', { name: words.title(item.from, flow), what }) : what;
+}
+
+/** One part of a section of the step sheet: prose as the employee wrote it, or a fact. */
+export type FlowBlock =
+  | { kind: 'prose'; label?: string; text: string }
+  | { kind: 'fact'; label: string; value: string };
+
+/** A section as text for the clipboard: prose as its markdown source, facts as "Label: value". */
+export function sectionMarkdown(title: string, blocks: readonly FlowBlock[]): string {
+  const lines = [`## ${title}`];
+  for (const block of blocks) {
+    if (block.kind === 'fact') lines.push(`${block.label}: ${block.value}`);
+    else lines.push(block.label ? `### ${block.label}\n\n${block.text}` : block.text);
+  }
+  return lines.join('\n\n');
+}

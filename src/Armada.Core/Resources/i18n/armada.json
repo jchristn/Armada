@@ -21139,7 +21139,17 @@
         "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "Ningún capitán puede responder a esta persona. Da al ejecutivo un capitán que no sea de nadie o que sea de su propietario, o da a la persona un capitán propio.",
         "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "El inicio de sesión del capitán que respondería está cerrado o desactivado. Inícialo de nuevo o da al ejecutivo otro capitán.",
         "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "Esta solicitud cambió después de que la leyeras, así que no se ejecutó nada. Ábrela de nuevo para leer lo que pide ahora.",
-        "If it holds a one-time code, run armada login --code first.": "Si contiene un código de un solo uso, ejecuta antes armada login --code."
+        "If it holds a one-time code, run armada login --code first.": "Si contiene un código de un solo uso, ejecuta antes armada login --code.",
+        "View Flow": "Ver flujo",
+        "Opens the inputs, output, telemetry and result of this step.": "Abre las entradas, la salida, la telemetría y el resultado de este paso.",
+        "Opens the flow of that mission.": "Abre el flujo de esa misión.",
+        "This stage": "Esta etapa",
+        "Copy {{section}}": "Copiar {{section}}",
+        "Last {{count}} lines": "Últimas {{count}} líneas",
+        "Back to {{name}}": "Volver a {{name}}",
+        "The journey could not be read.": "No se pudo leer el recorrido.",
+        "Summary of {{name}}": "Resumen de {{name}}",
+        "From {{name}}: {{what}}": "De {{name}}: {{what}}"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41824,7 +41834,17 @@
         "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "没有船长可以答复此人。请为该高管配一个不属于任何人或属于其所有者的船长，或为此人配一个自己的船长。",
         "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "本应答复的船长的登录已退出或已关闭。请重新登录，或为该高管配另一个船长。",
         "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "此请求在你阅读后已更改，因此没有运行任何内容。请重新打开，查看它现在的请求。",
-        "If it holds a one-time code, run armada login --code first.": "如果其中是一次性代码，请先运行 armada login --code。"
+        "If it holds a one-time code, run armada login --code first.": "如果其中是一次性代码，请先运行 armada login --code。",
+        "View Flow": "查看流程",
+        "Opens the inputs, output, telemetry and result of this step.": "打开此步骤的输入、输出、遥测和结果。",
+        "Opens the flow of that mission.": "打开该任务的流程。",
+        "This stage": "此阶段",
+        "Copy {{section}}": "复制{{section}}",
+        "Last {{count}} lines": "最后 {{count}} 行",
+        "Back to {{name}}": "返回 {{name}}",
+        "The journey could not be read.": "无法读取此流程。",
+        "Summary of {{name}}": "{{name}} 的摘要",
+        "From {{name}}: {{what}}": "来自 {{name}}：{{what}}"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -62487,7 +62507,17 @@
         "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "沒有船長可以答覆此人。請為該主管配一個不屬於任何人或屬於其擁有者的船長，或為此人配一個自己的船長。",
         "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "本應答覆的船長的登入已登出或已關閉。請重新登入，或為該主管配另一個船長。",
         "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "此請求在你閱讀後已變更，因此沒有執行任何內容。請重新開啟，查看它現在的請求。",
-        "If it holds a one-time code, run armada login --code first.": "如果其中是一次性代碼，請先執行 armada login --code。"
+        "If it holds a one-time code, run armada login --code first.": "如果其中是一次性代碼，請先執行 armada login --code。",
+        "View Flow": "檢視流程",
+        "Opens the inputs, output, telemetry and result of this step.": "開啟此步驟的輸入、輸出、遙測和結果。",
+        "Opens the flow of that mission.": "開啟該任務的流程。",
+        "This stage": "此階段",
+        "Copy {{section}}": "複製{{section}}",
+        "Last {{count}} lines": "最後 {{count}} 行",
+        "Back to {{name}}": "返回 {{name}}",
+        "The journey could not be read.": "無法讀取此流程。",
+        "Summary of {{name}}": "{{name}} 的摘要",
+        "From {{name}}: {{what}}": "來自 {{name}}：{{what}}"
       },
       "sections": {}
     },
@@ -83132,7 +83162,17 @@
         "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "冇船長可以覆呢個人。請幫呢位主管配一個唔屬於任何人或者屬於佢擁有者嘅船長，或者幫呢個人配一個佢自己嘅船長。",
         "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "本應回覆嘅船長嘅登入已經登出或者關咗。請重新登入，或者幫呢位主管配另一個船長。",
         "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "呢個請求喺你睇完之後改咗，所以乜都冇行。請再打開，睇吓佢而家要乜。",
-        "If it holds a one-time code, run armada login --code first.": "如果入面係一次性代碼，請先行 armada login --code。"
+        "If it holds a one-time code, run armada login --code first.": "如果入面係一次性代碼，請先行 armada login --code。",
+        "View Flow": "睇流程",
+        "Opens the inputs, output, telemetry and result of this step.": "打開呢個步驟嘅輸入、輸出、遙測同結果。",
+        "Opens the flow of that mission.": "打開嗰個任務嘅流程。",
+        "This stage": "呢個階段",
+        "Copy {{section}}": "複製{{section}}",
+        "Last {{count}} lines": "最後 {{count}} 行",
+        "Back to {{name}}": "返去 {{name}}",
+        "The journey could not be read.": "讀唔到呢個流程。",
+        "Summary of {{name}}": "{{name}} 嘅摘要",
+        "From {{name}}: {{what}}": "嚟自 {{name}}：{{what}}"
       },
       "sections": {}
     },
@@ -103784,7 +103824,17 @@
         "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "この人に回答できるキャプテンがいません。誰のものでもないか、オーナーのキャプテンをエグゼクティブに割り当てるか、この人自身のキャプテンを用意してください。",
         "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "回答するはずのキャプテンのログインがサインアウトされているか、オフになっています。サインインするか、エグゼクティブに別のキャプテンを割り当ててください。",
         "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "このリクエストはあなたが読んだ後に変更されたため、何も実行されませんでした。もう一度開いて、現在の内容を確認してください。",
-        "If it holds a one-time code, run armada login --code first.": "ワンタイムコードが入っている場合は、先に armada login --code を実行してください。"
+        "If it holds a one-time code, run armada login --code first.": "ワンタイムコードが入っている場合は、先に armada login --code を実行してください。",
+        "View Flow": "フローを表示",
+        "Opens the inputs, output, telemetry and result of this step.": "このステップの入力、出力、テレメトリ、結果を開きます。",
+        "Opens the flow of that mission.": "そのミッションのフローを開きます。",
+        "This stage": "このステージ",
+        "Copy {{section}}": "{{section}}をコピー",
+        "Last {{count}} lines": "最後の {{count}} 行",
+        "Back to {{name}}": "{{name}} に戻る",
+        "The journey could not be read.": "経路を読み込めませんでした。",
+        "Summary of {{name}}": "{{name}} の概要",
+        "From {{name}}: {{what}}": "{{name}} から: {{what}}"
       },
       "sections": {}
     },
@@ -124431,7 +124481,17 @@
         "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "Kein Captain darf dieser Person antworten. Gib der Führungskraft einen Captain, der niemandem oder ihrem Eigentümer gehört, oder gib der Person einen eigenen Captain.",
         "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "Die Anmeldung des Captains, der antworten würde, ist abgemeldet oder ausgeschaltet. Melde sie wieder an oder gib der Führungskraft einen anderen Captain.",
         "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "Diese Anfrage wurde geändert, nachdem du sie gelesen hast, daher lief nichts. Öffne sie erneut, um zu lesen, was sie jetzt verlangt.",
-        "If it holds a one-time code, run armada login --code first.": "Steht dort ein Einmalcode, führe zuerst armada login --code aus."
+        "If it holds a one-time code, run armada login --code first.": "Steht dort ein Einmalcode, führe zuerst armada login --code aus.",
+        "View Flow": "Ablauf anzeigen",
+        "Opens the inputs, output, telemetry and result of this step.": "Öffnet Eingaben, Ausgabe, Telemetrie und Ergebnis dieses Schritts.",
+        "Opens the flow of that mission.": "Öffnet den Ablauf dieser Mission.",
+        "This stage": "Diese Stufe",
+        "Copy {{section}}": "{{section}} kopieren",
+        "Last {{count}} lines": "Letzte {{count}} Zeilen",
+        "Back to {{name}}": "Zurück zu {{name}}",
+        "The journey could not be read.": "Der Ablauf konnte nicht gelesen werden.",
+        "Summary of {{name}}": "Zusammenfassung von {{name}}",
+        "From {{name}}: {{what}}": "Von {{name}}: {{what}}"
       },
       "sections": {}
     },
@@ -145076,7 +145136,17 @@
         "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "Aucun capitaine ne peut répondre à cette personne. Donnez au dirigeant un capitaine qui n'appartient à personne ou à son propriétaire, ou donnez à la personne son propre capitaine.",
         "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "La connexion du capitaine qui répondrait est déconnectée ou désactivée. Reconnectez-la, ou donnez au dirigeant un autre capitaine.",
         "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "Cette demande a changé après votre lecture, donc rien n'a été exécuté. Ouvrez-la à nouveau pour lire ce qu'elle demande maintenant.",
-        "If it holds a one-time code, run armada login --code first.": "S'il contient un code à usage unique, lancez d'abord armada login --code."
+        "If it holds a one-time code, run armada login --code first.": "S'il contient un code à usage unique, lancez d'abord armada login --code.",
+        "View Flow": "Voir le flux",
+        "Opens the inputs, output, telemetry and result of this step.": "Ouvre les entrées, la sortie, la télémétrie et le résultat de cette étape.",
+        "Opens the flow of that mission.": "Ouvre le flux de cette mission.",
+        "This stage": "Cette étape",
+        "Copy {{section}}": "Copier {{section}}",
+        "Last {{count}} lines": "{{count}} dernières lignes",
+        "Back to {{name}}": "Retour à {{name}}",
+        "The journey could not be read.": "Le parcours n'a pas pu être lu.",
+        "Summary of {{name}}": "Résumé de {{name}}",
+        "From {{name}}: {{what}}": "De {{name}} : {{what}}"
       },
       "sections": {}
     },
@@ -165721,7 +165791,17 @@
         "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.": "Nessun capitano può rispondere a questa persona. Assegna al dirigente un capitano che non appartiene a nessuno o al suo proprietario, oppure assegna alla persona un capitano tutto suo.",
         "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.": "L'accesso del capitano che risponderebbe è disconnesso o disattivato. Effettua di nuovo l'accesso, oppure assegna al dirigente un altro capitano.",
         "This request changed after you read it, so nothing ran. Open it again to read what it asks now.": "Questa richiesta è cambiata dopo che l'hai letta, quindi non è stato eseguito nulla. Aprila di nuovo per leggere cosa chiede ora.",
-        "If it holds a one-time code, run armada login --code first.": "Se contiene un codice monouso, esegui prima armada login --code."
+        "If it holds a one-time code, run armada login --code first.": "Se contiene un codice monouso, esegui prima armada login --code.",
+        "View Flow": "Visualizza flusso",
+        "Opens the inputs, output, telemetry and result of this step.": "Apre input, output, telemetria e risultato di questo passo.",
+        "Opens the flow of that mission.": "Apre il flusso di quella missione.",
+        "This stage": "Questa fase",
+        "Copy {{section}}": "Copia {{section}}",
+        "Last {{count}} lines": "Ultime {{count}} righe",
+        "Back to {{name}}": "Torna a {{name}}",
+        "The journey could not be read.": "Non è stato possibile leggere il percorso.",
+        "Summary of {{name}}": "Riepilogo di {{name}}",
+        "From {{name}}: {{what}}": "Da {{name}}: {{what}}"
       },
       "sections": {}
     }

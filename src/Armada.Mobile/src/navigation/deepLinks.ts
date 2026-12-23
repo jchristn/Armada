@@ -56,6 +56,9 @@ export function appPathFromLink(link: string | null | undefined): string | null 
   if (path.split('/').some((seg) => seg !== '' && decodeParam(seg) === null)) return null;
   if (path.length > 1) path = path.replace(/\/+$/, '');
   if (path === '/') path = '/home';
+  // The dashboard's Flow of a mission is /missions/{id}#flow; here it is the mission's Flow tab.
+  const hash = value.includes('#') ? value.slice(value.indexOf('#') + 1) : '';
+  if (hash === 'flow' && /^\/missions\/[^/]+$/.test(path) && !/[?&]tab=/.test(query)) return `${path}${query ? `${query}&` : '?'}tab=flow`;
   return `${path}${query}`;
 }
 
