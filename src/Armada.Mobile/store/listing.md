@@ -43,10 +43,10 @@ ai,coding,agents,developer,llm,devops,automation,orchestration,git,pipeline,mcp,
 The same text goes in the App Store version's What's New (not shown on a first release), TestFlight's What to Test, and
 the Google Play release notes (500 characters max; this is under 500).
 
-Your agents are now an organization. Talk with an executive, see who reports to whom, and read what each employee
-does and how it changed. Approve what an employee asks for, with your fingerprint or face where it matters. Freeze an
-employee, a team or everything. Read reports and briefs, and manage standing orders. Needs Armada 2.0.0 on your
-server; with an older one the app still shows missions and lets you answer requests.
+Your agents are now an organization. Talk with an executive, see who reports to whom, and read what each employee does
+and how it changed. Approve requests, with your face or fingerprint where it matters. Freeze an employee, a team or
+everything. Follow each mission step by step in the new Flow tab, and reach every screen from the new Menu. Read
+reports and briefs, and manage standing orders. Needs Armada 2.0.0 on your server.
 
 ## Review notes
 
