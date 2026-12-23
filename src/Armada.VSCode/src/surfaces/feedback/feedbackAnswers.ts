@@ -39,7 +39,13 @@ function escalationRows(escalation: Escalation): Row[] {
     label: plainLine(option.label),
     description: escalation.recommendation === index + 1 ? `$(star-full) ${t('Recommended')}` : undefined,
     detail: plainLine(option.detail) || undefined,
-    request: async () => ({ option: 'choose', choice: String(index + 1) }),
+    // An answer cannot be taken back, so a click in the list only chooses: it is sent after Send the answer, as the
+    // dashboard and the phone ask first.
+    request: async () => {
+      const send = t('Send the answer');
+      const asked = await vscode.window.showWarningMessage(plainLine(option.label), { modal: true, detail: plainLine(escalation.question) }, send);
+      return asked === send ? { option: 'choose', choice: String(index + 1) } : undefined;
+    },
   }));
   return [...rows, {
     label: `$(edit) ${t(WORDS.answerWords)}`,

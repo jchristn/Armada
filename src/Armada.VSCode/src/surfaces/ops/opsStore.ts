@@ -8,6 +8,7 @@
 import { enumerateFreezes, enumerateVoyageProgress, getInbox, listCaptains, listFleets, listMergeQueue, listMissionSummaries, listVessels } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Captain, Fleet, Freeze, InboxItem, MergeEntry, MissionSummary, Vessel, VoyageProgress } from 'armada-ai-client/types/models';
+import { INBOX_POLL_INTERVAL_MS } from '@dashboard/lib/inboxSummary';
 import { describeError } from '../../transport/errors';
 
 /** The domains the store loads. */
@@ -54,6 +55,8 @@ export interface OpsStoreDeps {
   log?(line: string): void;
   /** Delay before a burst of events reloads a domain. Default 400 ms. */
   debounceMs?: number;
+  /** Starts a repeating timer (tests pass their own). Default setInterval. */
+  setInterval?(run: () => void, ms: number): { dispose(): void };
 }
 
 /** Live operational state. */
@@ -164,6 +167,19 @@ export class OpsStore {
     });
     this._InFlight.set(domain, run);
     return run;
+  }
+
+  /**
+   * Reads Needs You again every INBOX_POLL_INTERVAL_MS while connected, as the dashboard's count does: some items come
+   * due by time alone (a message that waited 5 minutes, a key that runs out), with no event that says so.
+   */
+  public watchInbox(): { dispose(): void } {
+    const tick = (): void => {
+      if (this._Deps.isConnected()) void this.refresh('inbox');
+    };
+    if (this._Deps.setInterval) return this._Deps.setInterval(tick, INBOX_POLL_INTERVAL_MS);
+    const timer = setInterval(tick, INBOX_POLL_INTERVAL_MS);
+    return { dispose: () => clearInterval(timer) };
   }
 
   /** Drops every timer. */

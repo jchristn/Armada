@@ -69,7 +69,7 @@ const routingBucketText: Record<string, string> = {
 /** Operator text for a routing bucket code: an English catalog key when known, else the code split into words. */
 export function routingBucketLabel(code: string | null | undefined): string {
   if (!code) return '';
-  return routingBucketText[code] ?? code.replace(/([a-z])([A-Z])/g, '$1 $2');
+  return routingBucketText[code] ?? code.replace(/([a-z])([A-Z0-9])/g, '$1 $2');
 }
 
 /** Codes added in 1.6.0 for runtime logins and captain targets. */

@@ -422,6 +422,22 @@ describe('ConnectionManager', () => {
     assert.deepStrictEqual(JSON.parse(secrets.values.get(credentialSecretKey(HARBOR.baseUrl)) ?? '{}'), { secret: 'sess-1', header: 'X-Token' });
   });
 
+  it('after an upgrade, says where the one-time code is when the default password is refused, and takes the code from there', async () => {
+    const mock = admiral();
+    mock.on('POST', '/api/v1/tenants/lookup', { json: { Tenants: [{ Id: 'default', Name: 'Default' }], TotalRecords: 1 } })
+      .on('POST', '/api/v1/authenticate', (req) => ((req.body?.Code ?? req.body?.code) === 'code-9' ? { json: { Success: true, Token: 'sess-9', PasswordChangeRequired: true } } : { status: 401, json: { Error: 'NotAuthorized' } }))
+      .on('PUT', '/api/v1/account/password', { json: whoami(true, true) })
+      .on('GET', '/api/v1/whoami', (req) => (req.headers['X-Token'] === 'sess-9' ? { json: whoami(true, true) } : { status: 401, json: { Error: 'NotAuthorized' } }));
+    const { conn } = manager([{ ...HARBOR, credentials: [] }]);
+    fake.quickPick.push(pickLabel("Harbor's Admiral"), pickLabel('email and password'));
+    fake.inputBox.push('admin@armada', 'password', 'code-9', 'a-long-password');
+    fake.error.push((text: string, _options: unknown, items: string[]) => items.find((i) => i === 'Use a one-time code'));
+    assert.strictEqual(await conn.connect({ interactive: true }), true);
+    const refused = fake.messages.find((m) => m.level === 'error');
+    assert.ok(refused && /first-sign-in\.txt/.test(refused.text), JSON.stringify(fake.messages));
+    assert.strictEqual(conn.state.identity?.email !== undefined, true);
+  });
+
   it('does not store a key the Admiral rejects, and stops when the picker or a prompt is cancelled', async () => {
     admiral();
     const { conn, secrets, memento } = manager([{ ...HARBOR, credentials: [] }]);

@@ -43,7 +43,7 @@ export const OPEN_INBOX_ITEM_COMMAND = 'armada.inbox.open';
 export const OPEN_MERGE_ENTRY_COMMAND = 'armada.merge.open';
 export const NEEDS_YOU_MORE_COMMAND = 'armada.needsYou.more';
 
-/** How many Needs You items the view adds at a time. */
+/** How many Needs You items of one tier the view adds at a time. */
 const NEEDS_YOU_PAGE = 25;
 
 /** How many finished missions and voyages the Recent groups show. */
@@ -59,7 +59,7 @@ export type OpsNode =
   | { kind: 'vessel'; vessel: Vessel }
   | { kind: 'merge'; entry: MergeEntry }
   | { kind: 'inbox'; item: InboxItem; index: number }
-  | { kind: 'message'; key: string; label: string; icon: string; tooltip?: string; command?: string };
+  | { kind: 'message'; key: string; label: string; icon: string; tooltip?: string; command?: string; arguments?: unknown[] };
 
 /** One operational tree. */
 export abstract class OpsTreeProvider implements vscode.TreeDataProvider<OpsNode>, vscode.Disposable {
@@ -134,7 +134,7 @@ export abstract class OpsTreeProvider implements vscode.TreeDataProvider<OpsNode
         item.id = `${this.idPrefix()}:message:${node.key}`;
         item.iconPath = new vscode.ThemeIcon(node.icon);
         item.tooltip = node.tooltip;
-        if (node.command) item.command = { command: node.command, title: item.label as string };
+        if (node.command) item.command = { command: node.command, title: item.label as string, arguments: node.arguments };
         return item;
       }
     }
@@ -175,15 +175,15 @@ const TIERS: ReadonlyArray<{ tier: InboxTier; label: string; icon: string }> = [
 
 /** Needs You: what waits for your answer, then problems to fix, then what is good to know, a page at a time. */
 export class NeedsYouTreeProvider extends OpsTreeProvider {
-  private _Shown = NEEDS_YOU_PAGE;
+  private readonly _Shown: Record<InboxTier, number> = { Decision: NEEDS_YOU_PAGE, Problem: NEEDS_YOU_PAGE, Notice: NEEDS_YOU_PAGE };
 
   public constructor(store: OpsStore, now?: () => Date) {
     super(store, ['inbox'], now);
   }
 
-  /** Shows the next page of items. */
-  public showMore(): void {
-    this._Shown += NEEDS_YOU_PAGE;
+  /** Shows the next page of one tier's items (of every tier when none is named). */
+  public showMore(tier?: InboxTier): void {
+    for (const { tier: each } of TIERS) if (!tier || tier === each) this._Shown[each] += NEEDS_YOU_PAGE;
     this.refresh();
   }
 
@@ -200,16 +200,15 @@ export class NeedsYouTreeProvider extends OpsTreeProvider {
     // In the dashboard's order (sortInbox): what blocks work first, then what has waited longest. The index stays the
     // item's place in the store.
     const all = sortInbox(this.store.inbox).map((item) => ({ item, index: this.store.inbox.indexOf(item), tier: inboxTier(item) }));
-    const ordered = TIERS.flatMap(({ tier }) => all.filter((entry) => entry.tier === tier));
-    const shown = ordered.slice(0, this._Shown);
-    const groups: OpsNode[] = TIERS.flatMap(({ tier, label, icon }) => {
-      const children: OpsNode[] = shown.filter((entry) => entry.tier === tier).map(({ item, index }) => ({ kind: 'inbox', item, index }));
-      const total = all.filter((entry) => entry.tier === tier).length;
-      return children.length ? [{ kind: 'group', key: tier, label: `${t(label)} (${total})`, icon, expanded: true, children } satisfies OpsNode] : [];
+    // Each tier pages on its own, so a long list of answers never hides that something else waits.
+    return TIERS.flatMap(({ tier, label, icon }) => {
+      const mine = all.filter((entry) => entry.tier === tier);
+      if (mine.length === 0) return [];
+      const children: OpsNode[] = mine.slice(0, this._Shown[tier]).map(({ item, index }) => ({ kind: 'inbox', item, index }));
+      const left = mine.length - children.length;
+      if (left > 0) children.push({ kind: 'message', key: `more:${tier}`, label: tf('Show more ({{count}} left)', { count: left }), icon: 'ellipsis', command: NEEDS_YOU_MORE_COMMAND, arguments: [tier] });
+      return [{ kind: 'group', key: tier, label: `${t(label)} (${mine.length})`, icon, expanded: true, children } satisfies OpsNode];
     });
-    const left = ordered.length - shown.length;
-    if (left > 0) groups.push({ kind: 'message', key: 'more', label: tf('Show more ({{count}} left)', { count: left }), icon: 'ellipsis', command: NEEDS_YOU_MORE_COMMAND });
-    return groups;
   }
 
   protected empty(): OpsNode {

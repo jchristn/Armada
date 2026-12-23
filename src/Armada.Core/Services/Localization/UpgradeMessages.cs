@@ -112,7 +112,7 @@ namespace Armada.Core.Services.Localization
         public const string DefaultTokenRetired = "The bearer token \"{{token}}\" no longer works. Create a personal token for each script that used it: armada token create";
 
         /// <summary>The default password no longer works.</summary>
-        public const string DefaultPasswordRetired = "The default password no longer works. The Admiral shows a one-time sign-in code when it starts.";
+        public const string DefaultPasswordRetired = "The default password no longer works. When it started, the Admiral wrote a one-time sign-in code to first-sign-in.txt in its data directory. Sign in with that code (armada login --code), then choose a password.";
 
         /// <summary>A record of the 1.x API key that got another name.</summary>
         public const string NameTaken = "What the 1.x API key called {{name}} is now {{renamed}} in the tenant default, which has one of that name already. Rename or remove the one you do not need.";

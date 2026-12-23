@@ -300,6 +300,8 @@ export const REQUEST_TEXT = keys({
   hirer: 'The employee that asks',
   approve: 'Approve',
   approveHint: 'Runs it as you.',
+  allow: 'Approve and allow from now on',
+  allowHint: 'It does this now, and does not ask you again for what is listed here.',
   edit: 'Edit, Then Approve...',
   editHint: 'Change the hire before it runs.',
   deny: 'Deny...',

@@ -17,13 +17,15 @@ The Armada icon in the activity bar opens nine views: **Needs You** (what waits 
 **Conversations** (its conversation list), **Briefs and Reports**, **Standing Orders**, **Releases**, **Organization** (your employees, each under its manager), **Missions**
 and **Manage** (everything else, in one tree laid out like the dashboard's navigation). Briefs and Reports, Standing Orders,
 Releases, Organization, Missions and Manage are collapsed at first. They
-update live from the Admiral's event stream. A status bar item shows the active mission count (click it
+update live from the Admiral's event stream; Needs You also reads again every 20 seconds, for what comes due by time
+alone (a message that has waited five minutes for a captain). A status bar item shows the active mission count (click it
 for Missions). A second one counts what needs you, while something does: point at it for how many requests wait for your
 answer, the item that has waited the longest and how often people had to act in the last seven days; click it for Needs You.
 A third one, on a warning background, appears while work is frozen (click it for the freezes and who can release them).
 
-- **Needs You**: what waits for your answer first, then problems to fix, then what is good to know, 25 at a time with
-  **Show more**. Click an item to open the page where it is acted on. A request from an employee has **Approve** and
+- **Needs You**: what waits for your answer first, then problems to fix, then what is good to know, each with its count
+  and 25 at a time with **Show more**, so a long list of one never hides the others. Click an item to open the page
+  where it is acted on. A request from an employee has **Approve** and
   **Deny** buttons inline, and its menu adds **Approve and Allow From Now On...** (shows what the employee may then do
   without asking, how often such requests were approved and denied, and where to take it back, then asks to confirm;
   the Admiral may ask for your password again) and **Snooze...** (one hour, four hours, until tomorrow, a week). Deny
@@ -31,11 +33,14 @@ A third one, on a warning background, appears while work is frozen (click it for
   the extension reads the request again and says whether the answer arrived. A hire request (an employee hiring past
   its limits) and a retune request (an employee changing another's definition without the authority to) are marked as
   such. Opening one, or **Review Request...** in its menu, shows the proposed definition or the diff of each changed
-  field with the employee's reason, then asks: **Approve**, **Edit, Then Approve...** (a hire only: change its name,
+  field with the employee's reason, then asks: **Approve**, **Approve and allow from now on** (when the request
+  takes it; it asks first and may ask for your password), **Edit, Then Approve...** (a hire only: change its name,
   title, duties, manager or instructions first), **Deny...** with a reason the employee reads, or open the
-  conversation it came from.
+  conversation it came from. A request that changed after you opened it is refused and nothing runs; it opens again
+  as it reads now.
   Three more kinds ask for a choice instead of a yes or no, and each has its own icon. A **question that went up** lists
-  the options of the employee that asks, with the recommended one marked, and takes an answer in words. A **dispute**
+  the options of the employee that asks, with the recommended one marked, and takes an answer in words. A chosen
+  option is sent after **Send the answer**, because an answer cannot be taken back. A **dispute**
   opens both sides in the editor, then asks which one stands, or whether the plan or the specification changes, and why.
   A **limit that stopped work** says what was reached and offers **Let it go on**, **Go on with a higher limit** and
   **End this work**, which asks first.
@@ -232,7 +237,9 @@ order, at:
    enter the URL. The Admiral's own `settings.json` is not read.
 
 Entries for the same Admiral are merged. When no stored session works, Connect offers to sign in with email and
-password, with a one-time code (a new Admiral prints one at its first start), or with a personal token. The session or
+password, with a one-time code (a new Admiral prints one at its first start, and an Admiral upgraded from 1.x writes
+one to `first-sign-in.txt` in its data directory in place of the old default password: when that password is refused,
+the message says so and offers the code), or with a personal token. The session or
 token is kept in VS Code secret storage for that Admiral; a password never is. At startup the extension connects to the
 Admiral last picked with **Armada: Connect**, else to the first one that answers and accepts a sign-in.
 

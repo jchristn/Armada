@@ -1,6 +1,7 @@
 namespace Armada.DemoSeed.StandIns
 {
     using System;
+    using System.Collections.Generic;
     using System.Globalization;
     using System.Text.Json.Nodes;
     using System.Text.RegularExpressions;
@@ -24,6 +25,11 @@ namespace Armada.DemoSeed.StandIns
         private static readonly Regex _Later = new Regex(@"\bagain in (\d{1,4}|a|an) (minute|hour|day)s?\b", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         private static readonly Regex _Note = new Regex(@"asked for once on .+?(?:Your note to yourself|The person who asked for it says):\n(.+?)\n\nDo what it says now", RegexOptions.Compiled | RegexOptions.Singleline);
+
+        /// <summary>
+        /// What a stand-in says when work is asked of an organization that has no repository yet.
+        /// </summary>
+        public const string NoRepositoryAnswer = "There is no repository in Armada yet, so there is nothing I can change. Add one under **Vessels** (or in the setup wizard), then ask me again. Until then I can answer questions, hire somebody and keep notes.";
 
         private readonly string _Prompt;
         private readonly StandInTools _Tools;
@@ -58,16 +64,29 @@ namespace Armada.DemoSeed.StandIns
 
             if (_Prompt.Contains("\nArmada: Work this conversation started has finished", StringComparison.Ordinal))
             {
-                string results = _Prompt.Substring(Math.Max(0, _Prompt.LastIndexOf("has finished. Results:", StringComparison.Ordinal)));
-                if (results.Contains(": Failed (status", StringComparison.Ordinal)) _Voice.Say("It stopped before it was done. What happened is in the update above, and the failed mission is in Needs You.");
-                else if (results.Contains(": work produced", StringComparison.Ordinal)) _Voice.Say("The work is done and passed its checks. It lands when you approve it, here or in Needs You.");
-                else _Voice.Say("That work is done and landed. The update above says what changed and how long each part took.");
+                _Voice.Say(FinishedAnswer(_Prompt.Substring(Math.Max(0, _Prompt.LastIndexOf("has finished. Results:", StringComparison.Ordinal)))));
                 return;
             }
 
             string me = _Self.Match(_Prompt) is Match found && found.Success ? found.Groups[1].Value : EmployeeSeedService.ExecutiveName;
             if (_Prompt.Contains("armada_submit_wake_outcome", StringComparison.Ordinal)) await WakeAsync().ConfigureAwait(false);
             else await AnswerAsync(me, Request()).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// What a stand-in says when the work a conversation started has finished, from the results Armada gave it.
+        /// </summary>
+        /// <param name="results">The results part of the prompt.</param>
+        /// <returns>The answer.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when results is null.</exception>
+        public static string FinishedAnswer(string results)
+        {
+            ArgumentNullException.ThrowIfNull(results);
+            if (results.Contains(": Failed (status", StringComparison.Ordinal)) return "It stopped before it was done. What happened is in the update above, and the failed mission is in Needs You.";
+            // Armada writes "finished and not merged yet" for a stage whose landing waits for a person (formerly "work produced").
+            if (results.Contains(": work produced", StringComparison.Ordinal) || results.Contains("not merged yet", StringComparison.Ordinal))
+                return "The work is done and passed its checks. It lands when you approve it, here or in Needs You.";
+            return "That work is done and landed. The update above says what changed and how long each part took.";
         }
 
         private async Task WakeAsync()
@@ -94,7 +113,14 @@ namespace Armada.DemoSeed.StandIns
             }
 
             string title = issue.Groups[1].Value.Trim();
-            McpToolCallResult sent = await _Tools.CallAsync("create_mission", new { title = "Sort: " + title, description = "Sort this issue of the storefront: " + title, employee = "Triage Lead", duty = "Triage", workspaceKind = "None", vesselId = await VesselAsync("storefront").ConfigureAwait(false) }).ConfigureAwait(false);
+            string? storefront = await VesselAsync("storefront").ConfigureAwait(false);
+            if (storefront == null)
+            {
+                await OutcomeAsync("Quiet", "An issue came in, but there is no repository to sort it for.").ConfigureAwait(false);
+                return;
+            }
+
+            McpToolCallResult sent = await _Tools.CallAsync("create_mission", new { title = "Sort: " + title, description = "Sort this issue of the storefront: " + title, employee = "Triage Lead", duty = "Triage", workspaceKind = "None", vesselId = storefront }).ConfigureAwait(false);
             bool asks = McpToolClient.RenderResultText(sent).Contains("aap_", StringComparison.Ordinal);
             await OutcomeAsync("Acted", (asks ? "Asked whether the Triage Lead may sort the issue \"" : "The Triage Lead sorts the issue \"") + title + "\".").ConfigureAwait(false);
         }
@@ -161,6 +187,10 @@ namespace Armada.DemoSeed.StandIns
                 McpToolCallResult saved = await _Tools.CallAsync("create_memory", new { memoryScope = "Employee", key = "note-" + Guid.NewGuid().ToString("N").Substring(0, 8), summary = note.Length > 80 ? note.Substring(0, 80) : note, content = note }).ConfigureAwait(false);
                 Report(saved, "I will remember: " + note + ".", "I asked you whether I may keep that. The proposal is below.");
             }
+            else if (asked.Contains("no repository", StringComparison.Ordinal))
+            {
+                _Voice.Say(NoRepositoryAnswer);
+            }
             else if (asked.Contains("small things", StringComparison.Ordinal) && vp)
             {
                 McpToolCallResult given = await _Tools.CallAsync("assign_work", new { employee = "Engineering Director", kind = "Question", title = "Small things", instructions = "Have the small things done that wait in the backlog. Tell me who does what." }).ConfigureAwait(false);
@@ -168,7 +198,13 @@ namespace Armada.DemoSeed.StandIns
             }
             else if (me == "Engineering Director")
             {
-                string vessel = await VesselAsync("help-center").ConfigureAwait(false);
+                string? vessel = await VesselAsync("help-center").ConfigureAwait(false);
+                if (vessel == null)
+                {
+                    _Voice.Say(NoRepositoryAnswer);
+                    return;
+                }
+
                 McpToolCallResult given = await _Tools.CallAsync("assign_work", new { employee = "Docs Writer", kind = "Mission", title = "Help page about the empty cart", vesselId = vessel, instructions = "Write in docs/changes what an empty cart does." }).ConfigureAwait(false);
                 Report(given, "The Docs Writer does the help page. The rest needs a decision of the product first.", "I asked whether I may hand that over.");
             }
@@ -180,7 +216,13 @@ namespace Armada.DemoSeed.StandIns
 
         private async Task DispatchAsync(string voyage, string title, string description, string pipeline, bool may)
         {
-            string vessel = await VesselAsync("storefront").ConfigureAwait(false);
+            string? vessel = await VesselAsync("storefront").ConfigureAwait(false);
+            if (vessel == null)
+            {
+                _Voice.Say(NoRepositoryAnswer);
+                return;
+            }
+
             McpToolCallResult sent = await _Tools.CallAsync("dispatch", new { title = voyage, vesselId = vessel, pipeline, missions = new[] { new { title, description } } }).ConfigureAwait(false);
             Report(sent, "The team is on it" + (pipeline == "FullPipeline" ? ": specification, plan, build, usability, tests, lint and review" : ": one engineer and the Judge") + ". When it passed, you find it in Needs You and decide whether it lands.", may ? "I asked you whether I may start this." : "I prepared it. Approve the proposal below and the work starts.");
         }
@@ -192,13 +234,32 @@ namespace Armada.DemoSeed.StandIns
             else _Voice.Say(result.IsError || answer.Contains("\"Error\"", StringComparison.Ordinal) ? "That did not work. Armada answered: " + answer : done);
         }
 
-        private async Task<string> VesselAsync(string name)
+        /// <summary>
+        /// The repository a request goes to: the one named, else the first one the organization has (an organization of its
+        /// own has none of the seeded names), else none.
+        /// </summary>
+        /// <param name="vessels">Name and id of each repository, in the order Armada listed them.</param>
+        /// <param name="wanted">Name of the seeded repository the request is for.</param>
+        /// <returns>Id of the repository, or null when there is none.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when vessels or wanted is null.</exception>
+        public static string? ChooseRepository(IReadOnlyList<KeyValuePair<string, string>> vessels, string wanted)
+        {
+            ArgumentNullException.ThrowIfNull(vessels);
+            ArgumentNullException.ThrowIfNull(wanted);
+            foreach (KeyValuePair<string, string> vessel in vessels)
+                if (String.Equals(vessel.Key, wanted, StringComparison.Ordinal)) return vessel.Value;
+            return vessels.Count > 0 ? vessels[0].Value : null;
+        }
+
+        private async Task<string?> VesselAsync(string name)
         {
             string answer = McpToolClient.RenderResultText(await _Tools.CallAsync("enumerate", new { entityType = "vessels", maxResults = 50 }).ConfigureAwait(false));
             JsonArray? vessels = JsonNode.Parse(answer)?["Objects"]?.AsArray() ?? JsonNode.Parse(answer)?["objects"]?.AsArray();
-            foreach (JsonNode? vessel in vessels ?? new JsonArray())
-                if (String.Equals((string?)(vessel?["Name"] ?? vessel?["name"]), name, StringComparison.Ordinal)) return (string?)(vessel?["Id"] ?? vessel?["id"]) ?? "";
-            throw new InvalidOperationException("The repository " + name + " was not found in: " + answer);
+            if (vessels == null) throw new InvalidOperationException("Armada did not list the repositories: " + answer);
+            List<KeyValuePair<string, string>> found = new List<KeyValuePair<string, string>>();
+            foreach (JsonNode? vessel in vessels)
+                found.Add(new KeyValuePair<string, string>((string?)(vessel?["Name"] ?? vessel?["name"]) ?? "", (string?)(vessel?["Id"] ?? vessel?["id"]) ?? ""));
+            return ChooseRepository(found, name);
         }
 
         // The last thing somebody said, a person or Armada for an employee, without what Armada adds after it. What was said

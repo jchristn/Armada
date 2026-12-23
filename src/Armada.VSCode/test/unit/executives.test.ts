@@ -8,8 +8,8 @@ import { answerProposal } from '../../src/surfaces/ask/proposalAnswers';
 import { hostHandledRoute } from '../../src/surfaces/dashboard/protocol';
 import { OpsStatusBar } from '../../src/surfaces/ops/opsStatusBar';
 import { OpsStore } from '../../src/surfaces/ops/opsStore';
-import { inboxTier, NEEDS_YOU_MORE_COMMAND, NeedsYouTreeProvider } from '../../src/surfaces/ops/opsTrees';
-import { useAdmiral } from '../../src/transport/hostClient';
+import { inboxTier, NEEDS_YOU_MORE_COMMAND, NeedsYouTreeProvider, type OpsNode } from '../../src/surfaces/ops/opsTrees';
+import { useAdmiral, useSignedInUser } from '../../src/transport/hostClient';
 import { MockFetch } from '../fakes/fetch';
 import { fake } from '../fakes/vscode';
 
@@ -141,6 +141,18 @@ describe('answering a request', () => {
     assert.ok(fake.messages.some((m) => m.text.includes('This no longer waits for an answer.')));
   });
 
+  it('says you answered on another device when the first answer was your own', async () => {
+    admiral().on('POST', '/api/v1/inbox/prp_1/answer', { status: 409, json: { Error: 'Conflict', Message: 'answered', Data: { Code: 'AlreadyAnswered', AnsweredByUserId: 'usr_me', AnsweredByName: 'admin@armada', Answer: 'Yes, as store credit', AnsweredUtc: '2026-12-23T22:26:29Z' } } });
+    useSignedInUser('usr_me');
+    assert.strictEqual((await answerProposal('prp_1', 'approve')).outcome, 'gone');
+    assert.ok(fake.messages.some((m) => m.text.includes('You answered this on another device: Yes, as store credit')), JSON.stringify(fake.messages));
+    fake.reset();
+    admiral().on('POST', '/api/v1/inbox/prp_1/answer', { status: 409, json: { Error: 'Conflict', Message: 'answered', Data: { Code: 'AlreadyAnswered', AnsweredByUserId: 'usr_me', AnsweredByName: 'admin@armada', Answer: 'No', AnsweredUtc: '2026-12-23T22:26:29Z' } } });
+    useSignedInUser('usr_other');
+    await answerProposal('prp_1', 'approve');
+    assert.ok(fake.messages.some((m) => m.text.includes('admin@armada answered this: No')), JSON.stringify(fake.messages));
+  });
+
   it('says what moved when the question went out of date, and that nothing was applied', async () => {
     admiral().on('POST', '/api/v1/inbox/prp_1/answer', { status: 409, json: { Error: 'Conflict', Message: 'Out of date.', Data: { Code: 'Stale', Moved: 'The branch has other commits now than the ones you were asked about.', AnsweredUtc: '2026-12-19T16:39:00Z' } } });
     assert.strictEqual((await answerProposal('prp_1', 'approve')).outcome, 'gone');
@@ -149,26 +161,53 @@ describe('answering a request', () => {
 });
 
 describe('needs you and the status bar', () => {
-  it('sorts items into answers, problems and notices, a page at a time', async () => {
+  it('sorts items into answers, problems and notices, each tier a page at a time, and shows every tier', async () => {
     const wire = (i: InboxItem): Record<string, unknown> => ({ Id: i.id, Kind: i.kind, Tier: i.tier, Severity: i.severity, Title: i.title, Detail: '', EntityType: null, EntityId: i.entityId, Href: i.href });
     admiral().on('POST', '/api/v1/inbox/enumerate', { json: page([
       ...Array.from({ length: 20 }, (_, n) => wire(item('failed', n))),
-      ...Array.from({ length: 10 }, (_, n) => wire(item('proposal', 100 + n, 'Decision'))),
+      ...Array.from({ length: 30 }, (_, n) => wire(item('proposal', 100 + n, 'Decision'))),
       wire(item('model_alert', 200, 'Notice')),
     ]) });
     const store = new OpsStore({ isConnected: () => true });
     await store.refresh('inbox');
     assert.strictEqual(inboxTier(item('review', 1)), 'Decision', 'an Admiral before 2.0 sends no tier');
     const tree = new NeedsYouTreeProvider(store);
+    const label = (r: OpsNode): string => (r.kind === 'group' || r.kind === 'message' ? r.label : r.kind);
     const roots = tree.getChildren();
-    assert.deepStrictEqual(roots.map((r) => (r.kind === 'group' || r.kind === 'message' ? r.label : r.kind)), ['Waiting for your approval (10)', 'Needs intervention (20)', 'Show more (6 left)']);
-    const more = roots[2];
+    // A Monday with more than a page waiting still shows that something is good to know.
+    assert.deepStrictEqual(roots.map(label), ['Waiting for your approval (30)', 'Needs intervention (20)', 'Good to know (1)']);
+    const decisions = tree.getChildren(roots[0]);
+    assert.strictEqual(decisions.length, 26);
+    const more = decisions[25];
+    assert.strictEqual(label(more), 'Show more (5 left)');
     assert.ok(more.kind === 'message' && more.command === NEEDS_YOU_MORE_COMMAND);
-    tree.showMore();
-    assert.deepStrictEqual(tree.getChildren().map((r) => (r.kind === 'group' || r.kind === 'message' ? r.label : r.kind)), ['Waiting for your approval (10)', 'Needs intervention (20)', 'Good to know (1)']);
-    const proposal = tree.getTreeItem(tree.getChildren(roots[0])[0]) as unknown as { contextValue: string };
+    assert.deepStrictEqual((tree.getTreeItem(more) as unknown as { command: { arguments: unknown[] } }).command.arguments, ['Decision']);
+    assert.strictEqual(tree.getChildren(roots[1]).length, 20, 'a tier within a page has no Show more');
+    tree.showMore('Decision');
+    assert.strictEqual(tree.getChildren(tree.getChildren()[0]).length, 30);
+    const proposal = tree.getTreeItem(decisions[0]) as unknown as { contextValue: string };
     assert.match(proposal.contextValue, /armadaInbox\.proposal\b/);
     assert.match(proposal.contextValue, /armadaInbox\.answerable\b/);
+  });
+
+  it('reads Needs You again on a timer, so an item that comes due by time alone shows without an event', async () => {
+    let served = 0;
+    admiral().on('POST', '/api/v1/inbox/enumerate', () => ({ json: page(served++ === 0 ? [] : [{ Id: 'trn_1', Kind: 'turn_waiting', Tier: 'Problem', Severity: 'Warning', Title: 'App Reviewer waits for an answer from CEO', Detail: '', EntityType: 'turn', EntityId: 'trn_1', Href: '/captains' }]) }));
+    const ticks: Array<() => void> = [];
+    let connected = true;
+    const store = new OpsStore({ isConnected: () => connected, setInterval: (run) => { ticks.push(run); return { dispose: () => undefined }; } });
+    await store.refresh('inbox');
+    assert.strictEqual(store.inbox.length, 0);
+    const watch = store.watchInbox();
+    assert.strictEqual(ticks.length, 1, 'one timer');
+    ticks[0]();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.deepStrictEqual(store.inbox.map((i) => i.kind), ['turn_waiting']);
+    connected = false;
+    ticks[0]();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.strictEqual(served, 2, 'nothing is asked while disconnected');
+    watch.dispose();
   });
 
   it('counts the missions at work and shows when work is frozen', async () => {
