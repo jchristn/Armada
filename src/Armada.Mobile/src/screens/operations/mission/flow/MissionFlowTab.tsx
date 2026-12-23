@@ -16,7 +16,7 @@ import { useTheme } from '../../../../theme/ThemeContext';
 import { radius, spacing } from '../../../../theme/typography';
 import { FlowHandover, FlowStepCard } from './FlowStepCard';
 import { FlowStepSheet } from './FlowStepSheet';
-import { flowColumns, flowItems, opensSheet, type FlowItem } from './flowItems';
+import { flowItems, flowSideColumn, opensSheet, splitFlowItems, type FlowItem } from './flowItems';
 
 /** How often the times of a journey that goes on move forward. */
 export const FLOW_TICK_MS = 5000;
@@ -55,7 +55,8 @@ export interface MissionFlowTabProps {
 /**
  * The Flow tab of a mission: every employee the work passed through, in order, what each handed over and how it ended.
  * A phone lists the steps as cards, one under the other; a branch or a rework is moved in and its handover says so. A
- * tablet (also the mission beside its list) puts the same cards two or three to a row, numbered in the order the work took. Tapping a step opens its sheet
+ * tablet (also the mission beside its list) keeps the main chain (request, steps, result) in one column, top to bottom,
+ * and puts the linked missions in a column beside it, each saying which step it hangs off. Tapping a step opens its sheet
  * (FlowStepSheet). Built on the dashboard's flow logic (lib/missionFlow, missionFlowLayout, missionFlowWords).
  */
 export function MissionFlowTab({ mission, onOpen }: MissionFlowTabProps) {
@@ -86,7 +87,7 @@ export function MissionFlowTab({ mission, onOpen }: MissionFlowTabProps) {
   const [selected, setSelected] = useState<string | null>(null);
 
   if (!flow || !graph || !stats) return <LoadingState label={t('Loading...')} />;
-  const columns = flowColumns(paneWidth, isTablet);
+  const side = flowSideColumn(paneWidth, isTablet);
   const viewedId = viewedNodeId(graph, mission.id);
   const node = graph.nodes.find((candidate) => candidate.id === selected) ?? null;
   const press = (item: FlowItem) => {
@@ -95,13 +96,12 @@ export function MissionFlowTab({ mission, onOpen }: MissionFlowTabProps) {
     else if (flow.voyageId) onOpen(`/voyages/${encodeURIComponent(flow.voyageId)}`);
   };
   const card = (item: FlowItem, indent: boolean) => (
-    <View key={item.node.id} style={columns > 1 ? styles.cell : null}>
+    <View key={item.node.id}>
       <FlowHandover item={item} flow={flow} words={words} indent={indent} />
       <FlowStepCard item={item} flow={flow} outcome={graph.outcome} words={words} viewed={item.node.id === viewedId} indent={indent} onPress={press} />
     </View>
   );
-  const rows: FlowItem[][] = [];
-  for (let index = 0; index < items.length; index += columns) rows.push(items.slice(index, index + columns));
+  const { main, linked } = splitFlowItems(items);
 
   return (
     <View style={styles.fill} testID="mission-flow">
@@ -125,16 +125,15 @@ export function MissionFlowTab({ mission, onOpen }: MissionFlowTabProps) {
         ) : null}
         <FlowNumbers stats={stats} words={words} />
         {flow.truncated ? <AppText variant="caption" muted>{t('This journey is very long. The oldest stages are not shown.')}</AppText> : null}
-        {columns === 1 ? (
-          <View style={styles.list} testID="mission-flow-list">{items.map((item) => card(item, true))}</View>
+        {!side || linked.length === 0 ? (
+          <View style={[styles.list, side ? styles.readable : null]} testID="mission-flow-list">{items.map((item) => card(item, true))}</View>
         ) : (
-          <View style={styles.grid} testID="mission-flow-grid">
-            {rows.map((row, index) => (
-              <View key={index} style={styles.gridRow} testID={`mission-flow-row-${index}`}>
-                {row.map((item) => card(item, false))}
-                {row.length < columns ? Array.from({ length: columns - row.length }, (_value, pad) => <View key={`pad${pad}`} style={styles.cell} />) : null}
-              </View>
-            ))}
+          <View style={styles.columns} testID="mission-flow-columns">
+            <View style={styles.mainColumn} testID="mission-flow-main">{main.map((item) => card(item, true))}</View>
+            <View style={styles.sideColumn} testID="mission-flow-linked">
+              <AppText variant="subheading" muted accessibilityRole="header" style={styles.sideTitle}>{t('Linked missions')}</AppText>
+              {linked.map((item) => card(item, false))}
+            </View>
           </View>
         )}
       </ScrollView>
@@ -159,7 +158,10 @@ const styles = StyleSheet.create({
   numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   number: { flexGrow: 1, flexBasis: 100, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   list: { gap: 0 },
-  grid: { gap: spacing.md },
-  gridRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'stretch' },
-  cell: { flex: 1, minWidth: 0 },
+  // Without linked missions the chain keeps a readable width on a wide pane.
+  readable: { width: '100%', maxWidth: 720 },
+  columns: { flexDirection: 'row', gap: spacing.lg, alignItems: 'flex-start' },
+  mainColumn: { flex: 3, minWidth: 0 },
+  sideColumn: { flex: 2, minWidth: 0 },
+  sideTitle: { textTransform: 'uppercase', marginTop: spacing.xs },
 });

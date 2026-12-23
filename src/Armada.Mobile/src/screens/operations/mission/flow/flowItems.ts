@@ -6,15 +6,13 @@ import type { FlowWords } from '@dashboard/lib/missionFlowWords';
 /** Lanes a card on a phone is moved in by at most, so a long run of reworks keeps its cards readable. */
 export const MAX_INDENT = 3;
 
-/** On a phone (a phone in landscape too), panes at least this wide show the cards two to a row. */
-export const FLOW_GRID_MIN_WIDTH = 600;
+/** On a phone (a phone in landscape too), panes at least this wide put linked missions in a column of their own. */
+export const FLOW_COLUMNS_MIN_WIDTH = 600;
 /**
- * On a tablet the cards stand two to a row from this pane width: the mission beside its list in portrait (an iPad 13 or
- * an Android tablet) is about 430 to 470 wide, and a card of half of that still holds its lines.
+ * On a tablet linked missions get a column of their own from this pane width: the mission beside its list in portrait
+ * (an iPad 13 or an Android tablet) is about 430 to 470 wide.
  */
-export const FLOW_TABLET_GRID_MIN_WIDTH = 420;
-/** Panes at least this wide get three columns. */
-export const FLOW_THREE_COLUMN_WIDTH = 900;
+export const FLOW_TABLET_COLUMNS_MIN_WIDTH = 420;
 
 /** One card of the flow on the phone and what came into it. */
 export interface FlowItem {
@@ -48,10 +46,32 @@ export function flowItems(graph: FlowGraph): FlowItem[] {
   });
 }
 
-/** How many columns of cards a pane of this width shows, on a tablet or on a phone. */
-export function flowColumns(paneWidth: number, tablet: boolean): number {
-  if (paneWidth >= FLOW_THREE_COLUMN_WIDTH) return 3;
-  return paneWidth >= (tablet ? FLOW_TABLET_GRID_MIN_WIDTH : FLOW_GRID_MIN_WIDTH) ? 2 : 1;
+/** Whether a pane this wide shows the linked missions in a column beside the main chain, on a tablet or on a phone. */
+export function flowSideColumn(paneWidth: number, tablet: boolean): boolean {
+  return paneWidth >= (tablet ? FLOW_TABLET_COLUMNS_MIN_WIDTH : FLOW_COLUMNS_MIN_WIDTH);
+}
+
+/** Linked missions (parent, child, other slice, and the rest of them), which stand beside the main chain on a wide pane. */
+export const isLinked = (node: FlowNode): boolean => node.kind === 'parent' || node.kind === 'link' || node.kind === 'more';
+
+/**
+ * The main chain (the request, every run in order, the result) and the linked missions apart. A linked card always says
+ * which step it hangs off, and a step whose handover came from a linked card shows none in the chain.
+ */
+export function splitFlowItems(items: readonly FlowItem[]): { main: FlowItem[]; linked: FlowItem[] } {
+  const byId = new Map(items.map((item) => [item.node.id, item.node]));
+  const main = items.filter((item) => !isLinked(item.node)).map((item, index, list) => {
+    const incoming = item.incoming && byId.get(item.incoming.from) && isLinked(byId.get(item.incoming.from)!) ? null : item.incoming;
+    const previous = index > 0 ? list[index - 1].node.id : null;
+    return { ...item, indent: item.indent, incoming, from: incoming && incoming.from !== previous ? byId.get(incoming.from) ?? null : null };
+  });
+  const linked = items.filter((item) => isLinked(item.node)).map((item) => ({
+    ...item,
+    indent: 0,
+    incoming: item.node.kind === 'parent' ? null : item.incoming,
+    from: item.incoming && item.node.kind !== 'parent' ? byId.get(item.incoming.from) ?? null : null,
+  }));
+  return { main, linked };
 }
 
 /** Work that came back or ran again, which the list marks as such. */

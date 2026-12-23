@@ -73,8 +73,9 @@ employee and its duty, its status in words and with an icon, the captain and mod
 you opened is marked **This stage**. The line above a card says what was handed over (a plan, a commit, a verdict,
 findings). Work that came back or ran again (sent back, run again, a stronger captain, a rescue) has its own icon and an amber line
 that says so. On a phone the cards are one under the other in the order the work took, and a rework or a branch is moved in. On a
-tablet they stand two to a row, also beside the mission list (three on a wide window), numbered in the same order. A parent or child mission is a card
-that opens that mission's own flow. Tap a step to open it: a full-screen sheet on a phone, a large sheet on a tablet,
+tablet, also beside the mission list, the request, the steps and the result stay in one column, top to bottom, and
+the parent, child and other slice missions stand in a **Linked missions** column beside it, each saying which step it
+hangs off. A linked mission's card opens that mission's own flow. Tap a step to open it: a full-screen sheet on a phone, a large sheet on a tablet,
 with the X in its upper right. It has **Inputs** (the brief and what the step before handed over, with its summary),
 **Output** (the run summary), **Telemetry** and **Result**. Briefs and summaries are drawn as markdown. Each section has a
 copy button in its upper right that copies the section as text, with the brief and the summary as they were written.

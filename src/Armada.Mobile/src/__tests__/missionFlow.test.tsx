@@ -6,7 +6,7 @@ import { eightStages, missionOf, reworkLoop, singleStage, stage, flow as journey
 import { appPathFromLink } from '../navigation/deepLinks';
 import { missionDetailTab } from '../screens/operations/MissionDetail';
 import { MissionFlowTab } from '../screens/operations/mission/flow/MissionFlowTab';
-import { flowColumns, flowItems, sectionMarkdown } from '../screens/operations/mission/flow/flowItems';
+import { flowItems, flowSideColumn, sectionMarkdown, splitFlowItems } from '../screens/operations/mission/flow/flowItems';
 import { FLOW_LOG_LINES } from '../screens/operations/mission/flow/FlowStepSheet';
 import { PaneWidthContext } from '../components/ui';
 import { expectAccessible } from '../test/a11y';
@@ -88,13 +88,19 @@ describe('flow items', () => {
     expect(items[0].incoming).toBeNull();
   });
 
-  it('chooses one column on a phone and two or three on a tablet', () => {
-    expect(flowColumns(390, false)).toBe(1);
-    expect(flowColumns(590, false)).toBe(1);
-    expect(flowColumns(434, true)).toBe(2);
-    expect(flowColumns(776, true)).toBe(2);
-    expect(flowColumns(1118, true)).toBe(3);
-    expect(flowColumns(390, true)).toBe(1);
+  it('puts linked missions beside the chain on a tablet and on a wide phone pane only', () => {
+    expect(flowSideColumn(390, false)).toBe(false);
+    expect(flowSideColumn(590, false)).toBe(false);
+    expect(flowSideColumn(434, true)).toBe(true);
+    expect(flowSideColumn(390, true)).toBe(false);
+  });
+
+  it('splits the main chain from the linked missions without losing the order', () => {
+    const { main, linked } = splitFlowItems(flowItems(buildFlowGraph(eightStages())));
+    expect(main.map((item) => item.node.kind)).toEqual(['request', 'run', 'run', 'run', 'run', 'run', 'run', 'run', 'run', 'result']);
+    expect(linked.map((item) => item.node.id)).toEqual(['link:p1', 'link:c1']);
+    expect(main[0].incoming).toBeNull();
+    expect(linked[1].from?.id).toBe('result');
   });
 
   it('copies prose as written and facts as label and value', () => {
@@ -159,37 +165,48 @@ describe('MissionFlowTab on a phone', () => {
 });
 
 describe('MissionFlowTab on a tablet', () => {
-  it('puts the cards two to a row on an Android tablet and three on an iPad 13 in landscape, in order', async () => {
-    mockWindow.width = 1024;
-    mockWindow.height = 1366;
-    await show();
+  const ids = (testID: string) => within(screen.getByTestId(testID)).queryAllByTestId(/^flow-card-/).map((element) => String(element.props.testID).slice('flow-card-'.length));
+
+  it('keeps the main chain in one column and the linked missions beside it on an iPad 13', async () => {
+    mockWindow.width = 1032;
+    mockWindow.height = 1376;
+    await show(eightStages(), 's2');
     expect(screen.queryByTestId('mission-flow-list')).toBeNull();
-    const first = within(screen.getByTestId('mission-flow-row-0'));
-    expect(first.getByTestId('flow-card-request')).toBeTruthy();
-    expect(first.getByTestId('flow-card-run:build:1')).toBeTruthy();
-    expect(screen.queryByTestId('mission-flow-row-3')).toBeNull();
-    expect(indentOf('run:build1:1')).toBe(0);
-    // Its handover still says that the work came back.
-    expect(within(screen.getByTestId('flow-handover-run:build1:1')).getByText(/Sent back/)).toBeTruthy();
+    expect(ids('mission-flow-main')).toEqual(['request', 'run:s0:1', 'run:s1:1', 'run:s2:1', 'run:s3:1', 'run:s4:1', 'run:s5:1', 'run:s6:1', 'run:s7:1', 'result']);
+    expect(ids('mission-flow-linked')).toEqual(['link:p1', 'link:c1']);
+    expect(within(screen.getByTestId('mission-flow-linked')).getByText('Linked missions')).toBeTruthy();
+    // A linked card says which step it hangs off; the request shows no handover from the parent.
+    expect(within(screen.getByTestId('flow-handover-link:c1')).getByText(/^From Result: Linked/)).toBeTruthy();
+    expect(screen.queryByTestId('flow-handover-request')).toBeNull();
+    expect(within(screen.getByTestId('flow-handover-run:s1:1')).getByText(/Plan/)).toBeTruthy();
   });
 
-  it('keeps two to a row beside the mission list on an Android tablet in portrait', async () => {
+  it('keeps a rework in the main column with its amber label on an Android tablet', async () => {
+    mockWindow.width = 1280;
+    mockWindow.height = 800;
+    const journey = reworkLoop();
+    journey.links = eightStages().links.map((linkOf) => ({ ...linkOf, stageMissionId: 'build' }));
+    await show(journey);
+    expect(ids('mission-flow-main')).toEqual(['request', 'run:build:1', 'run:judge:1', 'run:build1:1', 'run:judge1:1', 'result']);
+    expect(within(screen.getByTestId('flow-handover-run:build1:1')).getByText(/Sent back/)).toBeTruthy();
+    expect(indentOf('run:build1:1')).toBeGreaterThan(indentOf('run:build:1'));
+  });
+
+  it('keeps the two columns beside the mission list on an Android tablet in portrait', async () => {
     mockWindow.width = 800;
     mockWindow.height = 1280;
-    api.getMissionFlow.mockResolvedValue(reworkLoop());
-    await renderScreen(<PaneWidthContext.Provider value={434}><MissionFlowTab mission={missionOf(reworkLoop().stages[1])} onOpen={jest.fn()} /></PaneWidthContext.Provider>);
+    api.getMissionFlow.mockResolvedValue(eightStages());
+    await renderScreen(<PaneWidthContext.Provider value={434}><MissionFlowTab mission={missionOf(eightStages().stages[2])} onOpen={jest.fn()} /></PaneWidthContext.Provider>);
     await screen.findByTestId('flow-numbers');
-    const first = within(screen.getByTestId('mission-flow-row-0'));
-    expect(first.getByTestId('flow-card-run:build:1')).toBeTruthy();
+    expect(ids('mission-flow-linked')).toEqual(['link:p1', 'link:c1']);
   });
 
-  it('uses three columns when the pane is wide', async () => {
+  it('shows one column without linked missions, and the phone keeps its list', async () => {
     mockWindow.width = 1366;
     mockWindow.height = 1024;
     await show();
-    const first = within(screen.getByTestId('mission-flow-row-0'));
-    expect(first.getByTestId('flow-card-run:judge:1')).toBeTruthy();
-    expect(screen.queryByTestId('mission-flow-row-2')).toBeNull();
+    expect(screen.getByTestId('mission-flow-list')).toBeTruthy();
+    expect(screen.queryByTestId('mission-flow-columns')).toBeNull();
   });
 
   it('opens a step in a large centered sheet with its sections side by side', async () => {

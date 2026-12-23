@@ -21149,7 +21149,8 @@
         "Back to {{name}}": "Volver a {{name}}",
         "The journey could not be read.": "No se pudo leer el recorrido.",
         "Summary of {{name}}": "Resumen de {{name}}",
-        "From {{name}}: {{what}}": "De {{name}}: {{what}}"
+        "From {{name}}: {{what}}": "De {{name}}: {{what}}",
+        "Linked missions": "Misiones vinculadas"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41844,7 +41845,8 @@
         "Back to {{name}}": "返回 {{name}}",
         "The journey could not be read.": "无法读取此流程。",
         "Summary of {{name}}": "{{name}} 的摘要",
-        "From {{name}}: {{what}}": "来自 {{name}}：{{what}}"
+        "From {{name}}: {{what}}": "来自 {{name}}：{{what}}",
+        "Linked missions": "关联任务"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -62517,7 +62519,8 @@
         "Back to {{name}}": "返回 {{name}}",
         "The journey could not be read.": "無法讀取此流程。",
         "Summary of {{name}}": "{{name}} 的摘要",
-        "From {{name}}: {{what}}": "來自 {{name}}：{{what}}"
+        "From {{name}}: {{what}}": "來自 {{name}}：{{what}}",
+        "Linked missions": "關聯任務"
       },
       "sections": {}
     },
@@ -83172,7 +83175,8 @@
         "Back to {{name}}": "返去 {{name}}",
         "The journey could not be read.": "讀唔到呢個流程。",
         "Summary of {{name}}": "{{name}} 嘅摘要",
-        "From {{name}}: {{what}}": "嚟自 {{name}}：{{what}}"
+        "From {{name}}: {{what}}": "嚟自 {{name}}：{{what}}",
+        "Linked missions": "關聯任務"
       },
       "sections": {}
     },
@@ -103834,7 +103838,8 @@
         "Back to {{name}}": "{{name}} に戻る",
         "The journey could not be read.": "経路を読み込めませんでした。",
         "Summary of {{name}}": "{{name}} の概要",
-        "From {{name}}: {{what}}": "{{name}} から: {{what}}"
+        "From {{name}}: {{what}}": "{{name}} から: {{what}}",
+        "Linked missions": "リンクされたミッション"
       },
       "sections": {}
     },
@@ -124491,7 +124496,8 @@
         "Back to {{name}}": "Zurück zu {{name}}",
         "The journey could not be read.": "Der Ablauf konnte nicht gelesen werden.",
         "Summary of {{name}}": "Zusammenfassung von {{name}}",
-        "From {{name}}: {{what}}": "Von {{name}}: {{what}}"
+        "From {{name}}: {{what}}": "Von {{name}}: {{what}}",
+        "Linked missions": "Verknüpfte Missionen"
       },
       "sections": {}
     },
@@ -145146,7 +145152,8 @@
         "Back to {{name}}": "Retour à {{name}}",
         "The journey could not be read.": "Le parcours n'a pas pu être lu.",
         "Summary of {{name}}": "Résumé de {{name}}",
-        "From {{name}}: {{what}}": "De {{name}} : {{what}}"
+        "From {{name}}: {{what}}": "De {{name}} : {{what}}",
+        "Linked missions": "Missions liées"
       },
       "sections": {}
     },
@@ -165801,7 +165808,8 @@
         "Back to {{name}}": "Torna a {{name}}",
         "The journey could not be read.": "Non è stato possibile leggere il percorso.",
         "Summary of {{name}}": "Riepilogo di {{name}}",
-        "From {{name}}: {{what}}": "Da {{name}}: {{what}}"
+        "From {{name}}: {{what}}": "Da {{name}}: {{what}}",
+        "Linked missions": "Missioni collegate"
       },
       "sections": {}
     }
