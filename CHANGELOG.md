@@ -487,6 +487,10 @@ Nothing. What 1.x had deprecated is removed.
 - `benchmarks/config/gate-endpoints.example.json` matches what Armada.Gate reads.
 - A tenant export on Windows no longer fails when its status is read while it runs.
 - The reviewer battery no longer grades a review before its verdict is saved.
+- A tenant export that is read while it finishes is no longer reported as interrupted by a server restart.
+- A voyage is saved Complete only after its pipeline stages are settled, so a reader of a completed voyage no longer finds
+  stages still WorkProduced and without a completion time.
+- **A2A:** a task read just as its last state is saved keeps that state's message, so a rejection keeps its `armadaCode`.
 
 ### Security
 
