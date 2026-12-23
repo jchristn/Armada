@@ -6035,7 +6035,18 @@ here.
   `install-verify.yml` and `scripts/common/e2e-split-mode.sh` with a credential in place of the API key, and
   `Armada.Benchmark`, `Armada.LoadGenerator` and `Test.Smoke` build and run against the 2.0 surface. The reliability
   gate (`src/Armada.Gate`) gets a short run, and a full one only if Joel asks. CI is green on the branch head. R1
-  and R13. Evidence:
+  and R13. Evidence: So far, on `c8f7fd5f7` (full11, 2026-12-22, fixes joined in `3cacca5fb`): the console runner
+  11,140 cases (11,068 passed, 67 skipped, 5 failed on a loaded machine and passed again), xUnit and NUnit the same
+  set (NUnit's 60 s case limit fails cases that take longer even in the console run); database parity on SQLite and
+  PostgreSQL, 859 cases each; dashboard 2,891, phone 1,942, VS Code 382, TypeScript SDK 456, Python SDK 307; the
+  Postman runner 55 of 55; the four images built locally, the compose stack smoke-tested with the first password;
+  the Kubernetes manifests valid; `Armada.Benchmark`, `Armada.LoadGenerator`, `Test.Smoke` and a short stub-only
+  gate run. Fixed on the way, each failing first: a mission's live diff showed values handed to its run (REST and
+  `get_mission_diff`), the phone's lint, the gate's example endpoint file. On GitHub: ci, db-parity and
+  install-verify passed; full failed (the phone's lint and parity, and eight cases on Windows and macOS) and
+  security failed on two new npm advisories (`plist`, `parse5`), both being fixed. Left: those fixes and a green
+  full and security run, `e2e-split-mode.sh --logins` (expects pre-2.0 behaviour), R1 (needs real captains). R13:
+  executive tools 14,669 tokens of 14,700.
 - [ ] **AG-11.11** Simulated user testing. The six users of `SIMULATED_USER_TESTING.md` take the head of the branch
   through its whole range on every client, in the scenario format of [Iteration passes](#iteration-passes). The
   single-path scenarios are joined by a Monday with thirty items waiting across all three tiers, one decision

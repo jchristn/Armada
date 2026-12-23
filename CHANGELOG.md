@@ -478,6 +478,7 @@ Nothing. What 1.x had deprecated is removed.
   names `armada login --code` for the one-time code. Members are no longer sent to the setup wizard. The note that says why a
   message waits wraps instead of being cut off.
 - **TypeScript SDK:** an inbox answer sends `seenUtc`.
+- `benchmarks/config/gate-endpoints.example.json` matches what Armada.Gate reads.
 
 ### Security
 
@@ -539,6 +540,8 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
 - **YamlDotNet 18.1.2:** deeply nested YAML in a manifest could exhaust the stack (GHSA-r5w3-c3gf-w53h).
 - **An approval runs only the proposal its device showed.** A changed proposal is refused with `ProposalChanged` and still
   waits, on every client, the CLI and MCP.
+- **A mission's live diff is redacted.** Read before its diff was saved, `GET /api/v1/missions/{id}/diff` and
+  `get_mission_diff` showed values handed to its run; they are now hidden as in the saved diff.
 
 ## v1.7.0 (2026-12-03)
 
