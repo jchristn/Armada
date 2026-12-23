@@ -157,6 +157,26 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1, events.Count(evt => evt.EventType == "voyage.completed"), "completed once");
             }));
 
+            cases.Add(CaseAsync("stages_settle_before_the_voyage_completes", "A voyage is saved Complete only after its WorkProduced stages are settled Complete, so a reader of the Complete voyage never finds them unsettled", TestTags.Negative, async () =>
+            {
+                // The voyage was saved Complete first and its stages settled after: E2E.ParallelSlices
+                // disjoint_slices_run_concurrently read the Complete voyage's slice roots without their CompletedUtc.
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver database = testDb.Driver;
+                Voyage voyage = await database.Voyages.CreateAsync(new Voyage("staged") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                Mission worker = await database.Missions.CreateAsync(new Mission("worker") { VoyageId = voyage.Id, Status = MissionStatusEnum.WorkProduced, StartedUtc = DateTime.UtcNow.AddSeconds(-5) }).ConfigureAwait(false);
+                await database.Missions.CreateAsync(new Mission("judge") { VoyageId = voyage.Id, Status = MissionStatusEnum.Complete, DependsOnMissionId = worker.Id, CompletedUtc = DateTime.UtcNow }).ConfigureAwait(false);
+                List<Mission> missions = await database.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
+
+                await VoyageSettlement.ApplyAsync(database, voyage, VoyageStatusEnum.Complete, missions).ConfigureAwait(false);
+
+                Voyage saved = (await database.Voyages.ReadAsync(voyage.Id).ConfigureAwait(false))!;
+                Mission settled = (await database.Missions.ReadAsync(worker.Id).ConfigureAwait(false))!;
+                AssertEqual(MissionStatusEnum.Complete, settled.Status, "the stage is settled");
+                AssertNotNull(settled.CompletedUtc, "with its completion time");
+                AssertTrue(settled.CompletedUtc!.Value <= saved.CompletedUtc!.Value, "settled before the voyage completed: stage " + settled.CompletedUtc.Value.ToString("O") + ", voyage " + saved.CompletedUtc.Value.ToString("O"));
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Voyage Settlement", cases: cases);
         }
 

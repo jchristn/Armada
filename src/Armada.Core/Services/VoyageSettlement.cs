@@ -105,13 +105,16 @@ namespace Armada.Core.Services
             if (missions == null) throw new ArgumentNullException(nameof(missions));
 
             VoyageStatusEnum statusBefore = voyage.Status;
+
+            // The stages settle before the voyage is saved Complete, so that nobody who reads a Complete voyage (a client,
+            // the voyage.completed event) finds its stages still WorkProduced, without their completion time.
+            if (status == VoyageStatusEnum.Complete) await PipelineStageSettler.SettleAsync(database, missions, token).ConfigureAwait(false);
             voyage.Status = status;
             voyage.CompletedUtc = DateTime.UtcNow;
             voyage.LastUpdateUtc = DateTime.UtcNow;
             await database.Voyages.UpdateAsync(voyage, token).ConfigureAwait(false);
             if (status == VoyageStatusEnum.Complete && statusBefore != VoyageStatusEnum.Complete)
                 await RecordCompletedEventAsync(database, voyage, logging, token).ConfigureAwait(false);
-            if (status == VoyageStatusEnum.Complete) await PipelineStageSettler.SettleAsync(database, missions, token).ConfigureAwait(false);
 
             if (status == VoyageStatusEnum.Failed && blackBox != null)
             {

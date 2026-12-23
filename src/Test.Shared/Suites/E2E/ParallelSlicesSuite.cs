@@ -78,7 +78,8 @@ namespace Test.Shared.Suites.E2E
                 List<Mission> roots = missions.Where(m => m.ArchitectPlanIndex.HasValue && m.Duty == DutyEnum.Build).OrderBy(m => m.ArchitectPlanIndex).ToList();
                 AssertTrue(roots.Count >= 2, "two slice roots");
                 AssertNotEqual(roots[0].BranchName, roots[1].BranchName, "each slice has its own branch");
-                AssertTrue(roots[0].StartedUtc < roots[1].CompletedUtc && roots[1].StartedUtc < roots[0].CompletedUtc, "their wall-clock windows overlap");
+                AssertTrue(roots[0].StartedUtc < roots[1].CompletedUtc && roots[1].StartedUtc < roots[0].CompletedUtc, "their wall-clock windows overlap: "
+                    + String.Join("; ", roots.Take(2).Select(r => r.Title + " " + r.Status + " " + r.StartedUtc?.ToString("O") + " to " + r.CompletedUtc?.ToString("O"))));
             }));
 
             cases.Add(Case("overlapping_slices_run_in_plan_order", "A slice that reads what an earlier slice owns runs after it; the later one waits with SliceOverlap", async (c, fx) =>
