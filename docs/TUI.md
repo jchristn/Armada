@@ -606,7 +606,7 @@ First Answer suggests a question about the vessel you chose. Edit it if you like
 
 ### What Changed after an upgrade
 
-The first time you sign in after the server was upgraded from an older major version, the TUI opens What Changed: what moved, how to sign in again, which Harbors to update, and what the upgrade could not settle by itself. It opens once for each person in each client. Afterward it is a tab of Settings (`/server?tab=what-changed`). A server that was never upgraded has no such tab. A start route given with `--route` wins for that sign-in.
+The first time you sign in after the server was upgraded from an older major version, the TUI opens What Changed: what moved, how to sign in again, which Harbors to update, and what the upgrade could not settle by itself. It opens once for each person in each client. Afterward it is a tab of Settings (`/server?tab=what-changed`). A server that was never upgraded has no such tab. A start route given with `--route` wins for that sign-in. The page is one text: `PgUp`, `PgDn`, `Home` and `End` scroll it, also while one of its buttons has the focus. When the upgrade disabled the default password, Please check says where the one-time sign-in code is: in `first-sign-in.txt` in the Admiral's data directory, for `armada login --code`.
 
 ## Key map
 
