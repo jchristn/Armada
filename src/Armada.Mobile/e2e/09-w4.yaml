@@ -12,21 +12,10 @@ name: 09-w4
       id: "tab-ask"
     timeout: 30000
 # Delivery: a deployment and its detail.
-- tapOn:
-    id: "tab-work"
-- scrollUntilVisible:
-    element:
-      id: "nav-/delivery"
-    direction: DOWN
-    visibilityPercentage: 100
-    timeout: 60000
-# Nudge it clear of the tab bar (the bottom edge counts as visible behind it).
-- swipe:
-    start: "50%,60%"
-    end: "50%,40%"
-    duration: 600
-- tapOn:
-    id: "nav-/delivery"
+- runFlow:
+    file: common/open-place.yaml
+    env:
+      PLACE: "/delivery"
 - extendedWaitUntil:
     visible:
       id: "delivery-tab-deployments"
@@ -43,17 +32,11 @@ name: 09-w4
     timeout: 10000
 - assertVisible: "Release 2.3"
 - takeScreenshot: w4-deployment-detail
-- tapOn:
-    id: "tab-work"
 # Organization: edit an employee.
-- tapOn:
-    id: "tab-more"
-- extendedWaitUntil:
-    visible:
-      id: "more-menu"
-    timeout: 10000
-- tapOn:
-    id: "nav-/organization"
+- runFlow:
+    file: common/open-place.yaml
+    env:
+      PLACE: "/organization"
 - extendedWaitUntil:
     visible:
       id: "organization-tab-employees"
@@ -89,9 +72,7 @@ name: 09-w4
     visible: ".*Edited from the mobile E2E flow.*"
     timeout: 10000
 - takeScreenshot: w4-employee-edited
-- tapOn:
-    id: "tab-more"
-# Activity: API requests and one request's detail. Activity lives under the Work tab now, not More, so open it by link.
+# Activity: API requests and one request's detail, opened by link.
 - runFlow:
     file: common/open-link.yaml
     env:
@@ -123,24 +104,11 @@ name: 09-w4
       id: "request-title"
     timeout: 10000
 - takeScreenshot: w4-request-detail
-- tapOn:
-    id: "tab-more"
 # Settings: Default Landing Mode, save, and backup through the share sheet.
-- tapOn:
-    id: "tab-more"
-- scrollUntilVisible:
-    element:
-      id: "nav-/server"
-    direction: DOWN
-    visibilityPercentage: 100
-    timeout: 60000
-# Nudge it clear of the tab bar (the bottom edge counts as visible behind it).
-- swipe:
-    start: "50%,60%"
-    end: "50%,40%"
-    duration: 600
-- tapOn:
-    id: "nav-/server"
+- runFlow:
+    file: common/open-place.yaml
+    env:
+      PLACE: "/server"
 - extendedWaitUntil:
     visible:
       id: "settings-server"
@@ -239,4 +207,4 @@ name: 09-w4
       id: "settings-server"
     timeout: 10000
 - tapOn:
-    id: "tab-more"
+    id: "tab-work"

@@ -29,16 +29,13 @@ appId: ${APP_ID}
           id: "tab-more"
       - extendedWaitUntil:
           visible:
-            id: "more-menu"
+            id: "nav-drawer"
           timeout: 10000
       - scrollUntilVisible:
           element:
             id: "nav-/preferences"
           direction: DOWN
-      # iOS counts a row the scroll view has clipped (under the tab bar) as visible; lift it clear before tapping.
-      - swipe:
-          start: "50%, 60%"
-          end: "50%, 40%"
-          duration: 600
+          visibilityPercentage: 100
+          centerElement: true
       - tapOn:
           id: "nav-/preferences"

@@ -120,7 +120,7 @@ name: 04-ask
 - waitForAnimationToEnd:
     timeout: 5000
 - tapOn:
-    id: "tab-more"
+    id: "tab-approvals"
 - waitForAnimationToEnd:
     timeout: 5000
 - tapOn:

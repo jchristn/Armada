@@ -1,4 +1,4 @@
-# Sign out from More; the app returns to sign-in for the same server, and a relaunch stays signed out.
+# Sign out from the menu drawer; the app returns to sign-in for the same server, and a relaunch stays signed out.
 appId: ${APP_ID}
 name: 03-sign-out
 ---
@@ -9,15 +9,19 @@ name: 03-sign-out
     timeout: 30000
 - tapOn:
     id: "tab-more"
+- extendedWaitUntil:
+    visible:
+      id: "nav-drawer"
+    timeout: 10000
+# Sign out is the drawer's last row; the drawer covers the tab bar, so nothing covers it.
 - scrollUntilVisible:
     element:
       id: "sign-out"
     direction: DOWN
-# iOS counts a row the scroll view has clipped (under the tab bar) as visible; lift it clear before tapping.
-- swipe:
-    start: "50%, 60%"
-    end: "50%, 40%"
-    duration: 600
+    visibilityPercentage: 100
+# The scroll view may stop with the row at its edge; one more scroll settles it.
+- scroll
+- waitForAnimationToEnd
 - tapOn:
     id: "sign-out"
 - extendedWaitUntil:

@@ -119,9 +119,9 @@ name: 01-a11y-labels
     id: "tab-more"
 - extendedWaitUntil:
     visible:
-      id: "more-menu"
+      id: "nav-drawer"
     timeout: 10000
-- takeScreenshot: a11y-more
+- takeScreenshot: a11y-menu-drawer
 - scrollUntilVisible:
     element:
       id: "nav-/preferences"
