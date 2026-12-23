@@ -22,8 +22,9 @@ for Missions). A second one counts what needs you, while something does: point a
 answer, the item that has waited the longest and how often people had to act in the last seven days; click it for Needs You.
 A third one, on a warning background, appears while work is frozen (click it for the freezes and who can release them).
 
-- **Needs You**: what waits for your answer first, then problems to fix, then what is good to know, 25 at a time with
-  **Show more**. Click an item to open the page where it is acted on. A request from an employee has **Approve** and
+- **Needs You**: what waits for your answer first, then problems to fix, then what is good to know, each with its count
+  and 25 at a time with **Show more**, so a long list of one never hides the others. Click an item to open the page
+  where it is acted on. A request from an employee has **Approve** and
   **Deny** buttons inline, and its menu adds **Approve and Allow From Now On...** (shows what the employee may then do
   without asking, how often such requests were approved and denied, and where to take it back, then asks to confirm;
   the Admiral may ask for your password again) and **Snooze...** (one hour, four hours, until tomorrow, a week). Deny

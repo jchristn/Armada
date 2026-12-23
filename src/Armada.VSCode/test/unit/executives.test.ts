@@ -8,7 +8,7 @@ import { answerProposal } from '../../src/surfaces/ask/proposalAnswers';
 import { hostHandledRoute } from '../../src/surfaces/dashboard/protocol';
 import { OpsStatusBar } from '../../src/surfaces/ops/opsStatusBar';
 import { OpsStore } from '../../src/surfaces/ops/opsStore';
-import { inboxTier, NEEDS_YOU_MORE_COMMAND, NeedsYouTreeProvider } from '../../src/surfaces/ops/opsTrees';
+import { inboxTier, NEEDS_YOU_MORE_COMMAND, NeedsYouTreeProvider, type OpsNode } from '../../src/surfaces/ops/opsTrees';
 import { useAdmiral } from '../../src/transport/hostClient';
 import { MockFetch } from '../fakes/fetch';
 import { fake } from '../fakes/vscode';
@@ -149,24 +149,31 @@ describe('answering a request', () => {
 });
 
 describe('needs you and the status bar', () => {
-  it('sorts items into answers, problems and notices, a page at a time', async () => {
+  it('sorts items into answers, problems and notices, each tier a page at a time, and shows every tier', async () => {
     const wire = (i: InboxItem): Record<string, unknown> => ({ Id: i.id, Kind: i.kind, Tier: i.tier, Severity: i.severity, Title: i.title, Detail: '', EntityType: null, EntityId: i.entityId, Href: i.href });
     admiral().on('POST', '/api/v1/inbox/enumerate', { json: page([
       ...Array.from({ length: 20 }, (_, n) => wire(item('failed', n))),
-      ...Array.from({ length: 10 }, (_, n) => wire(item('proposal', 100 + n, 'Decision'))),
+      ...Array.from({ length: 30 }, (_, n) => wire(item('proposal', 100 + n, 'Decision'))),
       wire(item('model_alert', 200, 'Notice')),
     ]) });
     const store = new OpsStore({ isConnected: () => true });
     await store.refresh('inbox');
     assert.strictEqual(inboxTier(item('review', 1)), 'Decision', 'an Admiral before 2.0 sends no tier');
     const tree = new NeedsYouTreeProvider(store);
+    const label = (r: OpsNode): string => (r.kind === 'group' || r.kind === 'message' ? r.label : r.kind);
     const roots = tree.getChildren();
-    assert.deepStrictEqual(roots.map((r) => (r.kind === 'group' || r.kind === 'message' ? r.label : r.kind)), ['Waiting for your approval (10)', 'Needs intervention (20)', 'Show more (6 left)']);
-    const more = roots[2];
+    // A Monday with more than a page waiting still shows that something is good to know.
+    assert.deepStrictEqual(roots.map(label), ['Waiting for your approval (30)', 'Needs intervention (20)', 'Good to know (1)']);
+    const decisions = tree.getChildren(roots[0]);
+    assert.strictEqual(decisions.length, 26);
+    const more = decisions[25];
+    assert.strictEqual(label(more), 'Show more (5 left)');
     assert.ok(more.kind === 'message' && more.command === NEEDS_YOU_MORE_COMMAND);
-    tree.showMore();
-    assert.deepStrictEqual(tree.getChildren().map((r) => (r.kind === 'group' || r.kind === 'message' ? r.label : r.kind)), ['Waiting for your approval (10)', 'Needs intervention (20)', 'Good to know (1)']);
-    const proposal = tree.getTreeItem(tree.getChildren(roots[0])[0]) as unknown as { contextValue: string };
+    assert.deepStrictEqual((tree.getTreeItem(more) as unknown as { command: { arguments: unknown[] } }).command.arguments, ['Decision']);
+    assert.strictEqual(tree.getChildren(roots[1]).length, 20, 'a tier within a page has no Show more');
+    tree.showMore('Decision');
+    assert.strictEqual(tree.getChildren(tree.getChildren()[0]).length, 30);
+    const proposal = tree.getTreeItem(decisions[0]) as unknown as { contextValue: string };
     assert.match(proposal.contextValue, /armadaInbox\.proposal\b/);
     assert.match(proposal.contextValue, /armadaInbox\.answerable\b/);
   });

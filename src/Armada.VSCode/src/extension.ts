@@ -38,7 +38,7 @@ import { OpsStatusBar } from './surfaces/ops/opsStatusBar';
 import { AttentionStatusBar } from './surfaces/insights/attentionStatusBar';
 import { registerInsights } from './surfaces/insights/insightCommands';
 import { OpsStore } from './surfaces/ops/opsStore';
-import { CaptainsTreeProvider, FleetTreeProvider, MergeQueueTreeProvider, MissionsTreeProvider, NEEDS_YOU_MORE_COMMAND, NeedsYouTreeProvider, OPS_VIEW_IDS, VoyagesTreeProvider } from './surfaces/ops/opsTrees';
+import { CaptainsTreeProvider, FleetTreeProvider, type InboxTier, MergeQueueTreeProvider, MissionsTreeProvider, NEEDS_YOU_MORE_COMMAND, NeedsYouTreeProvider, OPS_VIEW_IDS, VoyagesTreeProvider } from './surfaces/ops/opsTrees';
 import { answerProposal, ProposalAnswer } from './surfaces/ask/proposalAnswers';
 import { REPORT_EVENT, ReportsTreeProvider, registerReports } from './surfaces/executive/reportsTree';
 import { registerOneTimeWakes } from './surfaces/executive/oneTimeWakes';
@@ -216,7 +216,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     // The only badge of the container: VS Code adds the badges of its views up, and the number is what waits for a person.
     needsYouView.badge = opsTrees.needsYou.badge();
   }));
-  context.subscriptions.push(vscode.commands.registerCommand(NEEDS_YOU_MORE_COMMAND, () => opsTrees.needsYou.showMore()));
+  context.subscriptions.push(vscode.commands.registerCommand(NEEDS_YOU_MORE_COMMAND, (tier?: InboxTier) => opsTrees.needsYou.showMore(tier)));
   const answerItem = async (arg: unknown, answer: ProposalAnswer): Promise<void> => {
     const item = arg && typeof arg === 'object' && 'item' in arg ? (arg as { item: InboxItem }).item : (arg as InboxItem | undefined);
     if (!item?.id) return;
