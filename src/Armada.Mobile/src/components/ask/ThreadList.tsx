@@ -57,24 +57,29 @@ export function ThreadList(props: ThreadListProps) {
     <View style={styles.top}>
       <Button label={`+ ${t('New conversation')}`} onPress={onNew} testID="ask-new-conversation" />
       <SearchField value={search} onChangeText={onSearchChange} placeholder={t('Search conversations')} clearLabel={t('Clear')} testID="ask-thread-search" />
+      {/* Each switch keeps its label; the two wrap onto two lines in a narrow pane or with large text. */}
       <View style={styles.archived}>
-        <Switch
-          value={includeArchived}
-          onValueChange={onIncludeArchivedChange}
-          accessibilityLabel={t('Show archived')}
-          trackColor={{ true: colors.primary, false: colors.control }}
-          testID="ask-show-archived"
-        />
-        <AppText variant="caption" muted>{t('Show archived')}</AppText>
-        <Switch
-          value={sharedList}
-          onValueChange={onSharedListChange}
-          accessibilityLabel={t('Shared with me')}
-          accessibilityHint={t('List the conversations that other people of this office share with you, instead of your own.')}
-          trackColor={{ true: colors.primary, false: colors.control }}
-          testID="ask-show-shared"
-        />
-        <AppText variant="caption" muted>{t('Shared with me')}</AppText>
+        <View style={styles.toggle}>
+          <Switch
+            value={includeArchived}
+            onValueChange={onIncludeArchivedChange}
+            accessibilityLabel={t('Show archived')}
+            trackColor={{ true: colors.primary, false: colors.control }}
+            testID="ask-show-archived"
+          />
+          <AppText variant="caption" muted style={styles.shrink}>{t('Show archived')}</AppText>
+        </View>
+        <View style={styles.toggle}>
+          <Switch
+            value={sharedList}
+            onValueChange={onSharedListChange}
+            accessibilityLabel={t('Shared with me')}
+            accessibilityHint={t('List the conversations that other people of this office share with you, instead of your own.')}
+            trackColor={{ true: colors.primary, false: colors.control }}
+            testID="ask-show-shared"
+          />
+          <AppText variant="caption" muted style={styles.shrink}>{t('Shared with me')}</AppText>
+        </View>
       </View>
       {error ? (
         <View style={[styles.error, { borderColor: colors.danger }]} accessibilityRole="alert">
@@ -177,7 +182,9 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '700' },
   noMargin: { marginBottom: 0 },
   top: { paddingHorizontal: spacing.md, paddingTop: spacing.md, gap: spacing.xs },
-  archived: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm, paddingHorizontal: spacing.xs },
+  archived: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.md, rowGap: spacing.xs, marginBottom: spacing.sm, paddingHorizontal: spacing.xs },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1, minHeight: 44 },
+  shrink: { flexShrink: 1 },
   error: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm, marginBottom: spacing.sm },
   empty: { padding: spacing.lg, textAlign: 'center' },
   row: { minHeight: MIN_TOUCH + 12, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, gap: 2 },
