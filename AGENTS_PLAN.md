@@ -6105,7 +6105,7 @@ here.
   numbers, five are measured in part, and four are not measured, each saying what it waits for, as the item allows
   (R11 waits for AG-10.4, R16 for Phase 13). Each result is in the plan's log, row of 2026-12-19 "AG-11.12". The rows
   a script can repeat are to be measured again on the commit to be tagged (AG-15.1).
-- [ ] **AG-11.13** Final diff review. The branch's whole diff against `main` is reviewed by area by sessions that
+- [x] **AG-11.13** Final diff review. The branch's whole diff against `main` is reviewed by area by sessions that
   did not write it: no leftover code from removed features, no unexplained TODO, the five large classes still under
   1,500 lines, every source guard passing, every decision that has one owner still having one. Evidence: So far:
   server, clients, scripts and CI were reviewed and what was found is fixed. The second share, v2-rev4 (`3942e5cb1`,
@@ -6125,7 +6125,10 @@ here.
   earlier Harbor tokens valid) and rev4's three minors, each failing first: dock git under `SharedCloneLock`, a
   process the Harbor could not stop stays in the ledger, Check matches Resolve for a Harbor-held secret; and seven
   small minors (90 of 90 with `Services.SourceGuards`). The five large classes are 1,211 to 1,417 lines. Joined in
-  `e83a65028`, 351 of 351 and 53 of 53 suites, vitest 631, VS Code 381. Open: the factory reset on Windows.
+  `e83a65028`, 351 of 351 and 53 of 53 suites, vitest 631, VS Code 381. The factory reset on Windows: `full.yml`
+  run 51348014124 on `163ca14d2` (2026-12-23), job "test (windows-latest, net10.0, part 1 of 4)", passed "The factory
+  reset writes the defaults of a new installation" and "Factory reset: refused while a captain works; otherwise the
+  running Admiral sees a new database" against a running Admiral's open SQLite file (2,472 passed, 0 failed).
 
 ## Phase 12: Documentation
 
