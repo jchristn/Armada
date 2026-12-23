@@ -2,7 +2,9 @@ namespace Test.Shared.Suites.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
+    using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
@@ -205,6 +207,37 @@ namespace Test.Shared.Suites.Services
                     AssertNotNull(await testDb.Driver.Tenants.ReadAsync(active.Id).ConfigureAwait(false), "active tenant kept");
                     AssertEqual(0, await sweeper.TickAsync(now).ConfigureAwait(false), "second pass purges nothing");
                 }
+            }));
+
+            cases.Add(CaseAsync("export_status_replaced_while_read", "An export's status is written over a status file another reader holds open, and a read that shares delete does not block that write", TestTags.Positive, async () =>
+            {
+                string folder = TestTemp.NewDirectory("hosted-export-status");
+                string status = Path.Combine(folder, "tex_1.json");
+                File.WriteAllText(status, JsonSerializer.Serialize(new TenantExport { TenantId = "ten_1", Status = TenantExportStatusEnum.Running }));
+
+                // A reader that opens the file without delete sharing, as File.ReadAllText does (an owner polling the
+                // export, an indexer, a scanner). On Windows a plain replace failed with access denied, which failed the
+                // export: E2E.TokenReveal hosted_provisioning_makes_the_portals_calls waited for it in vain.
+                string next = status + ".tmp";
+                File.WriteAllText(next, JsonSerializer.Serialize(new TenantExport { TenantId = "ten_1", Status = TenantExportStatusEnum.Completed }));
+                Task replace;
+                using (FileStream held = new FileStream(status, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    replace = TenantExportService.ReplaceAsync(next, status, CancellationToken.None);
+                    await Task.Delay(300).ConfigureAwait(false);
+                }
+
+                await replace.ConfigureAwait(false);
+                AssertEqual(TenantExportStatusEnum.Completed, (await TenantExportService.ReadStatusFileAsync(status, CancellationToken.None).ConfigureAwait(false))?.Status, "the newer status is in place");
+
+                // A read that shares delete, as the service's own read does, lets a replace through at once.
+                File.WriteAllText(next, JsonSerializer.Serialize(new TenantExport { TenantId = "ten_1", Status = TenantExportStatusEnum.Failed }));
+                using (FileStream ownRead = new FileStream(status, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    File.Move(next, status, true);
+                }
+
+                AssertEqual(TenantExportStatusEnum.Failed, (await TenantExportService.ReadStatusFileAsync(status, CancellationToken.None).ConfigureAwait(false))?.Status, "replaced during a read that shares delete");
             }));
 
             cases.Add(Case("retention_effective_days", "A plan retention only shortens the server's; zero or null means no limit", TestTags.Positive, () =>

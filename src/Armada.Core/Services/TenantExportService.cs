@@ -46,6 +46,8 @@ namespace Armada.Core.Services
         private readonly ConcurrentDictionary<string, Task> _Running = new ConcurrentDictionary<string, Task>(StringComparer.Ordinal);
         private readonly SemaphoreSlim _StatusLock = new SemaphoreSlim(1, 1);
         private static readonly JsonSerializerOptions _Json = new JsonSerializerOptions { WriteIndented = true };
+        private const int _ReplaceAttempts = 100;
+        private static readonly TimeSpan _ReplaceRetryDelay = TimeSpan.FromMilliseconds(50);
 
         #endregion
 
@@ -292,7 +294,7 @@ namespace Armada.Core.Services
             {
                 string temp = path + ".tmp";
                 await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(export, _Json), token).ConfigureAwait(false);
-                File.Move(temp, path, true);
+                await ReplaceAsync(temp, path, token).ConfigureAwait(false);
             }
             finally
             {
@@ -300,14 +302,39 @@ namespace Armada.Core.Services
             }
         }
 
-        private static async Task<TenantExport?> ReadStatusFileAsync(string path, CancellationToken token)
+        // On Windows a file cannot be replaced while another process or thread has it open without delete sharing, so a
+        // reader of the status (the owner polling the export, an indexer, a scanner) made the export fail. The service's own
+        // reads share delete; a replace that still meets an open file tries again for a while.
+        internal static async Task ReplaceAsync(string source, string destination, CancellationToken token)
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    File.Move(source, destination, true);
+                    return;
+                }
+                catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < _ReplaceAttempts)
+                {
+                    await Task.Delay(_ReplaceRetryDelay, token).ConfigureAwait(false);
+                }
+            }
+        }
+
+        internal static async Task<TenantExport?> ReadStatusFileAsync(string path, CancellationToken token)
         {
             try
             {
-                string json = await File.ReadAllTextAsync(path, token).ConfigureAwait(false);
+                string json;
+                using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (StreamReader reader = new StreamReader(stream))
+                {
+                    json = await reader.ReadToEndAsync(token).ConfigureAwait(false);
+                }
+
                 return JsonSerializer.Deserialize<TenantExport>(json);
             }
-            catch (Exception ex) when (ex is IOException || ex is JsonException)
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
             {
                 return null;
             }
