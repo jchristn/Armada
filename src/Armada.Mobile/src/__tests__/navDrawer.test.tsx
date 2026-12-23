@@ -125,6 +125,27 @@ describe('the menu drawer (phones)', () => {
     expect(app.getPathname()).toBe('/home');
   });
 
+  it('the first Menu press after What Changed opened Settings in the Menu tab opens the drawer and keeps Settings', async () => {
+    const app = await renderApp('/executives');
+    // At sign-in or launch, useOpenWhatChanged can push Settings into the Menu tab, which is then the focused tab.
+    await act(async () => { router.push('/server?tab=what-changed'); });
+    await settle();
+    expect(app.getPathname()).toBe('/server');
+    await openFromTab();
+    expect(screen.getByTestId('nav-drawer')).toBeTruthy();
+    // The press on the focused tab does not also pop its stack back to the Menu page.
+    expect(app.getPathname()).toBe('/server');
+  });
+
+  it('the menu button opens the drawer on its first press after a fresh mount', async () => {
+    await renderApp('/executives');
+    expect(screen.queryByTestId('nav-drawer')).toBeNull();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByTestId('header-menu'));
+    await settle();
+    expect(screen.getByTestId('nav-drawer')).toBeTruthy();
+  });
+
   it('lists every place, grouped and in the dashboard order, with the current place selected', async () => {
     await renderApp('/missions');
     await openFromTab();
