@@ -3,10 +3,9 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { enumerateArtifacts, getMission, getMissionDiff, getMissionInstructions, getMissionLog, getMissionWaits, listHandoffArtifacts, listMissionSubmissions } from 'armada-ai-client';
 import type { MissionFlow, MissionFlowRun, MissionFlowStage } from 'armada-ai-client/types/models';
-import type { HandoffArtifact, HandoffFinding } from 'armada-ai-client/types/operator';
 import { upstreamStage, type FlowEdge, type FlowGraph, type FlowNode, type FlowStats } from '../../../lib/missionFlow';
 import { summarizeWaits, waitBreakdown } from '../../../lib/missionWaits';
-import { submissionFindings, submissionHeadline } from '../../../lib/reliability';
+import { FLOW_CHECK_TEXT, isBlockingFlowFinding, flowRunDetails, type FlowFinding } from '../../../lib/missionFlowDetails';
 import { formatTokens } from '../../../lib/tokenUsage';
 import { useLocale } from '../../../context/LocaleContext';
 import CopyButton from '../../shared/CopyButton';
@@ -103,16 +102,14 @@ function Prose({ text, className = 'mflow-text' }: { text: string; className?: s
   return <div className={className} data-i18n-skip="true" data-copy={text} tabIndex={0}><Markdown untrusted preserveLineBreaks>{text}</Markdown></div>;
 }
 
-type Finding = Pick<HandoffFinding, 'file' | 'line' | 'summary' | 'requiredFix'> & { severity: string };
-
-function Findings({ findings, words }: { findings: readonly Finding[]; words: FlowWords }) {
+function Findings({ findings, words }: { findings: readonly FlowFinding[]; words: FlowWords }) {
   const { t } = words;
   return (
     <>
       <ul className="mflow-findings">
         {findings.slice(0, FINDINGS_SHOWN).map((finding, index) => (
-          <li key={index} className={finding.severity.toLowerCase() === 'blocking' ? 'is-blocking' : undefined}>
-            <strong>{t(finding.severity.toLowerCase() === 'blocking' ? 'Blocking' : 'Not blocking')}</strong>{' '}
+          <li key={index} className={isBlockingFlowFinding(finding) ? 'is-blocking' : undefined}>
+            <strong>{t(isBlockingFlowFinding(finding) ? 'Blocking' : 'Not blocking')}</strong>{' '}
             <span data-i18n-skip="true">{finding.file && <code>{finding.file}{finding.line ? `:${finding.line}` : ''}</code>} {finding.summary}{finding.requiredFix ? ` ${finding.requiredFix}` : ''}</span>
           </li>
         ))}
@@ -128,7 +125,6 @@ function RunSections({ flow, stage, run, words, now }: { flow: MissionFlow; stag
   const { formatDateTime } = useLocale();
   const id = stage.missionId;
   const upstream = upstreamStage(flow, stage);
-  const isLast = run === stage.runs[stage.runs.length - 1];
   const version = `${stage.status}:${stage.runCount}`;
   const mission = useLoaded(`${id}|${version}`, () => getMission(id));
   const submissions = useLoaded(`${id}|${version}`, () => listMissionSubmissions(id));
@@ -139,22 +135,9 @@ function RunSections({ flow, stage, run, words, now }: { flow: MissionFlow; stag
   const [text, setText] = useState<{ title: string; content: string; markdown: boolean } | null>(null);
   const [diff, setDiff] = useState<{ rawDiff: string; loading: boolean; error?: string } | null>(null);
 
-  // Rows come newest first: the newest of this run.
-  const handoff: HandoffArtifact | null = handoffs.data?.objects.find((row) => row.attempt === run.attempt) ?? null;
-  const upstreamHandoff = received.data?.objects[0] ?? null;
-  // A submission does not say its run, so only the last run may claim the newest one.
-  const submission = isLast ? submissions.data?.[0] ?? null : null;
-  const headline = submission ? submissionHeadline(submission) : null;
-  const summary = headline?.summary || (isLast ? stage.submissionSummary : null);
-  const findings: Finding[] = submission && submissionFindings(submission).length > 0
-    ? submissionFindings(submission).map((finding) => ({ file: finding.file, line: finding.line, severity: finding.severity, summary: finding.scenario, requiredFix: finding.requiredFix }))
-    : handoff?.findings ?? [];
-  const verdict = run.verdict ?? (isLast ? stage.verdict : null);
-  const reason = run.failureReason ?? (isLast ? stage.failureReason : null);
-  const brief = mission.data?.description ?? null;
-  const playbooks = mission.data?.playbookSnapshots ?? [];
+  const details = flowRunDetails(flow, stage, run, { mission: mission.data, submissions: submissions.data, handoffs: handoffs.data?.objects ?? null, received: received.data?.objects ?? null });
+  const { isLast, upstreamHandoff, summary, findings, verdict, reason, brief, playbooks, checks } = details;
   const waited = waits.data ? summarizeWaits(waits.data.objects, now) : null;
-  const checks = handoff?.checkResults ?? [];
 
   async function openText(title: string, markdown: boolean, read: () => Promise<string>) {
     setText({ title, content: t('Loading...'), markdown: false });
@@ -210,7 +193,7 @@ function RunSections({ flow, stage, run, words, now }: { flow: MissionFlow; stag
       <Section name="output" title={t('Output')}>
         <Reading of={submissions} words={words} empty={!summary}><Prose text={summary ?? ''} /></Reading>
         <dl>
-          <Fact label={t('Commit')}>{(isLast ? stage.commitHash : handoff?.commitHash) ? <code data-i18n-skip="true">{(isLast ? stage.commitHash : handoff?.commitHash)!.slice(0, 12)}</code> : unknown}</Fact>
+          <Fact label={t('Commit')}>{details.commit ? <code data-i18n-skip="true">{details.commit.slice(0, 12)}</code> : unknown}</Fact>
           <Fact label={t('Change')}>{isLast && stage.diff ? <>{t('{count, plural, one {# file} other {# files}}', { count: stage.diff.files })} <span className="mflow-add">+{stage.diff.added}</span> <span className="mflow-remove">{'\u2212'}{stage.diff.removed}</span></> : unknown}</Fact>
           <Fact label={t('Artifacts')}>
             {stage.artifactCount === 0 ? t('None') : <Reading of={artifacts} words={words} empty={!artifacts.data?.objects.length}>
@@ -243,7 +226,7 @@ function RunSections({ flow, stage, run, words, now }: { flow: MissionFlow; stag
           {reason && <Fact label={t('Failure reason')}><span className="mflow-panel-error" data-i18n-skip="true">{reason}</span></Fact>}
           <Fact label={t('Checks')}>
             <Reading of={handoffs} words={words} empty={checks.length === 0}>
-              {checks.map((check, index) => <span key={index} className="mflow-check">{t({ Passed: 'Passed', Failed: 'Failed', Skipped: 'Skipped', CouldNotRun: 'Could not run' }[check.status])}{check.failedCommand ? <code>{check.failedCommand}</code> : null}</span>)}
+              {checks.map((check, index) => <span key={index} className="mflow-check">{t(FLOW_CHECK_TEXT[check.status])}{check.failedCommand ? <code>{check.failedCommand}</code> : null}</span>)}
             </Reading>
           </Fact>
           <Fact label={t('Findings')}><Reading of={submissions.data || !handoffs.data ? submissions : handoffs} words={words} empty={findings.length === 0}><Findings findings={findings} words={words} /></Reading></Fact>
