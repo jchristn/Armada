@@ -1,3 +1,4 @@
+import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 
 /**
@@ -7,6 +8,12 @@ import * as SecureStore from 'expo-secure-store';
  * removed); on Android a value encrypted with a Keystore key that requires user authentication for every use. Reading
  * makes the OS show its biometric prompt. Enrolling a new face or fingerprint invalidates the item, which then reads as
  * absent.
+ *
+ * The app does not rely on the store alone to ask for the face or fingerprint (the iOS simulator released such an item
+ * with Face ID enrollment turned off). Before every read it checks that strong biometrics are enrolled (none: the item
+ * is deleted and reads as absent) and runs its own biometric check with no passcode fallback (cancelled or failed: the
+ * item is not read at all). Only then does it read the item. An item without the current format mark (written by a
+ * build before this check) is saved again under the strict options after that check, or deleted when it cannot be.
  *
  * The password never goes anywhere else: not into AsyncStorage, the profile list, logs, or a plain secure-store item.
  * Profiles only remember, in non-secret form, which account is saved (ServerProfile.savedSignIn).
@@ -50,6 +57,46 @@ function safeId(profileId: string): string {
 /** Secure-store key of a profile's saved password (keys allow only letters, digits, '.', '-', '_'). */
 export function savedCredentialsKey(profileId: string, kind: SavedCredentialKind): string {
   return kind === 'proxy' ? `armada.signin.proxy.${safeId(profileId)}` : `armada.signin.admiral.${safeId(profileId)}`;
+}
+
+/** Format mark of an item written under the strict options by a build that checks biometrics before reading. */
+export const SAVED_ITEM_FORMAT = 2;
+
+/** What the device allows for an item only biometrics may release: read it, it can never be read again, or not now. */
+type BiometricGate = 'ready' | 'gone' | 'unavailable';
+
+/**
+ * Strong biometrics enrolled right now (iOS reports Face ID / Touch ID as strong; Android Class 3). Not enrolled at all
+ * means the store's item is invalidated (iOS biometryCurrentSet, Android invalidated by enrollment): 'gone'. Enrolled
+ * but unusable now (locked out, only weak biometrics, an error): 'unavailable', and the item stays.
+ */
+async function biometricGate(): Promise<BiometricGate> {
+  try {
+    const level = await LocalAuthentication.getEnrolledLevelAsync();
+    if (level === LocalAuthentication.SecurityLevel.BIOMETRIC_STRONG) return 'ready';
+    const [hardware, enrolled] = await Promise.all([
+      LocalAuthentication.hasHardwareAsync(),
+      LocalAuthentication.isEnrolledAsync(),
+    ]);
+    return hardware && enrolled ? 'unavailable' : 'gone';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+/** The app's own biometric check before a read: biometrics only, no device passcode. True only on success. */
+async function biometricCheck(prompt: string): Promise<boolean> {
+  try {
+    const result = await LocalAuthentication.authenticateAsync({
+      promptMessage: prompt,
+      disableDeviceFallback: true,
+      fallbackLabel: '',
+      biometricsSecurityLevel: 'strong',
+    });
+    return result.success === true;
+  } catch {
+    return false;
+  }
 }
 
 function options(prompt?: string): SecureStore.SecureStoreOptions {
@@ -100,8 +147,10 @@ async function deleteItem(key: string): Promise<void> {
  */
 async function writeItem(key: string, value: SavedAdmiralCredentials | SavedProxyCredentials | { secret: string }, prompt?: string): Promise<boolean> {
   await deleteItem(key);
+  // No strong biometrics enrolled: an item meant for them would be unreadable (device) or unprotected (simulator).
+  if (await biometricGate() !== 'ready') return false;
   try {
-    await SecureStore.setItemAsync(key, JSON.stringify(value), options(prompt));
+    await SecureStore.setItemAsync(key, JSON.stringify({ ...value, format: SAVED_ITEM_FORMAT }), options(prompt));
     return true;
   } catch {
     await deleteItem(key);
@@ -109,7 +158,15 @@ async function writeItem(key: string, value: SavedAdmiralCredentials | SavedProx
   }
 }
 
-async function readItem<T>(key: string, prompt: string, valid: (value: unknown) => value is T): Promise<SavedCredentialRead<T>> {
+async function readItem<T extends object>(key: string, prompt: string, valid: (value: unknown) => value is T): Promise<SavedCredentialRead<T>> {
+  const gate = await biometricGate();
+  if (gate === 'gone') {
+    // No face or fingerprint enrolled: the item is invalid on a device, and must not be read without a check anywhere.
+    await deleteItem(key);
+    return { status: 'none' };
+  }
+  if (gate !== 'ready') return { status: 'failed' };
+  if (!await biometricCheck(prompt)) return { status: 'failed' };
   let raw: string | null;
   try {
     raw = await SecureStore.getItemAsync(key, options(prompt));
@@ -128,7 +185,13 @@ async function readItem<T>(key: string, prompt: string, valid: (value: unknown) 
     await deleteItem(key);
     return { status: 'none' };
   }
-  return { status: 'ok', credentials: parsed };
+  const { format, ...credentials } = parsed as T & { format?: unknown };
+  if (format !== SAVED_ITEM_FORMAT) {
+    // Written before the check above existed: keep it only under the strict options, now that the person was checked.
+    const value = credentials as unknown as SavedAdmiralCredentials | SavedProxyCredentials | { secret: string };
+    if (!await writeItem(key, value, prompt)) return { status: 'none' };
+  }
+  return { status: 'ok', credentials: credentials as unknown as T };
 }
 
 export function saveAdmiralCredentials(profileId: string, credentials: SavedAdmiralCredentials, prompt?: string): Promise<boolean> {
@@ -145,12 +208,12 @@ export function saveProxyCredentials(profileId: string, credentials: SavedProxyC
   return writeItem(savedCredentialsKey(profileId, 'proxy'), { password: credentials.password }, prompt);
 }
 
-/** Read the saved Admiral password; the OS shows the biometric prompt with `prompt`. */
+/** Read the saved Admiral password after the app's biometric check; the OS shows the biometric prompt with `prompt`. */
 export function readAdmiralCredentials(profileId: string, prompt: string): Promise<SavedCredentialRead<SavedAdmiralCredentials>> {
   return readItem(savedCredentialsKey(profileId, 'admiral'), prompt, isAdmiralCredentials);
 }
 
-/** Read the saved Armada.Proxy password; the OS shows the biometric prompt with `prompt`. */
+/** Read the saved Armada.Proxy password after the app's biometric check; the OS shows the biometric prompt with `prompt`. */
 export function readProxyCredentials(profileId: string, prompt: string): Promise<SavedCredentialRead<SavedProxyCredentials>> {
   return readItem(savedCredentialsKey(profileId, 'proxy'), prompt, isProxyCredentials);
 }
@@ -186,7 +249,10 @@ export function saveElevationSecret(profileId: string, secret: string, prompt?: 
   return writeItem(elevationKey(profileId), { secret }, prompt);
 }
 
-/** Read the elevation secret; the OS shows the biometric prompt with `prompt` when there is one. */
+/**
+ * Read the elevation secret, only after strong biometrics are found enrolled and the app's own biometric check succeeds;
+ * the OS then shows its biometric prompt with `prompt`. Never released on the store's word alone.
+ */
 export function readElevationSecret(profileId: string, prompt: string): Promise<SavedCredentialRead<{ secret: string }>> {
   return readItem(elevationKey(profileId), prompt, isElevation);
 }

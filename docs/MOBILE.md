@@ -209,7 +209,8 @@ Servers**; each profile keeps its own sign-in.
 Some acts on a 2.0 server, such as approving and allowing a request from now on, ask you to confirm that it is you.
 At sign-in the Admiral gives the device a secret for this, which the app keeps behind Face ID, Touch ID, or a
 fingerprint; confirming releases it, so you do not type the password. Without biometrics, or when the check is
-cancelled, the app asks for the password. It keeps the proof in memory only. A sign-in with a personal token cannot do
+cancelled, the app asks for the password. If no face or fingerprint is set up on the device any more, the app deletes
+the secret without reading it and asks for the password. It keeps the proof in memory only. A sign-in with a personal token cannot do
 these acts, and the message then says to sign in.
 
 **Sign out** ends the session on the Admiral too, so its token stops working, and forgets the device's secret. When the
@@ -310,7 +311,10 @@ Saving the password:
 - If the server no longer accepts the saved password (it was changed elsewhere), the app removes it and asks for the
   password. Changing the password in the app updates the saved one.
 - Adding a face or fingerprint on the device makes the saved password unreadable (by design); the app then forgets it
-  and asks for the password once.
+  and asks for the password once. Turning Face ID or the fingerprint off, or removing every face or fingerprint, does
+  the same: the app deletes the saved password without reading it.
+- Before it reads the saved password or the elevation secret, the app runs its own Face ID, Touch ID or fingerprint
+  check (no passcode fallback), and the device then asks again to release the item, so you may see the check twice.
 - Sign-out keeps the saved password; the sign-out confirmation offers **Sign out and forget saved password**.
   **Forget saved password** is also in Preferences and the server form. Deleting a server, or changing its address or
   connection kind, deletes it.
@@ -414,7 +418,11 @@ The device API (`/api/v1/push/devices`) and the payload format are documented in
 - A saved password (email, tenant, and password, per profile) is stored only in a Keychain item bound to the device's
   current biometric set (this device only, never backed up, removed if the device passcode is removed) or, on Android,
   encrypted with a Keystore key that requires biometric authentication for each use. Reading it needs Face ID,
-  Touch ID, or a fingerprint; the device passcode is not accepted. It is never written to preferences or logs.
+  Touch ID, or a fingerprint; the device passcode is not accepted. It is never written to preferences or logs. The
+  elevation secret of a session is stored the same way. The app does not rely on the Keychain or Keystore alone: it
+  reads either item only after it finds strong biometrics enrolled and its own biometric check succeeds, deletes the
+  item when no biometrics are enrolled, and saves an item from an earlier build again under these options after that
+  check (or deletes it).
 - Notification taps and deep links are validated before they navigate: only known app routes and Armada-shaped
   ids are accepted, and an Approve or Deny on a notification is only sent for a device this app registered with
   that server.
