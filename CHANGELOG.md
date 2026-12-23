@@ -557,6 +557,7 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
 - **A mission's live diff is redacted.** Read before its diff was saved, `GET /api/v1/missions/{id}/diff` and
   `get_mission_diff` showed values handed to its run; they are now hidden as in the saved diff.
 - npm: `parse5` 8.1.1 on the dashboard (GHSA-wp8c-jm64-5g84); `parse5` 8.1.1 and `plist` 5 on the phone (GHSA-rwwr-mcmf-whxp).
+- Phone app: the elevation secret and saved passwords are no longer read while no face or fingerprint is enrolled; they are deleted unread. They are saved only when strong biometrics are set up, and reading them shows just the phone's own Face ID, Touch ID or fingerprint prompt (F-89).
 
 ## v1.7.0 (2026-12-03)
 

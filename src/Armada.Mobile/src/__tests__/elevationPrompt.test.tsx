@@ -1,5 +1,6 @@
 import { act, screen, userEvent } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import * as client from 'armada-ai-client';
@@ -82,5 +83,35 @@ describe('biometric check', () => {
     await user.press(screen.getByTestId('elevation-cancel'));
     await expect(answer).resolves.toBeNull();
     expect(secure.__store.has(KEY)).toBe(true);
+  });
+
+  it('never sends the secret when Face ID / fingerprint enrollment was removed: it asks for the password instead', async () => {
+    const localAuth = LocalAuthentication as unknown as { getEnrolledLevelAsync: jest.Mock; isEnrolledAsync: jest.Mock };
+    localAuth.getEnrolledLevelAsync.mockResolvedValue(1);
+    localAuth.isEnrolledAsync.mockResolvedValue(false);
+    try {
+      await renderWithProviders(<ElevationPrompt />);
+      secure.getItemAsync.mockClear();
+      let answer!: Promise<client.ElevationAnswer | null>;
+      await act(async () => { answer = configured().askPassword!(null); });
+      expect(screen.getByTestId('elevation')).toBeOnTheScreen();
+      expect(secure.getItemAsync).not.toHaveBeenCalledWith(KEY, expect.anything());
+      expect(secure.__store.has(KEY)).toBe(false);
+      await userEvent.setup().press(screen.getByTestId('elevation-cancel'));
+      await expect(answer).resolves.toBeNull();
+    } finally {
+      localAuth.getEnrolledLevelAsync.mockResolvedValue(3);
+      localAuth.isEnrolledAsync.mockResolvedValue(true);
+    }
+  });
+
+  it('shows one prompt: the phone\'s own, with no check of the app before it', async () => {
+    const localAuth = LocalAuthentication as unknown as { authenticateAsync: jest.Mock };
+    localAuth.authenticateAsync.mockClear();
+    await renderWithProviders(<ElevationPrompt />);
+    let answer: client.ElevationAnswer | null = null;
+    await act(async () => { answer = await configured().askPassword!(null); });
+    expect(answer).toEqual({ elevationSecret: SECRET });
+    expect(localAuth.authenticateAsync).not.toHaveBeenCalled();
   });
 });
