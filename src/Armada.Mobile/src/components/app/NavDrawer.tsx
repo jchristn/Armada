@@ -142,7 +142,11 @@ export function NavDrawer() {
 }
 
 const styles = StyleSheet.create({
-  panel: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRightWidth: StyleSheet.hairlineWidth },
+  // The shadow sets it off from the content in the dark theme, where the dimmed backdrop is close to the drawer's color.
+  panel: {
+    position: 'absolute', top: 0, bottom: 0, left: 0, borderRightWidth: StyleSheet.hairlineWidth,
+    shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 4, height: 0 }, elevation: 16,
+  },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.md, paddingRight: spacing.xs, paddingVertical: spacing.sm },
   logo: { width: 36, height: 36, borderRadius: radius.sm },
   flex: { flex: 1 },

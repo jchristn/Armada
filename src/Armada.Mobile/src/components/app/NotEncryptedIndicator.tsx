@@ -2,7 +2,7 @@ import { Alert, Pressable, StyleSheet } from 'react-native';
 import { useAuth } from '../../auth/AuthContext';
 import { useLocale } from '../../i18n/LocaleContext';
 import { urlSecurityLevel } from '../../profiles/serverUrl';
-import { MIN_TOUCH, spacing, touchSlop } from '../../theme/typography';
+import { CHROME_MAX_FONT_SCALE, MIN_TOUCH, spacing, touchSlop } from '../../theme/typography';
 import { AppText } from '../ui/AppText';
 import { Icon } from '../ui/Icon';
 
@@ -41,7 +41,8 @@ export function NotEncryptedBadge({ url, compact = false }: NotEncryptedBadgePro
       style={[styles.base, compact ? styles.compact : null]}
     >
       <Icon name="lock-open-outline" size={compact ? 22 : 16} color={color} />
-      {compact ? null : <AppText variant="caption" color={color}>{t('Not encrypted')}</AppText>}
+      {/* Chrome (the sidebar and the phone's menu drawer): grows with the text size only up to the chrome cap. */}
+      {compact ? null : <AppText variant="caption" color={color} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>{t('Not encrypted')}</AppText>}
     </Pressable>
   );
 }
