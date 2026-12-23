@@ -8,6 +8,7 @@ import { missionDetailTab } from '../screens/operations/MissionDetail';
 import { MissionFlowTab } from '../screens/operations/mission/flow/MissionFlowTab';
 import { flowColumns, flowItems, sectionMarkdown } from '../screens/operations/mission/flow/flowItems';
 import { FLOW_LOG_LINES } from '../screens/operations/mission/flow/FlowStepSheet';
+import { PaneWidthContext } from '../components/ui';
 import { expectAccessible } from '../test/a11y';
 import { renderScreen } from '../test/screen';
 import { MIN_TOUCH } from '../theme/typography';
@@ -88,9 +89,12 @@ describe('flow items', () => {
   });
 
   it('chooses one column on a phone and two or three on a tablet', () => {
-    expect(flowColumns(390)).toBe(1);
-    expect(flowColumns(776)).toBe(2);
-    expect(flowColumns(1118)).toBe(3);
+    expect(flowColumns(390, false)).toBe(1);
+    expect(flowColumns(590, false)).toBe(1);
+    expect(flowColumns(434, true)).toBe(2);
+    expect(flowColumns(776, true)).toBe(2);
+    expect(flowColumns(1118, true)).toBe(3);
+    expect(flowColumns(390, true)).toBe(1);
   });
 
   it('copies prose as written and facts as label and value', () => {
@@ -167,6 +171,16 @@ describe('MissionFlowTab on a tablet', () => {
     expect(indentOf('run:build1:1')).toBe(0);
     // Its handover still says that the work came back.
     expect(within(screen.getByTestId('flow-handover-run:build1:1')).getByText(/Sent back/)).toBeTruthy();
+  });
+
+  it('keeps two to a row beside the mission list on an Android tablet in portrait', async () => {
+    mockWindow.width = 800;
+    mockWindow.height = 1280;
+    api.getMissionFlow.mockResolvedValue(reworkLoop());
+    await renderScreen(<PaneWidthContext.Provider value={434}><MissionFlowTab mission={missionOf(reworkLoop().stages[1])} onOpen={jest.fn()} /></PaneWidthContext.Provider>);
+    await screen.findByTestId('flow-numbers');
+    const first = within(screen.getByTestId('mission-flow-row-0'));
+    expect(first.getByTestId('flow-card-run:build:1')).toBeTruthy();
   });
 
   it('uses three columns when the pane is wide', async () => {

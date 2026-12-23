@@ -11,6 +11,7 @@ import { useInterval } from '../../../../data/useInterval';
 import { useLiveRefresh } from '../../../../data/useLiveRefresh';
 import { useQuery } from '../../../../data/useQuery';
 import { useLocale } from '../../../../i18n/LocaleContext';
+import { useLayout } from '../../../../navigation/useLayout';
 import { useTheme } from '../../../../theme/ThemeContext';
 import { radius, spacing } from '../../../../theme/typography';
 import { FlowHandover, FlowStepCard } from './FlowStepCard';
@@ -54,13 +55,14 @@ export interface MissionFlowTabProps {
 /**
  * The Flow tab of a mission: every employee the work passed through, in order, what each handed over and how it ended.
  * A phone lists the steps as cards, one under the other; a branch or a rework is moved in and its handover says so. A
- * tablet puts the same cards two or three to a row, numbered in the order the work took. Tapping a step opens its sheet
+ * tablet (also the mission beside its list) puts the same cards two or three to a row, numbered in the order the work took. Tapping a step opens its sheet
  * (FlowStepSheet). Built on the dashboard's flow logic (lib/missionFlow, missionFlowLayout, missionFlowWords).
  */
 export function MissionFlowTab({ mission, onOpen }: MissionFlowTabProps) {
   const { t, locale } = useLocale();
   const { colors } = useTheme();
   const paneWidth = usePaneWidth();
+  const { isTablet } = useLayout();
   // The server's clock may differ from the phone's: times that go on are counted from the server's.
   const query = useQuery<{ flow: MissionFlow; offset: number }>(async () => {
     const read = await getMissionFlow(mission.id);
@@ -84,7 +86,7 @@ export function MissionFlowTab({ mission, onOpen }: MissionFlowTabProps) {
   const [selected, setSelected] = useState<string | null>(null);
 
   if (!flow || !graph || !stats) return <LoadingState label={t('Loading...')} />;
-  const columns = flowColumns(paneWidth);
+  const columns = flowColumns(paneWidth, isTablet);
   const viewedId = viewedNodeId(graph, mission.id);
   const node = graph.nodes.find((candidate) => candidate.id === selected) ?? null;
   const press = (item: FlowItem) => {

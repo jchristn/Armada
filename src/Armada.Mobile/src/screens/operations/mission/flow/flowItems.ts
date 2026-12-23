@@ -6,10 +6,15 @@ import type { FlowWords } from '@dashboard/lib/missionFlowWords';
 /** Lanes a card on a phone is moved in by at most, so a long run of reworks keeps its cards readable. */
 export const MAX_INDENT = 3;
 
-/** Panes at least this wide show the cards side by side (a tablet, or a phone in landscape beside nothing). */
+/** On a phone (a phone in landscape too), panes at least this wide show the cards two to a row. */
 export const FLOW_GRID_MIN_WIDTH = 600;
+/**
+ * On a tablet the cards stand two to a row from this pane width: the mission beside its list in portrait (an iPad 13 or
+ * an Android tablet) is about 430 to 470 wide, and a card of half of that still holds its lines.
+ */
+export const FLOW_TABLET_GRID_MIN_WIDTH = 420;
 /** Panes at least this wide get three columns. */
-export const FLOW_THREE_COLUMN_WIDTH = 1000;
+export const FLOW_THREE_COLUMN_WIDTH = 900;
 
 /** One card of the flow on the phone and what came into it. */
 export interface FlowItem {
@@ -43,10 +48,10 @@ export function flowItems(graph: FlowGraph): FlowItem[] {
   });
 }
 
-/** How many columns of cards a pane of this width shows. */
-export function flowColumns(paneWidth: number): number {
+/** How many columns of cards a pane of this width shows, on a tablet or on a phone. */
+export function flowColumns(paneWidth: number, tablet: boolean): number {
   if (paneWidth >= FLOW_THREE_COLUMN_WIDTH) return 3;
-  return paneWidth >= FLOW_GRID_MIN_WIDTH ? 2 : 1;
+  return paneWidth >= (tablet ? FLOW_TABLET_GRID_MIN_WIDTH : FLOW_GRID_MIN_WIDTH) ? 2 : 1;
 }
 
 /** Work that came back or ran again, which the list marks as such. */
