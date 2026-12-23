@@ -19,12 +19,12 @@ namespace Armada.Core.BlackBox
         /// <summary>Bare file names (no directory).</summary>
         public HashSet<string> BareNames { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>Directories (no trailing slash).</summary>
+        /// <summary>Directories without a trailing slash. A final * marks a subtree prefix (from an owned src/name*/** glob).</summary>
         public HashSet<string> Directories { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>Entries, files first then directories (with a trailing slash), then bare names.</summary>
+        /// <summary>Entries, files first then directories (with a trailing slash, a subtree prefix as name*/**), then bare names.</summary>
         public IEnumerable<string> Entries => Files.OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-            .Concat(Directories.OrderBy(d => d, StringComparer.OrdinalIgnoreCase).Select(d => d + "/"))
+            .Concat(Directories.OrderBy(d => d, StringComparer.OrdinalIgnoreCase).Select(DirectoryLabel))
             .Concat(BareNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase));
 
         /// <summary>Total entries.</summary>
@@ -99,7 +99,7 @@ namespace Armada.Core.BlackBox
         /// The entries of this set that overlap another set, in a stable order.
         /// </summary>
         /// <param name="other">Other set.</param>
-        /// <returns>The overlapping entries of this set (files as paths, directories with a trailing slash).</returns>
+        /// <returns>The overlapping entries of this set (files as paths, directories with a trailing slash, a subtree prefix as name*/**).</returns>
         /// <exception cref="ArgumentNullException">Thrown when other is null.</exception>
         public List<string> OverlapWith(MissionFileSet other)
         {
@@ -113,7 +113,7 @@ namespace Armada.Core.BlackBox
             {
                 if (other.Directories.Any(d => IsUnder(dir, d) || IsUnder(d, dir) || String.Equals(d, dir, StringComparison.OrdinalIgnoreCase))
                     || other.Files.Any(f => IsUnder(f, dir)))
-                    result.Add(dir + "/");
+                    result.Add(DirectoryLabel(dir));
             }
             foreach (string name in BareNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase))
             {
@@ -138,7 +138,7 @@ namespace Armada.Core.BlackBox
             }
             foreach (string dir in Directories.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
             {
-                if (String.Equals(dir, d, StringComparison.OrdinalIgnoreCase) || (d.Length > 0 && IsUnder(d, dir))) result.Add(dir + "/");
+                if (String.Equals(dir, d, StringComparison.OrdinalIgnoreCase) || (d.Length > 0 && IsUnder(d, dir))) result.Add(DirectoryLabel(dir));
             }
             return result;
         }
@@ -161,7 +161,16 @@ namespace Armada.Core.BlackBox
         private static bool IsUnder(string path, string directory)
         {
             if (directory.Length == 0) return true;
+            // The terminal star of a subtree prefix also matches an empty suffix. Directory comparisons call this in
+            // both directions, including for two nested prefixes.
+            if (directory.EndsWith("*", StringComparison.Ordinal))
+                return path.StartsWith(directory.Substring(0, directory.Length - 1), StringComparison.OrdinalIgnoreCase);
             return path.Length > directory.Length && path.StartsWith(directory + "/", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string DirectoryLabel(string directory)
+        {
+            return directory.EndsWith("*", StringComparison.Ordinal) ? directory + "/**" : directory + "/";
         }
 
         private static string NameOf(string path)

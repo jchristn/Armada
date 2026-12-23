@@ -1958,7 +1958,10 @@ vessel without a local repository), its active missions (`VesselGitInspector.Act
 `GitAnchorsSnapshot.RecentPathCommits`, and its `DiffSnapshot` or, for at most ten missions without one, its branch
 from its start commit or merge base), the vessel's hotspot directories (`EnumerateHotspotsAsync`, Conflicted rows, top
 1000) and the reservations they produce. `LikelyFiles(title, description, tracked)` gives a new mission's set (scoped
-files plus verified brief paths; directories when a brief names one). `Compare(context, likely, dependsOn, missionId)`
+files plus verified brief paths; directories when a brief names one). A mission's declared `ownedPaths` replace that guess:
+a file, a directory, and for a glob the directory before its first wildcard, except a subtree glob such as
+`src/batch28*/**`, which keeps its literal prefix (`src/batch28`) so it does not overlap a sibling `src/batch35*/**`; a
+root-level glob is too broad to compare and is skipped. `Compare(context, likely, dependsOn, missionId)`
 is pure: an `ActiveMission` warning per active mission sharing files (paths compared case-insensitively, a bare scoped
 file name matches anywhere, a directory overlaps the files under it), a `Reservation` warning per reserved directory
 the mission touches, a `Hotspot` warning per hot directory it touches (entries at least the reservation threshold, or 3
