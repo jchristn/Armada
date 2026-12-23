@@ -4,6 +4,7 @@ import { Platform, StyleSheet, View, type ColorValue } from 'react-native';
 import { AppText, CountBadge, Icon, type IconName } from '../../components/ui';
 import { useLegacyServer } from '../../contract/legacy/server';
 import { useLocale } from '../../i18n/LocaleContext';
+import { anchorUnvisitedTabs } from '../../navigation/anchoredTabs';
 import { useOpenWhatChanged } from '../../navigation/useOpenWhatChanged';
 import { useLayout } from '../../navigation/useLayout';
 import { useApprovals } from '../../notifications/ApprovalsContext';
@@ -56,6 +57,7 @@ export default function AppTabsLayout() {
     <FreezeProvider enabled={!legacy}>
     <Tabs
       initialRouteName="(ask)"
+      UNSTABLE_router={anchorUnvisitedTabs}
       tabBar={isTablet ? () => <Sidebar /> : undefined}
       screenOptions={{
         headerShown: false,
