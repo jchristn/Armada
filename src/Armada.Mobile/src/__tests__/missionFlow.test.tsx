@@ -80,7 +80,7 @@ describe('flow items', () => {
     const graph = buildFlowGraph(reworkLoop());
     const items = flowItems(graph);
     expect(items.map((item) => item.node.id)).toEqual(['request', 'run:build:1', 'run:judge:1', 'run:build1:1', 'run:judge1:1', 'result']);
-    expect(items.map((item) => item.step)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(items.map((item) => item.step)).toEqual([0, 1, 2, 3, 4, 0]);
     const rework = items.find((item) => item.node.id === 'run:build1:1')!;
     expect(rework.incoming?.kind).toBe('rework');
     expect(rework.indent).toBeGreaterThan(0);
@@ -117,7 +117,7 @@ describe('MissionFlowTab on a phone', () => {
     expect(screen.queryByTestId('mission-flow-grid')).toBeNull();
     for (const id of ['request', 'run:build:1', 'run:judge:1', 'run:build1:1', 'run:judge1:1', 'result']) expect(card(id)).toBeTruthy();
     expect(card('run:judge:1').props.accessibilityState).toEqual({ selected: true });
-    expect(card('run:judge:1').props.accessibilityLabel).toMatch(/^Step 3 · Judge\. This stage\. Reviewer\. Sent back\. Ada, opus\. Time: /);
+    expect(card('run:judge:1').props.accessibilityLabel).toMatch(/^Step 2 · Judge\. This stage\. Reviewer\. Sent back\. Ada, opus\. Time: /);
     expect(within(card('run:judge:1')).getByText('This stage')).toBeTruthy();
     expect(within(screen.getByTestId('flow-handover-run:build1:1')).getByText(/Sent back/)).toBeTruthy();
     expect(within(screen.getByTestId('flow-handover-run:judge:1')).getByText(/Commit, 0bcdef1/)).toBeTruthy();

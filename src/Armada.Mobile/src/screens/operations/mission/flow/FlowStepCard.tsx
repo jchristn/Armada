@@ -106,6 +106,7 @@ export function FlowStepCard({ item, flow, outcome, words, viewed, indent, onPre
           borderColor: viewed ? colors.primary : colors.border,
           borderWidth: viewed ? 2 : StyleSheet.hairlineWidth,
           borderStyle: node.tone === 'pending' ? 'dashed' : 'solid',
+          borderLeftWidth: 4,
           borderLeftColor: tone,
           marginLeft: indent ? item.indent * INDENT_STEP : 0,
           opacity: pressed ? 0.75 : 1,
@@ -117,7 +118,12 @@ export function FlowStepCard({ item, flow, outcome, words, viewed, indent, onPre
         {here ? <AppText variant="caption" color="primary" style={styles.strong}>{here}</AppText> : null}
         <Icon name={sheet ? 'chevron-forward' : 'open-outline'} size={16} color="textMuted" />
       </View>
-      <AppText variant="label" numberOfLines={2}>{title}</AppText>
+      {node.kind === 'result' ? (
+        <View style={styles.row}>
+          <Icon name={look.icon} size={18} color={look.color} />
+          <AppText variant="label" style={[styles.strong, { color: tone }]} numberOfLines={2}>{title}</AppText>
+        </View>
+      ) : <AppText variant="label" numberOfLines={2}>{title}</AppText>}
       {brief ? <AppText variant="caption" muted numberOfLines={2}>{brief}</AppText> : null}
       {status ? (
         <View style={styles.row}>
@@ -126,12 +132,7 @@ export function FlowStepCard({ item, flow, outcome, words, viewed, indent, onPre
           {round ? <AppText variant="caption" color="warning" style={styles.chip}>{round}</AppText> : null}
         </View>
       ) : null}
-      {node.kind === 'result' ? (
-        <View style={styles.row}>
-          <Icon name={look.icon} size={16} color={look.color} />
-          {result ? <AppText variant="caption" muted style={styles.flex} numberOfLines={2}>{result}</AppText> : null}
-        </View>
-      ) : null}
+      {result ? <AppText variant="caption" muted numberOfLines={2}>{result}</AppText> : null}
       {who ? <AppText variant="caption" muted numberOfLines={1}>{who}</AppText> : null}
       {took ? <AppText variant="caption" muted>{took}</AppText> : null}
     </Pressable>
@@ -148,7 +149,7 @@ function outcomeLine(outcome: FlowOutcome, words: FlowWords): string | null {
 }
 
 const styles = StyleSheet.create({
-  card: { minHeight: MIN_TOUCH, borderRadius: radius.md, borderLeftWidth: 4, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: 2 },
+  card: { minHeight: MIN_TOUCH, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   flex: { flex: 1 },
   strong: { fontWeight: '600' },

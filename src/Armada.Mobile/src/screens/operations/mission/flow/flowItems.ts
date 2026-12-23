@@ -14,7 +14,7 @@ export const FLOW_THREE_COLUMN_WIDTH = 1000;
 /** One card of the flow on the phone and what came into it. */
 export interface FlowItem {
   node: FlowNode;
-  /** 1 for the first card, in the order the work took. */
+  /** 1 for the first run of the first stage, in the order the work took; 0 for the request, the result and linked missions. */
   step: number;
   /** How far the card is moved in: the lane of the dashboard's chart, so a branch or a rework stands apart. */
   indent: number;
@@ -31,11 +31,15 @@ export const opensSheet = (node: FlowNode): boolean => node.kind === 'request' |
 export function flowItems(graph: FlowGraph): FlowItem[] {
   const cells = placeNodes(graph);
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  let runs = 0;
   return graph.nodes.map((node, index) => {
     const incoming = graph.edges.find((edge) => edge.to === node.id) ?? null;
     const previous = index > 0 ? graph.nodes[index - 1] : null;
     const from = incoming && incoming.from !== previous?.id ? byId.get(incoming.from) ?? null : null;
-    return { node, step: index + 1, indent: Math.min(MAX_INDENT, cells.get(node.id)?.lane ?? 0), incoming, from };
+    if (node.kind === 'run') runs += 1;
+    // A linked mission hangs off the step it came from, one level in; the chart's lanes would make a staircase of them.
+    const indent = node.kind === 'link' || node.kind === 'more' ? 1 : node.kind === 'parent' ? 0 : Math.min(MAX_INDENT, cells.get(node.id)?.lane ?? 0);
+    return { node, step: node.kind === 'run' ? runs : 0, indent, incoming, from };
   });
 }
 
