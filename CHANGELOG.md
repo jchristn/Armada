@@ -504,6 +504,7 @@ Nothing. What 1.x had deprecated is removed.
 - The review environment's seed leaves room on storefront and design-kit for the work the tour starts, so it no longer waits for a voyage slot; the review stand-ins answer in an organization with no repository and no longer say work landed while its landing waits.
 - VS Code: a hire or retune request offers Approve and allow from now on, as the dashboard and the TUI do, and answering a question that went up asks for confirmation first. The TUI's Needs You says how long each decision has waited.
 - "Who does it, and why" says when the plan gave a slice to an employee, and routing buckets with a number read as words ("Employee Priority 1").
+- A battery or gate run no longer cancels the finished stages of a voyage it has graded.
 
 ### Security
 
