@@ -501,6 +501,9 @@ Nothing. What 1.x had deprecated is removed.
 - VS Code Needs You shows every tier with its count and pages each tier on its own, and reloads every 20 seconds, so an item that comes due by time alone shows up.
 - VS Code says "You answered this on another device" when the first answer was your own, and opens a hire request again as it reads now when it changed before the approval; nothing runs.
 - After an upgrade, the refused default password and What Changed say where the one-time sign-in code is; the TUI's What Changed scrolls with PgUp, PgDn, Home and End while a header button has the focus.
+- The review environment's seed leaves room on storefront and design-kit for the work the tour starts, so it no longer waits for a voyage slot; the review stand-ins answer in an organization with no repository and no longer say work landed while its landing waits.
+- VS Code: a hire or retune request offers Approve and allow from now on, as the dashboard and the TUI do, and answering a question that went up asks for confirmation first. The TUI's Needs You says how long each decision has waited.
+- "Who does it, and why" says when the plan gave a slice to an employee, and routing buckets with a number read as words ("Employee Priority 1").
 
 ### Security
 

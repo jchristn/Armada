@@ -6271,7 +6271,15 @@ Phase 13 repeats both passes on the whole product, as a person will install it.
   an answer (the stand-ins know only the seeded repositories);  a real phone, VS Code Problems with a finding, the
   light theme and other locales. Fixed since: both setup wizards finish without a repository (`c8a5c7a99`,
   `9421b5183`), the phone's first password step says where `first-sign-in.txt` is, and the TUI order dialog says
-  wake (`6b0b0743e`).
+  wake (`6b0b0743e`). Then v2-journey2 (`deec6cc30` to `60a17e9ad`, joined in `4cbe87171`): the plan with assigned slices
+  walked live on the dashboard and the phone web build; the dispute and the escalation in the TUI and VS Code; the
+  authority grant on the dashboard, TUI and VS Code; a standing order's quiet wakes on a short schedule (5, 10, then
+  20 minutes; the server has no live clock hook); a new organization with no repository through setup to an answer;
+  the light theme in German and Japanese on the dashboard and the phone web build; a finding in VS Code Problems.
+  Fixed, each failing first: two blockers (the seed's voyage slot; the stand-ins with no repository), three majors (a
+  VS Code escalation sent on one click, VS Code without Approve and allow on requests, TUI ages "just now") and two
+  minors; 14 minors carried to AG-13.4. Suites 94 of 94 and 52 of 52, VS Code 388, vitest 2,895, jest 2,030. Not
+  walked: the grant on the phone, a real phone, the AG-10.4 diary (it does not exist), a real-length week.
 - [ ] **AG-13.2** Design consistency. One reviewer puts the dashboard, the TUI, the mobile app, the VS Code
   extension and the Harbor app side by side for every new concept and records each difference in name, order, icon,
   color or state treatment. Accessibility is audited against WCAG 2.2 AA on the dashboard and the mobile app
