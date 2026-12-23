@@ -321,6 +321,7 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   (`FactoryResetSqliteOnly`), where it answered success and deleted nothing, and while a captain works
   (`FactoryResetWorkRunning`). On SQLite it copies a new database over the open one, where it deleted the file under the running
   Admiral, and says to restart. A step that failed answers `500` with what was already reset.
+- Test loggers no longer open a syslog UDP socket each; a long test run on Windows ran out of sockets.
 
 ### Removed
 
@@ -483,6 +484,8 @@ Nothing. What 1.x had deprecated is removed.
   message waits wraps instead of being cut off.
 - **TypeScript SDK:** an inbox answer sends `seenUtc`.
 - `benchmarks/config/gate-endpoints.example.json` matches what Armada.Gate reads.
+- A tenant export on Windows no longer fails when its status is read while it runs.
+- The reviewer battery no longer grades a review before its verdict is saved.
 
 ### Security
 
@@ -546,6 +549,7 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
   waits, on every client, the CLI and MCP.
 - **A mission's live diff is redacted.** Read before its diff was saved, `GET /api/v1/missions/{id}/diff` and
   `get_mission_diff` showed values handed to its run; they are now hidden as in the saved diff.
+- npm: `parse5` 8.1.1 on the dashboard (GHSA-wp8c-jm64-5g84); `parse5` 8.1.1 and `plist` 5 on the phone (GHSA-rwwr-mcmf-whxp).
 
 ## v1.7.0 (2026-12-03)
 

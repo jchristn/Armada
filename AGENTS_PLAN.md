@@ -6044,8 +6044,12 @@ here.
   gate run. Fixed on the way, each failing first: a mission's live diff showed values handed to its run (REST and
   `get_mission_diff`), the phone's lint, the gate's example endpoint file. On GitHub: ci, db-parity and
   install-verify passed; full failed (the phone's lint and parity, and eight cases on Windows and macOS) and
-  security failed on two new npm advisories (`plist`, `parse5`), both being fixed. Left: those fixes and a green
-  full and security run, `e2e-split-mode.sh --logins` (expects pre-2.0 behaviour), R1 (needs real captains). R13:
+  security failed on two new npm advisories (`plist`, `parse5`). Fixed in `df334582a` (ci2) and the commit after it:
+  `parse5` 8.1.1 and `plist` 5 (Jest now transforms `plist`, which ships only as an ES module; `expo config` loads it
+  on Node 24), the Windows tenant export read while it ran, the reviewer battery grading before its verdict was
+  saved, test loggers that opened a UDP socket each (Windows ran out of sockets), and the stopped-listener guard in
+  four fakes; joined with 4,379 cases (39 skipped) and the seven failed suites 97 of 97, dashboard 2,891, phone
+  1,967, VS Code 382. The Windows fixes are unproven until Windows CI runs. Left: a green full and security run, `e2e-split-mode.sh --logins` (expects pre-2.0 behaviour), R1 (needs real captains). R13:
   executive tools 14,669 tokens of 14,700.
 - [ ] **AG-11.11** Simulated user testing. The six users of `SIMULATED_USER_TESTING.md` take the head of the branch
   through its whole range on every client, in the scenario format of [Iteration passes](#iteration-passes). The
