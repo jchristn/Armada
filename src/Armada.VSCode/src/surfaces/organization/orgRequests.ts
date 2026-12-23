@@ -1,8 +1,8 @@
 /*
  * Hire and retune requests in Needs You. An employee that hires or retunes past what it may do alone files a request,
  * which arrives as a proposal item. Opening one shows the proposed definition (a hire) or the diff (a retune) with the
- * employee's reason, then asks for the decision: Approve, Approve and allow from now on, Edit Then Approve (a hire), Deny with a reason the employee
- * reads, or open the conversation it came from. The pure parts are exported for tests.
+ * employee's reason, then asks for the decision: Approve, Approve and allow from now on, Edit Then Approve (a hire),
+ * Deny with a reason the employee reads, or open the conversation it came from. The pure parts are exported for tests.
  */
 
 import * as vscode from 'vscode';

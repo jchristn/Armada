@@ -10,6 +10,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Settings;
+    using Armada.DemoSeed.StandIns;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
@@ -33,9 +34,28 @@ namespace Test.Shared.Suites.Services
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
                 new TestCaseDescriptor(SuiteId, "tour_work_finds_a_voyage_slot", "New work on storefront, design-kit and help-center is admitted at once in a freshly seeded review environment",
-                    ct => TourWorkFindsSlotAsync(), tags: new List<string> { TestTags.Positive })
+                    ct => TourWorkFindsSlotAsync(), tags: new List<string> { TestTags.Positive }),
+                new TestCaseDescriptor(SuiteId, "stand_in_without_the_repository", "A stand-in asked for work takes the named repository, else the first one, and with none it has an answer instead of an error",
+                    ct => { StandInRepository(); return Task.CompletedTask; }, tags: new List<string> { TestTags.Negative })
             };
             return new TestSuiteDescriptor(SuiteId, "Review environment seed", cases);
+        }
+
+        private static void StandInRepository()
+        {
+            List<KeyValuePair<string, string>> seeded = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>("help-center", "vsl_help"), new KeyValuePair<string, string>("storefront", "vsl_store")
+            };
+            AssertEqual("vsl_store", StandInTurn.ChooseRepository(seeded, "storefront"), "the named one");
+            List<KeyValuePair<string, string>> own = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("my-app", "vsl_mine") };
+            AssertEqual("vsl_mine", StandInTurn.ChooseRepository(own, "storefront"), "an organization of its own: its first repository");
+            AssertNull(StandInTurn.ChooseRepository(new List<KeyValuePair<string, string>>(), "storefront"), "no repository at all");
+            AssertFalse(StandInTurn.NoRepositoryAnswer.Contains('\u2014'), "no em-dash");
+            AssertTrue(StandInTurn.NoRepositoryAnswer.Contains("repository", StringComparison.Ordinal), "it says what is missing");
+            string waiting = "has finished. Results:\nMission \"Docs\" on storefront: finished and not merged yet, on branch armada/x.";
+            AssertContains("lands when you approve it", StandInTurn.FinishedAnswer(waiting), "a landing that waits is not called landed");
+            AssertContains("done and landed", StandInTurn.FinishedAnswer("has finished. Results:\nMission \"Docs\" on storefront: complete, landed."));
         }
 
         private static async Task TourWorkFindsSlotAsync()
