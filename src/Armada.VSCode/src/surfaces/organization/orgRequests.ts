@@ -1,7 +1,7 @@
 /*
  * Hire and retune requests in Needs You. An employee that hires or retunes past what it may do alone files a request,
  * which arrives as a proposal item. Opening one shows the proposed definition (a hire) or the diff (a retune) with the
- * employee's reason, then asks for the decision: Approve, Edit Then Approve (a hire), Deny with a reason the employee
+ * employee's reason, then asks for the decision: Approve, Approve and allow from now on, Edit Then Approve (a hire), Deny with a reason the employee
  * reads, or open the conversation it came from. The pure parts are exported for tests.
  */
 
@@ -97,11 +97,13 @@ export function editedHire(asked: HireRequest, values: Record<string, string>): 
   return { ...asked, ...edited, templateId: asked.templateId ?? null, duties: edited.duties ?? asked.duties ?? null };
 }
 
-type Choice = 'approve' | 'edit' | 'deny' | 'conversation';
+type Choice = 'approve' | 'allow' | 'edit' | 'deny' | 'conversation';
 
-async function decide(kind: OrgRequestKind, proposal: Proposal, why?: string | null): Promise<Choice | undefined> {
+async function decide(kind: OrgRequestKind, proposal: Proposal, why?: string | null, allow = false): Promise<Choice | undefined> {
   const items: Array<{ label: string; detail?: string; choice: Choice }> = [
     { label: `$(check) ${t(REQUEST_TEXT.approve)}`, detail: t(REQUEST_TEXT.approveHint), choice: 'approve' },
+    // The same answer as on the dashboard and in the TUI: it grants what the request lacked, after its own confirmation.
+    ...(allow ? [{ label: `$(check-all) ${t(REQUEST_TEXT.allow)}`, detail: t(REQUEST_TEXT.allowHint), choice: 'allow' as const }] : []),
     ...(kind === 'hire' ? [{ label: `$(edit) ${t(REQUEST_TEXT.edit)}`, detail: t(REQUEST_TEXT.editHint), choice: 'edit' as const }] : []),
     { label: `$(close) ${t(REQUEST_TEXT.deny)}`, detail: t(REQUEST_TEXT.denyHint), choice: 'deny' },
     ...(proposal.conversationId ? [{ label: `$(comment-discussion) ${t(REQUEST_TEXT.openConversation)}`, choice: 'conversation' as const }] : []),
@@ -178,14 +180,16 @@ export async function reviewRequest(item: InboxItem, run: FormRunner = showForm)
   }
   const proposal = detail?.proposal;
   if (!proposal || (proposal.toolName !== HIRE_TOOL && proposal.toolName !== RETUNE_TOOL)) return false;
+  const allow = !!detail?.options?.some((option) => option.name === 'approve_and_allow');
   if (proposal.toolName === HIRE_TOOL) {
     const record = await api.getHireRequest(proposal.id);
     let managerName: string | undefined;
     if (record.hire?.parentEmployeeId) managerName = await api.getEmployee(record.hire.parentEmployeeId).then((e) => e.name).catch(() => undefined);
     const templateName = record.hire?.templateId ? await api.getEmployeeTemplate(record.hire.templateId).then((tpl) => tpl.title || tpl.name).catch(() => undefined) : undefined;
     await showMarkdown(hireRequestMarkdown(record, managerName, templateName));
-    const choice = await decide('hire', proposal, record.reasonText ?? record.hire?.reason);
+    const choice = await decide('hire', proposal, record.reasonText ?? record.hire?.reason, allow);
     if (choice === 'conversation') await vscode.commands.executeCommand('armada.conversations.open', proposal.conversationId);
+    else if (choice === 'allow') await answerProposal(item.id, 'allow', record.argumentsBasis ?? proposal.argumentsBasis);
     else if (choice) await decideHire(record, choice, run);
     return true;
   }
@@ -204,8 +208,8 @@ export async function reviewRequest(item: InboxItem, run: FormRunner = showForm)
     previewError = t(REQUEST_TEXT.unreadable);
   }
   await showMarkdown(retuneRequestMarkdown(proposal, employeeName, preview, previewError));
-  const choice = await decide('retune', proposal);
+  const choice = await decide('retune', proposal, undefined, allow);
   if (choice === 'conversation') await vscode.commands.executeCommand('armada.conversations.open', proposal.conversationId);
-  else if (choice === 'approve' || choice === 'deny') await answerProposal(item.id, choice, proposal.argumentsBasis);
+  else if (choice === 'approve' || choice === 'deny' || choice === 'allow') await answerProposal(item.id, choice, proposal.argumentsBasis);
   return true;
 }

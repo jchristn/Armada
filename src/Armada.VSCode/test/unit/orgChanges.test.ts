@@ -297,6 +297,24 @@ describe('hire and retune requests in Needs You', () => {
     assert.deepStrictEqual(mock.calls('POST', '/api/v1/hire-requests/prp_h/deny').map((r) => r.body.reason), ['not this quarter']);
   });
 
+  it('offers Approve and allow from now on when the request takes it, as the dashboard and the TUI do, and asks first', async () => {
+    const detail = { Id: 'prp_h', Kind: 'proposal', Options: [{ Name: 'approve' }, { Name: 'approve_and_allow' }, { Name: 'deny' }], Proposal: { Id: 'prp_h', ConversationId: 'cnv_1', ToolName: 'hire_employee', Source: 'Captain', Status: 'Pending', ArgumentsBasis: 'ab12', StandingAllow: { EmployeeId: 'emp_vp', EmployeeName: 'VP of Product', Kind: 'Hire', KindText: 'Add employees to its team', Scopes: [{ Kind: 'Duty', Value: 'Research' }], ApprovedBefore: 0, DeniedBefore: 0 } } };
+    const mock = useMock(new MockFetch()
+      .on('GET', '/api/v1/inbox/prp_h', { json: detail })
+      .on('GET', '/api/v1/hire-requests/prp_h', { json: HIRE_RECORD })
+      .on('GET', '/api/v1/employees/emp_vp', { json: VP })
+      .on('POST', '/api/v1/inbox/prp_h/answer', { json: { ItemId: 'prp_h', Kind: 'proposal', Option: 'approve_and_allow' } }));
+    fake.quickPick.push((items: Array<{ choice: string }>) => {
+      assert.deepStrictEqual(items.map((i) => i.choice), ['approve', 'allow', 'edit', 'deny', 'conversation']);
+      return items.find((i) => i.choice === 'allow');
+    });
+    fake.warning.push('Approve and allow');
+    assert.ok(await reviewRequest(HIRE_ITEM));
+    assert.ok(fake.messages.some((m) => m.level === 'warning' && /Approve and allow from now on/.test(m.text)), 'it asks first');
+    assert.deepStrictEqual(mock.calls('POST', '/api/v1/inbox/prp_h/answer').map((r) => [r.body.Option, r.body.Confirm, r.body.ArgumentsBasis]), [['approve_and_allow', true, 'ab12']]);
+    assert.strictEqual(mock.calls('POST', '/api/v1/hire-requests/prp_h/approve').length, 0);
+  });
+
   it('shows a retune request with its diff and answers it through Needs You', async () => {
     const mock = useMock(new MockFetch()
       .on('GET', '/api/v1/inbox/prp_r', { json: { Id: 'prp_r', Kind: 'proposal', Options: [], Proposal: { Id: 'prp_r', ConversationId: 'cnv_1', ToolName: 'retune_employee', ArgumentsText: '{"employeeId":"emp_dev","instructions":"new"}', SummaryText: 'Retune Engineer', ReasonText: 'Reviews miss tests.', Source: 'Captain', Status: 'Pending' } } })

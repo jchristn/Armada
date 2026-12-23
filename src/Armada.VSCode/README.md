@@ -31,7 +31,8 @@ A third one, on a warning background, appears while work is frozen (click it for
   the extension reads the request again and says whether the answer arrived. A hire request (an employee hiring past
   its limits) and a retune request (an employee changing another's definition without the authority to) are marked as
   such. Opening one, or **Review Request...** in its menu, shows the proposed definition or the diff of each changed
-  field with the employee's reason, then asks: **Approve**, **Edit, Then Approve...** (a hire only: change its name,
+  field with the employee's reason, then asks: **Approve**, **Approve and allow from now on** (when the request
+  takes it; it asks first and may ask for your password), **Edit, Then Approve...** (a hire only: change its name,
   title, duties, manager or instructions first), **Deny...** with a reason the employee reads, or open the
   conversation it came from.
   Three more kinds ask for a choice instead of a yes or no, and each has its own icon. A **question that went up** lists
