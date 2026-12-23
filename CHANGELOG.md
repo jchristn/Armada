@@ -248,6 +248,10 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   uses each once against a throwaway Admiral.
 - **`turn_waiting` in Needs You:** a tenant's admins see a member's message that has waited 5 minutes with no captain allowed
   to answer it.
+- **The phone shows the flow of a mission:** a Flow tab on every mission draws the steps as cards in the order the work took,
+  with reworks, retries and stronger captains marked. On a tablet the chain stays in one column and the linked missions stand
+  beside it. Tap a step for its Inputs, Output, Telemetry and Result, each drawn as markdown with a copy button, and its log.
+  A dashboard link to a mission's flow (`/missions/{id}#flow`) opens the tab.
 
 ### Changed
 
@@ -478,6 +482,7 @@ Nothing. What 1.x had deprecated is removed.
   names `armada login --code` for the one-time code. Members are no longer sent to the setup wizard. The note that says why a
   message waits wraps instead of being cut off.
 - **TypeScript SDK:** an inbox answer sends `seenUtc`.
+- `benchmarks/config/gate-endpoints.example.json` matches what Armada.Gate reads.
 
 ### Security
 
@@ -539,6 +544,8 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
 - **YamlDotNet 18.1.2:** deeply nested YAML in a manifest could exhaust the stack (GHSA-r5w3-c3gf-w53h).
 - **An approval runs only the proposal its device showed.** A changed proposal is refused with `ProposalChanged` and still
   waits, on every client, the CLI and MCP.
+- **A mission's live diff is redacted.** Read before its diff was saved, `GET /api/v1/missions/{id}/diff` and
+  `get_mission_diff` showed values handed to its run; they are now hidden as in the saved diff.
 
 ## v1.7.0 (2026-12-03)
 

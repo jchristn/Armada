@@ -56,6 +56,7 @@ import type { OperationsDetailProps } from './listTypes';
 import { AssignmentBlockerCard, LandingPreviewCard, PullRequestCard } from './mission/MissionCards';
 import { MissionFormSheet, type MissionFormValues } from './mission/MissionFormSheet';
 import { MissionDiffTab, MissionInstructionsTab, MissionLogTab } from './mission/MissionTabs';
+import { MissionFlowTab } from './mission/flow/MissionFlowTab';
 import { CaptainSelectionSection } from './mission/CaptainSelectionSection';
 import { MissionFindings } from './LineageFeedback';
 import { MissionAttemptsSection, MissionFindingsSection } from './mission/MissionAttemptsSection';
@@ -73,7 +74,7 @@ import { externalUrl, openExternalUrl } from '../../lib/externalLinks';
 import { BlackBoxPanel } from '../blackbox/BlackBoxPanel';
 import { missionMayHaveBlackBox } from '../blackbox/blackBoxModel';
 
-export const MISSION_DETAIL_TABS = ['overview', 'diff', 'log', 'instructions'] as const;
+export const MISSION_DETAIL_TABS = ['overview', 'flow', 'diff', 'log', 'instructions'] as const;
 export type MissionDetailTab = (typeof MISSION_DETAIL_TABS)[number];
 
 /** Pure: a tab key from a route parameter (unknown values open the overview). */
@@ -92,7 +93,7 @@ export interface MissionDetailProps extends OperationsDetailProps {
 /**
  * Mission detail, at parity with the dashboard's MissionDetail page: status and review gate, assignment blocker,
  * landing preview, GitHub pull request evidence, every field and link, linked checks and deployments, description,
- * playbooks, and the diff, log, and instructions (as tabs, each with its own scroll). Actions: resolve review,
+ * playbooks, and the flow of the whole journey, the diff, log, and instructions (as tabs, each with its own scroll). Actions: resolve review,
  * mark complete, land / retry landing, manual merge (Landing Mode None), run check, transition, edit, restart,
  * purge, delete, and View JSON. A failed, landing-failed or cancelled mission shows its black box (summary, recovery,
  * Resolve, Share, Copy FIX THIS, Ask Armada) in place of the bare failure reason. Follows the mission live over the
@@ -277,6 +278,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
     ...(state.canResolveReview ? [{ key: 'review', label: t('Resolve Review'), icon: 'checkmark-done-outline' as const, onPress: () => setReviewOpen(true) }] : []),
     ...(state.canMarkComplete ? [{ key: 'complete', label: t('Mark Complete'), icon: 'checkmark-circle-outline' as const, onPress: markComplete }] : []),
     ...(inRepository ? [{ key: 'diff', label: t('View Diff'), icon: 'git-compare-outline' as const, onPress: () => setTab('diff') }] : []),
+    { key: 'flow', label: t('View Flow'), icon: 'git-network-outline', onPress: () => setTab('flow') },
     { key: 'log', label: t('View Log'), icon: 'document-text-outline', onPress: () => setTab('log') },
     { key: 'instructions', label: t('View Instructions'), icon: 'reader-outline', onPress: () => setTab('instructions') },
     ...(mission.vesselId ? [{ key: 'check', label: t('Run Check'), icon: 'shield-checkmark-outline' as const, onPress: runCheck }] : []),
@@ -471,6 +473,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
           onChange={setTab}
           options={[
             { value: 'overview', label: t('Overview'), testID: 'mission-tab-overview' },
+            { value: 'flow', label: t('Flow'), testID: 'mission-tab-flow' },
             ...(inRepository ? [{ value: 'diff' as const, label: t('Diff'), testID: 'mission-tab-diff' }] : []),
             { value: 'log', label: t('Log'), testID: 'mission-tab-log' },
             { value: 'instructions', label: t('Instructions'), testID: 'mission-tab-instructions' },
@@ -479,6 +482,7 @@ export function MissionDetail({ id, embedded, initialTab = 'overview', onDeleted
       </View>
       <View style={styles.fill}>
         {shownTab === 'overview' ? overview : null}
+        {shownTab === 'flow' ? <MissionFlowTab mission={mission} onOpen={open} /> : null}
         {shownTab === 'diff' ? <MissionDiffTab id={mission.id} /> : null}
         {tab === 'log' ? (
           <MissionLogTab id={mission.id} completed={isMissionLogCompleted(mission.status)} onMissionRefresh={() => void reloadMission()} />

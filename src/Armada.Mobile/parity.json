@@ -4370,10 +4370,10 @@
     {
       "kind": "api",
       "key": "getMissionFlow",
-      "status": "planned",
-      "mobile": "",
+      "status": "implemented",
+      "mobile": "MissionFlowTab",
       "workstream": "W2.2",
-      "notes": "Missions; the flowchart is in the dashboard only, follow-up"
+      "notes": "Missions; the Flow tab of a mission: its steps as cards (a list on a phone, two or three to a row on a tablet) and a sheet per step"
     },
     {
       "kind": "api",
