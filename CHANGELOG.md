@@ -252,6 +252,7 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   with reworks, retries and stronger captains marked. On a tablet the chain stays in one column and the linked missions stand
   beside it. Tap a step for its Inputs, Output, Telemetry and Result, each drawn as markdown with a copy button, and its log.
   A dashboard link to a mission's flow (`/missions/{id}#flow`) opens the tab.
+- Phone: a Menu tab and a menu button open a drawer with every place of the app in the dashboard's order. Links into a tab not yet opened keep its first screen under them (More used to show only Settings, with no way back).
 
 ### Changed
 
