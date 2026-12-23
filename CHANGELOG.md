@@ -253,6 +253,7 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   beside it. Tap a step for its Inputs, Output, Telemetry and Result, each drawn as markdown with a copy button, and its log.
   A dashboard link to a mission's flow (`/missions/{id}#flow`) opens the tab.
 - Phone: a Menu tab and a menu button open a drawer with every place of the app in the dashboard's order. Links into a tab not yet opened keep its first screen under them (More used to show only Settings, with no way back).
+- Phone: in a conversation, a back arrow beside the title opens the conversation list (with New conversation, search, Show archived and Shared with me); tablets keep the list beside the conversation.
 
 ### Changed
 
