@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useIsMember } from '../../context/MemberContext';
 import { useLocale } from '../../context/LocaleContext';
 import { FREEZES_PATH } from '../../lib/freezes';
-import { BLOCKER_ACTION_LABEL, BLOCKER_REASON_LABEL, blockerNeedsPerson, blockerSummary, parseBudgetMinutes } from '../../lib/voyageBlockers';
+import { BLOCKER_ACTION_LABEL, BLOCKER_REASON_LABEL, blockerNeedsPerson, blockerSummary, blockerVesselPath, parseBudgetMinutes } from '../../lib/voyageBlockers';
 import type { Captain, VoyageBlocker, VoyageBlockerAction, VoyageBlockerReport } from 'armada-ai-client/types/models';
 
 interface VoyageBlockerBannerProps {
@@ -18,7 +18,8 @@ interface VoyageBlockerBannerProps {
 
 /**
  * Why the voyage is not finished (R17-6.4): the main blocker in one sentence at the top of the voyage, the others on
- * request, and the suggested actions as buttons (retry landing, release hold, extend budget, choose captain, restart).
+ * request, and the suggested actions as buttons (retry landing, release hold, extend budget, choose captain, restart, and
+ * the vessel's parallel voyages).
  */
 export default function VoyageBlockerBanner({ report, captains, onChanged, onError }: VoyageBlockerBannerProps) {
   const member = useIsMember();
@@ -77,6 +78,8 @@ export default function VoyageBlockerBanner({ report, captains, onChanged, onErr
             }
             return <button key={action.kind} className="btn-sm" disabled={busy} onClick={() => { setBudgetFor(key); setBudgetText(''); }}>{t(BLOCKER_ACTION_LABEL[action.kind])}</button>;
           }
+          const vesselPath = blockerVesselPath(action);
+          if (vesselPath) return <Link key={action.kind} className="btn-sm" to={vesselPath}>{t(BLOCKER_ACTION_LABEL[action.kind])}</Link>;
           if (action.kind === 'ChooseCaptain') {
             if (captainFor === key) {
               return (

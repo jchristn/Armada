@@ -121,6 +121,15 @@ describe('voyage blockers', () => {
     expect(screen.queryByTestId('voyage-blocker-action-msn_1-ChooseCaptain-submit')).toBeNull();
   });
 
+  it('opens the vessel for a stage held by the vessel\'s voyage limit', async () => {
+    const onOpen = jest.fn();
+    const edit = { kind: 'EditVessel' as const, method: 'PUT', path: '/api/v1/vessels/vsl_1', summary: 'Let the vessel run more voyages at once (MaxParallelVoyages)' };
+    await renderScreen(<VoyageBlockerSection report={report([blocker('msn_1', 'WaitingForCapacity', [edit, CHOOSE])])} captains={[]} onChanged={jest.fn()} onError={jest.fn()} onOpen={onOpen} />);
+    expect(screen.getByTestId('voyage-blocker-action-msn_1-EditVessel')).toHaveTextContent('Change parallel voyages');
+    await fireEvent.press(screen.getByTestId('voyage-blocker-action-msn_1-EditVessel'));
+    expect(onOpen).toHaveBeenCalledWith('/vessels/vsl_1');
+  });
+
   it('says nothing blocks a running voyage', async () => {
     await renderScreen(<VoyageBlockerSection report={report([], { runningMissions: 3 })} captains={[]} onChanged={jest.fn()} onError={jest.fn()} />);
     expect(screen.getByTestId('voyage-blocker-section')).toHaveTextContent(/Nothing blocks this voyage: 3 stages running\./);

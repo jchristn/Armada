@@ -48,6 +48,7 @@ namespace Armada.Tui.Screens.Operations
                 case VoyageBlockerActionEnum.ReleaseHold: return "Release hold";
                 case VoyageBlockerActionEnum.ExtendBudget: return "Extend budget";
                 case VoyageBlockerActionEnum.ChooseCaptain: return "Choose captain";
+                case VoyageBlockerActionEnum.EditVessel: return "Change parallel voyages";
                 default: return "Restart stage";
             }
         }

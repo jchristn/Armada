@@ -254,6 +254,7 @@ export function VoyageDetail({ id, embedded }: OperationsDetailProps) {
         captains={lookups.captains}
         onChanged={() => { void query.reload(); void blockerQuery.reload(); }}
         onError={setError}
+        onOpen={(path) => router.push(path as Href)}
       />
       <VoyageTreeSection voyageId={voyage.id} missionLimit={missions[0]?.vesselId ? lookups.vessels.find(v => v.id === missions[0].vesselId)?.maxParallelMissionsPerVoyage : undefined} />
 

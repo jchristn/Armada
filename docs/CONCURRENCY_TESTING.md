@@ -31,7 +31,7 @@ Build the Dashboard (`npm --prefix src/Armada.Dashboard run build`) and the solu
 1. In **Vessels > your vessel > Edit**, set **Parallel voyages = 1** and **Parallel missions per voyage = 2**. Save, reload, and confirm both values in the detail view.
 2. Dispatch one voyage with three independent tasks using a WorkerOnly pipeline. Give tasks separate files/branches and avoid broad-scope wording: broad-scope work and branch ownership intentionally serialize conflicting work.
 3. Confirm two tasks run and the third waits with the voyage mission limit explanation. Finish or cancel a running task; the third should start on completion or the next dispatch cycle.
-4. Dispatch another voyage on that vessel. It should wait while the first voyage runs or awaits review/landing. Set **Parallel voyages = 2** to admit it on the next dispatch cycle, or finish/cancel the first voyage.
+4. Dispatch another voyage on that vessel. It should wait while the first voyage runs or awaits review/landing. Set **Parallel voyages = 2** to admit it on the next dispatch cycle, or finish/cancel the first voyage. The waiting voyage's banner offers **Change parallel voyages**, which opens the vessel's form.
 5. Try **0** for either limit to remove that specific cap. Global, runtime, endpoint, captain eligibility and branch-safety gates still apply. Lowering a limit prevents new admissions; it does not stop work already running.
 
 New vessel defaults can be set in the `Concurrency` settings-file group. Explicit values on vessel creation override those defaults. Existing vessels keep their migrated values until edited.

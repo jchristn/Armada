@@ -421,6 +421,19 @@ describe('VoyageDetail blockers (R17-6.4)', () => {
     await waitFor(() => expect(vi.mocked(restartMission)).toHaveBeenCalledWith('msn_1', { stageBudgetMinutes: 90 }));
   });
 
+  it('offers the vessel\'s parallel voyages for a stage held by the vessel\'s voyage limit', async () => {
+    serve(voyage('InProgress'), [mission('Pending')]);
+    vi.mocked(getVoyageBlockers).mockResolvedValue(report('WaitingForCapacity', [
+      { kind: 'EditVessel', method: 'PUT', path: '/api/v1/vessels/vsl_1', summary: 'Let the vessel run more voyages at once (MaxParallelVoyages)' },
+      { kind: 'ChooseCaptain', method: 'POST', path: '/api/v1/missions/msn_1/restart', summary: 'captain' },
+    ]) as never);
+    renderDetail();
+
+    const banner = await screen.findByTestId('voyage-blocker-banner');
+    expect(within(banner).getByRole('link', { name: 'Change parallel voyages' }).getAttribute('href')).toBe('/vessels/vsl_1?edit=1');
+    expect(within(banner).getByText('Choose captain')).toBeTruthy();
+  });
+
   it('shows no banner for a finished voyage or when the read fails', async () => {
     serve(voyage('Complete'), [mission('Complete')]);
     vi.mocked(getVoyageBlockers).mockResolvedValue({ voyageId: 'vyg_1', voyageStatus: 'Complete', finished: true, summary: 'done', mainReason: null, runningMissions: 0, blockerCount: 0, computedUtc: '', blockers: [] } as never);

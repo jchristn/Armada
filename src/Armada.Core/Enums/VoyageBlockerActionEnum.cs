@@ -3,7 +3,7 @@ namespace Armada.Core.Enums
     using System.Text.Json.Serialization;
 
     /// <summary>
-    /// A suggested action for a voyage blocker (R17-6.1). Each names one existing mission endpoint.
+    /// A suggested action for a voyage blocker (R17-6.1). Each names one existing endpoint.
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum VoyageBlockerActionEnum
@@ -17,6 +17,8 @@ namespace Armada.Core.Enums
         /// <summary>Run the stage on a captain of your choice: <c>POST /api/v1/missions/{id}/restart</c> with <c>requestedCaptainId</c>.</summary>
         ChooseCaptain,
         /// <summary>Start the stage again: <c>POST /api/v1/missions/{id}/restart</c>, or <c>PUT /api/v1/missions/{id}/status</c> to Pending for a Blocked stage.</summary>
-        RestartStage
+        RestartStage,
+        /// <summary>Let the stage's vessel run more voyages at once: <c>PUT /api/v1/vessels/{vesselId}</c> with <c>MaxParallelVoyages</c>.</summary>
+        EditVessel
     }
 }

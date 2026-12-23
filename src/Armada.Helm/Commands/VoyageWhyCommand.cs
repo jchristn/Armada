@@ -64,7 +64,9 @@ namespace Armada.Helm.Commands
                 if (blocker.MissionId == null) continue;
                 foreach (VoyageBlockerAction action in blocker.Actions)
                 {
-                    string? line = Hint(action.Kind, blocker.MissionId);
+                    string? line = action.Kind == VoyageBlockerActionEnum.EditVessel
+                        ? "Let the vessel run more voyages at once: [green]PUT " + Markup.Escape(action.Path) + "[/] with MaxParallelVoyages"
+                        : Hint(action.Kind, blocker.MissionId);
                     if (line != null && !hints.Contains(line)) hints.Add(line);
                 }
             }

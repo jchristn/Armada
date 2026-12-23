@@ -59,6 +59,19 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(VoyageBlockerActionEnum.ChooseCaptain, blocker.Actions.Single().Kind);
             }));
 
+            cases.Add(Case("vessel_voyage_limit_offers_the_setting", "A stage held by the vessel's voyage limit offers the vessel's parallel voyages first, then a captain", TestTags.Positive, h =>
+            {
+                Mission waiting = new Mission { Title = "Waiting", VesselId = "vsl_limit", Status = MissionStatusEnum.Pending };
+                List<VoyageBlockerAction> actions = VoyageBlockerRules.ActionsFor(VoyageBlockerReasonEnum.WaitingForCapacity, waiting, nameof(MissionAssignmentBlockerReasonEnum.VesselVoyageLimit));
+                AssertEqual("EditVessel,ChooseCaptain", String.Join(",", actions.Select(a => a.Kind)));
+                AssertEqual("PUT", actions[0].Method);
+                AssertEqual("/api/v1/vessels/vsl_limit", actions[0].Path);
+                AssertContains("MaxParallelVoyages", actions[0].Summary);
+                List<VoyageBlockerAction> other = VoyageBlockerRules.ActionsFor(VoyageBlockerReasonEnum.WaitingForCapacity, waiting, nameof(MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit));
+                AssertEqual("ChooseCaptain", String.Join(",", other.Select(a => a.Kind)), "another capacity reason keeps only Choose captain");
+                return Task.CompletedTask;
+            }));
+
             cases.Add(Case("no_eligible_captain", "A Pending stage with no captain at all has no eligible captain", TestTags.Negative, async h =>
             {
                 Mission waiting = await AddMissionAsync(h, "Orphan", MissionStatusEnum.Pending).ConfigureAwait(false);

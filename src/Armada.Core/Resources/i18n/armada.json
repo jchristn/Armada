@@ -21158,7 +21158,8 @@
         "Every Wednesday": "Cada miércoles",
         "Every Thursday": "Cada jueves",
         "Every Friday": "Cada viernes",
-        "Every Saturday": "Cada sábado"
+        "Every Saturday": "Cada sábado",
+        "Change parallel voyages": "Cambiar viajes en paralelo"
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41862,7 +41863,8 @@
         "Every Wednesday": "每周三",
         "Every Thursday": "每周四",
         "Every Friday": "每周五",
-        "Every Saturday": "每周六"
+        "Every Saturday": "每周六",
+        "Change parallel voyages": "更改并行航程"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -62544,7 +62546,8 @@
         "Every Wednesday": "每週三",
         "Every Thursday": "每週四",
         "Every Friday": "每週五",
-        "Every Saturday": "每週六"
+        "Every Saturday": "每週六",
+        "Change parallel voyages": "變更並行航程"
       },
       "sections": {}
     },
@@ -83208,7 +83211,8 @@
         "Every Wednesday": "逢星期三",
         "Every Thursday": "逢星期四",
         "Every Friday": "逢星期五",
-        "Every Saturday": "逢星期六"
+        "Every Saturday": "逢星期六",
+        "Change parallel voyages": "更改並行航程"
       },
       "sections": {}
     },
@@ -103879,7 +103883,8 @@
         "Every Wednesday": "毎週水曜日",
         "Every Thursday": "毎週木曜日",
         "Every Friday": "毎週金曜日",
-        "Every Saturday": "毎週土曜日"
+        "Every Saturday": "毎週土曜日",
+        "Change parallel voyages": "並列航海を変更"
       },
       "sections": {}
     },
@@ -124545,7 +124550,8 @@
         "Every Wednesday": "Jeden Mittwoch",
         "Every Thursday": "Jeden Donnerstag",
         "Every Friday": "Jeden Freitag",
-        "Every Saturday": "Jeden Samstag"
+        "Every Saturday": "Jeden Samstag",
+        "Change parallel voyages": "Parallele Voyages ändern"
       },
       "sections": {}
     },
@@ -145209,7 +145215,8 @@
         "Every Wednesday": "Chaque mercredi",
         "Every Thursday": "Chaque jeudi",
         "Every Friday": "Chaque vendredi",
-        "Every Saturday": "Chaque samedi"
+        "Every Saturday": "Chaque samedi",
+        "Change parallel voyages": "Modifier les voyages en parallèle"
       },
       "sections": {}
     },
@@ -165873,7 +165880,8 @@
         "Every Wednesday": "Ogni mercoledì",
         "Every Thursday": "Ogni giovedì",
         "Every Friday": "Ogni venerdì",
-        "Every Saturday": "Ogni sabato"
+        "Every Saturday": "Ogni sabato",
+        "Change parallel voyages": "Cambia viaggi in parallelo"
       },
       "sections": {}
     }

@@ -80,7 +80,7 @@ namespace Armada.Core.Services
                     report.RunningMissions++;
                     continue;
                 }
-                blocker.Actions = VoyageBlockerRules.ActionsFor(blocker.Reason, mission).Take(VoyageBlocker.MaxActions).ToList();
+                blocker.Actions = VoyageBlockerRules.ActionsFor(blocker.Reason, mission, blocker.DetailCode).Take(VoyageBlocker.MaxActions).ToList();
                 blockers.Add(blocker);
             }
 

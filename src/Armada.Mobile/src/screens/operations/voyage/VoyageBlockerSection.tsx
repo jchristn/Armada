@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { approveMissionReview, restartMission, retryMissionLanding, transitionMission } from 'armada-ai-client';
-import { BLOCKER_ACTION_LABEL, BLOCKER_REASON_LABEL, blockerNeedsPerson, blockerSummary, blockerTagClass, parseBudgetMinutes } from '@dashboard/lib/voyageBlockers';
+import { BLOCKER_ACTION_LABEL, BLOCKER_REASON_LABEL, blockerNeedsPerson, blockerSummary, blockerTagClass, blockerVesselPath, parseBudgetMinutes } from '@dashboard/lib/voyageBlockers';
 import type { Captain, VoyageBlocker, VoyageBlockerAction, VoyageBlockerReport } from 'armada-ai-client/types/models';
 import { AppText, Banner, Button, Section, SelectField, StatusBadge, TextField } from '../../../components/ui';
 import type { StatusTone } from '../../../components/ui/StatusBadge';
@@ -35,14 +35,16 @@ interface VoyageBlockerSectionProps {
   onChanged: () => void;
   /** Shows an action's failure. */
   onError: (message: string) => void;
+  /** Opens an app path, such as the vessel whose parallel voyages hold the stage. */
+  onOpen?: (path: string) => void;
 }
 
 /**
  * Why the voyage is not finished (the dashboard's VoyageBlockerBanner, R17-6.4): the main blocker in one sentence,
  * the others on request, and the suggested actions as buttons (retry landing, release hold, extend budget, choose
- * captain, restart). Nothing renders for a finished voyage or when the report could not be read.
+ * captain, restart, the vessel's parallel voyages). Nothing renders for a finished voyage or when the report could not be read.
  */
-export function VoyageBlockerSection({ report, captains, onChanged, onError }: VoyageBlockerSectionProps) {
+export function VoyageBlockerSection({ report, captains, onChanged, onError, onOpen }: VoyageBlockerSectionProps) {
   const { t, formatRelativeTime } = useLocale();
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -130,6 +132,10 @@ export function VoyageBlockerSection({ report, captains, onChanged, onError }: V
                 </View>
               </View>
             );
+          }
+          const vesselPath = blockerVesselPath(action, false);
+          if (vesselPath) {
+            return onOpen ? <Button key={action.kind} label={label} variant="secondary" onPress={() => onOpen(vesselPath)} testID={testID} /> : null;
           }
           const onPress = action.kind === 'ExtendBudget' ? () => { setBudgetFor(key); setBudgetText(''); }
             : action.kind === 'ChooseCaptain' ? () => { setCaptainFor(key); setCaptainId(''); }

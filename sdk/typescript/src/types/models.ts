@@ -1799,7 +1799,7 @@ export type VoyageBlockerReason =
   | 'BackingOff' | 'OverBudget' | 'PausedForPerson' | 'RecoveryPending' | 'NoEligibleCaptain' | 'Unknown';
 
 /** A suggested action for a voyage blocker; each names an existing mission endpoint. */
-export type VoyageBlockerActionKind = 'RetryLanding' | 'ReleaseHold' | 'ExtendBudget' | 'ChooseCaptain' | 'RestartStage';
+export type VoyageBlockerActionKind = 'RetryLanding' | 'ReleaseHold' | 'ExtendBudget' | 'ChooseCaptain' | 'RestartStage' | 'EditVessel';
 
 export interface VoyageBlockerAction {
   kind: VoyageBlockerActionKind;
