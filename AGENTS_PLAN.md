@@ -6049,7 +6049,11 @@ here.
   on Node 24), the Windows tenant export read while it ran, the reviewer battery grading before its verdict was
   saved, test loggers that opened a UDP socket each (Windows ran out of sockets), and the stopped-listener guard in
   four fakes; joined with 4,379 cases (39 skipped) and the seven failed suites 97 of 97, dashboard 2,891, phone
-  1,967, VS Code 382. The Windows fixes are unproven until Windows CI runs. Left: a green full and security run, `e2e-split-mode.sh --logins` (expects pre-2.0 behaviour), R1 (needs real captains). R13:
+  1,967, VS Code 382. On GitHub at `0338875f0`: security and ci passed; full failed on two cases only, both in
+  tests: Windows part 4 passed 2,801 of 2,820 (the earlier Windows and macOS failures passed), its one failure the new
+  export case claiming a rename over a file read with delete sharing goes through at once (Windows refuses it; the
+  case now uses the retrying replace), and the dashboard's evaluation refresh case, which waited a fixed 30 ms (it now
+  waits for the refresh). Left: a green full run, `e2e-split-mode.sh --logins` (expects pre-2.0 behaviour), R1 (needs real captains). R13:
   executive tools 14,669 tokens of 14,700.
 - [ ] **AG-11.11** Simulated user testing. The six users of `SIMULATED_USER_TESTING.md` take the head of the branch
   through its whole range on every client, in the scenario format of [Iteration passes](#iteration-passes). The
