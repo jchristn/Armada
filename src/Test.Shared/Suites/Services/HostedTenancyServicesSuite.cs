@@ -245,6 +245,51 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(TenantExportStatusEnum.Failed, (await TenantExportService.ReadStatusFileAsync(status, CancellationToken.None).ConfigureAwait(false))?.Status, "replaced during a read that shares delete");
             }));
 
+            cases.Add(CaseAsync("export_polled_while_it_finishes_is_never_interrupted", "An export read and listed while it runs and ends is never reported interrupted by a restart", TestTags.Negative, async () =>
+            {
+                // A reader that took the status file while the export ran (Running), and checked whether it runs only
+                // after the export ended and left the running set, reported a live export as abandoned by a restart:
+                // E2E.TokenReveal hosted_provisioning_makes_the_portals_calls saw it on a loaded CI runner.
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
+                {
+                    ArmadaSettings settings = new ArmadaSettings();
+                    settings.DataDirectory = TestTemp.NewDirectory("hosted-export-poll");
+                    TenantExportService exports = new TenantExportService(testDb.Driver, settings, Logging());
+                    TenantMetadata tenant = await testDb.Driver.Tenants.CreateAsync(new TenantMetadata("Poll Co")).ConfigureAwait(false);
+                    List<string> interrupted = new List<string>();
+                    for (int round = 0; round < 30 && interrupted.Count == 0; round++)
+                    {
+                        TenantExport started = await exports.StartAsync(tenant.Id, null).ConfigureAwait(false);
+                        using (CancellationTokenSource stop = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
+                        {
+                            List<Task> pollers = new List<Task>();
+                            for (int p = 0; p < 4; p++)
+                            {
+                                bool listing = p % 2 == 0;
+                                pollers.Add(Task.Run(async () =>
+                                {
+                                    while (!stop.IsCancellationRequested)
+                                    {
+                                        TenantExport? seen = listing
+                                            ? (await exports.ListAsync(tenant.Id).ConfigureAwait(false)).FirstOrDefault(e => e.Id == started.Id)
+                                            : await exports.ReadAsync(tenant.Id, started.Id).ConfigureAwait(false);
+                                        if (seen == null) continue;
+                                        if (seen.Status == TenantExportStatusEnum.Failed) lock (interrupted) interrupted.Add(round + ": " + seen.Error);
+                                        if (seen.Status != TenantExportStatusEnum.Pending && seen.Status != TenantExportStatusEnum.Running) return;
+                                    }
+                                }));
+                            }
+
+                            await Task.WhenAll(pollers).ConfigureAwait(false);
+                            AssertFalse(stop.IsCancellationRequested, "round " + round + " ends");
+                        }
+                    }
+
+                    AssertEqual(0, interrupted.Count, "never reported failed: " + String.Join("; ", interrupted));
+                    AssertTrue((await exports.ListAsync(tenant.Id).ConfigureAwait(false)).All(e => e.Status == TenantExportStatusEnum.Completed), "every export completed");
+                }
+            }));
+
             cases.Add(Case("retention_effective_days", "A plan retention only shortens the server's; zero or null means no limit", TestTags.Positive, () =>
             {
                 AssertEqual(30, TenantRetentionPass.EffectiveDays(30, null));
