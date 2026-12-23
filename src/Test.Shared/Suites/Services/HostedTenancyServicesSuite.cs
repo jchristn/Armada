@@ -209,7 +209,7 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
-            cases.Add(CaseAsync("export_status_replaced_while_read", "An export's status is written over a status file another reader holds open, and a read that shares delete does not block that write", TestTags.Positive, async () =>
+            cases.Add(CaseAsync("export_status_replaced_while_read", "An export's status is written over a status file another reader holds open, and over one the service itself is reading", TestTags.Positive, async () =>
             {
                 string folder = TestTemp.NewDirectory("hosted-export-status");
                 string status = Path.Combine(folder, "tex_1.json");
@@ -230,12 +230,17 @@ namespace Test.Shared.Suites.Services
                 await replace.ConfigureAwait(false);
                 AssertEqual(TenantExportStatusEnum.Completed, (await TenantExportService.ReadStatusFileAsync(status, CancellationToken.None).ConfigureAwait(false))?.Status, "the newer status is in place");
 
-                // A read that shares delete, as the service's own read does, lets a replace through at once.
+                // The service's own read shares delete. Windows still refuses a rename over a file open that way, so the
+                // replace retries there until the read ends; elsewhere it goes through at once. Either way it lands.
                 File.WriteAllText(next, JsonSerializer.Serialize(new TenantExport { TenantId = "ten_1", Status = TenantExportStatusEnum.Failed }));
+                Task replaceDuringOwnRead;
                 using (FileStream ownRead = new FileStream(status, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                 {
-                    File.Move(next, status, true);
+                    replaceDuringOwnRead = TenantExportService.ReplaceAsync(next, status, CancellationToken.None);
+                    await Task.Delay(100).ConfigureAwait(false);
                 }
+
+                await replaceDuringOwnRead.ConfigureAwait(false);
 
                 AssertEqual(TenantExportStatusEnum.Failed, (await TenantExportService.ReadStatusFileAsync(status, CancellationToken.None).ConfigureAwait(false))?.Status, "replaced during a read that shares delete");
             }));

@@ -307,8 +307,7 @@ describe('Evaluation detail', () => {
     expect(screen.getByText('The report is written when the battery and grading finish.')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('model-evaluation-report')).toBeInTheDocument());
     const calls = vi.mocked(getModelProbeRun).mock.calls.length;
-    await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(vi.mocked(getModelProbeRun).mock.calls.length).toBeGreaterThan(calls);
+    await waitFor(() => expect(vi.mocked(getModelProbeRun).mock.calls.length).toBeGreaterThan(calls), { timeout: 2000 });
   });
 
   it('pages results with boundaries and renders safe collapsible output and formatted details', async () => {
