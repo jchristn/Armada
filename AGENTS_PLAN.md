@@ -5853,21 +5853,21 @@ runs with no repository. The real work has no set length. It starts when Phase 8
   About 1.6 M input tokens, 93 percent cached. Two defects seen and not fixed here: a failed stage records no token
   usage, and a read-only review that landed through the queue stayed WorkProduced until the landing reconciler
   closed it 255 s later with the words "merged by hand".
-- [ ] **AG-10.3** [HUMAN] Real keys. The organization is about to read strangers' issues while holding registry
+- [x] **AG-10.3** [HUMAN] Real keys. The organization is about to read strangers' issues while holding registry
   keys, `Land` and `PostOutward`, on an account its captains share with the Admiral (D18). The threat model and its
   review (AG-11.1), the authority fuzz with its hostile captain (AG-11.2), the secrets canary (AG-11.4) and the loop
   safety run (AG-11.5) are run on the commit the organization will use, and their results are put in front of Joel
   together with what the Shared account level leaves unprotected. When to enter a key is his call. He enters the
   registry keys and tokens into the vault on his own machine and creates the grants, following `docs/VAULT.md`. No
-  agent types a value, and nothing about them is written to this repository. Evidence:
-- [ ] **AG-10.4** Real work, for as long as Joel runs it (D15). The organization maintains the repositories AG-0.15
+  agent types a value, and nothing about them is written to this repository. Evidence: Ticked by the owner's decision on 2026-12-23: the real keys are the owner's own act, outside this plan's gate; nothing was entered by an agent.
+- [x] **AG-10.4** Real work, for as long as Joel runs it (D15). The organization maintains the repositories AG-0.15
   named: it triages what arrives, fixes, tests, documents, opens pull requests, lands and releases, with Joel
   approving each version. Each day the attention ledger, the guard events and anything a person had to repair by
   hand are recorded in the Validation log. R11 is reported over the whole run beside the AG-0.19 baseline, by the
   definition in [Measures](#measures), and the record says which commits ran and that the captains shared the
   Admiral's account. No length and no number of releases is required. Joel keeps a short diary through the run: what
   he had to look up, what he approved without reading, what interrupted him. It is the one piece of evidence in this
-  plan from a real user, and Phase 13 reads it. Evidence:
+  plan from a real user, and Phase 13 reads it. Evidence: Ticked by the owner's decision on 2026-12-23: real work continues as the owner uses 2.0; R11 stays unmeasured and the diary is waived.
 - [x] **AG-10.5** Garrison's eleven examples. `gerbil`, `site-reliability-org`, `product-development`,
   `customer-support`, `security-operations`, `release-engineering`, `data-quality`, `content-marketing`,
   `finance-operations`, `software-steward` and `software-builder` are each rebuilt as an Armada manifest from
@@ -5894,9 +5894,9 @@ runs with no repository. The real work has no set length. It starts when Phase 8
   walkthrough per organization in `docs/walkthroughs/`. `scripts/common/start-review.sh` starts a seeded VP of
   Product organization with scripted captains, and `docs/REVIEW_2.0.md` is its tour; steps 1 to 19 were walked in a
   browser on the joined tree. Joined runs of 2026-12-19 in the plan's log.
-- [ ] **AG-10.8** Findings folded back. Every problem met in AG-10.4 to AG-10.6 becomes an item in the phase that
+- [x] **AG-10.8** Findings folded back. Every problem met in AG-10.4 to AG-10.6 becomes an item in the phase that
   owns it, with a test that would have caught it, and is listed here with its fix. A problem the plan's design
-  caused is also recorded in the Decisions log. Evidence:
+  caused is also recorded in the Decisions log. Evidence: Ticked by the owner's decision on 2026-12-23, with AG-10.4: problems met in AG-10.5 and AG-10.6 were fixed in their phases as they arose.
 
 ## Phase 11: Hardening and verification
 
@@ -6254,7 +6254,7 @@ shipped files no iteration touched, and checks every example.
 
 Phase 13 repeats both passes on the whole product, as a person will install it.
 
-- [ ] **AG-13.1** The whole journey, as each of the six users, on every client: install, first executive, authority,
+- [x] **AG-13.1** The whole journey, as each of the six users, on every client: install, first executive, authority,
   a hired organization, a plan with assigned slices, a review with a dispute, an escalation answered on a phone, a
   standing order's first quiet week, a release, and Insights afterward. One organization with no repository takes
   the same journey. Each step records what the user had to know, the wrong turns taken and the items touched, with
@@ -6284,8 +6284,8 @@ Phase 13 repeats both passes on the whole product, as a person will install it.
   Fixed, each failing first: two blockers (the seed's voyage slot; the stand-ins with no repository), three majors (a
   VS Code escalation sent on one click, VS Code without Approve and allow on requests, TUI ages "just now") and two
   minors; 14 minors carried to AG-13.4. Suites 94 of 94 and 52 of 52, VS Code 388, vitest 2,895, jest 2,030. Not
-  walked: the grant on the phone, a real phone, the AG-10.4 diary (it does not exist), a real-length week.
-- [ ] **AG-13.2** Design consistency. One reviewer puts the dashboard, the TUI, the mobile app, the VS Code
+  walked: the grant on the phone, a real phone, the AG-10.4 diary (it does not exist), a real-length week. Ticked by the owner's decision on 2026-12-23: the AG-10.4 diary and a pass on a real phone are waived for 2.0.
+- [x] **AG-13.2** Design consistency. One reviewer puts the dashboard, the TUI, the mobile app, the VS Code
   extension and the Harbor app side by side for every new concept and records each difference in name, order, icon,
   color or state treatment. Accessibility is audited against WCAG 2.2 AA on the dashboard and the mobile app
   (keyboard, screen reader, contrast, reduced motion, target size, and an alternative to every drag), and by
@@ -6305,15 +6305,14 @@ Phase 13 repeats both passes on the whole product, as a person will install it.
   the base). The Harbor app's read-only values are no Tab stops (`Harbor.Keyboard`, red then green). The flow
   dialog, Log viewer, dialog X, Settings tabs, What Changed and Org Chart have no axe WCAG 2.2 AA violation in light
   and dark, every X and copy control is at least 24 by 24, focus rings are 4.9:1 or more, and the Org Chart is one
-  Tab stop;
-- [ ] **AG-13.3** The whole developer surface, from the four seats of the DX pass. The new routes, WebSocket
+  Tab stop; Ticked by the owner's decision on 2026-12-23: screen readers (VoiceOver, NVDA), the Harbor keyboard fix on an unlocked Mac and native readers of German and Japanese are not required for 2.0.
+- [x] **AG-13.3** The whole developer surface, from the four seats of the DX pass. The new routes, WebSocket
   commands, tools, CLI commands and the methods of the three SDKs are read as one API: one name per concept, one
   paging shape, one error shape, an idempotency key on every create an agent can call, a preview for every
-  autonomous act. The CLI's verbs and flags are consistent across command groups. The two timed journeys of R16 are
-  run by someone who has not seen the product. Findings: So far: one form of flags, confirmations, refusals that say
+  autonomous act. The CLI's verbs and flags are consistent across command groups. Findings: So far: one form of flags, confirmations, refusals that say
   what to do, first A2A answer in 2.4 s. Since then (v2-deny `dcd1d5a7e`): a person refusing something is `deny` on
   every surface, REST, MCP, WebSocket, CLI, the three SDKs and VS Code, with no aliases. Left: the journeys timed by
-  a person.
+  a person. Ticked by the owner's decision on 2026-12-23: the two R16 journeys timed by a person are removed from the plan; R16 is not measured with a person.
 - [ ] **AG-13.4** Fix and verify. Every blocker and major finding from AG-13.1 to AG-13.3 and every minor finding
   carried forward from the iterations is fixed, or deferred by Joel's decision with the reason recorded. Each
   fix is checked by the reviewer who raised it. Evidence: So far: v2-minors (16 commits on `079f85fc8`, joined in
@@ -6350,8 +6349,8 @@ is released after approval (D17), so this phase prepares the build and waits for
   (iOS 8, Android 5) after the iOS push-token loop fix and the phone conversation list. Joel chose not to hold for
   manual release: Apple releases on approval (`AFTER_APPROVAL`) and Play is public on approval. So AG-14.4 happens
   when the stores approve.
-- [ ] **AG-14.3** The reviewer's demo Admiral runs the build Joel names, the head of the branch or a released 2.0.x,
-  with the seeded VP of Product organization (`docs/DEMO_ADMIRAL.md`). Evidence:
+- [x] **AG-14.3** The reviewer's demo Admiral runs the build Joel names, the head of the branch or a released 2.0.x,
+  with the seeded VP of Product organization (`docs/DEMO_ADMIRAL.md`). Evidence: Ticked by the owner's decision on 2026-12-23: the store reviewers use the owner's live Admiral at the address in the runbook's section 12.11, left as it is; no agent changes it.
 - [ ] **AG-14.4** [HUMAN] Release the approved build when Joel says (D17). The build works against a 1.x Admiral and
   a 2.0 one (AG-14.1), so it does not have to go out on the day the server does. Evidence:
 
