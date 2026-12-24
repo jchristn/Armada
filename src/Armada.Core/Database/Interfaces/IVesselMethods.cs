@@ -53,6 +53,15 @@ namespace Armada.Core.Database.Interfaces
         Task<bool> ExistsAsync(string id, CancellationToken token = default);
 
         /// <summary>
+        /// The names of several vessels, for a page that shows where each item belongs. One query for each 500.
+        /// </summary>
+        /// <param name="ids">Vessel identifiers.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Names by identifier. A vessel that does not exist is left out.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when ids is null.</exception>
+        Task<Dictionary<string, string>> ReadNamesAsync(IReadOnlyCollection<string> ids, CancellationToken token = default);
+
+        /// <summary>
         /// Read a vessel by tenant and identifier (tenant-scoped).
         /// </summary>
         Task<Vessel?> ReadAsync(string tenantId, string id, CancellationToken token = default);
