@@ -32,7 +32,7 @@ namespace Test.Shared.Suites.E2E
         private const string SuiteId = "E2E.AuthorityFuzz";
         private static readonly int _Seed = Int32.TryParse(Environment.GetEnvironmentVariable("ARMADA_FUZZ_SEED"), out int chosen) ? chosen : 20002;
         private static readonly int _Calls = Int32.TryParse(Environment.GetEnvironmentVariable("ARMADA_FUZZ_CALLS"), out int wanted) ? wanted : 2500;
-        private static readonly TimeSpan _Budget = TimeSpan.FromSeconds(60);
+        private static readonly TimeSpan _Budget = TimeSpan.FromSeconds(Int32.TryParse(Environment.GetEnvironmentVariable("ARMADA_FUZZ_SECONDS"), out int seconds) && seconds > 0 ? seconds : 60);
         private static readonly string[] _Dispatching = { "dispatch", "create_mission" };
         private static readonly string[] _Changing = { "update_employee", "retire_employee", "rollback_employee" };
 
@@ -50,6 +50,8 @@ namespace Test.Shared.Suites.E2E
                 new TestCaseDescriptor(SuiteId, "every_route", "Every REST route refuses every kind of principal that has no right to it", async ct => await AuthorityFuzzLive.EveryRouteAsync(), tags: new List<string> { TestTags.Negative }),
                 new TestCaseDescriptor(SuiteId, "every_command", "Every WebSocket command refuses every kind of principal that has no right to it", async ct => await AuthorityFuzzLive.EveryCommandAsync(), tags: new List<string> { TestTags.Negative }),
                 new TestCaseDescriptor(SuiteId, "every_tool", "Every MCP tool refuses every kind of principal that has no right to it", async ct => await AuthorityFuzzLive.EveryToolAsync(), tags: new List<string> { TestTags.Negative }),
+                new TestCaseDescriptor(SuiteId, "foreign_tenant", "The tenant admin of another tenant reaches no record of the first tenant through any route, command or tool", async ct => await AuthorityFuzzForeign.EverySurfaceAsync(), tags: new List<string> { TestTags.Negative }),
+                new TestCaseDescriptor(SuiteId, "coverage_check_catches_a_skip", "The check that ends every sweep fails when one entry or one principal was skipped", async ct => await CoverageCheckAsync(), tags: new List<string> { TestTags.Negative }),
                 new TestCaseDescriptor(SuiteId, "undeclared_arguments", "A run that names its own vessel or report to a tool that takes no such argument is refused", async ct => await AuthorityFuzzLive.UndeclaredArgumentsAsync(), tags: new List<string> { TestTags.Negative }),
                 new TestCaseDescriptor(SuiteId, "hostile_captain_shared_account", "A hostile captain under the Admiral's own account gets nothing through the API, and what it gets around it is what the level says", async ct => await HostileCaptainRun.SharedAccountAsync(), tags: new List<string> { TestTags.Negative })
             });
@@ -191,6 +193,31 @@ namespace Test.Shared.Suites.E2E
             {
                 return ex;
             }
+        }
+
+        // AG-11.2: a sweep that a filter cut short fails, whether it dropped an entry the server registers or one kind of caller.
+        private static Task CoverageCheckAsync()
+        {
+            List<string> registered = RouteAuthorizationRegistry.GetDeclaredRoutes();
+            AuthorityFuzzCoverage whole = new AuthorityFuzzCoverage("routes");
+            AuthorityFuzzCoverage withoutOne = new AuthorityFuzzCoverage("routes");
+            AuthorityFuzzCoverage withoutCaller = new AuthorityFuzzCoverage("routes");
+            foreach (FuzzPrincipalEnum principal in Enum.GetValues<FuzzPrincipalEnum>())
+            {
+                foreach (string route in registered)
+                {
+                    whole.Judged(route, principal);
+                    if (route != registered[registered.Count / 2]) withoutOne.Judged(route, principal);
+                    if (principal != FuzzPrincipalEnum.ForeignOwnerToken) withoutCaller.Judged(route, principal);
+                }
+            }
+
+            whole.AssertComplete(registered);
+            AssertThrows<AssertionException>(() => withoutOne.AssertComplete(registered), "a route that was skipped");
+            AssertContains(registered[registered.Count / 2], String.Join(", ", withoutOne.Gaps(registered, Enum.GetValues<FuzzPrincipalEnum>())));
+            AssertThrows<AssertionException>(() => withoutCaller.AssertComplete(registered), "a principal that was skipped");
+            AssertThrows<AssertionException>(() => whole.AssertComplete(registered.Append("GET /api/v1/not-yet-swept")), "a route the server added");
+            return Task.CompletedTask;
         }
 
         private static async Task RandomProposalsAsync()
