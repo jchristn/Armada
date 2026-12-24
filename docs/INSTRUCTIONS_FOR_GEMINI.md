@@ -165,7 +165,7 @@ enumerate({ entityType: "missions", voyageId: "vyg_...", maxResults: 25 })
 | `WaitingForApproval` | Nobody answered a command prompt in time, so the run was stopped with its work kept; the answer in Needs You starts it again |
 | `Blocked` | Held because a stage it depends on failed; restarting that stage frees it |
 | `Verifying` | The captain is done and Armada runs the checks of the stage |
-| `AwaitingAnswer` | The employee asked its manager or a person a question; the answer starts the mission again |
+| `AwaitingAnswer` | The employee asked its manager or a person a question, or a review waits for the decision of a dispute over its finding; the answer or the decision starts the mission again |
 | `AwaitingAmendment` | The mission waits for a change of its plan to be accepted or refused |
 | `Testing` | Informational in-flight phase reported by the captain |
 | `Review` | Awaiting human review (approve or deny) |

@@ -9133,7 +9133,7 @@ Returned by `health_check_model_endpoints`.
 | `Cancelled` | Mission was cancelled |
 | `Blocked` | Held because a stage it depends on failed, or after its time budget; it waits until that is resolved |
 | `Verifying` | The agent exited; the stage checks are queued or running |
-| `AwaitingAnswer` | The run ended and waits for the answer to an escalation, which starts it again |
+| `AwaitingAnswer` | The run ended and waits for the answer to an escalation, which starts it again; or a finished review waits for the decision of a dispute over its finding, which sends the work back or runs the review again |
 | `AwaitingAmendment` | The run ended and waits for an amended plan, or its refusal, which starts it again |
 
 #### LandingModeEnum

@@ -255,7 +255,7 @@ namespace Armada.Core.Services
         {
             switch (wait.Status)
             {
-                case MissionStatusEnum.AwaitingAnswer: return "it needs the answer to " + wait.ReferenceId + ".";
+                case MissionStatusEnum.AwaitingAnswer: return DisputeWaits.IsDispute(wait) ? "it is a review that needs the decision of the dispute over finding " + wait.ReferenceId + "." : "it needs the answer to " + wait.ReferenceId + ".";
                 case MissionStatusEnum.AwaitingAmendment: return "it needs a change to the plan (" + wait.ReferenceId + ").";
                 default: return "it needs a person to answer " + wait.ReferenceId + " in Needs You.";
             }

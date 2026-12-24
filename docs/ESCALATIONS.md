@@ -52,13 +52,20 @@ a person decides.
 
 | Decision | Effect |
 |---|---|
-| `Uphold` | The finding stands and must be fixed. A failed review sends the work back to its builder for one round |
-| `Overrule` | The finding is closed. A failed review runs again |
+| `Uphold` | The finding stands and must be fixed. The review that waited sends the work back to its builder for one round |
+| `Overrule` | The finding is closed and no longer blocks. The review that waited runs again |
 | `AmendPlan`, `AmendSpecification` | Neither side is right. A blocking finding about the plan or the specification takes its place; the planner gets a run to change the plan. Refused when the work has none |
 | `Escalate` | The manager passes it to the next level. A person cannot |
 
 Every decision needs a reason, which both employees read. It is decided once: a second decision, or the same finding raised
 again in the same lineage, is refused with `DisputeDecided`. Work goes on only when no other finding of its review is in dispute. The service time is the one of escalations.
+
+While a blocking finding of a review is in dispute, the review does not fail and neither does its voyage: the review waits in
+`AwaitingAnswer`, holds no captain, and the voyage's blockers say `Stage "..." waits for a manager or a person to decide the
+dispute over finding fnd_...` (`DetailCode` `Dispute`). A dispute nobody decides moves up one manager at each service time,
+then waits for a person in Needs You; the review's manager is told once after `waiting.managerNoticeMinutes`. When the work
+cannot go on after the decision (no build is left to send it back to), the review fails then, with that reason. Reviews that
+stopped over a dispute before 2.0.0 were stored as `Failed`; a decision starts them the same way.
 
 Read disputes with `POST /api/v1/disputes/enumerate`, `GET /api/v1/disputes/{id}`, `get_dispute`, `enumerate` with
 `entityType: "disputes"`, or `armada dispute list`. Decide with `POST /api/v1/disputes/{id}/decide`, `decide_dispute`, or
@@ -71,7 +78,7 @@ A mission that cannot go on without an answer ends its run and waits in one of t
 | Status | Waits for |
 |---|---|
 | `WaitingForApproval` | A command request or a proposal |
-| `AwaitingAnswer` | The answer to a blocking escalation |
+| `AwaitingAnswer` | The answer to a blocking escalation, or, for a finished review, the decision of a dispute over one of its blocking findings |
 | `AwaitingAmendment` | The answer to a blocking finding that the mission's builder raised about the plan of its slice |
 
 It holds no captain, so other work runs. Its changes are on the mission branch. The answer returns it to `Pending` with a note

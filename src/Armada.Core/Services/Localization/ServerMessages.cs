@@ -739,6 +739,9 @@ namespace Armada.Core.Services.Localization
         /// <summary>Why a voyage is not finished: a question is open.</summary>
         public const string StageWaitsForAnswer = "Stage \"{{stage}}\" waits for the answer to a question it raised. Its work is kept, and the answer starts it again.";
 
+        /// <summary>Why a voyage is not finished: a review waits for the decision of a dispute over its finding.</summary>
+        public const string StageWaitsForDispute = "Stage \"{{stage}}\" waits for a manager or a person to decide the dispute over finding {{finding}}. Upheld, the work goes back to its builder; overruled, the review runs again.";
+
         /// <summary>Why a slice waits: its planner answers a finding about the plan.</summary>
         public const string PlanAnswered = "Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.";
 
