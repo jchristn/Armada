@@ -514,9 +514,10 @@ covers it (2.0.0). `tools/list` shows a caller only the tools it may call:
 - **A run of an employee** calls the tools of its duty. A run that directs others also reads, and acts within the authority the
   employee holds. Past it, the call is refused with `Code` `AuthorityRequired`, and `Authority` on the error names
   `MissingKind`, `MissingScopes` and `Approvers`. The role of the mission's owner no longer widens what a mission's captain
-  may call. An `AdminOnly` tool is never shown to a run and is refused at once with `Code` `ServerAdminOnly`, even when the
-  person behind the run is a tenant admin or a server administrator: no proposal is made, because nobody in the tenant
-  could approve it. A server administrator calls it with their own session or token.
+  may call. An `AdminOnly` tool is never shown to a run and is refused at once with `Code` `ServerAdminOnly`, even when the person
+  behind the run is a tenant admin or a server administrator: no proposal is made, because nobody in the tenant could
+  approve it. A server administrator calls it with their own session or token. A tool that stores a command a host runs,
+  such as `create_battery_pack`, is the exception: it still waits for a server administrator's approval.
 
 #### Tool Lists and `find_tools`
 

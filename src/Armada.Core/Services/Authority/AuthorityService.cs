@@ -203,7 +203,7 @@ namespace Armada.Core.Services.Authority
                 IsRead = requirement?.ActionClass == ToolActionClassEnum.Read,
                 Audience = requirement?.Audience ?? ToolAudienceEnum.Anyone,
                 HasRole = AuthorityKindCatalog.Holds(requirement?.Level ?? PermissionLevel.AdminOnly, actor.IsAdmin, actor.IsTenantAdmin),
-                IsServerWide = requirement?.ActionClass != null && requirement.Level == PermissionLevel.AdminOnly,
+                IsServerWide = requirement?.ActionClass != null && requirement.Level == PermissionLevel.AdminOnly && !HostCommandRule.StoresCommand(act.Name),
                 OnForeignHarbor = act.RunsOnHarbor && !actor.IsAdmin
                     && (act.HarborOwnerUserId == null || !String.Equals(act.HarborOwnerUserId, actor.UserId, StringComparison.Ordinal))
             };
@@ -577,7 +577,7 @@ namespace Armada.Core.Services.Authority
         private static bool IsShown(AuthContext actor, AuthorityActor employee, string name, AuthorizationRequirement requirement)
         {
             // What the table refuses a run outright is not shown: the tools for people and those that concern the whole server.
-            if (requirement.ActionClass == null || requirement.Audience == ToolAudienceEnum.PeopleOnly || requirement.Level == PermissionLevel.AdminOnly) return false;
+            if (requirement.ActionClass == null || requirement.Audience == ToolAudienceEnum.PeopleOnly || (requirement.Level == PermissionLevel.AdminOnly && !HostCommandRule.StoresCommand(name))) return false;
             if (IsDutyTool(employee, name)) return true;
             // Every employee may ask another one, write to it, and ask to be woken itself.
             if (requirement.ResourceType == "Consult" || requirement.ResourceType == "AgentMessage" || requirement.ResourceType == "OneTimeWake") return true;

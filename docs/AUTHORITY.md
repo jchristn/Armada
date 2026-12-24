@@ -15,7 +15,8 @@ Every call an employee's run makes is checked by the Admiral against the employe
 
 1. An act that only a person may do is refused (`PersonOnly`). So is a tool that has no declaration.
    So is an act that concerns the whole server, such as `backup`, `stop_server`, `purge_blackbox` or `run_blackbox_gc`
-   (every `AdminOnly` tool): only a server administrator does it, so the run is refused at once with `ServerAdminOnly`
+   (every `AdminOnly` tool but those that store a command a host runs, such as `create_battery_pack`, which keep their own
+   path to a server administrator's approval): only a server administrator does it, so the run is refused at once with `ServerAdminOnly`
    ("Only a server administrator can do this: backup. Ask one to run it."), whoever the work is for. Nothing is proposed
    and nothing appears in Needs You, because no tenant admin could approve it. A run is not shown these tools.
 2. An employee may never change itself or anyone above it, nor anyone outside its own subtree.
