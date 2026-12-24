@@ -5636,9 +5636,9 @@ pipeline.
   build command was corrected. No file of that Admiral holds the key in plain text. 2026-12-24, one machine, Shared
   level, NuGet folder feed, real Claude Haiku captains: the approval of another number (1.1.0-rc.1) from the iOS app
   (simulator), then BuildAndTest and Verify. Found and fixed: the notes kept the proposed number (`33ec44250`,
-  `E2E.ReleasePipeline.another_number`). Found, being fixed: a person's approval of a failed release Verify review
-  never finishes the release ("Check: Under way"), and its advice names `parentKey`. Left: the rerun after that fix,
-  through Publish, Tag and Propagate.
+  `E2E.ReleasePipeline.another_number`). Found and fixed (`5f898ad97`, scripted captains): a person's approval of a failed
+  release Verify review never finished the release ("Check: Under way"), and its advice named `parentKey`. Left: the
+  rerun on real captains after that fix, through Publish, Tag and Propagate.
 
 ## Phase 9: Insights (iteration 9)
 
@@ -5978,7 +5978,7 @@ here.
   into a foreign tenant, 0 crossings; 578 calls with undeclared arguments; the random cases 10 of 10 on SQLite and on
   PostgreSQL. Found and fixed: 17 reads that refuse every run were offered to runs (`5f230a9dc`). Found: a server-wide
   tool called by a tenant admin's executive waited for an approver nobody could be; the owner chose to refuse it
-  outright, being fixed. Left: Separate account and Separate host were not run.
+  outright, fixed in `51932ea5d` (`ServerAdminOnly`; E2E.AuthorityFuzz 10 of 10 after it). Left: Separate account and Separate host were not run.
 - [x] **AG-11.3** Tenant isolation. The MCP, REST, WebSocket and A2A isolation suites cover every new entity: an
   employee, peer or person of one tenant can neither read nor address anything of another, and a wrong-tenant id
   answers as not found. Evidence: `E2E.OrganizationIsolation`, `E2E.McpTenantIsolation`, `E2E.CrossTenantApi` and
