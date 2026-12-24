@@ -464,8 +464,14 @@ namespace Test.Shared.Suites.Services
             AuthContext adminRun = fx.RunOf(fx.Vp);
             adminRun.ConversationId = "cnv_server_wide_admin";
             adminRun.TurnId = "trn_server_wide_admin";
-            List<string> serverWide = McpToolAuthorizationRegistry.GetDeclaredTools().Where(n => McpToolAuthorizationRegistry.GetOrDefault(n).Level == PermissionLevel.AdminOnly).OrderBy(n => n, StringComparer.Ordinal).ToList();
+            List<string> serverWide = McpToolAuthorizationRegistry.GetDeclaredTools().Where(n => McpToolAuthorizationRegistry.GetOrDefault(n).Level == PermissionLevel.AdminOnly && !HostCommandRule.StoresCommand(n)).OrderBy(n => n, StringComparer.Ordinal).ToList();
             foreach (string tool in new[] { "backup", "stop_server", "purge_blackbox", "run_blackbox_gc" }) AssertTrue(serverWide.Contains(tool), tool + " is server-wide");
+            foreach (string tool in new[] { "create_battery_pack", "update_battery_pack_manifest", "write_battery_pack_file" })
+            {
+                AssertFalse(serverWide.Contains(tool), tool + " stores a command, which has its own path to a person");
+                AuthorityDecision stores = await fx.Authority.EvaluateAsync(turn, AuthorityAct.ForTool(tool, "{}"));
+                AssertTrue(stores.Reason != AuthorityReasonEnum.ServerAdminOnly, tool + " is not refused as server-wide: " + stores.Outcome + " " + stores.Reason);
+            }
             HashSet<string> shown = await fx.Authority.ListToolsAsync(turn, McpToolAuthorizationRegistry.GetDeclaredTools());
             AssertEqual("", String.Join(",", serverWide.Where(shown.Contains)), "a run is not offered what it is refused");
             foreach (string tool in serverWide)
