@@ -304,7 +304,7 @@ namespace Test.Shared.Suites.Tui
                     item.Title = "Review";
                     host.Tui.Context.Approvals.Upsert(item);
                     string header = host.Screen().Split('\n')[0];
-                    TuiCase.Contains(header, "[!1 approvals]", "approvals visible");
+                    TuiCase.Contains(header, "[!1 Needs You]", "approvals visible");
                     TuiCase.Contains(header, "[bell", "bell visible");
                     TuiCase.Contains(header, "Armada", "product visible");
                     AssertTrue(TextCells.Width(header.TrimEnd()) <= 80, "fits");

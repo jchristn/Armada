@@ -10,7 +10,7 @@ namespace Armada.Tui.Shell
 
     /// <summary>
     /// The header: product name, tenant and user, role badge, server health, WebSocket Live/Offline, background job
-    /// count, pending approvals, and the notification bell with its unread count. Every state is spelled out in text,
+    /// count, what waits in Needs You, and the notification bell with its unread count. Every state is spelled out in text,
     /// never color alone. A second row shows the proxy strip when connected through Armada.Proxy. Not focusable.
     /// </summary>
     public class HeaderBar : ArmadaWidget
@@ -67,12 +67,12 @@ namespace Armada.Tui.Shell
             right.Add(Pair(live ? "* " + T("Live") : "o " + T("Offline"), live ? Theme.Success : Theme.Muted));
             int jobs = _Context.Status.ActiveJobs.Count;
             if (jobs > 0) right.Add(Pair("(" + _Context.Loc.T("{count, plural, one {# running} other {# running}}", LocalizationArgs.Of("count", jobs)) + ")", Theme.Info));
-            int approvals = Armada.Tui.Approvals.NeedsYouDecisions.Count(_Context);
-            if (approvals > 0) right.Add(Pair("[!" + approvals.ToString(CultureInfo.InvariantCulture) + " " + T("approvals") + "]", Theme.Warning));
+            int waiting = Armada.Tui.Approvals.NeedsYouCount.Waiting(_Context);
+            if (waiting > 0) right.Add(Pair("[!" + waiting.ToString(CultureInfo.InvariantCulture) + " " + T("Needs You") + "]", Theme.Warning));
             int unread = _Context.Notifications.UnreadCount;
             right.Add(Pair("[" + T("bell") + " " + unread.ToString(CultureInfo.InvariantCulture) + "]", unread > 0 ? Theme.Warning : Theme.Muted));
 
-            // The status items on the right (approvals and the bell above all) outrank the user and tenant on the
+            // The status items on the right (Needs You and the bell above all) outrank the user and tenant on the
             // left: in narrow terminals the left side is shortened first, then the least important items are dropped.
             const int productWidth = 8;
             while (right.Count > 1 && productWidth + 1 + RightWidth(right) > width)

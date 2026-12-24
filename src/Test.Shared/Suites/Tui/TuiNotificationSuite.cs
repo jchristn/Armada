@@ -276,9 +276,9 @@ namespace Test.Shared.Suites.Tui
                     item.EntityId = "msn_1";
                     item.Title = "Review: Fix tables";
                     host.Tui.Context.Approvals.Upsert(item);
-                    TuiCase.Contains(host.Screen(), "[!1 approvals]", "header count");
+                    TuiCase.Contains(host.Screen(), "[!1 Needs You]", "header count");
                     host.Tui.Context.Approvals.Remove(ApprovalKindEnum.MissionReview, "msn_1");
-                    TuiCase.NotContains(host.Screen(), "approvals]", "cleared");
+                    TuiCase.NotContains(host.Screen(), "Needs You]", "cleared");
                 }
             }));
 

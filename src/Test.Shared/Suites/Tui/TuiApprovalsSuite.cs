@@ -51,7 +51,7 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(frame, "Failed landing", "landing kind");
                     TuiCase.Contains(frame, "Stalled captain", "captain kind");
                     TuiCase.Contains(frame, "Deployment approval", "deployment kind");
-                    TuiCase.Contains(frame, "[!2 approvals]", "header count");
+                    TuiCase.Contains(frame, "[!5 Needs You]", "the header counts what the heading and the sidebar count");
                     AssertEqual(ApprovalKindEnum.FailedLanding, host.Tui.Context.Approvals.Items[0].Kind, "critical first");
                     host.Tui.Context.Events.Inject(AskFixtures.EventJson("mission.changed", "{\"id\":\"msn_9\",\"title\":\"Add tests\",\"status\":\"Review\"}"));
                     host.Pump();
@@ -67,7 +67,7 @@ namespace Test.Shared.Suites.Tui
                 }
             }));
 
-            cases.Add(TuiCase.Sync(Suite, "header_counts_every_decision", "The header counts every decision that Needs You lists: questions, disputes and registry keys too, not only the queue's own kinds", () =>
+            cases.Add(TuiCase.Sync(Suite, "header_counts_every_decision", "The header counts everything Needs You lists, the same number as its heading and the sidebar, not a second count of decisions", () =>
             {
                 string inbox = "[" +
                     "{\"Kind\":\"review\",\"Tier\":\"Decision\",\"Severity\":\"Warning\",\"Title\":\"Review: Fix tables\",\"EntityName\":\"Fix tables\",\"Detail\":\"\",\"EntityType\":\"mission\",\"EntityId\":\"msn_r\",\"Href\":\"/missions/msn_r\"}," +
@@ -81,7 +81,8 @@ namespace Test.Shared.Suites.Tui
                     AssertTrue(host.PumpUntil(() => host.Screen().Contains("(5 waiting)", StringComparison.Ordinal)), "five items");
                     string frame = host.Screen();
                     TuiCase.Contains(frame, "Waiting for your approval (3)", "the screen's decisions");
-                    TuiCase.Contains(frame, "[!3 approvals]", "the header says the same number");
+                    TuiCase.Contains(frame, "[!5 Needs You]", "the header says the heading's number");
+                    TuiCase.NotContains(frame, "approvals]", "not a second count of decisions only");
                 }
             }));
 

@@ -506,7 +506,7 @@ namespace Test.Shared.Suites.Tui
                     string frame = host.Screen();
                     TuiCase.Contains(frame, "Waiting for your approval: Dispatch voyage", "the toast says what would happen, as the inbox does");
                     AssertFalse(frame.Contains("Approval needed in", StringComparison.Ordinal), "the name of a tool is not a title");
-                    TuiCase.Contains(frame, "[!1 approvals]", "header count");
+                    TuiCase.Contains(frame, "[!1 Needs You]", "header count");
                     host.Press("ctrl+o");
                     AssertEqual("/conversations/ath_2", host.Tui.Context.Router.Current!.FullPath, "toast opens the conversation");
                     Proposal done = AskFixtures.Proposal("aap_9", "ath_2", "dispatch", ProposalStatusEnum.Expired);
