@@ -83,7 +83,8 @@ scripts/common/print-migration-hashes.sh --after 0 > /tmp/all-hashes.txt   # the
 scripts/common/print-migration-hashes.sh                                    # the migrations the tag adds, per provider
 ```
 
-Paste the two lists into the `Sqlite` and `Postgresql` dictionaries, set `LastShippedVersion` to the last version printed
+On `d50220713` (2026-12-23) the first command reproduced all 153 SQLite and 137 PostgreSQL hashes of the file, and the second
+printed 138 migrations per provider, 155 to 321. Paste the two lists into the `Sqlite` and `Postgresql` dictionaries, set `LastShippedVersion` to the last version printed
 (321 for 2.0.0), change the comments and the case text that say v1.7.0 to the new release, and run `Database.SchemaSource`.
 From then on those migrations never change, and `docs/api-surface-2.0.json` is frozen.
 
