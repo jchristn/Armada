@@ -128,6 +128,7 @@ namespace Armada.Core.Errors
             Refusal("FactoryResetWorkRunning", "A captain is working, so the factory reset deleted nothing.", "Stop all captains, then reset again."),
             Refusal("FactoryResetIncomplete", "The factory reset stopped part way. Data.Deleted lists what was reset and Data.Failed the step that failed.", "Stop Armada, delete what is left by hand, then start Armada."),
             Refusal("HarborOwnerOnly", "Only the Harbor's owner or a server administrator may run a command on it.", "Ask the Harbor's owner or a server administrator to probe it."),
+            Refusal("ServerAdminOnly", "The act concerns the whole server, and only a server administrator does it. The run of an employee is refused at once, and nothing waits for an approver.", "Stop, and tell the person to ask a server administrator to run it."),
             Refusal("AdmiralHostAdminOnly", "The Admiral holds more than one tenant, and only a server administrator may run a command on its own host, which holds every tenant's records.", "Set the vessel's preferred Harbor to run it on a Harbor, or ask a server administrator."),
 
             Wait("AwaitingDispatch", "Nothing blocks the mission. The next dispatch pass takes it.", "Wait. It starts by itself."),

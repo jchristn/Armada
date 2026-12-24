@@ -32,6 +32,7 @@ namespace Armada.Core.Services.Authority
                 case AuthorityReasonEnum.Relayed: return act.PersonOnly!.Description + " This is refused through the remote-access Proxy. Open the Admiral directly to do it.";
                 case AuthorityReasonEnum.AccountHeld: return act.PersonOnly!.Description + " Somebody outside this tenant changed your account, so it waits until the hold ends. Another administrator of the tenant can do it now.";
                 case AuthorityReasonEnum.RoleRequired: return "Your role does not allow " + act.Name + ".";
+                case AuthorityReasonEnum.ServerAdminOnly: return "Only a server administrator can do this: " + act.Name + ". Ask one to run it. Nothing was proposed, because nobody in this tenant can approve it.";
                 case AuthorityReasonEnum.ForeignHarbor: return "Only the person who owns this Harbor, or a server administrator, may run a command on it.";
                 case AuthorityReasonEnum.RunsOnly: return act.Name + " is for the runs of employees only.";
                 case AuthorityReasonEnum.OwnDefinition: return "An employee cannot change itself or one above it. Ask your manager.";

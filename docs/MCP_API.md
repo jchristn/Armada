@@ -514,7 +514,9 @@ covers it (2.0.0). `tools/list` shows a caller only the tools it may call:
 - **A run of an employee** calls the tools of its duty. A run that directs others also reads, and acts within the authority the
   employee holds. Past it, the call is refused with `Code` `AuthorityRequired`, and `Authority` on the error names
   `MissingKind`, `MissingScopes` and `Approvers`. The role of the mission's owner no longer widens what a mission's captain
-  may call.
+  may call. An `AdminOnly` tool is never shown to a run and is refused at once with `Code` `ServerAdminOnly`, even when the
+  person behind the run is a tenant admin or a server administrator: no proposal is made, because nobody in the tenant
+  could approve it. A server administrator calls it with their own session or token.
 
 #### Tool Lists and `find_tools`
 
@@ -674,6 +676,8 @@ handler is registered through the approval gate, which checks that claim:
   `ErrorCode` `Forbidden` and the code `PersonOnly`, and never proposed, so a captain cannot get its own prompts approved. The state-changing
   [Conversation tools](#conversations) are refused the same way, so a captain cannot approve or deny its own proposals,
   start turns, or change or delete conversations.
+- **Server-wide tools** (every `AdminOnly` tool, such as `backup` and `stop_server`) are refused with the code
+  `ServerAdminOnly` and never proposed: "Only a server administrator can do this: backup. Ask one to run it."
 - **Any other tool** is checked against the authority of the employee behind the run. A covered act runs at
   once, as the employee, and in a conversation it posts an `ActionResult` message. An act outside the authority is **not
   executed**. It becomes a `Pending` proposal for the [approvers](#answer_inbox_item), `proposal.changed` is sent, and the

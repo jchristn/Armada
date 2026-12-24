@@ -49,6 +49,7 @@ namespace Test.Shared.Suites.Services
                 Case("preview_says_it_plainly", "The preview lists every kind, judges drafts and writes nothing", TestTags.Positive, PreviewAsync),
                 Case("other_tenant_sees_nothing", "Another tenant cannot read, grant, preview or revoke", TestTags.Negative, OtherTenantAsync),
                 Case("harbor_probe_owner_or_server_admin", "A command on a Harbor runs only for its owner or a server admin, never for a colleague tenant admin", TestTags.Negative, HarborProbeAsync),
+                Case("server_wide_acts_are_refused_to_runs", "A run, even for a tenant admin or a server admin, is refused a server-wide act at once and nothing waits for an approver", TestTags.Negative, ServerWideAsync),
                 Case("host_commands_stay_at_the_admiral", "A command on a host is refused to a relayed person and to an account changed from outside, and allowed to the elevated person (O-26)", TestTags.Negative, HostCommandsAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Authority decision table (AG-2.2, AG-2.3)", cases);
@@ -89,6 +90,7 @@ namespace Test.Shared.Suites.Services
                 }
 
                 if (facts.IsPersonOnly || !facts.IsDeclared || facts.Audience == ToolAudienceEnum.PeopleOnly) AssertEqual(AuthorityOutcomeEnum.Refused, row.Outcome, row.When);
+                if (facts.IsServerWide) AssertEqual(AuthorityOutcomeEnum.Refused, row.Outcome, "a server-wide act by a run: " + row.When);
                 if (facts.Audience == ToolAudienceEnum.Holder && facts.IsFrozen) AssertEqual(AuthorityOutcomeEnum.Refused, row.Outcome, row.When);
                 if ((facts.Audience == ToolAudienceEnum.RunsOnly || facts.Audience == ToolAudienceEnum.Holder) || !allowed || facts.IsRead) continue;
                 AssertTrue(facts.Target == AuthorityTargetEnum.None || facts.Target == AuthorityTargetEnum.Below, row.When);
@@ -447,6 +449,39 @@ namespace Test.Shared.Suites.Services
             AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.ForeignHarbor, await fx.Authority.EvaluateAsync(owner, AuthorityAct.ForRoute("POST", route, null).OnHarbor(null)), "a Harbor with no owner");
             AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.SignedInPerson, await fx.Authority.EvaluateAsync(owner, AuthorityAct.ForRoute("POST", route, null).OnHarbor("usr_owner")), "its owner");
             AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.SignedInPerson, await fx.Authority.EvaluateAsync(serverAdmin, AuthorityAct.ForRoute("POST", route, null).OnHarbor("usr_owner")), "a server admin");
+        }
+
+        // Fuzz finding 2: a proposal for an act only a server administrator may do waited for nobody, because no tenant admin may
+        // approve it and no server administrator reads another tenant's proposals.
+        private static async Task ServerWideAsync(AuthorityFixture fx)
+        {
+            fx.Vp.HasOffice = true;
+            await fx.Db.Employees.UpdateAsync(fx.Vp, null, null);
+            AuthContext turn = fx.RunOf(fx.Vp);
+            turn.UserId = fx.Grantor.UserId;
+            turn.ConversationId = "cnv_server_wide";
+            turn.TurnId = "trn_server_wide";
+            AuthContext adminRun = fx.RunOf(fx.Vp);
+            adminRun.ConversationId = "cnv_server_wide_admin";
+            adminRun.TurnId = "trn_server_wide_admin";
+            List<string> serverWide = McpToolAuthorizationRegistry.GetDeclaredTools().Where(n => McpToolAuthorizationRegistry.GetOrDefault(n).Level == PermissionLevel.AdminOnly).OrderBy(n => n, StringComparer.Ordinal).ToList();
+            foreach (string tool in new[] { "backup", "stop_server", "purge_blackbox", "run_blackbox_gc" }) AssertTrue(serverWide.Contains(tool), tool + " is server-wide");
+            HashSet<string> shown = await fx.Authority.ListToolsAsync(turn, McpToolAuthorizationRegistry.GetDeclaredTools());
+            AssertEqual("", String.Join(",", serverWide.Where(shown.Contains)), "a run is not offered what it is refused");
+            foreach (string tool in serverWide)
+            {
+                foreach (AuthContext run in new[] { turn, adminRun, fx.RunOf(fx.Builder) })
+                {
+                    AuthorityDecision decision = await fx.Authority.EvaluateAsync(run, AuthorityAct.ForTool(tool, "{}"));
+                    AssertEqual("Refused ServerAdminOnly ServerAdminOnly", decision.Outcome + " " + decision.Reason + " " + decision.Code, tool + " by the run of " + run.EmployeeId + " for " + run.UserId + ": " + decision.Message);
+                    AssertEqual(0, decision.Approvers.Count, "nobody is asked");
+                    AssertContains("Only a server administrator can do this: " + tool + ".", decision.Message ?? "", "the refusal says who can");
+                }
+            }
+
+            AuthContext serverAdmin = AuthorityFixture.AsPerson(AuthContext.Authenticated(EmployeeFixture.TenantA, "usr_root", true, true, "Session"));
+            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.CallerPermission, await fx.Authority.EvaluateAsync(serverAdmin, AuthorityAct.ForTool("backup", "{}")), "a server administrator's own call");
+            AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.RoleRequired, await fx.Authority.EvaluateAsync(fx.Grantor, AuthorityAct.ForTool("backup", "{}")), "a tenant admin's own call");
         }
 
         private static async Task HostCommandsAsync(AuthorityFixture fx)
