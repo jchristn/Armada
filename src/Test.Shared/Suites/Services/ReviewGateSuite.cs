@@ -289,6 +289,35 @@ namespace Test.Shared.Suites.Services
                 if (held.DockId != null) AssertFalse((await testDb.Driver.Docks.ReadAsync(held.DockId).ConfigureAwait(false))!.Active, "its dock is reclaimed");
             }));
 
+            cases.Add(CaseAsync("ungated_auto_land_hold_is_approvable", "A mission an older auto-land hold left in Review without a review gate can be approved, and lands (issue 124)", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                ReviewScenario scenario = await CreateScenarioAsync(testDb.Driver, includeDownstreamStage: false).ConfigureAwait(false);
+                int landings = 0;
+                scenario.Missions.OnMissionComplete = async (mission, dock) =>
+                {
+                    landings++;
+                    mission.Status = MissionStatusEnum.Complete;
+                    mission.CompletedUtc = DateTime.UtcNow;
+                    mission.LastUpdateUtc = DateTime.UtcNow;
+                    await testDb.Driver.Missions.UpdateAsync(mission).ConfigureAwait(false);
+                };
+                await scenario.Missions.HandleCompletionAsync(scenario.WorkerCaptain, scenario.WorkerMission.Id).ConfigureAwait(false);
+
+                // What an auto-land hold before the fix left behind: Review with no gate, which approve refused.
+                Mission stuck = (await testDb.Driver.Missions.ReadAsync(scenario.WorkerMission.Id).ConfigureAwait(false))!;
+                AssertEqual(MissionStatusEnum.Review, stuck.Status);
+                stuck.RequiresReview = false;
+                stuck.ReviewComment = "Auto-land held: no changes to land";
+                await testDb.Driver.Missions.UpdateAsync(stuck).ConfigureAwait(false);
+
+                await scenario.Missions.ApproveReviewAsync(stuck.Id, "usr_reviewer", "Land it").ConfigureAwait(false);
+                Mission approved = (await testDb.Driver.Missions.ReadAsync(stuck.Id).ConfigureAwait(false))!;
+                AssertEqual(MissionStatusEnum.Complete, approved.Status, "the approval lands it: " + approved.FailureReason);
+                AssertEqual(1, landings, "through the landing");
+                AssertEqual("usr_reviewer", approved.ReviewedByUserId);
+            }));
+
             cases.Add(CaseAsync("overdue_review_keeps_a_decision_made_meanwhile", "A reviewer's decision made while the overdue reviews are handled is not overwritten", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
