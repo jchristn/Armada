@@ -102,7 +102,7 @@ export default function ProposalApproval({ proposalId, proposal, title, onDecide
     const because = whyYouText(t, shown.approvers, user?.user?.id);
     if (because) facts.push({ key: 'you', label: t('Why you'), value: because });
     if (shown.reasonText) facts.push({ key: 'words', label: t('What it recommends'), value: reorganizes ? <CompanyStructureRequest text={shown.reasonText} /> : <span className="approval-words">{shown.reasonText}</span> });
-    facts.push({ key: 'rule', label: t('Why it asks'), value: proposalRuleText(t, shown) });
+    facts.push({ key: 'rule', label: t('Why it asks'), value: proposalRuleText(t, shown, placeName) });
     if (others.length > 0) facts.push({ key: 'others', label: canAnswer ? t('Others who can answer') : t('Who can answer'), value: others.map((approver) => approver.name).join(', ') });
     if (shown.missionId) facts.push({ key: 'mission', label: t('Mission'), value: <Link to={`/missions/${encodeURIComponent(shown.missionId)}`}>{t('Open Mission')}</Link> });
     if (showThread && shown.conversationId) facts.push({ key: 'thread', label: t('Conversation'), value: <Link to={`/conversations/${encodeURIComponent(shown.conversationId)}`}>{t('Open conversation')}</Link> });

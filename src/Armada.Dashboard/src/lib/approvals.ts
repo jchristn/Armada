@@ -12,12 +12,20 @@ export function permissionName(t: Translate, kind: string | null | undefined): s
   return text ? t(text.name) : kind;
 }
 
-/** Why the act needed an approval: the rule that stopped it, with the permission that would have let it through. */
-export function proposalRuleText(t: Translate, proposal: Pick<Proposal, 'reason' | 'missingKind'>): string {
+/**
+ * Why the act needed an approval: the rule that stopped it, with the permission that would have let it through. A
+ * permission that does not reach the act names the place, from the allowance that would cover it (as narrow as the act).
+ */
+export function proposalRuleText(t: Translate, proposal: Pick<Proposal, 'reason' | 'missingKind'> & { standingAllow?: Proposal['standingAllow'] }, nameOf: (scope: AuthorityScope) => string | null | undefined = () => null): string {
   if (proposal.missingKind) {
     const permission = permissionName(t, proposal.missingKind);
+    const scopes = (proposal.standingAllow?.scopes ?? []).filter((scope) => scope.value !== '*');
+    // A place known only by its id (a vessel, a fleet) is named only when the caller can name it.
+    const nameable = scopes.length > 0 && scopes.every((scope) => !ID_SCOPES.has(scope.kind) || !!nameOf(scope));
     switch (proposal.reason) {
-      case 'OutOfScope': return t('Its permission "{{permission}}" does not reach this place.', { permission });
+      case 'OutOfScope': return nameable
+        ? t('Its permission "{{permission}}" does not reach {{place}}.', { permission, place: scopeText(t, scopes, nameOf) })
+        : t('Its permission "{{permission}}" does not reach this place.', { permission });
       case 'LimitReached': return t('It has reached the limit of its permission "{{permission}}".', { permission });
       case 'Expired': return t('Its permission "{{permission}}" has ended.', { permission });
       case 'GrantorLostRights': return t('Its permission "{{permission}}" stopped, because the person who gave it may no longer do this.', { permission });
@@ -58,6 +66,9 @@ export function scopeText(t: Translate, scopes: readonly AuthorityScope[], nameO
     ? t(SCOPE_ANY[scope.kind] ?? 'Everywhere')
     : `${t(SCOPE_LABEL[scope.kind] ?? scope.kind)}: ${nameOf(scope) ?? (scope.kind === 'Duty' ? dutyName(scope.value, t) : scope.value)}`)).join(', ');
 }
+
+/** Scope kinds whose value is a record's id rather than a word. */
+const ID_SCOPES = new Set(['Fleet', 'Vessel', 'Pipeline', 'Captain', 'Login', 'Subtree', 'Account', 'Registry', 'Channel']);
 
 export const SCOPE_ANY: Record<string, string> = {
   Fleet: 'Every fleet', Vessel: 'Every vessel', Pipeline: 'Every pipeline', Captain: 'Every captain', Subtree: 'Every team', Account: 'Every account', Registry: 'Every registry', Channel: 'Every channel',

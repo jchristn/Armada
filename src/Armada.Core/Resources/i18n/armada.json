@@ -21161,7 +21161,8 @@
         "Every Saturday": "Cada sábado",
         "Change parallel voyages": "Cambiar viajes en paralelo",
         "Answered.": "Respondido.",
-        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, one {# parte no tiene estimación, así que no se comprueba su tamaño} other {# partes no tienen estimación, así que no se comprueba su tamaño}}"
+        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, one {# parte no tiene estimación, así que no se comprueba su tamaño} other {# partes no tienen estimación, así que no se comprueba su tamaño}}",
+        "Its permission \"{{permission}}\" does not reach {{place}}.": "Su permiso \"{{permission}}\" no llega a {{place}}."
       },
       "sections": {
         "OPERATIONS": "OPERACIONES",
@@ -41868,7 +41869,8 @@
         "Every Saturday": "每周六",
         "Change parallel voyages": "更改并行航程",
         "Answered.": "已回答。",
-        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, other {# 个部分没有估算，因此未检查大小}}"
+        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, other {# 个部分没有估算，因此未检查大小}}",
+        "Its permission \"{{permission}}\" does not reach {{place}}.": "它的“{{permission}}”权限不涵盖 {{place}}。"
       },
       "sections": {
         "OPERATIONS": "操作",
@@ -62553,7 +62555,8 @@
         "Every Saturday": "每週六",
         "Change parallel voyages": "變更並行航程",
         "Answered.": "已回答。",
-        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, other {# 個部分沒有估算，因此未檢查大小}}"
+        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, other {# 個部分沒有估算，因此未檢查大小}}",
+        "Its permission \"{{permission}}\" does not reach {{place}}.": "它的「{{permission}}」權限不涵蓋 {{place}}。"
       },
       "sections": {}
     },
@@ -83220,7 +83223,8 @@
         "Every Saturday": "逢星期六",
         "Change parallel voyages": "更改並行航程",
         "Answered.": "已經答咗。",
-        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, other {# 個部分冇估算，所以未檢查大細}}"
+        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, other {# 個部分冇估算，所以未檢查大細}}",
+        "Its permission \"{{permission}}\" does not reach {{place}}.": "佢嘅「{{permission}}」權限唔包括 {{place}}。"
       },
       "sections": {}
     },
@@ -103894,7 +103898,8 @@
         "Every Saturday": "毎週土曜日",
         "Change parallel voyages": "並列航海を変更",
         "Answered.": "回答しました。",
-        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, other {# 個のスライスに見積もりがないため、規模は未確認です}}"
+        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, other {# 個のスライスに見積もりがないため、規模は未確認です}}",
+        "Its permission \"{{permission}}\" does not reach {{place}}.": "「{{permission}}」の権限は {{place}} に及びません。"
       },
       "sections": {}
     },
@@ -124563,7 +124568,8 @@
         "Every Saturday": "Jeden Samstag",
         "Change parallel voyages": "Parallele Voyages ändern",
         "Answered.": "Beantwortet.",
-        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, one {# Teil hat keine Schätzung, daher ist seine Größe nicht geprüft} other {# Teile haben keine Schätzung, daher ist ihre Größe nicht geprüft}}"
+        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, one {# Teil hat keine Schätzung, daher ist seine Größe nicht geprüft} other {# Teile haben keine Schätzung, daher ist ihre Größe nicht geprüft}}",
+        "Its permission \"{{permission}}\" does not reach {{place}}.": "Seine Berechtigung \"{{permission}}\" reicht nicht bis {{place}}."
       },
       "sections": {}
     },
@@ -145230,7 +145236,8 @@
         "Every Saturday": "Chaque samedi",
         "Change parallel voyages": "Modifier les voyages en parallèle",
         "Answered.": "Répondu.",
-        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, one {# partie n'a pas d'estimation, sa taille n'est donc pas vérifiée} other {# parties n'ont pas d'estimation, leur taille n'est donc pas vérifiée}}"
+        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, one {# partie n'a pas d'estimation, sa taille n'est donc pas vérifiée} other {# parties n'ont pas d'estimation, leur taille n'est donc pas vérifiée}}",
+        "Its permission \"{{permission}}\" does not reach {{place}}.": "Son autorisation « {{permission}} » ne couvre pas {{place}}."
       },
       "sections": {}
     },
@@ -165897,7 +165904,8 @@
         "Every Saturday": "Ogni sabato",
         "Change parallel voyages": "Cambia viaggi in parallelo",
         "Answered.": "Risposto.",
-        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, one {# parte non ha una stima, quindi la sua dimensione non è verificata} other {# parti non hanno una stima, quindi la loro dimensione non è verificata}}"
+        "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}": "{count, plural, one {# parte non ha una stima, quindi la sua dimensione non è verificata} other {# parti non hanno una stima, quindi la loro dimensione non è verificata}}",
+        "Its permission \"{{permission}}\" does not reach {{place}}.": "Il suo permesso \"{{permission}}\" non arriva a {{place}}."
       },
       "sections": {}
     }
