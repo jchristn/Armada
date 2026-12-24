@@ -46,7 +46,9 @@ An agent can prepare every step and run every check. These acts are the maintain
    its heading once. Commit the two files.
 4. **Approve the names of the client packages**, if they are published with this release. Until then `sdk/typescript` has
    `"private": true` and `sdk/python` the classifier `Private :: Do Not Upload`, and no registry takes them, TestPyPI
-   included. Approving them means one commit that removes those two lines. Say whether the Python package is tried on
+   included. Approving them means one commit that removes those two lines. For 2.0.0 the owner approved
+   `armada-ai-client` for npm and PyPI and kept `Armada.Helm` for NuGet on 2026-12-24, and the two lines were removed
+   the same day. Say whether the Python package is tried on
    TestPyPI first: PyPI takes each version once. The names, and what the registries said on 2026-12-23 (read only, no
    login):
 
@@ -151,11 +153,11 @@ with the fast suites (`Models`, `Client`, `Metrics`, `Database` on SQLite, `Runt
 logins, the Kubernetes manifests, pipeline contracts and routing), the dashboard build, the Kubernetes manifests checked
 with kubeconform, and the two client packages:
 
-- The TypeScript client: `npm ci`, `npm run typecheck`, `npm test` and `npm run build` in `sdk/typescript`. The package is
-  marked private, so nothing can publish it until the maintainer approves its name.
+- The TypeScript client: `npm ci`, `npm run typecheck`, `npm test` and `npm run build` in `sdk/typescript`. Before a name
+  is approved the package is marked private, so nothing can publish it (step 4).
 - The Python client: `scripts/common/generate-python-sdk.sh --check`, then `mypy`, `ruff check .`, `ruff format --check .`,
-  `pytest` and a wheel build in `sdk/python`. Its classifier `Private :: Do Not Upload` keeps it off PyPI until the
-  maintainer approves its name.
+  `pytest` and a wheel build in `sdk/python`. Before a name is approved, its classifier `Private :: Do Not Upload` keeps
+  it off PyPI (step 4).
 
 ci.yml must be green on the release commit. Nothing in the repository runs on a schedule. The full verification is
 manual: run `.github/workflows/full.yml` (Actions > full > Run workflow) on the release commit. Every job must be green:
