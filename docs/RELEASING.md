@@ -48,9 +48,9 @@ An agent can prepare every step and run every check. These acts are the maintain
    `"private": true` and `sdk/python` the classifier `Private :: Do Not Upload`, and no registry takes them, TestPyPI
    included. Approving them means one commit that removes those two lines. For 2.0.0 the owner approved
    `armada-ai-client` for npm and PyPI and kept `Armada.Helm` for NuGet on 2026-12-24, and the two lines were removed
-   the same day. Say whether the Python package is tried on
-   TestPyPI first: PyPI takes each version once. The names, and what the registries said on 2026-12-23 (read only, no
-   login):
+   the same day. The owner chose to skip TestPyPI: the Python package goes to PyPI only in step 7, from the commit that
+   is tagged. PyPI takes each version once, so nothing is uploaded before that commit is final. The names, and what the
+   registries said on 2026-12-23 (read only, no login):
 
    | Package | Name | Registry | On 2026-12-23 |
    |---|---|---|---|
@@ -105,36 +105,11 @@ one at a time, and put what they print in the readiness report.
 3. **The client packages install.** `scripts/common/try-client-packages.sh` builds the TypeScript and Python clients, pushes
    them to the local npm registry and Python index that `E2E.ReleasePipeline` uses, installs each from there into a temp
    folder and imports it. With `--url` and `--token` of a throwaway Admiral (`benchmarks/start-bench-server.sh`), each
-   client also lists the vessels once. Nothing goes to npm, PyPI, TestPyPI or NuGet. An upload to TestPyPI is the
-   maintainer's to order (step 4 above).
+   client also lists the vessels once. Nothing goes to npm, PyPI or NuGet.
 4. **The readiness report.** Run again every row of [READINESS_2.0.md](READINESS_2.0.md) that a script can repeat, and
    write the commit, the date and the numbers into it. A row that needs a person, a real workspace or the registry keys
    keeps its last numbers and says so.
 5. **The documents.** Run the `Docs.` suites.
-
-### One upload to TestPyPI
-
-When the maintainer orders it (step 4), the Python package goes to TestPyPI once, from the commit that removed the
-classifier `Private :: Do Not Upload`: TestPyPI refuses that classifier as PyPI does, and `twine check` does not look for it.
-The maintainer provides a TestPyPI API token: scoped to the project `armada-ai-client` if the project exists there, or for
-the whole account for the first upload, which creates the project. No `~/.pypirc` is needed: twine knows the name
-`testpypi`, and takes the token from the environment.
-
-```bash
-python3 -m venv /tmp/twine-venv && /tmp/twine-venv/bin/pip install build twine
-rm -rf /tmp/armada-py-dist
-/tmp/twine-venv/bin/python -m build --outdir /tmp/armada-py-dist sdk/python
-/tmp/twine-venv/bin/twine check --strict /tmp/armada-py-dist/*
-export TWINE_USERNAME=__token__
-read -rs TWINE_PASSWORD && export TWINE_PASSWORD      # paste the pypi-... token; it stays out of the shell history
-/tmp/twine-venv/bin/twine upload --repository testpypi --non-interactive /tmp/armada-py-dist/*
-unset TWINE_PASSWORD
-```
-
-Then install it in a new virtual environment, with the dependencies from PyPI:
-`pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ armada-ai-client==2.0.0`,
-and `import armada_client`. TestPyPI also takes each version once: a second try needs a new version number, which is the
-maintainer's to give.
 
 ## 1. Decide what is in the release
 

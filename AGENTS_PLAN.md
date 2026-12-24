@@ -6390,8 +6390,8 @@ and so on, each on his word (D16). Armada's own Release employee does the publis
 
 - [ ] **AG-15.1** The checklist in `docs/RELEASING.md`, updated for 2.0.0: version locations, changelog date,
   surface file frozen, shipped migration hashes recorded from the tag's build, the Python and TypeScript packages
-  built and installed from the local registries of `E2E.ReleasePipeline` on the commit to be tagged, with one upload
-  of the Python package to TestPyPI if Joel gives the word, because PyPI takes each version number once, and the
+  built and installed from the local registries of `E2E.ReleasePipeline` on the commit to be tagged (the owner chose on 2026-12-24 to skip TestPyPI: the Python package goes to PyPI once,
+  from the tagged commit, because PyPI takes each version number once), and the
   readiness report refreshed on that commit, with every row a script can repeat run again and the report handed to
   Joel. The same checklist serves a patch release, since 2.0.1 and its successors follow the same steps (D16). The
   `nuget` job of `release.yml`, which publishes the CLI tool on a tag with a repository secret, stops running on a
@@ -6409,7 +6409,7 @@ and so on, each on his word (D16). Armada's own Release employee does the publis
   registries of `E2E.ReleasePipeline`; the Python dist passes `twine check --strict`; `print-migration-hashes.sh`
   reproduces all 290 shipped hashes; `set-release-date.sh` sets the date. 2026-12-24: the owner approved
   `armada-ai-client` (npm, PyPI) and kept `Armada.Helm` (NuGet), and the private markers were removed. Left for the
-  tag: the TestPyPI upload with the owner's token, the changelog date, the tag itself, then the hashes from its build.
+  tag: the changelog date, the tag itself, then the hashes from its build.
 - [x] **AG-15.2** [HUMAN] Merge `feature/v2.0.0` into `main`. Evidence: Merged at the owner's word: `main` was
   fast-forwarded to `feature/v2.0.0` (`ed44bcfa3`, then `7b1f1560c`), CI and the vscode-extension workflow passed on
   `main` at `7b1f1560c`. No tag.
