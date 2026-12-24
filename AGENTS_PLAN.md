@@ -6057,8 +6057,13 @@ here.
   rejection read across its save, a voyage saved Complete before its slices, an export judged abandoned as it finished,
   the black box drain), and `cancel_stops_turn` (a stopped turn read as failed was queued again) in `5cbb1851a`.
   `full.yml` green on `163ca14d2` (run 51348014124, 2026-12-23: every job on ubuntu, windows and macos); security
-  green on `0338875f0` (no dependency change since). Left: `e2e-split-mode.sh --logins` (expects pre-2.0 behaviour), R1 (needs real captains). R13:
-  executive tools 14,669 tokens of 14,700.
+  green on `0338875f0` (no dependency change since). R13: executive tools 14,669 tokens of 14,700. v2-rel1 (joined in `305e507cd`):
+  `e2e-split-mode.sh --logins` updated to 2.0 (`4ab407857`); its checks expected the 1.6.0 login rule, the 1.7.0 rule
+  on cloning Admiral-local repositories and a 1.x Harbor link; 22 of 22 against v1.5.0 and v1.7.0, script checks 727.
+  R1: three short gate runs on Claude Haiku (csharp once, Gate-D shape): 4 of 4, 3 of 3 with 1 could not run (a
+  disputed finding failed the voyage before the dispute was decided; open for the owner's decision), 4 of 4; the
+  battery's release of finished voyages fixed in `0b40daf36` and `a41b292fb` (`Services.Battery` 58 of 61, 3 skipped
+  for missing toolchains). Left: `full.yml` on the head before the tag.
 - [x] **AG-11.11** Simulated user testing. The six users of `SIMULATED_USER_TESTING.md` take the head of the branch
   through its whole range on every client, in the scenario format of [Iteration passes](#iteration-passes). The
   single-path scenarios are joined by a Monday with thirty items waiting across all three tiers, one decision

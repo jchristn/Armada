@@ -2,6 +2,7 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.Linq;
     using System.Text.Json;
     using System.Threading;
@@ -81,6 +82,13 @@ namespace Armada.Core.Services
         /// </summary>
         public static readonly TimeSpan ReviewHoldGrace = TimeSpan.FromMinutes(2);
 
+        /// <summary>
+        /// How long <see cref="ReleaseAsync"/> waits for a voyage whose stages have all finished to settle before it
+        /// cancels the ones that still hold its slot. A task is graded as soon as its last stage produced work, and the
+        /// voyage settles a moment later.
+        /// </summary>
+        public TimeSpan ReleaseSettleGrace { get; set; } = TimeSpan.FromSeconds(10);
+
         /// <inheritdoc />
         public async Task<int> CancelOrphanedAsync(CancellationToken token = default)
         {
@@ -117,8 +125,26 @@ namespace Armada.Core.Services
             IBatteryTaskDispatcher? replacement = OverrideSource?.Invoke();
             if (replacement != null) return await replacement.ReleaseAsync(voyageId, token).ConfigureAwait(false);
             if (String.IsNullOrEmpty(voyageId)) return 0;
+
+            // A Complete voyage holds no slot (VoyageSlotPolicy.Runnable leaves it out), and under landing mode None its
+            // stages end in WorkProduced: cancelling them would mark the stages that produced the graded work Cancelled.
+            // The last stage is graded as soon as it produced work, and the voyage settles a moment later: while every stage
+            // has finished, wait for that instead of cancelling them.
+            Stopwatch settling = Stopwatch.StartNew();
+            TimeSpan settlePoll = _PollInterval < TimeSpan.FromMilliseconds(250) ? _PollInterval : TimeSpan.FromMilliseconds(250);
+            List<Mission> missions;
+            while (true)
+            {
+                Voyage? voyage = await _Database.Voyages.ReadAsync(voyageId, token).ConfigureAwait(false);
+                if (voyage != null && voyage.Status == VoyageStatusEnum.Complete) return 0;
+                missions = await _Database.Missions.EnumerateByVoyageAsync(voyageId, token).ConfigureAwait(false);
+                bool allFinished = missions.All(m => m.Status == MissionStatusEnum.WorkProduced || !VoyageSlotPolicy.HoldsVoyage(m.Status));
+                if (!allFinished || settling.Elapsed >= ReleaseSettleGrace) break;
+                await Task.Delay(settlePoll, token).ConfigureAwait(false);
+            }
+
             int cancelled = 0;
-            foreach (Mission open in (await _Database.Missions.EnumerateByVoyageAsync(voyageId, token).ConfigureAwait(false)).Where(m => VoyageSlotPolicy.HoldsVoyage(m.Status)))
+            foreach (Mission open in missions.Where(m => VoyageSlotPolicy.HoldsVoyage(m.Status)))
             {
                 try
                 {

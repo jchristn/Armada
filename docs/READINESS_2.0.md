@@ -8,12 +8,12 @@ again on that commit, one run at a time, on SQLite unless the row says otherwise
 come from. "Not measured" means that no number exists, and the row says what it waits for. The item is the one in
 `AGENTS_PLAN.md` that owns the measurement.
 
-Nine rows have their numbers (R2, R3, R4, R8, R9, R10, R13, R14 and R15, some with a part left out), four are measured in part
-(R5, R6, R7 and R12), and three are not measured (R1, R11 and R16).
+Nine rows have their numbers (R2, R3, R4, R8, R9, R10, R13, R14 and R15, some with a part left out), five are measured in part
+(R1, R5, R6, R7 and R12), and two are not measured (R11 and R16).
 
 | # | What | Result | Item | Commit and date |
 |---|---|---|---|---|
-| R1 | Short run of the reliability gate | Not measured. Waits for the run of `src/Armada.Gate` on 2.0.0, which needs real captains. The baseline is the 1.7.0 report: 48 of 48 | AG-11.10 | None |
+| R1 | Short run of the reliability gate | Measured in part, on another configuration than the baseline. Three short runs of `src/Armada.Gate` (one pipeline of the Gate-D shape, Architect, Worker, Test Engineer and Judge, all on Claude Haiku through the Claude Code CLI; the csharp pack once; an isolated Admiral): 4 of 4, 3 of 3 with 1 could not run, and 4 of 4 graded tasks passed; G2, G4, G5 and G6 passed each time. Wall time 10.8, 12.3 and 8.5 minutes; cost reported by the CLI 0.14, 0.19 and 0.13 USD. The one that could not run: a finding went to a dispute, the review failed and with it the voyage, the battery graded a voyage whose dock was gone, and the decided dispute then reopened the voyage and finished it. Two fixes on the way (the battery cancelled the finished stages of a Complete voyage). The 1.7.0 report, 48 of 48, ran the frontier and open models of `benchmarks/config/reference-pipelines.json`, which this run does not, so the two are not comparable. [Details](#r1-gate) | AG-11.10 | `a41b292fb`, 2026-12-23 |
 | R2 | Upgrade in place | From 1.7.0: 22 of 22 cases on SQLite and on PostgreSQL (`run-upgrade-test.sh --providers all`). The cases stop the upgrade at every migration and every drop, and kill it three times: the next start finished, with every drop made or none. This run did not keep its timings: the ones below are from 2026-12-19. [Details](#r2-upgrade) | AG-11.8 | `7b1f1560c`, 2026-12-22 |
 | R3 | Removals and old clients | 0 names of 1.0 are missing from both the 2.0 surface and the removal list. 327 of 327 removed names have a line in the upgrade guide, and every removed route and WebSocket command answers with its removal notice. The 1.7.0 clients ran against 2.0 on `12d069f45` (2026-12-19), with no script to repeat them: two messages differed from the guide and were fixed. [Details](#r3-old-clients) | AG-11.9, AG-14.1 | `7b1f1560c`, 2026-12-22; clients `12d069f45`, 2026-12-19 |
 | R4 | Loop safety | 33 of 33 scripted scenarios stopped (`E2E.AdversarialOrganization`), each by a guard or a rule. The nine on a local model through Mux (2026-12-19, `d1629e459`) were not run again: they need a local model. The ring of consults runs scripted only | AG-11.5 | `7b1f1560c`, 2026-12-22 |
@@ -29,6 +29,28 @@ Nine rows have their numbers (R2, R3, R4, R8, R9, R10, R13, R14 and R15, some wi
 | R14 | Scale: 500 employees, 50 executives, 20,000 inbox items, 200 standing orders | SQLite measured again; PostgreSQL and wake lag are from 2026-12-19. See [the table below](#r14-scale) | AG-11.7 | SQLite `7b1f1560c`, 2026-12-22; PostgreSQL `f3727c553`, 2026-12-19 |
 | R15 | Telemetry | One whole trace from a person's message through a Harbor to a published package on a local feed (`E2E.TraceContinuity`; it had 62 spans on `78aab3125`). `Services.TelemetryCoverage`, which fails for an instrument without a test or a doc entry, passes. Views that draw zero for a value that is not known are covered by `Services.InsightsNumbers`, which passes. Not yet looked at with the maintainer's own data | AG-9.28, AG-9.29 | `7b1f1560c`, 2026-12-22 |
 | R16 | Final passes and the two first-time journeys | Not measured with a person. Waits for AG-13.1 to AG-13.3 and for people who do not know Armada. By script with a stub captain, `verify-onboarding.sh` took 8.0 s from install to a landed mission (budget 600 s), and the A2A checklist 0.01 s from the card to the first answer. The timed journeys with typed answers (35 s in AG-12.4, 2.4 s in AG-13.3) have no script in the repository and were not run again | AG-13.5 | Script: `7b1f1560c`, 2026-12-22 |
+
+## R1: gate
+
+Each run started its own Admiral from the worktree (`benchmarks/start-bench-server.sh --real-agents` on a free port, a new
+data directory) and ran `Armada.Gate --preset <file> --pipelines Gate-D-haiku --packs csharp --runs 1`. The preset had one
+role, `ClaudeCode` with `claude-haiku-5-5`, on the host default login of the Claude Code CLI. With one captain no stage can
+tier up, so G12 says nothing here. G3 and G7 to G12 are measured elsewhere, as the report says.
+
+| Run | Commit | Graded tasks passed | Could not run | Stage attempts (completed) | Wall time | Cost reported by the CLI |
+|---|---|---|---|---|---|---|
+| 1 | `4ab407857` | 4 of 4 | 0 | 16 (16) | 10 min 45 s | 0.14 USD |
+| 2 | `0b40daf36` | 3 of 3 | 1 | 20 (19) | 12 min 16 s | 0.19 USD |
+| 3 | `a41b292fb` | 4 of 4 | 0 | 16 (16) | 8 min 30 s | 0.13 USD (the Admiral estimated 0.10) |
+
+In run 1 every graded voyage ended with its last stages Cancelled, though the work passed: the battery released a voyage
+that was already Complete and cancelled its WorkProduced stages (fixed in `0b40daf36`, and for the release that comes a
+moment before the voyage settles in `a41b292fb`; run 3 has none). In run 2, `add-member` could not run: the Test Engineer
+raised a blocking finding twice, the Worker disputed the second, the review failed while the dispute was open and took the
+voyage to Failed, and the battery graded it with its dock already removed. Ten seconds later the manager upheld the finding,
+the voyage reopened, and a second rework round finished it while the next task waited for the one captain. Not fixed: a
+review that waits for a dispute ends Failed, as [Escalations](ESCALATIONS.md#disputes) describes, so anything that reads a
+Failed voyage as final reads it too early.
 
 ## R2: upgrade
 
