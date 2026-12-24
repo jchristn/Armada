@@ -141,6 +141,7 @@ class ErrorCode(OpenStrEnum):
     RUN_ENDED = "RunEnded"
     SCHEDULE_OUT_OF_BOUNDS = "ScheduleOutOfBounds"
     SECRET_IN_CONTENT = "SecretInContent"
+    SERVER_ADMIN_ONLY = "ServerAdminOnly"
     SETTINGS_REVISION_CONFLICT = "SettingsRevisionConflict"
     SHADOW_RUN = "ShadowRun"
     SHADOW_UNSUPPORTED = "ShadowUnsupported"
