@@ -28,6 +28,7 @@ const notificationState: { notifications: Array<Record<string, unknown>>; unread
 const pushToast = vi.fn();
 vi.mock('../context/NotificationContext', () => ({
   useNotifications: () => ({ ...notificationState, markRead: vi.fn(), markAllRead: vi.fn(), pushToast }),
+  useOptionalNotifications: () => ({ ...notificationState, markRead: vi.fn(), markAllRead: vi.fn(), pushToast }),
 }));
 
 function item(kind: string, title: string, href: string, severity: 'Critical' | 'Warning' = 'Warning'): InboxItem {
