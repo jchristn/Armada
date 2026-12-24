@@ -114,18 +114,22 @@ for a consult and a mission, and 90,000 for a person's harness. Both harness tok
 ## R14: scale
 
 Thirty requests each, on an 18-core Mac that was busy with other work, so the figures are advisory. The SQLite column is from
-`7b1f1560c` on 2026-12-22 (`perf-baseline.sh`, 200 vessels and 2,000 missions, load average 10), the PostgreSQL column and both
-wake lag rows from 2026-12-19. [PERFORMANCE.md](PERFORMANCE.md#an-organization-of-500-200) has the load beside each figure of
-2026-12-19, and the figures for dispatch beside the earlier baseline.
+`7017c5789` on 2026-12-24 (`perf-baseline.sh`, 200 vessels and 2,000 missions, load average 9 to 11), the median 95th percentile
+of four runs taken in turn with four of `7b1f1560c`, the PostgreSQL column and both wake lag rows from 2026-12-19.
+[PERFORMANCE.md](PERFORMANCE.md#an-organization-of-500-200) has the load beside each figure of 2026-12-19, and the figures for
+dispatch beside the earlier baseline.
 
 | What | SQLite | PostgreSQL |
 |---|---:|---:|
-| Organization tree of 50 executives, 95th percentile | 27.2 ms | 90.4 ms |
-| Directory by duty, 95th percentile | 2.8 ms | 38.7 ms |
-| Needs You, 95th percentile | 15.8 ms | 33.3 ms |
+| Organization tree of 50 executives, 95th percentile | 26.8 ms | 90.4 ms |
+| Directory by duty, 95th percentile | 2.6 ms | 38.7 ms |
+| Needs You, 95th percentile | 13.9 ms | 33.3 ms |
 | Wake lag, 200 orders due at one instant, mean | 1,649 ms | 3,922 ms |
 | Wake lag, the same orders, longest | 1,713 ms | 4,650 ms |
 
-`perf-baseline.sh` does not measure wake lag: the run of 2026-12-19 timed it apart, and that was not repeated. Needs You took
-15.8 ms against 8.4 ms on 2026-12-19, on another load. The 95th percentile of wake lag was not recorded. The tool
-`find_employees` was not measured again after the last fixes.
+`perf-baseline.sh` does not measure wake lag: the run of 2026-12-19 timed it apart, and that was not repeated. Directory by duty
+did not get slower after `7b1f1560c`: run in turn on the same load, both commits gave 2.2 to 6.1 ms, and a figure near 38 ms
+did not come back. Needs You did: from `7cb1130c4` a page read the name of each card's vessel and employee one at a time, about
+50 more statements for 25 cards. That cost a few milliseconds at load 10 and doubled it at load 25 (131 ms against 63 to 70).
+`7017c5789` reads them in one query each, and Needs You is level with `7b1f1560c` again (12.4 to 16.8 ms against 13.3 to 19.7).
+The 95th percentile of wake lag was not recorded. The tool `find_employees` was not measured again after the last fixes.
