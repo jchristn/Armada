@@ -2,6 +2,7 @@ namespace Armada.Core.Models
 {
     using System;
     using System.Globalization;
+    using Armada.Core.Enums;
 
     /// <summary>
     /// Who answered an item of Needs You first, what they answered and when. It is the Data of a refused second answer.
@@ -44,6 +45,11 @@ namespace Armada.Core.Models
         public string? AnsweredByEmployeeId { get; set; } = null;
 
         /// <summary>
+        /// Who answered: a person, an employee, or Armada itself when no person is recorded (Server).
+        /// </summary>
+        public AnswererKindEnum? AnsweredByKind { get; set; } = null;
+
+        /// <summary>
         /// Name of who answered, or null when it is not known any more.
         /// </summary>
         public string? AnsweredByName { get; set; } = null;
@@ -62,7 +68,7 @@ namespace Armada.Core.Models
         {
             if (Code == StaleCode) return "This question is out of date. " + (Moved ?? "What it was based on has moved.") + " Nothing was applied.";
             bool own = AnsweredByUserId != null && String.Equals(AnsweredByUserId, callerUserId, StringComparison.Ordinal);
-            string who = own ? "You" : AnsweredByName ?? "Somebody else";
+            string who = own ? "You" : AnsweredByName ?? (AnsweredByKind == AnswererKindEnum.Server ? "Armada, with no person recorded," : "Somebody else");
             string when = AnsweredUtc == null ? String.Empty : " on " + AnsweredUtc.Value.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";
             return who + " already answered this" + when + (String.IsNullOrEmpty(Answer) ? "." : ": " + Answer.TrimEnd('.') + ".");
         }

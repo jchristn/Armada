@@ -113,7 +113,7 @@ namespace Armada.Core.Services
         /// Whether Armada itself may move a mission from <paramref name="current"/> to <paramref name="target"/>. This is
         /// <see cref="IsValidTransition"/> (the operator table) plus the edges only Armada's own handlers take: requeueing
         /// an in-flight or produced mission (redispatch, tier-up, rework, output repair, no-op retry), parking one on a command
-        /// prompt, an escalation or a plan and requeueing it on the answer, restarting a
+        /// prompt, an escalation or a plan and requeueing it on the answer, holding a finished review whose findings are in dispute, restarting a
         /// finished one, verifying after a clean exit, failing or holding produced work for review, failing an approved
         /// stage whose handoff failed, and settling an incident. A non-terminal status may also be rewritten to itself to update the mission's other fields.
         /// </summary>
@@ -141,10 +141,14 @@ namespace Armada.Core.Services
                         || IsWaiting(current);
 
                 case MissionStatusEnum.WaitingForApproval:
-                case MissionStatusEnum.AwaitingAnswer:
                 case MissionStatusEnum.AwaitingAmendment:
-                    // A run that cannot go on without an answer: a command prompt or a proposal, an escalation, a plan. The answer requeues it.
+                    // A run that cannot go on without an answer: a command prompt or a proposal, a plan. The answer requeues it.
                     return current == MissionStatusEnum.InProgress || current == MissionStatusEnum.Testing;
+
+                case MissionStatusEnum.AwaitingAnswer:
+                    // A run that asked a question (an escalation), or a finished review whose blocking findings are in dispute:
+                    // the review waits for the decision instead of failing. The answer or the decision starts it again.
+                    return current == MissionStatusEnum.InProgress || current == MissionStatusEnum.Testing || current == MissionStatusEnum.WorkProduced;
 
                 case MissionStatusEnum.Verifying:
                     return current == MissionStatusEnum.InProgress || current == MissionStatusEnum.Testing;
@@ -163,12 +167,14 @@ namespace Armada.Core.Services
                     return current == MissionStatusEnum.WorkProduced || current == MissionStatusEnum.PullRequestOpen;
 
                 case MissionStatusEnum.WorkProduced:
-                    // Completion from any in-flight status, approval of a review, a manual land, and a verifier restart.
+                    // Completion from any in-flight status, approval of a review, a manual land, a verifier restart, and a review
+                    // that waited on a dispute whose finding was upheld: it has done its job, and the rework hangs off it.
                     return current == MissionStatusEnum.Assigned
                         || current == MissionStatusEnum.Testing
                         || current == MissionStatusEnum.Review
                         || current == MissionStatusEnum.PullRequestOpen
-                        || current == MissionStatusEnum.Failed;
+                        || current == MissionStatusEnum.Failed
+                        || current == MissionStatusEnum.AwaitingAnswer;
 
                 case MissionStatusEnum.LandingFailed:
                     return current == MissionStatusEnum.Review;

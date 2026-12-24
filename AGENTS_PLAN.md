@@ -6242,13 +6242,18 @@ shipped files no iteration touched, and checks every example.
 - [x] **AG-12.12** Examples that run. Every command, request and code sample in a doc this plan touched runs in CI,
   every SDK sample compiles or runs in its own language, and each quickstart is timed. Evidence: `Docs.Examples`
   runs or checks every example and lists a reason for each skip. Joined runs of 2026-12-19 in the plan's log.
-- [ ] **AG-12.13** Voice. Every new or changed document is checked against `WRITING_DOCUMENTS.md` and passed through
+- [x] **AG-12.13** Voice. Every new or changed document is checked against `WRITING_DOCUMENTS.md` and passed through
   the humanizer skill. A repository check fails on an em-dash in any text file. Evidence: Every page was read, the
   generated per-route, per-tool and per-event text of the three API references excepted. `Docs.` 32 of 32. Left: the
   humanizer skill, which was not available in these sessions and was not used. Since then (v2-rel2 `7f4fb9337`): the
   150 hand-written documents changed since `e75e98ccb` were read against `WRITING_DOCUMENTS.md` and 34 corrected,
   with no em-dash and no naming of the owner left; `Docs.` and `Services.SourceGuards` 48 of 48. The humanizer skill
-  is still not available. Joined runs of 2026-12-19 in the plan's log.
+  is still not available. Joined runs of 2026-12-19 in the plan's log. Then v2-humanize (`d522e2df3`, joined in
+  `c1f616705`): in place of the humanizer skill, the owner chose a plain-language pass against blader/humanizer's 26
+  patterns and Wikipedia's Signs of AI writing. The 50 hand-written documents changed since `main` were reviewed
+  (changed passages read in full, every line scanned for the patterns) and 14 corrected, mostly hyphens used as dashes
+  and curly apostrophes. `Docs.Voice` now also fails on a curly quote or a chat-assistant phrase in the README or
+  `docs/`. `Docs.` 35 of 35, `Services.SourceGuards` 15 of 15.
 
 ## Phase 13: Final UX and design pass, final DX pass
 

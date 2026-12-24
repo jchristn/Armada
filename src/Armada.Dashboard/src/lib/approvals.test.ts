@@ -35,4 +35,9 @@ describe('proposalRuleText', () => {
     expect(proposalRuleText(t, { reason: 'OutOfScope', missingKind: 'Hire', standingAllow: { ...allow, scopes: [{ kind: 'Vessel', value: 'vsl_1' }] } } as never)).toBe('Its permission "Add employees to its team" does not reach this place.'); // never a bare id
     expect(proposalRuleText(t, { reason: 'OutOfScope', missingKind: 'Hire' } as never)).toBe('Its permission "Add employees to its team" does not reach this place.');
   });
+
+  it('names the place from the server, with no lookup of its own (the phone and VS Code)', () => {
+    expect(proposalRuleText(t, { reason: 'OutOfScope', missingKind: 'Dispatch', missingPlace: [{ kind: 'Vessel', value: 'vsl_1', name: 'storefront' }] } as never)).toBe('Its permission "Start work" does not reach Vessel: storefront.');
+    expect(proposalRuleText(t, { reason: 'OutOfScope', missingKind: 'Dispatch', missingPlace: [{ kind: 'Vessel', value: 'vsl_gone', name: null }] } as never)).toBe('Its permission "Start work" does not reach this place.'); // a record that is gone: never a bare id
+  });
 });

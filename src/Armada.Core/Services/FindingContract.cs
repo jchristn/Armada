@@ -354,18 +354,22 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// The review that stopped over a finding: it failed with a rejection, and it or an earlier attempt of it raised the finding.
+        /// The review that stopped over a finding: it waits for the decision of a dispute (one of <paramref name="waitingOnDispute"/>),
+        /// or, as reviews did before they waited, it failed with a rejection; and it or an earlier attempt of it raised the finding.
         /// </summary>
         /// <param name="finding">The finding.</param>
         /// <param name="voyageMissions">The missions of its voyage.</param>
+        /// <param name="waitingOnDispute">The ids of the missions that wait for the decision of a dispute, or null for none.</param>
         /// <returns>The newest such review, or null.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        public static Mission? StoppedReview(Finding finding, IReadOnlyList<Mission> voyageMissions)
+        /// <exception cref="ArgumentNullException">Thrown when finding or voyageMissions is null.</exception>
+        public static Mission? StoppedReview(Finding finding, IReadOnlyList<Mission> voyageMissions, ISet<string>? waitingOnDispute = null)
         {
             ArgumentNullException.ThrowIfNull(finding);
             ArgumentNullException.ThrowIfNull(voyageMissions);
             if (String.IsNullOrEmpty(finding.AuthorMissionId)) return null;
-            return voyageMissions.Where(m => m.Status == MissionStatusEnum.Failed && m.FailureKind == MissionFailureKindEnum.JudgeRejected && Reviews(DutyResolver.Of(m))
+            return voyageMissions.Where(m => (m.Status == MissionStatusEnum.Failed && m.FailureKind == MissionFailureKindEnum.JudgeRejected
+                    || m.Status == MissionStatusEnum.AwaitingAnswer && waitingOnDispute != null && waitingOnDispute.Contains(m.Id))
+                && Reviews(DutyResolver.Of(m))
                 && (m.Id == finding.AuthorMissionId || UpstreamIds(m, voyageMissions).Contains(finding.AuthorMissionId))).OrderByDescending(m => m.CreatedUtc).FirstOrDefault();
         }
 

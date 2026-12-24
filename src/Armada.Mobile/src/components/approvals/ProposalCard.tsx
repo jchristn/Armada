@@ -83,7 +83,7 @@ export function ProposalCard({ proposal, onDecided, onRefused, compact, argument
     return () => { active = false; };
   }, [proposal.id, pending, legacy, compact, given]);
 
-  const full = { ...proposal, approvers: detail?.proposal?.approvers ?? proposal.approvers, reasonText: detail?.proposal?.reasonText ?? proposal.reasonText, missingKind: detail?.proposal?.missingKind ?? proposal.missingKind, reason: detail?.proposal?.reason ?? proposal.reason };
+  const full = { ...proposal, approvers: detail?.proposal?.approvers ?? proposal.approvers, reasonText: detail?.proposal?.reasonText ?? proposal.reasonText, missingKind: detail?.proposal?.missingKind ?? proposal.missingKind, reason: detail?.proposal?.reason ?? proposal.reason, missingPlace: detail?.proposal?.missingPlace ?? proposal.missingPlace };
   const allow = detail?.options.some((option) => option.name === 'approve_and_allow') ? detail.proposal?.standingAllow ?? null : null;
   const names = useNames([full.employeeId]);
   const who = allow?.employeeName ?? (full.employeeId ? names[full.employeeId] : null);

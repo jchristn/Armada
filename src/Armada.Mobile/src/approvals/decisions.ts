@@ -58,6 +58,8 @@ export interface ItemState {
   status?: string | null;
   byUserId?: string | null;
   byName?: string | null;
+  /** Person, Employee, or Server when no person is recorded (AnswererKindEnum). */
+  byKind?: string | null;
   client?: string | null;
   atUtc?: string | null;
 }
@@ -100,7 +102,7 @@ export async function readItemState(kind: string, itemId: string): Promise<ItemS
     }
   } catch (err) {
     const given = answeredDetail(err);
-    if (given) return { waiting: false, status: given.answer, byUserId: given.answeredByUserId, byName: given.answeredByName, atUtc: given.answeredUtc };
+    if (given) return { waiting: false, status: given.answer, byUserId: given.answeredByUserId, byName: given.answeredByName, byKind: given.answeredByKind, atUtc: given.answeredUtc };
     if (isApiStatus(err, 404) || isApiStatus(err, 409)) return { waiting: false };
     throw err;
   }
@@ -125,6 +127,8 @@ export function elsewhereText(t: Translate, state: ItemState, ownUserId: string 
   if (state.byUserId && state.byUserId === ownUserId) {
     return client ? t('You answered this from {{client}}: {{answer}}', { client, answer }) : t('You answered this on another device: {{answer}}', { answer });
   }
+  // No person is recorded: the server, or a credential that names no person, released it.
+  if (state.byKind === 'Server') return t('Armada answered this, with no person recorded: {{answer}}', { answer });
   const name = state.byName ?? (state.byUserId ? people.get(state.byUserId) ?? t('Somebody else') : null);
   if (!name) return t('This no longer waits for an answer.');
   return client ? t('{{name}} answered this from {{client}}: {{answer}}', { name, client, answer }) : t('{{name}} answered this: {{answer}}', { name, answer });

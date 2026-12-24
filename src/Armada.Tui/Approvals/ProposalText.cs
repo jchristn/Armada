@@ -22,6 +22,13 @@ namespace Armada.Tui.Approvals
 
         private const string _RetuneTool = "retune_employee";
 
+        // Scope kinds whose value is a record's id rather than a word.
+        private static readonly HashSet<AuthorityScopeKindEnum> _IdKinds = new HashSet<AuthorityScopeKindEnum>
+        {
+            AuthorityScopeKindEnum.Fleet, AuthorityScopeKindEnum.Vessel, AuthorityScopeKindEnum.Pipeline, AuthorityScopeKindEnum.Captain, AuthorityScopeKindEnum.Login,
+            AuthorityScopeKindEnum.Subtree, AuthorityScopeKindEnum.Account, AuthorityScopeKindEnum.Registry, AuthorityScopeKindEnum.Channel
+        };
+
         #endregion
 
         #region Public-Methods
@@ -44,7 +51,7 @@ namespace Armada.Tui.Approvals
             Add(context, lines, "For what", proposal.SummaryText);
             Add(context, lines, "Why it asks", proposal.ReasonText);
             AddOrganization(context, lines, proposal);
-            if (proposal.MissingKind.HasValue) Add(context, lines, "Missing permission", context.Loc.T(PermissionText.Name(proposal.MissingKind.Value)));
+            if (proposal.MissingKind.HasValue) Add(context, lines, "Missing permission", Missing(context, proposal));
             string? me = context.Session.Identity?.User?.Id;
             List<AuthorityApprover> approvers = proposal.Approvers ?? new List<AuthorityApprover>();
             AuthorityApprover? mine = approvers.FirstOrDefault(a => a.Kind == AuthorityApproverKindEnum.Person && a.Id == me);
@@ -53,6 +60,21 @@ namespace Armada.Tui.Approvals
             if (proposal.FilesChanged > 0)
                 Add(context, lines, "Changes", "+" + proposal.LinesAdded + " -" + proposal.LinesRemoved + " (" + context.Loc.T("{{count}} files", LocalizationArgs.Of("count", proposal.FilesChanged)) + ")");
             return lines;
+        }
+
+        /// <summary>
+        /// The display names the server sent for the place a permission does not reach, by the id they name.
+        /// </summary>
+        /// <param name="proposal">Proposal.</param>
+        /// <returns>Names by id; empty when none came.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when proposal is null.</exception>
+        public static Dictionary<string, string> PlaceNames(Proposal proposal)
+        {
+            ArgumentNullException.ThrowIfNull(proposal);
+            Dictionary<string, string> names = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (AuthorityPlace part in proposal.MissingPlace ?? new List<AuthorityPlace>())
+                if (!String.IsNullOrWhiteSpace(part.Name)) names[part.Value] = part.Name;
+            return names;
         }
 
         /// <summary>
@@ -106,6 +128,18 @@ namespace Armada.Tui.Approvals
             Add(context, lines, "Why", retune.Reason);
             Add(context, lines, "Instructions", String.IsNullOrWhiteSpace(retune.Instructions) ? retune.AdditionalInstructions : retune.Instructions);
             Add(context, lines, "Duties", DutyText.Names(retune.Duties ?? new List<DutyEnum>(), context.Loc.T));
+        }
+
+        // The permission it lacks; when it holds one that does not reach the act, the place by the names the server sent, as
+        // the dashboard, the phone and VS Code say it. A place known only by an id that has no name stays unnamed.
+        private static string Missing(TuiContext context, Proposal proposal)
+        {
+            string permission = context.Loc.T(PermissionText.Name(proposal.MissingKind!.Value));
+            if (proposal.Reason != AuthorityReasonEnum.OutOfScope || proposal.MissingPlace == null) return permission;
+            List<AuthorityPlace> parts = proposal.MissingPlace.Where(p => p.Value != AuthorityScope.Any).ToList();
+            if (parts.Count == 0 || parts.Any(p => _IdKinds.Contains(p.Kind) && String.IsNullOrWhiteSpace(p.Name))) return permission;
+            string place = PermissionText.Scopes(context.Loc, parts.Select(p => new AuthorityScope(p.Kind, p.Value)).ToList(), PlaceNames(proposal));
+            return context.Loc.T("Its permission \"{{permission}}\" does not reach {{place}}.", LocalizationArgs.Of("permission", permission, "place", place));
         }
 
         private static void Add(TuiContext context, List<string> lines, string label, string? value)

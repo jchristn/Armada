@@ -106,7 +106,7 @@ Needs You (`/inbox`, `g i`) is one list of everything waiting on you, in three g
 
 | Item | Where it comes from | Keys |
 |---|---|---|
-| Proposal | `proposal.changed` events and open conversations | `a` approve, `A` approve and allow from now on, `e` change a hire request and then approve it, `d` deny, `x` details |
+| Proposal | `proposal.changed` events and open conversations; Missing permission names the place a permission does not reach, by the name the server sends | `a` approve, `A` approve and allow from now on, `e` change a hire request and then approve it, `d` deny, `x` details |
 | Mission review | the Needs You inbox and `mission.changed` | `a` approve, `c` conditionally approve, `m` more work required, `d` deny |
 | Deployment approval | the inbox and `deployment.changed` | `a` approve, `d` deny |
 | Failed landing | the inbox and `mission.changed` | `l` retry landing, `x` cancel the mission (confirmed) |
