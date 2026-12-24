@@ -160,7 +160,10 @@ namespace Test.Shared.Suites.E2E
             bool done = await LiveServerSetup.WaitUntilAsync(async () =>
             {
                 missions = await fx.Server.Database!.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
-                return missions.Count == expected && missions.All(m => m.Status == MissionStatusEnum.WorkProduced);
+                // A stage that a later one depends on turns Complete when the voyage settles, which can be as soon as the last
+                // stage finishes (issue 124); the others stay WorkProduced, their work not landed.
+                HashSet<string> dependedOn = new HashSet<string>(missions.Where(m => !String.IsNullOrEmpty(m.DependsOnMissionId)).Select(m => m.DependsOnMissionId!), StringComparer.Ordinal);
+                return missions.Count == expected && missions.All(m => m.Status == MissionStatusEnum.WorkProduced || (m.Status == MissionStatusEnum.Complete && dependedOn.Contains(m.Id)));
             }, TimeoutMs).ConfigureAwait(false);
             AssertTrue(done, Describe(missions, organization) + String.Join("; ", (await c.Voyages.GetBlockersAsync(voyage.Id).ConfigureAwait(false))!.Blockers.Select(b => b.Reason + " " + b.Summary)));
             // The voyage gives up its slot on the vessel when the health loop settles it; the test server's loop is slow.
