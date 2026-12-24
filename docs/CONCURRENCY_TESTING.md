@@ -106,7 +106,7 @@ To validate manually, fill an explicitly pinned captain while leaving an unrelat
 
 ### Mission worktree isolation
 
-`Services.MissionDockResolver`, `E2E.MissionDockIsolation` and sibling-completion cases in `Services.HandoffResilience` verify recorded-dock resolution, caller scope, distinct real git worktrees, REST/MCP parity, snapshot fallbacks and sibling slot preservation. Open a mission’s Diff and Instructions with a valid dock, then with a missing dock and no saved artifact: the latter must explain unavailability and never show another mission’s work. See [validation](concurrency/MISSION_DOCK_ISOLATION_VALIDATION.md).
+`Services.MissionDockResolver`, `E2E.MissionDockIsolation` and sibling-completion cases in `Services.HandoffResilience` verify recorded-dock resolution, caller scope, distinct real git worktrees, REST/MCP parity, snapshot fallbacks and sibling slot preservation. Open a mission's Diff and Instructions with a valid dock, then with a missing dock and no saved artifact: the latter must explain unavailability and never show another mission's work. See [validation](concurrency/MISSION_DOCK_ISOLATION_VALIDATION.md).
 
 ### Final ownership schema (migrations 119–121)
 
