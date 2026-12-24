@@ -219,7 +219,8 @@ server cannot be reached, the app signs out on the phone and says that the sessi
 ### Requests, freezes and tokens
 
 - **A request card** says who asks, for what, why you are asked, what the executive recommends in its own words and
-  what permission is missing. Its choices are **Approve**, **Deny** (with an optional reason the employee reads),
+  what permission is missing; a permission that does not reach the act names the place by its name, as the server sends
+  it. Its choices are **Approve**, **Deny** (with an optional reason the employee reads),
   **Approve and allow from now on** (shows exactly what the employee may then do without asking and where to take it
   back, and needs the confirmation above) and **Snooze** (an hour, four hours, until tomorrow, a week).
 - **A question that went up** shows who asks, the question, what the employee needs you to know, and each option as a

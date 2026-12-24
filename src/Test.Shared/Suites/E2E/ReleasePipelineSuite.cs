@@ -36,6 +36,7 @@ namespace Test.Shared.Suites.E2E
                 Case("hosted", "A hosted Admiral refuses a release before it begins, says why, and starts no build", TestTags.Negative, HostedAsync),
                 Case("workflow_dispatch_starts", "A vessel that a named workflow publishes starts a release, and one that names no workflow is refused and told to name it", TestTags.Positive, WorkflowStartsAsync),
                 Case("landed_during_prepare", "Changes that land while the release is prepared are in the notes of the version that is asked for", TestTags.Negative, LandedDuringPrepareAsync),
+                Case("another_number", "A person who approves another number than the proposed one gets notes that name the approved number", TestTags.Negative, AnotherNumberAsync),
                 Case("stale", "An approval goes stale when more lands before it is answered, and a new one is asked", TestTags.Negative, StaleAsync),
                 Case("lost_answer", "A registry that takes a package and breaks the connection is asked, and not pushed to again", TestTags.Negative, LostAnswerAsync),
                 Case("taken", "A version that somebody else published stops the release before a push", TestTags.Negative, TakenAsync),
@@ -252,6 +253,21 @@ namespace Test.Shared.Suites.E2E
             string notes = (await rig.Server.Server!.Database.Releases.ReadAsync(run.ReleaseId, null).ConfigureAwait(false))!.Notes ?? "";
             AssertContains("mend what landed late", notes, "the notes are of the change set that is asked for");
             AssertContains("add a feature", notes);
+        }
+
+        private static async Task AnotherNumberAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            rig.PrepareNotes = version => "# release-rig " + version + "\n\nAdds a feature. Tag v" + version + ". Needs node 22.1.0 or later.";
+            ReleaseRun run = (await rig.Admin.Releases.StartAsync(new ReleaseStartRequest { VesselId = rig.Repository.Vessel.Id, EmployeeId = rig.Publisher.Id }).ConfigureAwait(false))!;
+            run = await rig.UntilAsync(run.ReleaseId, r => r.State == ReleaseRunStateEnum.WaitingForPerson && r.ApprovalId != null).ConfigureAwait(false);
+            string proposed = run.ProposedVersion!;
+            AssertNotEqual("1.2.0-rc.1", proposed);
+            await rig.Admin.ReleaseApprovals.ApproveAsync(run.ApprovalId!, new ReleaseAnswerRequest { Approve = true, Version = "1.2.0-rc.1" }).ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(run.ReleaseId).ConfigureAwait(false);
+            AssertEqual("Completed", ended.State.ToString(), Story(rig, ended));
+            Release release = (await rig.Admin.Releases.GetAsync(run.ReleaseId).ConfigureAwait(false))!;
+            AssertEqual("# release-rig 1.2.0-rc.1\n\nAdds a feature. Tag v1.2.0-rc.1. Needs node 22.1.0 or later.", release.Notes, "the notes name the number the person approved, and leave other numbers alone");
         }
 
         private static async Task StaleAsync(ReleaseRig rig)

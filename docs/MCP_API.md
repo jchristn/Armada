@@ -11,14 +11,14 @@
 
 Migrations 119 to 121 complete the storage transition. Captain responses contain `MaxConcurrency`, `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; `CurrentMissionId` and `CurrentDockId` are removed. Read each mission for its `DockId`, `ProcessId`, heartbeat and recovery attempts. Captain `ProcessId` is reserved for exclusive sessions. Vessel requests use `MaxParallelVoyages` and `MaxParallelMissionsPerVoyage`; `AllowConcurrentMissions` is removed. Helm rejects `--allow-concurrent` with replacement options.
 
-Mission metadata adds `RescueOfMissionId`, `BranchStrategy`, `BaseBranchName`, `ReadyUtc`, `AssignedUtc`, `Depth`, `OwnedPathsJson` and `ReadsPathsJson`. Rescue links migrate out of `ParentMissionId`; deleting the original clears the rescue link. Assignment time is recorded atomically with the slot claim. A live agent’s `Testing` marker is progress information; execution remains `InProgress` so capacity and exit ownership are retained. Migration 121 normalizes live legacy Testing jobs and preserves their process handles.
+Mission metadata adds `RescueOfMissionId`, `BranchStrategy`, `BaseBranchName`, `ReadyUtc`, `AssignedUtc`, `Depth`, `OwnedPathsJson` and `ReadsPathsJson`. Rescue links migrate out of `ParentMissionId`; deleting the original clears the rescue link. Assignment time is recorded atomically with the slot claim. A live agent's `Testing` marker is progress information; execution remains `InProgress` so capacity and exit ownership are retained. Migration 121 normalizes live legacy Testing jobs and preserves their process handles.
 
 This is an owner-approved compatibility exception for v1.3.0; see [compatibility](COMPATIBILITY.md#history) and [upgrade guidance](UPGRADING.md#v120-to-v130). Back up before upgrading and restore that backup before running an older release.
 
 
 ## v1.3.0: parallelization and concurrency
 
-Captain create/update accepts `MaxConcurrency` (JSON `maxConcurrency`), clamped to 1..`Concurrency.MaxCaptainConcurrency` (hard ceiling 256). Creation defaults to 1 for CLI runtimes and 4 for ApiEndpoint/Mux, or configured server defaults. Updates that omit it preserve the current value. Lowering it does not stop running work. REST, MCP and WebSocket return server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace these ownership fields. Analysis is exclusive, and a quarantined captain accepts no new missions while existing work continues. The singular `CurrentMissionId` and `CurrentDockId` fields were removed in migration 121; use active mission IDs to find each mission’s dock and process. Admission serializes vessel checks separately from shared capacity claims, with bounded lock waits. A lock timeout leaves the mission Pending for retry; no new endpoint or request field is needed. Equivalent captains with fewer occupied slots are preferred after explicit/employee/tier routing. See [testing](CONCURRENCY_TESTING.md).
+Captain create/update accepts `MaxConcurrency` (JSON `maxConcurrency`), clamped to 1..`Concurrency.MaxCaptainConcurrency` (hard ceiling 256). Creation defaults to 1 for CLI runtimes and 4 for ApiEndpoint/Mux, or configured server defaults. Updates that omit it preserve the current value. Lowering it does not stop running work. REST, MCP and WebSocket return server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace these ownership fields. Analysis is exclusive, and a quarantined captain accepts no new missions while existing work continues. The singular `CurrentMissionId` and `CurrentDockId` fields were removed in migration 121; use active mission IDs to find each mission's dock and process. Admission serializes vessel checks separately from shared capacity claims, with bounded lock waits. A lock timeout leaves the mission Pending for retry; no new endpoint or request field is needed. Equivalent captains with fewer occupied slots are preferred after explicit/employee/tier routing. See [testing](CONCURRENCY_TESTING.md).
 
 **Version:** 2.0.0
 **Default URL:** `http://localhost:7891/mcp`
@@ -424,13 +424,13 @@ Every MCP call needs a token; [`armada mcp install`](#harness-tokens) does all o
 { "allowedMcpServers": [ { "serverUrl": "http://localhost:7891/mcp" } ] }
 ```
 
-Run `/status` in Claude Code to see the active setting sources. If Claude Code stays locked down, the same standard HTTP endpoint works from any other MCP client that is not under that policy - `armada mcp install` also configures Codex, Gemini, Cursor, and Mux, OpenCode, pi and Antigravity when they are installed.
+Run `/status` in Claude Code to see the active setting sources. If Claude Code stays locked down, the same standard HTTP endpoint works from any other MCP client that is not under that policy. `armada mcp install` also configures Codex, Gemini, Cursor, and Mux, OpenCode, pi and Antigravity when they are installed.
 
 The legacy `/rpc` + `/events` (separate SSE) endpoints remain served for older clients but `/mcp` is preferred. MCP clients communicate using the standard MCP JSON-RPC protocol over HTTP. The server supports the full MCP tool-calling lifecycle:
 
-1. **Initialize** - Client discovers server capabilities and available tools
-2. **Call Tool** - Client invokes a tool with arguments
-3. **Response** - Server returns the tool result
+1. **Initialize**: Client discovers server capabilities and available tools
+2. **Call Tool**: Client invokes a tool with arguments
+3. **Response**: Server returns the tool result
 
 ### Stdio Transport
 
@@ -558,7 +558,7 @@ A denied call returns an `McpToolError` with `ErrorCode` `Forbidden` whose messa
 
 ### MCP Authentication Scope
 
-Owned (Category A) entities - fleets, vessels, captains, missions, voyages, docks, events, merge queue, objectives/backlog - are scoped to the authenticated caller across `enumerate` and the entity tools. Every other `enumerate` entity type uses the same scope as its REST list: jobs, releases, deployments and check runs by tenant and owner; model endpoints, harbors, employees, prompt templates, pipelines, playbooks, workflow profiles, project profiles and skills by tenant plus their per-object visibility (`Scope`); vessel import batches, fleet actions and vessel health by tenant. Only a global admin enumerates across tenants. Per-object ownership editing of configuration entities is enforced by their services.
+Owned (Category A) entities (fleets, vessels, captains, missions, voyages, docks, events, merge queue, objectives/backlog) are scoped to the authenticated caller across `enumerate` and the entity tools. Every other `enumerate` entity type uses the same scope as its REST list: jobs, releases, deployments and check runs by tenant and owner; model endpoints, harbors, employees, prompt templates, pipelines, playbooks, workflow profiles, project profiles and skills by tenant plus their per-object visibility (`Scope`); vessel import batches, fleet actions and vessel health by tenant. Only a global admin enumerates across tenants. Per-object ownership editing of configuration entities is enforced by their services.
 
 ### Run Tokens
 
@@ -629,7 +629,7 @@ which schemas are sent, not what the mission may do. CLI runtimes load MCP schem
 | Kind | Tools |
 |---|---|
 | Captain (called by a mission with its run token) | The `armada_submit_*` tools and `armada_amend_plan` (only a captain may call these), `armada_discover_mcp_tools`, and the scope of the duty above (`DutyToolScope`) |
-| Operator (people, scripts and executives) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, the pipeline and employee writers, and the runtime login tools (`get_runtime_login`, `get_runtime_logins_summary`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`, `verify_runtime_login`, `get_runtime_login_sign_in`, `open_runtime_login_terminal`, `discover_runtime_logins`). The battery and reliability summary tools refuse captain sessions |
+| Operator (people, scripts and executives) | Every other tool, including the reliability and battery tools (`get_reliability_summary`, `list_gate_reports`, `get_gate_report`, `list_battery_runs`, `cancel_battery_run`, `run_battery`), `update_model_profile`, the pipeline and employee writers, and the runtime login tools (`get_runtime_login`, `get_runtime_logins_summary`, `create_runtime_login`, `update_runtime_login`, `delete_runtime_login`, `verify_runtime_login`, `get_runtime_login_sign_in`, `open_runtime_login_terminal`, `discover_runtime_logins`). The battery and reliability summary tools refuse captain sessions. The reads of the battery, Evaluate runs, reliability, gate reports, stage outcomes and failure-cause rules are declared for people only: an employee's run is not shown them, and the gate refuses its call |
 
 The scope only decides which schemas a captain sees first. `get_mission_attempts`, found through
 `armada_discover_mcp_tools`, reads the captain's own mission and the missions of its voyage.
@@ -1175,7 +1175,7 @@ blocker with `mission_status`, and a voyage's missions with `voyage_status`. Con
 | `includePayload` | events | `false` | Include full Payload. Returns `payloadLength` hint when false. |
 | `includeOutput` | fleet_action_run_target | `false` | Include RenderedText, OutputText and ErrorText. Returns `outputLength`, `errorLength` and `renderedLength` hints when false. |
 
-**Example - page 2 of in-progress missions, 25 per page:**
+**Example: page 2 of in-progress missions, 25 per page:**
 
 ```json
 {
@@ -2441,8 +2441,8 @@ executive may read alerts in a conversation, and a change it asks for there wait
 
 No parameters. Runs one evaluation pass now (a tenant admin's tenant, or every tenant for a global admin).
 
-**Response:** a ModelAlertEvaluation (`pairs`, `targets` with every rule's `state`, counts, threshold and reason - inactive
-rules are `Unavailable`, rules below their minimum `MinimumNotMet` - `raised`, `stillOpen`, `resolved`).
+**Response:** a ModelAlertEvaluation (`pairs`; `targets` with every rule's `state`, counts, threshold and reason, where inactive
+rules are `Unavailable` and rules below their minimum `MinimumNotMet`; `raised`, `stillOpen`, `resolved`).
 
 ### get_model_alert_thresholds
 
@@ -3950,10 +3950,10 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
 | `draft` | boolean | No | `true` to create the voyage empty and add its missions later with `create_mission` and `voyageId`; it then takes no `missions`. Default `false` |
 | `missions` | array | Yes, unless a draft | At least one. Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding employee priorities), `tier` (minimum captain tier for every stage), `employee` (when every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it), `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`), and `startFromMissionId` (a finished mission whose work has not landed: start from its branch). |
 | `pipelineId` | string | No | Pipeline ID to use for this voyage (overrides vessel/fleet default) |
-| `pipeline` | string | No | Pipeline name to use (convenience alias for `pipelineId` - resolves by name; a bad name is rejected) |
+| `pipeline` | string | No | Pipeline name to use (convenience alias for `pipelineId`, resolved by name; a bad name is rejected) |
 | `objectiveId` | string | No | Objective (prefix `obj_`) to link this voyage to; must exist |
 | `selectedPlaybooks` | array | No | Ordered playbook selections with `playbookId` and `deliveryMode` |
-| `captainAssignments` | array | No | Per-employee captain overrides. Array of `{ employeeName` (required)`, captainId, fallbackTier` (`Economy`/`Standard`/`Premium`)` }` - binds a pipeline step (employee) to a preferred captain and a fallback tier. Applied before the first stage is assigned. |
+| `captainAssignments` | array | No | Per-employee captain overrides. Array of `{ employeeName` (required)`, captainId, fallbackTier` (`Economy`/`Standard`/`Premium`)` }` that binds a pipeline step (employee) to a preferred captain and a fallback tier. Applied before the first stage is assigned. |
 | `landingMode` | string | No | `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or `None` for this voyage (overrides the vessel and server default) |
 | `isEvaluation` | boolean | No | `true` for evaluation work (fixture battery, model evaluation): the voyage and every mission it creates are flagged `IsEvaluation`, and their stage outcomes never count as production data. Default `false` |
 
@@ -7325,7 +7325,7 @@ Start a guided runbook execution with optional parameter overrides and deploymen
 
 ### list_prompt_templates
 
-List prompt templates (lightweight, paginated), optionally filtered by category. Returns metadata only - name, category, description, active flag, and a `contentLength` hint - not the template body. Fetch a single template's full content with [get_prompt_template](#get_prompt_template).
+List prompt templates (lightweight, paginated), optionally filtered by category. Returns metadata only (name, category, description, active flag, and a `contentLength` hint), not the template body. Fetch a single template's full content with [get_prompt_template](#get_prompt_template).
 
 **Input Schema:**
 
@@ -9133,7 +9133,7 @@ Returned by `health_check_model_endpoints`.
 | `Cancelled` | Mission was cancelled |
 | `Blocked` | Held because a stage it depends on failed, or after its time budget; it waits until that is resolved |
 | `Verifying` | The agent exited; the stage checks are queued or running |
-| `AwaitingAnswer` | The run ended and waits for the answer to an escalation, which starts it again |
+| `AwaitingAnswer` | The run ended and waits for the answer to an escalation, which starts it again; or a finished review waits for the decision of a dispute over its finding, which sends the work back or runs the review again |
 | `AwaitingAmendment` | The run ended and waits for an amended plan, or its refusal, which starts it again |
 
 #### LandingModeEnum
@@ -9398,7 +9398,7 @@ Global occupancy counts Assigned/InProgress in a single SQL snapshot. Runtime an
 
 ## v1.3.0 mission worktree isolation
 
-Live mission diffs and instruction files resolve only the mission’s recorded `DockId`, checked against its tenant/vessel and the caller’s dock access. A captain’s singular dock pointer and same-branch active docks are never substitutes. Saved diff files/database snapshots and instruction snapshots remain available through the existing paths. When neither the mission’s dock nor a saved artifact is available, REST retains its 404 response and MCP `get_mission_diff` returns `Unavailable`; existing Harbor-access failures retain 503/Unavailable. Response fields are unchanged. Dashboard diff viewers show the error separately from a successful empty diff.
+Live mission diffs and instruction files resolve only the mission's recorded `DockId`, checked against its tenant/vessel and the caller's dock access. A captain's singular dock pointer and same-branch active docks are never substitutes. Saved diff files/database snapshots and instruction snapshots remain available through the existing paths. When neither the mission's dock nor a saved artifact is available, REST retains its 404 response and MCP `get_mission_diff` returns `Unavailable`; existing Harbor-access failures retain 503/Unavailable. Response fields are unchanged. Dashboard diff viewers show the error separately from a successful empty diff.
 
 ## v1.3.0 waiting diagnostics
 

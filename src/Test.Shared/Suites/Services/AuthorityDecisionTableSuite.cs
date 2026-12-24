@@ -41,6 +41,7 @@ namespace Test.Shared.Suites.Services
                 Case("removed_user_stops_items", "An item stops when its grantor is deactivated, deleted or leaves the tenant", TestTags.Negative, RemovedUserAsync),
                 Case("expired_and_revoked_items", "An item stops at its expiry and at its revocation", TestTags.Negative, ExpiredAndRevokedAsync),
                 Case("passed_down_items_follow_their_source", "An item passed down stops with the item it came from", TestTags.Negative, PassedDownAsync),
+                Case("out_of_scope_place_is_named", "A pending proposal whose permission does not reach the act carries that place with its name, so no client looks it up", TestTags.Positive, PlaceNamedAsync),
                 Case("approvers_are_named", "The answer names the manager that may act for its team, then the owner, then the admins", TestTags.Positive, ApproversAsync),
                 Case("person_behind_limits_the_run", "A run for a person without the role waits for an approver, whatever the employee holds", TestTags.Negative, PersonBehindAsync),
                 Case("stage_work_keeps_to_its_duty", "A run that directs nobody calls the tools of its duty and reads nothing else", TestTags.Negative, StageWorkAsync),
@@ -275,6 +276,44 @@ namespace Test.Shared.Suites.Services
             AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.CoveredByItem, await fx.DispatchAsync(fx.Director, fx.Vessel1.Id));
             await fx.Grants.RevokeAsync(fx.Admin, fx.Vp.Id, source.Id);
             AssertDecision(AuthorityOutcomeEnum.NeedsApproval, AuthorityReasonEnum.GrantorLostRights, await fx.DispatchAsync(fx.Director, fx.Vessel1.Id));
+        }
+
+        private static async Task PlaceNamedAsync(AuthorityFixture fx)
+        {
+            await fx.GrantAsync(fx.Vp, AuthorityKindEnum.Dispatch, null, new AuthorityScope(AuthorityScopeKindEnum.Vessel, fx.Vessel1.Id));
+            ProposalRules rules = new ProposalRules(fx.Db, fx.Authority);
+            Proposal asked = OutOfScope(fx, fx.Vessel2.Id);
+            List<AuthorityPlace> place = (await rules.NameMissingPlaceAsync(asked, null))!;
+            AssertNotNull(place, "the place it does not reach");
+            AssertEqual("Vessel " + fx.Vessel2.Id + " " + fx.Vessel2.Name, String.Join(",", place.Select(p => p.Kind + " " + p.Value + " " + p.Name)), "named, as narrow as the act");
+
+            List<AuthorityPlace> gone = await new AuthorityPlaceNamer(fx.Db).NameAsync(fx.Vp.TenantId!, new[] { new AuthorityScope(AuthorityScopeKindEnum.Vessel, "vsl_unknown"), new AuthorityScope(AuthorityScopeKindEnum.Duty, "Build") });
+            AssertEqual("vsl_unknown,Build", String.Join(",", gone.Select(p => p.Value)));
+            AssertNull(gone[0].Name, "a vessel that is not there keeps its id");
+            AssertNull(gone[1].Name, "a word needs no name");
+            List<AuthorityPlace> foreign = await new AuthorityPlaceNamer(fx.Db).NameAsync("ten_other", new[] { new AuthorityScope(AuthorityScopeKindEnum.Vessel, fx.Vessel2.Id) });
+            AssertNull(foreign.Single().Name, "never the name of a record of another tenant");
+
+            Proposal other = OutOfScope(fx, fx.Vessel2.Id);
+            other.Reason = AuthorityReasonEnum.NotGranted;
+            AssertNull(await rules.NameMissingPlaceAsync(other, null), "only when the permission does not reach the act");
+            asked.Status = ProposalStatusEnum.Executed;
+            AssertNull(await rules.NameMissingPlaceAsync(asked, null), "only while it waits");
+        }
+
+        private static Proposal OutOfScope(AuthorityFixture fx, string vesselId)
+        {
+            return new Proposal
+            {
+                TenantId = fx.Vp.TenantId,
+                EmployeeId = fx.Vp.Id,
+                Source = ProposalSourceEnum.Captain,
+                ToolName = "dispatch",
+                ArgumentsText = JsonHelper.Serialize(new { vesselId = vesselId, title = "t" }),
+                Status = ProposalStatusEnum.Pending,
+                Reason = AuthorityReasonEnum.OutOfScope,
+                MissingKind = AuthorityKindEnum.Dispatch
+            };
         }
 
         private static async Task ApproversAsync(AuthorityFixture fx)

@@ -680,7 +680,13 @@ namespace Armada.Server
             return _Components.TenantRateLimiter?.TryAcquire(auth, DateTime.UtcNow);
         }
 
-        internal async Task<AuthContext> AuthenticateRequestAsync(WatsonWebserver.Core.HttpContextBase ctx)
+        internal Task<AuthContext> AuthenticateRequestAsync(WatsonWebserver.Core.HttpContextBase ctx)
+        {
+            return AuthenticateRequestAsync(ctx, true);
+        }
+
+        // recordFailure false: the caller decides whether a credential that is no person's failed, as the A2A host does for a peer's.
+        internal async Task<AuthContext> AuthenticateRequestAsync(WatsonWebserver.Core.HttpContextBase ctx, bool recordFailure)
         {
             // The central authorization check in PreRouting authenticates once per request; route handlers reuse it.
             if (_Components.RequestAuthContexts.TryGetValue(ctx, out AuthContext? cached) && cached != null) return cached;
@@ -688,7 +694,7 @@ namespace Armada.Server
             string? authHeader = ctx.Request.Headers.Get("Authorization");
             string? tokenHeader = ctx.Request.Headers.Get("X-Token");
             AuthContext result = await _Components.AuthenticationService.AuthenticateAsync(authHeader, tokenHeader).ConfigureAwait(false);
-            if (!result.IsAuthenticated && !String.IsNullOrEmpty(authHeader))
+            if (recordFailure && !result.IsAuthenticated && !String.IsNullOrEmpty(authHeader))
                 _Components.LoginRateLimiter?.RecordAddressFailure(AuthRoutes.ClientAddress(ctx));
 
             // A run token is for the run's MCP connection and the artifact routes (AG-6.9).

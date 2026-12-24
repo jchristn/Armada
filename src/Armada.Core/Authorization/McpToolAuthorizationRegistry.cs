@@ -153,24 +153,24 @@ namespace Armada.Core.Authorization
             Add("set_employee_cli_permission_policy", "Employee", ResourceOperationEnum.Update, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer, ToolAudienceEnum.PeopleOnly);
 
             // Stage outcomes and failure-cause rules (tenant scoping, global-rule and built-in-rule writes are checked by StageOutcomeAccessService)
-            Add("list_stage_outcomes", "StageOutcome", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("get_stage_outcome", "StageOutcome", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("list_stage_outcomes", "StageOutcome", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
+            Add("get_stage_outcome", "StageOutcome", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
             Add("classify_stage_outcome", "StageOutcome", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
             Add("reclassify_stage_outcomes", "StageOutcome", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin, ToolActionClassEnum.Administer);
             Add("get_handoff_artifact", "HandoffArtifact", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("get_artifact", "Artifact", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("list_handoff_artifacts", "HandoffArtifact", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("draft_failure_cause_rule", "StageOutcome", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("list_failure_cause_rules", "FailureCauseRule", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("get_failure_cause_rule", "FailureCauseRule", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("draft_failure_cause_rule", "StageOutcome", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
+            Add("list_failure_cause_rules", "FailureCauseRule", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
+            Add("get_failure_cause_rule", "FailureCauseRule", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
             Add("create_failure_cause_rule", "FailureCauseRule", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);
             Add("update_failure_cause_rule", "FailureCauseRule", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);
             Add("delete_failure_cause_rule", "FailureCauseRule", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);
             // evaluate_captain covers captains (the service requires a global or tenant admin) and model endpoints (read access
             // for Quick, an admin for Full).
             Add("evaluate_captain", "ModelProbeRun", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
-            Add("get_model_probe_run", "ModelProbeRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("list_model_probe_runs", "ModelProbeRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("get_model_probe_run", "ModelProbeRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
+            Add("list_model_probe_runs", "ModelProbeRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
             Add("cancel_model_probe_run", "ModelProbeRun", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act);
             Add("get_model_profile", "ModelProfile", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
             Add("list_model_profiles", "ModelProfile", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
@@ -183,25 +183,25 @@ namespace Armada.Core.Authorization
             Add("update_model_alert_thresholds", "ModelAlert", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Administer);
             Add("apply_model_alert_action", "ModelAlert", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
             Add("ignore_model_alert", "ModelAlert", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
-            Add("get_battery_pack", "BatteryPack", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("read_battery_pack_file", "BatteryPack", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("get_battery_pack", "BatteryPack", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
+            Add("read_battery_pack_file", "BatteryPack", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
             Add("write_battery_pack_file", "BatteryPack", ResourceOperationEnum.Update, PermissionLevel.AdminOnly, ToolActionClassEnum.Administer);
             Add("delete_battery_pack_file", "BatteryPack", ResourceOperationEnum.Delete, PermissionLevel.AdminOnly, ToolActionClassEnum.Administer);
             Add("create_battery_pack", "BatteryPack", ResourceOperationEnum.Create, PermissionLevel.AdminOnly, ToolActionClassEnum.Administer);
             Add("update_battery_pack_manifest", "BatteryPack", ResourceOperationEnum.Update, PermissionLevel.AdminOnly, ToolActionClassEnum.Administer);
             Add("delete_battery_pack", "BatteryPack", ResourceOperationEnum.Delete, PermissionLevel.AdminOnly, ToolActionClassEnum.Administer);
-            Add("validate_battery_pack", "BatteryPack", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("list_battery_packs", "BatteryPack", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("validate_battery_pack", "BatteryPack", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
+            Add("list_battery_packs", "BatteryPack", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
             Add("run_battery", "BatteryRun", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
             Add("run_reviewer_battery", "BatteryRun", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act);
-            Add("get_battery_run", "BatteryRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("list_battery_runs", "BatteryRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("get_battery_run", "BatteryRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
+            Add("list_battery_runs", "BatteryRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
             Add("get_mission_attempts", "Mission", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("get_reliability_summary", "StageOutcome", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
-            Add("list_gate_reports", "GateReport", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin, ToolActionClassEnum.Read);
-            Add("get_gate_report", "GateReport", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin, ToolActionClassEnum.Read);
+            Add("get_reliability_summary", "StageOutcome", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
+            Add("list_gate_reports", "GateReport", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
+            Add("get_gate_report", "GateReport", ResourceOperationEnum.Read, PermissionLevel.TenantAdmin, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
             Add("cancel_battery_run", "BatteryRun", ResourceOperationEnum.Execute, PermissionLevel.TenantAdmin, ToolActionClassEnum.Act);
-            Add("list_battery_results", "BatteryRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read);
+            Add("list_battery_results", "BatteryRun", ResourceOperationEnum.Read, PermissionLevel.Authenticated, ToolActionClassEnum.Read, ToolAudienceEnum.PeopleOnly);
 
             // Mission and voyage black box (entry visibility is checked by IBlackBoxService: an invisible entry is NotFound;
             // recovery and recommendation steps are authorized as the underlying tool)

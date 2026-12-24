@@ -165,6 +165,32 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(intro, "on the page of Lead, under Permissions", "the dashboard's word for where to take it back");
                 }));
 
+                cases.Add(TuiCase.Sync(Suite, "out_of_scope_place_" + suffix, "A request at " + suffix + " names the place its permission does not reach by the name the server sent", () =>
+                {
+                    StubHttpHandler stub = Server();
+                    Proposal proposal = new Proposal
+                    {
+                        Id = "aap_1", ToolName = "dispatch", EmployeeId = "emp_lead", SummaryText = "Dispatch the fix", ArgumentsText = "{}", Reason = AuthorityReasonEnum.OutOfScope, MissingKind = AuthorityKindEnum.Dispatch,
+                        MissingPlace = new List<AuthorityPlace> { new AuthorityPlace { Kind = AuthorityScopeKindEnum.Vessel, Value = "vsl_1", Name = "storefront" } },
+                        StandingAllow = new StandingAllowPreview { EmployeeId = "emp_lead", EmployeeName = "Lead", Kind = AuthorityKindEnum.Dispatch, Scopes = new List<AuthorityScope> { new AuthorityScope(AuthorityScopeKindEnum.Vessel, "vsl_1") } }
+                    };
+                    stub.Page("/api/v1/inbox/enumerate", "[{\"Id\":\"inb_1\",\"Kind\":\"proposal\",\"Severity\":\"Warning\",\"Title\":\"Dispatch the fix\",\"EntityName\":\"Dispatch the fix\",\"EntityType\":\"proposal\",\"EntityId\":\"aap_1\",\"Href\":\"/inbox\"}]");
+                    stub.Json("GET", "/api/v1/inbox/inb_1", ArmadaJson.Serialize(new InboxItemDetail { Id = "inb_1", Kind = "proposal", Proposal = proposal }));
+                    using TuiTestHost host = TuiCase.SignedIn(width, height, "/inbox", stub);
+                    AssertTrue(host.WaitForText("Who asks: Lead"), "the card\n" + host.Screen());
+                    TuiUxCaptureSuite.Save(host, "needs-you-out-of-scope-" + suffix);
+                    ApprovalItem item = host.Tui.Context.Approvals.Items.Single();
+                    TuiCase.Contains(String.Join("\n", ProposalText.Lines(host.Tui.Context, item.Proposal!)), "Missing permission: Its permission \"Start work\" does not reach Vessel: storefront.", "the place by its name");
+                    new InboxAnswers(host.Tui.Context).AllowFromNowOn(item);
+                    AssertTrue(host.PumpUntil(() => host.App.Modals.Top is FormModal), "the confirmation\n" + host.Screen());
+                    string intro = ((FormModal)host.App.Modals.Top!).Intro;
+                    TuiCase.Contains(intro, "Vessel: storefront", "where it may from now on, by its name");
+                    TuiCase.NotContains(intro, "vsl_1", "not the id");
+
+                    proposal.MissingPlace![0].Name = null;
+                    TuiCase.NotContains(String.Join("\n", ProposalText.Lines(host.Tui.Context, proposal)), "vsl_1", "a place with no name is never a bare id");
+                }));
+
                 cases.Add(TuiCase.Sync(Suite, "needs_you_row_" + suffix, "A proposal's row in Needs You at " + suffix + " says who asks, and a button that does not fit becomes a whole +N", () =>
                 {
                     StubHttpHandler stub = Server();

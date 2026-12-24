@@ -87,6 +87,11 @@ namespace Test.Shared.Infrastructure
         public Func<ScriptedCaptainRun, Task>? BeforePrepare { get; set; } = null;
 
         /// <summary>
+        /// The notes the preparing mission writes for the version it proposes, or null for a line without a number.
+        /// </summary>
+        public Func<string, string>? PrepareNotes { get; set; } = null;
+
+        /// <summary>
         /// Whether a Publish stage ends without doing anything.
         /// </summary>
         public bool Idle { get; set; } = false;
@@ -503,7 +508,7 @@ namespace Test.Shared.Infrastructure
             {
                 string version = Regex.Match(brief, @"Proposed: ([0-9.]+)\. ").Groups[1].Value;
                 if (BeforePrepare != null) await BeforePrepare(run).ConfigureAwait(false);
-                await SubmitAsync(run, new { version, versionReason = "A feature and nothing that breaks callers.", notes = "Adds a feature.", summary = "The number fits.", artifacts = Array.Empty<object>(), evidence = Array.Empty<string>() }).ConfigureAwait(false);
+                await SubmitAsync(run, new { version, versionReason = "A feature and nothing that breaks callers.", notes = PrepareNotes != null ? PrepareNotes(version) : "Adds a feature.", summary = "The number fits.", artifacts = Array.Empty<object>(), evidence = Array.Empty<string>() }).ConfigureAwait(false);
                 return;
             }
 

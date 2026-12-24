@@ -108,7 +108,8 @@ An executive is `/executives/{id}` with the tabs Conversations (the default), De
 The Desk shows the requests that wait for the executive's people, what its organization works on, its team and the
 freezes that hold its work. A request, wherever it is shown (a conversation, the Desk, the Inbox, CLI Tool
 Permissions), is one card that says who asks, for what, why this person is asked, what the executive recommends and
-what is missing, with the choices Approve, Deny (with an optional reason), Approve and allow from now on, and Snooze.
+what is missing (Why it asks names the place a permission does not reach, by the name the server sends), with the choices
+Approve, Deny (with an optional reason), Approve and allow from now on, and Snooze.
 
 While anything is frozen a banner stands above every page, with the way to the Freezes list
 (`/server?tab=security&part=guards`) and, for a person who may, Release. Activity gains Agent Acts

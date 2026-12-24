@@ -21,10 +21,11 @@ namespace Armada.Server.A2A
         /// Create the host. Call after <see cref="AgentTaskWiring.Apply"/>, the vault's wiring and the peers' (RemoteWiring).
         /// </summary>
         /// <param name="components">The Admiral's components.</param>
-        /// <param name="authenticate">How the Admiral authenticates a request.</param>
+        /// <param name="authenticate">How the Admiral authenticates a request, without counting a failure.</param>
+        /// <param name="recordRefusal">Counts a credential that is neither a person's nor a peer's against the address.</param>
         /// <returns>The host.</returns>
         /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
-        internal static async Task<A2AHost> ApplyAsync(ArmadaServerComponents components, Func<HttpContextBase, Task<AuthContext>> authenticate)
+        internal static async Task<A2AHost> ApplyAsync(ArmadaServerComponents components, Func<HttpContextBase, Task<AuthContext>> authenticate, Action<HttpContextBase>? recordRefusal = null)
         {
             ArgumentNullException.ThrowIfNull(components);
             ArgumentNullException.ThrowIfNull(authenticate);
@@ -38,7 +39,7 @@ namespace Armada.Server.A2A
                 if (eventType == "proposal.changed") OnProposalChanged(components, payload);
             };
 
-            A2AHost host = new A2AHost(components.Settings, components.Database, components.AgentTasks, components.AgentCards, components.SecretStore, decisions, new PeerA2AAuthenticator(components.Peers, components.Database), authenticate, components.Artifacts, components.Logging);
+            A2AHost host = new A2AHost(components.Settings, components.Database, components.AgentTasks, components.AgentCards, components.SecretStore, decisions, new PeerA2AAuthenticator(components.Peers, components.Database), authenticate, components.Artifacts, components.Logging, recordRefusal);
             host.UsePushPolicy(await components.OutboundPolicy.PolicyForAsync(null).ConfigureAwait(false));
             return host;
         }

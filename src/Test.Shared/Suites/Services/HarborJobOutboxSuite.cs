@@ -194,7 +194,7 @@ namespace Test.Shared.Suites.Services
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     HarborConnectionManager manager = NewManager(testDb);
-                    manager.VanishedJobGrace = TimeSpan.FromMilliseconds(400);
+                    manager.VanishedJobGrace = TimeSpan.FromMilliseconds(1000);
                     List<HarborMessage> sent = new List<HarborMessage>();
                     await manager.OnHandshakeAsync(Handshake("hbr_grace", "epoch-1"), null, null, Recorder(sent)).ConfigureAwait(false);
 
@@ -203,13 +203,13 @@ namespace Test.Shared.Suites.Services
                     await manager.OnMessageAsync("hbr_grace", new HarborStarted { JobId = "job-g", ProcessId = 1, OutboxSequence = 1 }).ConfigureAwait(false);
                     await manager.OnMessageAsync("hbr_grace", new HarborHeartbeat { Sequence = 1, LiveJobIds = new List<string>() }).ConfigureAwait(false);
 
-                    await Task.Delay(300).ConfigureAwait(false);
+                    await Task.Delay(700).ConfigureAwait(false);
                     await manager.OnHandshakeAsync(Handshake("hbr_grace", "epoch-1"), null, null, Recorder(sent)).ConfigureAwait(false);
-                    await Task.Delay(200).ConfigureAwait(false);
+                    await Task.Delay(400).ConfigureAwait(false);
                     await manager.OnMessageAsync("hbr_grace", new HarborHeartbeat { Sequence = 2, LiveJobIds = new List<string>() }).ConfigureAwait(false);
-                    AssertNull(listener.Failure, "500 ms after first going missing, but only just measured on the new link: not lost yet");
+                    AssertNull(listener.Failure, "over a full grace after first going missing, but only just measured on the new link: not lost yet");
 
-                    await Task.Delay(500).ConfigureAwait(false);
+                    await Task.Delay(1100).ConfigureAwait(false);
                     await manager.OnMessageAsync("hbr_grace", new HarborHeartbeat { Sequence = 3, LiveJobIds = new List<string>() }).ConfigureAwait(false);
                     AssertNotNull(listener.Failure, "still missing after a full grace on the new link: reported lost");
                 }
