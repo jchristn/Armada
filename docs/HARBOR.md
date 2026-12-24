@@ -371,7 +371,7 @@ a person. Choose **Sign in** under Settings > Admiral, with your email and passw
 session in memory only and forgets it when it quits or you choose **Sign out**; it asks for the password again where the
 Admiral does. The link itself always uses the Harbor token. The health line needs no credential.
 
-**The Activity log.** The main window's Activity log tells the story at a glance by default (the summary view):
+**The Activity log.** The main window's Activity log shows a summary by default (the summary view):
 
 - A request and its result are one line without the request ID, for example
   `Check run Build in DocConverter: /bin/sh -lc dotnet build -> exit 0`, and a launch and its start are one line,

@@ -4,21 +4,21 @@
 
 `POST /api/v1/missions/{id}/captain-selection/recovery` authorizes or revokes mission-specific recovery permissions. It requires a tenant/system administrator with a user identity, a visible Pending mission, and `{ "ExpectedRevision": 0, "AllowFallback": false, "ReserveException": false, "Reason": "Operator explanation" }`. Read the current revision from the selection summary first. A stale revision or already-admitted mission returns 409; viewers receive 403 and foreign resources remain 404. Every revision retains actor, reason and time. An admitted decision references its exact authorization, available as `Recovery` in historical detail. Neither permission overrides hard quota, cooldown, strict routing, scope or capacity. Summary also returns role-aware `CanManageRecovery`.
 
-The live `UsageSelection` settings group supports `FirstAvailable`, `MostRemainingAllowance` (shown as Lowest usage), `MostUsedAllowance` (shown as Drain one login first) and (1.7.0) `Fastest` (lowest observed stage duration for the employee) strategies. GET settings reports the current revision/capabilities; PUT accepts `ExpectedUsageSelectionRevision` and returns 409 for stale revisions. Enforce is available as an explicit opt-in; Observe/FirstAvailable remains the default. New authenticated mission selection summary/history/preview and retained decision/candidate routes are documented in [live configuration and Observe history](usage-selection/LIVE_CONFIGURATION_AND_OBSERVE.md). Observe preserves actual legacy routing and records the configured strategy’s hypothetical choice. See the [enforcement and inspection guide](usage-selection/ENFORCEMENT_AND_MISSION_INSPECTION.md) for operational behavior. Preview is read-only; internal account keys are excluded from selection DTOs.
+The live `UsageSelection` settings group supports `FirstAvailable`, `MostRemainingAllowance` (shown as Lowest usage), `MostUsedAllowance` (shown as Drain one login first) and (1.7.0) `Fastest` (lowest observed stage duration for the employee) strategies. GET settings reports the current revision/capabilities; PUT accepts `ExpectedUsageSelectionRevision` and returns 409 for stale revisions. Enforce is available as an explicit opt-in; Observe/FirstAvailable remains the default. New authenticated mission selection summary/history/preview and retained decision/candidate routes are documented in [live configuration and Observe history](usage-selection/LIVE_CONFIGURATION_AND_OBSERVE.md). Observe preserves actual legacy routing and records the configured strategy's hypothetical choice. See the [enforcement and inspection guide](usage-selection/ENFORCEMENT_AND_MISSION_INSPECTION.md) for operational behavior. Preview is read-only; internal account keys are excluded from selection DTOs.
 
 
 ### v1.3.0 concurrency schema boundary
 
 Migrations 119–121 complete the storage transition. Captain responses contain `MaxConcurrency`, `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; `CurrentMissionId` and `CurrentDockId` are removed. Read each mission for its `DockId`, `ProcessId`, heartbeat and recovery attempts. Captain `ProcessId` is reserved for exclusive sessions. Vessel requests use `MaxParallelVoyages` and `MaxParallelMissionsPerVoyage`; `AllowConcurrentMissions` is removed. Helm rejects `--allow-concurrent` with replacement options.
 
-Mission metadata adds `RescueOfMissionId`, `BranchStrategy`, `BaseBranchName`, `ReadyUtc`, `AssignedUtc`, `Depth`, `OwnedPathsJson` and `ReadsPathsJson`. Rescue links migrate out of `ParentMissionId`; deleting the original clears the rescue link. Assignment time is recorded atomically with the slot claim. A live agent’s `Testing` marker is progress information; execution remains `InProgress` so capacity and exit ownership are retained. Migration 121 normalizes live legacy Testing jobs and preserves their process handles.
+Mission metadata adds `RescueOfMissionId`, `BranchStrategy`, `BaseBranchName`, `ReadyUtc`, `AssignedUtc`, `Depth`, `OwnedPathsJson` and `ReadsPathsJson`. Rescue links migrate out of `ParentMissionId`; deleting the original clears the rescue link. Assignment time is recorded atomically with the slot claim. A live agent's `Testing` marker is progress information; execution remains `InProgress` so capacity and exit ownership are retained. Migration 121 normalizes live legacy Testing jobs and preserves their process handles.
 
 This is an owner-approved compatibility exception for v1.3.0; see [compatibility](COMPATIBILITY.md#history) and [upgrade guidance](UPGRADING.md#v120-to-v130). Back up before upgrading and restore that backup before running an older release.
 
 
 ## v1.3.0: parallelization and concurrency
 
-Captain create/update accepts `MaxConcurrency` (JSON `maxConcurrency`), clamped to 1..`Concurrency.MaxCaptainConcurrency` (hard ceiling 256). Creation defaults to 1 for CLI runtimes and 4 for ApiEndpoint/Mux, or configured server defaults. Updates that omit it preserve the current value. Lowering it does not stop running work. REST, MCP and WebSocket return server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace these ownership fields. Analysis is exclusive, and a quarantined captain accepts no new missions while existing work continues. The singular `CurrentMissionId` and `CurrentDockId` fields were removed in migration 121; use active mission IDs to find each mission’s dock and process. Admission serializes vessel checks separately from shared capacity claims, with bounded lock waits. A lock timeout leaves the mission Pending for retry; no new endpoint or request field is needed. Equivalent captains with fewer occupied slots are preferred after explicit/employee/tier routing. See [testing](CONCURRENCY_TESTING.md).
+Captain create/update accepts `MaxConcurrency` (JSON `maxConcurrency`), clamped to 1..`Concurrency.MaxCaptainConcurrency` (hard ceiling 256). Creation defaults to 1 for CLI runtimes and 4 for ApiEndpoint/Mux, or configured server defaults. Updates that omit it preserve the current value. Lowering it does not stop running work. REST, MCP and WebSocket return server-owned `ActiveMissionCount`, `ActiveMissionIds` and `CurrentSessionId`; client writes cannot replace these ownership fields. Analysis is exclusive, and a quarantined captain accepts no new missions while existing work continues. The singular `CurrentMissionId` and `CurrentDockId` fields were removed in migration 121; use active mission IDs to find each mission's dock and process. Admission serializes vessel checks separately from shared capacity claims, with bounded lock waits. A lock timeout leaves the mission Pending for retry; no new endpoint or request field is needed. Equivalent captains with fewer occupied slots are preferred after explicit/employee/tier routing. See [testing](CONCURRENCY_TESTING.md).
 
 **Version:** 2.0.0
 **Base URL:** `http://localhost:7890`
@@ -261,7 +261,7 @@ Operational entities persist both `TenantId` and `UserId`. Those ownership colum
 Beyond the coarse authorization tiers above, Armada applies per-user data scoping within a tenant.
 Entities fall into two categories:
 
-**Category A - owned operational entities** (fleets, vessels, voyages, captains, missions, docks,
+**Category A: owned operational entities** (fleets, vessels, voyages, captains, missions, docks,
 events, merge queue entries, objectives/backlog):
 
 - A regular user sees only rows they own (`UserId` matches the caller). Writes to these entities require a tenant
@@ -269,17 +269,17 @@ events, merge queue entries, objectives/backlog):
 - A tenant admin sees and manages every row in their tenant.
 - A global admin sees and manages every row in the system.
 - Enumeration is scoped automatically from the caller's identity. Admins may **narrow** the view with
-  the `userId` and `tenantId` query filters (see Entity-Specific Filters) - for example a tenant admin
+  the `userId` and `tenantId` query filters (see Entity-Specific Filters). For example, a tenant admin
   can pass `?userId=usr_...` to view a single user's records, or omit it to see the whole tenant.
   A regular user cannot widen their scope; these filters are ignored when they would exceed the
   caller's own ownership.
 
-**Category B - shared configuration entities** (model endpoints, playbooks, skills, prompt templates,
+**Category B: shared configuration entities** (model endpoints, playbooks, skills, prompt templates,
 employees, pipelines, workflow profiles, project profiles, runbooks):
 
 - Each object carries an ownership scope: `TenantWide` or `UserSpecific`. (Workflow profiles and
   project profiles expose this as `ownershipScope` because their existing `scope` field already means
-  application scope - Global/Fleet/Vessel; all other Category B entities use `scope`.)
+  application scope (Global/Fleet/Vessel); all other Category B entities use `scope`.)
 - Enumeration and reads for a regular user return **all tenant-wide objects plus the caller's own
   user-specific objects**. Tenant/global admins see everything in their tenant/system.
 - A regular user may create only `UserSpecific` objects (the requested scope is coerced); tenant and
@@ -7948,8 +7948,8 @@ listing.
   `toolFailures.kinds` and `stalls.recovered` are `Available: false` with the reason: Armada does not record them today.
 - **Exclusions:** every attribution rule with the number of items it removed: `Evaluation` (evaluation and battery
   missions), `NotTheModel` (suspected cause), `Infra`, `OperatorAction` (or cancelled), `RuntimeEnvironment`
-  (interrupted, crash, usage limit, auth, model unavailable, transient) - these three are skipped when a person
-  classified the cause - `NotSettled` (pending), `OtherStage` (this profile's attempts in another employee are charged to
+  (interrupted, crash, usage limit, auth, model unavailable, transient; these three are skipped when a person
+  classified the cause), `NotSettled` (pending), `OtherStage` (this profile's attempts in another employee are charged to
   that stage), `JudgeVerdictOtherCaptain` (a Code Reviewer verdict counts only when the reviewed work is this profile's attempt)
   and `JudgeVerdictExcluded` (evaluation or NotTheModel Code Reviewer verdicts).
 
@@ -7963,8 +7963,8 @@ curl "http://localhost:7890/api/v1/model-profiles/mdl_abc123/scorecard?employee=
 
 **Model alerts** ([MODEL_HETEROGENEITY.md](MODEL_HETEROGENEITY.md)) turn the [Model scorecard](#model-scorecard) into
 inbox items. An evaluation pass (every `ModelAlerts.IntervalMinutes`, default 60, while `ModelAlerts.Enabled`; or on
-demand) computes the scorecard of every (model profile, employee) with production attempts in the last 30 days - and, with
-`ModelAlerts.IncludeVessels`, of each vessel on its own - and checks every revision group against the employee's
+demand) computes the scorecard of every (model profile, employee) with production attempts in the last 30 days (and, with
+`ModelAlerts.IncludeVessels`, of each vessel on its own) and checks every revision group against the employee's
 thresholds. A crossed rule raises one `ModelAlert` (`mal_` prefix) per (profile, revision group, employee, vessel or all
 vessels, rule); later passes keep the same row while the condition holds, resolve it when it no longer holds and reopen
 the same row when it returns. The pass only reads scorecard data: it never changes captains, employees, priorities,
@@ -8685,7 +8685,7 @@ Skipped entries include the entry ID and the reason (e.g., "Not found" or "Not i
 
 ### Harbors
 
-Harbor records register host-side runners that let the Admiral run detached (in Docker or on another host) while agent CLIs, git, and worktrees execute on a developer machine over an authenticated client-to-server link. These routes manage the Harbor registrations only - creating, reading, updating, enabling, disabling, and deleting them. Runtime state such as `ConnectionStatus`, `LastSeenUtc`, `ProtocolVersion`, `OsPlatform`, and `Architecture` is reported by the link and is not operator-editable; the operator-editable fields are `Name`, `MaxConcurrentJobs`, `Enabled`, and `PublishingHost`. **Experimental:** the Harbor routes are excluded from the compatibility promise (their OpenAPI summaries start with `[Experimental]`), because Harbor split mode and its link transport are experimental (see [docs/HARBOR.md](HARBOR.md), [docs/HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md), and [COMPATIBILITY.md](COMPATIBILITY.md)).
+Harbor records register host-side runners that let the Admiral run detached (in Docker or on another host) while agent CLIs, git, and worktrees execute on a developer machine over an authenticated client-to-server link. These routes manage the Harbor registrations only: creating, reading, updating, enabling, disabling, and deleting them. Runtime state such as `ConnectionStatus`, `LastSeenUtc`, `ProtocolVersion`, `OsPlatform`, and `Architecture` is reported by the link and is not operator-editable; the operator-editable fields are `Name`, `MaxConcurrentJobs`, `Enabled`, and `PublishingHost`. **Experimental:** the Harbor routes are excluded from the compatibility promise (their OpenAPI summaries start with `[Experimental]`), because Harbor split mode and its link transport are experimental (see [docs/HARBOR.md](HARBOR.md), [docs/HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md), and [COMPATIBILITY.md](COMPATIBILITY.md)).
 
 #### POST /api/v1/harbors/enumerate
 
@@ -15768,7 +15768,7 @@ Global occupancy counts Assigned/InProgress in a single SQL snapshot. Runtime an
 
 ## v1.3.0 mission worktree isolation
 
-Live mission diffs and instruction files resolve only the mission’s recorded `DockId`, checked against its tenant/vessel and the caller’s dock access. A captain’s singular dock pointer and same-branch active docks are never substitutes. Saved diff files/database snapshots and instruction snapshots remain available through the existing paths. When neither the mission’s dock nor a saved artifact is available, REST retains its 404 response and MCP `get_mission_diff` returns `Unavailable`; existing Harbor-access failures retain 503/Unavailable. Response fields are unchanged. Dashboard diff viewers show the error separately from a successful empty diff.
+Live mission diffs and instruction files resolve only the mission's recorded `DockId`, checked against its tenant/vessel and the caller's dock access. A captain's singular dock pointer and same-branch active docks are never substitutes. Saved diff files/database snapshots and instruction snapshots remain available through the existing paths. When neither the mission's dock nor a saved artifact is available, REST retains its 404 response and MCP `get_mission_diff` returns `Unavailable`; existing Harbor-access failures retain 503/Unavailable. Response fields are unchanged. Dashboard diff viewers show the error separately from a successful empty diff.
 
 ## v1.3.0 waiting diagnostics
 
