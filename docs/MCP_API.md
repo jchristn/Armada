@@ -424,13 +424,13 @@ Every MCP call needs a token; [`armada mcp install`](#harness-tokens) does all o
 { "allowedMcpServers": [ { "serverUrl": "http://localhost:7891/mcp" } ] }
 ```
 
-Run `/status` in Claude Code to see the active setting sources. If Claude Code stays locked down, the same standard HTTP endpoint works from any other MCP client that is not under that policy - `armada mcp install` also configures Codex, Gemini, Cursor, and Mux, OpenCode, pi and Antigravity when they are installed.
+Run `/status` in Claude Code to see the active setting sources. If Claude Code stays locked down, the same standard HTTP endpoint works from any other MCP client that is not under that policy. `armada mcp install` also configures Codex, Gemini, Cursor, and Mux, OpenCode, pi and Antigravity when they are installed.
 
 The legacy `/rpc` + `/events` (separate SSE) endpoints remain served for older clients but `/mcp` is preferred. MCP clients communicate using the standard MCP JSON-RPC protocol over HTTP. The server supports the full MCP tool-calling lifecycle:
 
-1. **Initialize** - Client discovers server capabilities and available tools
-2. **Call Tool** - Client invokes a tool with arguments
-3. **Response** - Server returns the tool result
+1. **Initialize**: Client discovers server capabilities and available tools
+2. **Call Tool**: Client invokes a tool with arguments
+3. **Response**: Server returns the tool result
 
 ### Stdio Transport
 
@@ -558,7 +558,7 @@ A denied call returns an `McpToolError` with `ErrorCode` `Forbidden` whose messa
 
 ### MCP Authentication Scope
 
-Owned (Category A) entities - fleets, vessels, captains, missions, voyages, docks, events, merge queue, objectives/backlog - are scoped to the authenticated caller across `enumerate` and the entity tools. Every other `enumerate` entity type uses the same scope as its REST list: jobs, releases, deployments and check runs by tenant and owner; model endpoints, harbors, employees, prompt templates, pipelines, playbooks, workflow profiles, project profiles and skills by tenant plus their per-object visibility (`Scope`); vessel import batches, fleet actions and vessel health by tenant. Only a global admin enumerates across tenants. Per-object ownership editing of configuration entities is enforced by their services.
+Owned (Category A) entities (fleets, vessels, captains, missions, voyages, docks, events, merge queue, objectives/backlog) are scoped to the authenticated caller across `enumerate` and the entity tools. Every other `enumerate` entity type uses the same scope as its REST list: jobs, releases, deployments and check runs by tenant and owner; model endpoints, harbors, employees, prompt templates, pipelines, playbooks, workflow profiles, project profiles and skills by tenant plus their per-object visibility (`Scope`); vessel import batches, fleet actions and vessel health by tenant. Only a global admin enumerates across tenants. Per-object ownership editing of configuration entities is enforced by their services.
 
 ### Run Tokens
 
@@ -1175,7 +1175,7 @@ blocker with `mission_status`, and a voyage's missions with `voyage_status`. Con
 | `includePayload` | events | `false` | Include full Payload. Returns `payloadLength` hint when false. |
 | `includeOutput` | fleet_action_run_target | `false` | Include RenderedText, OutputText and ErrorText. Returns `outputLength`, `errorLength` and `renderedLength` hints when false. |
 
-**Example - page 2 of in-progress missions, 25 per page:**
+**Example: page 2 of in-progress missions, 25 per page:**
 
 ```json
 {
@@ -2441,8 +2441,8 @@ executive may read alerts in a conversation, and a change it asks for there wait
 
 No parameters. Runs one evaluation pass now (a tenant admin's tenant, or every tenant for a global admin).
 
-**Response:** a ModelAlertEvaluation (`pairs`, `targets` with every rule's `state`, counts, threshold and reason - inactive
-rules are `Unavailable`, rules below their minimum `MinimumNotMet` - `raised`, `stillOpen`, `resolved`).
+**Response:** a ModelAlertEvaluation (`pairs`; `targets` with every rule's `state`, counts, threshold and reason, where inactive
+rules are `Unavailable` and rules below their minimum `MinimumNotMet`; `raised`, `stillOpen`, `resolved`).
 
 ### get_model_alert_thresholds
 
@@ -3950,10 +3950,10 @@ Optional `approvalOptions` has `approveAll` (default false), `timeoutSeconds` (1
 | `draft` | boolean | No | `true` to create the voyage empty and add its missions later with `create_mission` and `voyageId`; it then takes no `missions`. Default `false` |
 | `missions` | array | Yes, unless a draft | At least one. Array of mission objects with `title` and optional `description`, `requestedCaptainId` (runs this mission, the first stage in a pipeline, overriding employee priorities), `tier` (minimum captain tier for every stage), `employee` (when every mission names one and no pipeline is given, each runs as one stage with its employee; a single-stage pipeline takes it; a multi-stage pipeline ignores it), `mode` (`Implementation` by default, or the read-only report modes `Audit` and `Research`), and `startFromMissionId` (a finished mission whose work has not landed: start from its branch). |
 | `pipelineId` | string | No | Pipeline ID to use for this voyage (overrides vessel/fleet default) |
-| `pipeline` | string | No | Pipeline name to use (convenience alias for `pipelineId` - resolves by name; a bad name is rejected) |
+| `pipeline` | string | No | Pipeline name to use (convenience alias for `pipelineId`, resolved by name; a bad name is rejected) |
 | `objectiveId` | string | No | Objective (prefix `obj_`) to link this voyage to; must exist |
 | `selectedPlaybooks` | array | No | Ordered playbook selections with `playbookId` and `deliveryMode` |
-| `captainAssignments` | array | No | Per-employee captain overrides. Array of `{ employeeName` (required)`, captainId, fallbackTier` (`Economy`/`Standard`/`Premium`)` }` - binds a pipeline step (employee) to a preferred captain and a fallback tier. Applied before the first stage is assigned. |
+| `captainAssignments` | array | No | Per-employee captain overrides. Array of `{ employeeName` (required)`, captainId, fallbackTier` (`Economy`/`Standard`/`Premium`)` }` that binds a pipeline step (employee) to a preferred captain and a fallback tier. Applied before the first stage is assigned. |
 | `landingMode` | string | No | `LocalMerge`, `MergeAndPush`, `PullRequest`, `MergeQueue`, or `None` for this voyage (overrides the vessel and server default) |
 | `isEvaluation` | boolean | No | `true` for evaluation work (fixture battery, model evaluation): the voyage and every mission it creates are flagged `IsEvaluation`, and their stage outcomes never count as production data. Default `false` |
 
@@ -7325,7 +7325,7 @@ Start a guided runbook execution with optional parameter overrides and deploymen
 
 ### list_prompt_templates
 
-List prompt templates (lightweight, paginated), optionally filtered by category. Returns metadata only - name, category, description, active flag, and a `contentLength` hint - not the template body. Fetch a single template's full content with [get_prompt_template](#get_prompt_template).
+List prompt templates (lightweight, paginated), optionally filtered by category. Returns metadata only (name, category, description, active flag, and a `contentLength` hint), not the template body. Fetch a single template's full content with [get_prompt_template](#get_prompt_template).
 
 **Input Schema:**
 

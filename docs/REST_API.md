@@ -261,7 +261,7 @@ Operational entities persist both `TenantId` and `UserId`. Those ownership colum
 Beyond the coarse authorization tiers above, Armada applies per-user data scoping within a tenant.
 Entities fall into two categories:
 
-**Category A - owned operational entities** (fleets, vessels, voyages, captains, missions, docks,
+**Category A: owned operational entities** (fleets, vessels, voyages, captains, missions, docks,
 events, merge queue entries, objectives/backlog):
 
 - A regular user sees only rows they own (`UserId` matches the caller). Writes to these entities require a tenant
@@ -269,17 +269,17 @@ events, merge queue entries, objectives/backlog):
 - A tenant admin sees and manages every row in their tenant.
 - A global admin sees and manages every row in the system.
 - Enumeration is scoped automatically from the caller's identity. Admins may **narrow** the view with
-  the `userId` and `tenantId` query filters (see Entity-Specific Filters) - for example a tenant admin
+  the `userId` and `tenantId` query filters (see Entity-Specific Filters). For example, a tenant admin
   can pass `?userId=usr_...` to view a single user's records, or omit it to see the whole tenant.
   A regular user cannot widen their scope; these filters are ignored when they would exceed the
   caller's own ownership.
 
-**Category B - shared configuration entities** (model endpoints, playbooks, skills, prompt templates,
+**Category B: shared configuration entities** (model endpoints, playbooks, skills, prompt templates,
 employees, pipelines, workflow profiles, project profiles, runbooks):
 
 - Each object carries an ownership scope: `TenantWide` or `UserSpecific`. (Workflow profiles and
   project profiles expose this as `ownershipScope` because their existing `scope` field already means
-  application scope - Global/Fleet/Vessel; all other Category B entities use `scope`.)
+  application scope (Global/Fleet/Vessel); all other Category B entities use `scope`.)
 - Enumeration and reads for a regular user return **all tenant-wide objects plus the caller's own
   user-specific objects**. Tenant/global admins see everything in their tenant/system.
 - A regular user may create only `UserSpecific` objects (the requested scope is coerced); tenant and
@@ -7948,8 +7948,8 @@ listing.
   `toolFailures.kinds` and `stalls.recovered` are `Available: false` with the reason: Armada does not record them today.
 - **Exclusions:** every attribution rule with the number of items it removed: `Evaluation` (evaluation and battery
   missions), `NotTheModel` (suspected cause), `Infra`, `OperatorAction` (or cancelled), `RuntimeEnvironment`
-  (interrupted, crash, usage limit, auth, model unavailable, transient) - these three are skipped when a person
-  classified the cause - `NotSettled` (pending), `OtherStage` (this profile's attempts in another employee are charged to
+  (interrupted, crash, usage limit, auth, model unavailable, transient; these three are skipped when a person
+  classified the cause), `NotSettled` (pending), `OtherStage` (this profile's attempts in another employee are charged to
   that stage), `JudgeVerdictOtherCaptain` (a Code Reviewer verdict counts only when the reviewed work is this profile's attempt)
   and `JudgeVerdictExcluded` (evaluation or NotTheModel Code Reviewer verdicts).
 
@@ -7963,8 +7963,8 @@ curl "http://localhost:7890/api/v1/model-profiles/mdl_abc123/scorecard?employee=
 
 **Model alerts** ([MODEL_HETEROGENEITY.md](MODEL_HETEROGENEITY.md)) turn the [Model scorecard](#model-scorecard) into
 inbox items. An evaluation pass (every `ModelAlerts.IntervalMinutes`, default 60, while `ModelAlerts.Enabled`; or on
-demand) computes the scorecard of every (model profile, employee) with production attempts in the last 30 days - and, with
-`ModelAlerts.IncludeVessels`, of each vessel on its own - and checks every revision group against the employee's
+demand) computes the scorecard of every (model profile, employee) with production attempts in the last 30 days (and, with
+`ModelAlerts.IncludeVessels`, of each vessel on its own) and checks every revision group against the employee's
 thresholds. A crossed rule raises one `ModelAlert` (`mal_` prefix) per (profile, revision group, employee, vessel or all
 vessels, rule); later passes keep the same row while the condition holds, resolve it when it no longer holds and reopen
 the same row when it returns. The pass only reads scorecard data: it never changes captains, employees, priorities,
@@ -8685,7 +8685,7 @@ Skipped entries include the entry ID and the reason (e.g., "Not found" or "Not i
 
 ### Harbors
 
-Harbor records register host-side runners that let the Admiral run detached (in Docker or on another host) while agent CLIs, git, and worktrees execute on a developer machine over an authenticated client-to-server link. These routes manage the Harbor registrations only - creating, reading, updating, enabling, disabling, and deleting them. Runtime state such as `ConnectionStatus`, `LastSeenUtc`, `ProtocolVersion`, `OsPlatform`, and `Architecture` is reported by the link and is not operator-editable; the operator-editable fields are `Name`, `MaxConcurrentJobs`, `Enabled`, and `PublishingHost`. **Experimental:** the Harbor routes are excluded from the compatibility promise (their OpenAPI summaries start with `[Experimental]`), because Harbor split mode and its link transport are experimental (see [docs/HARBOR.md](HARBOR.md), [docs/HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md), and [COMPATIBILITY.md](COMPATIBILITY.md)).
+Harbor records register host-side runners that let the Admiral run detached (in Docker or on another host) while agent CLIs, git, and worktrees execute on a developer machine over an authenticated client-to-server link. These routes manage the Harbor registrations only: creating, reading, updating, enabling, disabling, and deleting them. Runtime state such as `ConnectionStatus`, `LastSeenUtc`, `ProtocolVersion`, `OsPlatform`, and `Architecture` is reported by the link and is not operator-editable; the operator-editable fields are `Name`, `MaxConcurrentJobs`, `Enabled`, and `PublishingHost`. **Experimental:** the Harbor routes are excluded from the compatibility promise (their OpenAPI summaries start with `[Experimental]`), because Harbor split mode and its link transport are experimental (see [docs/HARBOR.md](HARBOR.md), [docs/HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md), and [COMPATIBILITY.md](COMPATIBILITY.md)).
 
 #### POST /api/v1/harbors/enumerate
 
