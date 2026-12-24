@@ -246,7 +246,7 @@ namespace Armada.Core.Services.Releases
             run.ApprovedVersion = card.ApprovedVersion;
             run.ApprovedByUserId = card.AnsweredByUserId;
             run.ApprovalId = card.Id;
-            await SetReleaseVersionAsync(run, token).ConfigureAwait(false);
+            await SetReleaseVersionAsync(run, run.ProposedVersion, token).ConfigureAwait(false);
             Enter(run, ReleaseStageEnum.BuildAndTest);
             await SaveAsync(run, "A person approved " + run.ApprovedVersion + ".", token).ConfigureAwait(false);
         }
@@ -919,10 +919,18 @@ namespace Armada.Core.Services.Releases
             return submissions.OrderByDescending(s => s.CreatedUtc).Select(s => s.Submission.Release).FirstOrDefault(s => s != null);
         }
 
-        private async Task SetReleaseVersionAsync(ReleaseRun run, CancellationToken token)
+        private Task SetReleaseVersionAsync(ReleaseRun run, CancellationToken token)
+        {
+            return SetReleaseVersionAsync(run, null, token);
+        }
+
+        private async Task SetReleaseVersionAsync(ReleaseRun run, string? notesWrittenFor, CancellationToken token)
         {
             Release? release = await _Database.Releases.ReadAsync(run.ReleaseId, null, token).ConfigureAwait(false);
             if (release == null) return;
+            // A person may approve another number than the proposed one; the notes then name that number, so the Judge and the
+            // tag read one version.
+            release.Notes = ReleaseNotesNumber.Renumber(release.Notes, notesWrittenFor, run.ApprovedVersion);
             release.Version = run.ApprovedVersion;
             release.TagName = ReleaseProposer.TagOf(await _Proposer.SettingsAsync(await VesselAsync(run, token).ConfigureAwait(false), null, null, token).ConfigureAwait(false), run.ApprovedVersion!);
             release.LastUpdateUtc = Now();
