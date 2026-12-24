@@ -95,7 +95,7 @@ namespace Test.Shared.Infrastructure
         /// <returns>Text.</returns>
         public override string ToString()
         {
-            int principals = Enum.GetValues<FuzzPrincipalEnum>().Length;
+            int principals = _Judged.Values.SelectMany(p => p).Distinct().Count();
             return Surface + ": " + _Judged.Count + " x " + principals + " principals judged, " + Sent + " sent (" + Refusals + " had to be refused, " + Allowances + " had to be let through)";
         }
     }
