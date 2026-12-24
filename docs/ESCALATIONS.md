@@ -54,7 +54,7 @@ a person decides.
 |---|---|
 | `Uphold` | The finding stands and must be fixed. The review that waited sends the work back to its builder for one round |
 | `Overrule` | The finding is closed and no longer blocks. The review that waited runs again |
-| `AmendPlan`, `AmendSpecification` | Neither side is right. A blocking finding about the plan or the specification takes its place; the planner gets a run to change the plan. Refused when the work has none |
+| `AmendPlan`, `AmendSpecification` | Neither side is right. A blocking finding about the plan or the specification takes its place; the planner gets a run to change the plan, and the review that waited runs again. Refused when the work has none |
 | `Escalate` | The manager passes it to the next level. A person cannot |
 
 Every decision needs a reason, which both employees read. It is decided once: a second decision, or the same finding raised

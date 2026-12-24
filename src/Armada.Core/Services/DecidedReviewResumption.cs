@@ -109,6 +109,9 @@ namespace Armada.Core.Services
 
             Mission? review = FindingContract.StoppedReview(finding, missions, await DisputeWaits.ReadAsync(_Context.Database, missions, token).ConfigureAwait(false));
             if (review == null) return false;
+            // A finding the decision turned into one about the plan or the specification (AmendPlan, AmendSpecification) starts
+            // only a review that waited; one that failed over it before reviews waited stays failed while the plan is amended.
+            if (finding.DuplicateOfFindingId != null && finding.Upheld == null && review.Status != MissionStatusEnum.AwaitingAnswer) return false;
             List<Finding> open = (await _Context.Findings.Contract.RaisedAboutSameWorkAsync(review, token).ConfigureAwait(false)).Where(f => f.Severity == HandoffFindingSeverityEnum.Blocking).ToList();
             if (open.Any(f => f.State == FindingStateEnum.Disputed)) return false;
             bool rework = open.Any(f => FindingStates.AwaitsAnswer(f.State));
