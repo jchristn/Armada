@@ -81,7 +81,7 @@ const socketValue = {
 vi.mock('../context/WebSocketContext', () => ({ useWebSocket: () => socketValue }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { user: { id: 'usr_1', tenantId: 'ten_1' } } }) }));
 const pushToast = vi.fn();
-vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast }) }));
+vi.mock('../context/NotificationContext', () => ({ useNotifications: () => ({ pushToast }), useOptionalNotifications: () => ({ pushToast }) }));
 vi.mock('../components/vessels/import/ImportWizard', () => ({ default: ({ open }: { open: boolean }) => (open ? <div>import wizard open</div> : null) }));
 
 const api = await import('armada-ai-client');

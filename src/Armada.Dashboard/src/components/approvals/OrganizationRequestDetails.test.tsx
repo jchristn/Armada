@@ -14,6 +14,8 @@ vi.mock('../../context/LocaleContext', () => {
   return { useLocale: () => ({ t, formatDateTime: (utc: string) => utc, formatRelativeTime: (utc: string) => utc }) };
 });
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ user: { user: { id: 'usr_1' } } }) }));
+const pushToast = vi.hoisted(() => vi.fn());
+vi.mock('../../context/NotificationContext', () => ({ useOptionalNotifications: () => ({ pushToast }) }));
 
 import ProposalApproval from './ProposalApproval';
 
@@ -28,6 +30,15 @@ function show(item: Proposal) {
 
 describe('hire and retune requests in Needs You', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('approving and allowing from now on says that it was done', async () => {
+    api.answerInboxItem.mockResolvedValue({ proposal: { id: 'prp_1', status: 'Executed' } });
+    show(proposal({ toolName: 'dispatch', summaryText: 'Dispatch the fix', standingAllow: { employeeId: 'emp_dir', employeeName: 'Director', kind: 'Dispatch', kindText: 'start work', scopes: [], revokeHref: '', approvedBefore: 0, deniedBefore: 0 } as never }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve and allow from now on' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve and allow' }));
+    await waitFor(() => expect(api.answerInboxItem).toHaveBeenCalledWith('prp_1', expect.objectContaining({ option: 'approve_and_allow' })));
+    await waitFor(() => expect(pushToast).toHaveBeenCalledWith('success', 'Approved "Dispatch the fix" and allowed it from now on.'));
+  });
 
   it('a request approved by auto-approve says so and links to it', async () => {
     show(proposal({ toolName: 'run_check', status: 'Executed', standingApprovalId: 'sap_1', decidedByUserId: 'usr_1', summaryText: 'Run make test' }));

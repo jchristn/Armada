@@ -4,6 +4,7 @@ import { answerInboxItem, ApiError, getInboxItem } from 'armada-ai-client';
 import type { InboxItemDetail, Proposal } from 'armada-ai-client/types/models';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
+import { useOptionalNotifications } from '../../context/NotificationContext';
 import { permissionName, proposalRuleText, scopeText, whyYouText } from '../../lib/approvals';
 import { prettyJson } from '../../lib/askFormat';
 import { STANDING_APPROVALS_PATH } from '../../lib/standingApprovals';
@@ -75,12 +76,15 @@ export default function ProposalApproval({ proposalId, proposal, title, onDecide
   const placeName = usePlaceNames(allow?.scopes ?? []);
   const canAnswer = pending && !closed && (!!detail || unread);
   const others = (shown?.approvers ?? []).filter((approver) => approver.id !== user?.user?.id);
+  const notifications = useOptionalNotifications();
 
   async function answer(option: 'approve' | 'deny' | 'approve_and_allow', reason?: string) {
     try {
       // An approval runs only what this card shows: a proposal that changed since is refused (ProposalChanged) and read again.
       const result = await answerInboxItem(proposalId, { option, reason: reason || null, confirm: option === 'approve_and_allow' || undefined, ...(option !== 'deny' && shown?.argumentsBasis ? { argumentsBasis: shown.argumentsBasis } : {}) });
       onDecided?.(result.proposal ?? null);
+      // Allowing from now on changes what the employee may do, so it says it was done, as the phone does.
+      if (option === 'approve_and_allow') notifications?.pushToast('success', t('Approved "{{title}}" and allowed it from now on.', { title: shown?.summaryText || shown?.toolName || proposalId }));
       if (!proposal) await read();
     } catch (err: unknown) {
       // What the answer was based on changed, or somebody else was faster: show how it stands now.
