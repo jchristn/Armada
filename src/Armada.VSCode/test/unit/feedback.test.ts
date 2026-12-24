@@ -200,6 +200,13 @@ describe('findings as problems (AG-7.27)', () => {
     assert.strictEqual(plainLine('abcdefgh', 6), 'abc...');
   });
 
+  it('a problem sits on the finding\'s line, taken from its evidence when the line field is empty', () => {
+    assert.strictEqual(findingDiagnostic(FINDING).range.start.line, 11);
+    assert.strictEqual(findingDiagnostic({ ...FINDING, line: null, evidence: 'src/http.cs:42\n  await client.GetAsync(url);' } as unknown as Finding).range.start.line, 41);
+    assert.strictEqual(findingDiagnostic({ ...FINDING, line: null, evidence: 'other.cs:42\nx' } as unknown as Finding).range.start.line, 0, 'another file\'s line is not this one');
+    assert.strictEqual(findingDiagnostic({ ...FINDING, line: null, evidence: null } as unknown as Finding).range.start.line, 0);
+  });
+
   it('a problem offers the finding by its id only', () => {
     const mine = findingDiagnostic(FINDING);
     const other = { ...mine, source: 'eslint' };

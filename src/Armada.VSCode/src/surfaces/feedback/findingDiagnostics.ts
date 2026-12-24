@@ -45,9 +45,19 @@ export function findingPath(file: string | null | undefined): string | null {
   return path && !path.split('/').some((segment) => segment === '..') ? path : null;
 }
 
-/** The problem of one finding: where it stands, what is wrong and the fix it asks for, on its line. */
+/** The line a finding points at, from 1: its line, else the "file:line" its evidence starts with; null when it names none. */
+export function findingLine(finding: Pick<Finding, 'line' | 'file' | 'evidence'>): number | null {
+  if (finding.line && finding.line > 0) return finding.line;
+  const file = findingPath(finding.file);
+  const match = /^([^\n:]+):(\d+)/.exec(finding.evidence ?? '');
+  if (!file || !match || findingPath(match[1]) !== file) return null;
+  const line = Number(match[2]);
+  return line > 0 ? line : null;
+}
+
+/** The problem of one finding: where it stands, what is wrong and the fix it asks for, on its line (the first without one). */
 export function findingDiagnostic(finding: Finding): vscode.Diagnostic {
-  const line = Math.max(0, (finding.line ?? 1) - 1);
+  const line = Math.max(0, (findingLine(finding) ?? 1) - 1);
   const message = [
     `${findingOutcome(words, finding)}: ${plainLine(finding.scenario, MAX_TEXT)}`,
     finding.requiredFix ? `${t('What would settle it')}: ${plainLine(finding.requiredFix, MAX_TEXT)}` : '',
