@@ -509,6 +509,10 @@ Nothing. What 1.x had deprecated is removed.
 - A voyage stays open while a stage's landing waits for its approvers.
 - The TUI greets as the executive; its allow dialog names the duty and Permissions; its escalation toast matches the card; Needs You has one count everywhere. The dashboard confirms Approve and allow, and "Why it asks" names the place a permission does not reach.
 - VS Code names a local Admiral by its address and puts findings on their line; a freeze released elsewhere says who released it.
+- Needs You reads the vessel and employee names of a page in one query each, so a page of 25 cards no longer makes about 50 reads.
+- A2A: a peer's good credential no longer counts as a failed sign-in, so a busy peer cannot lock people out of the Admiral's address.
+- Releases: when a person approves another version than the proposed one, the release notes name the approved version.
+- Seventeen reads that refuse every run (battery, Evaluate runs, reliability, gate reports, stage outcomes, failure-cause rules) are no longer offered to runs as tools.
 
 ### Security
 
@@ -798,8 +802,8 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
 
 Everything below is in the `v1.6.0` and `latest` Docker Hub images (server, dashboard, proxy), rebuilt from `7adb4a6ee`
 on 2026-11-30. The 1.6.0 installers on the GitHub release page were rebuilt on 2026-12-01 from the commit the `v1.6.0`
-tag now points to (moved from `f541a857e`), so they have all of it. The `Armada.Helm` 1.6.0 NuGet package is the
-original 2026-11-29 build (NuGet does not replace a published version).
+tag now points to (moved from `f541a857e`), so they have all of it. No `Armada.Helm` package has been published on nuget.org (checked on 2026-12-23), although an
+earlier version of this note said a 1.6.0 package was.
 
 ### Fixed
 
