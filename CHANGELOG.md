@@ -505,6 +505,10 @@ Nothing. What 1.x had deprecated is removed.
 - VS Code: a hire or retune request offers Approve and allow from now on, as the dashboard and the TUI do, and answering a question that went up asks for confirmation first. The TUI's Needs You says how long each decision has waited.
 - "Who does it, and why" says when the plan gave a slice to an employee, and routing buckets with a number read as words ("Employee Priority 1").
 - A battery or gate run no longer cancels the finished stages of a voyage it has graded.
+- A stage held by the vessel's voyage limit offers Change parallel voyages; weekly standing orders read in words for every weekday; plans whose slices have no estimate say so; the login a mission runs as reads "Usage unknown" when it is unknown.
+- A voyage stays open while a stage's landing waits for its approvers.
+- The TUI greets as the executive; its allow dialog names the duty and Permissions; its escalation toast matches the card; Needs You has one count everywhere. The dashboard confirms Approve and allow, and "Why it asks" names the place a permission does not reach.
+- VS Code names a local Admiral by its address and puts findings on their line; a freeze released elsewhere says who released it.
 
 ### Security
 
