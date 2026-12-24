@@ -152,6 +152,7 @@ namespace Test.Shared.Suites.E2E
                 foreach (McpRemoteTool tool in tools)
                 {
                     coverage.Judged(tool.Name, principal);
+                    // A session opens no MCP session at all (every_tool checks it), so the token stands for both.
                     coverage.Judged(tool.Name, FuzzPrincipalEnum.ForeignOwnerSession);
                     AuthorizationRequirement requirement = McpToolAuthorizationRegistry.GetOrDefault(tool.Name);
                     if (requirement.Level == PermissionLevel.NoAuthRequired) continue;
