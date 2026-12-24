@@ -180,6 +180,18 @@ namespace Test.Shared.Suites.Services
             AssertNotNull(again.Answered, "who answered: " + again.Message);
             AssertEqual("Released", again.Answered!.Answer);
             AssertContains("You already answered this", again.Message ?? "", "the person's own answer from another device");
+            AssertEqual(AnswererKindEnum.Person, again.Answered.AnsweredByKind);
+
+            // Released with no person recorded (the server, or a credential that names no person): it says so, not only that
+            // it no longer waits.
+            AssertTrue(await rig.Db.Freezes.ReleaseAsync(age.Id, null, null, null, DateTime.UtcNow));
+            InboxAnswerResult<InboxAnswer> unnamed = await Answers(rig).AnswerAsync(rig.Fx.Admin, age.Id, new InboxAnswerRequest { Option = "release", Reason = "Late" }, AttentionSignals.Read(_ => null, null));
+            AssertEqual(409, unnamed.StatusCode, unnamed.Message ?? "");
+            AssertNotNull(unnamed.Answered, "what released it: " + unnamed.Message);
+            AssertEqual(AnswererKindEnum.Server, unnamed.Answered!.AnsweredByKind);
+            AssertEqual("Released", unnamed.Answered.Answer);
+            AssertNull(unnamed.Answered.AnsweredByUserId);
+            AssertContains("Armada, with no person recorded, already answered this", unnamed.Message ?? "");
         }
 
         private static async Task GroupsAsync(EscalationRig rig)

@@ -98,6 +98,11 @@ release only. [Guards](GUARDS.md) lists every limit, what applies to a piece of 
 freezes are under Settings > Security > Guards (`/server?tab=security&part=guards`), and an executive's Desk lists the ones that hold its
 organization. A tenant sees its own freezes and those of the server.
 
+A freeze answered again after it was released (in Needs You, on another device) says who released it and when
+(`AlreadyAnswered`, answer `Released`). When no person is recorded, because the server or a credential that names no person
+released it, `AnsweredByKind` is `Server` and every client says "Armada answered this, with no person recorded: Released"
+instead of only that it no longer waits.
+
 Changes arrive over the WebSocket as `freeze.changed` and `lineage.changed`, and are recorded as `freeze.placed` and
 `freeze.released` events. The metrics `armada_freezes_total` and `armada_guards_trips_total`, and the alert for a lineage
 frozen for more than an hour, are in [TELEMETRY.md](TELEMETRY.md).

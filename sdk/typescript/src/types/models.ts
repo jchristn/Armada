@@ -5690,6 +5690,8 @@ export interface AlreadyAnsweredDetail {
   answeredByUserId?: string | null;
   answeredByEmployeeId?: string | null;
   answeredByName?: string | null;
+  /** Person, Employee, or Server when no person is recorded (a freeze the server or a credential naming no person released). */
+  answeredByKind?: 'Person' | 'Employee' | 'Server' | null;
   answeredUtc?: string | null;
 }
 

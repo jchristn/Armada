@@ -141,6 +141,13 @@ describe('answering a request', () => {
     assert.ok(fake.messages.some((m) => m.text.includes('This no longer waits for an answer.')));
   });
 
+  it('says Armada answered when no person is recorded, not only that it no longer waits', async () => {
+    admiral().on('POST', '/api/v1/inbox/prp_1/answer', { status: 409, json: { Error: 'Conflict', Message: 'answered', Data: { Code: 'AlreadyAnswered', AnsweredByKind: 'Server', Answer: 'Released', AnsweredUtc: '2026-12-23T22:26:29Z' } } });
+    assert.strictEqual((await answerProposal('prp_1', 'approve')).outcome, 'gone');
+    assert.ok(fake.messages.some((m) => m.text.includes('Armada answered this, with no person recorded: Released')), JSON.stringify(fake.messages));
+    assert.ok(!fake.messages.some((m) => m.text.includes('This no longer waits for an answer.')));
+  });
+
   it('says you answered on another device when the first answer was your own', async () => {
     admiral().on('POST', '/api/v1/inbox/prp_1/answer', { status: 409, json: { Error: 'Conflict', Message: 'answered', Data: { Code: 'AlreadyAnswered', AnsweredByUserId: 'usr_me', AnsweredByName: 'admin@armada', Answer: 'Yes, as store credit', AnsweredUtc: '2026-12-23T22:26:29Z' } } });
     useSignedInUser('usr_me');
