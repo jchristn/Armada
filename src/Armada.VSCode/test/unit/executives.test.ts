@@ -73,6 +73,22 @@ describe('the chat with an executive', () => {
     ]);
   });
 
+  it('names the place a permission does not reach from what the server sent, not "this place"', () => {
+    let state = initialConversation('cnv_1');
+    state = conversationReducer(state, {
+      type: 'proposal',
+      proposal: {
+        id: 'prp_1', conversationId: 'cnv_1', messageId: 'msg_2', toolName: 'dispatch', summaryText: 'Send out a mission', source: 'Captain', status: 'Pending',
+        employeeId: 'emp_1', reason: 'OutOfScope', missingKind: 'Dispatch', missingPlace: [{ kind: 'Vessel', value: 'vsl_1', name: 'storefront' }],
+      },
+    });
+    // The event of the message carries the proposal without the place; the place stays.
+    state = conversationReducer(state, { type: 'proposal', proposal: { id: 'prp_1', conversationId: 'cnv_1', messageId: 'msg_2', toolName: 'dispatch', source: 'Captain', status: 'Pending', employeeId: 'emp_1', reason: 'OutOfScope', missingKind: 'Dispatch', missingPlace: null } });
+    state = conversationReducer(state, { type: 'event', event: { type: 'conversation.message', conversationId: 'cnv_1', message: { id: 'msg_2', conversationId: 'cnv_1', sequence: 2, role: 'Assistant', kind: 'ActionProposal', contentText: 'I can do that', proposalId: 'prp_1' } } });
+    const card = buildChatView(state, true, null, { speaker: 'Ada', userId: 'usr_1', employeeName: () => 'Ada' }).messages.find((m) => m.id === 'msg_2')?.card;
+    assert.ok(card?.facts?.some((fact) => fact.label === 'Why it needs you' && fact.text === 'Its permission "Start work" does not reach Vessel: storefront.'), JSON.stringify(card?.facts));
+  });
+
   it('tells a person who is not asked who can answer, and does not ask for their approval', () => {
     let state = initialConversation('cnv_1');
     state = conversationReducer(state, {

@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from .agent_task_kind_enum import AgentTaskKindEnum
     from .agent_task_state_enum import AgentTaskStateEnum
     from .already_answered_detail import AlreadyAnsweredDetail
+    from .answerer_kind_enum import AnswererKindEnum
     from .api_error_category import ApiErrorCategory
     from .api_error_data import ApiErrorData
     from .api_error_response import ApiErrorResponse
@@ -82,6 +83,7 @@ if TYPE_CHECKING:
     from .authority_item_state_enum import AuthorityItemStateEnum
     from .authority_kind_enum import AuthorityKindEnum
     from .authority_outcome_enum import AuthorityOutcomeEnum
+    from .authority_place import AuthorityPlace
     from .authority_preview import AuthorityPreview
     from .authority_preview_grant import AuthorityPreviewGrant
     from .authority_preview_limit import AuthorityPreviewLimit
@@ -1997,6 +1999,7 @@ _MODULES = {
     "AgentTaskKindEnum": ".agent_task_kind_enum",
     "AgentTaskStateEnum": ".agent_task_state_enum",
     "AlreadyAnsweredDetail": ".already_answered_detail",
+    "AnswererKindEnum": ".answerer_kind_enum",
     "ApiErrorCategory": ".api_error_category",
     "ApiErrorData": ".api_error_data",
     "ApiErrorResponse": ".api_error_response",
@@ -2032,6 +2035,7 @@ _MODULES = {
     "AuthorityItemStateEnum": ".authority_item_state_enum",
     "AuthorityKindEnum": ".authority_kind_enum",
     "AuthorityOutcomeEnum": ".authority_outcome_enum",
+    "AuthorityPlace": ".authority_place",
     "AuthorityPreview": ".authority_preview",
     "AuthorityPreviewGrant": ".authority_preview_grant",
     "AuthorityPreviewLimit": ".authority_preview_limit",
@@ -3934,6 +3938,7 @@ __all__ = (
     "AgentTaskKindEnum",
     "AgentTaskStateEnum",
     "AlreadyAnsweredDetail",
+    "AnswererKindEnum",
     "ApiErrorCategory",
     "ApiErrorData",
     "ApiErrorResponse",
@@ -3969,6 +3974,7 @@ __all__ = (
     "AuthorityItemStateEnum",
     "AuthorityKindEnum",
     "AuthorityOutcomeEnum",
+    "AuthorityPlace",
     "AuthorityPreview",
     "AuthorityPreviewGrant",
     "AuthorityPreviewLimit",

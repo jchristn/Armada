@@ -5633,6 +5633,8 @@ export interface Proposal {
   approvers?: ProposalApprover[] | null;
   /** What "approve and allow from now on" would create; only on a read of one item. */
   standingAllow?: StandingAllowPreview | null;
+  /** For a pending proposal whose permission does not reach the act (reason OutOfScope): that place, each part named. */
+  missingPlace?: AuthorityPlace[] | null;
 }
 
 export interface ProposalApprover {
@@ -6033,6 +6035,11 @@ export type AuthorityKind =
 export interface AuthorityScope {
   kind: string;
   value: string;
+}
+
+/** One part of a place, with the display name of what its id points at (null when the value is a word or the record is gone). */
+export interface AuthorityPlace extends AuthorityScope {
+  name?: string | null;
 }
 
 export interface AuthorityGrantRequest {

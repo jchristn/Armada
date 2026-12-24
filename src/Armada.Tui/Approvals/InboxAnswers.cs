@@ -277,7 +277,7 @@ namespace Armada.Tui.Approvals
             string who = ProposalText.Who(_Context, item.Proposal!);
             FormModal modal = new FormModal("Approve and allow from now on", form, _Context, "Approve and allow")
             {
-                Intro = who + ": " + _Context.Loc.T(PermissionText.Name(standing.Kind)) + ". " + PermissionText.Scopes(_Context.Loc, standing.Scopes) + ".\n"
+                Intro = who + ": " + _Context.Loc.T(PermissionText.Name(standing.Kind)) + ". " + PermissionText.Scopes(_Context.Loc, standing.Scopes, ProposalText.PlaceNames(item.Proposal!)) + ".\n"
                     + _Context.Loc.T("It does this without asking you from now on.") + " "
                     + _Context.Loc.T("Approved before: {{approved}}. Denied before: {{denied}}.", LocalizationArgs.Of("approved", standing.ApprovedBefore, "denied", standing.DeniedBefore)) + " "
                     + (String.IsNullOrEmpty(item.WaitingPeerName) ? "" : _Context.Loc.T("What you allow here, {{name}} can have it do from now on too, and nobody is asked.", LocalizationArgs.Of("name", item.WaitingPeerName)) + " ")
