@@ -210,7 +210,9 @@ namespace Armada.Core.Services
         {
             Mission? mission = await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
             if (mission == null) throw new KeyNotFoundException("Mission not found: " + missionId);
-            if (mission.Status != MissionStatusEnum.Review || !mission.RequiresReview)
+            // A mission in Review waits for someone. One with no review gate (an auto-land hold before issue 124 was fixed)
+            // takes the same answers, so it never sits in Review with no way out.
+            if (mission.Status != MissionStatusEnum.Review)
             {
                 throw new InvalidOperationException("Mission " + missionId + " is not waiting for an explicit review decision.");
             }

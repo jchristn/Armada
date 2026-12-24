@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.E2E
 {
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
     using System.Text;
     using System.Threading.Tasks;
@@ -9,6 +10,7 @@ namespace Test.Shared.Suites.E2E
     using Armada.Client.Models;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Test.Shared.Infrastructure;
     using Test.Shared.Suites.Client;
     using Touchstone.Core;
@@ -25,7 +27,7 @@ namespace Test.Shared.Suites.E2E
         #region Private-Members
 
         private const string SuiteId = "E2E.AutoLandReview";
-        private const int TimeoutMs = 180000;
+        private const int TimeoutMs = 60000;
         private const string TwoFiles = "Write two files.";
         private readonly ScriptedOrganization _Organization = new ScriptedOrganization();
         private E2EServerFixture? _Fixture = null;
@@ -78,7 +80,10 @@ namespace Test.Shared.Suites.E2E
         // the submit tool. Neither changes a file unless asked.
         private static ScriptedCaptainScript Script(ScriptedCaptainRun run)
         {
-            if (run.Prompt.Contains("You are an Armada judge agent", StringComparison.Ordinal))
+            string text = run.Prompt;
+            string instructions = Path.Combine(run.WorkingDirectory, MissionPromptBuilder.GetInstructionsFileName("ClaudeCode"));
+            if (File.Exists(instructions)) text += "\n" + File.ReadAllText(instructions);
+            if (text.Contains("You are an Armada judge agent", StringComparison.Ordinal))
             {
                 return new ScriptedCaptainScript().Call("armada_submit_verdict", new
                 {
@@ -92,7 +97,7 @@ namespace Test.Shared.Suites.E2E
             }
 
             ScriptedCaptainScript script = new ScriptedCaptainScript();
-            if (run.Prompt.Contains(TwoFiles, StringComparison.Ordinal))
+            if (text.Contains(TwoFiles, StringComparison.Ordinal))
                 script.CommitFile("docs/one.md", "One\n").CommitFile("docs/two.md", "Two\n");
             StringBuilder summary = new StringBuilder("Audited docs/sample-workflow.md against the brief. ");
             for (int i = 0; i < 8; i++) summary.Append("Section ").Append(i + 1).Append(" reads correctly, its steps match the repository, and no change is needed. ");

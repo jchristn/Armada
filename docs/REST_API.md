@@ -4731,7 +4731,7 @@ work (both 2.0.0; they were `409` before).
 
 #### GET /api/v1/missions/{id}/evaluate-autoland
 
-Dry-run the vessel's auto-land predicate against the mission's captured diff without landing it.
+Dry-run the vessel's auto-land predicate against the mission's captured diff without landing it. A mission that changed no file reports `Land: true`: auto-land holds nothing it has no change to decide on. A held mission waits in `Review` with `RequiresReview` set; answer it with `review/approve` or `review/deny`.
 
 **Permission:** Authenticated
 

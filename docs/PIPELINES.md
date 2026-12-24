@@ -403,6 +403,24 @@ When a stage's mission finishes and its `RequiresReview` is true, the mission mo
 
 Approving a non-terminal stage continues to the next pipeline stage; approving the last stage continues to landing. Denying applies the stage's `ReviewDenyAction` (or an action supplied with the deny): `RetryStage` sends the same stage back for rework, `FailPipeline` fails the stage and cancels its downstream stages. If nobody resolves a review within `ReviewTimeoutMinutes` (default 1440; 0 disables), the watchdog raises the review's severity in Needs You and emits an event; the mission and its dock stay as they are for the reviewer.
 
+### Auto-land holds
+
+A vessel with auto-land on (`AutoLandEnabled`) checks the change of the last stage before it lands: a change over
+`AutoLandMaxFiles` or `AutoLandMaxLines`, or one that touches a denied path or a path outside the allowed ones, moves the
+mission to `Review` with `RequiresReview` set and a review comment that starts with `Auto-land held:` and gives the reason.
+It waits there like any review gate: approve it to land the change, or deny it. A deny with `RetryStage` runs the stage
+again, and that round ends at a person's review too.
+
+A mission that changed no file has nothing for auto-land to decide, so auto-land does not hold it. It goes on exactly as it
+would with auto-land off: with landing mode `None` it stays `WorkProduced` and the voyage completes, and with an automatic
+landing mode it lands nothing and completes. This is what a passing Judge after a Worker that changed nothing (an audit
+run in `Implementation` mode, say) does. A Worker that stopped early without doing its work is still caught first by the
+no-op check, which runs it again or fails it.
+
+An earlier 2.0.0 build could hold such a mission with `RequiresReview` false, and `review/approve` refused it. Approving
+or denying a mission in `Review` now works whether or not it has a review gate, so a mission held that way can be
+approved (it lands, or completes when there is nothing to land) and its voyage settles.
+
 An **ungated Judge** that returns NEEDS_REVISION or FAIL and cites a concrete affected case sends the work back for rework instead of failing: Armada adds a Worker mission on the same branch (routed by the Worker employee's captain priorities, for example to a local model) whose instructions are the original task plus the Judge's review, then repeats any intervening verification stages before a new Judge reviews the rework. The stages that followed the first Judge (Recorder, landing) now follow the new one. Up to two rework rounds run per chain on the Worker employee. If the Judge still blocks, one tiered up round (titled "(tiered up)") goes to the captain that planned the voyage (its Architect, else its Product Manager), typically a frontier model, so a fix the local model could not get past review still lands. After that a block fails the chain and nothing lands. In work an executive started, each blocking finding that is left becomes a dispute; the review waits for its decision instead of failing the chain, and the decision starts the work again: see [FEEDBACK.md](FEEDBACK.md#review-rounds-that-run-out). A block without an affected case, or a PASS that is not substantiated, still fails directly.
 
 A gated **Judge** stage that does not PASS (FAIL, NEEDS_REVISION, an unsubstantiated PASS, or no verdict) also goes to `Review` instead of failing the voyage, with the Judge's reason as the review comment. Approving overrides the Judge and lands the work; denying with FailPipeline stops the pipeline, and RetryStage runs the Judge again. An ungated Judge that does not PASS fails the mission and nothing lands.

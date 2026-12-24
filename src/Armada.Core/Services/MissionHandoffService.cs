@@ -417,6 +417,22 @@ namespace Armada.Core.Services
             await UpdateVoyageTerminalStatusAsync(voyageId, token).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Settle the voyage of a mission whose completion has just ended and left it WorkProduced: a last stage with landing
+        /// mode None, or one that had nothing to land (issue 124). While the completion ran the voyage could not settle,
+        /// because a completion in flight keeps it open; without this it waited for the next health check.
+        /// </summary>
+        /// <param name="missionId">Mission id.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Task.</returns>
+        internal async Task SettleAfterCompletionAsync(string missionId, CancellationToken token = default)
+        {
+            if (String.IsNullOrEmpty(missionId) || _Service.IsCompletionInFlight(missionId)) return;
+            Mission? mission = await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
+            if (mission == null || mission.Status != MissionStatusEnum.WorkProduced || String.IsNullOrEmpty(mission.VoyageId)) return;
+            await ReevaluateVoyageAsync(mission.VoyageId, token).ConfigureAwait(false);
+        }
+
         internal async Task UpdateVoyageTerminalStatusAsync(string? voyageId, CancellationToken token)
         {
             if (String.IsNullOrEmpty(voyageId)) return;

@@ -120,6 +120,7 @@ namespace Armada.Core.Services
             {
                 _CompletionRuns.Exit(missionId);
                 await _Context.ReviewResumption.OnCompletionEndedAsync(missionId, token).ConfigureAwait(false);
+                await _Context.MissionHandoffService.SettleAfterCompletionAsync(missionId, token).ConfigureAwait(false);
             }
         }
 
@@ -843,6 +844,7 @@ namespace Armada.Core.Services
             {
                 _CompletionRuns.Exit(missionId);
                 await _Context.ReviewResumption.OnCompletionEndedAsync(missionId, token).ConfigureAwait(false);
+                await _Context.MissionHandoffService.SettleAfterCompletionAsync(missionId, token).ConfigureAwait(false);
             }
         }
 
@@ -1159,8 +1161,9 @@ namespace Armada.Core.Services
             mission.CompletedUtc = DateTime.UtcNow;
             mission.ReviewRequestedUtc = DateTime.UtcNow;
             mission.ReviewDeadlineUtc = await ReviewDeadlineAsync(mission, token).ConfigureAwait(false);
-            if (holdApproval != null) mission.RequiresReview = true;
-            mission.ReviewComment = "Auto-land held: " + (decision.HoldReason ?? "change exceeds auto-land rules");
+            // Every hold waits for a person's decision, so review/approve and review/deny answer it (issue 124).
+            mission.RequiresReview = true;
+            mission.ReviewComment = "Auto-land held: " + (decision.HoldReason ?? "change exceeds auto-land rules") + ". Approve to land the change, or deny.";
             mission.ReviewedByUserId = null;
             mission.ReviewedUtc = null;
             if (!await _Service.Transitions.TryTransitionAsync(mission, new[] { holdStatusBefore }, MissionStatusEnum.Review, null, token).ConfigureAwait(false)) return true;

@@ -9,8 +9,8 @@ namespace Armada.Core.Services
     /// Pure predicate that decides whether a passing mission's change is small and safe enough to land
     /// unattended, or must hold for review, given a vessel's <see cref="AutoLandPolicy"/>. It reads only
     /// the diff summary (file count, line count, changed paths) that the git layer already produces, so it
-    /// unit tests without a repository. When the policy is disabled it imposes no hold; an empty change is
-    /// treated as a no-op that does not land.
+    /// unit tests without a repository. When the policy is disabled it imposes no hold. An empty change imposes none
+    /// either: auto-land has nothing to decide, so the mission goes on as it would with auto-land off (issue 124).
     /// </summary>
     public static class AutoLandPredicate
     {
@@ -28,8 +28,9 @@ namespace Armada.Core.Services
         {
             if (policy == null || !policy.Enabled) return AutoLandDecision.Lands();
 
-            // Nothing to land: a no-op completion should not auto-land.
-            if (filesChanged <= 0) return AutoLandDecision.Holds("no changes to land");
+            // Nothing to land, nothing to decide: holding it put a passing Judge in a Review nobody could answer (issue 124).
+            // A work stage that stopped without doing its work is caught before this, by the no-op check.
+            if (filesChanged <= 0) return AutoLandDecision.Lands();
 
             if (policy.MaxFiles > 0 && filesChanged > policy.MaxFiles)
                 return AutoLandDecision.Holds("changed " + filesChanged + " files, above the auto-land limit of " + policy.MaxFiles);

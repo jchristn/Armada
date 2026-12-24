@@ -12,7 +12,7 @@ namespace Test.Shared.Suites.Services
     /// <summary>
     /// Descriptors for <see cref="AutoLandPredicate"/>. Positive cases confirm a small in-scope change
     /// lands and a disabled policy imposes no hold; negative cases confirm the file/line thresholds, the
-    /// deny globs, the allow-list, and an empty diff each hold for review.
+    /// deny globs and the allow-list each hold for review, and an empty diff holds nothing.
     /// </summary>
     public sealed class AutoLandPredicateSuite : IArmadaTestSuite
     {
@@ -70,11 +70,12 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(d.Land, "expected hold");
             }));
 
-            cases.Add(Case("empty_diff_holds", "An empty diff is a no-op that does not auto-land", TestTags.Negative, () =>
+            cases.Add(Case("empty_diff_imposes_no_hold", "An empty diff leaves auto-land nothing to decide, so it holds nothing, as with auto-land off (issue 124)", TestTags.Negative, () =>
             {
-                AutoLandPolicy policy = new AutoLandPolicy { Enabled = true, MaxFiles = 10 };
+                AutoLandPolicy policy = new AutoLandPolicy { Enabled = true, MaxFiles = 10, PathAllowGlobs = new List<string> { "src/**" } };
                 AutoLandDecision d = AutoLandPredicate.Evaluate(0, 0, new List<string>(), policy);
-                AssertFalse(d.Land, "empty diff should hold");
+                AssertTrue(d.Land, "an empty diff imposes no hold");
+                AssertNull(d.HoldReason, "and gives no hold reason");
             }));
 
             return new TestSuiteDescriptor(
