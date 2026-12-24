@@ -323,36 +323,23 @@ namespace Armada.Core.Services
                     (t, q) => _Database.Missions.EnumerateAsync(t, q, token),
                     (t, u, q) => _Database.Missions.EnumerateAsync(t, u, q, token)).ConfigureAwait(false);
                 List<InboxItem> items = new List<InboxItem>();
-                Dictionary<string, string?> vessels = new Dictionary<string, string?>(StringComparer.Ordinal);
-                Dictionary<string, string?> employees = new Dictionary<string, string?>(StringComparer.Ordinal);
                 foreach (Mission mission in page.Objects)
                 {
                     InboxItem item = await map(mission, token).ConfigureAwait(false);
-                    // A card of a mission says whose work it is and in which repository, without opening it.
-                    if (!String.IsNullOrEmpty(mission.VesselId))
-                    {
-                        if (!vessels.TryGetValue(mission.VesselId, out string? vesselName))
-                        {
-                            vesselName = (await _Database.Vessels.ReadAsync(mission.VesselId, token).ConfigureAwait(false))?.Name;
-                            vessels[mission.VesselId] = vesselName;
-                        }
-
-                        item.VesselId = mission.VesselId;
-                        item.VesselName = vesselName;
-                    }
-
-                    if (!String.IsNullOrEmpty(item.EmployeeId))
-                    {
-                        if (!employees.TryGetValue(item.EmployeeId, out string? employeeName))
-                        {
-                            employeeName = (await _Database.Employees.ReadAsync(item.EmployeeId, token).ConfigureAwait(false))?.Name;
-                            employees[item.EmployeeId] = employeeName;
-                        }
-
-                        item.EmployeeName = employeeName;
-                    }
-
+                    if (!String.IsNullOrEmpty(mission.VesselId)) item.VesselId = mission.VesselId;
                     items.Add(item);
+                }
+
+                // A card of a mission says whose work it is and in which repository, without opening it. The names of the
+                // page are read in one query each, not one for each card.
+                List<string> vesselIds = items.Where(i => i.VesselId != null).Select(i => i.VesselId!).ToList();
+                List<string> employeeIds = items.Where(i => !String.IsNullOrEmpty(i.EmployeeId)).Select(i => i.EmployeeId!).ToList();
+                Dictionary<string, string> vesselNames = vesselIds.Count == 0 ? new Dictionary<string, string>() : await _Database.Vessels.ReadNamesAsync(vesselIds, token).ConfigureAwait(false);
+                Dictionary<string, string> employeeNames = employeeIds.Count == 0 ? new Dictionary<string, string>() : await _Database.Employees.ReadNamesAsync(employeeIds, token).ConfigureAwait(false);
+                foreach (InboxItem item in items)
+                {
+                    if (item.VesselId != null) item.VesselName = vesselNames.GetValueOrDefault(item.VesselId);
+                    if (!String.IsNullOrEmpty(item.EmployeeId)) item.EmployeeName = employeeNames.GetValueOrDefault(item.EmployeeId);
                 }
 
                 return EnumerationResult<InboxItem>.Create(query, items, page.TotalRecords);

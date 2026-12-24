@@ -26,7 +26,7 @@ Nine rows have their numbers (R2, R3, R4, R8, R9, R10, R13, R14 and R15, some wi
 | R11 | The organization on the maintainer's own repositories | Not measured. Waits for the owner: the registry keys (AG-10.3) and real use (AG-10.4). 1.x has no figure for human attention to compare with | AG-10.4 | None |
 | R12 | Example organizations | 14 of 14 folders of `examples/organizations` run as organizations, from an empty Admiral to the end of a scripted scenario (`E2E.ReferenceOrganizations`, with `Docs.Examples`: 23 of 23). Of the 3 live runs without a repository, the research team and the support desk are done. The watcher ran until 2026-12-21, and its result is not recorded here. Product code that any of them needed: not recorded | AG-10.5, AG-10.6 | `d50220713`, 2026-12-23 |
 | R13 | Gaps between the clients and lists over budget | `Docs.RouteCoverage` passes: no route lacks a WebSocket command, an SDK method, a Postman request or a doc entry without a listed reason. Every caller's tool list is inside its budget (`E2E.ToolListBudgets`); an executive's: 14,669 tokens, budget 14,700. [Table](#r13-tool-lists). The three parity manifests pass their check: the TUI 1,084 entries with none planned, VS Code 1,141 with 3 planned, the phone 1,074 with none planned (the mission flow is on the phone since `f209b8b03`) | AG-12.3, AG-11.7, AG-11.10 | `d50220713`, 2026-12-23 |
-| R14 | Scale: 500 employees, 50 executives, 20,000 inbox items, 200 standing orders | SQLite measured again; PostgreSQL and wake lag are from 2026-12-19. See [the table below](#r14-scale) | AG-11.7 | SQLite `d50220713`, 2026-12-23; PostgreSQL `f3727c553`, 2026-12-19 |
+| R14 | Scale: 500 employees, 50 executives, 20,000 inbox items, 200 standing orders | SQLite measured again; PostgreSQL and wake lag are from 2026-12-19. See [the table below](#r14-scale) | AG-11.7 | SQLite `7b1f1560c`, 2026-12-22; PostgreSQL `f3727c553`, 2026-12-19 |
 | R15 | Telemetry | One whole trace from a person's message through a Harbor to a published package on a local feed (`E2E.TraceContinuity`; it had 62 spans on `78aab3125`). `Services.TelemetryCoverage`, which fails for an instrument without a test or a doc entry, passes. Views that draw zero for a value that is not known are covered by `Services.InsightsNumbers`, which passes. Not yet looked at with the maintainer's own data | AG-9.28, AG-9.29 | `d50220713`, 2026-12-23 |
 | R16 | Final passes and the two first-time journeys | Not measured with a person: the owner removed the timed journeys on 2026-12-23. By script with a stub captain, `verify-onboarding.sh` took 10.4 s from install to a landed mission (budget 600 s), and the A2A checklist 0.02 s from the card to the first answer. The timed journeys with typed answers (35 s in AG-12.4, 2.4 s in AG-13.3) have no script in the repository and were not run again | AG-13.5 | Script: `d50220713`, 2026-12-23 |
 
@@ -114,20 +114,22 @@ for a consult and a mission, and 90,000 for a person's harness. Both harness tok
 ## R14: scale
 
 Thirty requests each, on an 18-core Mac that was busy with other work, so the figures are advisory. The SQLite column is from
-`d50220713` on 2026-12-23 (`perf-baseline.sh`, 200 vessels and 2,000 missions, load average 22), the PostgreSQL column and both
-wake lag rows from 2026-12-19. [PERFORMANCE.md](PERFORMANCE.md#an-organization-of-500-200) has the load beside each figure of
-2026-12-19, and the figures for dispatch beside the earlier baseline.
+`7017c5789` on 2026-12-24 (`perf-baseline.sh`, 200 vessels and 2,000 missions, load average 9 to 11), the median 95th percentile
+of four runs taken in turn with four of `7b1f1560c`, the PostgreSQL column and both wake lag rows from 2026-12-19.
+[PERFORMANCE.md](PERFORMANCE.md#an-organization-of-500-200) has the load beside each figure of 2026-12-19, and the figures for
+dispatch beside the earlier baseline.
 
 | What | SQLite | PostgreSQL |
 |---|---:|---:|
-| Organization tree of 50 executives, 95th percentile | 109.6 ms | 90.4 ms |
-| Directory by duty, 95th percentile | 38.7 ms | 38.7 ms |
-| Needs You, 95th percentile | 30.0 ms | 33.3 ms |
+| Organization tree of 50 executives, 95th percentile | 26.8 ms | 90.4 ms |
+| Directory by duty, 95th percentile | 2.6 ms | 38.7 ms |
+| Needs You, 95th percentile | 13.9 ms | 33.3 ms |
 | Wake lag, 200 orders due at one instant, mean | 1,649 ms | 3,922 ms |
 | Wake lag, the same orders, longest | 1,713 ms | 4,650 ms |
 
-`perf-baseline.sh` does not measure wake lag: the run of 2026-12-19 timed it apart, and that was not repeated. A run a few minutes
-earlier, at load average 50, gave 56.8 ms, 33.4 ms and 120.2 ms for the first three rows. On `7b1f1560c` (2026-12-22, load average
-10) they were 27.2 ms, 2.8 ms and 15.8 ms. Directory by duty was ten times slower in both runs of 2026-12-23, which a run on a
-quiet machine would have to confirm before it counts as a regression. The 95th percentile of wake lag was not recorded. The tool
-`find_employees` was not measured again after the last fixes.
+`perf-baseline.sh` does not measure wake lag: the run of 2026-12-19 timed it apart, and that was not repeated. Directory by duty
+did not get slower after `7b1f1560c`: run in turn on the same load, both commits gave 2.2 to 6.1 ms, and a figure near 38 ms
+did not come back. Needs You did: from `7cb1130c4` a page read the name of each card's vessel and employee one at a time, about
+50 more statements for 25 cards. That cost a few milliseconds at load 10 and doubled it at load 25 (131 ms against 63 to 70).
+`7017c5789` reads them in one query each, and Needs You is level with `7b1f1560c` again (12.4 to 16.8 ms against 13.3 to 19.7).
+The 95th percentile of wake lag was not recorded. The tool `find_employees` was not measured again after the last fixes.
