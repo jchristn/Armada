@@ -15,7 +15,7 @@ is `v2.0.0`, and fixes follow as `v2.0.1` and so on.
 
 `Services.ReleaseVersion` compares the places below with `ProductVersion`, except where the table says that no test reads
 them, and fails when one differs. All of them said 2.0.0 on
-2026-12-22, on commit `7b1f1560c`. For a patch release, change them together, on the maintainer's word, and run the suite.
+2026-12-23, on commit `d50220713`. For a patch release, change them together, on the maintainer's word, and run the suite.
 
 | Place | What holds the version | 2.0.0 |
 |---|---|---|
@@ -41,10 +41,24 @@ An agent can prepare every step and run every check. These acts are the maintain
    report blocks by itself.
 2. **Run the manual workflows** on that commit: `full.yml`, `db-parity.yml`, `install-verify.yml` and `security.yml`.
 3. **Set the date.** `## v2.0.0 (unreleased)` in [CHANGELOG.md](../CHANGELOG.md) and `## 2.0.0 (unreleased)` in
-   `src/Armada.VSCode/CHANGELOG.md` get the day of the tag.
+   `src/Armada.VSCode/CHANGELOG.md` get the day of the tag. `scripts/common/set-release-date.sh 2.0.0` changes those two
+   lines and nothing else (a second argument, `yyyy-mm-dd`, gives another day than today), and refuses unless each file has
+   its heading once. Commit the two files.
 4. **Approve the names of the client packages**, if they are published with this release. Until then `sdk/typescript` has
-   `"private": true` and `sdk/python` the classifier `Private :: Do Not Upload`, and no registry takes them. Say whether the
-   Python package is tried on TestPyPI first: PyPI takes each version once.
+   `"private": true` and `sdk/python` the classifier `Private :: Do Not Upload`, and no registry takes them, TestPyPI
+   included. Approving them means one commit that removes those two lines. Say whether the Python package is tried on
+   TestPyPI first: PyPI takes each version once. The names, and what the registries said on 2026-12-23 (read only, no
+   login):
+
+   | Package | Name | Registry | On 2026-12-23 |
+   |---|---|---|---|
+   | TypeScript client (`sdk/typescript`) | `armada-ai-client` | npm | Not taken (`npm view armada-ai-client` 404) |
+   | Python client (`sdk/python`), imported as `armada_client` | `armada-ai-client` | PyPI and TestPyPI | Not taken on either (`pip index versions`, and `/pypi/armada-ai-client/json` 404) |
+   | CLI tool (`src/Armada.Helm`, command `armada`) | `Armada.Helm` | nuget.org | Not taken: no version was ever published under this id, and the owner `jchristn` has no package named Armada |
+
+   Names close to these belong to others: `armada-ai` on npm and on PyPI (another orchestration tool for coding agents),
+   and `armada-client` on PyPI (G-Research's Armada), whose module is also called `armada_client`. A Python environment
+   with both packages has one `armada_client` folder, written by whichever was installed last.
 5. **Merge** `feature/v2.0.0` into `main`.
 6. **Build and push the images** before anyone deploys from the merged commit, because the compose files and manifests name them:
    the Admiral, dashboard, proxy and onboarding images. `build-all.sh` in the root builds all four.
@@ -95,6 +109,30 @@ one at a time, and put what they print in the readiness report.
    keeps its last numbers and says so.
 5. **The documents.** Run the `Docs.` suites.
 
+### One upload to TestPyPI
+
+When the maintainer orders it (step 4), the Python package goes to TestPyPI once, from the commit that removed the
+classifier `Private :: Do Not Upload`: TestPyPI refuses that classifier as PyPI does, and `twine check` does not look for it.
+The maintainer provides a TestPyPI API token: scoped to the project `armada-ai-client` if the project exists there, or for
+the whole account for the first upload, which creates the project. No `~/.pypirc` is needed: twine knows the name
+`testpypi`, and takes the token from the environment.
+
+```bash
+python3 -m venv /tmp/twine-venv && /tmp/twine-venv/bin/pip install build twine
+rm -rf /tmp/armada-py-dist
+/tmp/twine-venv/bin/python -m build --outdir /tmp/armada-py-dist sdk/python
+/tmp/twine-venv/bin/twine check --strict /tmp/armada-py-dist/*
+export TWINE_USERNAME=__token__
+read -rs TWINE_PASSWORD && export TWINE_PASSWORD      # paste the pypi-... token; it stays out of the shell history
+/tmp/twine-venv/bin/twine upload --repository testpypi --non-interactive /tmp/armada-py-dist/*
+unset TWINE_PASSWORD
+```
+
+Then install it in a new virtual environment, with the dependencies from PyPI:
+`pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ armada-ai-client==2.0.0`,
+and `import armada_client`. TestPyPI also takes each version once: a second try needs a new version number, which is the
+maintainer's to give.
+
 ## 1. Decide what is in the release
 
 Pick the commit you intend to tag and make sure `main` (or the release branch) is at it. Read the intended release
@@ -107,10 +145,19 @@ If the release changes the database schema, confirm that the migration is regist
 
 ## 2. Continuous integration is green
 
-Every push and pull request runs only the quick smoke test, `.github/workflows/ci.yml`: a warning-free Release build
-on Linux and the fast suites (`Models`, `Client`, `Metrics`, `Database` on SQLite, `Runtimes`; about a minute).
-Nothing in the repository runs on a schedule. The full verification is manual: run
-`.github/workflows/full.yml` (Actions > full > Run workflow) on the release commit. Every job must be green:
+Every push and pull request runs the quick checks of `.github/workflows/ci.yml`: a warning-free Release build on Linux
+with the fast suites (`Models`, `Client`, `Metrics`, `Database` on SQLite, `Runtimes`) and a few targeted groups (runtime
+logins, the Kubernetes manifests, pipeline contracts and routing), the dashboard build, the Kubernetes manifests checked
+with kubeconform, and the two client packages:
+
+- The TypeScript client: `npm ci`, `npm run typecheck`, `npm test` and `npm run build` in `sdk/typescript`. The package is
+  marked private, so nothing can publish it until the maintainer approves its name.
+- The Python client: `scripts/common/generate-python-sdk.sh --check`, then `mypy`, `ruff check .`, `ruff format --check .`,
+  `pytest` and a wheel build in `sdk/python`. Its classifier `Private :: Do Not Upload` keeps it off PyPI until the
+  maintainer approves its name.
+
+ci.yml must be green on the release commit. Nothing in the repository runs on a schedule. The full verification is
+manual: run `.github/workflows/full.yml` (Actions > full > Run workflow) on the release commit. Every job must be green:
 
 - `dotnet build src/Armada.sln -c Release -warnaserror` on Windows, macOS, and Linux (NuGet vulnerability-audit
   warnings `NU1900`-`NU1904` are left as warnings). A new compiler warning fails the build.
@@ -119,15 +166,13 @@ Nothing in the repository runs on a schedule. The full verification is manual: r
 - The dashboard: `npm ci`, `npm run build`, and `npm run test:run` in `src/Armada.Dashboard`.
   The dashboard's `dist/` is build output and is not committed (it is in `.gitignore`); the Docker images, the
   release workflow and the deploy scripts build it from source, so there is no committed copy to drift.
-- The TypeScript client: `npm ci`, `npm run typecheck`, `npm test` and `npm run build` in `sdk/typescript`. The package is
-  marked private, so nothing can publish it until the maintainer approves its name.
-- The Python client: `scripts/common/generate-python-sdk.sh --check`, then `mypy`, `ruff check .` and `pytest` in
-  `sdk/python`. Its classifier `Private :: Do Not Upload` keeps it off PyPI until the maintainer approves its name.
 - The mobile app: typecheck, lint, Jest, route screens, and the parity manifest.
 - The TUI parity gate: `python3 scripts/tui/generate-parity-manifest.py --check` (the manifest matches the dashboard
   source and has no planned entries).
-- The compose check: every file in `docker/` renders with `docker compose config`, and each still refuses to render
-  without its required secret (`ARMADA_INITIAL_ADMIN_PASSWORD`, `ARMADA_PROXY_PASSWORD`).
+- The compose check: `docker/armada/compose.yaml`, `docker/armada/compose.split.yaml` and `docker/proxy/compose.yaml`
+  render with `docker compose config`, and each still refuses to render without each of its required secrets
+  (`ARMADA_INITIAL_ADMIN_PASSWORD` and `ARMADA_GRAFANA_ADMIN_PASSWORD` for the two Armada files, `ARMADA_PROXY_PASSWORD`
+  for the proxy).
 
 Run `.github/workflows/security.yml` too: it fails on a NuGet package with a known vulnerability, a high or critical
 dashboard npm advisory, or a mobile advisory outside its reviewed allowlist.
