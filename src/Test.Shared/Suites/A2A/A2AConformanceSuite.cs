@@ -69,7 +69,8 @@ namespace Test.Shared.Suites.A2A
                 Case("freezes_reject", "A freeze of the employee or its tenant rejects a task at once, with armadaCode Frozen and without the freeze's reason", A2AWireCases.FreezesRejectAsync),
                 Case("rejection_read_across_its_save", "A rejection read with a binding taken before its save still carries armadaCode, and is not rebuilt from the record", A2AWireCases.RejectionReadAcrossItsSaveAsync),
                 Case("content_types", "Data parts and text files are read; a picture or a file named by address is ContentTypeNotSupported", A2AWireCases.ContentTypesAsync),
-                Case("cancel_stops_turn", "Cancelling a task stops the turn that runs for it", A2AWireCases.CancelStopsTurnAsync)
+                Case("cancel_stops_turn", "Cancelling a task stops the turn that runs for it", A2AWireCases.CancelStopsTurnAsync),
+                Case("peer_traffic_locks_nobody_out", "A peer's good credential is no failed sign-in: many of its requests leave the address open, while bad credentials still close it", PeerTrafficLocksNobodyOutAsync)
             };
         }
 
@@ -594,6 +595,27 @@ namespace Test.Shared.Suites.A2A
             A2ATask refused = (await client.SendMessageAsync(work).ConfigureAwait(false)).Task!;
             AssertEqual(TaskState.Rejected, refused.Status.State, "a peer works on no vessel");
             AssertEqual("Forbidden", CodeOf(refused));
+        }
+
+        private static async Task PeerTrafficLocksNobodyOutAsync(A2AWorld world)
+        {
+            AuthContext admin = AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, true, true, "Session");
+            A2APeerRegistration partner = await world.Server.Server!.Components.Peers.RegisterAsync(admin, new A2APeerRequest { Name = "busy", Employees = new List<string> { world.Executive.Id } }).ConfigureAwait(false);
+            // The limiter reads the settings object it was made with, so a small limit keeps the case short.
+            world.Server.Server!.Components.Settings.LoginRateLimit.MaxFailuresPerAddress = 5;
+            int limit = world.Server.Server!.Components.Settings.LoginRateLimit.MaxFailuresPerAddress;
+            string cardUrl = world.AgentUrl + "/.well-known/agent-card.json";
+            using HttpClient peer = world.Http(partner.Credential);
+            for (int i = 0; i <= limit; i++)
+                AssertEqual(HttpStatusCode.OK, (await peer.GetAsync(cardUrl).ConfigureAwait(false)).StatusCode, "the peer reads the card, request " + i);
+
+            using HttpClient person = world.Http(world.Server.AdminToken);
+            AssertEqual(HttpStatusCode.OK, (await person.GetAsync(world.Server.BaseUrl + "/api/v1/status").ConfigureAwait(false)).StatusCode, "after the peer's requests a person's token still works from the same address");
+
+            using HttpClient guesser = world.Http("arm_not_a_token");
+            for (int i = 0; i <= limit; i++)
+                AssertEqual(HttpStatusCode.Unauthorized, (await guesser.GetAsync(cardUrl).ConfigureAwait(false)).StatusCode, "a bad credential, request " + i);
+            AssertEqual((HttpStatusCode)429, (await person.GetAsync(world.Server.BaseUrl + "/api/v1/status").ConfigureAwait(false)).StatusCode, "bad credentials at the agent address still lock the address out");
         }
 
         private static async Task<A2AProtocolException?> CatchAsync<T>(Func<Task<T>> call)
