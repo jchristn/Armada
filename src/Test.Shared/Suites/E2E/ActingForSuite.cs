@@ -36,6 +36,7 @@ namespace Test.Shared.Suites.E2E
             return new TestSuiteDescriptor(SuiteId, "Acting for people (AG-2.14, AG-2.21)", new List<TestCaseDescriptor>
             {
                 Case("allow_from_now_on", "An ask is approved and allowed from now on only by an elevated person who confirms the authority shown, and the next act runs without asking", TestTags.Positive, AllowFromNowOnAsync),
+                Case("server_wide_refused", "An executive of a tenant admin that calls backup or stop_server is refused at once, names a server administrator, and nothing waits in Needs You", TestTags.Negative, ServerWideAsync),
                 Case("person_behind", "An executive with the authority does not use it for a person who could not do the act, and the objective keeps that person", TestTags.Negative, PersonBehindAsync),
                 Case("limit_through_delegation", "Work handed down to another employee still acts for the member it runs for, and is limited by that member", TestTags.Negative, DelegationAsync),
                 Case("own_request", "The person whose request raised a proposal approves it when the act is one they could do, and nobody else of the tenant sees it", TestTags.Positive, OwnRequestAsync),
@@ -115,6 +116,29 @@ namespace Test.Shared.Suites.E2E
             using DatabaseDriver db = await OpenDatabaseAsync(fx);
             Voyage voyage = (await db.Voyages.EnumerateAsync(admin.TenantId, new EnumerationQuery(10))).Objects.Single();
             AssertNotNull(voyage.LineageId, "the work has a lineage");
+        }
+
+        // Fuzz finding 2: such a call became a proposal that no tenant admin may approve and no server administrator can read.
+        private static async Task ServerWideAsync(E2EServerFixture fx)
+        {
+            E2ETenantUser admin = await E2ETenantUser.CreateAsync(fx.AuthClient, "actserverwide");
+            using HttpClient person = admin.CreateSessionClient(fx);
+            Conversation thread = await ThreadAsync(person);
+            using McpToolClient turn = await TurnAsync(fx, admin, thread.Id);
+            List<string> shown = (await turn.ListEveryToolAsync()).Select(t => t.Name).ToList();
+            foreach (string tool in new[] { "backup", "stop_server" })
+            {
+                AssertFalse(shown.Contains(tool), tool + " is not offered to the turn");
+                McpToolCallResult refused = await turn.CallToolResultAsync(tool, "{}");
+                AssertTrue(refused.IsError, tool + " is refused: " + refused.Text);
+                AssertContains("Only a server administrator can do this: " + tool + ".", refused.Text ?? "", tool + " says who can");
+                AssertContains("ServerAdminOnly", refused.Text ?? "", tool + " carries its code");
+            }
+
+            using DatabaseDriver db = await OpenDatabaseAsync(fx);
+            AssertEqual(0, (await db.Proposals.EnumerateByConversationAsync(admin.TenantId, thread.Id, ProposalStatusEnum.Pending)).Count, "no proposal waits");
+            AssertFalse((await InboxAsync(person)).Any(i => (i.Title.Contains("backup", StringComparison.OrdinalIgnoreCase) || i.Title.Contains("stop", StringComparison.OrdinalIgnoreCase))), "nothing in Needs You");
+            AssertEqual(HttpStatusCode.OK, (await fx.AuthClient.GetAsync("/api/v1/status")).StatusCode, "the server still runs");
         }
 
         private static async Task DelegationAsync(E2EServerFixture fx)

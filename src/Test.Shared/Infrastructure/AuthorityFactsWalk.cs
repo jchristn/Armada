@@ -10,7 +10,7 @@ namespace Test.Shared.Infrastructure
     /// </summary>
     public static class AuthorityFactsWalk
     {
-        private const int _Flags = 11;
+        private const int _Flags = 12;
 
         /// <summary>
         /// The combinations.
@@ -47,6 +47,7 @@ namespace Test.Shared.Infrastructure
                         Directs = (flags & 512) != 0,
                         AllowsProvisioning = (flags & 32) != 0,
                         OnForeignHarbor = (flags & 1024) != 0,
+                        IsServerWide = (flags & 2048) != 0,
                         IsRelayed = caller == AuthorityCallerEnum.Person && (flags & 128) != 0,
                         IsAccountHeld = caller == AuthorityCallerEnum.Person && (flags & 256) != 0
                     };

@@ -154,6 +154,7 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | `RuntimeLoginUnsupportedOnHost` | The host of the login does not support the operation. | Update the Harbor, or use another host. |
 | `ScheduleOutOfBounds` | A standing order's interval or cron schedule is outside the floor of 5 minutes and the ceiling of 7 days. | Change the interval or the cron expression as the message says. |
 | `SecretInContent` | The redactor found a secret in an artifact. The rule that matched is named; nothing was stored. | Remove the secret and send it again. |
+| `ServerAdminOnly` | The act concerns the whole server, and only a server administrator does it. The run of an employee is refused at once, and nothing waits for an approver. | Stop, and tell the person to ask a server administrator to run it. |
 | `SettingsRevisionConflict` | The usage selection policy changed after it was read. | Read the settings again, then save. |
 | `ShadowRun` | A shadow run called a tool that writes. A shadow run only reads and submits. | Put what you would have done in the result. |
 | `ShadowUnsupported` | No captain that can run the employee can enforce a read-only run. | Add a captain whose runtime has a read-only mode, or use a trial. |

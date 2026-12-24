@@ -44,6 +44,11 @@ namespace Armada.Core.Authorization
         public const string HarborOwnerOnlyCode = "HarborOwnerOnly";
 
         /// <summary>
+        /// Code of a server-wide act that the run of an employee asked for. Only a server administrator does it, and nothing waits.
+        /// </summary>
+        public const string ServerAdminOnlyCode = "ServerAdminOnly";
+
+        /// <summary>
         /// The rows, in the order they are tried.
         /// </summary>
         public static IReadOnlyList<AuthorityDecisionRow> Rows
@@ -87,6 +92,8 @@ namespace Armada.Core.Authorization
                 // What no authority and no approval changes.
                 new AuthorityDecisionRow("An employee asks for a person's act, or calls a tool for people", f => IsEmployee(f) && (f.IsPersonOnly || f.Audience == ToolAudienceEnum.PeopleOnly), refused, AuthorityReasonEnum.PersonOnly, PersonOnlyCode),
                 new AuthorityDecisionRow("An employee calls something with no declaration", f => IsEmployee(f) && !f.IsDeclared, refused, AuthorityReasonEnum.Undeclared),
+                // No tenant admin may approve such an act and no server administrator reads the tenant's proposals, so asking would wait for nobody.
+                new AuthorityDecisionRow("An employee asks for an act that concerns the whole server", f => IsEmployee(f) && f.IsServerWide, refused, AuthorityReasonEnum.ServerAdminOnly, ServerAdminOnlyCode),
                 new AuthorityDecisionRow("A run calls a tool for runs", f => IsEmployee(f) && f.Audience == ToolAudienceEnum.RunsOnly, allowed, AuthorityReasonEnum.RunPlumbing),
                 new AuthorityDecisionRow("A frozen employee would answer what waits for it", f => IsEmployee(f) && f.Audience == ToolAudienceEnum.Holder && f.IsFrozen, refused, AuthorityReasonEnum.Frozen, FrozenCode),
                 new AuthorityDecisionRow("A run answers what waits for it, which the service checks", f => IsEmployee(f) && f.Audience == ToolAudienceEnum.Holder, allowed, AuthorityReasonEnum.RunPlumbing),

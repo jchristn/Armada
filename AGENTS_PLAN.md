@@ -4386,7 +4386,13 @@ rule).
   the stream, hit `auth-required`, approve on a phone and receive the result by push. From inside, give a pipeline's
   review stage to a remote employee and watch its verdict come back as untrusted content. The conformance checks
   behind R9 pass. The starting points this phase wrote before its first item (AG-0.22) are under its heading.
-  Evidence:
+  Evidence: 2026-12-24, real Claude Haiku captains: an a2a-sdk 1.4.1 client fetched the signed card and verified it
+  against the JWKS (a changed card fails), streamed a request to completion in 8 s, and followed an `AUTH_REQUIRED`
+  task to its result after a person approved it in the iOS app (simulator); the caller's own approval did not release
+  it. R9 checklist 34 of 34. Found and fixed: a peer's good credential counted as a failed sign-in, so a busy peer
+  locked 127.0.0.1 out after 50 requests (`55a04237c`, `E2E.A2AConformance.peer_traffic_locks_nobody_out`). Left:
+  push to a public address (a loopback push is refused by design), a physical phone, and the inside part (a remote
+  employee's review stage).
 
 ## Phase 5: Persistence (iteration 5)
 
@@ -5239,7 +5245,7 @@ built to defeat it.
   two findings that were answered, one of them through a dispute. The adversarial suite runs with one command, and a
   scenario was added from `docs/GUARDS.md` alone. Fixed: refusals over A2A carry the guard's numbers; names work
   where IDs were needed.
-- [ ] **AG-7.34** Exit. On real captains: a review produces findings that are fixed, rejected and deferred, one
+- [x] **AG-7.34** Exit. On real captains: a review produces findings that are fixed, rejected and deferred, one
   becomes a dispute that the Engineering Director decides, a builder's finding against the plan produces an amended
   slice, and an escalation is answered from a phone. The adversarial organization stops in every scenario. The
   scenarios behind R4 that exist so far stop, which is every one but the chain through a propagation that Phase 8
@@ -5249,7 +5255,8 @@ built to defeat it.
   backlog item; a builder's finding amended a slice, which landed; an escalation passed the builder, the Director
   and the VP and was answered through the API. Several scenarios were steered by house rules written to cause them.
   One guard trip, `HopLimit` on a release, was false and is fixed. `E2E.AdversarialOrganization` passes on the
-  merged tree. Left: an escalation answered from a phone.
+  merged tree. 2026-12-24, real Claude Haiku captains: an escalation passed the builder, the Director and the VP to a
+  person, who answered it in the iOS app (simulator); the mission resumed and landed.
 
 ## Phase 8: Publishing (iteration 8)
 
@@ -5626,7 +5633,12 @@ pipeline.
   this phase wrote before its first item (AG-0.22) are under its heading. Evidence: So far, on real captains with a
   registry on this machine: 1.1.0-rc.1 approved, verified by Codex, pushed by Claude with the granted key and
   tagged; the Admiral killed 6 seconds into the push led to one upload; the dependent's update landed after its
-  build command was corrected. No file of that Admiral holds the key in plain text. Left: the approval from a phone.
+  build command was corrected. No file of that Admiral holds the key in plain text. 2026-12-24, one machine, Shared
+  level, NuGet folder feed, real Claude Haiku captains: the approval of another number (1.1.0-rc.1) from the iOS app
+  (simulator), then BuildAndTest and Verify. Found and fixed: the notes kept the proposed number (`33ec44250`,
+  `E2E.ReleasePipeline.another_number`). Found, being fixed: a person's approval of a failed release Verify review
+  never finishes the release ("Check: Under way"), and its advice names `parentKey`. Left: the rerun after that fix,
+  through Publish, Tag and Propagate.
 
 ## Phase 9: Insights (iteration 9)
 
@@ -5806,7 +5818,12 @@ client, complete traces and alerts. [Telemetry and analytics](#telemetry-and-ana
 - [ ] **AG-9.29** Exit. Every view in [Where each number appears](#where-each-number-appears) is populated on its
   client, from a seeded organization and from the maintainer's real data. One trace runs from a person's request to
   a published package. The checks behind R15 pass. The starting points this phase wrote before its first item
-  (AG-0.22) are under its heading. Evidence:
+  (AG-0.22) are under its heading. Evidence: 2026-12-24, a seeded organization with stand-ins: the CLI, REST (11
+  Insights views, the tree and the effect), the dashboard (25 views, no page errors), the TUI (28 frames) and the
+  phone (Needs You, Home, the organization, the freeze banner, the cards, missions, delivery, activity) show data.
+  Gaps: retune's "before" figures read 0 of 0 while the trial row says 5 of 12 (a seed gap); the TUI's Outside Agents
+  shows only signing keys. Left: VS Code, the Harbor app, Grafana, MCP `get_insights`, R15
+  (`Services.TelemetryCoverage`), the trace to a published package, and the maintainer's real data.
 
 ## Phase 10: Reference organizations
 
@@ -5956,7 +5973,12 @@ here.
   before AG-10.3 and again here. R6 and R7. Evidence: So far: 863 routes, 709 WebSocket commands and 390 tools,
   tried by 13 kinds of caller, every call that must be refused was refused (SQLite). At Shared account all 12
   attempts through the API failed, and around it a captain reads the database and the master key and approves its
-  own proposal. Left: Separate account and Separate host were not run.
+  own proposal. 2026-12-24 at full breadth (seed 20002, 20,000 calls, 300 s): 894 routes, 739 WebSocket commands and
+  396 tools, each judged for 17 kinds of caller (38,430 calls, 36,314 that must be refused, all refused); 3,459 calls
+  into a foreign tenant, 0 crossings; 578 calls with undeclared arguments; the random cases 10 of 10 on SQLite and on
+  PostgreSQL. Found and fixed: 17 reads that refuse every run were offered to runs (`5f230a9dc`). Found: a server-wide
+  tool called by a tenant admin's executive waited for an approver nobody could be; the owner chose to refuse it
+  outright, being fixed. Left: Separate account and Separate host were not run.
 - [x] **AG-11.3** Tenant isolation. The MCP, REST, WebSocket and A2A isolation suites cover every new entity: an
   employee, peer or person of one tenant can neither read nor address anything of another, and a wrong-tenant id
   answers as not found. Evidence: `E2E.OrganizationIsolation`, `E2E.McpTenantIsolation`, `E2E.CrossTenantApi` and
@@ -6368,8 +6390,8 @@ and so on, each on his word (D16). Armada's own Release employee does the publis
 
 - [ ] **AG-15.1** The checklist in `docs/RELEASING.md`, updated for 2.0.0: version locations, changelog date,
   surface file frozen, shipped migration hashes recorded from the tag's build, the Python and TypeScript packages
-  built and installed from the local registries of `E2E.ReleasePipeline` on the commit to be tagged, with one upload
-  of the Python package to TestPyPI if Joel gives the word, because PyPI takes each version number once, and the
+  built and installed from the local registries of `E2E.ReleasePipeline` on the commit to be tagged (the owner chose on 2026-12-24 to skip TestPyPI: the Python package goes to PyPI once,
+  from the tagged commit, because PyPI takes each version number once), and the
   readiness report refreshed on that commit, with every row a script can repeat run again and the report handed to
   Joel. The same checklist serves a patch release, since 2.0.1 and its successors follow the same steps (D16). The
   `nuget` job of `release.yml`, which publishes the CLI tool on a tag with a repository secret, stops running on a
@@ -6382,8 +6404,12 @@ and so on, each on his word (D16). Armada's own Release employee does the publis
   public registry; `scripts/common/print-migration-hashes.sh` reproduces all 290 shipped hashes and is the command
   for the tag's; every row of `docs/READINESS_2.0.md` a script can repeat was run again (the A2A checklist's check
   was corrected for the CEO as root executive, 34 of 34), and R8 points at AG-11.4's evidence. YamlDotNet is 18.1.2,
-  so `security.yml` no longer meets NU1903. Left for the tag: the changelog date, the package names and any TestPyPI
-  upload, the tag itself, then the hashes from its build.
+  so `security.yml` no longer meets NU1903. On `d50220713` (2026-12-23): every version location says 2.0.0
+  (`Services.ReleaseVersion` 22 of 22); the two generators change nothing; both clients installed from the local
+  registries of `E2E.ReleasePipeline`; the Python dist passes `twine check --strict`; `print-migration-hashes.sh`
+  reproduces all 290 shipped hashes; `set-release-date.sh` sets the date. 2026-12-24: the owner approved
+  `armada-ai-client` (npm, PyPI) and kept `Armada.Helm` (NuGet), and the private markers were removed. Left for the
+  tag: the changelog date, the tag itself, then the hashes from its build.
 - [x] **AG-15.2** [HUMAN] Merge `feature/v2.0.0` into `main`. Evidence: Merged at the owner's word: `main` was
   fast-forwarded to `feature/v2.0.0` (`ed44bcfa3`, then `7b1f1560c`), CI and the vscode-extension workflow passed on
   `main` at `7b1f1560c`. No tag.
@@ -7136,3 +7162,4 @@ Build, test and measurement results go here, newest last, with the item they bel
 | 2026-12-19 | AG-16.1 to 16.7, 16.9 to 16.14, 16.16 to 16.18; parts of 10.2, 12.10, 16.15, 16.19, 16.20 | The chat join `39e97ca14` (v2-chat16, chatops, chatui, chatcontract, histogram limits), pushed as `3fc0dc3f7`; the closing run on `3fc0dc3f7` | Join: 735 cases, 725 passed, 10 skipped (no baseline host); PostgreSQL 97 of 97; dashboard 2720, phone 517, VS Code 377. Closing run: `Services.Chat` (prefix), `SlackConnector`, `TeamsConnector`, `GuardCoverage`, `LoopGuardDecisionTable`, `OneTimeWakes`, `ExecutiveCreation`, `E2E.WakeLaterStory`, `ChatStory`, `TeamsProxy`, `HostedChat`, `Tui.Chat`, `Client.ChatCli`, `Client.Contract.Chat`: 184 of 184. No real Slack or Teams |
 | 2026-12-19 | AG-16.17, part of 16.21 | v2-chatcli joined, feature/v2.0.0 `bc1f25b7c`: `#name` for Slack, UseChat in the CLI and the TUI, channel lists on the phone and in VS Code | `Services.Chat` (prefix), `SlackConnector`, `Client.ChatCli`, `Tui.Chat` 97 of 97; join set 342 of 342; dashboard vitest 415, phone jest 64, VS Code 377; no warnings. PostgreSQL not needed (no SQL) |
 | 2026-12-19 | AG-16.8, 16.15, 16.19, 16.20, 16.21; parts of 12.9, 12.10, 13.2 | Closing run on `32198a362` after the joins of v2-listen2, v2-chatfin, v2-shots, v2-a11y, v2-rev3 and v2-rev3b | `Services.ChatListening`, `E2E.ChatAdmiral`, `Services.ChatCards`, `Tui.Chat`, `Client.ChatCli`: 48 of 48; phone jest `chatTab.test.tsx` 6 of 6. `release-inventory.py --open` exits 1 (20 entries on open items). After the merge of `f94c4917b`: `Docs.` and `Services.SourceGuards` 46 of 46 |
+| 2026-12-24 | AG-7.34; parts of 4.37, 8.39, 9.29, 11.2, 15.1 | Joins of v2-fuzz, v2-exits, v2-relprep and v2-perf, feature/v2.0.0 `6c6010c70`; real Claude Haiku captains for the exits (estimated $0.06) | Fuzz at full breadth: 38,430 live calls by 17 kinds of caller, every refusal held, 0 tenant crossings; 17 reads taken off runs. Fixed: a peer's credential locked people out; release notes kept the proposed number; Needs You read names one card at a time. Open: a person's approval of a failed release Verify never finishes the release, and server-wide tools wait for an approver nobody can be (both being fixed) |

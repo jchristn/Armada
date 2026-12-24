@@ -3,7 +3,7 @@ requires = ["hatchling==1.27.0"]
 build-backend = "hatchling.build"
 
 [project]
-# A working name. The classifier below makes PyPI refuse an upload until a name is approved.
+# The name the owner approved on 2026-12-24.
 name = "armada-ai-client"
 version = "2.0.0"
 description = "Python client for an Armada Admiral: typed REST calls, paging, errors and the event socket."
@@ -11,7 +11,6 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 classifiers = [
-    "Private :: Do Not Upload",
     "Programming Language :: Python :: 3",
     "Typing :: Typed",
 ]

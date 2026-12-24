@@ -108,5 +108,10 @@ namespace Armada.Core.Authorization
         /// and its hold has not ended.
         /// </summary>
         public bool IsAccountHeld { get; set; } = false;
+
+        /// <summary>
+        /// Whether the act concerns the whole server, so that only a server administrator may do it.
+        /// </summary>
+        public bool IsServerWide { get; set; } = false;
     }
 }
