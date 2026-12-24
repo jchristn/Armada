@@ -93,6 +93,14 @@ namespace Armada.Core.Services
                 return Given(deployment.Status == DeploymentStatusEnum.Denied ? "Denied" : "Approved", deployment.ApprovedByUserId, null, deployment.ApprovedUtc);
             }
 
+            if (itemId.StartsWith(Constants.FreezeIdPrefix, StringComparison.Ordinal))
+            {
+                // A freeze is answered by releasing it (or by raising the limit that released it); who did is kept.
+                Freeze? freeze = await _Database.Freezes.ReadAsync(itemId, token).ConfigureAwait(false);
+                if (freeze == null || freeze.ReleasedUtc == null || !String.IsNullOrEmpty(tenantId) && !String.Equals(freeze.TenantId, tenantId, StringComparison.Ordinal)) return null;
+                return Given("Released", freeze.ReleasedByUserId, null, freeze.ReleasedUtc);
+            }
+
             if (itemId.StartsWith(Constants.MissionIdPrefix, StringComparison.Ordinal))
             {
                 // A review does not keep the verdict, only who gave it. A mission that waits again has a new question.

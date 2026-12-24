@@ -174,6 +174,12 @@ namespace Test.Shared.Suites.Services
             AssertEqual(FreezeStateEnum.Released, (await rig.Db.Freezes.ReadAsync(work.Id))!.State);
             AttentionEvent attention = (await rig.Db.AttentionEvents.EnumerateAsync(EmployeeFixture.TenantA, DateTime.UtcNow.AddHours(-1), DateTime.UtcNow.AddHours(1))).Single();
             AssertEqual(AttentionActEnum.Released, attention.Act);
+            // Answered once more, from another device: it says who released it, not only that it no longer waits.
+            InboxAnswerResult<InboxAnswer> again = await Answers(rig).AnswerAsync(rig.Fx.Admin, work.Id, new InboxAnswerRequest { Option = "release", Reason = "Again" }, AttentionSignals.Read(_ => null, null));
+            AssertEqual(409, again.StatusCode, again.Message ?? "");
+            AssertNotNull(again.Answered, "who answered: " + again.Message);
+            AssertEqual("Released", again.Answered!.Answer);
+            AssertContains("You already answered this", again.Message ?? "", "the person's own answer from another device");
         }
 
         private static async Task GroupsAsync(EscalationRig rig)
