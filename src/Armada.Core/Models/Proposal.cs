@@ -271,6 +271,13 @@ namespace Armada.Core.Models
         /// </summary>
         public StandingAllowPreview? StandingAllow { get; set; } = null;
 
+        /// <summary>
+        /// For a pending proposal whose permission does not reach the act (Reason OutOfScope): the place it does not reach,
+        /// as narrow as the act, each part with its display name. Only in reads for a person; null otherwise.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxLinkedIds)]
+        public List<AuthorityPlace>? MissingPlace { get; set; } = null;
+
         #endregion
 
         #region Private-Members

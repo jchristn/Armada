@@ -7,6 +7,7 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.answerer_kind_enum import AnswererKindEnum
 from ..types import UNSET, Unset
 from ..wire import camel_names, utc_text
 
@@ -18,6 +19,7 @@ _WIRE_NAMES = camel_names(
     "Answer",
     "AnsweredByUserId",
     "AnsweredByEmployeeId",
+    "AnsweredByKind",
     "AnsweredByName",
     "AnsweredUtc",
 )
@@ -32,6 +34,7 @@ class AlreadyAnsweredDetail:
         answer (None | str | Unset):
         answered_by_user_id (None | str | Unset):
         answered_by_employee_id (None | str | Unset):
+        answered_by_kind (AnswererKindEnum | None | Unset):
         answered_by_name (None | str | Unset):
         answered_utc (datetime.datetime | None | Unset):
     """
@@ -41,6 +44,7 @@ class AlreadyAnsweredDetail:
     answer: None | str | Unset = UNSET
     answered_by_user_id: None | str | Unset = UNSET
     answered_by_employee_id: None | str | Unset = UNSET
+    answered_by_kind: AnswererKindEnum | None | Unset = UNSET
     answered_by_name: None | str | Unset = UNSET
     answered_utc: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -72,6 +76,14 @@ class AlreadyAnsweredDetail:
         else:
             answered_by_employee_id = self.answered_by_employee_id
 
+        answered_by_kind: None | str | Unset
+        if isinstance(self.answered_by_kind, Unset):
+            answered_by_kind = UNSET
+        elif isinstance(self.answered_by_kind, AnswererKindEnum):
+            answered_by_kind = self.answered_by_kind.value
+        else:
+            answered_by_kind = self.answered_by_kind
+
         answered_by_name: None | str | Unset
         if isinstance(self.answered_by_name, Unset):
             answered_by_name = UNSET
@@ -101,6 +113,8 @@ class AlreadyAnsweredDetail:
             field_dict["AnsweredByUserId"] = answered_by_user_id
         if answered_by_employee_id is not UNSET:
             field_dict["AnsweredByEmployeeId"] = answered_by_employee_id
+        if answered_by_kind is not UNSET:
+            field_dict["AnsweredByKind"] = answered_by_kind
         if answered_by_name is not UNSET:
             field_dict["AnsweredByName"] = answered_by_name
         if answered_utc is not UNSET:
@@ -149,6 +163,23 @@ class AlreadyAnsweredDetail:
 
         answered_by_employee_id = _parse_answered_by_employee_id(d.pop("AnsweredByEmployeeId", UNSET))
 
+        def _parse_answered_by_kind(data: object) -> AnswererKindEnum | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                answered_by_kind_type_0 = AnswererKindEnum(data)
+
+                return answered_by_kind_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(AnswererKindEnum | None | Unset, data)
+
+        answered_by_kind = _parse_answered_by_kind(d.pop("AnsweredByKind", UNSET))
+
         def _parse_answered_by_name(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -181,6 +212,7 @@ class AlreadyAnsweredDetail:
             answer=answer,
             answered_by_user_id=answered_by_user_id,
             answered_by_employee_id=answered_by_employee_id,
+            answered_by_kind=answered_by_kind,
             answered_by_name=answered_by_name,
             answered_utc=answered_utc,
         )

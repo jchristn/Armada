@@ -19,11 +19,11 @@ Queued --> Testing --> Landed
 Cancelled  Failed
 ```
 
-- **Queued** -- waiting to be picked up by a processing run.
-- **Testing** -- merged into a temporary integration branch; tests are running.
-- **Landed** -- tests passed and the merge was pushed to the target branch.
-- **Failed** -- merge conflict or test failure.
-- **Cancelled** -- manually removed from the queue.
+- **Queued**: waiting to be picked up by a processing run.
+- **Testing**: merged into a temporary integration branch; tests are running.
+- **Landed**: tests passed and the merge was pushed to the target branch.
+- **Failed**: merge conflict or test failure.
+- **Cancelled**: manually removed from the queue.
 
 The `MergeStatusEnum` also defines **Passed**, which is reserved. The queue service lands an entry as soon as its tests pass, so it does not currently leave entries in `Passed`; it is treated as an active (non-terminal) status wherever entries are counted.
 
@@ -33,11 +33,11 @@ Terminal states: `Landed`, `Failed`, `Cancelled`.
 
 ## Processing Flow
 
-1. **Acquire global lock** -- only one queue processing run can happen at a time across *all* vessels and target branches. There is a single lock on the entire `MergeQueueService` instance, not one lock per vessel, plus a durable cross-instance lease (`merge-queue:process`, 15-minute TTL) so that only one Admiral processes the queue when several share a database. If either is already held, the call returns immediately (no-op). This means that if you call `process_merge_queue` while a previous run is still working through entries, the second call is silently dropped. Within a single processing run, however, independent vessel+target-branch groups are processed in parallel (see step 3).
+1. **Acquire global lock**: only one queue processing run can happen at a time across *all* vessels and target branches. There is a single lock on the entire `MergeQueueService` instance, not one lock per vessel, plus a durable cross-instance lease (`merge-queue:process`, 15-minute TTL) so that only one Admiral processes the queue when several share a database. If either is already held, the call returns immediately (no-op). This means that if you call `process_merge_queue` while a previous run is still working through entries, the second call is silently dropped. Within a single processing run, however, independent vessel+target-branch groups are processed in parallel (see step 3).
 
-2. **Fetch queued entries** -- all entries with status `Queued` are loaded, ordered by priority (lower number = higher priority) then by creation time.
+2. **Fetch queued entries**: all entries with status `Queued` are loaded, ordered by priority (lower number = higher priority) then by creation time.
 
-3. **Group by vessel + target branch** -- entries targeting the same vessel and branch form a group. Groups are processed **in parallel** using `Task.WhenAll`. Each group is wrapped in error isolation (`ProcessGroupSafeAsync`) so that one group's failure does not affect other groups. Entries *within* each group remain strictly sequential: each entry is merged, tested, and landed before the next entry in the same group begins. Each entry gets its own temporary worktree path, so the integration worktrees do not collide. Note, however, that different groups may still resolve to the same underlying bare repository when they target different branches on the same vessel.
+3. **Group by vessel + target branch**: entries targeting the same vessel and branch form a group. Groups are processed **in parallel** using `Task.WhenAll`. Each group is wrapped in error isolation (`ProcessGroupSafeAsync`) so that one group's failure does not affect other groups. Entries *within* each group remain strictly sequential: each entry is merged, tested, and landed before the next entry in the same group begins. Each entry gets its own temporary worktree path, so the integration worktrees do not collide. Note, however, that different groups may still resolve to the same underlying bare repository when they target different branches on the same vessel.
 
 4. **For each entry in a group** (sequential within the group):
    1. Mark the entry as `Testing`.
@@ -216,7 +216,7 @@ Nothing is migrated for you: every `LocalMerge` you set in 1.0.0 now merges with
      | jq -r '.Objects[] | select(.LandingMode == "LocalMerge") | "\(.Id) \(.Name)"'
    ```
 
-2. **Switch each one to `MergeAndPush`.** Dashboard: Vessels > the vessel's actions > Edit > Landing Mode > **Merge and Push -- local merge, then push to the remote** > Save. TUI: Vessels > edit the vessel > Landing Mode > Merge and Push > Save. REST (read the vessel, change the field, write it back):
+2. **Switch each one to `MergeAndPush`.** Dashboard: Vessels > the vessel's actions > Edit > Landing Mode > **Merge and Push -- verify and push to the remote** > Save. TUI: Vessels > edit the vessel > Landing Mode > Merge and Push > Save. REST (read the vessel, change the field, write it back):
 
    ```bash
    curl -s -H "Authorization: Bearer $TOKEN" http://localhost:7890/api/v1/vessels/vsl_abc123 \
@@ -247,11 +247,11 @@ After a mission's work has landed, Armada can automatically clean up the mission
 
 ## Configuration
 
-- **`LandingMode`** (in `ArmadaSettings`, default `MergeAndPush`) -- global landing policy. Can be overridden per-vessel (`Vessel.LandingMode`) or per-voyage (`Voyage.LandingMode`).
-- **`BranchCleanupPolicy`** (in `ArmadaSettings`) -- global branch cleanup policy. Can be overridden per-vessel (`Vessel.BranchCleanupPolicy`).
-- **`MergeQueueTestCommand`** (in `ArmadaSettings`) -- default test command to run for entries that don't specify their own. Can be overridden per entry via the `testCommand` parameter on `enqueue_merge`.
-- **`MergeQueueRequeueLimit`** (default 3, 0 to 10, clamped) -- how many times a push that is not a fast-forward is requeued from a fresh fetch, and how many times a lost landing handoff is enqueued again, before the entry or mission fails. 0 fails at once.
-- **`MergeQueueBatchSize`** (default 1, which is off; 1 to 20, clamped) -- batched landing: up to this many entries of one group are merged, verified once, and pushed together, with bisection when verification fails.
-- **`MergeQueueLeaseSeconds`** (default 900, 5 to 14400, clamped) -- lifetime of the processing lease. The Admiral that holds it renews it before every entry, so a long pass with several builds is never taken over by another instance; a crashed holder's lease expires after this long.
-- **`DocksDirectory`** -- parent directory for temporary merge worktrees. Worktrees are created under `_merge-queue/` within this directory.
-- **`ReposDirectory`** -- fallback repository path when a vessel's `LocalPath` is not set.
+- **`LandingMode`** (in `ArmadaSettings`, default `MergeAndPush`): global landing policy. Can be overridden per-vessel (`Vessel.LandingMode`) or per-voyage (`Voyage.LandingMode`).
+- **`BranchCleanupPolicy`** (in `ArmadaSettings`): global branch cleanup policy. Can be overridden per-vessel (`Vessel.BranchCleanupPolicy`).
+- **`MergeQueueTestCommand`** (in `ArmadaSettings`): default test command to run for entries that don't specify their own. Can be overridden per entry via the `testCommand` parameter on `enqueue_merge`.
+- **`MergeQueueRequeueLimit`** (default 3, 0 to 10, clamped): how many times a push that is not a fast-forward is requeued from a fresh fetch, and how many times a lost landing handoff is enqueued again, before the entry or mission fails. 0 fails at once.
+- **`MergeQueueBatchSize`** (default 1, which is off; 1 to 20, clamped): batched landing. Up to this many entries of one group are merged, verified once, and pushed together, with bisection when verification fails.
+- **`MergeQueueLeaseSeconds`** (default 900, 5 to 14400, clamped): lifetime of the processing lease. The Admiral that holds it renews it before every entry, so a long pass with several builds is never taken over by another instance; a crashed holder's lease expires after this long.
+- **`DocksDirectory`**: parent directory for temporary merge worktrees. Worktrees are created under `_merge-queue/` within this directory.
+- **`ReposDirectory`**: fallback repository path when a vessel's `LocalPath` is not set.

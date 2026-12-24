@@ -481,6 +481,13 @@ namespace Armada.Core.Services
                         judgeBlockReason = blockingReason;
                         _Logging.Warn(_Header + "judge mission " + mission.Id + " blocked landing, sent to review: " + blockingReason);
                     }
+                    else if (!rejectedPass && isBlockingVerdict && exhibitsAffectedCase
+                        && await _Context.ReviewResumption.HoldAsync(mission, captain.Id, token).ConfigureAwait(false))
+                    {
+                        // A blocking finding of this review is in dispute: the review waits for the decision instead of failing
+                        // the voyage. Upheld sends the work back to its builder; overruled runs the review again.
+                        _Logging.Info(_Header + "judge mission " + mission.Id + " (" + blockingReason + ") waits for the decision of a dispute");
+                    }
                     else if ((rejectedPass || !isBlockingVerdict || !exhibitsAffectedCase)
                         && await _Context.OutputRepairService.TryScheduleOutputRepairAsync(mission, blockingReason, token).ConfigureAwait(false))
                     {
@@ -537,6 +544,14 @@ namespace Armada.Core.Services
                 {
                     reworkScheduled = true;
                     _Logging.Info(_Header + mission.EmployeeName + " mission " + mission.Id + " reported a blocking defect; sent back to the Worker for rework");
+                }
+
+                // A block whose finding is in dispute waits for the decision, as a Judge's does.
+                if (!reworkScheduled && verifierCaseShown && !mission.RequiresReview
+                    && await _Context.ReviewResumption.HoldAsync(mission, captain.Id, token).ConfigureAwait(false))
+                {
+                    reworkScheduled = true;
+                    _Logging.Info(_Header + mission.EmployeeName + " mission " + mission.Id + " reported a blocking defect that is in dispute; it waits for the decision");
                 }
 
                 // A block that can be neither repaired nor sent back fails the stage. A review-gated stage whose block shows no
@@ -617,7 +632,7 @@ namespace Armada.Core.Services
 
             // Pipeline handoff: if missions in the same voyage depend on this one, prepare them
             bool preparedDownstreamStages = false;
-            if (!failedForScopeViolation && !awaitingManualReview)
+            if (!failedForScopeViolation && !awaitingManualReview && !MissionStateMachine.IsWaiting(mission.Status))
             {
                 preparedDownstreamStages = await _Context.MissionHandoffService.TryHandoffToNextStageAsync(mission, token).ConfigureAwait(false);
             }
@@ -630,7 +645,8 @@ namespace Armada.Core.Services
 
             // A review that no stage reads is settled here too, so its findings are up to date when the voyage ends. The
             // recorder of the attempt adds the outcome to this artifact.
-            if ((mission.Status == MissionStatusEnum.WorkProduced || mission.Status == MissionStatusEnum.Failed) && FindingContract.Reviews(DutyResolver.OfOrBuild(mission)))
+            if ((mission.Status == MissionStatusEnum.WorkProduced || mission.Status == MissionStatusEnum.Failed || mission.Status == MissionStatusEnum.AwaitingAnswer)
+                && FindingContract.Reviews(DutyResolver.OfOrBuild(mission)))
                 await new HandoffArtifactService(_Database, _Logging, _Context.Findings).RecordAttemptAsync(mission, null, captain, null, token).ConfigureAwait(false);
 
             if (mission.Status == MissionStatusEnum.Failed ||

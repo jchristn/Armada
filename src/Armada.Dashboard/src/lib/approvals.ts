@@ -14,17 +14,20 @@ export function permissionName(t: Translate, kind: string | null | undefined): s
 
 /**
  * Why the act needed an approval: the rule that stopped it, with the permission that would have let it through. A
- * permission that does not reach the act names the place, from the allowance that would cover it (as narrow as the act).
+ * permission that does not reach the act names the place: the server sends it named (`missingPlace`), else it comes from the
+ * allowance that would cover it (as narrow as the act) with the names the caller knows.
  */
-export function proposalRuleText(t: Translate, proposal: Pick<Proposal, 'reason' | 'missingKind'> & { standingAllow?: Proposal['standingAllow'] }, nameOf: (scope: AuthorityScope) => string | null | undefined = () => null): string {
+export function proposalRuleText(t: Translate, proposal: Pick<Proposal, 'reason' | 'missingKind'> & { standingAllow?: Proposal['standingAllow']; missingPlace?: Proposal['missingPlace'] }, nameOf: (scope: AuthorityScope) => string | null | undefined = () => null): string {
   if (proposal.missingKind) {
     const permission = permissionName(t, proposal.missingKind);
-    const scopes = (proposal.standingAllow?.scopes ?? []).filter((scope) => scope.value !== '*');
-    // A place known only by its id (a vessel, a fleet) is named only when the caller can name it.
-    const nameable = scopes.length > 0 && scopes.every((scope) => !ID_SCOPES.has(scope.kind) || !!nameOf(scope));
+    const place = proposal.missingPlace ?? null;
+    const scopes: AuthorityScope[] = (place ?? proposal.standingAllow?.scopes ?? []).filter((scope) => scope.value !== '*');
+    const named = (scope: AuthorityScope) => place?.find((part) => part.kind === scope.kind && part.value === scope.value)?.name || nameOf(scope) || null;
+    // A place known only by its id (a vessel, a fleet) is named only when the server or the caller can name it.
+    const nameable = scopes.length > 0 && scopes.every((scope) => !ID_SCOPES.has(scope.kind) || !!named(scope));
     switch (proposal.reason) {
       case 'OutOfScope': return nameable
-        ? t('Its permission "{{permission}}" does not reach {{place}}.', { permission, place: scopeText(t, scopes, nameOf) })
+        ? t('Its permission "{{permission}}" does not reach {{place}}.', { permission, place: scopeText(t, scopes, named) })
         : t('Its permission "{{permission}}" does not reach this place.', { permission });
       case 'LimitReached': return t('It has reached the limit of its permission "{{permission}}".', { permission });
       case 'Expired': return t('Its permission "{{permission}}" has ended.', { permission });

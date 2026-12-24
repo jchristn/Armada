@@ -314,6 +314,19 @@ describe('approvals center', () => {
     await waitFor(() => expect(screen.getByText('You are all caught up.')).toBeTruthy());
   });
 
+  it('names the place a permission does not reach from what the server sent, with no lookup of its own', async () => {
+    api.getInbox.mockResolvedValue([ASK_ITEM]);
+    api.getInboxItem.mockResolvedValue({
+      ...ASK_ITEM, options: [{ name: 'approve' }, { name: 'deny' }],
+      proposal: {
+        id: 'prp_1', conversationId: 'thr_1', toolName: 'dispatch', argumentsText: '{"vesselId":"vsl_1"}', source: 'Captain', status: 'Pending', summaryText: 'Dispatch 1 mission',
+        reason: 'OutOfScope', missingKind: 'Dispatch', employeeId: 'emp_1', missingPlace: [{ kind: 'Vessel', value: 'vsl_1', name: 'storefront' }],
+      },
+    } as never);
+    await renderApprovals();
+    await waitFor(() => expect(screen.getByTestId('proposal-missing-prp_1')).toHaveTextContent(/Its permission "Start work" does not reach Vessel: storefront\./));
+  });
+
   it.each([['Partner Co', true], [null, false]])('marks a proposal with the peer whose task waits for it (%s)', async (waitingPeerName, marked) => {
     api.getInbox.mockResolvedValue([ASK_ITEM]);
     api.getInboxItem.mockResolvedValue({

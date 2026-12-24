@@ -48,6 +48,10 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(MissionStateMachine.IsValidInternalTransition(MissionStatusEnum.Complete, MissionStatusEnum.Cancelled), "a completed mission is never cancelled");
                 AssertFalse(MissionStateMachine.IsValidInternalTransition(MissionStatusEnum.Cancelled, MissionStatusEnum.Cancelled), "a terminal status is not rewritten");
                 AssertTrue(MissionStateMachine.IsValidInternalTransition(MissionStatusEnum.WorkProduced, MissionStatusEnum.WorkProduced), "a non-terminal status may be rewritten to update fields");
+                AssertTrue(MissionStateMachine.IsValidInternalTransition(MissionStatusEnum.WorkProduced, MissionStatusEnum.AwaitingAnswer), "a finished review whose finding is in dispute waits for the decision");
+                AssertTrue(MissionStateMachine.IsValidInternalTransition(MissionStatusEnum.AwaitingAnswer, MissionStatusEnum.WorkProduced), "upheld, the waiting review has done its job and the rework hangs off it");
+                AssertFalse(MissionStateMachine.IsValidTransition(MissionStatusEnum.WorkProduced, MissionStatusEnum.AwaitingAnswer), "an operator cannot make work wait");
+                AssertFalse(MissionStateMachine.IsValidInternalTransition(MissionStatusEnum.WorkProduced, MissionStatusEnum.AwaitingAmendment), "only a dispute holds finished work");
                 return Task.CompletedTask;
             }));
 

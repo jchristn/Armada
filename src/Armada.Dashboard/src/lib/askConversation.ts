@@ -120,13 +120,18 @@ export function mergeMessages(existing: ConversationMessage[], incoming: Convers
 
 const TERMINAL_PROPOSAL = new Set(['executed', 'failed', 'rejected', 'expired']);
 
-/** Merge two copies of a proposal; a decided proposal never goes back to Pending/Approved from a stale copy. */
+/**
+ * Merge two copies of a proposal; a decided proposal never goes back to Pending/Approved from a stale copy. The named place
+ * a permission does not reach comes only with the read of the pending list, so a copy without it (an event) keeps it.
+ */
 export function mergeProposal(prev: Proposal | undefined, next: Proposal): Proposal {
   if (!prev) return next;
   const prevDone = TERMINAL_PROPOSAL.has(String(prev.status).toLowerCase());
   const nextDone = TERMINAL_PROPOSAL.has(String(next.status).toLowerCase());
   if (prevDone && !nextDone) return { ...next, ...prev };
-  return { ...prev, ...next };
+  const merged = { ...prev, ...next };
+  if (!next.missingPlace && prev.missingPlace) merged.missingPlace = prev.missingPlace;
+  return merged;
 }
 
 function indexProposals(state: Record<string, Proposal>, messages: ConversationMessage[], extra?: Proposal[] | null): Record<string, Proposal> {

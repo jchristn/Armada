@@ -146,12 +146,13 @@ namespace Armada.Server.Ask
             if (proposal == null || proposal.Status != ProposalStatusEnum.Pending) return proposal;
             proposal.Approvers = await _Rules.ListApproversAsync(proposal, false, token).ConfigureAwait(false);
             proposal.StandingAllow = await _Rules.PreviewAllowAsync(proposal, token).ConfigureAwait(false);
+            proposal.MissingPlace = await _Rules.NameMissingPlaceAsync(proposal, proposal.StandingAllow, token).ConfigureAwait(false);
             return proposal;
         }
 
         /// <summary>
         /// Name who may approve each pending proposal of a page that the caller reads, so that a reader who may not answer one
-        /// is told who can.
+        /// is told who can, and name the place a permission does not reach (MissingPlace).
         /// </summary>
         /// <param name="proposals">Proposals the caller may read.</param>
         /// <param name="token">Cancellation token.</param>
@@ -160,8 +161,12 @@ namespace Armada.Server.Ask
         public async Task NameApproversAsync(IEnumerable<Proposal> proposals, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(proposals);
-            foreach (Proposal proposal in proposals.Where(p => p.Status == ProposalStatusEnum.Pending && (p.Approvers == null || p.Approvers.Count == 0)))
-                proposal.Approvers = await _Rules.ListApproversAsync(proposal, false, token).ConfigureAwait(false);
+            foreach (Proposal proposal in proposals.Where(p => p.Status == ProposalStatusEnum.Pending))
+            {
+                if (proposal.Approvers == null || proposal.Approvers.Count == 0) proposal.Approvers = await _Rules.ListApproversAsync(proposal, false, token).ConfigureAwait(false);
+                // The place a permission does not reach comes named, so that no client looks it up (Why it asks).
+                proposal.MissingPlace ??= await _Rules.NameMissingPlaceAsync(proposal, proposal.StandingAllow, token).ConfigureAwait(false);
+            }
         }
 
         /// <summary>

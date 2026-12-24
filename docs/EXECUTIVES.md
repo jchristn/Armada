@@ -149,7 +149,10 @@ send it a message ([A2A_API.md](A2A_API.md#first-call)).
 
 A read runs. An act runs too when the executive's authority covers it, and the conversation gets a line that says it was done.
 Anything else becomes a **proposal**: a card in the conversation and an item in Needs You that says what the executive
-wants to do, why you are the one asked, and what it would take for it not to ask next time.
+wants to do, why you are the one asked, and what it would take for it not to ask next time. When the executive holds the
+permission but it does not reach the act, Why it asks names the place by its name ("Its permission "Start work" does not
+reach Vessel: storefront."): the server sends it named in the proposal's `MissingPlace`, so the dashboard, the phone, VS Code
+and the TUI say the same without looking it up. A place whose record is gone is never shown as a bare id.
 
 Four kinds of people may answer a proposal: the executive's owner, the members of its office who may approve, the tenant's admins,
 and the person whose message raised it. Each of them may approve only an act their own role covers. The choices are:

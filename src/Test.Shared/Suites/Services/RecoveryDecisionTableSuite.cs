@@ -179,6 +179,25 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(WorkRecoveryActionEnum.Fail, recovery.Decide(mission, cause).Action, cause.ToString());
             }));
 
+            cases.Add(Case("a_review_waiting_on_a_dispute_is_left_alone", "A review that waits for the decision of a dispute (AwaitingAnswer) is never started again, failed or charged by any cause; the decision starts it", () =>
+            {
+                foreach (RecoveryTableKey key in AllKeys().Where(k => k.Status == MissionStatusEnum.AwaitingAnswer && k.DutyKind == RecoveryDecisionTable.KindOf(DutyEnum.Judge)))
+                    AssertEqual(WorkRecoveryActionEnum.NoAction, RecoveryDecisionTable.Find(key).Action, key.ToString());
+
+                Armada.Core.Settings.ArmadaSettings settings = new Armada.Core.Settings.ArmadaSettings();
+                UnlandedWorkRecovery recovery = new UnlandedWorkRecovery(settings);
+                Mission review = new Mission { Status = MissionStatusEnum.AwaitingAnswer, Duty = DutyEnum.Judge, AdmiralRestartRecoveries = settings.MaxAdmiralRestartRecoveries };
+                foreach (RecoveryCauseEnum cause in Enum.GetValues<RecoveryCauseEnum>())
+                {
+                    WorkRecoveryVerdict verdict = recovery.Decide(review, cause);
+                    AssertEqual(WorkRecoveryActionEnum.NoAction, verdict.Action, cause + ": " + verdict.Row.Name);
+                    AssertEqual(null, verdict.Reason, cause + " is not a failure");
+                }
+
+                AssertEqual(settings.MaxAdmiralRestartRecoveries, review.AdmiralRestartRecoveries, "deciding spends nothing");
+                AssertEqual(0, review.ModelTimeoutRecoveries + review.ProcessExitRecoveries + review.HostLostRecoveries, "nor any other allowance");
+            }));
+
             cases.Add(Case("employee_kinds", "Judge reviews; Architect, ProductManager and Recorder plan; every other employee does the work", () =>
             {
                 AssertEqual(RecoveryDutyKindEnum.Review, RecoveryDecisionTable.KindOf(DutyEnum.Judge));

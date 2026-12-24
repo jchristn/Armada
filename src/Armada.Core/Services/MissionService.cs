@@ -412,7 +412,7 @@ namespace Armada.Core.Services
             _Context.ScratchWorkspaces = new ScratchWorkspaceService(_Database, _Settings, _Logging);
             _Context.PlanAmendments = new PlanAmendmentService(_Context);
             _Context.Findings = new FindingService(_Database, _Logging) { Amendments = _Context.PlanAmendments, Guard = _Context.Lineages.Guard };
-            _Context.ReviewResumption = new DecidedReviewResumption(_Context);
+            _Context.ReviewResumption = new DecidedReviewResumption(this, _Context);
             _Context.InterruptedCompletions = new InterruptedCompletions(this, _Context);
             _Context.Pass = _Pass;
             _Context.PromptTemplates = _PromptTemplates;

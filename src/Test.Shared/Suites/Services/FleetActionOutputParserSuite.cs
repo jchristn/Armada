@@ -52,8 +52,9 @@ namespace Test.Shared.Suites.Services
             });
             Add("parser_cancelled_during_large_report", () => {
                 string output = "[" + String.Join(",", System.Linq.Enumerable.Repeat("{\"RuleID\":\"generic-key\",\"Secret\":\"sensitive-value\"}", 250000)) + "]";
+                // A deadline that has passed by the time the parser runs. CancelAfter(1) raced the parse on a fast runner.
                 using CancellationTokenSource deadline = new();
-                deadline.CancelAfter(1);
+                deadline.Cancel();
                 AssertThrows<OperationCanceledException>(() => FleetActionParserRegistry.Get("gitleaks-json")!.Parse(output, deadline.Token));
             });
             Add("severity_counts", () => {
