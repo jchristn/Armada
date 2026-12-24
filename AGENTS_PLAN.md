@@ -6316,7 +6316,14 @@ Phase 13 repeats both passes on the whole product, as a person will install it.
   a person.
 - [ ] **AG-13.4** Fix and verify. Every blocker and major finding from AG-13.1 to AG-13.3 and every minor finding
   carried forward from the iterations is fixed, or deferred by Joel's decision with the reason recorded. Each
-  fix is checked by the reviewer who raised it. Evidence:
+  fix is checked by the reviewer who raised it. Evidence: So far: v2-minors (16 commits on `079f85fc8`, joined in
+  `2acdddb29`) fixed 14 of the 15 minors carried from AG-11.11 and AG-13.1 (journey2 and vsc13), each failing first
+  where a test applies; the fifteenth (the Executives page opening on the CEO) is not a bug, and the review tour's
+  doc was corrected. Suites 86 of 86 and 177 of 177, jest 2,031, vitest 2,901, VS Code 389. Left: a freeze released
+  with no person recorded still reads "It no longer waits for an answer."; the phone and VS Code say "this place" for
+  a vessel or fleet they cannot name; a disputed blocking finding fails the review and the voyage before the dispute
+  is decided (R1 run 2, for the owner's decision); the findings AG-13.2 and AG-13.3 still owe; each fix checked by
+  the reviewer who raised it (here the fixing session checked against the walk reports).
 - [ ] **AG-13.5** Record. The findings, their dispositions and the two R16 times are written into the Validation
   log. Evidence:
 
