@@ -117,6 +117,15 @@ verifies or publishes, a captain target or time limits. An employee that does no
 publishes never verifies. A dispatch with this pipeline is refused. Whoever verifies is given the release notes, and a list of what is in
 each built file with sizes and SHA-256, so that it can compare them with the commit.
 
+**When Verify does not pass.** A release runs in no voyage, so a Judge that blocks it starts no rework round.
+
+- A Judge that fails the release (`FAIL` or `NEEDS_REVISION`) stops it, and nothing is published. If the finding is wrong, retry the
+  release: it builds and verifies again. If it is right, cancel the release, fix what the finding names (a version location, the
+  changelog, or what the release notes rest on), land the fix and start a new release.
+- A Judge that reports a conflict in what it was asked (`SPEC_CONFLICT`) sends Verify to a review in Needs You. Approve it if the
+  finding is wrong: Verify ends as passed, the review finishes without landing anything (a Judge changes no file), and the release
+  goes on to Publish, or ends there for a dry run. Deny it if the finding is right: the release stops and nothing is published.
+
 `GET` and `PUT /api/v1/vessels/{id}/release-settings` hold the tag pattern, the smoke command and the **version locations**: a file and a
 pattern for each place that names the version. Armada finds the common ones itself. A change to one of them outside a release is
 refused, unless a person approved that version for the objective.

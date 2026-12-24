@@ -345,6 +345,17 @@ namespace Armada.Core.Services
             mission.FailureKind = null;
             if (!await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.Review }, MissionStatusEnum.WorkProduced, null, token).ConfigureAwait(false)) return mission;
 
+            // AG-8.39: a mission that lands nothing (a Judge, an Audit, a mission without a dock) has no diff to land, so the
+            // approval finishes it, as the completion path does when no review is asked. Landing left it WorkProduced for ever.
+            if (StageCompletionHandler.LandsNothing(mission))
+            {
+                await _Context.StageCompletionHandler.FinishApprovedWithoutLandingAsync(mission, token).ConfigureAwait(false);
+                if (dock != null) await ReclaimMissionDockAsync(dock.Id, token).ConfigureAwait(false);
+                _Context.MissionWaitCoordinator.RequestDispatch();
+                await _Context.MissionHandoffService.UpdateVoyageTerminalStatusAsync(mission.VoyageId, token).ConfigureAwait(false);
+                return await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false) ?? mission;
+            }
+
             if (dock == null)
             {
                 mission.FailureReason = "Review approved but the mission dock was unavailable for landing.";

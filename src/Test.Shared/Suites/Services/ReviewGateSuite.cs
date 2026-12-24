@@ -266,6 +266,29 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("approved_read_only_review_completes_without_landing", "An approved review of a mission that lands nothing completes it and never sends it to landing (AG-8.39)", TestTags.Negative, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
+                ReviewScenario scenario = await CreateScenarioAsync(testDb.Driver, includeDownstreamStage: false).ConfigureAwait(false);
+                Mission audit = scenario.WorkerMission;
+                audit.Mode = MissionModeEnum.Audit;
+                await testDb.Driver.Missions.UpdateAsync(audit).ConfigureAwait(false);
+                int landings = 0;
+                // A landing of no diff that leaves the mission as it found it, as the real one did for a release Verify.
+                scenario.Missions.OnMissionComplete = (mission, dock) => { landings++; return Task.CompletedTask; };
+
+                await scenario.Missions.HandleCompletionAsync(scenario.WorkerCaptain, audit.Id).ConfigureAwait(false);
+                Mission held = (await testDb.Driver.Missions.ReadAsync(audit.Id).ConfigureAwait(false))!;
+                AssertEqual(MissionStatusEnum.Review, held.Status, "the review gate holds the report");
+
+                await scenario.Missions.ApproveReviewAsync(audit.Id, "usr_reviewer", "Fine").ConfigureAwait(false);
+                Mission approved = (await testDb.Driver.Missions.ReadAsync(audit.Id).ConfigureAwait(false))!;
+                AssertEqual(MissionStatusEnum.Complete, approved.Status, "the approval finishes a mission that has nothing to land: " + approved.FailureReason);
+                AssertEqual(0, landings, "and never sends it to landing");
+                AssertEqual("usr_reviewer", approved.ReviewedByUserId);
+                if (held.DockId != null) AssertFalse((await testDb.Driver.Docks.ReadAsync(held.DockId).ConfigureAwait(false))!.Active, "its dock is reclaimed");
+            }));
+
             cases.Add(CaseAsync("overdue_review_keeps_a_decision_made_meanwhile", "A reviewer's decision made while the overdue reviews are handled is not overwritten", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();

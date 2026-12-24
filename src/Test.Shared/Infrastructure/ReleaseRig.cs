@@ -545,6 +545,7 @@ namespace Test.Shared.Infrastructure
             List<string> lines = new List<string>();
             foreach (string section in DutyCatalog.For(DutyEnum.Judge).RequiredSections) lines.AddRange(new[] { "## " + section, "Read package.json and ran the build; the release holds what the plan says." });
             if (Verdict != "PASS") lines.AddRange(new[] { "## Affected Case", "File: package.json:1", "Expected: the packed file is the built one. Actual: it is not. Correction: build it again." });
+            if (Verdict == "SPEC_CONFLICT") lines.AddRange(new[] { "## Spec Conflict", "The brief says the release commit adds only the version, and the repository already held the bump." });
             foreach (string line in lines) run.Say(line);
             run.Say("[ARMADA:VERDICT] " + Verdict);
             return Task.CompletedTask;
