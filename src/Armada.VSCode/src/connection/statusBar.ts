@@ -6,10 +6,16 @@ import { t, tf } from '../i18n';
 /** Command the status bar item runs: a quick pick of connection actions. */
 export const CONNECTION_ACTIONS_COMMAND = 'armada.showConnectionActions';
 
+/** The host and port of an address ("127.0.0.1:17890"), or null when it cannot be read. */
+function hostPort(baseUrl: string | undefined): string | null {
+  try { return baseUrl ? new URL(baseUrl).host || null : null; } catch { return null; }
+}
+
 /** Text, icon and tooltip of the status bar item for a state. Pure, for tests. */
 export function describeStatus(state: ConnectionState, live: LiveMode): { text: string; tooltip: string; warning: boolean } {
   const target = state.target;
-  const where = target ? (target.kind === 'local' ? t('local') : target.label) : '';
+  // A local Admiral by its address, so that two on one machine can be told apart; the tooltip says it is local.
+  const where = target ? (target.kind === 'local' ? hostPort(target.baseUrl) ?? t('local') : target.label) : '';
   switch (state.phase) {
     case 'connected': {
       const lines = [

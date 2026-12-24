@@ -257,8 +257,9 @@ too old names the last version of the extension that works with it, 1.7.0 (Exten
 Version...**). The extension then proves the credential with `GET /api/v1/whoami`. The context keys
 `armada.connected`, `armada.connectionState`, `armada.role.globalAdmin` and `armada.role.tenantAdmin` follow the result, for menus and `when` clauses.
 
-The status bar shows the state and the target (`Armada: local`, `Armada: armada.example.com`, `Armada: server too
-old`, ...), and its tooltip says where the Admiral was found and which credential is in use. Click it for connection
+The status bar shows the state and the target (`Armada: 127.0.0.1:7890` for an Admiral on this machine,
+`Armada: armada.example.com`, `Armada: server too old`, ...), and its tooltip says whether the Admiral is local, where it
+was found and which credential is in use. Click it for connection
 actions: open the dashboard, connect to another Admiral, reconnect or retry, disconnect, show the output, open the
 settings. **Armada: Show Output** opens the **Armada** log, which
 records every connection attempt and live-update change (never a token).
