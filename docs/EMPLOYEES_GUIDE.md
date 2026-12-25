@@ -20,7 +20,7 @@ is, field by field, is in [EMPLOYEES.md](EMPLOYEES.md); what each duty asks of a
 
 A mission names an **employee**. The employee's **prompt template** holds its instructions, and its **duty** tells Armada
 what the stage has to deliver: a plan, a verdict, a result with certain sections, or nothing in particular. A **captain** is
-the agent process that does the work.
+the agent process that does the work, running a harness such as Claude Code or Codex.
 
 ```
 Fleet
@@ -42,8 +42,8 @@ Employees report to each other in an organization tree. The built-in ones form a
 ## 2. The built-in employees
 
 Armada creates these built-in employees in every tenant, with the CEO, the VP Engineering, the Engineering Manager and the VP
-Product above them. They cannot be renamed or retired, but you can edit their settings and their prompt templates. Each older
-name in parentheses is still accepted.
+Product above them. They cannot be renamed or retired, but you can edit their settings and their prompt templates. A name in
+parentheses is the employee's 1.x name, which Armada still accepts.
 
 ### Software Engineer (Worker)
 
@@ -582,7 +582,8 @@ Armada appends the output format that the duty requires, so the template need no
 }
 ```
 
-Without `promptTemplateName` it uses the template of its first duty.
+Without `promptTemplateName` it uses the template of its first duty. `create_employee` is a person's tool: an employee that
+adds a colleague uses `hire_employee` ([HIRING.md](HIRING.md)).
 
 ### Add it to a pipeline
 
@@ -632,7 +633,7 @@ A pipeline stage that still names it goes to the built-in employee of its duty.
 
 | Tool | Description |
 |---|---|
-| `create_employee` | Create an employee. `name` is required |
+| `create_employee` | Create an employee, as a person. `name` is required. An employee hires with `hire_employee` ([HIRING.md](HIRING.md)) |
 | `get_employee` | Read one by `employeeId` or `name` |
 | `get_employee_track_record` | What it did, how its findings were settled, and how many seeded defects it catches |
 | `update_employee` | Change the fields you send. `employeeId` is required |
@@ -681,13 +682,5 @@ fields are in [WEBSOCKET_API.md](WEBSOCKET_API.md).
 [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#do-the-reviewers-catch-defects).
 
 `armada executive create <name>` creates an executive, the employee that people talk to. It shows first what the executive could do
-without asking; `--dry-run` stops there.
-
-```bash
-armada executive create "Product" --template VpOfProduct                        # may do nothing without asking
-armada executive create "Product" --start dispatch --vessel my-app --dry-run    # only the preview
-armada executive create "Product" --start ship --ship-by merge --fleet Web --headcount 3
-```
-
-`--start` is `ask-first`, `dispatch`, `run-a-team` or `ship`. With any but the first, name the place (`--fleet`, `--vessel` or
-`--anywhere`); Armada then asks for your password. In the dashboard, open Organization, then Employees, and press **+ Executive**.
+without asking; `--dry-run` stops there. In the dashboard, open **Organization**, then **Employees**, and press **+ Executive**.
+The starting points and their options are in [EXECUTIVES.md](EXECUTIVES.md#creating-an-executive).
