@@ -62,7 +62,7 @@ Every image that serves HTTP includes `curl`, and the compose files define healt
   worktree.
 - **Ship with confidence.** Pipelines put a test and review step between "the agent says it is done" and your main
   branch.
-- **Let AI manage AI.** An orchestrating agent (Claude Code, Codex, and others) can drive Armada itself through its
+- **Let AI manage AI.** The coding agent you work in (Claude Code, Codex and other harnesses) can drive Armada through its
   MCP tools: create voyages, watch missions, and retry failures.
 - **A record of what agents changed.** Tech leads and teams get searchable history instead of scattered terminal
   sessions.

@@ -318,11 +318,12 @@ What is not done, not measured or limited in this release. [READINESS_2.0.md](RE
   Teams over a socket is a Microsoft preview, and Teams bots do not hear each other. Through the Proxy, whoever can see a
   Teams call's token can reuse it for about an hour (inherent to Bot Framework). Deliver Teams directly when the relay is not
   trusted.
-- **The organization in real use is not measured.** The run of an organization on the maintainer's own repositories, the
-  reliability gate on 2.0 and the first-time journeys with people who do not know Armada are still to come.
-- **Leaked secret values are measured only in part.** No planted value leaked in what was run, but a full publish run with
-  planted values was not done.
-- **Clients.** The TypeScript and Python clients are not in a public registry yet. In the run with a 1.7 Admiral, the phone app
+- **The organization in real use is not measured.** An organization was not run on the maintainer's own repositories. The
+  reliability gate ran only in three short runs, on another configuration than the baseline. The first-time journeys were
+  run by script, not timed with people who do not know Armada.
+- **Leaked secret values are measured only in part.** No planted value leaked in one full release run with scripted captains.
+  PostgreSQL, a run after the registry keys are entered, and a Harbor on another computer were not part of it.
+- **Clients.** The TypeScript and Python clients (`armada-ai-client`) reach npm and PyPI with the release. In the run with a 1.7 Admiral, the phone app
   ran as a web export; an iOS or Android build and a delivered push were not tested there. The VS Code extension 2.0 works only
   with a 2.x Admiral.
 - **Split mode with Harbors is experimental.**

@@ -1928,102 +1928,6 @@ v1.0.0 is the first stable release: security hardening, a frozen and documented 
 
 **New settings worth reviewing:** `TransientOutageGraceMinutes` (default 10) and `BlockDependentsOfFailedStages` (default false; when true, the stages waiting on a failed stage show Blocked until it is restarted instead of being cancelled). Personas gain ordered captain priorities; an empty list keeps the 1.0 default-captain behavior. See [PIPELINES.md](PIPELINES.md) and [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
 
-### v1.3.0 to v1.4.0
-
-Schema migrations 131 and 132 run automatically at startup on every provider through the normal [upgrade procedure](#how-an-upgrade-runs); SQLite is backed up first. Migration 131 records the start time of each local agent process with its mission (`missions.process_started_pid`, `missions.process_started_utc`). Migration 132 adds `ask_threads.harbor_id` and `ask_threads.working_directory`, so an Ask Armada conversation can run on a Harbor in a chosen folder. Existing conversations keep running on the Admiral host in a scratch folder until you set either one.
-
-Update each Harbor along with the Admiral: a Harbor older than 1.4.0 runs an Ask conversation's folder as given and does not expand a leading `~`. No settings change is required.
-
-### v1.2.0 to v1.3.0
-
-v1.3.0 adds concurrency limits and the mission hierarchy, usage-based captain selection, and fleet action modes. Schema migrations 117 through 130 run automatically at startup on every provider through the normal [upgrade procedure](#how-an-upgrade-runs). Fresh installs and populated v1.2 upgrades run the same ordered migrations.
-
-**Before you upgrade.** Back up the database (and, for captain selection, the protected settings and usage identity). Downgrading in place is not supported: migration 121 removes columns v1.2.0 reads. To return to v1.2.0, restore the pre-upgrade backup; do not point a v1.2.0 binary at an upgraded database.
-
-#### Breaking changes
-
-These are an owner-approved [compatibility exception](COMPATIBILITY.md#history) with no deprecation period.
-
-| Removed | Replacement |
-|---|---|
-| `Vessel.AllowConcurrentMissions` | `MaxParallelVoyages` and `MaxParallelMissionsPerVoyage` (0 = unlimited). A 1.x Admiral answers a request that still sends the boolean with `400` and migration guidance. |
-| `Captain.CurrentMissionId`, `Captain.CurrentDockId` | `Captain.ActiveMissionIds`; each mission carries its own `DockId` and `ProcessId`. |
-| Helm `--allow-concurrent` | `--max-parallel-voyages` and `--max-parallel-missions-per-voyage`. |
-
-Before and after:
-
-```text
-REST    PUT /api/v1/vessels/{id}   {"AllowConcurrentMissions": true}
-     -> PUT /api/v1/vessels/{id}   {"MaxParallelVoyages": 0, "MaxParallelMissionsPerVoyage": 0}
-
-MCP     update_vessel { "allowConcurrentMissions": false }
-     -> update_vessel { "maxParallelVoyages": 1, "maxParallelMissionsPerVoyage": 1 }
-
-SDK     captain.CurrentMissionId
-     -> captain.ActiveMissionIds   (a list; recompile against the v1.3.0 Armada.Client)
-
-Helm    armada vessel update vsl_... --allow-concurrent
-     -> armada vessel update vsl_... --max-parallel-voyages 0 --max-parallel-missions-per-voyage 0
-```
-
-Helm also parses strictly now: an unknown option (`armada mission list --bogus`) or a stray extra argument fails with a non-zero exit before any request, where earlier versions ignored it.
-
-#### Concurrency and the mission hierarchy (migrations 117 to 121)
-
-| Migration | Change |
-|---|---|
-| 117 | Numeric vessel limits. `AllowConcurrentMissions=false` becomes 1/1 and `true` becomes 0/0, so existing vessels schedule as before. New vessels default to 1 voyage and 4 missions per voyage. |
-| 118 | Captain slots (`MaxConcurrency`), per-mission heartbeat and recovery, and exclusive session ids. Existing ApiEndpoint and Mux captains become concurrency 4; every other runtime becomes 1. |
-| 119 | Mission hierarchy and branch metadata (`ParentMissionId`, `BranchStrategy`, `OwnedPaths`, `Depth`) and `ReadyUtc`/`AssignedUtc`. Rescue links move from `ParentMissionId` to `RescueOfMissionId`. |
-| 120 | Indexed mission wait intervals, deleted with their mission; closed intervals are kept `Concurrency.WaitIntervalRetentionDays`. |
-| 121 | Normalizes live legacy Testing jobs to InProgress, moves process ids and session owners onto missions and sessions, and removes `captains.current_mission_id`, `captains.current_dock_id` and `vessels.allow_concurrent_missions` (SQLite uses native column removal, keeping constraints and indexes). |
-
-**What changes in scheduling after the upgrade:**
-
-- The only scheduling change on upgrade is that ApiEndpoint and Mux captains run up to 4 missions each. Set their `MaxConcurrency` back to 1 to keep serial operation.
-- The endpoint, runtime and global caps (`InferenceOptions.MaxConcurrentMissions`, runtime `MaxConcurrent`, `MaxConcurrentMissions`) now count running missions instead of working captains. With every captain at 1 the numbers are the same, so this changes behavior only together with the endpoint captain change above.
-- Lowering any limit stops new admissions and never stops running work.
-- Verification, review and landing no longer hold a captain slot.
-
-See [SCHEDULING.md](SCHEDULING.md#capacity) for how the limits combine and [CONCURRENCY_TESTING.md](CONCURRENCY_TESTING.md) to test the admission path.
-
-**Settings.** The new `Concurrency` group (defaults for new vessels and captains, `MaxCaptainConcurrency` 256, `MaxHierarchyDepth` 4, `StarvationWarningMinutes` 60, `AdmissionLockTimeoutSeconds` 30, `WaitIntervalRetentionDays`) is written into the settings file on first start and is editable at `PUT /api/v1/settings` with its revision. Setters clamp out-of-range values and log the supplied and effective values; captain defaults are normalized against `MaxCaptainConcurrency` regardless of JSON property order. Negative vessel defaults clamp to 1; zero stays unlimited. The existing `MaxConcurrentMissions` now clamps negative values to 1 and values above 10000 to 10000 instead of rejecting the settings file.
-
-**Architect plans.** Built-in Architect prompts now request `armada-plan` contract version 4 (`parent`, `ownedPaths`, `readsPaths`, `branchStrategy`); versions 2 and 3 are still accepted. (`dependsOn` was read as `parent` with a warning through 1.5.0 and has since been removed.) Untouched built-in persona briefs and prompt templates upgrade automatically; edited ones are kept. See [PIPELINES.md](PIPELINES.md#contract-version-4-hierarchy-and-owned-paths).
-
-**Planning and refinement** persistence remains SQLite-only, as in v1.2.0; the other providers keep their existing unsupported-session behavior.
-
-#### Captain selection (migrations 123 to 130)
-
-Migrations 123 through 128 add immutable selection history, capture timing, current-attempt correlation and operational uncertainty for unreserved work. Migration 127 adds immutable execution attribution, mission recovery authorizations and retained reconsideration deadlines. Migration 128 adds each captain's last assignment time, backfilled from existing mission assignments, so selection tie-breaking no longer depends on unrelated captain updates. Migration 129 adds `captain_selection_omitted_candidates`. Migration 130 rewrites the SQLite default tenant's timestamps as zone-qualified UTC; they were stored without a zone and read as local time. Existing live executions are adopted before dispatch without reconstructing historical decisions.
-
-- The `UsageSelection` mode stays `Observe` with strategy `FirstAvailable`, so routing does not change. Enforce is never enabled by the upgrade.
-- Review the group in Server settings (Captain selection) or `GET /api/v1/settings`, especially `ReservePercent`, `PerAttemptReservationPercent`, `UnknownUsageBehavior` and `DecisionRetentionDays`.
-- If you run the bundled telemetry stack, open the **Armada Captain Selection** Grafana dashboard (uid `armada-captain-selection`) and check Observe divergence and waits before considering Enforce. The **Armada Concurrency** dashboard sits beside it.
-- Decision history retention runs on every provider, pruning decisions older than `DecisionRetentionDays` (default 90) in bounded batches.
-- See the [usage selection operator guide](usage-selection/OPERATIONS.md) for moving to Enforce, and the [implementation and acceptance guide](usage-selection/ENFORCEMENT_AND_MISSION_INSPECTION.md) for inspecting captures and selection diagnostics.
-
-Migration 122 adds fleet action applicability commands and the report-only Audit and Research mission modes.
-
-#### Contract changes to act on
-
-- `POST /api/v1/missions` always answers `201` with the Mission. A mission no captain can take yet stays `Pending` and
-  carries an `X-Armada-Warning` header; earlier versions wrapped it as `{ "Mission": ..., "Warning": ... }`. Read `Id`
-  from the body in both cases. The .NET clients, Helm, the TUI, the Dashboard and Mobile read both shapes. MCP
-  `create_mission` is unchanged.
-- Mission create (REST, MCP and WebSocket) now returns once the mission is admitted, usually `Assigned`, and
-  provisions the dock and launches the agent in the background. Poll the mission, or watch `mission.status_changed`,
-  for `InProgress` instead of expecting it in the create response. A failed launch returns the mission to `Pending`.
-- The captain-selection REST routes now use the same PascalCase bodies and error envelope (`Error`, `Message`, `Data`)
-  as every other route. A stale recovery revision returns `409` with `Data.Code` `RecoveryRevisionConflict`.
-- Decision detail stores the candidates that explain a decision (the selected, proposed and requested captains, plus the
-  25 nearest to eligibility for a wait) and counts the rest by reason in `OmittedCandidates`. Decisions recorded before
-  the upgrade keep every candidate row. An automatic retry is recorded with `Trigger` `Redispatch`.
-- A request-body value that does not bind returns `400` with a message naming the field and what it accepts, and
-  `Data.Code` `InvalidJsonValue` (or `MalformedJson`) with `Data.Field`. Earlier messages named .NET types.
-- Helm writes errors and diagnostics to stderr and shows the server's own message. Scripts that parsed error text from
-  stdout must read stderr; exit codes are unchanged.
-
 ### v1.1.0 to v1.2.0
 
 **Schema migrations run automatically; review usage capture settings after upgrading.** The new schema migrations (96 to 116, including 103 to 106 for the black box) run automatically at startup, with SQLite backed up first, and every new column has a default. Docker installs pull the `v1.2.0` images (`jchristn77/armada-server:v1.2.0`, `jchristn77/armada-dashboard:v1.2.0`, `jchristn77/armada-proxy:v1.2.0`): `git pull`, then `docker/update.sh` (or `docker\update.bat`). Update each Harbor along with the Admiral.
@@ -2139,3 +2043,99 @@ new number.
 **Harbors.** Black box capture and storage run on the Admiral only; a Harbor needs no change for it. Update each
 Harbor along with the Admiral as usual. How evidence is read from Harbor docks is in
 [HARBOR.md](HARBOR.md#black-box-evidence-on-harbor-hosted-missions).
+
+### v1.2.0 to v1.3.0
+
+v1.3.0 adds concurrency limits and the mission hierarchy, usage-based captain selection, and fleet action modes. Schema migrations 117 through 130 run automatically at startup on every provider through the normal [upgrade procedure](#how-an-upgrade-runs). Fresh installs and populated v1.2 upgrades run the same ordered migrations.
+
+**Before you upgrade.** Back up the database (and, for captain selection, the protected settings and usage identity). Downgrading in place is not supported: migration 121 removes columns v1.2.0 reads. To return to v1.2.0, restore the pre-upgrade backup; do not point a v1.2.0 binary at an upgraded database.
+
+#### Breaking changes
+
+These are an owner-approved [compatibility exception](COMPATIBILITY.md#history) with no deprecation period.
+
+| Removed | Replacement |
+|---|---|
+| `Vessel.AllowConcurrentMissions` | `MaxParallelVoyages` and `MaxParallelMissionsPerVoyage` (0 = unlimited). A 1.x Admiral answers a request that still sends the boolean with `400` and migration guidance. |
+| `Captain.CurrentMissionId`, `Captain.CurrentDockId` | `Captain.ActiveMissionIds`; each mission carries its own `DockId` and `ProcessId`. |
+| Helm `--allow-concurrent` | `--max-parallel-voyages` and `--max-parallel-missions-per-voyage`. |
+
+Before and after:
+
+```text
+REST    PUT /api/v1/vessels/{id}   {"AllowConcurrentMissions": true}
+     -> PUT /api/v1/vessels/{id}   {"MaxParallelVoyages": 0, "MaxParallelMissionsPerVoyage": 0}
+
+MCP     update_vessel { "allowConcurrentMissions": false }
+     -> update_vessel { "maxParallelVoyages": 1, "maxParallelMissionsPerVoyage": 1 }
+
+SDK     captain.CurrentMissionId
+     -> captain.ActiveMissionIds   (a list; recompile against the v1.3.0 Armada.Client)
+
+Helm    armada vessel update vsl_... --allow-concurrent
+     -> armada vessel update vsl_... --max-parallel-voyages 0 --max-parallel-missions-per-voyage 0
+```
+
+Helm also parses strictly now: an unknown option (`armada mission list --bogus`) or a stray extra argument fails with a non-zero exit before any request, where earlier versions ignored it.
+
+#### Concurrency and the mission hierarchy (migrations 117 to 121)
+
+| Migration | Change |
+|---|---|
+| 117 | Numeric vessel limits. `AllowConcurrentMissions=false` becomes 1/1 and `true` becomes 0/0, so existing vessels schedule as before. New vessels default to 1 voyage and 4 missions per voyage. |
+| 118 | Captain slots (`MaxConcurrency`), per-mission heartbeat and recovery, and exclusive session ids. Existing ApiEndpoint and Mux captains become concurrency 4; every other runtime becomes 1. |
+| 119 | Mission hierarchy and branch metadata (`ParentMissionId`, `BranchStrategy`, `OwnedPaths`, `Depth`) and `ReadyUtc`/`AssignedUtc`. Rescue links move from `ParentMissionId` to `RescueOfMissionId`. |
+| 120 | Indexed mission wait intervals, deleted with their mission; closed intervals are kept `Concurrency.WaitIntervalRetentionDays`. |
+| 121 | Normalizes live legacy Testing jobs to InProgress, moves process ids and session owners onto missions and sessions, and removes `captains.current_mission_id`, `captains.current_dock_id` and `vessels.allow_concurrent_missions` (SQLite uses native column removal, keeping constraints and indexes). |
+
+**What changes in scheduling after the upgrade:**
+
+- The only scheduling change on upgrade is that ApiEndpoint and Mux captains run up to 4 missions each. Set their `MaxConcurrency` back to 1 to keep serial operation.
+- The endpoint, runtime and global caps (`InferenceOptions.MaxConcurrentMissions`, runtime `MaxConcurrent`, `MaxConcurrentMissions`) now count running missions instead of working captains. With every captain at 1 the numbers are the same, so this changes behavior only together with the endpoint captain change above.
+- Lowering any limit stops new admissions and never stops running work.
+- Verification, review and landing no longer hold a captain slot.
+
+See [SCHEDULING.md](SCHEDULING.md#capacity) for how the limits combine and [CONCURRENCY_TESTING.md](CONCURRENCY_TESTING.md) to test the admission path.
+
+**Settings.** The new `Concurrency` group (defaults for new vessels and captains, `MaxCaptainConcurrency` 256, `MaxHierarchyDepth` 4, `StarvationWarningMinutes` 60, `AdmissionLockTimeoutSeconds` 30, `WaitIntervalRetentionDays`) is written into the settings file on first start and is editable at `PUT /api/v1/settings` with its revision. Setters clamp out-of-range values and log the supplied and effective values; captain defaults are normalized against `MaxCaptainConcurrency` regardless of JSON property order. Negative vessel defaults clamp to 1; zero stays unlimited. The existing `MaxConcurrentMissions` now clamps negative values to 1 and values above 10000 to 10000 instead of rejecting the settings file.
+
+**Architect plans.** Built-in Architect prompts now request `armada-plan` contract version 4 (`parent`, `ownedPaths`, `readsPaths`, `branchStrategy`); versions 2 and 3 are still accepted. (`dependsOn` was read as `parent` with a warning through 1.5.0 and has since been removed.) Untouched built-in persona briefs and prompt templates upgrade automatically; edited ones are kept. See [PIPELINES.md](PIPELINES.md#contract-version-4-hierarchy-and-owned-paths).
+
+**Planning and refinement** persistence remains SQLite-only, as in v1.2.0; the other providers keep their existing unsupported-session behavior.
+
+#### Captain selection (migrations 123 to 130)
+
+Migrations 123 through 128 add immutable selection history, capture timing, current-attempt correlation and operational uncertainty for unreserved work. Migration 127 adds immutable execution attribution, mission recovery authorizations and retained reconsideration deadlines. Migration 128 adds each captain's last assignment time, backfilled from existing mission assignments, so selection tie-breaking no longer depends on unrelated captain updates. Migration 129 adds `captain_selection_omitted_candidates`. Migration 130 rewrites the SQLite default tenant's timestamps as zone-qualified UTC; they were stored without a zone and read as local time. Existing live executions are adopted before dispatch without reconstructing historical decisions.
+
+- The `UsageSelection` mode stays `Observe` with strategy `FirstAvailable`, so routing does not change. Enforce is never enabled by the upgrade.
+- Review the group in Server settings (Captain selection) or `GET /api/v1/settings`, especially `ReservePercent`, `PerAttemptReservationPercent`, `UnknownUsageBehavior` and `DecisionRetentionDays`.
+- If you run the bundled telemetry stack, open the **Armada Captain Selection** Grafana dashboard (uid `armada-captain-selection`) and check Observe divergence and waits before considering Enforce. The **Armada Concurrency** dashboard sits beside it.
+- Decision history retention runs on every provider, pruning decisions older than `DecisionRetentionDays` (default 90) in bounded batches.
+- See the [usage selection operator guide](usage-selection/OPERATIONS.md) for moving to Enforce, and the [implementation and acceptance guide](usage-selection/ENFORCEMENT_AND_MISSION_INSPECTION.md) for inspecting captures and selection diagnostics.
+
+Migration 122 adds fleet action applicability commands and the report-only Audit and Research mission modes.
+
+#### Contract changes to act on
+
+- `POST /api/v1/missions` always answers `201` with the Mission. A mission no captain can take yet stays `Pending` and
+  carries an `X-Armada-Warning` header; earlier versions wrapped it as `{ "Mission": ..., "Warning": ... }`. Read `Id`
+  from the body in both cases. The .NET clients, Helm, the TUI, the Dashboard and Mobile read both shapes. MCP
+  `create_mission` is unchanged.
+- Mission create (REST, MCP and WebSocket) now returns once the mission is admitted, usually `Assigned`, and
+  provisions the dock and launches the agent in the background. Poll the mission, or watch `mission.status_changed`,
+  for `InProgress` instead of expecting it in the create response. A failed launch returns the mission to `Pending`.
+- The captain-selection REST routes now use the same PascalCase bodies and error envelope (`Error`, `Message`, `Data`)
+  as every other route. A stale recovery revision returns `409` with `Data.Code` `RecoveryRevisionConflict`.
+- Decision detail stores the candidates that explain a decision (the selected, proposed and requested captains, plus the
+  25 nearest to eligibility for a wait) and counts the rest by reason in `OmittedCandidates`. Decisions recorded before
+  the upgrade keep every candidate row. An automatic retry is recorded with `Trigger` `Redispatch`.
+- A request-body value that does not bind returns `400` with a message naming the field and what it accepts, and
+  `Data.Code` `InvalidJsonValue` (or `MalformedJson`) with `Data.Field`. Earlier messages named .NET types.
+- Helm writes errors and diagnostics to stderr and shows the server's own message. Scripts that parsed error text from
+  stdout must read stderr; exit codes are unchanged.
+
+### v1.3.0 to v1.4.0
+
+Schema migrations 131 and 132 run automatically at startup on every provider through the normal [upgrade procedure](#how-an-upgrade-runs); SQLite is backed up first. Migration 131 records the start time of each local agent process with its mission (`missions.process_started_pid`, `missions.process_started_utc`). Migration 132 adds `ask_threads.harbor_id` and `ask_threads.working_directory`, so an Ask Armada conversation can run on a Harbor in a chosen folder. Existing conversations keep running on the Admiral host in a scratch folder until you set either one.
+
+Update each Harbor along with the Admiral: a Harbor older than 1.4.0 runs an Ask conversation's folder as given and does not expand a leading `~`. No settings change is required.

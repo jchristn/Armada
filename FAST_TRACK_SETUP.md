@@ -20,7 +20,7 @@ By the end of the guide:
 2. **A coding agent is installed**, either:
    - **Claude Code** (`claude`) with the model of your choice, or
    - **Codex CLI** (`codex`) wired to your OpenAI account
-   This guide assumes Windows + bash but every step is platform-agnostic.
+   The steps are the same on Windows, macOS and Linux.
 3. **Your repos live under a known root directory** (`<code-root>` in the prompts below; substitute the actual path on your machine). Sub-folders may contain umbrella directories with several repos.
 4. **Git is configured globally** (`user.name`, `user.email`, and credentials for HTTPS pushes via Git Credential Manager). The agent uses your credentials when it pushes.
 
@@ -103,6 +103,8 @@ What the agent will produce:
 - Non-git codebases (directories with `src/` and `README.md` but no `.git`) flagged separately.
 - A proposed fleet grouping (umbrella product, language, lifecycle stage, whatever fits).
 - Excluded items: scratch folders, single-file directories, top-level metadata files.
+
+Armada can do the scan itself: the MCP tools `discover_vessels` and `import_vessels`, `armada vessel import --root <code-root> --dry-run`, or **Import repositories** on the Vessels page find every git repository under a root and show which are already registered. The scan is limited to `Import.AllowedRoots` (by default, your home directory). Ask the agent to use them when you want the result to match what the dashboard shows.
 
 Review the manifest and trim. Common edits: drop archived/legacy fleets, prune `Misc/`-style umbrellas to actively-maintained packages, separate work repos from personal repos.
 
@@ -235,7 +237,7 @@ armada executive say CEO "Which of my repositories need attention first, and why
 ```
 
 You signed in with `armada login` in Step 1, and that is all it needs. An executive reads without asking. What it wants to change
-comes to you as a proposal: `armada inbox` lists them, and the dashboard shows them in the conversation under **Executives**.
+comes to you as a proposal: `armada inbox` lists them, and the dashboard shows them in the conversation under **Executives** and in **Needs You**.
 To give one product an executive of its own, see
 [Your first organization from a file](GETTING_STARTED.md#your-first-organization-from-a-file).
 
@@ -278,4 +280,4 @@ From here, you can dispatch missions, open voyages, and route work between capta
 
 ## Where captains execute (local vs. Harbor)
 
-By default the Admiral launches captains as child processes on its own machine (Local mode), and the setup above is all you need. If the Admiral runs in Split mode (`deploymentMode: "Split"`, for example in a container or on a remote host; experimental), or you set `RequireHarborForLaunch`, captains instead execute on a host-side **Harbor** runner that dials out to the Admiral and runs the CLIs where your logins and repos already live. In that case, install and start the Harbor app on your machine, point it at the Admiral, and give it a Harbor token with **Pair This Harbor...** (see `docs/HARBOR.md`); dispatched missions then run on your Harbor rather than the Admiral. Each user's launches require that user's own connected Harbor.
+By default the Admiral launches captains as child processes on its own machine (Local mode), and the setup above is all you need. When the Admiral runs in a container or on another host (split mode, experimental), captains run on a **Harbor**: a tray app on your machine that dials out to the Admiral and runs the CLIs where your logins and repositories already are. Install and start the Harbor app, point it at the Admiral, and give it a Harbor token with **Pair This Harbor...** ([docs/HARBOR.md](docs/HARBOR.md)). Whenever an eligible Harbor is connected, launches go to it. With `requireHarborForLaunch` on, a mission runs only on a connected Harbor owned by the mission's user, and waits as Pending otherwise; it never runs on the Admiral host.

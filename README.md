@@ -217,7 +217,7 @@ Armada does not replace your agent. It runs it. The comparison is with the work 
 | Land the work | Merge, push, or open PRs by hand | Landing modes: local merge, merge and push, pull request, merge queue, or none |
 | Recover from a stalled or failed agent | Notice it, then restart it | Stall detection, dock repair, relaunch, and bounded rescue missions |
 | Know what happened last week | Scroll back, read branch diffs | Searchable missions, logs, diffs, events, and an activity timeline |
-| Approve risky actions | Watch the terminal | Confirm cards and CLI tool permission requests, decided from Needs You on the web, in the TUI, or in the mobile app |
+| Approve risky actions | Watch the terminal | Proposals and CLI tool permission requests, answered from Needs You on the web, in the TUI, the CLI, VS Code or the mobile app |
 | Hand context to the next agent | Paste it again | Vessel context, playbooks, and agent memory injected automatically |
 
 **Compared with single-agent tools** (an agent CLI or IDE assistant on its own): those are the right tool for one interactive change in one checkout. Armada is for when the work outgrows one session: many tasks, many repositories, more than one runtime, or a need for gates and a record. The captains Armada runs are those same tools.
@@ -298,7 +298,7 @@ Armada does not replace your agent. It runs it. The comparison is with the work 
 
 ### Prerequisites
 
-- [.NET 10 SDK](https://dot.net/download). Armada targets `net10.0` only; .NET 8 is no longer supported as of 1.6.0.
+- [.NET 10 SDK](https://dot.net/download). Armada targets `net10.0` only.
 - At least one agent runtime on your PATH, signed in:
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (`claude`)
   - [Codex](https://github.com/openai/codex) (`codex`)
@@ -325,7 +325,7 @@ On WSL, use `scripts/wsl2/` (WSL 2) or `scripts/wsl/` (WSL 1). They have the sam
 - Harbor (an Avalonia desktop app) needs the X11 client libraries. WSLg supplies only the display, and the stock WSL images lack them, so Harbor fails with "Unable to load shared library 'libICE.so.6'" (or another of these): `sudo apt install libx11-6 libice6 libsm6 libxext6 libxrandr2 libxi6 libxcursor1 libxfixes3 libfontconfig1` (Fedora: `sudo dnf install libX11 libICE libSM libXext libXrandr libXi libXcursor libXfixes fontconfig`). `run-harbor` and `run-local` stop before building when they are missing; Harbor itself prints the same command and keeps running headless.
 - The terminal UI (`armada tui`) copies with `wl-copy`, `xclip` or `xsel` (`sudo apt install xclip`) and opens links with `xdg-open`; under WSL install `sudo apt install wslu xdg-utils` so links reach the Windows browser through `wslview`.
 
-The install script builds the solution, deploys the dashboard, and installs the `armada` CLI as a global .NET tool. The target is `net10.0`, the only framework Armada builds for. Prebuilt installers and Docker images are listed under [Deployment](#deployment).
+The install script builds the solution, deploys the dashboard, and installs the `armada` CLI as a global .NET tool. Prebuilt installers and Docker images are listed under [Deployment](#deployment).
 
 #### Behind an enterprise proxy or firewall
 
@@ -574,12 +574,12 @@ An [executive](docs/EXECUTIVES.md) is an employee you talk to. The CEO is the on
 
 ```
 You:      What failed overnight on my-api?
-claude-1: One mission failed: "Add request logging" (msn_...) on my-api. The Judge
-          returned FAIL: the new middleware is not registered in Program.cs.
+claude-1: One mission failed: "Add request logging" (msn_...) on my-api. The Code
+          Reviewer returned FAIL: the new middleware is not registered in Program.cs.
 You:      Restart it, and also dispatch a voyage to add rate limiting to the
           public endpoints.
-          [Confirm] restart_mission  { "missionId": "msn_..." }        Approve | Deny
-          [Confirm] dispatch  "Rate limiting" on my-api, 1 mission     Approve | Deny
+          [Proposal] restart_mission  { "missionId": "msn_..." }       Approve | Deny
+          [Proposal] dispatch  "Rate limiting" on my-api, 1 mission    Approve | Deny
 You:      (approves both)
 Armada:   Started: "Rate limiting" (vyg_...) - mission assigned to claude-2.
           [Work card] Rate limiting  InProgress  Build -> Judge  ....
@@ -835,7 +835,7 @@ The iPhone and iPad app is on the [App Store](https://apps.apple.com/us/app/arma
 
 Mission history on the dashboard shows completed and failed work over time. Activity gathers the cross-entity timeline, API requests, events, and model usage. Background task outcomes appear in Events, and the latest actionable failure appears in Needs You. Harbor Charts show jobs, concurrency, launch speed, link health, and tokens for one host.
 
-Token calendars supplement the existing monitoring charts in dashboard/mobile Activity → Token Usage and Harbor Charts. The TUI Token Usage tab shows daily activity; `u` opens the navigable calendar.
+Token Usage (under Activity in the dashboard and the mobile app, and in Harbor Charts) adds a calendar of daily token use. In the TUI, the Token Usage tab shows daily activity and `u` opens the calendar.
 
 ### Synthetic Activity for Screenshots
 
@@ -929,10 +929,6 @@ Browse the dashboard, Harbor desktop app, and terminal UI. Expand a section to v
 
 <details>
 <summary>Harbor desktop app (2 screenshots)</summary>
-
-### Harbor connection and activity log
-
-### Harbor status overview and connection settings
 
 ### Harbor activity and jobs over time
 
@@ -1149,7 +1145,7 @@ In a browser: open the proxy URL, sign in with the proxy password, pick a connec
 
 ### Hosted Sign-up Through Armada.Onboarding
 
-`Armada.Onboarding` is the sign-up and account service for a hosted Admiral: people sign up (with a sign-up code or openly), verify their email and get their own tenant; the portal on port 7895 then handles users, invitations, credentials, plans and Stripe billing, data export, account deletion and support cases, and staff pages for codes, accounts, support and the audit log. Build its image from `src/Armada.Onboarding/Dockerfile` and run it with the Admiral URL and a sysadmin token in `ARMADA_ONBOARDING_*` environment variables. See [docs/ONBOARDING.md](docs/ONBOARDING.md). Run the shared Admiral with `hostedMode` on; [docs/HOSTED_MODE.md](docs/HOSTED_MODE.md) explains what it enforces.
+`Armada.Onboarding` is the sign-up and account service for a hosted Admiral: people sign up (with a sign-up code or openly), verify their email and get their own tenant; the portal on port 7895 then handles users, invitations, credentials, plans and Stripe billing, data export, account deletion and support cases, and staff pages for codes, accounts, support and the audit log. Build its image from `src/Armada.Onboarding/Dockerfile` and run it with the Admiral URL and a provisioning token (`armada token create --kind provisioning`) in `ARMADA_ONBOARDING_*` environment variables. See [docs/ONBOARDING.md](docs/ONBOARDING.md). Run the shared Admiral with `hostedMode` on; [docs/HOSTED_MODE.md](docs/HOSTED_MODE.md) explains what it enforces.
 
 ---
 
@@ -1366,7 +1362,7 @@ claude mcp add --transport http --scope user armada http://localhost:7891/mcp --
 claude mcp add --scope user armada -- armada mcp stdio
 ```
 
-Check the connection with `claude mcp list`; inside Claude Code, `/mcp` lists Armada's tools. On **enterprise-managed** Claude Code this may fail with `not allowed by enterprise policy`; an administrator must allow `http://localhost:7891/mcp` in `allowedMcpServers` (see [docs/MCP_API.md](docs/MCP_API.md#http-transport)). For orchestrator instructions to paste into a `CLAUDE.md`, see [docs/INSTRUCTIONS_FOR_CLAUDE_CODE.md](docs/INSTRUCTIONS_FOR_CLAUDE_CODE.md).
+Check the connection with `claude mcp list`; inside Claude Code, `/mcp` lists Armada's tools. On **enterprise-managed** Claude Code this may fail with `not allowed by enterprise policy`; an administrator must allow `http://localhost:7891/mcp` in `allowedMcpServers` (see [docs/MCP_API.md](docs/MCP_API.md#http-transport)). For instructions to paste into a `CLAUDE.md` so Claude Code drives Armada, see [docs/INSTRUCTIONS_FOR_CLAUDE_CODE.md](docs/INSTRUCTIONS_FOR_CLAUDE_CODE.md).
 
 You do not need any of this for conversations or missions: every conversation turn and every mission gets a run token of its own, valid only while that turn or mission runs. Your own entry is kept out of every captain's launch; an Antigravity captain is refused while its profile holds one, and `armada doctor` says so. See [docs/MCP_API.md](docs/MCP_API.md#run-tokens).
 
@@ -1441,12 +1437,16 @@ For test suites, provider parity, and frontend checks, see [docs/TESTING.md](doc
 | **Armada.Helm** | CLI ([Spectre.Console](https://spectreconsole.net/)), thin HTTP client to the Admiral; hosts `armada tui` |
 | **Armada.Tui** | Terminal UI (built on the TUIKit NuGet package) covering every dashboard screen ([docs/TUI.md](docs/TUI.md)) |
 | **Armada.Mobile** | iOS and Android app (Expo / React Native) sharing the dashboard's API client, types, and translations ([docs/MOBILE.md](docs/MOBILE.md)) |
-| **Armada.Client** | Typed .NET client for the REST API and WebSocket, used by the TUI |
+| **Armada.Client** | Typed .NET client for the REST API and WebSocket, used by the TUI and the reliability gate |
 | **Armada.Harbor** | Avalonia tray app that links to the Admiral and runs agent processes, git, and worktrees on the developer's machine ([docs/HARBOR.md](docs/HARBOR.md)) |
 | **Armada.LoadGenerator** | CLI for synthetic screenshot activity through database or API targets ([docs/SYNTHETIC_ACTIVITY.md](docs/SYNTHETIC_ACTIVITY.md)) |
 | **Armada.VSCode** | VS Code extension ([src/Armada.VSCode/README.md](src/Armada.VSCode/README.md)) |
 | **Armada.Onboarding** | Sign-up and account service for a hosted Admiral ([docs/ONBOARDING.md](docs/ONBOARDING.md)) |
 | **Armada.Proxy** | Optional remote-access portal and tunnel relay ([docs/REMOTE_MGMT.md](docs/REMOTE_MGMT.md)) |
+| **Armada.Publisher** | Packaging orchestrator for the installers, driven by `publisher.json` ([BUILDING_INSTALLERS.md](BUILDING_INSTALLERS.md)) |
+| **Armada.Benchmark**, **Armada.Gate** | Benchmark harness, and the reliability gate's reference pipelines against an isolated Admiral |
+| **Armada.PerfSeed**, **Armada.DemoSeed** | Seed a throwaway data directory for the performance baseline, and the demo Admiral used for screenshots ([docs/DEMO_ADMIRAL.md](docs/DEMO_ADMIRAL.md)) |
+| **Test.Shared**, **Test.Automated**, **Test.Smoke**, **Test.Xunit**, **Test.Nunit** | The test suites, their console runner, the fast landing-gate list, and the xUnit and NUnit adapters ([docs/TESTING.md](docs/TESTING.md)) |
 
 ### Data Model
 
@@ -1512,7 +1512,7 @@ ID prefixes include `flt_` (fleet), `vsl_` (vessel), `cpt_` (captain), `msn_` (m
 | Remote access | [docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md), [docs/REMOTE_MGMT.md](docs/REMOTE_MGMT.md), [docs/PROXY_API.md](docs/PROXY_API.md), [docs/TUNNEL_OPERATIONS.md](docs/TUNNEL_OPERATIONS.md), [docs/TUNNEL_PROTOCOL.md](docs/TUNNEL_PROTOCOL.md) |
 | Client libraries | [docs/SDKS.md](docs/SDKS.md), [docs/SDK_MIGRATION_2.0.md](docs/SDK_MIGRATION_2.0.md) |
 | API references | [docs/REST_API.md](docs/REST_API.md), [docs/MCP_API.md](docs/MCP_API.md), [docs/WEBSOCKET_API.md](docs/WEBSOCKET_API.md), [docs/CLI_REFERENCE.md](docs/CLI_REFERENCE.md), [docs/ERRORS.md](docs/ERRORS.md), [docs/ENUMERATION.md](docs/ENUMERATION.md), [docs/API_SURFACE_2.0.md](docs/API_SURFACE_2.0.md), [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) |
-| Your own agent as the orchestrator | [Claude Code](docs/INSTRUCTIONS_FOR_CLAUDE_CODE.md), [Codex](docs/INSTRUCTIONS_FOR_CODEX.md), [Gemini](docs/INSTRUCTIONS_FOR_GEMINI.md), [Cursor](docs/INSTRUCTIONS_FOR_CURSOR.md), [Mux](docs/INSTRUCTIONS_FOR_MUX.md), [OpenCode](docs/INSTRUCTIONS_FOR_OPENCODE.md), [pi](docs/INSTRUCTIONS_FOR_PI.md), [Antigravity](docs/INSTRUCTIONS_FOR_ANTIGRAVITY.md) |
+| Your own harness driving Armada | [Claude Code](docs/INSTRUCTIONS_FOR_CLAUDE_CODE.md), [Codex](docs/INSTRUCTIONS_FOR_CODEX.md), [Gemini](docs/INSTRUCTIONS_FOR_GEMINI.md), [Cursor](docs/INSTRUCTIONS_FOR_CURSOR.md), [Mux](docs/INSTRUCTIONS_FOR_MUX.md), [OpenCode](docs/INSTRUCTIONS_FOR_OPENCODE.md), [pi](docs/INSTRUCTIONS_FOR_PI.md), [Antigravity](docs/INSTRUCTIONS_FOR_ANTIGRAVITY.md) |
 | Upgrading from 1.x | [docs/UPGRADING.md](docs/UPGRADING.md), [docs/REMOVED_IN_2.0.md](docs/REMOVED_IN_2.0.md) |
 | Operating an install | [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/DOCKER.md](docs/DOCKER.md), [docs/KUBERNETES.md](docs/KUBERNETES.md), [docs/HOSTED_PLATFORM_CONTRACT.md](docs/HOSTED_PLATFORM_CONTRACT.md), [docs/RUN_ON_STARTUP.md](docs/RUN_ON_STARTUP.md), [docs/TELEMETRY.md](docs/TELEMETRY.md), [docs/ALERTS.md](docs/ALERTS.md), [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
 | Security | [SECURITY.md](SECURITY.md), [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) |
