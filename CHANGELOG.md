@@ -27,9 +27,10 @@ installation, and [REMOVED_IN_2.0.md](docs/REMOVED_IN_2.0.md) lists every remove
   ship with Armada. Keep a copy of the key apart from the database.
 - **Everyone signs in again.** `apiKey`, `X-Api-Key`, the token `default` and the password `password` of `admin@armada` no
   longer work. `armada server start` names the file with the first sign-in. A script needs a token of its own
-  (`armada token create`), and each MCP client is connected again with `armada mcp install`. Replace the old tokens too: `armada token rotate --issued-before-upgrade`.
+  (`armada token create`), and each MCP client is connected again with `armada mcp install`. Replace the old tokens too:
+  `armada token rotate --issued-before-upgrade`.
 - **Update every Harbor and pair it again.** The Admiral and the Harbor refuse a 1.x partner, and a 1.x access key is
-  refused. The credential of a Harbor is now called its Harbor token everywhere.
+  refused.
 - **Set a password for the remote tunnel.** The tunnel does not start with a blank password or with the `armadaadmin` that
   1.x shipped. A password of your own keeps working.
 - **Read what happened to your command rules.** A Deny rule on a tool that 2.0 renamed moves to the new tool, and some now
@@ -72,6 +73,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   captain beside the reason (or the captain picker) moves it to another one or to any free captain, without sending the
   message again. Later messages follow. `POST /api/v1/conversations/{id}/captain-reassign`; `includeCaptains=true` on
   `GET /api/v1/executives/{id}/readiness` lists the captains to choose from and whether each can answer.
+- **A message that nobody may answer reaches Needs You.** When a member's message has waited 5 minutes with no captain
+  allowed to answer it, the tenant's admins get a `turn_waiting` item.
 - **Authority.** You grant an employee what it may do without asking, narrowed to fleets, vessels or pipelines, with an
   expiry. Anything else becomes a proposal that a person answers. See `docs/AUTHORITY.md`.
 - **Needs You.** One list of everything that waits for a person, with Approve, Deny, Approve and allow from now on, or
@@ -121,8 +124,12 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **The flow of a mission.** A mission page starts with a flowchart of every employee the work passed through, what each handed
   over, every rework, retry and rescue as an arrow back, and the result, with time, tokens and cost. Select a card or an arrow
   for its inputs, output, telemetry and result, in a dialog of 95% of the window: briefs and summaries as markdown, a copy
-  control on each section and a Log button. `GET /api/v1/missions/{id}/flow` returns the same. See
-  `docs/DASHBOARD_NAVIGATION.md`.
+  control on each section and a Log button. `GET /api/v1/missions/{id}/flow` returns the same. The phone has it as a Flow
+  tab on every mission (on a tablet the linked missions stand beside the chain), and a dashboard link to
+  `/missions/{id}#flow` opens that tab. See `docs/DASHBOARD_NAVIGATION.md`.
+- **Set the landing mode from Landing Preview.** When landing is manual, the Landing Preview of a mission, a vessel and a
+  merge queue entry has a button that sets the landing mode where it is decided, on the voyage or the vessel, and changes
+  nothing else (`PUT /api/v1/voyages/{id}/landing-mode`, `PUT /api/v1/vessels/{id}/landing-mode`). Saving lands nothing.
 
 #### Slack and Microsoft Teams
 
@@ -204,6 +211,9 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **Every client has the organization:** executives, Needs You, findings, releases, the vault and Insights are in the
   dashboard, the TUI and the mobile app, and most of them in VS Code and the CLI. The Harbor app shows the work of each
   employee on that computer and can tell you what waits. A phone never shows a secret or a token.
+- **The phone has a menu.** A Menu tab and a menu button open a drawer with every place of the app in the dashboard's
+  order; in 1.x, More showed only Settings. In a conversation, a back arrow beside the title opens the conversation list
+  (New conversation, search, Show archived, Shared with me); a tablet keeps the list beside the conversation.
 - **Search reads the whole list.** Missions, voyages, docks, the merge queue and events take `search` over REST, WebSocket and
   MCP, and the dashboard, the mobile app and the TUI use it. Before, the filters of the dashboard looked at the rows of the
   page you were on.
@@ -246,14 +256,6 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **Release scripts:** `scripts/common/print-migration-hashes.sh` prints the shipped migration hashes of a checkout, and
   `scripts/common/try-client-packages.sh` builds the Python and TypeScript clients, installs them from a local registry and
   uses each once against a throwaway Admiral.
-- **`turn_waiting` in Needs You:** a tenant's admins see a member's message that has waited 5 minutes with no captain allowed
-  to answer it.
-- **The phone shows the flow of a mission:** a Flow tab on every mission draws the steps as cards in the order the work took,
-  with reworks, retries and stronger captains marked. On a tablet the chain stays in one column and the linked missions stand
-  beside it. Tap a step for its Inputs, Output, Telemetry and Result, each drawn as markdown with a copy button, and its log.
-  A dashboard link to a mission's flow (`/missions/{id}#flow`) opens the tab.
-- Phone: a Menu tab and a menu button open a drawer with every place of the app in the dashboard's order. Links into a tab not yet opened keep its first screen under them (More used to show only Settings, with no way back).
-- Phone: in a conversation, a back arrow beside the title opens the conversation list (with New conversation, search, Show archived and Shared with me); tablets keep the list beside the conversation.
 
 ### Changed
 
@@ -261,9 +263,16 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   or a duty. A captain has `AllowedDuties` in place of `AllowedPersonas`. Prompt templates are named `employee.*`, with the
   placeholders `{MissionEmployee}`, `{EmployeePrompt}` and `{Duty}`; the upgrade renames yours. A persona of your own that was
   built on a built-in template takes that template's duty.
+- **The built-in personas have the names of a company's roles (breaking).** Ask Armada is the CEO, Worker the Software Engineer,
+  Architect the Principal Architect, Test Engineer the QA Engineer, Linter the Code Quality Engineer, Judge the Code Reviewer,
+  Usability Engineer the UX Designer and Recorder the Technical Writer; the Product Manager keeps its name. New are the VP
+  Engineering, the Engineering Manager, the Release Engineer and the VP Product. The upgrade makes this in every tenant. Prompts and
+  history stay, and an old name in a request still finds the employee.
 - **Ask threads are conversations (breaking)**, under `/api/v1/conversations`, with new tool, event and setting names, and `deny`
   in place of `reject` for a proposal. Planning and refinement sessions became archived conversations, and stored signals became
   events.
+- **Moving work to a stronger captain is called tier-up (breaking)** in settings, events, fields and metrics. Escalation now
+  means an employee that asks its manager or a person.
 - **Lists page with `maxResults` and `skip` or `continuationToken` (breaking).** A list that only grows continues from its last
   row, so nothing repeats or goes missing while rows arrive. See `docs/ENUMERATION.md`.
 - **What a list cannot read is refused (breaking).** An unknown filter answers `UnknownFilter`, and an unknown status, date or
@@ -274,57 +283,55 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
   description. A stage for an employee or a duty that nobody has is refused instead of running without a check.
   `POST /api/v1/blackbox/storage/migrate` needs `To`. A vessel's `RepoUrl` may not start with `-` or hold spaces.
 - **Removed names say so (breaking).** A removed route answers `410`, and a removed tool, command or argument an error, with
-  the code `Removed` and the replacement. Clients send `X-Armada-Contract`, and another major version is refused with `422`.
+  the code `Removed` and the replacement. Clients send `X-Armada-Contract`, and another major version is refused with `422`
+  (`ContractMismatch`).
 - **WebSocket commands run through their REST route (breaking)**, with the same checks, codes and answers.
 - **A mission acts as its employee (breaking).** Its run token reads its work and submits its result. It can no longer do what
   its owner may do, such as dispatch or cancel, unless its employee has the authority.
-- **An unanswered command prompt no longer denies the command.** The run stops with the status `WaitingForApproval`, and the
-  answer starts it again. Whether a run may use the shell follows the policy of its employee, then its captain, then the
-  server.
-- **Every captain launch is isolated.** A captain never reads the Armada entry or the own settings of the person whose computer
-  it runs on.
-- **`armada mcp stdio` passes calls to the running Admiral** and no longer opens the database.
-- **Moving work to a stronger captain is called tier-up (breaking)** in settings, events, fields and metrics. Escalation now
-  means an employee that asks its manager or a person.
-- **Protected branches hold in every landing mode.** A local merge or a push to one is refused, and release branches land
-  through the merge queue where that setting is on.
-- **`retry-landing` answers `200`** after it opened a pull request or queued the work. It answered `409`.
-- **A turn in a conversation takes a slot of its captain** and waits for one as a mission does.
-- **A stage that runs over its time budget names the commands still running**, for example "still running: node --test
-  lib/app.test.js (for 14:02)".
-- **What a captain left out of its commit stays out.** When a captain committed its work, Armada no longer commits the files that
-  it left uncommitted. It keeps them under a ref of the repository and names them in an event. A captain that committed
-  nothing has its files committed as before.
 - **A password that an administrator sets for somebody needs at least eight characters (breaking)**, as one you choose
   yourself already did. Passwords that exist keep working.
 - **The CLI no longer starts an Admiral in place of one you named (breaking).** If the server from `--server`,
   `ARMADA_SERVER_URL`, `ARMADA_URL` or a profile does not answer, the command fails and says so, also when it is an address of
   your own computer.
+- **Factory reset (`POST /api/v1/server/reset`) is refused where it cannot work (breaking):** on PostgreSQL
+  (`FactoryResetSqliteOnly`), where it answered success and deleted nothing, and while a captain works
+  (`FactoryResetWorkRunning`). On SQLite it copies a new database over the open one, where it deleted the file under the running
+  Admiral, and says to restart. A step that failed answers `500` with what was already reset.
+- **An unanswered command prompt no longer denies the command.** The run stops with the status `WaitingForApproval`, and the
+  answer starts it again. Whether a run may use the shell follows the policy of its employee, then its captain, then the
+  server.
+- **Every captain launch is isolated.** A captain never reads the Armada entry or the personal settings of the person whose
+  computer it runs on.
+- **`armada mcp stdio` passes calls to the running Admiral** and no longer opens the database.
+- **Protected branches hold in every landing mode.** A local merge or a push to one is refused, and release branches land
+  through the merge queue where that setting is on.
+- **`retry-landing` answers `200`** after it opened a pull request or queued the work. It answered `409`.
+- **What a captain left out of its commit stays out.** When a captain committed its work, Armada no longer commits the files that
+  it left uncommitted. It keeps them under a ref of the repository and names them in an event. A captain that committed
+  nothing has its files committed as before.
+- **A turn in a conversation takes a slot of its captain** and waits for one as a mission does.
+- **A stage that runs over its time budget names the commands still running**, for example "still running: node --test
+  lib/app.test.js (for 14:02)".
+- **A Codex mission's instructions end with `<!-- armada:end:<missionId> -->`.** Its launch prompt says the instructions are
+  already loaded, and to read only the missing sections when the marker is missing, instead of reading the whole file again
+  (contributed, #121).
 - **`armada status` shows the Admiral's version and commit.** `armada inbox` shows when each item was asked.
 - **The navigation leads with the agents.** In the dashboard, the phone, the TUI and VS Code, Executives and Needs You stand
   at the top, then AGENTS (Organization, Captains), WORK, INSIGHTS and SETUP replace OPERATIONS, BUILD, CONFIGURATION and
   SYSTEM. `/ask` opens Executives, and the addresses that 1.x only redirected, such as `/fleets`, are gone. Clicking through the
   dashboard's sidebar and tabs no longer moves the page. See `docs/DASHBOARD_NAVIGATION.md`.
-- **The header of a conversation is tidier in the dashboard.** Captain, CLI tools, Run on and Folder each have their label above
-  a control of the same height, and Inherit under CLI tools names the policy in force. Its source moved to the tooltip.
-- **Every dialog of the dashboard closes with an X in its upper right.** Dialogs, drawers and viewers lost their Close button
-  with words; forms and confirmations keep Cancel. See `docs/DASHBOARD_NAVIGATION.md`.
-- **The built-in personas have the names of a company's roles (breaking).** Ask Armada is the CEO, Worker the Software Engineer,
-  Architect the Principal Architect, Test Engineer the QA Engineer, Linter the Code Quality Engineer, Judge the Code Reviewer,
-  Usability Engineer the UX Designer and Recorder the Technical Writer; the Product Manager keeps its name. New are the VP
-  Engineering, the Engineering Manager, the Release Engineer and the VP Product. The upgrade makes this in every tenant. Prompts and
-  history stay, and an old name in a request still finds the employee.
 - **Settings has five tabs that hold sections:** Server, Access (which was Credentials, with Users and Tenants), Security,
   Integrations and Diagnostics (with Storage), and What Changed after an upgrade. The TUI, the phone and VS Code show the
   same ones, and an old address of a tab opens its section.
+- **Every dialog of the dashboard closes with an X in its upper right.** Dialogs, drawers and viewers lost their Close button
+  with words; forms and confirmations keep Cancel. See `docs/DASHBOARD_NAVIGATION.md`.
+- **The header of a conversation is tidier in the dashboard.** Captain, CLI tools, Run on and Folder each have their label above
+  a control of the same height, and Inherit under CLI tools names the policy in force. Its source moved to the tooltip.
 - **"Harbor token" is the one name for a Harbor's credential,** which the Harbor app called "Access key" in 1.x. Stored settings,
   headers and API fields keep their names.
-- **Factory reset (`POST /api/v1/server/reset`) is refused where it cannot work (breaking):** on PostgreSQL
-  (`FactoryResetSqliteOnly`), where it answered success and deleted nothing, and while a captain works
-  (`FactoryResetWorkRunning`). On SQLite it copies a new database over the open one, where it deleted the file under the running
-  Admiral, and says to restart. A step that failed answers `500` with what was already reset.
-- Test loggers no longer open a syslog UDP socket each; a long test run on Windows ran out of sockets.
-- A Codex mission's instructions end with `<!-- armada:end:<missionId> -->`, and its launch prompt says the instructions are already loaded and to read only missing sections when the marker is missing, instead of reading the whole file again (contributed, #121).
+- **Harness guides.** Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, pi and Antigravity are called harnesses. Their guides
+  are now `docs/<X>_HARNESS.md`, and the old `*_AS_ORCHESTRATOR.md` paths link to them. The guides list pipeline stages by
+  duty (FullPipeline: Specify, Plan, Build, ReviewUsability, Test, Lint, Judge, Record).
 
 ### Removed
 
@@ -332,7 +339,8 @@ Every name is in [REMOVED_IN_2.0.md](docs/REMOVED_IN_2.0.md). These have no one-
 
 - **The API key** and calls without a credential: `apiKey`, `X-Api-Key`, `sessionTokenEncryptionKey`,
   `mcp.allowUnauthenticatedLoopback` and `allowDefaultCredentialsOnNetwork`.
-- **The auto-approve switches** of captains, vessels and conversations, and `permissions.timeoutDecision`.
+- **The auto-approve switches** of captains, vessels and conversations, and `permissions.timeoutDecision`. The tenant-wide
+  auto-approve under Added replaces them.
 - **`stop_all`** and `armada captain stop-all`. Freeze the tenant: `armada freeze tenant --cancel --reason "..."`.
 - **`PreferredPersona`.** Put the captain in the employee's captain priorities. The upgrade report lists each one.
 - **The MCP tool `restore`.** A signed-in person restores with `POST /api/v1/restore`.
@@ -341,7 +349,7 @@ Every name is in [REMOVED_IN_2.0.md](docs/REMOVED_IN_2.0.md). These have no one-
 - **Settings with nothing left to choose:** `idleCaptainTimeoutSeconds`, `requireAuthForShutdown`, `isolateCaptainLaunch` and
   `mcp.missionScopedTokens`.
 - **The legacy dashboard.** Without a dashboard build the Admiral answers `/dashboard` with `503` and says how to build one.
-- **`dependsOn` in an Architect plan** is ignored. Write `parent`, or the missions lose their order.
+- **`dependsOn` in a plan** is ignored. Write `parent`, or the missions lose their order.
 
 ### Deprecated
 
@@ -349,175 +357,160 @@ Nothing. What 1.x had deprecated is removed.
 
 ### Fixed
 
-- A failed background task could not be removed from Needs You. **Dismiss** now takes it off your list for good, one at a time or
-  all together; the task stays in Activity, and a later failure appears again. A failed usage capture also goes by itself once no
-  captain is captured under its old name, for example after the captain was bound to a runtime login.
-- Explicit Complete for manually landed WorkProduced missions now verifies the recorded commit and current dock work against a freshly fetched integration branch, then completes the mission and releases its dock and captain. REST and MCP accept optional TargetBranch/targetBranch for targets such as feature/v2.0.0, use the owning Harbor for remote repositories, refuse unverified work with Conflict, and report asynchronous landing as in_progress instead of falsely reporting completion. REST preserves ordinary Review lifecycle transitions and read-only completion while protecting explicit RequiresReview gates.
-- **Set landing mode in Landing Preview.** When landing is manual, the Landing Preview of a mission, a vessel and a merge queue
-  entry has a button that sets the landing mode where it is decided, on the voyage or the vessel, and changes nothing else
-  (`PUT /api/v1/voyages/{id}/landing-mode`, `PUT /api/v1/vessels/{id}/landing-mode`). Saving lands nothing.
+#### Landing and the merge queue
+
 - **Changing the landing mode no longer lands work that was left for you.** Work that finished under `None` was taken for a lost
   landing once the mode changed, and was landed, queued or marked LandingFailed about five minutes later. It now waits until
-  you press Land or merge its branch, also after a restart. Work that finished before this version is not marked and behaves as before.
-
-- A deployment approved twice at once could run twice, and one whose call was cut off stayed Running. The second call is now
-  refused, and the cut-off one ends as Failed.
-- A mission whose run had ended when the Admiral stopped could stay unfinished, because its checks never ran. They run again
-  after the restart, before anything lands.
+  you press Land or merge its branch, also after a restart. Work that finished before this version is not marked and behaves
+  as before.
+- Completing a mission that was landed by hand now checks its recorded commit and its dock against a freshly fetched target
+  branch, then completes it and frees its dock and captain. REST and MCP take an optional `TargetBranch` (`targetBranch`),
+  use the owning Harbor for a remote repository, refuse work they cannot verify with `409`, and answer `in_progress` while
+  a landing still runs instead of reporting it complete.
+- Approving the review of a mission that lands nothing (a Judge stage, an Audit or Research mission, a mission without a dock)
+  completes it without landing; before, it could stay WorkProduced for ever.
+- Auto-land no longer holds a mission that changed no file, so a Judge stage that passes with nothing to land no longer leaves its
+  voyage open. Every auto-land hold waits for an approve or deny, approve and deny answer any mission in Review, and a voyage
+  whose last stage stays WorkProduced settles as soon as that stage finishes. `retry_landing` no longer lands an auto-land
+  hold: approve it ([#124](https://github.com/jchristn/Armada/issues/124)).
 - A pull request was opened against the repository's default branch, whatever default branch the vessel names. A landing that
   was cut off after it opened one failed when it ran again; it now uses the open pull request.
 - With more than ten open pull requests, the others were never checked for a merge.
-- Cancelling a merge queue entry while it was being pushed could mark landed work as Cancelled, and a long merge queue test held
-  up dispatch and recovery.
+- A mission whose pull request was closed without merging stayed open forever. It now ends as a failed landing with that reason.
 - A landing deleted the mission branch before it stored the result, so one that was cut off there could not run again.
-- A fleet action cut off while it dispatched a repository could dispatch it twice. That repository now ends as Failed and says to
-  check for a voyage first.
-- Retry Failed on a voyage made new missions beside the failed ones. It now starts the failed missions again, with the stages that
-  waited for them.
-- A mission with a parent could be queued behind another mission and start before its parent. A child could also start before its
-  parent's checks had ended, and take its worktree with files that were not committed.
-- Work waited for a mission of a finished voyage that was never going to land, because its landing mode is None.
-- A stage that ended in a person's review stayed Pending in the stage outcomes.
-- A usage refresh of a runtime login did not count for a captain with a usage command of its own, and a plan with only a weekly limit
-  showed a five-hour reading.
-- The dashboard offered Verify and Rollback for deployments where the server refuses them.
-- A memory search did not look at the key or the summary of a memory.
-- Cancelling a mission at the moment it started could report a cancel that did not happen.
-- A captain with a runtime login could be sent to a Harbor without that login. It now waits for its login's Harbor.
-- A Claude Code permission prompt ended after 300 seconds whatever the setting said.
-- Two parallel slices that change the same line failed the voyage when the conflict was found early. The later slice now goes
-  back for rework.
 - A landing into a vessel registered from a local checkout was refused when that checkout had the target branch open. Armada now
   moves the checkout along, if nothing in it is modified.
-- A merge queue entry failed when its remote could not be reached. It now waits, and is tried again.
-- An entry that a person cancelled in the merge queue could be queued again. Its work now waits for Retry landing.
-- A mission whose pull request was closed without merging stayed open forever. It now ends as a failed landing with that reason.
-- A voyage stayed Failed after its failed landing was retried and landed.
-- Work whose run ended unseen could go to the next stage without its checks. The stage now starts again from its branch.
-- A voyage dispatched from the dashboard denied every review that nobody answered within ten minutes. A review now waits, unless
-  you set a limit.
-- A command on a Harbor ran on after it was cancelled or timed out. The Harbor now stops it, and drops one that has not started.
-- An Admiral that may not write its settings file, as in a Docker install on a Linux host whose `armada.json` belongs to another
-  account, stopped at its first start. It now starts and says in its output that the file could not be rewritten.
-- An executive created together with a standing order may name only a vessel that the caller can see. Before, the order's `VesselId`
-  was stored without that check. The built-in VP Engineering, Engineering Manager, VP Product and Release Engineer templates now say
-  what the mark around outside text means, as the other employee templates do.
-- A Harbor whose settings file could not be read started with a new identity. It now uses the newest saved version it can read.
-- A black box entry deleted while it was being analyzed could come back, and one written while its store was away lost evidence.
-- VS Code: moving the black box storage ignored the target you named, moved the records into the database and deleted the source.
-  Purges, fleet action runs, vessel health, import batches, battery packs and Mux endpoints read or sent the wrong fields.
-- The .NET client's socket ignored a path in the server address, so it did not connect behind a proxy that adds one. Stopping or
-  disposing it inside one of its own event handlers hung for ever.
-- Two default workflow profiles for the same scope went unnoticed. The profiles page names them and lets you keep one.
-- Searches with a space found nothing in the dashboard, the mobile app and VS Code.
-- A PostgreSQL migration stopped after 30 seconds, so a large table could not be upgraded.
-- A captain launch that failed could leave its configuration file behind.
-- An Admiral that reconnected to the Proxy could be shown as offline.
-- The MCP port of a local Admiral answers to `localhost`, `127.0.0.1` and `::1`.
-- The TUI shows the reason the server gave for a failed call, and commands, lists and refusals say what to do next. "Not found"
-  names the kind and the id you asked for, and `armada doctor` says why it skipped a check.
-- Text that was English only in the dashboard, the TUI, the mobile app and VS Code is translated, and numbers follow the
-  language.
+- Armada's git reads took the lock of the index in your own checkout, which could make your commit fail at that moment.
+- Two parallel slices that change the same line failed the voyage when the conflict was found early. The later slice now goes
+  back for rework.
 - `enqueue_merge` could land a mission and leave finished work of the same branch behind without saying so. It now names the
   mission to use, and the last piece of a tree lands everything below it.
-- A Judge that ran with `parentKey` sent work back for rework and never judged it again.
+- Cancelling a merge queue entry while it was being pushed could mark landed work as Cancelled, and a long merge queue test held
+  up dispatch and recovery.
+- A merge queue entry failed when its remote could not be reached, or when its Harbor disconnected while the entry was picked
+  up. It now waits, and is tried again.
+- An entry that a person cancelled in the merge queue could be queued again. Its work now waits for Retry landing.
+- The merge queue's own git commands on the Admiral's computer (push, fetch, prune, branch deletion) ran without the shared
+  clone lock, and went on after the Admiral stopped. They now hold the lock and stop with it.
+- A voyage stayed Failed after its failed landing was retried and landed.
+- A voyage stays open while a stage's landing waits for its approvers.
+- Work waited for a mission of a finished voyage that was never going to land, because its landing mode is None.
+
+#### Missions, voyages and recovery
+
+- A mission whose run had ended when the Admiral stopped could stay unfinished, because its checks never ran. They run again
+  after the restart, before anything lands.
+- Work whose run ended unseen could go to the next stage without its checks. The stage now starts again from its branch.
+- A mission with a parent could be queued behind another mission and start before its parent. A child could also start before its
+  parent's checks had ended, and take its worktree with files that were not committed.
+- Overlap checks keep the literal prefix of an owned subtree glob such as `src/batch28*/**`, so missions owning sibling subtrees
+  no longer wait for each other; warnings list the glob (contributed, #123).
+- Retry Failed on a voyage made new missions beside the failed ones. It now starts the failed missions again, with the stages that
+  waited for them.
+- A voyage is saved Complete only after its pipeline stages are settled, so a reader of a completed voyage no longer finds
+  stages still WorkProduced and without a completion time.
+- A voyage dispatched from the dashboard denied every review that nobody answered within ten minutes. A review now waits, unless
+  you set a limit.
+- A stage that ended in a person's review stayed Pending in the stage outcomes.
+- A Judge stage that ran with `parentKey` sent work back for rework and never judged it again.
+- A review or planning stage that changed nothing was sent out again, or failed for having done nothing. It no longer is.
+- A verifier stage that reported BLOCKED without an affected case, after its output repairs were used up, passed its work on
+  as finished. It now fails.
+- Resuming a stage after its checks ignored the `MaxConcurrentMissions` of its runtime login.
+- A stage held by the vessel's voyage limit offers Change parallel voyages.
+- Cancelling a mission at the moment it started could report a cancel that did not happen.
+- A Claude Code permission prompt ended after 300 seconds whatever the setting said.
+- A conversation turn that runs past its time limit names the limit and keeps its duration and the tool calls it made on the
+  error message, and a continued session is never rerun fresh after it, so work is not dispatched twice. The dashboard and the
+  phone show the error once, with its duration (contributed, #122).
+- A turn stopped while its captain runs (Stop, a freeze, a cancelled task) is cancelled even when the captain's exit is read
+  before the stop, and is no longer answered again a minute later.
+- A fleet action cut off while it dispatched a repository could dispatch it twice. That repository now ends as Failed and says to
+  check for a voyage first.
+- A deployment approved twice at once could run twice, and one whose call was cut off stayed Running. The second call is now
+  refused, and the cut-off one ends as Failed.
+- A gate run no longer cancels the finished stages of a voyage it has graded.
+
+#### Usage and telemetry
+
+- A usage refresh of a runtime login did not count for a captain with a usage command of its own, and a plan with only a weekly limit
+  showed a five-hour reading. The login a mission runs as reads "Usage unknown" when it is unknown.
+- Times with an offset from a custom usage command were read as the host's local time. They are now read as the same instant
+  in UTC.
 - Antigravity token usage recorded only part of a run. It is now read from every model step, and a record without a final
   result is marked Estimated.
 - Histograms in seconds of usage, captain selection, storage and fleet actions used bucket limits that begin at 5 s, so every p95
   under 5 s showed as about 4.75 s. They now begin at 5 ms or 0.1 s.
-- A verifier stage that reported BLOCKED without an affected case, after its output repairs were used up, passed its work on
-  as finished. It now fails.
-- The merge queue's own git commands on the Admiral's computer (push, fetch, prune, branch deletion) ran without the shared
-  clone lock, and went on after the Admiral stopped. They now hold the lock and stop with it.
-- A review or planning stage that changed nothing was sent out again, or failed for having done nothing. It no longer is.
-- A merge queue entry whose Harbor disconnected while the entry was picked up failed. It now waits for the Harbor.
-- Resuming a stage after its checks ignored the `MaxConcurrentMissions` of its runtime login.
-- A compiler's "No such file or directory" was triaged by the black box as a missing dock, and black box text cuts could split
-  an emoji.
-- VS Code: a change of `armada.language` applies at once to open views and to dashboard pages in editor tabs, which followed VS
-  Code's display language before.
-- Harbor app: Tab and Shift+Tab stayed inside a tab of the Status and Settings windows, so a keyboard could not reach the tabs
-  again. They now return to the tab strip, and Ctrl+Tab and Ctrl+Shift+Tab change tabs.
-- The dashboard translated a name on its page, so the persona "Judge" read "Beurteilen" in German.
-- `armada voyage list` broke voyage IDs across lines at 80 columns. Each ID now stays whole.
-- The phone's voyage page names the employee and the captain of each mission; before, its two lines showed the ID and the vessel.
-- Times with an offset from a custom usage command were read as the host's local time. They are now read as the same instant
-  in UTC.
-- A Harbor asked to reclaim one dock could remove its docks folder or a vessel's folder of docks. It now refuses.
-- Diagnostics looked for the agent CLIs on the Admiral's computer only, so an Admiral in Docker reported Claude Code, Codex and
-  the others as missing although a connected Harbor had them. Each row now says where the CLI is, and warns only when a captain
-  has no host to start on. New rows say why a captain priority matches nobody (`Employee Routing`) and which captains Armada paused
-  (`Paused Captains`).
-- A Harbor was asked for the repositories of the battery packs, which only the Admiral has.
-- The Executives page showed a small vertical scrollbar right of the Members tab, which looked like a button that did nothing.
+
+#### Harbors, hosts and storage
+
+- A captain with a runtime login could be sent to a Harbor without that login. It now waits for its login's Harbor.
 - A conversation turn that started while a Harbor was reconnecting failed at once with "No Harbor is connected". Conversation
   turns, captain chat and other interactive launches that need a Harbor now wait up to 30 seconds for one that was connected in
   the last 5 minutes. A launch that still fails says why: no Harbor is paired, the Harbor it needs is disconnected, or the
   paired Harbors are disabled or lack the runtime.
-- Work that a peer Admiral handed back before its acceptance had arrived began a lineage of its own, so the loop guards counted
-  only a part of the chain. It now joins the lineage it came from.
-- Armada's git reads took the lock of the index in your own checkout, which could make your commit fail at that moment.
-- A change to a chat connection could be overwritten by the state the Admiral stored at the same moment.
+- A command on a Harbor ran on after it was cancelled or timed out. The Harbor now stops it, and drops one that has not started.
+- A Harbor's dock git commands that write a repository's refs (fetch, branch, worktree add, remove and prune) wait for that
+  repository's clone lock, as the Admiral's do. An agent process the Harbor could not stop at startup stays recorded, so the
+  next start tries again, instead of being reported as stopped.
+- A Harbor whose settings file could not be read started with a new identity. It now uses the newest saved version it can read.
+- A Harbor asked to reclaim one dock could remove its docks folder or a vessel's folder of docks. It now refuses.
+- A Harbor was asked for the repositories of the battery packs, which only the Admiral has.
+- Diagnostics looked for the agent CLIs on the Admiral's computer only, so an Admiral in Docker reported Claude Code, Codex and
+  the others as missing although a connected Harbor had them. Each row now says where the CLI is, and warns only when a captain
+  has no host to start on. New rows say why a captain priority matches nobody (`Employee Routing`) and which captains Armada paused
+  (`Paused Captains`).
+- An Admiral that may not write its settings file, as in a Docker install on a Linux host whose `armada.json` belongs to another
+  account, stopped at its first start. It now starts and says in its output that the file could not be rewritten.
+- A captain launch that failed could leave its configuration file behind.
+- An Admiral that reconnected to the Proxy could be shown as offline.
+- The MCP port of a local Admiral answers to `localhost`, `127.0.0.1` and `::1`.
+- A PostgreSQL migration stopped after 30 seconds, so a large table could not be upgraded. The reason why PostgreSQL could not
+  be reached was not told when the first attempt used up the whole wait.
+- A black box entry deleted while it was being analyzed could come back, and one written while its store was away lost evidence.
+  A compiler's "No such file or directory" was triaged as a missing dock, and black box text cuts could split an emoji.
+- A memory search did not look at the key or the summary of a memory.
 - **On Windows:** commands with quotes reached `cmd.exe` garbled in stage checks, landing checks, check runs and workspace
   commands, on Harbors too. A stage check whose command does not exist is reported as not run. A fleet action that PowerShell
   could not read was recorded as succeeded, and now fails. Folders with a git repository are deleted completely. A captain
   process that crashes counts as a crash and not as an interruption. The checks whether a path or a variable exists on a Harbor
-  always answered no.
-- The reason why PostgreSQL could not be reached was not told when the first attempt used up the whole wait.
-- **Harbor:** a Harbor's dock git commands that write a repository's refs (fetch, branch, worktree add, remove and prune) wait
-  for that repository's clone lock, as the Admiral's do. An agent process the Harbor could not stop at startup stays recorded,
-  so the next start tries again, instead of being reported as stopped. Checking a vault secret that a Harbor holds says it is
-  on another host, as reading it does. Trying Add secret again after a local failure finishes the secret already created.
-- **Languages:** every language has the dashboard's Storage columns and log groups, the Recent Events tip, N/A and the diff's
-  "files changed". A dashboard test now fails on any text of the dashboard or the phone that a language lacks.
-- **Keyboard:** in the Harbor app, Tab moves through buttons and fields only; read-only values are skipped but still read with
-  their label by a screen reader. The dashboard's Org Chart is one Tab stop, and a screen reader hears each card's title and
-  status.
-- **Needs You:** the dashboard, `armada inbox` and the TUI count group by the server's tier, so the TUI no longer says 7
-  approvals beside 16 decisions. A failed mission's card names its vessel and employee and opens the mission. A question or
+  always answered no. Test loggers no longer open a syslog UDP socket each, so a long test run no longer runs out of sockets.
+
+#### Clients
+
+- **Needs You:** a failed background task can be taken off the list for good with Dismiss, one at a time or all together; the
+  task stays in Activity, and a later failure appears again. A failed usage capture also goes by itself once no captain is
+  captured under its old name. The dashboard, `armada inbox` and the TUI count by the server's tiers, so the TUI no longer says
+  7 approvals beside 16 decisions. A failed mission's card names its vessel and employee and opens the mission. A question or
   dispute answered elsewhere leaves its card, and the CLI says so before asking for a password. A late review answer is a
-  note, not an error. A chat card whose proposal arguments changed is refused.
-- **What Changed:** "Keep as it was" keeps 1.x captain preferences, and a retired default password or token is listed once, no
-  longer as both accepted and refused.
-- **Dashboard:** it asks for the remote-access proxy session only on a page the Proxy served, so an Admiral no longer answers
-  404 for it.
-- **Phone:** the web build loads again; every sheet threw on react-native-web.
-- **TUI:** confirm footers name `y`. Needs You shows a refused proposal again as it reads now. After an upgrade, the sign-in
-  names `armada login --code` for the one-time code. Members are no longer sent to the setup wizard. The note that says why a
-  message waits wraps instead of being cut off.
-- **TypeScript SDK:** an inbox answer sends `seenUtc`.
+  note, not an error. A page of 25 cards no longer makes about 50 reads.
+- **VS Code:** Needs You shows every tier with its count, pages each tier on its own, and reloads every 20 seconds, so an item
+  that comes due by time alone shows up. Moving the black box storage ignored the target you named, moved the records into
+  the database and deleted the source. Purges, fleet action runs, vessel health, import batches, battery packs and Mux
+  endpoints read or sent the wrong fields. A change of `armada.language` applies at once to open views and to dashboard pages
+  in editor tabs. A local Admiral is named by its address.
+- **TUI:** it shows the reason the server gave for a failed call, and commands, lists and refusals say what to do next. Confirm
+  footers name `y`, Needs You says how long each decision has waited, and members are no longer sent to the setup wizard.
+- **Dashboard:** it offered Verify and Rollback for deployments where the server refuses them. It asks for the remote-access
+  proxy session only on a page the Proxy served, so an Admiral no longer answers 404 for it. Two default workflow profiles for
+  the same scope went unnoticed; the profiles page names them and lets you keep one.
+- **Phone:** the web build loads again; every sheet threw on react-native-web. A sign-in no longer spins forever on
+  "Signing in...": each step on the device (secure storage, the profile list, a saved-password read waiting on Face ID) has a
+  deadline, and a token that cannot be stored ends with a clear message. On iOS, sign-in and sign-out are fast again: a loop in
+  push-token handling made hundreds of thousands of Keychain calls and Expo token requests a minute. The voyage page names the
+  employee and the captain of each mission; before, its two lines showed the ID and the vessel.
+- **Harbor app:** Tab and Shift+Tab stayed inside a tab of the Status and Settings windows, so a keyboard could not reach the tabs
+  again. They now return to the tab strip, and Ctrl+Tab and Ctrl+Shift+Tab change tabs. Tab moves through buttons and fields
+  only; read-only values are skipped but still read with their label by a screen reader.
+- **CLI:** "Not found" names the kind and the id you asked for, and `armada doctor` says why it skipped a check.
+  `armada voyage list` broke voyage IDs across lines at 80 columns; each ID now stays whole.
+- **Languages:** text that was English only in the dashboard, the TUI, the mobile app and VS Code is translated, and numbers
+  follow the language. The dashboard no longer translates a name on its page ("Judge" read "Beurteilen" in German). A
+  dashboard test now fails on any text of the dashboard or the phone that a language lacks.
+- Searches with a space found nothing in the dashboard, the mobile app and VS Code.
+- The .NET client's socket ignored a path in the server address, so it did not connect behind a proxy that adds one. Stopping or
+  disposing it inside one of its own event handlers hung for ever.
 - `benchmarks/config/gate-endpoints.example.json` matches what Armada.Gate reads.
-- A tenant export on Windows no longer fails when its status is read while it runs.
-- The reviewer battery no longer grades a review before its verdict is saved.
-- A tenant export that is read while it finishes is no longer reported as interrupted by a server restart.
-- A voyage is saved Complete only after its pipeline stages are settled, so a reader of a completed voyage no longer finds
-  stages still WorkProduced and without a completion time.
-- **A2A:** a task read just as its last state is saved keeps that state's message, so a rejection keeps its `armadaCode`.
-- A turn stopped while its captain runs (an A2A task cancel, Stop, a freeze) is cancelled even when the captain's exit is read before the stop; a cancelled task is no longer answered again a minute later.
-- Phone app: a sign-in no longer spins forever on "Signing in...". Each step on the device (secure storage, the profile list, a saved-password read waiting on Face ID) has a deadline; a token that cannot be stored ends with a clear message.
-- Phone app on iOS: sign-in and sign-out are fast again. A loop in push-token handling made hundreds of thousands of Keychain calls and Expo token requests a minute; a new push token is now turned into an Expo token without asking the platform again.
-- Overlap checks keep the literal prefix of an owned subtree glob such as `src/batch28*/**`, so missions owning sibling subtrees no longer serialize; warnings list the glob (contributed, #123).
-- A conversation turn that runs past its time limit names the limit and keeps its duration and the tool calls it made on the Error message, and a continued session is never rerun fresh after it, so work is not dispatched twice. The dashboard and the phone show the error once, with its duration (contributed, #122).
-- VS Code Needs You shows every tier with its count and pages each tier on its own, and reloads every 20 seconds, so an item that comes due by time alone shows up.
-- VS Code says "You answered this on another device" when the first answer was your own, and opens a hire request again as it reads now when it changed before the approval; nothing runs.
-- After an upgrade, the refused default password and What Changed say where the one-time sign-in code is; the TUI's What Changed scrolls with PgUp, PgDn, Home and End while a header button has the focus.
-- The review environment's seed leaves room on storefront and design-kit for the work the tour starts, so it no longer waits for a voyage slot; the review stand-ins answer in an organization with no repository and no longer say work landed while its landing waits.
-- VS Code: a hire or retune request offers Approve and allow from now on, as the dashboard and the TUI do, and answering a question that went up asks for confirmation first. The TUI's Needs You says how long each decision has waited.
-- "Who does it, and why" says when the plan gave a slice to an employee, and routing buckets with a number read as words ("Employee Priority 1").
-- A battery or gate run no longer cancels the finished stages of a voyage it has graded.
-- A stage held by the vessel's voyage limit offers Change parallel voyages; weekly standing orders read in words for every weekday; plans whose slices have no estimate say so; the login a mission runs as reads "Usage unknown" when it is unknown.
-- A voyage stays open while a stage's landing waits for its approvers.
-- The TUI greets as the executive; its allow dialog names the duty and Permissions; its escalation toast matches the card; Needs You has one count everywhere. The dashboard confirms Approve and allow, and "Why it asks" names the place a permission does not reach.
-- VS Code names a local Admiral by its address and puts findings on their line; a freeze released elsewhere says who released it.
-- Needs You reads the vessel and employee names of a page in one query each, so a page of 25 cards no longer makes about 50 reads.
-- A2A: a peer's good credential no longer counts as a failed sign-in, so a busy peer cannot lock people out of the Admiral's address.
-- Releases: when a person approves another version than the proposed one, the release notes name the approved version.
-- Seventeen reads that refuse every run (battery, Evaluate runs, reliability, gate reports, stage outcomes, failure-cause rules) are no longer offered to runs as tools.
-- Approving the review of a mission that lands nothing (a Judge, an Audit or Research mission, a mission without a dock) completes it without landing; before, it could stay WorkProduced for ever.
-- A person's approval of a release Verify review counts as a pass, and the release goes on to Publish; denying it stops the release. A failed release Verify says to retry the release, or cancel it, fix and start a new one, in place of advice about a voyage with parentKey.
-- An employee's run that calls a server-wide tool (backup, stop_server, purge_blackbox, run_blackbox_gc and the other AdminOnly tools, apart from those that store a command a host runs) is refused at once with `ServerAdminOnly`, which says a server administrator must do it. Before, it became a proposal nobody could approve. Runs are no longer shown these tools.
-- Auto-land no longer holds a mission that changed no file, so a Judge that passes with nothing to land no longer leaves its voyage open. Every auto-land hold waits for an approve or deny, approve and deny answer any mission in Review (one stuck by an earlier build included), and a voyage whose last stage stays WorkProduced settles as soon as that stage finishes. `retry_landing` no longer lands an auto-land hold: approve it ([#124](https://github.com/jchristn/Armada/issues/124)).
-- Docs: Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, pi and Antigravity are called harnesses. Their guides are now `docs/<X>_HARNESS.md` ("Claude Code as your harness" and so on), and the old `*_AS_ORCHESTRATOR.md` paths link to them. PIPELINES, README and the employee guides list stages by duty (FullPipeline: Specify, Plan, Build, ReviewUsability, Test, Lint, Judge, Record).
 
 ### Security
 
@@ -538,51 +531,56 @@ The details of each are in [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
   outside the tenant, and on the own host of an Admiral with several tenants they are for server admins only
   (`AdmiralHostAdminOnly`). In 1.x the token of a tenant admin was enough. A stored command then runs without a question. See
   `docs/AUTHORITY.md`.
-- **A run is refused what its employee may not do**, and what the person behind it may not do, whoever owns the mission.
+- **Rebuilding the Admiral, and naming the vessel it rebuilds from, take a signed-in person with a fresh elevation,** and a
+  rebuild writes an `audit.command` event. Before, a server admin's token could rebuild from any folder.
+- **The Harbor probe** (`POST /api/v1/harbors/{id}/probe`) runs only for the Harbor's owner or a server admin (403
+  `HarborOwnerOnly`), as a person's act like the commands above, only `git --version`, `gh --version`, `gh auth status` or a
+  runtime CLI's `--version`, with `TimeoutMs` from 1 to 60000. Before, a tenant admin could run any command on a colleague's
+  Harbor with no time limit.
+- **Settings a token can no longer change:** reviewers' detection rates, when the stored permissions are sent back; where the
+  black box keeps and sends records, and which host variables and key files reach a login's captain; Weathertop prices and
+  their address, now a person's act like changing a budget.
+- **A run is refused what its employee may not do**, and what the person behind it may not do, whoever owns the mission. A run
+  is not shown the tools it may never use. A run that calls a server-wide tool (`backup`, `stop_server`, `purge_blackbox`,
+  `run_blackbox_gc` and the other AdminOnly tools, apart from those that store a command a host runs) is refused at once with
+  `ServerAdminOnly`, which says a server administrator must do it.
+- **An approval runs only the proposal its device showed.** A changed proposal is refused with `ProposalChanged` and still
+  waits, on every client, the CLI and MCP.
 - **A record of another tenant cannot be named** in a request. It answers the same `404` as one that does not exist. Records
   that were already linked across tenants stay linked until someone edits them.
+- **Deleting a Harbor of another tenant by id** was refused but removed that Harbor's stored capabilities. It no longer does.
+- **The server-wide format repair captain and black box summary endpoint serve only their own tenant's work.**
 - **A created mission starts empty.** Fields that only a run writes are not taken from the request.
 - **Secrets leave `settings.json`,** model endpoints and vessels, and are kept encrypted in the vault. Copies of the old file and
   the backup of the upgrade still hold them: `armada doctor` lists the ones it finds.
+- **A mission's live diff is redacted.** Read before its diff was saved, `GET /api/v1/missions/{id}/diff` and
+  `get_mission_diff` showed values handed to its run; they are now hidden as in the saved diff.
+- **The black box redacts more:** the notes of its truncation section, longer registered secrets first, the body of a private key
+  whose BEGIN line was cut off, and registered secrets and rule matches in JSON evidence. A text whose redaction rule runs out
+  of time is not kept, and raw failure text that rules quote in a brief is marked as untrusted.
 - **Text from outside is marked as data** before an agent reads it: issues, pull requests, logs, tool output and the answers of
   other agents. See `docs/UNTRUSTED_CONTENT.md`.
 - **Requests to addresses that callers choose are checked.** Loopback, metadata and private addresses are refused unless an
   administrator allows a private network, and the check is repeated when the connection is made.
 - **Traffic through the Proxy is refused more.** It cannot restart or rebuild the server, restore a backup, set a password, show
   or write a secret, or register a peer. The Admiral enforces this itself.
-- **The policy `Refuse` holds for Mux captains too**, whatever approval policy the captain sets.
-- **A new data directory is readable by its owner only.** `armada doctor` checks an older one.
-- **VS Code no longer reads the Admiral's `settings.json`.**
-- **A revoked Harbor credential ends its live link** within 30 seconds.
 - **Every call from Teams is checked** before anything of it is used: signature, issuer, bot, time, service address, tenant and
   recipient, by the Admiral and also by the Proxy that relays it. Teams calls and trigger deliveries are held to 256 KiB. Chat
   credentials stay in the vault, no captain or Harbor receives one, and what a person writes whom a chat link does not let in is
   not kept.
-- **The black box redacts more:** the notes of its truncation section, longer registered secrets first, the body of a private key
-  whose BEGIN line was cut off, and registered secrets and rule matches in JSON evidence. A text whose redaction rule runs out
-  of time is not kept, and raw failure text that rules quote in a brief is marked as untrusted.
-- **Deleting a Harbor of another tenant by id** was refused but removed that Harbor's stored capabilities. It no longer does.
-- **The Harbor probe** (`POST /api/v1/harbors/{id}/probe`) runs only for the Harbor's owner or a server admin (403
-  `HarborOwnerOnly`), as a person's act like the commands above, only `git --version`, `gh --version`, `gh auth status` or a
-  runtime CLI's `--version`, with `TimeoutMs` from 1 to 60000. Before, a tenant admin could run any command on a colleague's
-  Harbor with no time limit.
+- **The policy `Refuse` holds for Mux captains too**, whatever approval policy the captain sets.
 - **On Windows the MCP listener refuses a request whose `Host` is not the one it is bound to** (403), as it already did on macOS
   and Linux. This stops a web page that points its own name at your computer.
-- **Pairing a Harbor again revokes its earlier Harbor tokens** once the new one is saved, including one kept in a settings
-  backup. A new token that could not be saved is revoked at once.
-- **Rebuilding the Admiral, and naming the vessel it rebuilds from, take a signed-in person with a fresh elevation,** and a
-  rebuild writes an `audit.command` event (F-85). Before, a server admin's token could rebuild from any folder.
-- **Settings a token can no longer change:** reviewers' detection rates, when the stored permissions are sent back (F-84);
-  where the black box keeps and sends records, and which host variables and key files reach a login's captain (F-86);
-  Weathertop prices and their address, now a person's act like changing a budget (F-87).
-- **The server-wide format repair captain and black box summary endpoint serve only their own tenant's work** (F-88).
-- **YamlDotNet 18.1.2:** deeply nested YAML in a manifest could exhaust the stack (GHSA-r5w3-c3gf-w53h).
-- **An approval runs only the proposal its device showed.** A changed proposal is refused with `ProposalChanged` and still
-  waits, on every client, the CLI and MCP.
-- **A mission's live diff is redacted.** Read before its diff was saved, `GET /api/v1/missions/{id}/diff` and
-  `get_mission_diff` showed values handed to its run; they are now hidden as in the saved diff.
-- npm: `parse5` 8.1.1 on the dashboard (GHSA-wp8c-jm64-5g84); `parse5` 8.1.1 and `plist` 5 on the phone (GHSA-rwwr-mcmf-whxp).
-- Phone app: the elevation secret and saved passwords are no longer read while no face or fingerprint is enrolled; they are deleted unread. They are saved only when strong biometrics are set up, and reading them shows just the phone's own Face ID, Touch ID or fingerprint prompt (F-89).
+- **A new data directory is readable by its owner only.** `armada doctor` checks an older one.
+- **Harbor tokens.** Pairing a Harbor again revokes its earlier Harbor tokens once the new one is saved, including one kept in a
+  settings backup, and a new token that could not be saved is revoked at once. A revoked Harbor credential ends its live link
+  within 30 seconds.
+- **VS Code no longer reads the Admiral's `settings.json`.**
+- **Phone app:** the elevation secret and saved passwords are no longer read while no face or fingerprint is enrolled; they are
+  deleted unread. They are saved only when strong biometrics are set up, and reading them shows just the phone's own Face ID,
+  Touch ID or fingerprint prompt.
+- **Dependencies:** YamlDotNet 18.1.2, because deeply nested YAML in a manifest could exhaust the stack (GHSA-r5w3-c3gf-w53h).
+  npm: `parse5` 8.1.1 on the dashboard (GHSA-wp8c-jm64-5g84); `parse5` 8.1.1 and `plist` 5 on the phone (GHSA-rwwr-mcmf-whxp).
 
 ## v1.7.0 (2026-12-03)
 
@@ -1928,7 +1926,7 @@ v1.3.0 has two marquee features: **parallelization and concurrency**, and **out-
 - Complete migrations 119–121 across SQLite, PostgreSQL, MySQL and SQL Server: add mission metadata and indexed wait storage, separate rescue linkage in storage, mission navigation and black-box evidence, preserve running processes and exclusive sessions during upgrade, and remove the legacy captain pointers and vessel boolean from storage and all clients. Reject removed vessel/Helm inputs with migration guidance. See [testing instructions](docs/CONCURRENCY_TESTING.md).
 - Add mission hierarchy execution: a child waits for its parent with `ParentNotFinished`, the first child continues the parent's branch and later children fork from its head, a failed parent cancels its Pending descendants (`ParentFailed`) and restarting it restores them, and the merge queue lands a child only after its parent. Voyage dispatch accepts `Key`/`ParentKey` to build a tree in one call; REST and MCP validate parents (same voyage, no cycles, depth limit) and purge refuses a parent with unfinished descendants unless `cascade=true`.
 - Add mission wait telemetry: every admission attempt records the gate a Pending mission waits on in `mission_wait_intervals`, and assignment stamps `ReadyUtc`/`AssignedUtc`. New metrics cover slot wait, queue time, wait per gate, admission lock wait, starving missions and captain/vessel slot usage, with a provisioned **Armada Concurrency** Grafana dashboard. See [TELEMETRY.md](docs/TELEMETRY.md#mission-wait-time).
-- Architect plan contract v4: missions name a `parent` (only when they need its code), `ownedPaths`, `readsPaths` and an optional `branchStrategy`. Plans whose parallel missions own the same files are rejected with a repair message naming both missions; v3 plans only warn, and `dependsOn` is read as `parent`. Slices become children of their parent slice instead of depending on its last stage, so a parent now lands before its child continues its branch. Prompts favor small missions with disjoint files: new Architect and Worker briefs, a merge-conflict section that names the mission's owned paths and those of missions running alongside it, Ask Armada splitting guidance, multi-mission planning drafts and suggested slices from objective refinement. Untouched built-in templates upgrade at startup; edited ones are kept. After each stage Armada checks the changed files against ownership and records `OwnershipViolation` as a warning. See [PERSONAS_GUIDE.md](docs/EMPLOYEES_GUIDE.md#the-architect-special-case).
+- Architect plan contract v4: missions name a `parent` (only when they need its code), `ownedPaths`, `readsPaths` and an optional `branchStrategy`. Plans whose parallel missions own the same files are rejected with a repair message naming both missions; v3 plans only warn, and `dependsOn` is read as `parent`. Slices become children of their parent slice instead of depending on its last stage, so a parent now lands before its child continues its branch. Prompts favor small missions with disjoint files: new Architect and Worker briefs, a merge-conflict section that names the mission's owned paths and those of missions running alongside it, Ask Armada splitting guidance, multi-mission planning drafts and suggested slices from objective refinement. Untouched built-in templates upgrade at startup; edited ones are kept. After each stage Armada checks the changed files against ownership and records `OwnershipViolation` as a warning. See [PERSONAS_GUIDE.md](docs/EMPLOYEES_GUIDE.md#principal-architect-architect).
 - Add mission tree, wait and concurrency reads: `GET /api/v1/voyages/{id}/tree`, `GET /api/v1/missions/{id}/waits`, `GET /api/v1/vessels/{id}/concurrency` and `GET /api/v1/metrics/concurrency`, with MCP `voyage_tree`, `vessel_concurrency` and `mission_status includeWaits`, Helm `voyage tree` and `vessel concurrency`, and `Armada.Client` methods. Mission enumeration filters by `parentMissionId`, `rootsOnly` and `waitingGate`, captain enumeration by `maxConcurrency`, and concurrency metrics by `vesselId` or `captainId` (waits are attributed to the captain that takes the mission). REST voyage dispatch now honors `Key`, `ParentKey` and `BranchStrategy`, MCP `create_mission` and Helm `mission create --parent` set a parent, and restarts list the missions they re-pended in `RestoredMissionIds`. The `Concurrency` settings group is editable through `PUT /api/v1/settings` (only sent members change, values clamp, `ExpectedConcurrencyRevision` guards stale writes). WebSocket clients receive `mission.waiting_gate_changed`, `mission.starving` and `concurrency.limit_exceeded`. See [REST_API.md](docs/REST_API.md#v130-mission-tree-waits-and-concurrency).
 - Dashboard, TUI and Mobile views: a voyage Mission Tree (logical missions indented under their parent with pipeline stages, branch markers and the running count against the per-voyage limit), mission Wait Time and Children, vessel Concurrency (voyage slots, slot wait over 24 hours and 7 days, waiting missions), an Activity > Concurrency tab with slot-wait charts in the dashboard, the Voyage Create parent picker, branch choice and owned paths, and a setup wizard question "How many missions should run at once?" that creates that many CLI captains or one endpoint captain with that many slots. Wait detail codes read as words, and launch backoff is labeled "Automatic retry".
 - Mission create does less git work per request: fetches of one repository run one at a time and a caller that waited while a newer fetch ran reuses it, and the dispatch advisor reuses each active mission's branch paths for 30 seconds, so a burst of creates on one vessel reads each branch once.
