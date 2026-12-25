@@ -22,15 +22,15 @@ Then work through the checklist and the steps under "What you do after applying 
 
 ## 2. The check fails
 
-At 05:30 UTC, or at once with `armada order wake ORDER_ID`.
+Each day at 05:30 UTC (the order "Daily checks"), or at once with `armada order wake ORDER_ID`.
 
 **What you see.** **Missions**: "Checks of the day", with each check, its number and its query.
 
 ## 3. The other team takes it
 
-Data Quality writes to the Data Platform Lead, who gives the repair to its engineer.
+The Data Quality Lead writes to the Data Platform Lead, who gives the repair to the Data Engineer.
 
-**What you see.** The page of Data Platform Lead, **Activity**: the message and the task it gave out.
+**What you see.** **Organization**, **Employees**, Data Platform Lead, **Activity**, **Incoming**: the message. **Missions**: the repair it gave out.
 
 ## 4. You land the repair
 

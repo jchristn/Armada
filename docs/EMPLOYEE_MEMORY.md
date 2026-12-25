@@ -1,6 +1,7 @@
 # Employee memory
 
-An employee remembers what it learns between runs. Since 2.0.0 its memory has three scopes beside the tenant memories of 1.x:
+An employee remembers what it learns between runs. Its memory has three scopes of its own, beside the tenant memories that
+Armada has kept since 1.x:
 
 | Scope | Belongs to | Read by | Written by |
 |---|---|---|---|
@@ -93,7 +94,7 @@ added.
 
 Each turn records whether it continued a session and how long its prompt was (`turns.session_resumed`,
 `turns.prompt_chars`), and `armada_sessions_turns_total` and `armada_sessions_prompt_chars` count them by outcome. Codex, Mux,
-OpenCode and Antigravity can resume too, but by an id their harness chooses; until Armada captures it their turns run fresh
+OpenCode and Antigravity resume by an id their harness chooses, which Armada does not capture, so their turns always run fresh
 ([CAPTAINS.md](CAPTAINS.md)). The wakes of a standing order continue a session of their own under the same rules: a row of
 `run_sessions` with owner kind `StandingOrder`, apart from the session of the management thread they run in. The employee's
 pinned notes are in every wake, also in one that continues a session.

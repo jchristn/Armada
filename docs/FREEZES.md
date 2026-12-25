@@ -75,9 +75,6 @@ Armada, so no token releases it, an admin's token included.
 
 ## Freezes that a guard placed
 
-A person can also set a limit of their own on tokens, cost or a login's allowance, which warns or freezes. There is none by
-default. See [BUDGETS.md](BUDGETS.md).
-
 A [guard](GUARDS.md) counts what agents cause and freezes work that passes a limit: a lineage that grew too large or too old,
 or an organization with too many runs in a day. It freezes only what tripped it, and the freeze waits in Needs You until a
 person settles it.
@@ -91,6 +88,9 @@ armada unfreeze frz_abc123 --close           # cancel what is left and close the
 The last two are for a lineage. The limit you give must be higher than what is already used, and the refusal says the lowest one
 that works. Closing cancels running and waiting work; what was committed stays on its branches. A freeze that a person placed takes a plain
 release only. [Guards](GUARDS.md) lists every limit, what applies to a piece of work, and how to change one.
+
+A budget works the same way: a person can set a limit of their own on tokens, cost or a login's allowance, which warns or
+freezes. There is none by default. See [BUDGETS.md](BUDGETS.md).
 
 ## Seeing freezes
 

@@ -5,9 +5,9 @@ when it wants to start work it either does so, because a person gave it the auth
 covers what you can do with one: talk to it, create another, choose who may talk to it and who approves for it, and follow
 the work it starts. What it may do without asking is in [AUTHORITY.md](AUTHORITY.md).
 
-Every tenant starts with one executive, the CEO. In 1.x that was the Ask Armada chat, and the name Ask Armada still finds it. It
-is an employee with an office: conversations belong to it, its instructions come from its own definition, and its captain priorities decide which
-captain answers a turn.
+Every tenant starts with one executive, the CEO. It is an employee with an office: conversations belong to it, its
+instructions come from its own definition, and its captain priorities decide which captain answers a turn. In 1.x it was
+the Ask Armada chat, and a lookup by the name Ask Armada still finds it.
 
 ## The CEO, the built-in executive
 
@@ -63,8 +63,8 @@ a turn makes different calls. The next turn is told what the interrupted one had
 ### Which captain answers
 
 The conversation's own captain when it names one, otherwise the first free captain of the executive's captain priorities.
-The captain must run on a runtime that can hold a tool call for approval: Claude Code, Codex, Gemini, Cursor, Mux,
-OpenCode, pi or an API endpoint. Antigravity and Custom captains cannot, so a conversation that names one is refused with a
+The captain must run a harness that can hold a tool call for approval: Claude Code, Codex, Gemini, Cursor, Mux,
+OpenCode, Pi or an API endpoint. Antigravity and Custom captains cannot, so a conversation that names one is refused with a
 message that says so. `armada doctor` warns, under **Executive Captains**, about an executive that has no captain it can use.
 
 A turn runs for the person who writes, so it may use a captain that belongs to nobody, to that person, or to the executive's

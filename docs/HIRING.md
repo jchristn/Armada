@@ -10,7 +10,8 @@ A template holds a name, a title, the duties, the instructions (the role text), 
 captain routing. Every tenant sees:
 
 - the built-in templates, one for each duty that a built-in employee does in a pipeline (`etp_builtin_build`,
-  `etp_builtin_judge` and so on), first in every list. For a manager, take a role from the library;
+  `etp_builtin_judge` and so on), first in every list. There is no built-in manager template: take a manager's role from
+  the library;
 - the tenant's own: added from the library (`Library`), imported from a role file (`Imported`), or written in Armada
   (`Custom`).
 
@@ -32,9 +33,6 @@ its text as written; Armada added only the `duties:` list to its front matter. `
 reports to; the library lists the roles breadth-first from the top, so hiring in that order always has the manager in
 place first.
 
-A role can name a duty that a version does not have. It is kept as a planned duty and shown with the role; the employee
-gets the duties that exist. The roles of the library name none of those.
-
 ### Role files
 
 A role file is markdown with YAML front matter:
@@ -55,9 +53,10 @@ suggested_tier: Standard
 You ship the release. ...
 ```
 
-`duties` is required. An unknown duty, a missing front matter or a bad line is refused with the line number. The body
-becomes the template's instructions; at hire, the instructions are stored as the employee's own prompt template
-(`employee.hire.<name>`), after the brief of the employee's first duty.
+`duties` is required. An unknown duty, a missing front matter or a bad line is refused with the line number.
+`suggested_tier` must name a captain tier. The body becomes the template's instructions. At hire, Armada stores them as
+the employee's own prompt template, `employee.hire.<employee id>`: the prompt of the employee's first duty, then
+"Your role:" and the instructions.
 
 ## Hiring
 
@@ -92,8 +91,8 @@ every hire guard with its count, and the outcome.
 | `headcount` | 50 | Employees in the organization, retired ones aside | An employee's hire becomes a hire request |
 | `hireRate` | 10 | Hires by one employee in a day (UTC) | An employee's hire becomes a hire request |
 
-The guards apply to hires by employees. A guard event is recorded each time one trips. [GUARDS.md](GUARDS.md) says how to change a
-limit for the tenant or for one executive's team.
+The guards apply to hires by employees. A guard event is recorded each time one trips.
+[GUARDS.md](GUARDS.md) says how to change a limit for the tenant or for one executive's team.
 
 ## Hire requests
 
@@ -106,5 +105,5 @@ approving person.
 ## Events and metrics
 
 - `employee.hired` (WebSocket and events) carries the employee, the hirer, the origin and the template.
-- `armada_hires_total` counts hires by `origin` (`person` or `executive`) and `outcome` (`created`, `requested`,
+- `armada_hires_total` (`armada.hires.total` in OpenTelemetry) counts hires by `origin` (`person` or `executive`) and `outcome` (`created`, `requested`,
   `refused`). The "Armada Organization" Grafana dashboard shows it.

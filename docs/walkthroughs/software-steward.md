@@ -22,6 +22,10 @@ Then work through the checklist and the steps under "What you do after applying 
 
 ## 2. It hires its team
 
+```bash
+armada executive say "Steward" "Look after the importer." --follow
+```
+
 **What you see.** **Organization**, **Org Chart**: two new people below the Steward, "Hired by Steward".
 
 ## 3. It finds something to repair
@@ -32,6 +36,6 @@ At its next wake, or at once with `armada order wake ORDER_ID`.
 
 ## 4. You land it
 
-**What you see.** **Needs You**: the change. The next wake of "Upkeep" is quiet, and **Reports** has one line for each repository.
+**What you see.** **Needs You**: the change. The next wake of "Upkeep" is quiet, and the office of Steward, **Reports**, has one line for each repository.
 
 `armada order list` shows the id to use for `ORDER_ID`.

@@ -1,6 +1,6 @@
 # Escalations, disputes and waiting work
 
-In 2.0.0 an employee that cannot go on asks the level above it, and two employees that disagree about a finding get one
+An employee that cannot go on asks the level above it, and two employees that disagree about a finding get one
 decision. This page covers both, what happens to a mission while it waits, and what reaches Needs You.
 
 ## Escalations
@@ -106,8 +106,8 @@ These kinds join the ones in [REST_API.md](REST_API.md#inbox):
 |---|---|---|
 | `escalation` | Decision | `choose` with the number of the option, `answer` in words |
 | `dispute` | Decision | `uphold`, `overrule`, `amend_plan`, `amend_specification` |
-| `guard_freeze` | Decision | `release`: a guard froze work |
-| `lineage_renewal` | Decision | `release`: a lineage ran for its longest time, and goes on when released |
+| `guard_freeze` | Decision | `release`, `raise_limit` with the new limit, and for a frozen lineage `close_lineage`: a guard froze work |
+| `lineage_renewal` | Decision | The same as `guard_freeze`: a lineage reached its age limit, and goes on when released |
 | `budget_warning` | Notice | none |
 | `org_alert` | Notice | none |
 

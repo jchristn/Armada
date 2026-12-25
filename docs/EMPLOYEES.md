@@ -19,7 +19,7 @@ For step-by-step tasks see [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md). What each d
 | `ParentEmployeeId` | The manager, or null for a root |
 | `OwnerUserId` | The person a root answers to |
 | `CreatedByUserId`, `CreatedByEmployeeId` | Who created it |
-| `Status` | `Active`, `Frozen` or `Retired`. Nothing in 2.0.0 sets `Frozen` |
+| `Status` | `Active`, `Frozen` or `Retired`. Armada does not set `Frozen`: a [freeze](FREEZES.md) holds an employee without changing its status |
 | `Shared` | Whether every manager may give it work. Only an administrator sets it, and only on a tenant-wide employee |
 | `HasOffice` | True for the executive |
 | `IsBuiltIn` | Shipped with Armada. It can be changed, but nobody can rename or retire it |
@@ -133,11 +133,11 @@ CEO
     Technical Writer
 ```
 
-A new tenant gets it when it is created, and an upgrade from 1.x gives it to every tenant: the built-in personas take their
-new names, and your own ones report to the CEO.
+A new tenant gets it when it is created, and an upgrade from 1.x gives it to every tenant: the built-in 1.x personas take
+the new names above, and the personas you created report to the CEO.
 
-A tenant that already ran 2.0 before this structure existed keeps its flat organization, where every built-in employee
-reports to Ask Armada. Nothing moves there until a tenant admin agrees, in one of these places:
+A tenant that ran a 2.0 preview before this structure existed keeps its flat organization, where every built-in employee
+reports to the executive (then called Ask Armada). Nothing moves there until a tenant admin agrees, in one of these places:
 
 - **In Needs You**, with the item **Reorganize into the company structure**. Armada asks once and remembers a denial.
 - **On the Organization page**, in a notice above the tabs. **Show the changes** lists every rename, hire and move, and
@@ -152,7 +152,7 @@ move. [UPGRADING.md](UPGRADING.md#the-company-structure) has the whole table.
 **Old names keep working.** Where a request, a mention or a command names an employee, `Ask Armada`, `Worker`, `Judge` and the
 other earlier names find the built-in employee, unless an employee of yours has that name now. A rename does
 not change a handle, so the Software Engineer of an older tenant is still `@worker`. The stages of the built-in pipelines
-still carry the earlier names, and each goes to the employee that holds its duty.
+still store the 1.x names (Worker, Architect, TestEngineer and the others), and each goes to the employee that holds its duty.
 
 ## Who does a stage
 
@@ -222,10 +222,10 @@ placeholder that is not listed here stays in the text as written. `MissionPrompt
 |---|---|
 | `{MissionId}`, `{MissionTitle}` | The mission's id and title |
 | `{MissionDescription}` | The description, or "No additional description provided." |
-| `{MissionEmployee}` | Name of the employee, `Worker` when the mission names nobody |
+| `{MissionEmployee}` | Name of the employee, `Worker` (the 1.x name of the `Build` employee) when the mission names nobody |
 | `{Duty}` | The duty, for example `Build` |
 | `{VoyageId}`, `{BranchName}` | The voyage's id and the branch |
-| `{WorkspaceKind}` | Where the mission works: `Dock`, `Scratch` or `None`. `{BranchName}` is `none` for the last two (2.0.0) |
+| `{WorkspaceKind}` | Where the mission works: `Dock`, `Scratch` or `None`. `{BranchName}` is `none` for the last two |
 | `{EmployeePrompt}` | The rendered employee template. `mission.metadata` uses it |
 | `{EmployeeDirectory}` | The employee's colleagues and how to find others ([DIRECTORY.md](DIRECTORY.md#what-employees-are-told)) |
 | `{EmployeeNotes}` | The employee's pinned notes ([EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md)) |
@@ -233,7 +233,7 @@ placeholder that is not listed here stays in the text as written. `MissionPrompt
 | `{PreviousStageOutput}` | What the stage before found and reported, cut to the reader's budget, with a pointer to the complete handoff |
 | `{Diff}` | The sections of the previous stage's diff that fit the same budget |
 | `{SelectedPlaybooksMarkdown}` | The selected playbooks |
-| `{WorkerEnvelope}` | The vessel's Worker envelope tightened by the mission's. Empty without one |
+| `{WorkerEnvelope}` | The vessel's work envelope tightened by the mission's ([WORK_BREAKDOWN.md](WORK_BREAKDOWN.md)). Empty without one |
 | `{OwnedPaths}`, `{ConcurrentSiblingPaths}`, `{ParentSummary}` | Paths the mission owns, paths that missions running beside it own, and one line on what the parent finished |
 | `{MaxParallelMissionsPerVoyage}` | The vessel's limit, or "none (captain capacity still applies)" |
 | `{VesselId}`, `{VesselName}`, `{DefaultBranch}`, `{FleetId}` | The vessel and its fleet |

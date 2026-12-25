@@ -23,7 +23,7 @@ Then work through the checklist and the steps under "What you do after applying 
 
 ## 2. The desk says what waits
 
-Each working day at 07:00 UTC, or at once with `armada order wake ORDER_ID`.
+Each working day at 07:00 UTC (the order "What waits to ship"), or at once with `armada order wake ORDER_ID`.
 
 **What you see.** The office of Release Desk, **Reports**: what landed since the last version, the number it would choose, and the command.
 
@@ -38,7 +38,7 @@ armada release status RELEASE_ID
 
 ## 4. You approve the number
 
-The card says what changed and what will be published where. It asks for your password again.
+The card says what changed and what will be published where. Approving it asks for your password again.
 
 **What you see.** **Needs You**: the version card. After it, the release shows build, verify and publish, and each package with its hash.
 

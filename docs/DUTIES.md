@@ -24,14 +24,14 @@ Every duty is one value of `DutyEnum` (`src/Armada.Core/Enums/DutyEnum.cs`) and 
 | `Converse` | CEO | Runs as turns, not stages | | |
 | `Research` | none | A report | Summary, Report, Sources, Confidence | Work |
 | `Triage` | none | A triage decision | Classification, Priority, Routing | Work |
-| `Release` | Release Engineer | A release | Version, Artifacts, Tag, Notes, Evidence | Release |
+| `Release` | Release Engineer | A release | Version, Artifacts, Notes, Evidence | Release |
 
 A plan is submitted with `armada_submit_plan`, a result with `armada_submit_result`, a verdict with
 `armada_submit_verdict`, a report with `armada_submit_report`, a triage decision with
 `armada_submit_triage` and a release with `armada_submit_release`. Stages of every duty but `Plan`, `Judge` and `Record` end with the line
 `[ARMADA:RESULT] COMPLETE`.
 
-`Manage` and `Converse` (2.0.0) are not kinds of stage. An employee that holds one runs turns of its own: a manager's
+`Manage` and `Converse` are not kinds of stage. An employee that holds one runs turns of its own: a manager's
 turn starts when work is assigned to it, when work it assigned ends, or when one of its reports asks for authority; an
 executive's turn starts when a person writes in its office. A pipeline stage, a mission or a voyage cannot ask for either,
 and `armada mission create --duty` does not offer them. See [AGENT_TASKS.md](AGENT_TASKS.md).
@@ -65,7 +65,7 @@ called whether or not it is on the list.
 
 ## Duties without code
 
-`Research` and `Triage` (2.0.0) deliver no change to a repository. No built-in employee holds them: give the duty to an
+`Research` and `Triage` deliver no change to a repository. No built-in employee holds them: give the duty to an
 employee of yours, with a prompt template that says what it looks into or which items it sorts.
 
 A mission or stage that asks for one of them without naming an employee goes to the nearest employee with the duty below
@@ -91,7 +91,7 @@ table above. What either duty delivers repeats text from outside, so the next st
 The duties may run in other workspaces than a dock (`Research`: scratch, none or dock; `Triage`: none or scratch). See
 [WORKSPACES.md](WORKSPACES.md).
 
-`Release` (2.0.0) prepares and publishes releases. The release pipeline starts its stages, and another employee with the
+`Release` prepares and publishes releases. The release pipeline starts its stages, and another employee with the
 `Judge` duty verifies what was built before anything is published. `armada_submit_release` takes `version` and
 `versionReason`, `artifacts`, `tag`, `notes`, `evidence` and `summary`. Armada does not take its word: it asks each
 registry what it holds. A stage of this duty that stops is never started again as it was. See

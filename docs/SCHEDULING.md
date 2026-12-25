@@ -25,7 +25,7 @@ A mission runs only when every limit between it and a captain has room. The numb
 
 Zero means unlimited for every limit except captain slots, which are at least 1. The endpoint, runtime and global caps count missions, not captains, so one endpoint captain with four slots uses four units of an endpoint cap.
 
-**Worked example.** A vessel at the defaults (1 voyage, 4 missions per voyage) runs one voyage with up to four missions at a time. Four Claude Code workers need four Claude Code captains, because a CLI captain runs one harness process and so one mission. One ApiEndpoint or Mux captain at `MaxConcurrency` 4 covers the same four missions. With two Claude Code captains the voyage runs two missions at a time and the others wait with `CaptainConcurrencyLimit`.
+**Worked example.** A vessel at the defaults (1 voyage, 4 missions per voyage) runs one voyage with up to four missions at a time. Four missions running at once on Claude Code need four Claude Code captains, because a CLI captain runs one harness process and so one mission. One ApiEndpoint or Mux captain at `MaxConcurrency` 4 covers the same four missions. With two Claude Code captains the voyage runs two missions at a time and the others wait with `CaptainConcurrencyLimit`.
 
 **Pipelines.** Each running stage holds a captain slot while its agent runs. Stages after the agent (verification, review, landing) hold the voyage slot but no captain slot and no per-voyage mission slot.
 
@@ -159,7 +159,7 @@ Every `Pending` mission carries a server-computed **assignment blocker** (`Assig
 The Admiral runs a health-check loop on a configurable interval controlled by the `heartbeatIntervalSeconds` setting (default: **10 seconds**). It also runs one cycle immediately at startup. On each cycle the Admiral:
 
 1. **Checks captain and mission health**: including stalled captains that have not reported progress within the `stallThresholdMinutes` window (default: 10 minutes).
-2. **Assigns pending missions**: walks the pending queue and matches missions with idle captains.
+2. **Assigns pending missions**: walks the pending queue and matches missions with captains that have a free slot.
 3. **Reconciles landings**: open pull requests that have merged, and Landing Mode `None` missions whose branch was merged by hand.
 4. **Runs recovery and background work**: deployment rollout windows, the merge queue, background job maintenance, the vessel health schedule, mission failure recovery, and fleet action runs.
 
@@ -223,7 +223,7 @@ When a mission has an `Employee` field set (from a pipeline stage), the Admiral 
 
 A mission with a preferred captain (`RequestedCaptainId`, from the dispatch payload, the voyage's per-employee override, or the employee's default captain) goes to that captain whenever it is idle, regardless of `AllowedDuties`; when it is busy, assignment falls back by capability tier. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
 
-Use it to dedicate captains to roles (for example an Opus-backed captain for planning, Sonnet-backed captains for building).
+Use it to dedicate captains to duties (for example an Opus-backed captain for Plan, Sonnet-backed captains for Build).
 
 ### Full Scheduling Scenario
 
@@ -241,8 +241,8 @@ When the captains free up, assignment proceeds as follows:
 
 1. **Captain 1** gets "Fix login crash" (priority 1, lowest number wins).
 2. **Captain 2** gets "Add unit tests" (priority 100, created before the other priority-100 missions).
-3. When a captain finishes, the next pickup is "Add rate limiting" (priority 100, created before "Add integration tests").
-4. Then "Add integration tests" (priority 100, created last of the three).
+3. When a captain finishes, the next pickup is "Add rate limiting" (priority 100, the first mission of another lineage root, so it takes its turn before the second mission of vyg_testing).
+4. Then "Add integration tests" (priority 100, the second mission of vyg_testing).
 5. Finally "Fix typos in docs" (priority 200, lowest priority, assigned last).
 
 Equivalent captains are selected by occupied slots, then earliest idle/update time and stable ID, after employee/tier preferences. Explicit captain selection and employee priority ordering take precedence. Priority-class ties retain stable ID order after occupied slots.

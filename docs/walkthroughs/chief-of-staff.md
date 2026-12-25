@@ -27,7 +27,7 @@ The Watcher files a report that a page is down.
 
 ## 3. The brief is there
 
-At 06:00 UTC, or at once with `armada order wake ORDER_ID`, then `armada brief show`.
+Each working day at 06:00 UTC (the order "Morning brief"), or at once with `armada order wake ORDER_ID`. Then run `armada brief show`.
 
 **What you see.** The office of Chief of Staff, **Reports**: the brief. The figures Armada counted itself are marked as counted and link to what they count.
 

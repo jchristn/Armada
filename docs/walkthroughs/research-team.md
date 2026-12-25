@@ -20,6 +20,10 @@ Then work through the checklist and the steps under "What you do after applying 
 
 ## 2. You ask
 
+```bash
+armada executive say "Research Lead" "How many requests a minute does the Example API allow on the free plan?" --follow
+```
+
 The lead says back how it reads the question and starts three missions.
 
 **What you see.** The office of Research Lead: the conversation. **Missions**: three research missions on three captains.
@@ -31,6 +35,8 @@ The lead asks one of them about the point in question.
 **What you see.** The conversation shows the consult, with the question and the answer.
 
 ## 4. The answer
+
+Ask the lead for it once the three are done.
 
 One report: the answer, the reasons, the sources with addresses, and what stayed open.
 

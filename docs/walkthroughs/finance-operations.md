@@ -20,7 +20,7 @@ Then work through the checklist and the steps under "What you do after applying 
 
 ## 2. The week is matched
 
-On Monday, or at once with `armada order wake ORDER_ID`.
+On Monday at 05:00 UTC (the order "Weekly match"), or at once with `armada order wake ORDER_ID`.
 
 **What you see.** **Missions**: "Match week 50", with what matched and what is left over.
 
