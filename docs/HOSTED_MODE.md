@@ -43,9 +43,9 @@ Loading or saving settings with `hostedMode` on sets these and logs each change:
 | `harbor.requireAuth` | `true` | A Harbor links only with a tenant's credential |
 | `allowSelfRegistration` | `false` | Accounts are created by the onboarding service, which applies sign-up codes and plans |
 | `uniqueEmailAcrossTenants` | `true` | Sign-in finds the tenant by email |
-| `apiKey` | cleared, never generated, never accepted | One shared secret would bypass tenant identity |
 
-Only global admins read or change server settings, in any mode.
+The shared `apiKey` setting of 1.x was removed in 2.0.0 in every mode; people sign in with `armada login` or use a
+token from `armada token create`. Only global admins read or change server settings, in any mode.
 
 ## What it refuses
 
@@ -169,9 +169,10 @@ These work in any mode and are what the onboarding service uses. See [REST_API.m
   The server keeps findings, messages and consults for good. `FindingRetentionDays` deletes findings that many days after they
   closed, with their history and their disputes. `MessageRetentionDays` deletes message threads that have been quiet for that
   many days, and consults finished that long ago. Open findings, frozen threads and unread messages stay.
-- Usage, data export (7 days), and purge with a receipt. The Admiral purges a `PendingDeletion` tenant when its date
-  passes, checking every 5 minutes. The onboarding portal shows a customer (Subscription) and staff (the account) employees,
-  executives, wakes, A2A tasks and storage beside their limits, from `GET /api/v1/tenants/{id}/usage`.
+- Usage, data export (the archive is kept 7 days), and purge with a receipt. The Admiral purges a `PendingDeletion`
+  tenant when its date passes, checking every 5 minutes. The onboarding portal reads `GET /api/v1/tenants/{id}/usage`
+  and shows employees, executives, wakes, A2A tasks and storage beside their limits, to the customer on the
+  Subscription page and to staff on the account page.
 
 ## Shadow runs and restores
 
@@ -182,8 +183,8 @@ against `MaxEmployees` like a hire.
 
 ## Employees, guards and budgets
 
-- Calls with an employee run's token, messages and consults included, count in the tenant's employee request limit
-  (`EmployeeRequestsPerMinute`) and never use up the limit of its people.
+- Calls with an employee run's token, messages and consults included, count in the employee budget of the
+  [per-tenant request limit](#per-tenant-request-limit), never in its people's budget.
 - A tenant has no budget until one of its people sets one. The host sets none for it. See [BUDGETS.md](BUDGETS.md).
 
 ## Limits

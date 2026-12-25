@@ -12,7 +12,7 @@ rest of the Admiral API. Timestamps are UTC ISO 8601. Errors use the Admiral's `
 ## Admiral additions
 
 Authenticated with `Authorization: Bearer <token>` (a credential) or `X-Token: <session token>`. "Sysadmin" is
-a user with `IsAdmin = true`; the onboarding service uses a provisioning credential of a dedicated sysadmin user
+a user with `IsAdmin = true` (a global admin in the other docs); the onboarding service uses a provisioning credential of a dedicated sysadmin user
 (`POST /api/v1/credentials/provisioning`).
 
 ### The provisioning credential
@@ -175,7 +175,7 @@ sign-in, and records nothing on success.
 | Setting | Default | Effect |
 |---|---|---|
 | `UniqueEmailAcrossTenants` | `false` | An email can belong to one user across all tenants (`409` otherwise) |
-| `HostedMode` | `false` | Forces `UniqueEmailAcrossTenants`, `requireHarborForLaunch`, `harbor.requireAuth`, `AllowSelfRegistration = false`; refuses the legacy `ApiKey`; tenant work never runs on the Admiral host; only sysadmins change server settings; per-tenant rate limits |
+| `HostedMode` | `false` | Forces `UniqueEmailAcrossTenants`, `requireHarborForLaunch`, `harbor.requireAuth`, `AllowSelfRegistration = false`; tenant work never runs on the Admiral host; only sysadmins change server settings; per-tenant rate limits |
 | `TenantRateLimit.RequestsPerMinute` | `600` | Per-tenant REST and MCP budget of people in hosted mode (`429` with `Retry-After` over it) |
 | `TenantRateLimit.EmployeeRequestsPerMinute` | `3000` | The same for the calls of employees' runs |
 | `Access.OutsideChangeHoldHours` | 24 in hosted mode, else 0 | How long an administrator's account changed from outside its tenant waits before it can reveal or lend |
@@ -279,7 +279,7 @@ the subscription, payment method, billing details and invoice routes, the `/data
 | `POST /webhooks/payments` | public, signature checked | provider event | `200` |
 | `GET /data/exports` | TenantAdmin | | `[ TenantExport ]` |
 | `POST /data/exports` | TenantAdmin | | `TenantExport` |
-| `GET /data/exports/{id}/download` | TenantAdmin | | the zip, streamed from the Admiral (a restricted session downloads through the sysadmin token) |
+| `GET /data/exports/{id}/download` | TenantAdmin | | the zip, streamed from the Admiral (a restricted session downloads with the provisioning credential) |
 | `GET /data/deletion` | TenantAdmin | | `{ Requested, RequestedUtc, PurgeAfterUtc, Cancelled, Completed }` |
 | `POST /data/deletion` | TenantAdmin | `{ ConfirmTenantName, Password }` | the deletion status; the tenant becomes `PendingDeletion` with `DeletionScheduledUtc` after the grace period. `400` when the name does not match exactly, `403` for a wrong password (checked with `verify-password`) |
 | `DELETE /data/deletion` | TenantAdmin | | `204`; cancels during the grace period |
@@ -325,14 +325,14 @@ staff all; another user's case is `404`. A staff reply sets `WaitingOnCustomer` 
 |---|---|---|---|---|
 | Image | `jchristn77/armada-server:v2.0.0` | `jchristn77/armada-dashboard:v2.0.0` | `jchristn77/armada-proxy:v2.0.0` | `jchristn77/armada-onboarding:v2.0.0` |
 | Ports | 7890 (REST, WebSocket, Harbor link), 7891 (MCP) | 8080 | 7893 | 7895 (API and portal) |
-| Health | `GET /api/v1/status/health` | `GET /dashboard/` | `GET /` | `GET /api/v1/health` |
-| Settings | `/app/data/settings.json` | env `ARMADA_SERVER_URL` | `/app/proxy.json` | `/app/data/onboarding.json`, or env `ARMADA_ONBOARDING_SETTINGS` |
-| Data | `/app/data` | none | none | `/app/data` (settings, SQLite database, logs, email outbox); support attachments are in the database |
+| Health | `GET /api/v1/status/health` | `GET /dashboard/` | `GET /proxy-api/v1/status/health` | `GET /api/v1/health` |
+| Settings | `/app/data/settings.json` | env `ARMADA_SERVER_URL` | `/config/proxysettings.json`, named by env `ARMADA_PROXY_SETTINGS_FILE` | `/app/data/onboarding.json`, or env `ARMADA_ONBOARDING_SETTINGS` |
+| Data | `/app/data` | none | `/app/data` (scratch: login rate-limit state, logs) | `/app/data` (settings, SQLite database, logs, email outbox); support attachments are in the database |
 | User | UID 1654 | nginx-unprivileged | UID 1654 | UID 1654 |
-| Replicas | exactly 1 | any | any | any with PostgreSQL; 1 with SQLite |
+| Replicas | exactly 1 | any | 1, unless the ingress pins each client to a pod (tunnels live in one pod's memory) | any with PostgreSQL; 1 with SQLite |
 
 Onboarding environment variables (override `onboarding.json`): `ARMADA_ONBOARDING_ADMIRAL_URL`,
-`ARMADA_ONBOARDING_ADMIRAL_TOKEN` (the sysadmin bearer token), `ARMADA_ONBOARDING_DB_TYPE` (`Sqlite` or
+`ARMADA_ONBOARDING_ADMIRAL_TOKEN` (the provisioning credential's bearer token), `ARMADA_ONBOARDING_DB_TYPE` (`Sqlite` or
 `Postgresql`), `ARMADA_ONBOARDING_DB_CONNECTION`, `ARMADA_ONBOARDING_PUBLIC_URL`, `ARMADA_ONBOARDING_SMTP_HOST`,
 `ARMADA_ONBOARDING_SMTP_PORT`, `ARMADA_ONBOARDING_SMTP_USERNAME`, `ARMADA_ONBOARDING_SMTP_PASSWORD`,
 `ARMADA_ONBOARDING_SMTP_FROM`, `ARMADA_ONBOARDING_PAYMENT_SECRET_KEY`, `ARMADA_ONBOARDING_PAYMENT_PUBLISHABLE_KEY`,

@@ -22,7 +22,7 @@ Not included:
 
 - a sign-in per person: everybody shares the proxy's password, and signs in to the Admiral separately
 - notification delivery
-- persistent proxy storage
+- persistent proxy storage, apart from active login lockouts (`proxy-lockouts.json` in `dataDirectory`)
 - chunked or streamed relay bodies for dashboard traffic (a relayed request or response body is capped at 8 MiB)
 
 Treat the proxy as a service for people you know, not as a hardened public SaaS surface.
@@ -116,7 +116,8 @@ Armada stores remote tunnel configuration in `settings.json`:
 
 A tunnel that fails its handshake repeatedly (wrong password) locks its source address out for `loginLockoutSeconds`;
 the Admiral then sees handshake responses with status 429 (`too_many_attempts`). Fix the password, then wait out the
-lockout or restart the proxy (lockouts are in memory).
+lockout. Active lockouts are saved in `proxy-lockouts.json` in the proxy's `dataDirectory`, so a restart does not lift
+them; to clear one early, stop the proxy, delete that file, and start it again.
 
 ---
 
@@ -163,18 +164,18 @@ Point Armada at the proxy by setting:
 - `GET /api/v1/settings`
 - `armada status`
 
-Key fields:
+Key fields, under `RemoteTunnel` in the status and health answers:
 
-- `state`
-- `tunnelUrl`
-- `instanceId`
-- `lastConnectAttemptUtc`
-- `connectedUtc`
-- `lastHeartbeatUtc`
-- `lastDisconnectUtc`
-- `lastError`
-- `reconnectAttempts`
-- `latencyMs`
+- `State`
+- `TunnelUrl`
+- `InstanceId`
+- `LastConnectAttemptUtc`
+- `ConnectedUtc`
+- `LastHeartbeatUtc`
+- `LastDisconnectUtc`
+- `LastError` and `LastErrorCode`
+- `ReconnectAttempts`
+- `LatencyMs`
 
 ### On The Proxy
 
@@ -215,7 +216,7 @@ Fix:
 Symptoms:
 
 - Armada tunnel state becomes `Error`
-- `lastError` says the URL must use `ws`, `wss`, `http`, or `https`
+- `LastError` says the URL must use `ws`, `wss`, `http`, or `https`
 
 Fix:
 
@@ -254,7 +255,7 @@ Fix:
 Symptoms:
 
 - Armada cycles through `Connecting` -> `Error`
-- `reconnectAttempts` increases
+- `ReconnectAttempts` increases
 - proxy instance list never shows the Armada instance
 
 Fix:
@@ -268,7 +269,7 @@ Fix:
 Symptoms:
 
 - proxy instance state becomes `stale`
-- detail endpoints still show the instance, but live activity has stopped
+- the instance list still shows the instance, but live activity has stopped
 
 Fix:
 

@@ -86,26 +86,17 @@ from `https://js.stripe.com/v3` (`@stripe/stripe-js`) only then, in a lazily loa
 Card Element and never reach the portal or the service. When `BillingEnabled` is false, the billing pages say so and
 show no card form, and billing items leave the navigation.
 
-## Choices where the contract is silent
+## Client choices
 
-The backend should match these, or the client types in `src/api/types.ts` should change with it.
+The contract in [docs/HOSTED_PLATFORM_CONTRACT.md](../../../docs/HOSTED_PLATFORM_CONTRACT.md#onboarding-service-api)
+covers the routes, the paged shape, support cases with internal notes, staff sign-out and the restricted session. What
+the portal decides on its own:
 
-- Paged staff lists (`/staff/accounts`, `/staff/audit`) are read as `{ PageNumber, PageSize, TotalPages,
-  TotalRecords, Objects }`, the Admiral's enumeration shape in PascalCase.
-- Staff read one case, with internal notes, at `GET /staff/support/cases/{id}`, and download its attachments at
-  `GET /staff/support/cases/{id}/attachments/{attachmentId}`. Neither is in the contract.
-- `SupportMessage.Internal` (boolean) marks staff internal notes.
-- `AuditEntry` is `{ Id, AccountId, Actor, Action, Detail, CreatedUtc }`.
-- `SessionInfo.StateReason` (optional) is shown in the suspended banner when present.
-- `GET /plans` for a staff session should include non-public plans, for the plan override and code plan pickers.
-- The support case detail may carry `Description`; otherwise the first message is the description.
-- A reply to a closed case reopens it (the page says so).
-- Export zips and support attachments are plain links (`GET`, session cookie, no CSRF).
+- `AuditEntry` is read as `{ Id, AccountId, Actor, Action, Detail, CreatedUtc }`; the service's other fields
+  (`ActorType`, `ActorId`, `ActorEmail`, `IpAddress`) are not shown.
+- A support case shows its `Description` when present, then its messages.
 - When the Harbor download list fails, the page shows only the releases link, whether the service returns an error
   or an empty `Assets` list.
-- Staff can set an account to `Active` or `Suspended`; `PendingDeletion` comes only from the customer's Data page.
-- Staff sign out with `POST /session/logout`.
 - While billing is not enabled, the Subscription page shows plans for information only (no change, cancel or resume).
-- Sign-up sends `Code: null` in `Open` mode. A staff code's expiry date means the end of that day, UTC; an empty
-  maximum uses means unlimited.
-- The only client-side password rule is a minimum of 8 characters; the Admiral's rules decide.
+- A staff code's expiry date means the end of that day, UTC; an empty maximum uses means unlimited.
+- The only client-side password rule is a minimum of 8 characters; the service decides the rest.
