@@ -6050,7 +6050,7 @@ here.
   TUI in a headless terminal, VS Code by its connection code, and the mobile app by its requests only. Two messages
   differed from the guide and are fixed. The 2.0 mobile build against 1.x is AG-14.1. Joined run of 2026-12-19 in
   the plan's log.
-- [ ] **AG-11.10** The full local run and CI. Every suite through the three runners, the dashboard, mobile, TUI and
+- [x] **AG-11.10** The full local run and CI. Every suite through the three runners, the dashboard, mobile, TUI and
   VS Code tests, the tests of the TypeScript and Python packages, the parity manifests, the database parity script,
   the Postman collections through their runner, the docs examples, the Docker images, the compose stack brought up
   and smoke-tested, and the Kubernetes manifests validated. All seven workflows in `.github/workflows` pass,
@@ -6090,7 +6090,7 @@ here.
   fixed in `27eb1f299`); `41035ac9e` one case on ubuntu (`E2E.UnlandedTree` read the stages before a voyage that now
   settles at once had marked the depended-on ones Complete; the test fixed in `4871fa185`); `4871fa185` three timing
   cases on macOS only, each passing 3 of 3 locally and on macOS in the run before; then green on `4871fa185` (run
-  51684286460, every job on ubuntu, windows and macos). Left: `full.yml` on the commit to be tagged.
+  51684286460, every job on ubuntu, windows and macos). On the release candidate `39ecc4ce9` (2026-12-24, after the documentation review): `full.yml` run 51716928662, `ci.yml` 51716919270 and `vscode-extension` all green; the tagged commit adds only the release date on the two changelog headings and this line.
 - [x] **AG-11.11** Simulated user testing. The six users of `SIMULATED_USER_TESTING.md` take the head of the branch
   through its whole range on every client, in the scenario format of [Iteration passes](#iteration-passes). The
   single-path scenarios are joined by a Monday with thirty items waiting across all three tiers, one decision

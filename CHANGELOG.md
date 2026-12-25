@@ -4,7 +4,7 @@ All notable changes to Armada are documented in this file.
 
 ---
 
-## v2.0.0 (unreleased)
+## v2.0.0 (2026-12-24)
 
 Armada 2.0.0 turns personas into employees of an organization. You talk to executives, they plan and hand work to the
 employees below them inside limits you set, and what needs a person waits in Needs You. The work first planned as 1.8.0

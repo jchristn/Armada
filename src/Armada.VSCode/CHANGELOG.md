@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-12-24)
 
 - **Contract 2.0**: this version connects to a 2.x Admiral only. It refuses a 1.x Admiral, including one that reports no
   contract version, and says to update Armada or install version 1.7.0 of the extension. Every request, the live socket
