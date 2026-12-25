@@ -22,7 +22,7 @@ namespace Armada.Core.Enums
         Agent,
 
         /// <summary>
-        /// Ask Armada.
+        /// An executive, such as the CEO (which replaced Ask Armada), from one of its conversations. The value keeps its 1.x name.
         /// </summary>
         [EnumMember(Value = "AskArmada")]
         AskArmada,

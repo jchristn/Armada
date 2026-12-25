@@ -14,8 +14,8 @@ stand-in agents that answer ([REVIEW_2.0.md](REVIEW_2.0.md)). This page is about
 - The [company structure](EMPLOYEES.md#the-company-structure) that every tenant starts with: the CEO and the built-in employees
   below it.
 - The organization of [examples/organizations/vp-of-product](../examples/organizations/vp-of-product) with six weeks of
-  history: the VP of Product with its conversations, proposals, briefs and standing orders; 16 employees with revisions, a
-  trial and a track record; triggers and wakes; a request with findings, a dispute and a question that went up; a freeze; a
+  history: the VP of Product with its conversations, proposals, briefs and standing orders; the 15 employees of its
+  manifest with revisions, a trial and a track record; triggers and wakes; a request with findings, a dispute and a question that went up; a freeze; a
   release that waits for approval and a finished one; a package feed; artifacts, notes, Vault secrets and their uses; a peer
   and a remote employee; a budget; and the figures of Insights. The executives belong to the owner of the history (see
   `--owner`), so the reviewer opens the VP of Product from **Executives** and answers what it asks.
@@ -46,7 +46,7 @@ stand-in agents that answer ([REVIEW_2.0.md](REVIEW_2.0.md)). This page is about
   (`codex-a@example.com` signed in with a subscription, and an API-key login that shows only its preview), two
   Antigravity Google accounts, and a Gemini login that is signed out, so its captain is quarantined. Nine captains are
   bound across them, two of them sharing the `work@example.net` login, which is capped at two concurrent missions.
-- The employee **Subscription Worker**, whose captain priorities prefer the foundation login, then the personal login,
+- The employee **Subscription Engineer**, whose captain priorities prefer the foundation login, then the personal login,
   then any Claude Code captain, ranked by lowest usage; and the pipeline **Spread across logins**, whose Judge stage
   targets the Codex login with the most allowance left.
 - The voyage **Spread work across Claude Code logins**, six finished missions whose selection history shows each way of

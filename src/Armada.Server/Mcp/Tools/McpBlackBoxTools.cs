@@ -83,8 +83,8 @@ namespace Armada.Server.Mcp.Tools
         }
 
         /// <summary>
-        /// Who a note written by the current MCP call is attributed to: AskArmada for a call from an Ask Armada
-        /// conversation (a run token, or an approved Ask proposal or quick action), otherwise Agent.
+        /// Who a note written by the current MCP call is attributed to: AskArmada for a call from an executive's
+        /// conversation, such as the CEO's (a run token, or an approved Ask proposal or quick action), otherwise Agent.
         /// </summary>
         /// <returns>The author kind.</returns>
         public static BlackBoxNoteAuthorKindEnum CallerAuthorKind()

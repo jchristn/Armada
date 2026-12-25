@@ -7,7 +7,7 @@ namespace Armada.Core.Models
 
     /// <summary>
     /// An ordered sequence of employee stages that a dispatch goes through.
-    /// Pipelines define the workflow for processing missions (e.g. Architect then Worker then Judge).
+    /// Pipelines define the workflow for processing missions (e.g. Plan, then Build, then Judge).
     /// </summary>
     public class Pipeline
     {

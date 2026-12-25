@@ -22,6 +22,17 @@ namespace Armada.Core.Services
         private DatabaseDriver _Database;
         private LoggingModule _Logging;
 
+        // The exact descriptions 1.x seeded, by pipeline name. A stored description still equal to one of these was never
+        // edited, so seeding replaces it with today's text; any other description is a user's and stays.
+        private static readonly Dictionary<string, string> _RetiredSeedDescriptions = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "WorkerOnly", "Single worker stage -- backward compatible default." },
+            { "Reviewed", "Worker then Judge review." },
+            { "Tested", "Worker then Test Engineer then Judge." },
+            { "FullPipeline", "Product Manager then Architect then Worker then Usability Engineer then Test Engineer then Linter then Judge then Recorder." },
+            { "Recorded", "Worker then Recorder -- do the work, then distill durable memories from it." }
+        };
+
         #endregion
 
         #region Constructors-and-Factories
@@ -57,13 +68,13 @@ namespace Armada.Core.Services
         {
             await SeedPipelineAsync(
                 "WorkerOnly",
-                "Single worker stage -- backward compatible default.",
+                "One Build stage, the default.",
                 new List<PipelineStage> { new PipelineStage(1, LegacyPersonaDuties.Worker) },
                 token).ConfigureAwait(false);
 
             await SeedPipelineAsync(
                 "Reviewed",
-                "Worker then Judge review.",
+                "Build, then Judge.",
                 new List<PipelineStage>
                 {
                     new PipelineStage(1, LegacyPersonaDuties.Worker),
@@ -73,7 +84,7 @@ namespace Armada.Core.Services
 
             await SeedPipelineAsync(
                 "Tested",
-                "Worker then Test Engineer then Judge.",
+                "Build, then Test, then Judge.",
                 new List<PipelineStage>
                 {
                     new PipelineStage(1, LegacyPersonaDuties.Worker),
@@ -84,7 +95,7 @@ namespace Armada.Core.Services
 
             await SeedPipelineAsync(
                 "FullPipeline",
-                "Product Manager then Architect then Worker then Usability Engineer then Test Engineer then Linter then Judge then Recorder.",
+                "Specify, then Plan, then Build, then Review Usability, then Test, then Lint, then Judge, then Record.",
                 new List<PipelineStage>
                 {
                     new PipelineStage(1, LegacyPersonaDuties.ProductManager),
@@ -108,7 +119,7 @@ namespace Armada.Core.Services
 
             await SeedPipelineAsync(
                 "Recorded",
-                "Worker then Recorder -- do the work, then distill durable memories from it.",
+                "Build, then Record: do the work, then distill durable memories from it.",
                 new List<PipelineStage>
                 {
                     new PipelineStage(1, LegacyPersonaDuties.Worker),
@@ -132,6 +143,15 @@ namespace Armada.Core.Services
                     existing.LastUpdateUtc = DateTime.UtcNow;
                     await _Database.Pipelines.UpdateAsync(existing, token).ConfigureAwait(false);
                     _Logging.Debug(_Header + "upgraded built-in pipeline: " + name);
+                }
+                else if (existing.IsBuiltIn
+                    && _RetiredSeedDescriptions.TryGetValue(name, out string? retired)
+                    && String.Equals(existing.Description, retired, StringComparison.Ordinal))
+                {
+                    existing.Description = description;
+                    existing.LastUpdateUtc = DateTime.UtcNow;
+                    await _Database.Pipelines.UpdateAsync(existing, token).ConfigureAwait(false);
+                    _Logging.Debug(_Header + "refreshed the description of built-in pipeline: " + name);
                 }
                 return;
             }

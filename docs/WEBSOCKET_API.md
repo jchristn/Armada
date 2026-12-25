@@ -496,7 +496,7 @@ a second per mission (the newest wins). Not recorded as an event.
 | `data.id` | string | Mission ID |
 | `data.voyageId` | string \| null | Parent voyage ID |
 | `data.activity.kind` | string | `ToolCall`, `Text`, or `Thinking` |
-| `data.activity.toolName` | string \| null | Tool name of a tool call (for example `Bash`, `mcp__armada__armada_status`) |
+| `data.activity.toolName` | string \| null | Tool name of a tool call (for example `Bash`, `mcp__armada__armada_submit_result`) |
 | `data.activity.description` | string \| null | The description the tool call gave (Claude Code's Bash description) |
 | `data.activity.detail` | string \| null | Short input of a tool call (the command, the path) or the first line of text or reasoning, at most 200 characters |
 | `data.activity.summary` | string | One line describing the activity |

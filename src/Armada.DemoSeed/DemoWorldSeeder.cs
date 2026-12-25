@@ -186,12 +186,12 @@ namespace Armada.DemoSeed
             Pipeline pipeline = new Pipeline("Mixed open and frontier");
             pipeline.TenantId = _Tenant;
             pipeline.UserId = _User;
-            pipeline.Description = "A frontier Architect plans, open-model Workers implement, and a frontier Judge reviews.";
+            pipeline.Description = "Plan on a frontier model, Build on open models, and Judge on a frontier model.";
             pipeline.Stages = new List<PipelineStage>
             {
-                new PipelineStage(1, LegacyPersonaDuties.Architect) { Description = "Plan the change on Claude Opus" },
-                new PipelineStage(2, LegacyPersonaDuties.Worker) { Description = "Implement on Qwen3.8, tiering up to GPT-6.1 when needed" },
-                new PipelineStage(3, LegacyPersonaDuties.Judge) { Description = "Review on Claude Opus", RequiresReview = true }
+                new PipelineStage(1, BuiltInEmployeeNames.PrincipalArchitect) { Description = "Plan the change on Claude Opus" },
+                new PipelineStage(2, BuiltInEmployeeNames.SoftwareEngineer) { Description = "Implement on Qwen3.8, tiering up to GPT-6.1 when needed" },
+                new PipelineStage(3, BuiltInEmployeeNames.CodeReviewer) { Description = "Review on Claude Opus", RequiresReview = true }
             };
             await _Db.Pipelines.CreateAsync(pipeline).ConfigureAwait(false);
         }
@@ -202,12 +202,12 @@ namespace Armada.DemoSeed
                 "Mixed open and frontier pipeline: Opus plans, Qwen3.8 implements, Opus judges.").ConfigureAwait(false);
             Vessel vessel = _Vessels["payments-api"];
 
-            Mission plan = await CreateMissionAsync(voyage, vessel, "Plan partial refunds", LegacyPersonaDuties.Architect, "opus-architect", MissionStatusEnum.Complete, 175, 160).ConfigureAwait(false);
+            Mission plan = await CreateMissionAsync(voyage, vessel, "Plan partial refunds", BuiltInEmployeeNames.PrincipalArchitect, "opus-architect", MissionStatusEnum.Complete, 175, 160).ConfigureAwait(false);
             await DemoHistorySeeder.AddOutcomeAsync(_Db, plan, _Captains["opus-architect"], 1, StageDispositionEnum.Completed, null, null, plan.StartedUtc!.Value, plan.CompletedUtc!.Value).ConfigureAwait(false);
 
             // The mission behind the Attempts screenshot: Qwen3.8 needed an output repair, then failed its tests and was
             // tiered up to GPT-6.1, which finished it.
-            Mission refunds = NewMission(voyage, vessel, "Implement the refund endpoint and its validation", LegacyPersonaDuties.Worker, "gpt-worker", MissionStatusEnum.Complete, 158, 95);
+            Mission refunds = NewMission(voyage, vessel, "Implement the refund endpoint and its validation", BuiltInEmployeeNames.SoftwareEngineer, "gpt-worker", MissionStatusEnum.Complete, 158, 95);
             refunds.Tier = CaptainTierEnum.Premium;
             refunds.TierUpCount = 1;
             refunds.TieredUpFromCaptainId = _Captains["qwen-worker-2"].Id;
@@ -222,15 +222,15 @@ namespace Armada.DemoSeed
             await DemoHistorySeeder.AddOutcomeAsync(_Db, refunds, _Captains["gpt-worker"], 3, StageDispositionEnum.Completed, null, null, start.AddMinutes(32), refunds.CompletedUtc!.Value).ConfigureAwait(false);
             ids.MissionId = refunds.Id;
 
-            Mission ledger = await CreateMissionAsync(voyage, vessel, "Record refunds in the ledger export", LegacyPersonaDuties.Worker, "qwen-worker-1", MissionStatusEnum.Testing, 40, null, plan.Id).ConfigureAwait(false);
+            Mission ledger = await CreateMissionAsync(voyage, vessel, "Record refunds in the ledger export", BuiltInEmployeeNames.SoftwareEngineer, "qwen-worker-1", MissionStatusEnum.Testing, 40, null, plan.Id).ConfigureAwait(false);
 
-            Mission review = await CreateMissionAsync(voyage, vessel, "Check the refund endpoint and its validation", LegacyPersonaDuties.Judge, "opus-judge", MissionStatusEnum.Review, 60, null, refunds.Id).ConfigureAwait(false);
+            Mission review = await CreateMissionAsync(voyage, vessel, "Check the refund endpoint and its validation", BuiltInEmployeeNames.CodeReviewer, "opus-judge", MissionStatusEnum.Review, 60, null, refunds.Id).ConfigureAwait(false);
             review.DiffSnapshot = DemoDiffs.Refunds;
             review = await _Db.Missions.UpdateAsync(review).ConfigureAwait(false);
             await DemoHistorySeeder.AddOutcomeAsync(_Db, review, _Captains["opus-judge"], 1, StageDispositionEnum.Completed, null, null, review.StartedUtc!.Value, _Now.AddMinutes(-35)).ConfigureAwait(false);
             await CreateAfterReviewAsync(voyage, vessel, "Write down how refunds work", review).ConfigureAwait(false);
 
-            await CreateMissionAsync(voyage, vessel, "Check the ledger export", LegacyPersonaDuties.Judge, "opus-judge", MissionStatusEnum.Pending, 30, null, ledger.Id).ConfigureAwait(false);
+            await CreateMissionAsync(voyage, vessel, "Check the ledger export", BuiltInEmployeeNames.CodeReviewer, "opus-judge", MissionStatusEnum.Pending, 30, null, ledger.Id).ConfigureAwait(false);
             return voyage;
         }
 
@@ -238,37 +238,37 @@ namespace Armada.DemoSeed
         {
             Voyage checkout = await CreateVoyageAsync("Redesign the storefront checkout", VoyageStatusEnum.InProgress, 600, null).ConfigureAwait(false);
             Vessel web = _Vessels["web-storefront"];
-            await CreateMissionAsync(checkout, web, "Split the checkout form into steps", LegacyPersonaDuties.Worker, "sonnet-worker", MissionStatusEnum.PullRequestOpen, 580, null).ConfigureAwait(false);
-            await CreateMissionAsync(checkout, web, "Add address autocomplete", LegacyPersonaDuties.Worker, "qwen-worker-2", MissionStatusEnum.WorkProduced, 400, null).ConfigureAwait(false);
-            Mission steps = await CreateMissionAsync(checkout, web, "Check the checkout steps", LegacyPersonaDuties.Judge, "opus-judge", MissionStatusEnum.Review, 120, null).ConfigureAwait(false);
+            await CreateMissionAsync(checkout, web, "Split the checkout form into steps", BuiltInEmployeeNames.SoftwareEngineer, "sonnet-worker", MissionStatusEnum.PullRequestOpen, 580, null).ConfigureAwait(false);
+            await CreateMissionAsync(checkout, web, "Add address autocomplete", BuiltInEmployeeNames.SoftwareEngineer, "qwen-worker-2", MissionStatusEnum.WorkProduced, 400, null).ConfigureAwait(false);
+            Mission steps = await CreateMissionAsync(checkout, web, "Check the checkout steps", BuiltInEmployeeNames.CodeReviewer, "opus-judge", MissionStatusEnum.Review, 120, null).ConfigureAwait(false);
             steps.DiffSnapshot = DemoDiffs.CheckoutSteps;
             steps = await _Db.Missions.UpdateAsync(steps).ConfigureAwait(false);
             await CreateAfterReviewAsync(checkout, web, "Write down the checkout steps", steps).ConfigureAwait(false);
-            Mission tests = await CreateMissionAsync(checkout, web, "Checkout end-to-end tests", LegacyPersonaDuties.Worker, "sonnet-worker", MissionStatusEnum.Testing, 25, null).ConfigureAwait(false);
-            await CreateMissionAsync(checkout, web, "Update the checkout screenshots in the docs", LegacyPersonaDuties.Worker, null, MissionStatusEnum.Pending, 20, null, tests.Id).ConfigureAwait(false);
+            Mission tests = await CreateMissionAsync(checkout, web, "Checkout end-to-end tests", BuiltInEmployeeNames.SoftwareEngineer, "sonnet-worker", MissionStatusEnum.Testing, 25, null).ConfigureAwait(false);
+            await CreateMissionAsync(checkout, web, "Update the checkout screenshots in the docs", BuiltInEmployeeNames.SoftwareEngineer, null, MissionStatusEnum.Pending, 20, null, tests.Id).ConfigureAwait(false);
 
             Voyage inventory = await CreateVoyageAsync("Harden inventory sync", VoyageStatusEnum.Complete, 60 * 26, null).ConfigureAwait(false);
             Vessel inv = _Vessels["inventory-service"];
             string[] titles = new string[] { "Retry transient sync failures", "Add idempotency keys to stock updates", "Log sync drift per warehouse", "Backfill missing SKUs", "Alert on stale snapshots", "Document the sync protocol" };
             string[] workers = new string[] { "qwen-worker-1", "qwen-worker-2", "sonnet-worker", "gpt-worker", "qwen-worker-1", "sonnet-worker" };
             for (int i = 0; i < titles.Length; i++)
-                await CreateMissionAsync(inventory, inv, titles[i], LegacyPersonaDuties.Worker, workers[i], MissionStatusEnum.Complete, 60 * 26 - i * 20, 60 * 25 - i * 20).ConfigureAwait(false);
+                await CreateMissionAsync(inventory, inv, titles[i], BuiltInEmployeeNames.SoftwareEngineer, workers[i], MissionStatusEnum.Complete, 60 * 26 - i * 20, 60 * 25 - i * 20).ConfigureAwait(false);
 
             Voyage docs = await CreateVoyageAsync("Upgrade the event bus client", VoyageStatusEnum.Failed, 60 * 30, null).ConfigureAwait(false);
             Vessel bus = _Vessels["event-bus"];
-            Mission failed = NewMission(docs, bus, "Move to the v3 client API", LegacyPersonaDuties.Worker, "qwen-worker-2", MissionStatusEnum.Failed, 60 * 30, 60 * 29);
+            Mission failed = NewMission(docs, bus, "Move to the v3 client API", BuiltInEmployeeNames.SoftwareEngineer, "qwen-worker-2", MissionStatusEnum.Failed, 60 * 30, 60 * 29);
             failed.FailureKind = MissionFailureKindEnum.TestFail;
             failed.FailureReason = "3 tests failed in BusClientTests after the API change";
             failed = await _Db.Missions.CreateAsync(failed).ConfigureAwait(false);
             _Finished.Add(failed);
-            Mission landing = NewMission(docs, bus, "Regenerate the protocol bindings", LegacyPersonaDuties.Worker, "gpt-worker", MissionStatusEnum.LandingFailed, 60 * 28, null);
+            Mission landing = NewMission(docs, bus, "Regenerate the protocol bindings", BuiltInEmployeeNames.SoftwareEngineer, "gpt-worker", MissionStatusEnum.LandingFailed, 60 * 28, null);
             landing.FailureReason = "Merge conflict in bindings/events.go";
             await _Db.Missions.CreateAsync(landing).ConfigureAwait(false);
 
             Voyage mobile = await CreateVoyageAsync("Notification settings in the mobile app", VoyageStatusEnum.Cancelled, 60 * 50, null).ConfigureAwait(false);
             Vessel app = _Vessels["mobile-app"];
-            await CreateMissionAsync(mobile, app, "Per-category notification toggles", LegacyPersonaDuties.Worker, "sonnet-worker", MissionStatusEnum.Cancelled, 60 * 50, 60 * 49).ConfigureAwait(false);
-            Mission blocked = NewMission(mobile, app, "Quiet hours", LegacyPersonaDuties.Worker, null, MissionStatusEnum.Blocked, 60 * 48, null);
+            await CreateMissionAsync(mobile, app, "Per-category notification toggles", BuiltInEmployeeNames.SoftwareEngineer, "sonnet-worker", MissionStatusEnum.Cancelled, 60 * 50, 60 * 49).ConfigureAwait(false);
+            Mission blocked = NewMission(mobile, app, "Quiet hours", BuiltInEmployeeNames.SoftwareEngineer, null, MissionStatusEnum.Blocked, 60 * 48, null);
             blocked.FailureReason = "Waiting on the design for quiet hours";
             await _Db.Missions.CreateAsync(blocked).ConfigureAwait(false);
         }
@@ -314,7 +314,7 @@ namespace Armada.DemoSeed
         // completes a review that has a stage after it, and would look for a worktree to land if it had none.
         private Task CreateAfterReviewAsync(Voyage voyage, Vessel vessel, string title, Mission review)
         {
-            return CreateMissionAsync(voyage, vessel, title, LegacyPersonaDuties.Worker, null, MissionStatusEnum.Cancelled, 20, 15, review.Id);
+            return CreateMissionAsync(voyage, vessel, title, BuiltInEmployeeNames.SoftwareEngineer, null, MissionStatusEnum.Cancelled, 20, 15, review.Id);
         }
 
         private async Task<Mission> CreateMissionAsync(Voyage voyage, Vessel vessel, string title, string employee, string? captain, MissionStatusEnum status, int startedMinutesAgo, int? completedMinutesAgo, string? dependsOn = null)
@@ -322,7 +322,7 @@ namespace Armada.DemoSeed
             Mission mission = NewMission(voyage, vessel, title, employee, captain, status, startedMinutesAgo, completedMinutesAgo);
             mission.DependsOnMissionId = dependsOn;
             Mission created = await _Db.Missions.CreateAsync(mission).ConfigureAwait(false);
-            if (status == MissionStatusEnum.Complete && !String.Equals(employee, LegacyPersonaDuties.Architect, StringComparison.Ordinal)) _Finished.Add(created);
+            if (status == MissionStatusEnum.Complete && !String.Equals(employee, BuiltInEmployeeNames.PrincipalArchitect, StringComparison.Ordinal)) _Finished.Add(created);
             return created;
         }
 

@@ -124,6 +124,33 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("seed_async_replaces_old_seeded_pipeline_text_and_keeps_edits", "SeedAsync replaces a built-in pipeline's 1.x seeded description and keeps one a person edited", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    PipelineSeedService service = new PipelineSeedService(testDb.Driver, CreateLogging());
+                    await service.SeedAsync().ConfigureAwait(false);
+
+                    Pipeline tested = (await testDb.Driver.Pipelines.ReadByNameAsync("Tested").ConfigureAwait(false))!;
+                    AssertEqual("Build, then Test, then Judge.", tested.Description, "a fresh server seeds the 2.0 text");
+                    int stageCount = tested.Stages.Count;
+                    tested.Description = "Worker then Test Engineer then Judge.";
+                    await testDb.Driver.Pipelines.UpdateAsync(tested).ConfigureAwait(false);
+
+                    Pipeline reviewed = (await testDb.Driver.Pipelines.ReadByNameAsync("Reviewed").ConfigureAwait(false))!;
+                    reviewed.Description = "Worker then Judge review, our way.";
+                    await testDb.Driver.Pipelines.UpdateAsync(reviewed).ConfigureAwait(false);
+
+                    await service.SeedAsync().ConfigureAwait(false);
+
+                    Pipeline testedAfter = (await testDb.Driver.Pipelines.ReadByNameAsync("Tested").ConfigureAwait(false))!;
+                    AssertEqual("Build, then Test, then Judge.", testedAfter.Description, "the exact old seeded text is replaced");
+                    AssertEqual(stageCount, testedAfter.Stages.Count, "its stages stay");
+                    Pipeline reviewedAfter = (await testDb.Driver.Pipelines.ReadByNameAsync("Reviewed").ConfigureAwait(false))!;
+                    AssertEqual("Worker then Judge review, our way.", reviewedAfter.Description, "an edited description is kept");
+                }
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: SuiteId,
                 displayName: "Employee Seed Service",
