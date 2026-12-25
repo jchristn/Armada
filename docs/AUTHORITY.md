@@ -13,12 +13,12 @@ the command policy instead ([CAPTAINS.md](CAPTAINS.md#cli-tool-permissions)). Ne
 
 Every call an employee's run makes is checked by the Admiral against the employee, in this order:
 
-1. An act that only a person may do is refused (`PersonOnly`). So is a tool that has no declaration.
-   So is an act that concerns the whole server, such as `backup`, `stop_server`, `purge_blackbox` or `run_blackbox_gc`
-   (every `AdminOnly` tool but those that store a command a host runs, such as `create_battery_pack`, which keep their own
-   path to a server administrator's approval): only a server administrator does it, so the run is refused at once with `ServerAdminOnly`
-   ("Only a server administrator can do this: backup. Ask one to run it."), whoever the work is for. Nothing is proposed
-   and nothing appears in Needs You, because no tenant admin could approve it. A run is not shown these tools.
+1. An act that only a person may do is refused (`PersonOnly`), and so is a tool that has no declaration. An act that
+   concerns the whole server, such as `backup`, `stop_server`, `purge_blackbox` or `run_blackbox_gc`, is refused at once
+   with `ServerAdminOnly` ("Only a server administrator can do this: backup. Ask one to run it."), whoever the work is
+   for. Nothing is proposed and nothing appears in Needs You, because no tenant admin could approve it, and a run is not
+   shown these tools. This covers every `AdminOnly` tool except those that store a command a host runs, such as
+   `create_battery_pack`, which keep their own path to a server administrator's approval.
 2. An employee may never change itself or anyone above it, nor anyone outside its own subtree.
 3. The tools of the employee's duty run. A Software Engineer submits its result, a Code Reviewer its verdict.
 4. When a person's request started the chain of work, the act must be one that person could do. Otherwise it waits for
@@ -75,10 +75,10 @@ open. Denying the parent cancels everything that builds on it and closes those p
 ## Granting and taking back
 
 ```bash
-armada authority grant Product dispatch --scope Vessel=my-app --reason "Runs the payments work" --dry-run
-armada authority grant Product dispatch --scope Vessel=my-app --reason "Runs the payments work"
-armada authority show Product
-armada authority revoke Product <item id>
+armada authority grant "Engineering Manager" dispatch --scope Vessel=my-app --reason "Runs the payments work" --dry-run
+armada authority grant "Engineering Manager" dispatch --scope Vessel=my-app --reason "Runs the payments work"
+armada authority show "Engineering Manager"
+armada authority revoke "Engineering Manager" <item id>
 ```
 
 `--dry-run` shows what the item would allow and changes nothing. The same request over REST:
@@ -219,7 +219,7 @@ conversation that runs such an act is asked the same way before anything is reco
 
 On an Admiral that holds more than one tenant, a tenant admin cannot approve a proposal whose command would run or be
 stored on the Admiral's own host: the answer is `403` `AdmiralHostAdminOnly` with the reason, and the proposal stays pending
-for a server admin. Before, the approval was used up and the act then failed.
+for a server admin.
 
 ### Standing approval of commands on hosts (auto-approve)
 
@@ -320,7 +320,7 @@ Afterwards, every call an employee made is in the agent audit with the decision,
 the person it acted for:
 
 ```bash
-armada audit agents --employee Product --hours 24
+armada audit agents --employee "Engineering Manager" --hours 24
 armada audit agents --decision NeedsApproval
 ```
 
