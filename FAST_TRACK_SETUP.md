@@ -39,7 +39,7 @@ and is refused the acts that only a person may do. `armada token list` shows it;
 and revokes it. Entries from a 1.x version carry no such token and stop working with 2.0.0: run the install again.
 
 Restart the agent afterwards. Antigravity is the one to think about: an Antigravity captain cannot run with a profile that
-holds an Armada entry. See [docs/ANTIGRAVITY_AS_ORCHESTRATOR.md](docs/ANTIGRAVITY_AS_ORCHESTRATOR.md#setup).
+holds an Armada entry. See [docs/ANTIGRAVITY_HARNESS.md](docs/ANTIGRAVITY_HARNESS.md#setup).
 
 ### By hand
 

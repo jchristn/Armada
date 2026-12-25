@@ -78,7 +78,8 @@ change the table, not the page. With `--check` the script fails when a file has 
 | Standing orders and wakes | `docs/STANDING_ORDERS.md` | AG-5.29 |
 | Chat: Slack and Microsoft Teams, and when to use A2A, MCP or chat | `docs/A2A_MCP_AND_CHAT.md`, `docs/CHAT.md`, `docs/CHAT_REAL_WORKSPACE_CHECK.md`, `docs/SETUP_SLACK.md` and 1 more | AG-16.1, AG-16.2, AG-16.14, AG-16.19 |
 | Triggers | `docs/TRIGGERS.md` | AG-5.29 |
-| Harness guides | `docs/ANTIGRAVITY_AS_ORCHESTRATOR.md`, `docs/CLAUDE_CODE_AS_ORCHESTRATOR.md`, `docs/CODEX_AS_ORCHESTRATOR.md`, `docs/CURSOR_AS_ORCHESTRATOR.md` and 12 more | AG-2.9, AG-12.7 |
+| Harness guides | `docs/ANTIGRAVITY_HARNESS.md`, `docs/CLAUDE_CODE_HARNESS.md`, `docs/CODEX_HARNESS.md`, `docs/CURSOR_HARNESS.md` and 12 more | AG-2.9, AG-12.7 |
+| Stubs at the old paths of the harness guides, which outside links still use | `docs/ANTIGRAVITY_AS_ORCHESTRATOR.md`, `docs/CLAUDE_CODE_AS_ORCHESTRATOR.md`, `docs/CODEX_AS_ORCHESTRATOR.md`, `docs/CURSOR_AS_ORCHESTRATOR.md` and 4 more | AG-12.7 |
 | What is new, upgrading and compatibility | `docs/COMPATIBILITY.md`, `docs/REMOVED_IN_2.0.md`, `docs/SDKS.md`, `docs/UPGRADING.md` and 1 more | AG-12.5 |
 | Routing, pipelines, recovery and captains | `docs/CAPTAINS.md`, `docs/CAPTAIN_ROUTING.md`, `docs/MODEL_HETEROGENEITY.md`, `docs/OPEN_MODELS.md` and 2 more | AG-2.1, AG-6.30, AG-7.30 |
 | Releases and delivery | `docs/DELIVERY_OPERATIONS.md`, `docs/RELEASING.md` | AG-8.35 |
@@ -130,7 +131,7 @@ change the table, not the page. With `--check` the script fails when a file has 
 | What | Where | Updated by, or why not |
 |---|---|---|
 | Logos | `assets/logo-black.png`, `assets/logo-dark-grey.png`, `assets/logo-light-grey.png`, `assets/logo-mono-dark.png` and 5 more | No change. The brand does not change. |
-| Screenshots of the clients and both stores | `assets/screenshot-dashboard-1-dark.png`, `assets/screenshot-dashboard-1.png`, `assets/screenshot-dashboard-10-dark.png`, `assets/screenshot-dashboard-10.png` and 30 more | AG-12.9 |
+| Screenshots of the clients and both stores | `assets/app-store-badge.svg`, `assets/screenshot-dashboard-1-dark.png`, `assets/screenshot-dashboard-1.png`, `assets/screenshot-dashboard-10-dark.png` and 31 more | AG-12.9 |
 
 ## Repository files
 

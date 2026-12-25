@@ -200,7 +200,7 @@ Run the Admiral in Docker or on a server and install the [Harbor](#harbor-run-ag
 
 ### Let AI manage AI
 
-Connect Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, or pi to Armada's MCP server and let it act as the orchestrator: decompose a goal into missions, dispatch them, monitor progress, and redispatch failures. See [AI-Powered Orchestration](#ai-powered-orchestration).
+Connect Claude Code, Codex, Gemini, Antigravity, Cursor, Mux, OpenCode, or pi to Armada's MCP server and drive Armada from that harness: decompose a goal into missions, dispatch them, monitor progress, and redispatch failures. See [AI-Powered Orchestration](#ai-powered-orchestration).
 
 ---
 
@@ -1355,7 +1355,7 @@ armada mcp remove     # Remove those entries again and revoke their token
 
 The install makes a harness token for you and asks for your password once. The token acts with your permissions on the MCP endpoint and nowhere else, and is refused the acts only a person may do, such as approving a deployment, unless you lend it that kind of approval. Claude Code, Gemini CLI, Mux, OpenCode and pi get the token in their own configuration file, readable by you alone; Codex, Cursor and Antigravity start `armada mcp stdio`, a bridge to the running Admiral that finds the token in your credential store. `armada token list` shows the token and `armada token revoke <id>` revokes it. Entries that a 1.x version installed stop working with 2.0.0: run the install again.
 
-For pi, `armada mcp install` adds an `armada` entry under `mcpServers` in `~/.pi/agent/mcp.json` (or `$PI_CODING_AGENT_DIR/mcp.json`) when `pi` is on PATH, keeping the file's other servers; pi loads Armada's tools through its tool search. See [docs/PI_AS_ORCHESTRATOR.md](docs/PI_AS_ORCHESTRATOR.md).
+For pi, `armada mcp install` adds an `armada` entry under `mcpServers` in `~/.pi/agent/mcp.json` (or `$PI_CODING_AGENT_DIR/mcp.json`) when `pi` is on PATH, keeping the file's other servers; pi loads Armada's tools through its tool search. See [docs/PI_HARNESS.md](docs/PI_HARNESS.md).
 
 From a source checkout, the same installer is `scripts/macos/install-mcp.sh` (or the `linux` / `windows` equivalent); it runs `armada mcp install --yes`.
 
@@ -1378,10 +1378,10 @@ Captains report friction they meet on an `[ARMADA:PAPERCUT]` line: a stale docum
 
 ### AI-Powered Orchestration
 
-Connect an MCP-capable agent to Armada and it can act as the orchestrator. Armada handles the worktrees, state, and process management underneath.
+Connect an MCP-capable harness (the coding agent you work in) to Armada and it can direct the work: it plans, dispatches and monitors through MCP. Armada handles the worktrees, state, and process management underneath.
 
 ```
-Claude Code (orchestrator) --MCP--> Armada Admiral --launches--> Captain agents (workers)
+Claude Code (harness) --MCP--> Armada Admiral --launches--> Captain agents (workers)
 ```
 
 ```
@@ -1389,7 +1389,7 @@ Claude Code (orchestrator) --MCP--> Armada Admiral --launches--> Captain agents 
    and dispatch them via Armada. Monitor progress and redispatch failures."
 ```
 
-Setup guides: [Claude Code](docs/CLAUDE_CODE_AS_ORCHESTRATOR.md), [Codex](docs/CODEX_AS_ORCHESTRATOR.md), [Gemini](docs/GEMINI_AS_ORCHESTRATOR.md), [Cursor](docs/CURSOR_AS_ORCHESTRATOR.md), [Mux](docs/MUX_AS_ORCHESTRATOR.md), [OpenCode](docs/OPENCODE_AS_ORCHESTRATOR.md), [pi](docs/PI_AS_ORCHESTRATOR.md), and [Antigravity](docs/ANTIGRAVITY_AS_ORCHESTRATOR.md).
+Harness guides: [Claude Code](docs/CLAUDE_CODE_HARNESS.md), [Codex](docs/CODEX_HARNESS.md), [Gemini](docs/GEMINI_HARNESS.md), [Cursor](docs/CURSOR_HARNESS.md), [Mux](docs/MUX_HARNESS.md), [OpenCode](docs/OPENCODE_HARNESS.md), [pi](docs/PI_HARNESS.md), and [Antigravity](docs/ANTIGRAVITY_HARNESS.md).
 
 ---
 

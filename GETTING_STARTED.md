@@ -121,7 +121,7 @@ Do this when you want Claude Code or another agent of yours to use Armada. Execu
 armada mcp install    # asks for your password once
 ```
 
-This configures Armada MCP for Claude Code, Codex, Gemini, and Cursor (plus Mux, OpenCode, pi and Antigravity when they are installed), and installs the Claude Code orchestrator agent. The entries use a harness token that Armada makes for you: it has your permissions on the MCP endpoint and works nowhere else. Use `armada mcp remove` to remove the entries and revoke the token later.
+This configures Armada MCP for Claude Code, Codex, Gemini, and Cursor (plus Mux, OpenCode, pi and Antigravity when they are installed), and installs the `armada` agent for Claude Code. The entries use a harness token that Armada makes for you: it has your permissions on the MCP endpoint and works nowhere else. Use `armada mcp remove` to remove the entries and revoke the token later.
 
 ---
 
@@ -243,9 +243,9 @@ and incidents. See [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Three agents in parallel
 
-This part builds a small project with Claude Code as the orchestrator: your own agent tells Armada what to do. Run
+This part builds a small project with Claude Code as your harness: your own agent tells Armada what to do. Run
 `armada mcp install` first ([Connect your own agent](#connect-your-own-agent)). The same without it is
-[below](#without-the-orchestrator).
+[below](#without-a-harness).
 
 ### Create a project
 
@@ -267,7 +267,7 @@ git push -u origin main
 
 A local-only repo works too: agents work in local worktrees.
 
-### Launch the orchestrator
+### Launch your harness
 
 ```bash
 claude --agent armada
@@ -353,7 +353,7 @@ them.
 
 ---
 
-## Without the orchestrator
+## Without a harness
 
 Everything above works from the CLI. No Claude Code required.
 
@@ -426,7 +426,7 @@ armada battery  runs|cancel|report
 
 **REST API.** Full CRUD on port 7890 under `/api/v1/`. See [docs/REST_API.md](docs/REST_API.md).
 
-**MCP tools.** Tools for fleets, vessels, voyages, missions, employees, executives, authority, the merge queue, the backlog and the rest of Armada. Any MCP client can orchestrate Armada. See [docs/MCP_API.md](docs/MCP_API.md) and [docs/CLAUDE_CODE_AS_ORCHESTRATOR.md](docs/CLAUDE_CODE_AS_ORCHESTRATOR.md).
+**MCP tools.** Tools for fleets, vessels, voyages, missions, employees, executives, authority, the merge queue, the backlog and the rest of Armada. Any MCP client can orchestrate Armada. See [docs/MCP_API.md](docs/MCP_API.md) and [docs/CLAUDE_CODE_HARNESS.md](docs/CLAUDE_CODE_HARNESS.md).
 
 **Open models in the same pipeline.** Run Qwen3.8 or another open model through an `ApiEndpoint` captain next to
 Opus and GPT-6.1. Give an employee a ladder so stuck work moves up to a stronger model, and keep the
