@@ -32,7 +32,7 @@ if defined ARMADA_RUNNING_PID goto :armada_running_error
 set "REMOVED=0"
 echo.
 echo [remove] Uninstalling the global armada CLI tool...
-dotnet tool list --global 2>nul | findstr /B /I /C:"armadaai.helm " /C:"armada.helm " >nul
+dotnet tool list --global 2>nul | findstr /B /I /C:"armadaai " /C:"armadaai.helm " /C:"armada.helm " >nul
 if errorlevel 1 (
     echo [remove] The armada CLI global tool is not installed.
 ) else (
@@ -76,7 +76,12 @@ echo ERROR: An Armada server is running (PID %ARMADA_RUNNING_PID%). Stop it with
 exit /b 1
 
 :armada_uninstall_tools
-rem Uninstall the armada CLI global tool under its 2.0.0 id (ArmadaAI.Helm) and its earlier id (ArmadaAI.Helm).
+rem Uninstall the armada CLI global tool under its 2.0.0 id (ArmadaAI) and its earlier ids (ArmadaAI.Helm, Armada.Helm).
+dotnet tool list --global 2>nul | findstr /B /I /C:"armadaai " >nul
+if not errorlevel 1 (
+    call dotnet tool uninstall --global ArmadaAI
+    if errorlevel 1 exit /b 1
+)
 dotnet tool list --global 2>nul | findstr /B /I /C:"armadaai.helm " >nul
 if not errorlevel 1 (
     call dotnet tool uninstall --global ArmadaAI.Helm

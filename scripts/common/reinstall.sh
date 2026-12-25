@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Uninstall the armada CLI (ArmadaAI.Helm global tool) when it is installed, then build, redeploy the dashboard
+# Uninstall the armada CLI (ArmadaAI global tool) when it is installed, then build, redeploy the dashboard
 # and install it again from this checkout. Succeeds when the armada CLI was not installed. Fails while an Armada
 # server is running (stop it with stop-armada-server.sh first).
 #
@@ -34,9 +34,9 @@ command -v dotnet >/dev/null 2>&1 || die "dotnet was not found on PATH. Install 
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/native-libs.sh"
 native_check_icu
 
-# The ids of the armada CLI global tool that are installed: ArmadaAI.Helm (2.0.0 on) and Armada.Helm (earlier builds).
+# The ids of the armada CLI global tool that are installed: ArmadaAI (2.0.0 on), and ArmadaAI.Helm and Armada.Helm (earlier builds).
 installed_tool_ids() {
-    dotnet tool list --global 2>/dev/null | awk 'tolower($1) == "armadaai.helm" { print "ArmadaAI.Helm" } tolower($1) == "armada.helm" { print "Armada.Helm" }'
+    dotnet tool list --global 2>/dev/null | awk 'tolower($1) == "armadaai" { print "ArmadaAI" } tolower($1) == "armadaai.helm" { print "ArmadaAI.Helm" } tolower($1) == "armada.helm" { print "Armada.Helm" }'
 }
 
 # True when the armada CLI global tool is installed.

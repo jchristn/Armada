@@ -7,7 +7,7 @@ captains. See [GLOSSARY.md](GLOSSARY.md) for the terms.
 
 ## Prerequisites
 
-1. **Armada installed** - `dotnet tool install -g ArmadaAI.Helm`
+1. **Armada installed** - `dotnet tool install -g ArmadaAI`
 2. **pi installed** - `curl -fsSL https://pi.dev/install.sh | sh` (macOS/Linux), `powershell -c "irm https://pi.dev/install.ps1 | iex"` (Windows), or `npm install -g --ignore-scripts @earendil-works/pi-coding-agent` (Node.js 22.19 or later). Confirm it is on your PATH with `pi --help` (the first line reads `pi - AI coding assistant ...`). Authenticate at least one provider (an API key environment variable such as `ANTHROPIC_API_KEY`, or a stored login) and check it with `pi auth check --provider <provider> --no-refresh`.
 3. **At least one vessel registered** - a git repository for agents to work in.
 

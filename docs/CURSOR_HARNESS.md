@@ -7,7 +7,7 @@ captains. See [GLOSSARY.md](GLOSSARY.md) for the terms.
 
 ## Prerequisites
 
-1. **Armada installed** - `dotnet tool install -g ArmadaAI.Helm`
+1. **Armada installed** - `dotnet tool install -g ArmadaAI`
 2. **Cursor installed** - Download from [cursor.com](https://cursor.com); install the `cursor-agent` CLI separately if you want to orchestrate from a terminal (Armada's Cursor captains also run through `cursor-agent`)
 3. **At least one vessel registered** - a git repository for agents to work in
 

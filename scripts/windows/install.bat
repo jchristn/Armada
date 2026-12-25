@@ -5,7 +5,7 @@ if /I "%~1"=="--help" goto :armada_usage
 if "%~1"=="/?" goto :armada_usage
 goto :armada_main
 :armada_usage
-echo(Build Armada, deploy the dashboard and install the armada CLI (ArmadaAI.Helm) as a global .NET tool.
+echo(Build Armada, deploy the dashboard and install the armada CLI (ArmadaAI) as a global .NET tool.
 echo(Fails when The armada CLI global tool is already installed (use reinstall.bat) and while an Armada server is running.
 echo(Usage: scripts\windows\install.bat [^<framework^> ^| -f ^<framework^> ^| --framework ^<framework^>] [-k^|--insecure]
 echo(  ^<framework^>  net10.0 (default, or ARMADA_TARGET_FRAMEWORK; the only supported framework)
@@ -30,7 +30,7 @@ echo [install] Checking for a running Armada server...
 call :armada_check_running
 if defined ARMADA_RUNNING_PID goto :armada_running_error
 echo [install] Checking for an existing install...
-dotnet tool list --global 2>nul | findstr /B /I /C:"armadaai.helm " /C:"armada.helm " >nul
+dotnet tool list --global 2>nul | findstr /B /I /C:"armadaai " /C:"armadaai.helm " /C:"armada.helm " >nul
 if not errorlevel 1 (
     echo ERROR: The armada CLI global tool is already installed. Run scripts\windows\reinstall.bat to replace it. 1>&2
     exit /b 1
@@ -47,13 +47,13 @@ call dotnet build "%REPO_ROOT%\src\Armada.sln" %ARMADA_DOTNET_FRAMEWORK_ARGS%
 if errorlevel 1 exit /b 1
 
 echo.
-echo [install] Packing ArmadaAI.Helm for %ARMADA_TARGET_FRAMEWORK%...
+echo [install] Packing ArmadaAI for %ARMADA_TARGET_FRAMEWORK%...
 call dotnet pack "%REPO_ROOT%\src\Armada.Helm\Armada.Helm.csproj" %ARMADA_DOTNET_MSBUILD_FRAMEWORK_ARGS% -o "%REPO_ROOT%\src\nupkg"
 if errorlevel 1 exit /b 1
 
 echo.
-echo [install] Installing ArmadaAI.Helm as a global tool...
-call dotnet tool install --global --add-source "%REPO_ROOT%\src\nupkg" ArmadaAI.Helm
+echo [install] Installing ArmadaAI as a global tool...
+call dotnet tool install --global --add-source "%REPO_ROOT%\src\nupkg" ArmadaAI
 if errorlevel 1 exit /b 1
 
 echo.

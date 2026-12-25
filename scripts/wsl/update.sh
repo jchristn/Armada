@@ -92,9 +92,9 @@ stop_servers() {
 }
 
 # True when the armada CLI global tool is installed in this distro.
-# The ids of the armada CLI global tool that are installed: ArmadaAI.Helm (2.0.0 on) and Armada.Helm (earlier builds).
+# The ids of the armada CLI global tool that are installed: ArmadaAI (2.0.0 on), and ArmadaAI.Helm and Armada.Helm (earlier builds).
 installed_tool_ids() {
-    dotnet tool list --global 2>/dev/null | awk 'tolower($1) == "armadaai.helm" { print "ArmadaAI.Helm" } tolower($1) == "armada.helm" { print "Armada.Helm" }'
+    dotnet tool list --global 2>/dev/null | awk 'tolower($1) == "armadaai" { print "ArmadaAI" } tolower($1) == "armadaai.helm" { print "ArmadaAI.Helm" } tolower($1) == "armada.helm" { print "Armada.Helm" }'
 }
 
 tool_installed() {
@@ -154,13 +154,13 @@ install_tool() {
     dotnet build "$REPO_ROOT/src/Armada.sln" $ARMADA_DOTNET_MSBUILD_FRAMEWORK_ARGS
 
     echo
-    echo "[install] Packing ArmadaAI.Helm (${ARMADA_TARGET_FRAMEWORK})..."
+    echo "[install] Packing ArmadaAI (${ARMADA_TARGET_FRAMEWORK})..."
     # shellcheck disable=SC2086 # the framework arguments are several words
     dotnet pack "$REPO_ROOT/src/Armada.Helm" $ARMADA_DOTNET_MSBUILD_FRAMEWORK_ARGS -o "$REPO_ROOT/src/nupkg"
 
     echo
-    echo "[install] Installing ArmadaAI.Helm as a global tool..."
-    dotnet tool install --global --add-source "$REPO_ROOT/src/nupkg" ArmadaAI.Helm
+    echo "[install] Installing ArmadaAI as a global tool..."
+    dotnet tool install --global --add-source "$REPO_ROOT/src/nupkg" ArmadaAI
 
     # dotnet tool install --global puts armada in ~/.dotnet/tools; a user-local .NET in ~/.dotnet also needs
     # DOTNET_ROOT, or new shells cannot run it.

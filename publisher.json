@@ -23,7 +23,7 @@
       "binaryName": "armada",
       "displayName": "Armada CLI",
       "description": "CLI interface for Armada multi-agent orchestration.",
-      "packageId": "ArmadaAI.Helm"
+      "packageId": "ArmadaAI"
     },
     {
       "id": "harbor",

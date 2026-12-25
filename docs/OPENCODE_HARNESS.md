@@ -7,7 +7,7 @@ captains. See [GLOSSARY.md](GLOSSARY.md) for the terms.
 
 ## Prerequisites
 
-1. **Armada installed** - `dotnet tool install -g ArmadaAI.Helm`
+1. **Armada installed** - `dotnet tool install -g ArmadaAI`
 2. **OpenCode installed** - install the `opencode` CLI and confirm it is on your PATH with `opencode --version`. Authenticate at least one provider with `opencode providers login` so runs can reach a model.
 3. **At least one vessel registered** - a git repository for agents to work in.
 

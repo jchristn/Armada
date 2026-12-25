@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # =====================================================================
 # verify-dotnet-tool.sh -- install verification for the NuGet global tool
-# (ArmadaAI.Helm, command "armada") on Linux and macOS (V1 readiness W5.5).
+# (ArmadaAI, command "armada") on Linux and macOS (V1 readiness W5.5).
 #
 # 1. Packs src/Armada.Helm into a local feed (or uses --nupkg-dir).
 # 2. Installs it with "dotnet tool install --tool-path <temp>" -- the same
-#    package "dotnet tool install -g ArmadaAI.Helm" would install, without
+#    package "dotnet tool install -g ArmadaAI" would install, without
 #    touching the global tool directory.
 # 3. With ARMADA_DATA_DIR and HOME pointed into the temp directory and the
 #    Admiral on ports IV_PORT_BASE+10 / +11, runs "armada server start",
@@ -60,9 +60,9 @@ if [ -z "$NUPKG_DIR" ]; then
   dotnet pack "$IV_REPO_ROOT/src/Armada.Helm" -c Release -o "$NUPKG_DIR" --nologo -v q > "$IV_WORK/pack.log" 2>&1 \
     || { tail -40 "$IV_WORK/pack.log"; iv_die "dotnet pack failed"; }
 fi
-NUPKG="$(find "$NUPKG_DIR" -maxdepth 1 -name 'ArmadaAI.Helm.*.nupkg' | head -1)"
-[ -n "$NUPKG" ] || iv_die "no ArmadaAI.Helm nupkg in $NUPKG_DIR"
-VERSION="$(basename "$NUPKG" .nupkg)"; VERSION="${VERSION#ArmadaAI.Helm.}"
+NUPKG="$(find "$NUPKG_DIR" -maxdepth 1 -name 'ArmadaAI.*.nupkg' | head -1)"
+[ -n "$NUPKG" ] || iv_die "no ArmadaAI nupkg in $NUPKG_DIR"
+VERSION="$(basename "$NUPKG" .nupkg)"; VERSION="${VERSION#ArmadaAI.}"
 iv_log "package: $(basename "$NUPKG") ($(du -h "$NUPKG" | cut -f1))"
 
 # NuGet excludes dotfiles by default unless the tool project opts in. These files are part of the fixture
@@ -87,8 +87,8 @@ if [ "$?" -ne 0 ]; then iv_die "battery fixture package verification failed"; fi
 
 # Install exactly as a user would, but into a private tool path. --ignore-failed-sources keeps
 # the install offline-tolerant; the package has no NuGet dependencies of its own.
-iv_log "dotnet tool install ArmadaAI.Helm $VERSION --tool-path $IV_WORK/tools"
-dotnet tool install ArmadaAI.Helm --version "$VERSION" --tool-path "$IV_WORK/tools" \
+iv_log "dotnet tool install ArmadaAI $VERSION --tool-path $IV_WORK/tools"
+dotnet tool install ArmadaAI --version "$VERSION" --tool-path "$IV_WORK/tools" \
   --add-source "$NUPKG_DIR" --ignore-failed-sources > "$IV_WORK/install.log" 2>&1 \
   || { cat "$IV_WORK/install.log"; iv_die "dotnet tool install failed"; }
 cat "$IV_WORK/install.log"

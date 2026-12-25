@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Uninstall the armada CLI (ArmadaAI.Helm global tool) and delete the deployed dashboard in ~/.armada/dashboard.
+# Uninstall the armada CLI (ArmadaAI global tool) and delete the deployed dashboard in ~/.armada/dashboard.
 # Succeeds with "nothing to remove" when neither is there. Fails while an Armada server is running (stop it
 # with stop-armada-server.sh first). The database, settings and published server in ~/.armada are kept
 # (factory-reset.sh deletes them), and a start-at-login registration stays (remove-startup.sh removes it).
@@ -63,9 +63,9 @@ refuse_while_running() {
 }
 
 # True when the armada CLI global tool is installed in this distro.
-# The ids of the armada CLI global tool that are installed: ArmadaAI.Helm (2.0.0 on) and Armada.Helm (earlier builds).
+# The ids of the armada CLI global tool that are installed: ArmadaAI (2.0.0 on), and ArmadaAI.Helm and Armada.Helm (earlier builds).
 installed_tool_ids() {
-    dotnet tool list --global 2>/dev/null | awk 'tolower($1) == "armadaai.helm" { print "ArmadaAI.Helm" } tolower($1) == "armada.helm" { print "Armada.Helm" }'
+    dotnet tool list --global 2>/dev/null | awk 'tolower($1) == "armadaai" { print "ArmadaAI" } tolower($1) == "armadaai.helm" { print "ArmadaAI.Helm" } tolower($1) == "armada.helm" { print "Armada.Helm" }'
 }
 
 tool_installed() {

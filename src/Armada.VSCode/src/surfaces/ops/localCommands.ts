@@ -232,7 +232,7 @@ export function registerLocalCommands(connection: ConnectionManager, extensionVe
   register('armada.mcp.install', async () => {
     const cli = armadaCli();
     if (!cli) {
-      void vscode.window.showErrorMessage(`Armada: ${t('The armada CLI is not installed ("dotnet tool install -g ArmadaAI.Helm", or an Armada installer).')}`);
+      void vscode.window.showErrorMessage(`Armada: ${t('The armada CLI is not installed ("dotnet tool install -g ArmadaAI", or an Armada installer).')}`);
       return;
     }
     const terminal = vscode.window.createTerminal({ name: t('Armada MCP Install') });

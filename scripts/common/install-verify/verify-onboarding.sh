@@ -5,7 +5,7 @@
 #
 # Walks the path a new user takes on Linux or macOS, with a fresh data
 # directory and a fresh HOME, and times each stage:
-#   1. install   "dotnet tool install ArmadaAI.Helm" from a locally packed
+#   1. install   "dotnet tool install ArmadaAI" from a locally packed
 #                package (the same package NuGet serves) into a temp tool
 #                path; packing is a build step and is not timed;
 #   2. start     "armada server start" with a fresh ARMADA_DATA_DIR;
@@ -74,9 +74,9 @@ if [ -z "$NUPKG_DIR" ]; then
   dotnet pack "$IV_REPO_ROOT/src/Armada.Helm" -c Release -o "$NUPKG_DIR" --nologo -v q > "$IV_WORK/pack.log" 2>&1 \
     || { tail -40 "$IV_WORK/pack.log"; iv_die "dotnet pack failed"; }
 fi
-NUPKG="$(find "$NUPKG_DIR" -maxdepth 1 -name 'ArmadaAI.Helm.*.nupkg' | head -1)"
-[ -n "$NUPKG" ] || iv_die "no ArmadaAI.Helm nupkg in $NUPKG_DIR"
-VERSION="$(basename "$NUPKG" .nupkg)"; VERSION="${VERSION#ArmadaAI.Helm.}"
+NUPKG="$(find "$NUPKG_DIR" -maxdepth 1 -name 'ArmadaAI.*.nupkg' | head -1)"
+[ -n "$NUPKG" ] || iv_die "no ArmadaAI nupkg in $NUPKG_DIR"
+VERSION="$(basename "$NUPKG" .nupkg)"; VERSION="${VERSION#ArmadaAI.}"
 
 # The user's repository: a checkout of a repository with an origin, as on a developer machine.
 iv_make_origin "$IV_WORK/origin.git"
@@ -94,8 +94,8 @@ cd "$IV_WORK" || exit 1
 RESULT=0
 T0="$(now)"
 
-iv_log "1. dotnet tool install ArmadaAI.Helm $VERSION"
-dotnet tool install ArmadaAI.Helm --version "$VERSION" --tool-path "$IV_WORK/tools" \
+iv_log "1. dotnet tool install ArmadaAI $VERSION"
+dotnet tool install ArmadaAI --version "$VERSION" --tool-path "$IV_WORK/tools" \
   --add-source "$NUPKG_DIR" --ignore-failed-sources > "$IV_WORK/install.log" 2>&1 \
   || { cat "$IV_WORK/install.log"; iv_die "dotnet tool install failed"; }
 TOOL="$IV_WORK/tools/armada"

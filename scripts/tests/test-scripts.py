@@ -248,7 +248,7 @@ with tempfile.TemporaryDirectory(prefix='armada scripts ') as temp:
         pack = next(c for c in d if c[0] == 'pack')
         assert build[1].endswith('src/Armada.sln') and '-p:TargetFrameworks=net10.0' in build, build
         assert '-p:TargetFrameworks=net10.0' in pack and pack[pack.index('-o') + 1].endswith('src/nupkg'), pack
-        assert ['tool', 'install', '--global', '--add-source', str(repo / 'src/nupkg'), 'ArmadaAI.Helm'] in d, d
+        assert ['tool', 'install', '--global', '--add-source', str(repo / 'src/nupkg'), 'ArmadaAI'] in d, d
         assert (home / '.armada/dashboard/index.html').exists()
         assert 'TLS certificate validation disabled' in p.stderr
         p, calls = run(platform, 'install', MOCK_INSTALLED='1')

@@ -18,7 +18,7 @@ Armada ships these install paths and no others:
 
 | Platform | Deliverable | Channel in `publisher.json` |
 |----------|-------------|-----------------------------|
-| Any | CLI as a .NET global tool (`dotnet tool install -g ArmadaAI.Helm`) | `nuget-cli` |
+| Any | CLI as a .NET global tool (`dotnet tool install -g ArmadaAI`) | `nuget-cli` |
 | Windows | Harbor `.exe` (Inno Setup), CLI `.msi` and Server `.msi` (WiX) | `inno-harbor`, `wix-cli`, `wix-server` |
 | macOS | Harbor `.app` in a `.dmg`, CLI `.pkg` and Server `.pkg` | `dmg-harbor`, `pkg-cli`, `pkg-server` |
 | Linux | `.deb` and `.rpm` for the CLI, Harbor, and Server | `linux-cli`, `linux-harbor`, `linux-server` |

@@ -7,7 +7,7 @@
     <!-- Battery fixtures require their .gitignore and .gitattributes files. Pack the publish payload intact. -->
     <NoDefaultExcludes>true</NoDefaultExcludes>
     <ToolCommandName>armada</ToolCommandName>
-    <PackageId>ArmadaAI.Helm</PackageId>
+    <PackageId>ArmadaAI</PackageId>
     <Version>2.0.0</Version>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>

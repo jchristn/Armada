@@ -48,7 +48,7 @@ An agent can prepare every step and run every check. These acts are the maintain
    `"private": true` and `sdk/python` the classifier `Private :: Do Not Upload`, and no registry takes them, TestPyPI
    included. Approving them means one commit that removes those two lines. For 2.0.0 the owner approved
    `armada-ai-client` for npm and PyPI on 2026-12-24. NuGet refused `Armada.Helm` because another owner holds the
-   reserved `Armada.` prefix, so the owner chose `ArmadaAI.Helm` on 2026-12-25 (and asked nuget.org support about the prefix), and the two lines were removed
+   reserved `Armada.` prefix, so the owner chose `ArmadaAI` on 2026-12-25 (and asked nuget.org support about the prefix), and the two lines were removed
    the same day. The owner chose to skip TestPyPI: the Python package goes to PyPI only in step 7, from the commit that
    is tagged. PyPI takes each version once, so nothing is uploaded before that commit is final. The names, and what the
    registries said on 2026-12-23 (read only, no login):
@@ -57,7 +57,7 @@ An agent can prepare every step and run every check. These acts are the maintain
    |---|---|---|---|
    | TypeScript client (`sdk/typescript`) | `armada-ai-client` | npm | Not taken (`npm view armada-ai-client` 404) |
    | Python client (`sdk/python`), imported as `armada_client` | `armada-ai-client` | PyPI and TestPyPI | Not taken on either (`pip index versions`, and `/pypi/armada-ai-client/json` 404) |
-   | CLI tool (`src/Armada.Helm`, command `armada`) | `ArmadaAI.Helm` | nuget.org | `Armada.Helm` was refused on 2026-12-24 (409, reserved prefix); `ArmadaAI.Helm` was free |
+   | CLI tool (`src/Armada.Helm`, command `armada`) | `ArmadaAI` | nuget.org | `Armada.Helm` was refused on 2026-12-24 (409, reserved prefix); `ArmadaAI` was free |
 
    Names close to these belong to others: `armada-ai` on npm and on PyPI (another orchestration tool for coding agents),
    and `armada-client` on PyPI (G-Research's Armada), whose module is also called `armada_client`. A Python environment
@@ -297,7 +297,7 @@ involved. The mission must reach `WorkProduced` (or later) and its diff must con
 |------|--------|------------------|-------|
 | Docker | `verify-docker.sh` | `docker/armada/compose.yaml` with the Admiral and dashboard built from the checkout into per-run tags (`--no-build` runs the published images instead), under a throwaway project with its own ports and data | ubuntu runner; local with Docker |
 | Linux packages | `verify-linux-package.sh --format deb` / `--format rpm` | `linux-server` package installed with `apt-get` in `ubuntu:24.04` or `dnf` in `fedora:42`, plus `--install-service --dry-run` | ubuntu runner; local with Docker (builds with fpm in a container when fpm is missing) |
-| NuGet global tool | `verify-dotnet-tool.sh` | `ArmadaAI.Helm` packed locally and installed with `dotnet tool install --tool-path`, then `armada server start` / `stop` | ubuntu and macOS runners; local |
+| NuGet global tool | `verify-dotnet-tool.sh` | `ArmadaAI` packed locally and installed with `dotnet tool install --tool-path`, then `armada server start` / `stop` | ubuntu and macOS runners; local |
 | macOS server `.pkg` | `verify-macos-pkg.sh` | `pkg-server` built, expanded with `pkgutil`, payload checked and installed into a temp root, plus `--install-service --dry-run` | macOS runner; local Mac |
 | Windows | `verify-windows.ps1` | the NuGet global tool as above, plus `Armada.Server.exe --install-service --dry-run` | windows runner |
 | First-run (onboarding) | `verify-onboarding.sh` | the NuGet tool into a fresh `HOME` and data directory, then the first-run path to a mission landed (LocalMerge) into a local checkout, timed against the ten-minute goal | ubuntu and macOS runners; local |
@@ -337,7 +337,7 @@ Exercise those by hand on a clean machine as above.
 Once per release candidate, time the first-run path as a new user would, on a machine with no `~/.armada` (or with
 `ARMADA_DATA_DIR` pointed at an empty directory) and a working Claude Code login:
 
-1. Start a timer. Install: `dotnet tool install -g ArmadaAI.Helm` (or the platform package).
+1. Start a timer. Install: `dotnet tool install -g ArmadaAI` (or the platform package).
 2. `armada server start`; open `http://localhost:7890/dashboard` and sign in as `admin@armada` with the password it printed; change the
    password when asked.
 3. Create a fleet, then a vessel from a local checkout (repository URL and working directory both set to the
@@ -405,6 +405,6 @@ end; a release with one failed OS job is a partial release and should be fixed o
 ## 10. After the release
 
 Confirm the GitHub Release lists every expected artifact and `SHA256SUMS`, that the NuGet package is live
-(`dotnet tool install -g ArmadaAI.Helm --version <version>`), that the Docker Hub tags `v<version>` and `latest` exist
+(`dotnet tool install -g ArmadaAI --version <version>`), that the Docker Hub tags `v<version>` and `latest` exist
 for `jchristn77/armada-server`, `jchristn77/armada-dashboard`, `jchristn77/armada-proxy` and `jchristn77/armada-onboarding`, and that `docker/update.sh`
 from the tagged checkout pulls those tags and brings up a healthy stack. Then tell users about any manual upgrade steps.

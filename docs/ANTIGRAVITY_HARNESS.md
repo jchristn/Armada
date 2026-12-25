@@ -8,7 +8,7 @@ captains. See [GLOSSARY.md](GLOSSARY.md) for the terms.
 
 ## Prerequisites
 
-1. **Armada installed** - `dotnet tool install -g ArmadaAI.Helm`
+1. **Armada installed** - `dotnet tool install -g ArmadaAI`
 2. **Antigravity CLI installed** - see the [Antigravity CLI install guide](https://antigravity.google/docs/install?tab=cli); the command is `agy`
 3. **At least one vessel registered** - a git repository for agents to work in
 

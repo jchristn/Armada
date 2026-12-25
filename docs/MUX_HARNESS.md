@@ -7,7 +7,7 @@ captains. See [GLOSSARY.md](GLOSSARY.md) for the terms.
 
 ## Prerequisites
 
-1. **Armada installed** - `dotnet tool install -g ArmadaAI.Helm`
+1. **Armada installed** - `dotnet tool install -g ArmadaAI`
 2. **Mux installed** - from the [mux repo](https://github.com/jchristn/mux), run `./install-tool.sh` (Linux/macOS) or `install-tool.bat` (Windows) to build and install the `mux` CLI as a global tool. Configure at least one model endpoint with `mux endpoint add`.
 3. **At least one vessel registered** - a git repository for agents to work in.
 
