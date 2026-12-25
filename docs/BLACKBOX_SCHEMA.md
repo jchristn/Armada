@@ -145,7 +145,7 @@ Identity section of a black box record: the failed mission or voyage and everyth
 | `captainRuntime` | string | yes | no | at most 2000 chars | Captain runtime (AgentRuntimeEnum name), or null. |
 | `captainModel` | string | yes | no | at most 2000 chars | Model the captain ran, or null. |
 | `modelEndpointId` | string | yes | no | at most 2000 chars | Model endpoint, or null. |
-| `employee` | string | yes | no | at most 2000 chars | Employee the mission routed as, or null. |
+| `employeeName` | string | yes | no | at most 2000 chars | Employee the mission routed as, or null. |
 | `pipelineStage` | string | yes | no | at most 2000 chars | Pipeline stage name, or null. |
 | `harborId` | string | yes | no | at most 2000 chars | Harbor the dock ran on, or null for the Admiral host. |
 | `harborName` | string | yes | no | at most 2000 chars | Harbor name, or null. |
@@ -161,6 +161,10 @@ Identity section of a black box record: the failed mission or voyage and everyth
 | `redispatchAttempts` | integer | yes | no |  | Redispatch attempts the mission used, or null when unknown (enrichment). |
 | `outputRepairAttempts` | integer | yes | no |  | Output repair attempts the mission used, or null when unknown (enrichment). |
 | `noOpRedispatchAttempts` | integer | yes | no |  | No-op redispatch attempts the mission used, or null when unknown (enrichment). |
+| `modelTimeoutRecoveries` | integer | yes | no |  | Recoveries spent on model timeouts, or null when unknown. |
+| `processExitRecoveries` | integer | yes | no |  | Recoveries spent on agent process exits, or null when unknown. |
+| `admiralRestartRecoveries` | integer | yes | no |  | Recoveries spent on Admiral restarts, or null when unknown. |
+| `hostLostRecoveries` | integer | yes | no |  | Recoveries spent on losing the Harbor running the stage, or null when unknown. |
 | `rescueChain` | array of string or null | yes | no | at most 20 items; each at most 1024 chars | The mission's rescue predecessors by RescueOfMissionId, nearest first; null when not analyzed. |
 
 ### BlackBoxStatusChange
@@ -211,7 +215,7 @@ Mechanism section: how a failure happened.
 | `exceptionMessage` | string | yes | no | at most 4000 chars | Exception message (redacted, at most 4000 characters). |
 | `stackFrames` | array of string | no | yes | at most 20 items; each at most 1024 chars | Armada stack frames only. |
 | `exitCode` | integer | yes | no |  | Agent exit code, or null. |
-| `runtimeFailureKind` | enum: `Clean`, `UsageLimit`, `AuthFailure`, `Crash`, `ModelUnavailable`, `TaskFailure`, `Transient`, `Unclassified` | yes | no |  | How the runtime classified the exit, or null. |
+| `runtimeFailureKind` | enum: `Clean`, `UsageLimit`, `AuthFailure`, `Crash`, `ModelUnavailable`, `TaskFailure`, `Transient`, `Unclassified`, `RuntimeLoginUnavailable` | yes | no |  | How the runtime classified the exit, or null. |
 | `failingCommand` | string | yes | no | at most 2000 chars | Failing command, or null. |
 | `commandExitCode` | integer | yes | no |  | Failing command's exit code, or null. |
 | `commandOutputTail` | string | yes | no | at most 8000 chars | Tail of the failing command's output (at most 8000 characters). |
@@ -224,9 +228,9 @@ Classification section: the failure kind, the raw reason and the suspected cause
 
 | Field | Type | Null | Required | Bounds | Description |
 |---|---|---|---|---|---|
-| `kind` | enum: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked` | yes | no |  | Failure kind (voyages use the root mission's kind). |
+| `kind` | enum: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked`, `ParentFailed` | yes | no |  | Failure kind (voyages use the root mission's kind). |
 | `rawReason` | string | yes | no | at most 8000 chars | Raw failure reason (redacted, at most 8000 characters). |
-| `suspectedCause` | enum: `None`, `Protocol`, `InstructionFollowing`, `ToolUse`, `Context`, `Capability`, `NotTheModel`, `Unknown`, `Mixed` | no | yes |  | Suspected cause from the failure-cause rules. |
+| `suspectedCause` | enum: `None`, `Protocol`, `InstructionFollowing`, `ToolUse`, `Context`, `Capability`, `NotTheModel`, `Unknown`, `Mixed`, `OwnershipViolation` | no | yes |  | Suspected cause from the failure-cause rules. |
 | `causeRuleId` | string | yes | no | at most 2000 chars | Rule that assigned the cause, or null. |
 | `isRecoverable` | boolean | yes | no |  | Whether the failure is recoverable, or null when unknown. |
 | `isTransient` | boolean | yes | no |  | Whether the failure looks transient, or null when unknown. |
@@ -358,7 +362,7 @@ A prior attempt of the subject, or a link in its rescue chain.
 | `entryId` | string | yes | no | at most 2000 chars | Black box entry of the attempt, or null. |
 | `missionId` | string | yes | no | at most 2000 chars | Mission of the attempt (differs for a rescue). |
 | `stageOutcomeId` | string | yes | no | at most 2000 chars | Stage outcome, or null. |
-| `kind` | enum: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked` | yes | no |  | Failure kind, or null. |
+| `kind` | enum: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked`, `ParentFailed` | yes | no |  | Failure kind, or null. |
 | `reasonExcerpt` | string | yes | no | at most 500 chars | Reason excerpt (at most 500 characters). |
 | `runtime` | string | yes | no | at most 2000 chars | Runtime name, or null. |
 | `model` | string | yes | no | at most 2000 chars | Model, or null. |
@@ -522,6 +526,7 @@ A ranked recovery path with exact commands and a machine-readable action.
 | `runbookTitle` | string | yes | no | at most 2000 chars | Title of the linked runbook. |
 | `successRate` | number | yes | no |  | Observed success rate (completed after a confirmed run, over settled runs), or null under three settled runs. |
 | `trackedRuns` | integer | no | yes |  | Settled runs behind successRate. |
+| `notApplicableReason` | string | yes | no | at most 2000 chars | Why the path does not apply to the mission as it is now (for example "Not applicable: the mission is Complete."), or null when it applies. Computed when the entry is read, from the same preconditions a run checks. |
 
 ### BlackBoxRecoveryStep
 
@@ -642,7 +647,7 @@ A successful landing near the failure (success flight recorder).
 | `successId` | string | no | yes | at most 2000 chars | Success record (bbs_ prefix). |
 | `missionId` | string | no | yes | at most 2000 chars | Mission that landed. |
 | `missionTitle` | string | yes | no | at most 500 chars | Its title. |
-| `landedUtc` | date-time | no | yes |  | When it landed. |
+| `landedUtc` | string (date-time, UTC) | no | yes |  | When it landed. |
 | `hoursFromFailure` | number | no | yes |  | Hours between the landing and the failure (negative before the failure). |
 | `baseCommit` | string | yes | no | at most 2000 chars | Its start commit. |
 | `targetCommit` | string | yes | no | at most 2000 chars | Its landed commit. |
@@ -829,7 +834,7 @@ A black box entry: the index row (blackbox_entries) for one captured mission or 
 | `supersedesId` | string | yes | no |  | The previous entry for the same subject, or null. |
 | `phase` | enum: `Unknown`, `Dispatch`, `Provision`, `Execution`, `Completion`, `Review`, `Handoff`, `Landing`, `MergeQueue`, `Recovery`, `Voyage`, `External` | no | yes |  | Phase. |
 | `step` | enum: `Unknown`, `VoyageParentNotRunnable`, `AssignmentFailed`, `NoEligibleCaptain`, `HarborUnavailable`, `MemoryPressure`, `DockProvision`, `WorktreeCreate`, `BranchCreate`, `StartCommitRecord`, `ProcessCrash`, `UsageLimit`, `AuthFailure`, `ModelUnavailable`, `Stall`, `MaxRuntime`, `RecoveryExhausted`, `Interrupted`, `OperatorStop`, `NoOp`, `Unfinished`, `CaptainBlocked`, `InvalidOutput`, `ScopeViolation`, `BoundaryViolation`, `DefinitionOfDone`, `StageCheck`, `JudgeRejected`, `ReviewDenied`, `ReviewTimeout`, `ReviewApprovedDockMissing`, `PlanParse`, `StageBranchHarden`, `DependencyCancelled`, `IntegrationBarrier`, `DockMissing`, `TargetIntegration`, `Verification`, `DirtyCheckout`, `UnpublishedAncestry`, `Push`, `PullRequest`, `FastForward`, `LocalMerge`, `RetryLanding`, `DeferralExpired`, `QueueResolveRepo`, `QueueMergeConflict`, `QueueTests`, `QueueProcessing`, `QueuePush`, `RescueFailed`, `RedispatchExhausted`, `OrphanedExit`, `UnconfirmedStop`, `MissingMergeHandoff`, `SettlementFailed`, `Halted`, `Cancelled`, `StageFailed`, `VesselDeleted`, `OperatorTransition` | no | yes |  | Step. |
-| `failureKind` | enum: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked` | yes | no |  | Failure kind, or null. |
+| `failureKind` | enum: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked`, `ParentFailed` | yes | no |  | Failure kind, or null. |
 | `statusBefore` | string | yes | no |  | Status before the failure write. |
 | `statusAfter` | string | yes | no |  | Status after the failure write. |
 | `triage` | enum: `Unknown`, `UserConfig`, `MissionBrief`, `Transient`, `ArmadaDefect`, `External` | no | yes |  | Triage verdict. |
@@ -879,7 +884,7 @@ Short form of a black box entry for lists.
 | `isCurrent` | boolean | no | yes |  | Whether current. |
 | `phase` | enum: `Unknown`, `Dispatch`, `Provision`, `Execution`, `Completion`, `Review`, `Handoff`, `Landing`, `MergeQueue`, `Recovery`, `Voyage`, `External` | no | yes |  | Phase. |
 | `step` | enum: `Unknown`, `VoyageParentNotRunnable`, `AssignmentFailed`, `NoEligibleCaptain`, `HarborUnavailable`, `MemoryPressure`, `DockProvision`, `WorktreeCreate`, `BranchCreate`, `StartCommitRecord`, `ProcessCrash`, `UsageLimit`, `AuthFailure`, `ModelUnavailable`, `Stall`, `MaxRuntime`, `RecoveryExhausted`, `Interrupted`, `OperatorStop`, `NoOp`, `Unfinished`, `CaptainBlocked`, `InvalidOutput`, `ScopeViolation`, `BoundaryViolation`, `DefinitionOfDone`, `StageCheck`, `JudgeRejected`, `ReviewDenied`, `ReviewTimeout`, `ReviewApprovedDockMissing`, `PlanParse`, `StageBranchHarden`, `DependencyCancelled`, `IntegrationBarrier`, `DockMissing`, `TargetIntegration`, `Verification`, `DirtyCheckout`, `UnpublishedAncestry`, `Push`, `PullRequest`, `FastForward`, `LocalMerge`, `RetryLanding`, `DeferralExpired`, `QueueResolveRepo`, `QueueMergeConflict`, `QueueTests`, `QueueProcessing`, `QueuePush`, `RescueFailed`, `RedispatchExhausted`, `OrphanedExit`, `UnconfirmedStop`, `MissingMergeHandoff`, `SettlementFailed`, `Halted`, `Cancelled`, `StageFailed`, `VesselDeleted`, `OperatorTransition` | no | yes |  | Step. |
-| `failureKind` | enum: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked` | yes | no |  | Failure kind. |
+| `failureKind` | enum: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked`, `ParentFailed` | yes | no |  | Failure kind. |
 | `statusBefore` | string | yes | no |  | Status before. |
 | `statusAfter` | string | yes | no |  | Status after. |
 | `triage` | enum: `Unknown`, `UserConfig`, `MissionBrief`, `Transient`, `ArmadaDefect`, `External` | no | yes |  | Triage. |
@@ -957,7 +962,7 @@ Compact view of a black box entry (about 2 KB) for MCP get_blackbox format=summa
 | `sourceFile` | string | yes | no |  | Source file of the failure site. |
 | `sourceLine` | integer | yes | no |  | Source line. |
 | `method` | string | yes | no |  | Method. |
-| `kind` | enum: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked` | yes | no |  | Failure kind. |
+| `kind` | enum: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked`, `ParentFailed` | yes | no |  | Failure kind. |
 | `reason` | string | yes | no |  | Reason excerpt (at most 500 characters). |
 | `mechanism` | string | yes | no |  | One-line mechanism (exception, exit code, failing command or git operation). |
 | `statusBefore` | string | yes | no |  | Status before. |
@@ -988,7 +993,7 @@ One Armada resilience gap: a failure mode (fingerprint) triaged ArmadaDefect in 
 | `fingerprint` | string | no | yes |  | Failure-mode fingerprint. |
 | `phase` | enum: `Unknown`, `Dispatch`, `Provision`, `Execution`, `Completion`, `Review`, `Handoff`, `Landing`, `MergeQueue`, `Recovery`, `Voyage`, `External` | no | yes |  | Phase of the newest entry. |
 | `step` | enum: `Unknown`, `VoyageParentNotRunnable`, `AssignmentFailed`, `NoEligibleCaptain`, `HarborUnavailable`, `MemoryPressure`, `DockProvision`, `WorktreeCreate`, `BranchCreate`, `StartCommitRecord`, `ProcessCrash`, `UsageLimit`, `AuthFailure`, `ModelUnavailable`, `Stall`, `MaxRuntime`, `RecoveryExhausted`, `Interrupted`, `OperatorStop`, `NoOp`, `Unfinished`, `CaptainBlocked`, `InvalidOutput`, `ScopeViolation`, `BoundaryViolation`, `DefinitionOfDone`, `StageCheck`, `JudgeRejected`, `ReviewDenied`, `ReviewTimeout`, `ReviewApprovedDockMissing`, `PlanParse`, `StageBranchHarden`, `DependencyCancelled`, `IntegrationBarrier`, `DockMissing`, `TargetIntegration`, `Verification`, `DirtyCheckout`, `UnpublishedAncestry`, `Push`, `PullRequest`, `FastForward`, `LocalMerge`, `RetryLanding`, `DeferralExpired`, `QueueResolveRepo`, `QueueMergeConflict`, `QueueTests`, `QueueProcessing`, `QueuePush`, `RescueFailed`, `RedispatchExhausted`, `OrphanedExit`, `UnconfirmedStop`, `MissingMergeHandoff`, `SettlementFailed`, `Halted`, `Cancelled`, `StageFailed`, `VesselDeleted`, `OperatorTransition` | no | yes |  | Step of the newest entry. |
-| `failureKind` | enum: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked` | yes | no |  | Failure kind of the newest entry, or null. |
+| `failureKind` | enum: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked`, `ParentFailed` | yes | no |  | Failure kind of the newest entry, or null. |
 | `occurrences` | integer | no | yes |  | Entries with this fingerprint that match the filter. |
 | `openCount` | integer | no | yes |  | Open entries among them. |
 | `firstSeenUtc` | string (date-time, UTC) | no | yes |  | First seen (UTC). |
@@ -1007,7 +1012,7 @@ One Armada resilience gap: a failure mode (fingerprint) triaged ArmadaDefect in 
 
 ### BlackBoxNote
 
-A note on a black box entry by an operator, an agent, an executive or Armada (blackbox_notes).
+A note on a black box entry by an operator, an agent, an executive (author kind `AskArmada`) or Armada (blackbox_notes).
 
 | Field | Type | Null | Required | Bounds | Description |
 |---|---|---|---|---|---|
@@ -1051,7 +1056,7 @@ Payload of the blackbox.captured event.
 | `vesselId` | string | yes | no |  | Vessel. |
 | `phase` | enum: `Unknown`, `Dispatch`, `Provision`, `Execution`, `Completion`, `Review`, `Handoff`, `Landing`, `MergeQueue`, `Recovery`, `Voyage`, `External` | no | yes |  | Phase. |
 | `step` | enum: `Unknown`, `VoyageParentNotRunnable`, `AssignmentFailed`, `NoEligibleCaptain`, `HarborUnavailable`, `MemoryPressure`, `DockProvision`, `WorktreeCreate`, `BranchCreate`, `StartCommitRecord`, `ProcessCrash`, `UsageLimit`, `AuthFailure`, `ModelUnavailable`, `Stall`, `MaxRuntime`, `RecoveryExhausted`, `Interrupted`, `OperatorStop`, `NoOp`, `Unfinished`, `CaptainBlocked`, `InvalidOutput`, `ScopeViolation`, `BoundaryViolation`, `DefinitionOfDone`, `StageCheck`, `JudgeRejected`, `ReviewDenied`, `ReviewTimeout`, `ReviewApprovedDockMissing`, `PlanParse`, `StageBranchHarden`, `DependencyCancelled`, `IntegrationBarrier`, `DockMissing`, `TargetIntegration`, `Verification`, `DirtyCheckout`, `UnpublishedAncestry`, `Push`, `PullRequest`, `FastForward`, `LocalMerge`, `RetryLanding`, `DeferralExpired`, `QueueResolveRepo`, `QueueMergeConflict`, `QueueTests`, `QueueProcessing`, `QueuePush`, `RescueFailed`, `RedispatchExhausted`, `OrphanedExit`, `UnconfirmedStop`, `MissingMergeHandoff`, `SettlementFailed`, `Halted`, `Cancelled`, `StageFailed`, `VesselDeleted`, `OperatorTransition` | no | yes |  | Step. |
-| `kind` | enum: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked` | yes | no |  | Failure kind. |
+| `kind` | enum: `Compile`, `TestFail`, `Timeout`, `LandingConflict`, `Crash`, `NoOp`, `Boundary`, `ScopeViolation`, `JudgeRejected`, `Infra`, `Unknown`, `ReviewDenied`, `DependencyFailed`, `MaxRuntimeExceeded`, `StallRecoveryExhausted`, `OperatorAction`, `InvalidOutput`, `Blocked`, `ParentFailed` | yes | no |  | Failure kind. |
 | `attempt` | integer | no | yes |  | Attempt. |
 | `captureMode` | enum: `Inline`, `Sweeper`, `Backfill`, `Unknown` | no | yes |  | Capture mode. |
 
@@ -1189,9 +1194,9 @@ An abbreviated `record.json` (`"...": "..."` marks omitted fields):
     "host": "Admiral",
     "component": "MissionLandingHandler",
     "method": "LandAsync",
-    "sourceFile": "src/Armada.Core/Services/MissionLandingHandler.cs",
+    "sourceFile": "src/Armada.Server/MissionLandingHandler.cs",
     "sourceLine": 285,
-    "armadaVersion": "1.2.0+abc1234",
+    "armadaVersion": "2.0.0+abc1234",
     "armadaCommit": "abc1234"
   },
   "classification": {

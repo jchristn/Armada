@@ -275,9 +275,9 @@ internal services); reads return only what writes allowed.
 ### Deliberately left, with reasons
 
 - `GET /api/v1/history` and `POST /api/v1/history/enumerate` return a bounded page, but the server still walks its 11
-  sources in 500-row batches. Paging at the source needs a materialized timeline table; tracked as follow-up work.
+  sources in 500-row batches. Paging at the source would need a materialized timeline table, which does not exist.
 - Token-usage and request-history summaries read every record in the window before aggregating; the response is
-  bounded (1000 buckets, top models), the server load is not. SQL aggregation is follow-up work.
+  bounded (1000 buckets, top models), the server load is not. They are not aggregated in SQL.
 - Rows stored before these limits existed (for example an objective with more than 256 tags, or an import batch of up
   to 5000 items) are not rewritten. Writes reject them; reads still return them until they are edited or expire.
 - Mux endpoints, workspace changes, vessel cleanup inventory and branch lists are cut from a source (a CLI, git, the

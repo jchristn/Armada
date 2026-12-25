@@ -69,7 +69,7 @@ Configuration is read from the first file found among: the path passed on the co
 | `maxRecentEvents` | `50` | 1-500; recent tunnel events kept per instance |
 | `syslogServers` | `127.0.0.1:514` | Syslog targets for proxy logging |
 
-Security settings (security review O-11):
+Security settings:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |

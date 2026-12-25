@@ -122,10 +122,10 @@ You can verify connection state from the Armada side through:
 
 Healthy indicators include:
 
-- `remoteTunnel.enabled = true`
-- `remoteTunnel.state = Connected`
-- `remoteTunnel.lastError` is empty
-- `remoteTunnel.tunnelUrl` matches the proxy endpoint
+- `RemoteTunnel.Enabled` is `true`
+- `RemoteTunnel.State` is `Connected`
+- `RemoteTunnel.LastError` and `RemoteTunnel.LastErrorCode` are empty
+- `RemoteTunnel.TunnelUrl` matches the proxy endpoint
 
 You can verify the proxy side through:
 
@@ -186,7 +186,7 @@ Check:
 - the tunnel URL ends in `/tunnel`
 - the shared passwords match
 - the enrollment token is present if the proxy requires one
-- the Armada server reports `remoteTunnel.state = Connected` or a useful `lastError`
+- the Admiral reports `RemoteTunnel.State` `Connected`, or a useful `LastError` and `LastErrorCode`
 
 ### `/dashboard` keeps returning to `/`
 

@@ -2,7 +2,7 @@
 
 **Protocol version:** `2026-04-04`
 
-This document describes the currently shipped tunnel contract between `Armada.Server` and `Armada.Proxy`.
+This document describes the tunnel contract between `Armada.Server` and `Armada.Proxy`.
 
 In short:
 
@@ -14,7 +14,7 @@ The Admiral serves only the generic relay methods (`armada.http.request` and `ar
 
 ## Transport Overview
 
-The shipped tunnel provides:
+The tunnel provides:
 
 - outbound websocket connection from Armada to the proxy
 - handshake with instance identity, shared-password proof, optional enrollment token, and capability manifest
@@ -26,7 +26,7 @@ The shipped tunnel provides:
 - A2A relay with streamed answers (2.0.0)
 - event publishing from Armada back to the proxy
 
-Still not shipped:
+Not provided:
 
 - chunked or streamed relay bodies for dashboard traffic
 - resumable subscriptions
@@ -186,11 +186,8 @@ Representative response payload:
 }
 ```
 
-Current limitation:
-
-- request and response bodies must fit in one tunnel payload; bodies larger than 8 MiB
-  (`Constants.DefaultRemoteRelayMaxBodyBytes`) are rejected
-- chunking/streaming remains open work
+Limit: request and response bodies must fit in one tunnel payload. Bodies larger than 8 MiB
+(`Constants.DefaultRemoteRelayMaxBodyBytes`) are rejected; dashboard traffic is not chunked or streamed.
 
 ## A2A Relay
 
@@ -267,9 +264,9 @@ Current websocket relay guarantees:
 - message ordering is preserved per proxied socket
 - close codes and reasons are forwarded where practical
 
-Current limitation:
-
-- reconnect and recovery semantics after tunnel interruption still need deeper verification
+When the tunnel of an instance drops, the proxy closes every browser socket relayed to it ("Remote deployment
+disconnected from the proxy."). Nothing is resumed: the dashboard opens a new socket once the instance is connected
+again.
 
 ## Unsupported Methods
 

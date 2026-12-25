@@ -5,7 +5,7 @@ from `CaptainToolAccessResult.ArmadaToolCount <= 0`. The probe that produces tha
 (`CaptainRuntimeToolCatalogService`) first ran entirely on the **Admiral** host: it read the runtime's config
 files from the Admiral filesystem and ran the runtime CLI (e.g. `mux probe`) as a local process.
 
-That is correct for standalone mode, where the captain runs on the Admiral. It is **wrong in split mode**,
+That is correct in Local mode, where the captain runs on the Admiral. It is **wrong in split mode**,
 where the captain runs on a **Harbor** (a remote host runner). In split mode the runtime CLI, its config
 directory, and its provider auth all live on the Harbor, so a local probe inspects the wrong machine,
 fails outright (the Admiral may not even have the CLI installed), and the captain is reported as "not
@@ -19,7 +19,7 @@ the captain runs. It is done for Mux and Codex; see [Status](#status) for the ot
 > server with a per-turn configuration of that conversation (`CaptainThreadMcpPlanner`), and
 > `GET /api/v1/captains/{id}/tools` reports `askApprovalGated: true` for those runtimes. The dashboard shows
 > the "not connected to Armada over MCP" banner only when `askApprovalGated` is false and
-> `ArmadaToolCount <= 0`, so in practice only `Custom` captains can see it. The probe described here still
+> `ArmadaToolCount <= 0`, so in practice only Antigravity and `Custom` captains can see it. The probe described here still
 > feeds the captain tools view (`GET /api/v1/captains/{id}/tools`), so the split-mode accuracy work below
 > still matters there.
 
@@ -75,7 +75,7 @@ else:
 ```
 
 The runtime CLI is then executed through `executor`. The local path is byte-for-byte the previous behavior,
-so standalone mode is unaffected.
+so Local mode is unaffected.
 
 ## Status
 

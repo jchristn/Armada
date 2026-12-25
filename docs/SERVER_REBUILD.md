@@ -10,7 +10,7 @@
 > **API status:** experimental. `POST /api/v1/server/rebuild`, `GET /api/v1/server/rebuild/status`,
 > `POST /api/v1/server/rollback`, and the `selfVesselId`, `rebuildSlotRetentionCount`, and `rebuildSupervisorHarborId`
 > settings are excluded from the compatibility promise ([COMPATIBILITY.md](COMPATIBILITY.md)).
-> **Last updated:** 2026-10-05
+> **Last updated:** 2026-12-24
 
 ### Implementation notes / deviations from the original plan
 
@@ -403,3 +403,4 @@ Append a dated row whenever you advance a task. Keep newest at the bottom.
 | 2026-09-11 | (impl) | T8 | Branch dropdown (getVesselBranches) added to the rebuild ref control; Postman collection updated with the 3 server endpoints + settings fields; ran the new suites with the server stopped: 6/6 passing; server relaunched. |
 | 2026-09-11 | (impl) | T1-T14 | Implemented Phase 1 + Phase 2 end to end. Backend (SlotManager, ServerRebuildService, ReplacementProcessLauncher, rebuild/status/rollback routes, SelfVesselId + slot settings), Harbor deferred-launch protocol + handler + admiral delegation, slot-aware start script, dashboard button/ref input/LogViewer/rollback + self-vessel settings, SlotManager + Harbor-protocol test suites, REST_API.md + HARBOR_PROTOCOL.md. Core/Server/Harbor/Test.Shared build clean (0 warnings); dashboard tsc clean. Harbor cutover path not yet live-verified; T12 (MCP tool) skipped; Postman + build-failure/rollback E2E tests pending. |
 | 2026-10-05 | (docs) | -- | Doc pass for 1.0.0: status updated (shipped, experimental), stale line references replaced with symbol names, slot name format corrected, Linux/macOS startup scripts noted as not slot-aware. Postman requests exist; build-failure and live Harbor-rollback E2E tests are still not written. |
+| 2026-12-24 | (docs) | -- | Doc pass for 2.0.0: implementation notes checked against the source (routes, settings, slot names, startup and publish scripts, `ReplacementProcessLauncher`, person-only rebuild); no change needed. The live Harbor cutover and the two E2E tests are still open. |
