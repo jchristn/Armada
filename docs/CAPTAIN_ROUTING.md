@@ -122,7 +122,7 @@ The following controls remain future work and are not implied by enabling functi
 - Remote API captain approval prompts over the scoped MCP transport, with cancel/timeout and reconnect handling. Current behavior safely refuses shell calls when approval cannot be requested.
 - Per-tool approval and argument/path/command policies, tool execution deadlines, and an MCP read-only classification contract. The present allowlist controls names, not argument-level permissions or a filesystem sandbox.
 - Per-endpoint retry/backoff and rate and cost budgets. The request timeout is `timeoutMs`, and `maxIterations` and `maxConcurrentMissions` limit turns and missions.
-- Provider-specific reasoning effort, structured output/JSON schemas, native hosted tools, parallel calls and tool-choice settings. These require capability negotiation and PolyPrompt support per provider/model rather than assuming all endpoints support them.
+- Structured output/JSON schemas, native hosted tools, parallel calls and tool-choice settings per endpoint. (A captain's reasoning effort is already forwarded to PolyPrompt.) These require capability negotiation and PolyPrompt support per provider/model rather than assuming all endpoints support them.
 
 ### Context discovery
 
@@ -255,8 +255,8 @@ different stories about why a mission is waiting.
 2. **Launch backoff.** A mission whose last launch failed waits out its backoff (`LaunchFailing`, with the reason and
    the next attempt time).
 3. **Readiness.** The stage it depends on must be finished and its handoff prepared (`DependencyNotFinished`,
-   `DependencyHandoffPending`), its parent mission must be finished (`ParentNotFinished`), and an integration stage
-   waits for the voyage's Workers (`WaitingForVoyageWorkers`).
+   `DependencyHandoffPending`), its parent mission must be finished (`ParentNotFinished`), and a mission the plan
+   sequenced after the voyage's other implementation missions waits for them (`WaitingForVoyageWorkers`).
 4. **Vessel safety.** Broad-scope missions and branch locks on the vessel (`VesselBroadScopeMissionActive`,
    `BroadScopeWaitingForVessel`, `BranchInUse`), then the vessel and voyage limits (`VesselVoyageLimit`,
    `VoyageMissionLimit`).
@@ -375,7 +375,7 @@ A pipeline's `judgeStrength` sets the rule for the voyages it creates (copied to
 |-------|--------|
 | `Off` (or null) | Any eligible captain judges, as in 1.4.0. Pipelines and voyages stored before 1.5.0 read as Off. |
 | `Wait` | A Judge whose effective tier is below the highest tier among the captains that ran the stages it reviews is not eligible. The mission waits with `selectionReasonCode` `judge_strength` until a strong enough captain is free. The default for pipelines created through REST, MCP or WebSocket. |
-| `ProceedAndFlag` | A Judge that meets the rule is preferred; when none is available the best available Judge runs and the mission gets a `mission.judge_strength_exception` event (gate G8). |
+| `ProceedAndFlag` | A Judge that meets the rule is preferred; when none is available the best available Judge runs and the mission gets a `mission.judge_strength_exception` event. |
 
 The rule covers every verifying duty (2.0.0), and it is stricter for the weakest tier: work whose authors are all Economy
 needs a Standard verifier, so a weak model is never the last word on work from its own tier.
@@ -508,8 +508,8 @@ A captain bound to a login is ineligible while that login is signed out, expired
 number of concurrent missions (`LoginConcurrencyLimit`). The facts come from `IRuntimeLoginRoutingFacts`; with no
 logins nothing changes. A login that signs out between scheduled checks is found by the first launch that fails on it:
 an authentication failure or unclassified exit of a bound captain verifies its login at once, and when it is signed out
-the mission returns to `Pending` and is routed again under the same target rules, without halting its voyage (UT-01,
-see [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md#what-happens-when-a-login-signs-out-or-runs-out)). When no captain can take a mission and some are held only by their login, the mission's typed
+the mission returns to `Pending` and is routed again under the same target rules, without halting its voyage (see
+[RUNTIME_LOGINS.md](RUNTIME_LOGINS.md#what-happens-when-a-login-signs-out-or-runs-out)). When no captain can take a mission and some are held only by their login, the mission's typed
 blocker names the hold, checked in this order: `LoginConcurrencyLimit` (the login's other captains are held with it),
 `HarborLacksRuntimeLogins` (advice: update the Harbor), `LoginInactive` (advice: reactivate the login; the blocker
 lists the missions still running on it). `MaxConcurrentMissions` is enforced a second time in the claim transaction
@@ -587,7 +587,7 @@ explicit `MostRemainingAllowance` or `MostUsedAllowance`:
 - with `UsageCapture.Enabled` off, a captain bound to a login is still ranked by its login refresh readings (the
   refresh runs whatever the switch says, see [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md#idle-renewal-and-usage)). A captain
   with no login has no readings then: it is `Unknown` with reason `UsageCaptureDisabled`, shown in the decision and the
-  preview, so a tie among such captains is visibly a tie and not a usage ranking (UT-04);
+  preview, so a tie among such captains is visibly a tie and not a usage ranking;
 - API-key logins have no plan windows: they rank after subscription logins with known headroom
   (`ApiKeyRankedAfterSubscription`), and when a bucket holds only API-key logins they rank by token spend over the
   last `UsageSelection.ApiKeyWindowHours` hours, default 5 (`MoreApiKeySpend`).

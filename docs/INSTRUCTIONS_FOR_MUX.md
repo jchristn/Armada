@@ -92,6 +92,7 @@ Your Armada entry holds a harness token of the person you work for. You have tha
 | **Vessel** | A single git repository | `vsl_` |
 | **Voyage** | A batch of related missions | `vyg_` |
 | **Mission** | An atomic work unit for one agent | `msn_` |
+| **Employee** | A role with a prompt, duties (Plan, Build, Judge, Test and so on) and authority; a captain runs its work | `emp_` |
 | **Captain** | A worker AI agent (Claude Code, Codex, Gemini CLI, Antigravity, Cursor, Mux, OpenCode, pi, or a model API endpoint) | `cpt_` |
 | **Dock** | A git worktree where a captain works | `dck_` |
 | **Finding** | A defect one employee raises about another's work | `fnd_` |
@@ -248,7 +249,7 @@ enumerate({ entityType: "missions", voyageId: "vyg_...", maxResults: 25 })
 | `Complete` | Done (work landed, or no landing needed) |
 | `Failed` | Captain encountered an error |
 | `LandingFailed` | Work was produced but could not land (merge conflict, push or PR failure) |
-| `Cancelled` | Cancelled by orchestrator |
+| `Cancelled` | Cancelled before it finished |
 
 To see what a captain is doing right now:
 
@@ -333,7 +334,7 @@ What an executive may not do by itself becomes a proposal (`aap_`). Tell the per
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `status` | none | Aggregate status: captain counts, mission counts by status, active voyages |
-| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now, most urgent first: missions in Review to approve or deny, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains. Use this to answer "is anything waiting on me?" |
+| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | What the dashboard shows as Needs You, one page at a time (the `inbox` tool was removed): everything that needs a person's attention or action right now, most urgent first: missions in Review to approve or deny, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, stalled captains, and questions, commands and disputes that wait for an answer. Use this to answer "is anything waiting on me?" |
 | `stop_server` | none | Graceful shutdown of the Admiral server |
 
 ### Enumeration
@@ -501,9 +502,9 @@ Use `enumerate` for all collection queries. Use a small `maxResults` (10-25) to 
 
 ---
 
-## If You Are a Captain (Worker Agent)
+## If You Are a Captain
 
-If you were launched by Armada as a worker agent (not the orchestrator), these rules apply:
+If Armada launched you to run a mission (you are a captain, not the orchestrator), these rules apply:
 
 - You are working in an **isolated git worktree** (dock) on branch `armada/<captain-name>/<mission-id>`
 - Your prompt IS your mission: read the title and description carefully

@@ -388,8 +388,8 @@ is enabled. If the login is now `SignedOut` or `Expired`, its captains are quara
 and notification go out, and the mission goes back to `Pending` instead of being resumed on the same captain or failed.
 Routing then places it by its target: any other login the target allows (a runtime target such as "lowest usage Claude
 Code" picks another Claude login), or, for a strict login target, a wait with `LoginSignedOut`. The voyage is not halted
-and its queued missions are not cancelled. A mission re-routed this way counts one re-dispatch
-(`MaxNoOpRedispatchAttempts`, at least 3); once those are spent the failure is handled as before. If the probe finds the
+and its queued missions are not cancelled. A mission re-routed this way spends one process-exit recovery
+(`MaxProcessExitRecoveries`, default 3); once those are spent the failure is handled as before. If the probe finds the
 login still signed in, the ordinary recovery runs (one resume in place for an unclassified exit, a quarantine for an
 authentication failure).
 

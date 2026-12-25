@@ -38,9 +38,9 @@ every place that used to decide.
 The first five are counted on the mission. Unreachable remote employees are counted from the tasks sent for the stage, for
 each remote employee apart, so the count survives a restart and giving the stage to another remote employee starts a new one.
 
-Set them in `settings.json` or with `PUT /api/v1/settings`; a value outside its range is refused (400) before
-anything changes. Tier-up itself is limited by `MaxTierUps` (default 2, 0 to
-5). Model-timeout and host-lost recoveries also stay within the captain's own relaunch allowance (3), and a strict
+Set them in `settings.json`. The four `Max*Recoveries` settings can also be changed with `PUT /api/v1/settings`, which
+refuses a value outside its range (400) before anything changes. `MaxNoOpRedispatchAttempts` is set in `settings.json`
+only, and a value outside its range is clamped. Tier-up itself is limited by `MaxTierUps` (default 2, 0 to 5, clamped). Model-timeout and host-lost recoveries also stay within the captain's own relaunch allowance (3), and a strict
 captain assignment is never tiered up to another captain.
 
 A stage that the new Admiral itself launches while it is still starting was not interrupted: startup recovery leaves it alone.
@@ -191,7 +191,7 @@ There is no `Landing` mission status. A landing in flight, or one cut off by a r
 
 | # | Site | Trigger | Handles | Budget | Action | Events; reason |
 |---|---|---|---|---|---|---|
-| B1 | `SCH.TryRejectNoOpCompletionAsync` + `UnlandedWorkRecovery.Decide` (rows `no_op_*`) | completion | work stages (not read-only, not a blocked TestEngineer); a review, planning or release stage gets no action | `NoOpRedispatchAttempts` vs `MaxNoOpRedispatchAttempts` | Pending on a fresh dock; then A8 (counter reset); else Failed, dependents cancelled | "Unfinished completion: ..." / "No-op completion: ..." |
+| B1 | `SCH.TryRejectNoOpCompletionAsync` + `UnlandedWorkRecovery.Decide` (rows `no_op_*`) | completion | work stages (not read-only, not a blocked Test stage); a review, planning or release stage gets no action | `NoOpRedispatchAttempts` vs `MaxNoOpRedispatchAttempts` | Pending on a fresh dock; then A8 (counter reset); else Failed, dependents cancelled | "Unfinished completion: ..." / "No-op completion: ..." |
 | B2 | `OutputRepairService.TryScheduleOutputRepairAsync` | completion | output contract broken | `MaxOutputRepairAttempts` | Pending | none |
 
 #### C. Host lost
