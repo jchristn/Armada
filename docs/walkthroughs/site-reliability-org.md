@@ -30,7 +30,7 @@ Then work through the checklist and the steps under "What you do after applying 
 
 The On-call Engineer asks which way to go, with options and a recommendation. The lead answers.
 
-**What you see.** The escalation: who asked, the options, who answered and when it would have gone up by itself.
+**What you see.** **Missions**, **Feedback**: the escalation, with who asked, the options, who answered and when it would have gone up by itself.
 
 ## 4. The fix is prepared
 
@@ -41,5 +41,9 @@ The Reliability Engineer builds it and the Reliability Reviewer judges it.
 ## 5. The incident is written up
 
 Ask the lead for it once the fix is landed.
+
+```bash
+armada executive say "Reliability Lead" "It is landed. Write it up." --follow
+```
 
 **What you see.** The office of Reliability Lead, **Reports**: what users saw, the cause, and what prevents it.

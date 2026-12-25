@@ -20,9 +20,13 @@ Then work through the checklist and the steps under "What you do after applying 
 
 ## 2. You tell it what to watch
 
+```bash
+armada executive say "Watcher" "Watch https://example.com/pricing and tell me when the price of the Team plan changes." --follow
+```
+
 It looks once and writes down what it saw.
 
-**What you see.** The page of the employee Watcher, **Activity**, its memory: the note "last-seen".
+**What you see.** The page of the employee Watcher, **Activity**, **Memory**: the note "last-seen".
 
 ## 3. Nothing changes
 

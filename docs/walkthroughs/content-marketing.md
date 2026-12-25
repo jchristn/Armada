@@ -18,7 +18,11 @@ the people and who reports to whom. The same works from the Org Chart with **App
 
 Then work through the checklist and the steps under "What you do after applying it" in the README. The steps below need them.
 
-## 2. The draft
+## 2. You ask for an article
+
+```bash
+armada executive say "Editor" "Write about our new export for people who leave a spreadsheet behind." --follow
+```
 
 The Editor writes a brief, and the writer stores a draft.
 
