@@ -1,6 +1,13 @@
+# Postman collection and mocks
+
+`Armada.postman_collection.json` in the root of the repository has a folder for each area of the REST API (fleets, vessels,
+missions, employees, executives, the black box, runtime logins and so on). Set `baseUrl` to your Admiral, for example
+`http://localhost:7890`, and `bearerToken` to a token from `armada token create`. This folder holds the local fixtures that
+go with it: the simulations and mocks below.
+
 # Open-model behavior simulation
 
-The open-model simulator (archive/RELIABILITY_SIMPLICITY_PLAN.md RS-1.1) is not a Postman simulation. It runs in-process as
+The open-model simulator is not a Postman simulation. It runs in-process as
 `OpenModelSimulator` under `src/Test.Shared/Infrastructure/OpenModel`, an OpenAI-compatible and Ollama `/api/chat` fake
 scripted per request. It produces the failure shapes open models show in practice: Hermes or Qwen `<tool_call>` text,
 `<function=...>` text, fenced JSON tool calls, malformed tool arguments, Ollama's malformed-tool-call HTTP 500, unknown
@@ -93,8 +100,17 @@ data directory; the Admiral fills in the other settings on first start:
 
 ```sh
 export ARMADA_DATA_DIR=$(mktemp -d)
+export ARMADA_ENROLLMENT_CODE=$(openssl rand -hex 24)
 printf '{"admiralPort":17890,"mcpPort":17891}' > "$ARMADA_DATA_DIR/settings.json"
 dotnet run --project src/Armada.Server -f net10.0
+```
+
+In another terminal, redeem the enrollment code once for a token of `admin@armada`
+([DOCKER.md](../docs/DOCKER.md#an-admiral-that-nobody-signs-in-to)):
+
+```sh
+export ARMADA_TOKEN=$(curl -s -X POST http://localhost:17890/api/v1/credentials/enroll -H 'Content-Type: application/json' \
+  -d "{\"Code\":\"$ARMADA_ENROLLMENT_CODE\",\"Name\":\"postman\"}" | jq -r .BearerToken)
 ```
 
 Seed one failed mission so an entry with a recovery path exists. Register a vessel first (`POST /api/v1/vessels`)
@@ -115,7 +131,7 @@ The new entry is a current `ProcessCrash` entry with the `bbx-exec-006.restart` 
 
 ```sh
 postman collection run Armada.postman_collection.json -i "Black Box" \
-  --env-var baseUrl=http://localhost:17890 --env-var bearerToken=default
+  --env-var baseUrl=http://localhost:17890 --env-var bearerToken=$ARMADA_TOKEN
 ```
 
 `Find a current black box entry` takes the newest current entry whose step is `blackboxStep` (default
@@ -175,7 +191,7 @@ Start a throwaway Admiral as in the Black Box section (for example on port 17890
 
 ```sh
 postman collection run Armada.postman_collection.json -i "Runtime Logins" \
-  --env-var baseUrl=http://127.0.0.1:17890 --env-var bearerToken=default
+  --env-var baseUrl=http://127.0.0.1:17890 --env-var bearerToken=$ARMADA_TOKEN
 ```
 
 `Verify Runtime Login`, `Get Sign-In Commands`, `Discover Runtime Logins`, `Adopt Runtime Login`, `Import Current
