@@ -20,9 +20,9 @@ namespace Test.Shared.Suites.Database
     using static Test.Shared.Infrastructure.Asserts;
 
     /// <summary>
-    /// R17-7.1: SQLite and PostgreSQL schema from one source. Migrations shipped in v1.7.0 stay byte for byte as
+    /// R17-7.1: SQLite and PostgreSQL schema from one source. Shipped migrations stay byte for byte as
     /// shipped (hash guard); the migrations after it are generated from one <see cref="SchemaMigrationDefinition"/> per
-    /// migration for both providers; and upgrading a v1.7.0 schema keeps every table, column and index unchanged while
+    /// migration for both providers; and upgrading the last released schema keeps every table, column and index unchanged while
     /// adding what the definitions declare and removing what <see cref="SchemaRemovals"/> lists (introspection, on the
     /// provider under test).
     /// </summary>
@@ -180,10 +180,10 @@ namespace Test.Shared.Suites.Database
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>
             {
-                new TestCaseDescriptor(SuiteId, "shipped_migrations_unchanged", "Every migration shipped in v1.7.0 emits the SQL it shipped with, on SQLite and PostgreSQL", ShippedUnchangedAsync, tags: new List<string> { TestTags.Positive }),
-                new TestCaseDescriptor(SuiteId, "definitions_generate_both_lists", "Every migration after v1.7.0 comes from one shared definition and is the same version and description on both providers", DefinitionsAsync, tags: new List<string> { TestTags.Positive }),
+                new TestCaseDescriptor(SuiteId, "shipped_migrations_unchanged", "Every shipped migration emits the SQL it shipped with, on SQLite and PostgreSQL", ShippedUnchangedAsync, tags: new List<string> { TestTags.Positive }),
+                new TestCaseDescriptor(SuiteId, "definitions_generate_both_lists", "Every migration after the last release comes from one shared definition and is the same version and description on both providers", DefinitionsAsync, tags: new List<string> { TestTags.Positive }),
                 new TestCaseDescriptor(SuiteId, "generator_dialects", "The generator maps types, keys, defaults, indexes and applied checks per provider and refuses unsafe definitions", GeneratorAsync, tags: new List<string> { TestTags.Positive, TestTags.Negative }),
-                new TestCaseDescriptor(SuiteId, "upgrade_keeps_v170_schema", "Upgrading a v1.7.0 schema keeps every table, column and index unchanged, adds exactly what the definitions declare and removes exactly what SchemaRemovals lists", UpgradeKeepsSchemaAsync, tags: new List<string> { TestTags.Positive })
+                new TestCaseDescriptor(SuiteId, "upgrade_keeps_v170_schema", "Upgrading the last released schema keeps every table, column and index unchanged, adds exactly what the definitions declare and removes exactly what SchemaRemovals lists", UpgradeKeepsSchemaAsync, tags: new List<string> { TestTags.Positive })
             };
             return new TestSuiteDescriptor(SuiteId, "Schema from one source (R17-7.1)", cases);
         }
@@ -228,7 +228,7 @@ namespace Test.Shared.Suites.Database
                 if (hash != expected[migration.Version]) changed.Add(migration.Version);
             }
 
-            AssertTrue(changed.Count == 0, provider + ": shipped migrations whose SQL changed since v1.7.0: " + string.Join(", ", changed));
+            AssertTrue(changed.Count == 0, provider + ": shipped migrations whose SQL changed since they shipped: " + string.Join(", ", changed));
         }
 
         private static Task DefinitionsAsync(CancellationToken ct)
@@ -237,9 +237,9 @@ namespace Test.Shared.Suites.Database
             List<SchemaMigration> postgres = Armada.Core.Database.Postgresql.Queries.TableQueries.GetMigrations();
             List<int> sqliteNew = sqlite.Where(m => m.Version > ShippedMigrationHashes.LastShippedVersion).Select(m => m.Version).ToList();
             List<int> postgresNew = postgres.Where(m => m.Version > ShippedMigrationHashes.LastShippedVersion).Select(m => m.Version).ToList();
-            AssertTrue(sqliteNew.SequenceEqual(postgresNew), "both providers carry the same migrations after v1.7.0: SQLite " + string.Join(",", sqliteNew) + ", PostgreSQL " + string.Join(",", postgresNew));
-            List<int> defined = _Definitions.Select(d => d.Version).ToList();
-            AssertTrue(sqliteNew.SequenceEqual(defined), "every migration after v1.7.0 has a shared definition in this suite: lists " + string.Join(",", sqliteNew) + ", definitions " + string.Join(",", defined));
+            AssertTrue(sqliteNew.SequenceEqual(postgresNew), "both providers carry the same migrations after the last release: SQLite " + string.Join(",", sqliteNew) + ", PostgreSQL " + string.Join(",", postgresNew));
+            List<int> defined = _Definitions.Where(d => d.Version > ShippedMigrationHashes.LastShippedVersion).Select(d => d.Version).ToList();
+            AssertTrue(sqliteNew.SequenceEqual(defined), "every migration after the last release has a shared definition in this suite: lists " + string.Join(",", sqliteNew) + ", definitions " + string.Join(",", defined));
 
             foreach (SchemaMigrationDefinition definition in _Definitions)
             {
@@ -325,8 +325,8 @@ namespace Test.Shared.Suites.Database
                 before = await SnapshotAsync(connection, isolated.Type, ct);
             }
 
-            AssertEqual(ShippedMigrationHashes.LastShippedVersion, await db.GetSchemaVersionAsync(ct), provider + " at the v1.7.0 schema");
-            AssertTrue(before.Count > 500, provider + " v1.7.0 snapshot has the full schema (" + before.Count + " items)");
+            AssertEqual(ShippedMigrationHashes.LastShippedVersion, await db.GetSchemaVersionAsync(ct), provider + " at the last released schema");
+            AssertTrue(before.Count > 500, provider + " last released snapshot has the full schema (" + before.Count + " items)");
             await db.InitializeAsync(ct);
             AssertTrue(await db.GetSchemaVersionAsync(ct) >= _Definitions[_Definitions.Length - 1].Version, provider + " reaches the last defined migration");
 
@@ -337,7 +337,7 @@ namespace Test.Shared.Suites.Database
                 after = await SnapshotAsync(connection, isolated.Type, ct);
             }
 
-            // The v1.7.0 schema with every definition applied, less the declared removals (AG-1.4).
+            // The last released schema with every definition applied, less the declared removals (AG-1.4).
             HashSet<string> expected = new SchemaExpectation(isolated.Type, before)
                 .Apply(_Definitions.SelectMany(d => d.Operations))
                 .Apply(SchemaRemovals.All.Select(r => r.Operation))

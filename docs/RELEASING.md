@@ -79,8 +79,8 @@ An agent can prepare every step and run every check. These acts are the maintain
 If Armada's own release fails, start `release.yml` by hand with the version and **publish_nuget** on, and write down why.
 
 After the tag, record the hashes of the migrations that 2.0.0 shipped in
-`src/Test.Shared/Suites/Database/ShippedMigrationHashes.cs`, from a build of the tag, and raise `LastShippedVersion`, which is
-still 154. On a clean checkout of the tag:
+`src/Test.Shared/Suites/Database/ShippedMigrationHashes.cs`, from a build of the tag, and raise `LastShippedVersion`. For 2.0.0 this was done on 2026-12-24
+from the `v2.0.0` tag: `LastShippedVersion` is 321, and the definitions check now covers only migrations after it. On a clean checkout of the tag:
 
 ```bash
 scripts/common/print-migration-hashes.sh --after 0 > /tmp/all-hashes.txt   # the 1.7.0 entries must equal the file's
