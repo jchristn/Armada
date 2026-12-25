@@ -6085,7 +6085,12 @@ here.
   R1: three short gate runs on Claude Haiku (csharp once, Gate-D shape): 4 of 4, 3 of 3 with 1 could not run (a
   disputed finding failed the voyage before the dispute was decided; open for the owner's decision), 4 of 4; the
   battery's release of finished voyages fixed in `0b40daf36` and `a41b292fb` (`Services.Battery` 58 of 61, 3 skipped
-  for missing toolchains). Left: `full.yml` on the head before the tag.
+  for missing toolchains). 2026-12-24, `full.yml` on the head after the joins of that day: `ff849f0bf` failed one case
+  (`E2E.StandingApprovals.battery_pack`: the new `ServerAdminOnly` row also refused tools that store a host command,
+  fixed in `27eb1f299`); `41035ac9e` one case on ubuntu (`E2E.UnlandedTree` read the stages before a voyage that now
+  settles at once had marked the depended-on ones Complete; the test fixed in `4871fa185`); `4871fa185` three timing
+  cases on macOS only, each passing 3 of 3 locally and on macOS in the run before; then green on `4871fa185` (run
+  51684286460, every job on ubuntu, windows and macos). Left: `full.yml` on the commit to be tagged.
 - [x] **AG-11.11** Simulated user testing. The six users of `SIMULATED_USER_TESTING.md` take the head of the branch
   through its whole range on every client, in the scenario format of [Iteration passes](#iteration-passes). The
   single-path scenarios are joined by a Monday with thirty items waiting across all three tiers, one decision
