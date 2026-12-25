@@ -77,15 +77,34 @@ as `armada_*_total` series:
 | `armada_vessel_import_items_total`      | Vessel import items processed; label `outcome` (Created, SkippedExisting, SkippedNotSelected, Failed) |
 
 The `duty` label says what the employee does in the stage: `Plan`, `Specify`, `Build`, `Test`, `Lint`, `ReviewUsability`,
-`Judge`, `Record`, `Research`, `Triage`, `Release`, or `General` for an employee with no other duty. A task's attribution carries `Manage` or `Converse` for
-work an employee does in its own turns. It replaced the `persona` label in 2.0.0; see
+`Judge`, `Record`, `Research`, `Triage`, `Release`, or `General` for an employee with no other duty. A task's attribution
+carries `Manage` or `Converse` for work an employee does in its own turns. It replaced the `persona` label in 2.0.0; see
 [UPGRADING.md](UPGRADING.md#the-persona-metric-label-is-now-duty). The stage metrics label the model by name. A model name
 longer than 64 characters or containing whitespace is reported as `Other`. No employee name and no mission, captain,
 employee or tenant identifier is ever a label.
 
-Concurrency overrun monitoring runs after slot reconciliation on each health tick. Gates are `captain` (reserved mission slots), `vessel_voyages` (sticky occupied groups), `voyage_missions` (the busiest running group on a vessel), `global`, `runtime` and `endpoint`. Causes are `limit_lowered` for an observed reduction draining without growth, `unexpected` for an overrun/growth unexplained by observed limit changes, and `unknown` for startup or ambiguous ordering between samples. Initial over-capacity observations are not proof of an admission bug. The counter increments only when an overrun's count, limit or cause changes, not on every tick; it is not a current-overrun gauge. Filter `cause="unexpected"` for unexplained observations and inspect Activity > Events for entity context. IDs and names never appear in metric labels. Events do not expose mission/voyage IDs from shared resources. Runtime settings use the strictest positive duplicate setting, and endpoint aliases share usage by normalized base URL, matching admission. Aliases with different configured limits remain unknown because their shared usage may be legitimate. Aggregate events are admin-only. Global occupancy uses one SQL count of Assigned/InProgress, without loading artifacts. Wait-time metrics are described under "Mission wait time" below.
+Concurrency overrun monitoring runs after slot reconciliation on each health tick. The gates are `captain` (reserved
+mission slots), `vessel_voyages` (occupied voyage slots on a vessel), `voyage_missions` (running missions in the busiest
+voyage group on a vessel), `global`, `runtime` and `endpoint`. The causes are:
 
-Stuck admission is an observational investigation signal, not an automatic remediation or proof of continuous availability. At most 64 Pending missions are sampled per tick, retaining a batch for three ticks and rotating thereafter. A mission must be the same version, Pending and ready before and after successful dispatch opportunities; observed memory/global deferrals, policy/placement waits, in-flight work and known preparation/launch failures reset/exclude observations. Duplicate warnings are suppressed until an observed episode clears or the mission version changes. Large queues take multiple windows to cover. Routing/preflight probes do not persist preferences, provision docks or launch agents.
+- `limit_lowered`: an observed limit reduction is draining, and the count is not growing.
+- `unexpected`: an overrun or growth that no observed limit change explains.
+- `unknown`: the first observation after startup, or an order of samples that cannot be told apart.
+
+An over-capacity first observation is not proof of an admission bug. The counter goes up only when an overrun's count,
+limit or cause changes, not on every tick, so it is not a gauge of current overruns. Filter on `cause="unexpected"` and
+look in Activity > Events for which captain, vessel or endpoint it was; ids and names never appear in metric labels, and
+events about shared resources do not name missions or voyages. As in admission, a runtime with several positive limits
+uses the strictest one, and endpoint aliases share usage by their normalized base URL; aliases with different limits stay
+`unknown`, because their shared usage may be legitimate. Events about server-wide gates are for administrators only. The
+global count is one SQL count of Assigned and InProgress missions. Wait-time metrics are under
+[Mission wait time](#mission-wait-time).
+
+Stuck admission is a signal for investigation, not an automatic fix. It reads the results each heartbeat dispatch pass
+recorded and never evaluates admission itself. A Pending mission that was left waiting with every admission gate open on
+three consecutive passes, without changing in between, is reported once: one count and a `mission.admission_stuck`
+event. A pass that did not run (no capacity, memory pressure, an error) starts every count over, and so does any other
+blocker or any change to the mission.
 
 ### Every instrument
 
@@ -285,8 +304,8 @@ when it was admitted on first sight. `AssignedUtc` is stamped at assignment.
 
 Prometheus carries fleet-wide series only. Per-vessel and per-mission numbers come from the REST API (and the matching
 MCP tools): `GET /api/v1/missions/{id}/waits`, `GET /api/v1/vessels/{id}/concurrency` (slots, waiting missions and
-24 h / 7 d slot wait percentiles) and `GET /api/v1/metrics/concurrency` (wait by gate in time buckets, filterable by vessel or by the captain that took the
-waiting missions). See
+24 h / 7 d slot wait percentiles) and `GET /api/v1/metrics/concurrency` (wait by gate in time buckets, filterable by
+vessel or by the captain that took the waiting missions). See
 [REST_API.md](REST_API.md#v130-mission-tree-waits-and-concurrency).
 
 | Prometheus series | Type | Labels | Meaning |
@@ -390,8 +409,7 @@ Added in 2.0.0. Peer names, employee names and endpoints never appear in a metri
 
 The alert `ArmadaA2AAuthenticationFailures` fires when more than 20 credentials are refused in 15 minutes for 5 minutes:
 a peer with an old credential, or someone guessing. The "Armada A2A" dashboard shows these series and those of the A2A
-server. Many `rate_limited`
-outcomes mean a peer's rates or the tenant's `MaxPeerTasksPerHour` are too low for what it sends.
+server. Many `rate_limited` outcomes mean a peer's rates or the tenant's `MaxPeerTasksPerHour` are too low for what it sends.
 
 ### Inboxes and notifications
 
@@ -609,8 +627,8 @@ export ARMADA_GRAFANA_ADMIN_PASSWORD='choose-another-password'
 docker compose up -d
 ```
 
-The two passwords can also live in `docker/armada/.env`, which works the same on Windows. A first start needs the master key and,
-on Linux, directory ownership as well: [DOCKER.md](DOCKER.md#quick-start) has every step for both.
+The two passwords can also live in `docker/armada/.env`, which works the same on Windows. A first start needs the master
+key and, on Linux, directory ownership as well: [DOCKER.md](DOCKER.md#quick-start) has every step for both.
 
 Open Grafana at http://127.0.0.1:3001 -> Dashboards -> Armada -> "Armada Usage".
 
@@ -619,6 +637,8 @@ Config files live under `docker/armada/observability/`:
 - `prometheus.yml`: scrape config
 - `prometheus-rules.yml`: alert rules
 - `alertmanager.yml`: receivers of the optional Alertmanager
+- `otel-collector.yaml`: OTLP receivers (4317 gRPC, 4318 HTTP) and exporters to Prometheus, Tempo and Loki
+- `tempo.yaml`: Tempo config
 - `loki-config.yaml`: single-binary Loki config
 - `grafana/provisioning/`: datasource and dashboard providers
 - `grafana/dashboards/armada-reliability.json`: the reliability dashboard
