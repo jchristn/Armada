@@ -6428,8 +6428,10 @@ and so on, each on his word (D16). Armada's own Release employee does the publis
   macOS and Linux with 24 assets and SHA256SUMS, Docker images `v2.0.0` and `latest` (amd64, arm64) pushed by
   `build-all.sh`; migrations 155 to 321 recorded as shipped (`af3bba8ef`). The owner folded small fixes into 2.0.0 the same day and the tag
   moved to `970217004`: `release.yml` run 51745134722 green (24 assets), images rebuilt with OCI labels. Published from the
-  moved tag: `armada-ai-client` 2.0.0 on npm and on PyPI. Left: NuGet refused `Armada.Helm` (409, the `Armada.` ID
-  prefix is reserved by another owner); the owner is asking nuget.org support.
+  moved tag: `armada-ai-client` 2.0.0 on npm and on PyPI. NuGet refused `Armada.Helm` (409, the `Armada.` ID prefix is
+  reserved by another owner); on the owner's word the CLI tool is `ArmadaAI.Helm` (`47f451984`), published 2.0.0 to
+  nuget.org on 2026-12-25 from that commit (the tag stays on `970217004`; only the package id, docs and scripts differ).
+  The owner asked nuget.org support about the prefix.
 - [ ] **AG-15.4** Extension, portals and descriptions. The Docker Hub description, the VS Code extension on its
   marketplaces, and the hosted proxy and onboarding portal. Evidence:
 - [ ] **AG-15.5** Post-release checks. A fresh install on Windows, macOS and Linux; an upgrade of a 1.7.0
