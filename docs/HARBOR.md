@@ -51,8 +51,9 @@ The Harbor is the client. It dials the Admiral at a configured WebSocket path (d
 Admiral pushes host work down the link and the Harbor streams output, exit codes, and git results back up.
 The Harbor token is checked when the Harbor's handshake arrives. A refused Harbor gets a `handshakeAck` with
 `accepted: false` and a reason, and the link closes. The Admiral checks the token again every 30 seconds
-and ends the link when it was revoked, expired or disabled. If the link drops, the Harbor app retries every few seconds and the captain processes keep
-running on the host. See [Harbor disconnects](#harbor-disconnects) for what happens to their missions.
+and ends the link when it was revoked, expired or disabled. If the link drops, the Harbor app retries every 3 seconds
+and the captain processes keep running on the host. See [Harbor disconnects](#harbor-disconnects) for what happens to
+their missions.
 
 Both ends also compare the version of the link's protocol. An Admiral and a Harbor of 2.0.0 or later speak version 2.0
 and link only with each other. A 2.0.0 Admiral refuses a 1.x Harbor, and a 2.0.0 Harbor refuses a 1.x Admiral. See
@@ -151,13 +152,13 @@ Overview:
 ```
 (o) Add rate limiting middleware                          [ClaudeCode]
     PrettyId  >  Voyage "API hardening" (2 of 3)          12m 34s
-    Captain ada (claude-sonnet-4)  -  Implement stage
+    Captain ada (claude-sonnet-4)  -  Build stage
     Branch armada/msn_mhq2k7c9xw4e8r1t    msn_mhq2k7c9xw4e8r1t [copy]
     > Running tests: dotnet test src/PrettyId.sln
                                        [Open in Dashboard] [View output]
 (o) conversation turn: "What MCP tools do you have for Armada?"    [Codex]
     Captain grace (gpt-5)  -  conversation ath_...k3 [copy]   41s
-    > Calling tool armada_status
+    > Calling tool find_tools
 ```
 
 - The first line is the mission's title (or "conversation turn:" and the first line of the question) and the runtime; then the
@@ -885,17 +886,16 @@ capped per role, and every object capped at `blackBox.storage.maxEvidenceObjectB
 
 ## Status
 
-The management surface and the host-runner app exist today: the `Harbor` entity and its persistence, the
-REST and MCP management APIs, the multi-Harbor router with dock affinity, the wire-protocol contract, and
-the `Armada.Harbor` app. The live split-mode link transport (the server-side WebSocket endpoint that
-accepts Harbor links, credential authentication on the handshake, and remote captain-process delegation) is
-**experimental**. Local mode is the supported way to run Armada. Split mode works, but its link transport, the
-Harbor management REST routes and MCP tools, the `harbor.*`, `deploymentMode`, and `requireHarborForLaunch` settings,
-and the link protocol below are excluded from the compatibility promise and may change in a minor release (see
-[COMPATIBILITY.md](COMPATIBILITY.md)). Experimental routes and tools are marked `[Experimental]` in OpenAPI and in their
-MCP descriptions.
+Split mode ships and works: the `Harbor` entity and its persistence, the REST and MCP management APIs, the multi-Harbor
+router with dock affinity, the link (the Admiral's WebSocket endpoint, Harbor token authentication, and captains,
+git and files delegated to the Harbor), and the `Armada.Harbor` app. It is still **experimental**: Local mode is the
+supported way to run Armada. The link, the Harbor management REST routes and MCP tools, the `harbor.*`,
+`deploymentMode`, and `requireHarborForLaunch` settings, and the link protocol in
+[HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md) are excluded from the compatibility promise and may change in a minor release
+(see [COMPATIBILITY.md](COMPATIBILITY.md)). Experimental routes and tools are marked `[Experimental]` in OpenAPI and in
+their MCP descriptions.
 
-### Worktree ownership during restart recovery
+## Worktree ownership during restart recovery
 
 Each newly provisioned dock uses a distinct directory for its provisioning attempt, including attempts
 for the same mission. Late cleanup of an older dock must not remove a replacement attempt's worktree.
@@ -908,7 +908,7 @@ API captain `run_process` commands are noninteractive and receive EOF on standar
 heredoc or input redirection when a command needs data. A bare `cat` or `read` cannot wait on Harbor's
 inherited terminal input until the tool timeout.
 
-### API captain MCP session recovery
+## API captain MCP session recovery
 
 Long-running API captains can outlive an idle MCP session. When a session-bearing
 request receives HTTP 404, the runtime initializes a replacement session without the
@@ -927,15 +927,15 @@ ARMADA_MCP_SIMULATION=http://127.0.0.1:4918/mcp dotnet run --project src/Test.Au
 This exercises the actual HTTP client against expired sessions, repeated expiry, and
 permission rejection. It does not require production credentials.
 
-### Codex CLI permissions
+## Codex CLI permissions
 
-Codex launches with a resolved **Bypass** CLI tool policy use its actual approval-and-sandbox
-bypass flag on both Admiral and Harbor. Its legacy `full-auto` default retains the workspace
-sandbox and is not equivalent to Bypass on Unix. Refuse and unsupported approval hooks remain
-sandboxed. This honors the existing resolved policy; it does not change stored captain,
-vessel, or server permission settings.
+A Codex launch whose resolved CLI tool policy is **Bypass** passes Codex's own approval-and-sandbox bypass flag
+(`--dangerously-bypass-approvals-and-sandbox`), on the Admiral and on a Harbor alike. Codex's `full-auto` approval mode
+keeps the workspace sandbox, so on macOS and Linux it is not the same as Bypass. Refuse, and policies Codex has no
+approval hook for, stay sandboxed. This only applies the resolved policy; it does not change the stored captain, vessel,
+or server permission settings.
 
-### Verification and failure evidence
+## Verification and failure evidence
 
 `mission.landing_verification` events record the tested commit, resolved command, status, exit code, start/end times,
 and bounded output for passes, failures, timeouts, unavailable commands and explicit skips. Merge queue entries persist
