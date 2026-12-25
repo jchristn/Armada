@@ -517,6 +517,7 @@ Nothing. What 1.x had deprecated is removed.
 - A person's approval of a release Verify review counts as a pass, and the release goes on to Publish; denying it stops the release. A failed release Verify says to retry the release, or cancel it, fix and start a new one, in place of advice about a voyage with parentKey.
 - An employee's run that calls a server-wide tool (backup, stop_server, purge_blackbox, run_blackbox_gc and the other AdminOnly tools, apart from those that store a command a host runs) is refused at once with `ServerAdminOnly`, which says a server administrator must do it. Before, it became a proposal nobody could approve. Runs are no longer shown these tools.
 - Auto-land no longer holds a mission that changed no file, so a Judge that passes with nothing to land no longer leaves its voyage open. Every auto-land hold waits for an approve or deny, approve and deny answer any mission in Review (one stuck by an earlier build included), and a voyage whose last stage stays WorkProduced settles as soon as that stage finishes. `retry_landing` no longer lands an auto-land hold: approve it ([#124](https://github.com/jchristn/Armada/issues/124)).
+- Docs: Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, pi and Antigravity are called harnesses. Their guides are now `docs/<X>_HARNESS.md` ("Claude Code as your harness" and so on), and the old `*_AS_ORCHESTRATOR.md` paths link to them. PIPELINES, README and the employee guides list stages by duty (FullPipeline: Specify, Plan, Build, ReviewUsability, Test, Lint, Judge, Record).
 
 ### Security
 
