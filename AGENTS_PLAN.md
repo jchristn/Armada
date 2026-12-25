@@ -6422,7 +6422,12 @@ and so on, each on his word (D16). Armada's own Release employee does the publis
   Release employee then publishes what its keys cover through the pipeline of Phase 8: the NuGet packages and the
   CLI tool, the Docker images, the TypeScript package on npm and the Python package on PyPI (D10). `release.yml`
   builds the installers, which need runners for three operating systems, and creates the GitHub release. If either
-  route fails, release by hand and record why. Evidence:
+  route fails, release by hand and record why. Evidence: 2026-12-24, released by hand on the owner's word ("Ship it"),
+  not through the approval card, because the registry keys are not in the vault: `main` at `9094709a2` (merge of
+  feature/v2.0.0, same tree as the CI-green `9255fc355`), tag `v2.0.0`, `release.yml` run 51726219480 green on Windows,
+  macOS and Linux with 24 assets and SHA256SUMS, Docker images `v2.0.0` and `latest` (amd64, arm64) pushed by
+  `build-all.sh`; migrations 155 to 321 recorded as shipped (`af3bba8ef`). Left: npm, PyPI and NuGet, waiting on the
+  owner's registry sign-ins.
 - [ ] **AG-15.4** Extension, portals and descriptions. The Docker Hub description, the VS Code extension on its
   marketplaces, and the hosted proxy and onboarding portal. Evidence:
 - [ ] **AG-15.5** Post-release checks. A fresh install on Windows, macOS and Linux; an upgrade of a 1.7.0
