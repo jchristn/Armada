@@ -43,8 +43,8 @@ Clearing a budget leaves its freeze in place, and the command prints how to rele
 **Tokens** are those Armada records for missions and conversation turns.
 
 **Cost** is what the vendor reports when the work runs on an API key. Any other cost is an estimate and is marked `about`:
-a subscription bills no tokens, so its figure is what the same tokens cost at published prices. Prices need Weathertop
-pricing in the settings. Use with no known price is not counted, and the budget's note says how many records that is.
+a subscription bills no tokens, so its figure is what the same tokens cost at published prices. Those prices come from
+[Weathertop](USAGE_COST.md), which is on by default; with `Weathertop.Enabled` false only vendor-reported cost counts. Use with no known price is not counted, and the budget's note says how many records that is.
 
 **Allowance** follows what the vendor reports for a login's window, so usage capture must be on for a captain of that login.
 For the tenant it is the whole reading. For an employee, a subtree or a lineage it is an estimate: its share of the tokens
@@ -52,8 +52,8 @@ that Armada recorded under the login in that window. Until there is a reading, t
 
 ## Who may
 
-Setting and clearing a budget takes a person signed in to Armada (`armada login`), and the CLI asks for your password again. A token gets `403` `PersonOnly`, and there is no MCP tool
-for it. The person must be one who may release a freeze of that scope:
+Setting and clearing a budget takes a person signed in to Armada (`armada login`). A token gets `403` `PersonOnly`, and
+there is no MCP tool for it. The person must be one who may release a freeze of that scope:
 
 | Scope | Who sets and clears |
 |---|---|

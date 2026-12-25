@@ -25,12 +25,14 @@ Every change writes a revision (`standing_order_revisions`) with the whole defin
 set one for a report below it), or `Admiral` (Armada paused it).
 
 Who may set one: a person may set an order on any employee they can see, and change one they requested, own the employee
-of, or may edit. An employee's run may set its own (authority `SetStandingOrders`; without it the change waits for approval) and one for an
-employee below it, which needs a retune of that employee (class `StandingOrder`; pausing, resuming and waking use class
+of, or may edit. An employee's run may set its own (authority `SetStandingOrders`; without it the change waits for
+approval) and one for an employee below it, which needs a retune of that employee (class `StandingOrder`; pausing, resuming and waking use class
 `WakeTuning`). Such a change is a retune: a person's lock on the employee (the whole definition, or the field
 `StandingOrders`) refuses it, it counts against the `RetuneLimit` of the manager's authority, and it is recorded as
-`employee.retuned`. It needs no evidence and no trial, because the employee's definition does not change. An order acts for the person who requested it: an employee's own order acts for the person behind its run,
-or the owner of its executive. A `Dispatch` order is checked against the employee's `Dispatch` authority and that person,
+`employee.retuned`. It needs no evidence and no trial, because the employee's definition does not change.
+
+An order acts for the person who requested it: an employee's own order acts for the person behind its run, or the owner
+of its executive. A `Dispatch` order is checked against the employee's `Dispatch` authority and that person,
 exactly as the `dispatch` tool is, so it never does for a person what that person could not do.
 
 Bounds (settings `wakes.*`):
@@ -63,8 +65,7 @@ interval:
 
 A turn may name its next wake (`nextWakeMinutes` or `nextWakeUtc`), inside the bounds. After `Quiet` or `Failed` on an interval
 order it can only bring the wake forward: a later time is cut to the interval the backoff reached, so one quiet look cannot put
-an order to sleep for a day. Three `Failed` or `Unreported`
-wakes in a row pause the order (an `Admiral` revision) and tell the person who requested it. A manual wake never moves the
+an order to sleep for a day. Three `Failed` or `Unreported` wakes in a row pause the order (an `Admiral` revision) and tell the person who requested it. A manual wake never moves the
 schedule or the interval.
 
 A held order is one `wake_attention` item in Needs You for the person who requested it, the owner of its employee and the
@@ -77,7 +78,8 @@ with `resume` (the order goes back to its schedule at the shortest interval) or 
 ## A wake
 
 A wake (`wak_` prefix, table `wakes`) is `Claimed`, then `Running`, then `Ended` with one outcome. Its source is
-`Schedule`, `Manual`, `Once` (a [one-time wake](#one-time-wakes)), `Chat` with no order (a [listening wake](#listening-wakes)), or the trigger that fired it (`Webhook`, `Event`, `GitHub`, `Chat`). A message, an assignment, finished work, an
+`Schedule`, `Manual`, `Once` (a [one-time wake](#one-time-wakes)), `Chat` with no order (a
+[listening wake](#listening-wakes)), or the trigger that fired it (`Webhook`, `Event`, `GitHub`, `Chat`). A message, an assignment, finished work, an
 answered escalation or a task over A2A wakes the employee too, but with a turn of its own from its inbox, not with a wake of an
 order.
 A `Running` wake whose turn still waits for a captain says so in its `Summary`, with the reason.
@@ -86,8 +88,8 @@ Only one wake of an order is open at a time, and only one is claimed for each du
 A `Wake` order's wake is a turn of the employee: the scheduler files a note in the employee's management thread (dedupe key
 `wake:<wakeId>`) with the objective, what healthy looks like, what it may do, whom to escalate to, the last five wakes, what
 arrived since the last one, what the enabled [triggers](TRIGGERS.md) of the employee deliver (so that an empty delivery list
-counts as a check, without access to the source), its pinned notes, and the tool to report with. The wake opens a lineage (root kind `Schedule`,
-whose root is the order; a trigger's wake belongs to the trigger's lineage, root kind `Trigger`, and uses only the authority
+counts as a check, without access to the source), its pinned notes, and the tool to report with. The wake opens a
+lineage (root kind `Schedule`, whose root is the order; a trigger's wake belongs to the trigger's lineage, root kind `Trigger`, and uses only the authority
 the trigger names), so freezes and guards apply to everything it starts.
 
 With `Executives.ResumeSessions` on, the wakes of an order continue one harness session of their own where the captain's
@@ -166,7 +168,8 @@ skipping it, so no message is lost. It cannot be cancelled, it takes no place of
 ## What wakes an employee next
 
 `GET /api/v1/employees/{id}/next-wake` says when the employee wakes next and why: the earliest of its active orders and its
-one-time wakes. `Channels` counts the chat channels it listens to, where a message wakes it. When nothing is due it says what is left: a trigger that can wake it, orders that are drafts or paused, a
+one-time wakes. `Channels` counts the chat channels it listens to, where a message wakes it. When nothing is due it says
+what is left: a trigger that can wake it, orders that are drafts or paused, a
 freeze that holds it, or that nothing wakes it and it works only when somebody asks. The employee's page, the Org Chart and
 `armada employee show` say it in a sentence.
 
@@ -186,7 +189,8 @@ holder applies any outcome stored before a restart. The crash points `wake.claim
 ## Retention
 
 Ended wakes are deleted after `retention.wakeRetentionDays` (90); the five latest of each order are kept, because the next
-wake reads them. A one-time wake is not kept longer than that. Disposed inbox items are deleted after `retention.inboxItemRetentionDays` (90).
+wake reads them. A one-time wake is not kept longer than that. Disposed inbox items are deleted after
+`retention.inboxItemRetentionDays` (90).
 
 ## Surfaces
 
