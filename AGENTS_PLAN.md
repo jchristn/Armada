@@ -6437,7 +6437,8 @@ and so on, each on his word (D16). Armada's own Release employee does the publis
   marketplaces, and the hosted proxy and onboarding portal. Evidence:
   Evidence: 2026-12-25, `LatticeAI.armada-ai` 2.0.0 published on the VS Code Marketplace (VSIX built at `a237dabd0`);
   Docker Hub descriptions, short descriptions and categories applied to all four repositories, and the images carry OCI
-  labels. Left: Open VSX (no token), the hosted proxy and onboarding portal deploy.
+  labels. The hosted proxy `proxy.armadago.ai` moved from 0.9.0 to 2.0.0 the same day (healthy, its Admiral
+  reconnected), and the website links the 2.0 harness guides. Left: Open VSX (no token), the onboarding portal deploy.
 - [ ] **AG-15.5** Post-release checks. A fresh install on Windows, macOS and Linux; an upgrade of a 1.7.0
   installation; a Harbor paired from each OS; the store build against the released Admiral; a first executive's
   answer from the published README, timed. Evidence:
