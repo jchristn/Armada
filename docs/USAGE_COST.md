@@ -4,7 +4,7 @@ Armada can show what recorded token usage would cost at each provider's publishe
 [Weathertop](https://weathertop.info), an MIT open source service that publishes AI provider rate cards. The
 integration is **on by default** against the public instance at `https://weathertop.info`. Turn it off
 (`Weathertop.Enabled` false) for an Admiral that must make no outbound request; while it is off, Armada makes no
-request to Weathertop and the usage responses carry no cost (the new fields are null).
+request to Weathertop and the usage responses carry no cost (the cost fields are null).
 
 ## What is sent, and what is not
 
@@ -20,7 +20,7 @@ request to Weathertop and the usage responses carry no cost (the new fields are 
 
 Dashboard: **Settings > Server**, section **Usage Cost (Weathertop)**: clear **Show usage cost** to turn it off, or keep
 it checked and change the URL (for example to a local Weathertop container), **Save Weathertop Settings**, then
-**Test connection**. The change applies immediately, without a restart. An Admiral upgraded from 1.5.0, or a settings
+**Test connection**. The change applies immediately, without a restart. An Admiral upgraded from an earlier release, or a settings
 file without a `weathertop` block, gets the default: on, against the public instance.
 
 Settings file (`settings.json`, or `docker/armada/armada.json` in Docker):
@@ -119,8 +119,8 @@ cost reported in another currency is not converted; the record then displays the
 ### Subscription logins
 
 A captain on a subscription runtime login (for example Claude Max or ChatGPT Plus) does not pay per token. The UI
-therefore labels the estimate **API-equivalent cost** everywhere, with the tooltip "What this usage would cost at the
-provider's published API rates", rather than guessing per row.
+therefore labels the estimate **API-equivalent cost** everywhere, with a tooltip that says it is what the usage would
+cost at the provider's published API rates, a comparison rather than a bill, instead of guessing per row.
 
 ## JSON contract
 
@@ -142,7 +142,7 @@ REST bodies are PascalCase (the dashboard camelizes them). Every field below is 
 
 Where the fields appear:
 
-| Response | New fields |
+| Response | Cost fields |
 |---|---|
 | `GET /api/v1/token-usage/summary` (`TokenUsageSummaryResult`) and `token_usage_summary` | `EstimatedCost`, `Cost`, `CostByProvider` (`UsageProviderCost[]`: `Provider`, token counts, `EstimatedCost`, `Cost`; unresolved providers are `unknown`), `Pricing` |
 | Each `Buckets[]` item and its `Models[]` / `OtherModels`, each `ByModel[]` item and `OtherModels` | `EstimatedCost`, `Cost` |
@@ -199,7 +199,7 @@ All clients read the same fields and use the same labels and catalog strings. No
 
 ## By employee, subtree, lineage and login
 
-[Insights](INSIGHTS.md) adds the same cost up by who spent it (2.0.0):
+[Insights](INSIGHTS.md) adds the same cost up by who spent it:
 
 ```bash
 armada usage --by employee --range 30d

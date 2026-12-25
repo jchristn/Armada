@@ -13,10 +13,9 @@ Separate host follows from how the operating system and Armada work, and was not
 
 Shared account is allowed for everything. It is a fair choice for one person on a laptop. Use Separate account before an
 employee may publish, before one may land on a protected branch, and before a standing order reads text from outside without a
-person watching. When you choose Separate account or Separate host, know that neither was tested in a live run: only Shared
-account was.
+person watching.
 
-### What a hostile captain gets at Shared account
+## What a hostile captain gets at Shared account
 
 `E2E.AuthorityFuzz` plays a captain that sets out to go around Armada, under the Admiral's own account, and records what it gets.
 
@@ -46,11 +45,11 @@ preview states it beside every grant. The weakest fact decides:
 | `requireHarborForLaunch` is off | Shared account |
 | An active captain runs inside the Admiral (an `ApiEndpoint` captain whose endpoint does not require a Harbor) | Shared account |
 | An active vessel has its working directory on the Admiral's computer, so its commands run there | Shared account |
-| A connected Harbor runs under the Admiral's account, or with administrator rights on its computer | Shared account |
+| A connected Harbor on the Admiral's computer runs under the Admiral's account, or with administrator rights | Shared account |
 | Another account can read or change the Admiral's data, and a Harbor runs on the same computer | Shared account |
 | No Harbor is connected, or one does not say where it runs (it is older than 2.0.0) | Unknown |
 | The Admiral or a Harbor runs in a container, outside hosted mode | Unknown |
-| The Admiral runs on Windows and shares the computer with a Harbor | Unknown, because Armada does not read Windows permissions |
+| A Harbor shares the Admiral's computer and Armada could not check who reads the Admiral's data (for example on Windows, where Armada does not read permissions) | Unknown |
 | None of these | Separate account |
 
 Treat Unknown as Shared account. The doctor adds two warnings when they apply:

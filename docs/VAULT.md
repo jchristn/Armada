@@ -1,6 +1,6 @@
 # The vault
 
-Version 2.0.0 keeps secrets for a tenant: tokens of other systems, passwords, signing keys, webhook secrets and the
+Armada keeps secrets for a tenant: tokens of other systems, passwords, signing keys, webhook secrets and the
 credentials other Admirals use to reach this one. The Admiral encrypts each value under its
 [master key](OPERATIONS.md#the-master-key-and-token-reveals), uses it for its own work (a peer's credential, a webhook
 signature), and shows it to a person only through a recorded reveal. This page says what is stored and how, who can read a
@@ -21,14 +21,14 @@ armada secret remove ci-registry
 A secret has an id (`sec_`), a name unique in its tenant (letters, digits, `.`, `-` and `_`, at most 128 characters), a
 kind (`Token`, `Password`, `RegistryKey`, `File`, `KeyPair`, `SigningKey`, `WebhookSecret`, `PeerCredential` or `Other`), a
 description, an optional expiry, and a value of 8 to 65,536 characters. A value of fewer than 8 characters is refused,
-because Armada takes the values of secrets out of logs, and a short one would take ordinary words with it. The value is encrypted with AES-256-GCM under a key derived from the master key for the purpose
-`secret`, and bound to the secret's id: a value copied onto another row does not open. The CLI takes the value from
-a prompt or a file (`--from-file`), never from an argument, so it stays out of the shell's history. Adding or replacing a secret asks for
-your password again, and a pipe cannot answer that: give the value of another program as a file, for example
+because Armada takes the values of secrets out of logs, and a short one would take ordinary words with it. The value is
+encrypted with AES-256-GCM under a key derived from the master key for the purpose `secret`, and bound to the secret's id: a value copied onto another row does not open. The CLI takes the value from
+a prompt or a file (`--from-file`), never from an argument, so it stays out of the shell's history. Adding or replacing a
+secret asks for your password again, and a pipe cannot answer that: give the value of another program as a file, for example
 `--from-file <(op read op://ci/npm/token)`.
 
 No list, read, event or log carries a value. A secret shows `HasValue` and, for a value of twelve characters or more that is
-not a signing key, its last four characters (`ValuePreview`). A `PeerCredential` is also stored as a SHA-256 hash, so the
+not a signing key, key pair or file, its last four characters (`ValuePreview`). A `PeerCredential` is also stored as a SHA-256 hash, so the
 Admiral finds the peer that presented it without decrypting every row.
 
 Writing, changing and deleting a secret take a tenant admin, signed in, with a fresh [elevation](AUTHORITY.md#elevation). No
@@ -107,8 +107,6 @@ both keys are kept until nothing needs the old one. A key mounted read-only is c
 **Back up the database again afterwards.** A backup holds ciphertext and never the key, so one taken before the change opens
 only under the old key. Restored without it, secrets and tokens have to be written again; tokens keep working, and cannot be
 revealed. Keep a copy of the key apart from the backups.
-
-Adding, changing and deleting a secret take a signed-in tenant admin with a fresh elevation. No token does it, so no agent does.
 
 ## Who reveals a secret
 
