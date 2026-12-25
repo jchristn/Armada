@@ -34,6 +34,10 @@
   <a href="#community">Community</a>
 </p>
 
+<p align="center">
+  <a href="https://apps.apple.com/us/app/armada-ai/id6840046585"><img src="assets/app-store-badge.svg" alt="Download on the App Store" height="44" /></a>
+</p>
+
 ---
 
 Armada is two things in one self-hosted server.
@@ -822,7 +826,9 @@ Armada for iPhone, iPad, and Android phones and tablets (`src/Armada.Mobile`, Ex
 - **Connect** directly (LAN or public URL) or through Armada.Proxy, with several server profiles.
 - `src/Armada.Mobile/parity.json` maps every dashboard surface to its mobile screen, and CI fails when the dashboard gains one the app does not cover.
 
-The app is not yet in the App Store or Google Play; install a build from whoever builds it for your organization, or build it yourself. See [docs/MOBILE.md](docs/MOBILE.md) for installing, connecting, push setup, security, and store builds.
+<a href="https://apps.apple.com/us/app/armada-ai/id6840046585"><img src="assets/app-store-badge.svg" alt="Download on the App Store" height="44" /></a>
+
+The iPhone and iPad app is on the [App Store](https://apps.apple.com/us/app/armada-ai/id6840046585). On Android, install a build from whoever builds it for your organization, or build it yourself. See [docs/MOBILE.md](docs/MOBILE.md) for installing, connecting, push setup, security, and store builds.
 
 ## Activity and Monitoring
 
