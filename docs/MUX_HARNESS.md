@@ -1,6 +1,9 @@
-# Mux as Orchestrator
+# Mux as your harness
 
 Connect [Mux](https://github.com/jchristn/mux) to Armada's MCP server and use natural language to orchestrate parallel AI agents across your repositories.
+
+Mux is the harness here: the coding agent you work in. Through MCP it drives Armada, and Armada runs the work on
+captains. See [GLOSSARY.md](GLOSSARY.md) for the terms.
 
 ## Prerequisites
 

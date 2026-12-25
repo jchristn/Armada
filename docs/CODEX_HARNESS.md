@@ -1,6 +1,9 @@
-# Codex as Orchestrator
+# Codex as your harness
 
 Connect OpenAI Codex CLI to Armada's MCP server and use natural language to orchestrate parallel AI agents across your repositories.
+
+Codex is the harness here: the coding agent you work in. Through MCP it drives Armada, and Armada runs the work on
+captains. See [GLOSSARY.md](GLOSSARY.md) for the terms.
 
 ## Prerequisites
 

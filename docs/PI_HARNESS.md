@@ -1,6 +1,9 @@
-# pi as Orchestrator
+# pi as your harness
 
 Connect [pi](https://pi.dev) to Armada's MCP server and use natural language to orchestrate parallel AI agents across your repositories.
+
+pi is the harness here: the coding agent you work in. Through MCP it drives Armada, and Armada runs the work on
+captains. See [GLOSSARY.md](GLOSSARY.md) for the terms.
 
 ## Prerequisites
 

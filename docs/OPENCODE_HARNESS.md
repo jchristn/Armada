@@ -1,6 +1,9 @@
-# OpenCode as Orchestrator
+# OpenCode as your harness
 
 Connect [OpenCode](https://opencode.ai) to Armada's MCP server and use natural language to orchestrate parallel AI agents across your repositories.
+
+OpenCode is the harness here: the coding agent you work in. Through MCP it drives Armada, and Armada runs the work on
+captains. See [GLOSSARY.md](GLOSSARY.md) for the terms.
 
 ## Prerequisites
 

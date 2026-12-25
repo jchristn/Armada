@@ -1,7 +1,10 @@
-# Antigravity as Orchestrator
+# Antigravity as your harness
 
 Connect the Google Antigravity CLI (`agy`) to Armada's MCP server and use natural language to orchestrate parallel AI
 agents across your repositories.
+
+Antigravity is the harness here: the coding agent you work in. Through MCP it drives Armada, and Armada runs the work on
+captains. See [GLOSSARY.md](GLOSSARY.md) for the terms.
 
 ## Prerequisites
 
@@ -23,7 +26,7 @@ token.
 The command asks before each change; pass `--yes` to accept them all, or `--dry-run` to preview without writing.
 `armada mcp remove` takes the entry out.
 
-**Antigravity as orchestrator and as captain need two profiles.** `agy` reads MCP servers only from its profile directory
+**Antigravity as your harness and as a captain needs two profiles.** `agy` reads MCP servers only from its profile directory
 (`~/.gemini`, or the directory given with `--gemini_dir`), and Armada cannot keep an entry there out of a launch. A captain
 must not act with your token, so Armada refuses to start an Antigravity captain while its profile holds an Armada entry, and
 `armada doctor` reports the entry under `Harness entries`. If you use `agy` for both, give the captain a
@@ -37,11 +40,11 @@ without prompts. To run a captain without it, set its **CLI tool permissions** t
 `request-review` mode and declines every tool call that needs approval, because there is nobody to ask, so a captain
 without auto-approve can read but not change the dock. `agy --mode` is not available in print mode.
 
-## Permission Modes for the Orchestrator
+## Permission Modes for Your Own Sessions
 
-When you run `agy` yourself as the orchestrator, interactive sessions ask before each tool call by default.
+When you run `agy` yourself as your harness, interactive sessions ask before each tool call by default.
 `--mode accept-edits` approves edits only, `--mode auto` lets the agent decide, and `--dangerously-skip-permissions`
-approves everything. Because the orchestrator only calls Armada MCP tools, auto-approving is convenient; keep the
+approves everything. Because these sessions only call Armada MCP tools, auto-approving is convenient; keep the
 default if you want to confirm each dispatch:
 
 ```bash

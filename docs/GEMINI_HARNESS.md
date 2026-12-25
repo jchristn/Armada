@@ -1,6 +1,9 @@
-# Gemini CLI as Orchestrator
+# Gemini CLI as your harness
 
 Connect the Gemini CLI to Armada's MCP server and use natural language to orchestrate parallel AI agents across your repositories.
+
+Gemini CLI is the harness here: the coding agent you work in. Through MCP it drives Armada, and Armada runs the work on
+captains. See [GLOSSARY.md](GLOSSARY.md) for the terms.
 
 ## Prerequisites
 
@@ -34,11 +37,11 @@ The command asks before each change; pass `--yes` to accept them all, or `--dry-
 
 Armada runs Gemini captains with `--approval-mode yolo` by default, so tool calls are auto-approved without prompts. To run a captain without it, set its **CLI tool permissions** to Refuse in the dashboard (or call the MCP tool `set_captain_cli_permission_policy` with `Refuse`; `set_employee_cli_permission_policy` does the same for one employee); the captain then runs with `--approval-mode auto_edit`.
 
-## Approval Modes for the Orchestrator
+## Approval Modes for Your Own Sessions
 
-When you run Gemini yourself as the orchestrator, its `--approval-mode` decides whether each tool call (including
+When you run Gemini yourself as your harness, its `--approval-mode` decides whether each tool call (including
 Armada's MCP tools) needs your confirmation: `default` asks every time, `auto_edit` approves edits only, and `yolo`
-approves everything. Because the orchestrator only calls Armada MCP tools, `yolo` is convenient; keep `default` if
+approves everything. Because these sessions only call Armada MCP tools, `yolo` is convenient; keep `default` if
 you want to confirm each dispatch:
 
 ```bash
