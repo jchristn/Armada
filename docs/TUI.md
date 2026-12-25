@@ -6,7 +6,7 @@ This page covers installing and starting it, server profiles, signing in, gettin
 
 ## Install and start
 
-Install Helm the way you normally do, then run the commands below. `armada tui` is in every Helm package: the .NET tool (`dotnet tool install -g Armada.Helm`, which the `scripts/*/install` scripts also use) and the Linux `.deb` and `.rpm` CLI packages. The macOS `.pkg`, Windows `.msi`, Harbor installers, and the Docker image carry the server or Harbor, not the CLI.
+Install Helm the way you normally do, then run the commands below. `armada tui` is in every Helm package: the .NET tool (`dotnet tool install -g ArmadaAI.Helm`, which the `scripts/*/install` scripts also use) and the Linux `.deb` and `.rpm` CLI packages. The macOS `.pkg`, Windows `.msi`, Harbor installers, and the Docker image carry the server or Harbor, not the CLI.
 
 ```
 armada tui

@@ -35,7 +35,7 @@ armada doctor
 ```
 
 Once v2.0.0 is on the [Releases page](https://github.com/jchristn/armada/releases), you can install without a checkout instead: with
-`dotnet tool install -g Armada.Helm`, or with a package for Windows, macOS or Linux
+`dotnet tool install -g ArmadaAI.Helm`, or with a package for Windows, macOS or Linux
 ([list](README.md#prebuilt-installers-and-docker-images)).
 
 ## Start the server and sign in

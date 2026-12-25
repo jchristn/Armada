@@ -2,7 +2,7 @@
 # verify-windows.ps1 -- install verification on Windows (V1 readiness W5.5).
 # UNVERIFIED: written without a Windows machine; the first CI run is the real check.
 #
-# Part 1, NuGet global tool (Armada.Helm, command "armada"):
+# Part 1, NuGet global tool (ArmadaAI.Helm, command "armada"):
 #   packs src/Armada.Helm, installs it with "dotnet tool install --tool-path"
 #   into a temp directory, runs "armada server start" with ARMADA_DATA_DIR in
 #   the temp directory and the Admiral on IV_PORT_BASE+60/+61, runs the REST
@@ -88,13 +88,13 @@ try {
         Log "packing src/Armada.Helm into $Nupkg"
         & dotnet pack (Join-Path $RepoRoot 'src\Armada.Helm') -c Release -o $Nupkg --nologo -v q
         if ($LASTEXITCODE -ne 0) { throw 'dotnet pack failed' }
-        $pkg = Get-ChildItem $Nupkg -Filter 'Armada.Helm.*.nupkg' | Where-Object { $_.Name -notlike '*.snupkg' } | Select-Object -First 1
-        if (-not $pkg) { throw 'no Armada.Helm nupkg produced' }
-        $Version = $pkg.BaseName.Substring('Armada.Helm.'.Length)
+        $pkg = Get-ChildItem $Nupkg -Filter 'ArmadaAI.Helm.*.nupkg' | Where-Object { $_.Name -notlike '*.snupkg' } | Select-Object -First 1
+        if (-not $pkg) { throw 'no ArmadaAI.Helm nupkg produced' }
+        $Version = $pkg.BaseName.Substring('ArmadaAI.Helm.'.Length)
         Log "package: $($pkg.Name)"
 
         $ToolPath = Join-Path $Work 'tools'
-        & dotnet tool install Armada.Helm --version $Version --tool-path $ToolPath --add-source $Nupkg --ignore-failed-sources
+        & dotnet tool install ArmadaAI.Helm --version $Version --tool-path $ToolPath --add-source $Nupkg --ignore-failed-sources
         if ($LASTEXITCODE -ne 0) { throw 'dotnet tool install failed' }
         $Tool = Join-Path $ToolPath 'armada.exe'
         Check 'tool shim armada.exe installed' (Test-Path $Tool)

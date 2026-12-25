@@ -1031,7 +1031,7 @@ Installing from source (above) is the path the project uses day to day. Each rel
 
 | Platform | What you get |
 |----------|--------------|
-| Any OS with .NET | The CLI as a global tool: `dotnet tool install --global Armada.Helm` |
+| Any OS with .NET | The CLI as a global tool: `dotnet tool install --global ArmadaAI.Helm` |
 | Windows | Harbor `.exe` (Inno Setup), the CLI `.msi` (`armada`, `armada tui`, and the embedded Admiral; adds `armada` to PATH), and the Admiral server `.msi` (WiX) |
 | macOS | `Armada Harbor.app` in a `.dmg`, the CLI `.pkg` (`/usr/local/bin/armada`, with `armada tui`), and the Admiral server `.pkg` |
 | Linux | `.deb` and `.rpm` packages for the CLI, Harbor, and the server |
@@ -1410,7 +1410,7 @@ Open `http://127.0.0.1:7890/dashboard` (REST, dashboard, and WebSocket on 7890; 
 
 ```bash
 dotnet pack src/Armada.Helm -p:TargetFrameworks=net10.0 -o ./nupkg
-dotnet tool install --global --add-source ./nupkg Armada.Helm
+dotnet tool install --global --add-source ./nupkg ArmadaAI.Helm
 armada doctor
 ```
 

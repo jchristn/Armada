@@ -7,7 +7,7 @@ captains. See [GLOSSARY.md](GLOSSARY.md) for the terms.
 
 ## Prerequisites
 
-1. **Armada installed** - `dotnet tool install -g Armada.Helm`
+1. **Armada installed** - `dotnet tool install -g ArmadaAI.Helm`
 2. **Claude Code installed** - `npm install -g @anthropic-ai/claude-code`
 3. **At least one vessel registered** - a git repository for agents to work in
 

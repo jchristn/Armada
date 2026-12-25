@@ -7,7 +7,7 @@ captains. See [GLOSSARY.md](GLOSSARY.md) for the terms.
 
 ## Prerequisites
 
-1. **Armada installed** - `dotnet tool install -g Armada.Helm`
+1. **Armada installed** - `dotnet tool install -g ArmadaAI.Helm`
 2. **Gemini CLI installed** - See [Google Gemini CLI docs](https://github.com/google-gemini/gemini-cli) for installation
 3. **At least one vessel registered** - a git repository for agents to work in
 

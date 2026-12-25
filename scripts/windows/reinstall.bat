@@ -31,12 +31,12 @@ call :armada_check_running
 if defined ARMADA_RUNNING_PID goto :armada_running_error
 
 echo.
-echo [reinstall] Removing the existing global Armada.Helm tool...
-dotnet tool list --global 2>nul | findstr /B /I /C:"armada.helm " >nul
+echo [reinstall] Removing the existing global armada CLI tool...
+dotnet tool list --global 2>nul | findstr /B /I /C:"armadaai.helm " /C:"armada.helm " >nul
 if errorlevel 1 (
-    echo [reinstall] Armada.Helm is not installed; continuing.
+    echo [reinstall] The armada CLI global tool is not installed; continuing.
 ) else (
-    call dotnet tool uninstall --global Armada.Helm
+    call :armada_uninstall_tools
     if errorlevel 1 exit /b 1
 )
 
@@ -59,3 +59,17 @@ exit /b 0
 :armada_running_error
 echo ERROR: An Armada server is running (PID %ARMADA_RUNNING_PID%). Stop it with powershell -File scripts\windows\stop-armada-server.ps1 and try again. 1>&2
 exit /b 1
+
+:armada_uninstall_tools
+rem Uninstall the armada CLI global tool under its 2.0.0 id (ArmadaAI.Helm) and its earlier id (ArmadaAI.Helm).
+dotnet tool list --global 2>nul | findstr /B /I /C:"armadaai.helm " >nul
+if not errorlevel 1 (
+    call dotnet tool uninstall --global ArmadaAI.Helm
+    if errorlevel 1 exit /b 1
+)
+dotnet tool list --global 2>nul | findstr /B /I /C:"armada.helm " >nul
+if not errorlevel 1 (
+    call dotnet tool uninstall --global Armada.Helm
+    if errorlevel 1 exit /b 1
+)
+exit /b 0

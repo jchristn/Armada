@@ -335,6 +335,9 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **Every guide was checked against the 2.0.0 code before release.** The README, getting-started, organization, chat,
   pipeline, captain, operations, Harbor, telemetry, client, testing and release guides were corrected where they disagreed with
   the code. The mobile guide links the iPhone app on the App Store.
+- **The CLI's NuGet package is `ArmadaAI.Helm`** (`dotnet tool install -g ArmadaAI.Helm`), because nuget.org reserves the
+  `Armada.` prefix for another owner. The command is still `armada`. The install, reinstall and remove scripts also find and
+  remove a tool installed under the old id `Armada.Helm`.
 - **The Docker images carry OCI labels** (title, description, source, license, version and revision), and the multi-arch
   index carries the same annotations, so Docker Hub and registries show what each image is.
 

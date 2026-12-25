@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Uninstall the armada CLI (Armada.Helm global tool) and delete the deployed dashboard in ~/.armada/dashboard.
+# Uninstall the armada CLI (ArmadaAI.Helm global tool) and delete the deployed dashboard in ~/.armada/dashboard.
 # Succeeds with "nothing to remove" when neither is there. Fails while an Armada server is running (stop it
 # with stop-armada-server.sh first). The database, settings and published server in ~/.armada are kept
 # (factory-reset.sh deletes them), and a start-at-login registration stays (remove-startup.sh removes it).
@@ -62,9 +62,14 @@ refuse_while_running() {
     fi
 }
 
-# True when the Armada.Helm global tool is installed in this distro.
+# True when the armada CLI global tool is installed in this distro.
+# The ids of the armada CLI global tool that are installed: ArmadaAI.Helm (2.0.0 on) and Armada.Helm (earlier builds).
+installed_tool_ids() {
+    dotnet tool list --global 2>/dev/null | awk 'tolower($1) == "armadaai.helm" { print "ArmadaAI.Helm" } tolower($1) == "armada.helm" { print "Armada.Helm" }'
+}
+
 tool_installed() {
-    dotnet tool list --global 2>/dev/null | awk 'tolower($1) == "armada.helm" { found = 1 } END { exit !found }'
+    [ -n "$(installed_tool_ids)" ]
 }
 
 DASHBOARD_DIR="$HOME/.armada/dashboard"
@@ -74,12 +79,12 @@ refuse_while_running remove
 
 REMOVED=0
 echo
-echo "[remove] Uninstalling the global Armada.Helm tool..."
+echo "[remove] Uninstalling the global armada CLI tool..."
 if tool_installed; then
-    dotnet tool uninstall --global Armada.Helm
+    for TOOL_ID in $(installed_tool_ids); do dotnet tool uninstall --global "$TOOL_ID"; done
     REMOVED=1
 else
-    echo "[remove] Armada.Helm is not installed."
+    echo "[remove] The armada CLI global tool is not installed."
 fi
 
 if [ -d "$DASHBOARD_DIR" ]; then
