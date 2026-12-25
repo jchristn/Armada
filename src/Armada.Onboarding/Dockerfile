@@ -54,6 +54,13 @@ VOLUME ["/app/data"]
 USER $APP_UID
 
 # Armada.Onboarding default port: 7895
+LABEL org.opencontainers.image.title="Armada onboarding" \
+      org.opencontainers.image.description="Armada 2.0 onboarding: sign-up and account service of the hosted Armada platform." \
+      org.opencontainers.image.url="https://armadago.ai" \
+      org.opencontainers.image.source="https://github.com/jchristn/Armada" \
+      org.opencontainers.image.documentation="https://github.com/jchristn/Armada/blob/main/docs/DOCKER.md" \
+      org.opencontainers.image.licenses="MIT"
+
 EXPOSE 7895
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

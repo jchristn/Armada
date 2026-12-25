@@ -48,6 +48,13 @@ RUN chown -R $APP_UID:$APP_UID /app
 USER $APP_UID
 
 # Armada.Proxy default port: 7893
+LABEL org.opencontainers.image.title="Armada proxy" \
+      org.opencontainers.image.description="Armada 2.0 proxy: remote access portal and tunnel relay for an Admiral that is not exposed." \
+      org.opencontainers.image.url="https://armadago.ai" \
+      org.opencontainers.image.source="https://github.com/jchristn/Armada" \
+      org.opencontainers.image.documentation="https://github.com/jchristn/Armada/blob/main/docs/DOCKER.md" \
+      org.opencontainers.image.licenses="MIT"
+
 EXPOSE 7893
 
 ENTRYPOINT ["dotnet", "Armada.Proxy.dll"]

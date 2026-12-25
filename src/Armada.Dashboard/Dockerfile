@@ -20,5 +20,12 @@ COPY --from=build /src/Armada.Dashboard/dist /usr/share/nginx/html/dashboard
 # Rendered to /etc/nginx/conf.d/default.conf by the image entrypoint, substituting ARMADA_SERVER_URL.
 COPY src/Armada.Dashboard/nginx.conf /etc/nginx/templates/default.conf.template
 ENV ARMADA_SERVER_URL=http://armada-server:7890
+LABEL org.opencontainers.image.title="Armada dashboard" \
+      org.opencontainers.image.description="Armada 2.0 web dashboard: talk to executives, answer Needs You, and review agent work." \
+      org.opencontainers.image.url="https://armadago.ai" \
+      org.opencontainers.image.source="https://github.com/jchristn/Armada" \
+      org.opencontainers.image.documentation="https://github.com/jchristn/Armada/blob/main/docs/DOCKER.md" \
+      org.opencontainers.image.licenses="MIT"
+
 EXPOSE 8080
 CMD ["nginx", "-g", "daemon off;"]

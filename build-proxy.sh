@@ -20,6 +20,14 @@ docker buildx build \
     -t "${IMAGE}:latest" \
     -t "${IMAGE}:${TAG}" \
     -f src/Armada.Proxy/Dockerfile \
+    --label "org.opencontainers.image.version=${TAG#v}" \
+    --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+    --label "org.opencontainers.image.created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    --annotation "index:org.opencontainers.image.title=Armada proxy" \
+    --annotation "index:org.opencontainers.image.description=Armada 2.0 proxy: remote access portal and tunnel relay for an Admiral that is not exposed." \
+    --annotation "index:org.opencontainers.image.source=https://github.com/jchristn/Armada" \
+    --annotation "index:org.opencontainers.image.licenses=MIT" \
+    --annotation "index:org.opencontainers.image.version=${TAG#v}" \
     --push \
     .
 

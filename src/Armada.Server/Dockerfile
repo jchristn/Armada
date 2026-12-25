@@ -65,6 +65,13 @@ RUN mkdir -p /app/data/db /app/data/logs /app/data/docks /app/data/repos /app/da
 USER $APP_UID
 
 # Armada default ports: 7890 (Admiral + WebSocket at /ws), 7891 (MCP)
+LABEL org.opencontainers.image.title="Armada Admiral" \
+      org.opencontainers.image.description="Armada Admiral 2.0: run an organization of AI agents and coding agents across your git repos." \
+      org.opencontainers.image.url="https://armadago.ai" \
+      org.opencontainers.image.source="https://github.com/jchristn/Armada" \
+      org.opencontainers.image.documentation="https://github.com/jchristn/Armada/blob/main/docs/DOCKER.md" \
+      org.opencontainers.image.licenses="MIT"
+
 EXPOSE 7890 7891
 
 ENTRYPOINT ["dotnet", "Armada.Server.dll"]
