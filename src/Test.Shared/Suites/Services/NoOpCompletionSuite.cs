@@ -299,8 +299,7 @@ namespace Test.Shared.Suites.Services
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
                     DatabaseDriver db = testDb.Driver;
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     ArmadaSettings settings = new ArmadaSettings();
                     settings.LogDirectory = Path.Combine(root, "logs");
                     settings.DocksDirectory = Path.Combine(root, "docks");

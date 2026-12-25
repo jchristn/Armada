@@ -1,5 +1,5 @@
 import { parseAskEvent, parseTurnState, type AskEvent } from './askEvents';
-import { CLOSED_TURN_LIMIT, conversationReducer, initialConversation, isLocalMessage, mergeMessages, mergeStreamText, mergeStreamTools, proposalForMessage, workCardHosts, type ConversationState } from './askConversation';
+import { CLOSED_TURN_LIMIT, conversationReducer, initialConversation, isLocalMessage, mergeMessages, mergeStreamText, mergeStreamTools, proposalForMessage, showsTurnError, workCardHosts, type ConversationState } from './askConversation';
 import { applyActivityEvent, applyThreadUpdate, isThreadWorking, sortThreads } from './askThreads';
 import { isWorkActive, statusCounts, workProgress, workRoute } from './askWork';
 import type { ConversationMessage, Conversation, ConversationView, TrackedWorkSnapshot } from 'armada-ai-client/types/models';
@@ -149,6 +149,18 @@ describe('message helpers', () => {
     ])).toEqual({ atw_1: 'u' });
     // Only when nothing else is loaded does the report carry the card, so the work stays reachable.
     expect(workCardHosts([msg('r', 1, { kind: 'WorkReport', trackedWorkId: 'atw_2' })])).toEqual({ atw_2: 'r' });
+  });
+});
+
+describe('showsTurnError', () => {
+  const msg = (overrides: Partial<ConversationMessage>): ConversationMessage => ({ id: 'm', conversationId: 'c', sequence: 1, role: 'Assistant', kind: 'Text', contentText: '', ...overrides }) as ConversationMessage;
+  it('hides the live alert once this turn saved the same error, and shows it for a new turn', () => {
+    const saved = msg({ role: 'System', kind: 'Error', contentText: 'boom' });
+    expect(showsTurnError([saved], 'boom', false)).toBe(false);
+    expect(showsTurnError([saved, msg({ role: 'User', contentText: 'again' })], 'boom', false)).toBe(true);
+    expect(showsTurnError([saved], 'other', false)).toBe(true);
+    expect(showsTurnError([saved], 'boom', true)).toBe(false);
+    expect(showsTurnError([], null, false)).toBe(false);
   });
 });
 

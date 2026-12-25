@@ -6,6 +6,7 @@ namespace Test.Shared.Infrastructure
     using System.Linq;
     using System.Text.Json;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -63,8 +64,7 @@ namespace Test.Shared.Infrastructure
         public static async Task<PlanFitHarness> CreateAsync(bool executive = true)
         {
             PlanFitHarness h = new PlanFitHarness { Org = await AuthorityFixture.CreateAsync().ConfigureAwait(false) };
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             ArmadaSettings settings = new ArmadaSettings
             {
                 DocksDirectory = TestTemp.NewDirectory("planfit_docks"),

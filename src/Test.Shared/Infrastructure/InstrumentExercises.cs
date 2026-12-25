@@ -174,8 +174,7 @@ namespace Test.Shared.Infrastructure
         {
             ArmadaSettings settings = new ArmadaSettings();
             settings.Concurrency.StarvationWarningMinutes = 1;
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             MissionWaitTracker tracker = new MissionWaitTracker(db.Driver, settings, logging);
             Mission mission = await db.Driver.Missions.CreateAsync(new Mission(Hostile) { CreatedUtc = DateTime.UtcNow.AddHours(-1) }).ConfigureAwait(false);
             await tracker.ObserveWaitAsync(mission, MissionWaitGateEnum.GlobalSlot, null, CancellationToken.None).ConfigureAwait(false);

@@ -85,9 +85,9 @@ namespace Test.Shared.Suites.E2E
             AssertEqual(held.DiffSnapshot, proposal.DiffText, "the diff");
             AssertEqual(AuthorityKindEnum.Land, proposal.MissingKind);
             AssertEqual(held.CommitHash, proposal.BasisValue);
-            AssertTrue((await actions.Decisions.ApproveAsync(Person(false), null, proposal.Id, null, token).ConfigureAwait(false)).StatusCode != 200, "its requester holds no right to land");
+            AssertTrue((await actions.Decisions.ApproveAsync(Person(false), null, proposal.Id, null, token: token).ConfigureAwait(false)).StatusCode != 200, "its requester holds no right to land");
             AssertEqual(before, await HeadAsync(s, token).ConfigureAwait(false), "nothing landed");
-            AskProposalDecision decision = await actions.Decisions.ApproveAsync(Person(true), null, proposal.Id, "Looks right", token).ConfigureAwait(false);
+            AskProposalDecision decision = await actions.Decisions.ApproveAsync(Person(true), null, proposal.Id, "Looks right", token: token).ConfigureAwait(false);
             AssertEqual(ProposalStatusEnum.Executed, decision.Proposal!.Status, decision.Message ?? decision.Proposal.ErrorText);
             AssertTrue(before != await HeadAsync(s, token).ConfigureAwait(false), "it landed");
             AssertEqual("usr_approver", (await s.Database.Missions.ReadAsync(held.Id, token).ConfigureAwait(false))!.LandingReleasedBy);
@@ -102,7 +102,7 @@ namespace Test.Shared.Suites.E2E
             Mission held = (await s.Database.Missions.ReadAsync(s.Missions[0].Id, token).ConfigureAwait(false))!;
             held.CommitHash = "0123456789abcdef0123456789abcdef01234567";
             await s.Database.Missions.UpdateAsync(held, token).ConfigureAwait(false);
-            AskProposalDecision decision = await actions.Decisions.ApproveAsync(Person(true), null, proposal.Id, null, token).ConfigureAwait(false);
+            AskProposalDecision decision = await actions.Decisions.ApproveAsync(Person(true), null, proposal.Id, null, token: token).ConfigureAwait(false);
             AssertEqual("Stale", decision.Code);
             AssertEqual(ProposalStatusEnum.Stale, decision.Proposal!.Status);
             AssertEqual(before, await HeadAsync(s, token).ConfigureAwait(false), "nothing landed");

@@ -75,9 +75,6 @@ Armada, so no token releases it, an admin's token included.
 
 ## Freezes that a guard placed
 
-A person can also set a limit of their own on tokens, cost or a login's allowance, which warns or freezes. There is none by
-default. See [BUDGETS.md](BUDGETS.md).
-
 A [guard](GUARDS.md) counts what agents cause and freezes work that passes a limit: a lineage that grew too large or too old,
 or an organization with too many runs in a day. It freezes only what tripped it, and the freeze waits in Needs You until a
 person settles it.
@@ -92,11 +89,19 @@ The last two are for a lineage. The limit you give must be higher than what is a
 that works. Closing cancels running and waiting work; what was committed stays on its branches. A freeze that a person placed takes a plain
 release only. [Guards](GUARDS.md) lists every limit, what applies to a piece of work, and how to change one.
 
+A budget works the same way: a person can set a limit of their own on tokens, cost or a login's allowance, which warns or
+freezes. There is none by default. See [BUDGETS.md](BUDGETS.md).
+
 ## Seeing freezes
 
 `armada freeze list` shows the active freezes with the work each holds; `--all` adds released ones. In the dashboard,
 freezes are under Settings > Security > Guards (`/server?tab=security&part=guards`), and an executive's Desk lists the ones that hold its
 organization. A tenant sees its own freezes and those of the server.
+
+A freeze answered again after it was released (in Needs You, on another device) says who released it and when
+(`AlreadyAnswered`, answer `Released`). When no person is recorded, because the server or a credential that names no person
+released it, `AnsweredByKind` is `Server` and every client says "Armada answered this, with no person recorded: Released"
+instead of only that it no longer waits.
 
 Changes arrive over the WebSocket as `freeze.changed` and `lineage.changed`, and are recorded as `freeze.placed` and
 `freeze.released` events. The metrics `armada_freezes_total` and `armada_guards_trips_total`, and the alert for a lineage

@@ -14,6 +14,8 @@ vi.mock('../../context/LocaleContext', () => {
   return { useLocale: () => ({ t, formatDateTime: (utc: string) => utc, formatRelativeTime: (utc: string) => utc }) };
 });
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ user: { user: { id: 'usr_1' } } }) }));
+const pushToast = vi.hoisted(() => vi.fn());
+vi.mock('../../context/NotificationContext', () => ({ useOptionalNotifications: () => ({ pushToast }) }));
 
 import ProposalApproval from './ProposalApproval';
 
@@ -29,6 +31,15 @@ function show(item: Proposal) {
 describe('hire and retune requests in Needs You', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('approving and allowing from now on says that it was done', async () => {
+    api.answerInboxItem.mockResolvedValue({ proposal: { id: 'prp_1', status: 'Executed' } });
+    show(proposal({ toolName: 'dispatch', summaryText: 'Dispatch the fix', standingAllow: { employeeId: 'emp_dir', employeeName: 'Director', kind: 'Dispatch', kindText: 'start work', scopes: [], revokeHref: '', approvedBefore: 0, deniedBefore: 0 } as never }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve and allow from now on' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve and allow' }));
+    await waitFor(() => expect(api.answerInboxItem).toHaveBeenCalledWith('prp_1', expect.objectContaining({ option: 'approve_and_allow' })));
+    await waitFor(() => expect(pushToast).toHaveBeenCalledWith('success', 'Approved "Dispatch the fix" and allowed it from now on.'));
+  });
+
   it('a request approved by auto-approve says so and links to it', async () => {
     show(proposal({ toolName: 'run_check', status: 'Executed', standingApprovalId: 'sap_1', decidedByUserId: 'usr_1', summaryText: 'Run make test' }));
     expect(await screen.findByText(/Approved at once by auto-approve/)).toBeInTheDocument();
@@ -37,7 +48,7 @@ describe('hire and retune requests in Needs You', () => {
 
   it('a hire request shows the employee it would hire, and can be approved as changed', async () => {
     api.approveHireRequest.mockResolvedValue({ id: 'prp_1', status: 'Approved' });
-    show(proposal({ argumentsText: JSON.stringify({ Name: 'Ada', Title: 'Engineer', ParentEmployeeId: 'emp_dir', Duties: ['Build', 'Test'], Instructions: 'Build the API.', TemplateId: 'etp_1', Authority: [{ Kind: 'Dispatch', Scopes: [{ Kind: 'Vessel', Value: '*' }] }] }) }));
+    show(proposal({ argumentsBasis: '0A1B2C3D4E5F6071', argumentsText: JSON.stringify({ Name: 'Ada', Title: 'Engineer', ParentEmployeeId: 'emp_dir', Duties: ['Build', 'Test'], Instructions: 'Build the API.', TemplateId: 'etp_1', Authority: [{ Kind: 'Dispatch', Scopes: [{ Kind: 'Vessel', Value: '*' }] }] }) }));
     const hire = await screen.findByRole('region', { name: 'The employee it would hire' });
     expect(hire).toHaveTextContent('Ada');
     expect(await within(hire).findByText('Director')).toBeInTheDocument();
@@ -49,7 +60,7 @@ describe('hire and retune requests in Needs You', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Edit the hire of Ada' });
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Title' }), { target: { value: 'Senior engineer' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Approve as changed' }));
-    await waitFor(() => expect(api.approveHireRequest).toHaveBeenCalledWith('prp_1', { hire: expect.objectContaining({ name: 'Ada', title: 'Senior engineer', duties: ['Build', 'Test'] }) }));
+    await waitFor(() => expect(api.approveHireRequest).toHaveBeenCalledWith('prp_1', { hire: expect.objectContaining({ name: 'Ada', title: 'Senior engineer', duties: ['Build', 'Test'] }), argumentsBasis: '0A1B2C3D4E5F6071' }));
   });
 
   it('a retune request shows the diff of the definition and the findings it cites', async () => {

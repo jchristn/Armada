@@ -51,6 +51,7 @@ namespace Armada.Server.A2A
         private readonly ArmadaSettings _Settings;
         private readonly LoggingModule _Logging;
         private readonly Func<HttpContextBase, Task<AuthContext>> _Authenticate;
+        private readonly Action<HttpContextBase>? _RecordRefusal;
         private readonly A2AServices _Services;
         private readonly EmployeeAgentResolver _Resolver;
         private readonly A2ACardBuilder _Cards;
@@ -69,11 +70,13 @@ namespace Armada.Server.A2A
             IA2APeerAuthenticator peers,
             Func<HttpContextBase, Task<AuthContext>> authenticate,
             ArtifactService? artifacts,
-            LoggingModule logging)
+            LoggingModule logging,
+            Action<HttpContextBase>? recordRefusal = null)
         {
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Authenticate = authenticate ?? throw new ArgumentNullException(nameof(authenticate));
+            _RecordRefusal = recordRefusal;
             ArgumentNullException.ThrowIfNull(database);
             ArgumentNullException.ThrowIfNull(tasks);
             ArgumentNullException.ThrowIfNull(cards);
@@ -116,6 +119,11 @@ namespace Armada.Server.A2A
         /// The resumer, for the sweep and the tests.
         /// </summary>
         internal A2AResumer Resumer => _Resumer;
+
+        /// <summary>
+        /// The services the handlers share, for the tests.
+        /// </summary>
+        internal A2AServices Services => _Services;
 
         /// <summary>
         /// Use an outbound address policy for push notifications. The Admiral uses the vault's policy for no tenant
@@ -395,7 +403,10 @@ namespace Armada.Server.A2A
             }
 
             A2ACaller? peer = await _Services.Peers.AuthenticateAsync(tenantId, authorization, token).ConfigureAwait(false);
-            return peer == null ? new CallerResult(null, true) : new CallerResult(peer, false);
+            if (peer != null) return new CallerResult(peer, false);
+            // Only a credential that is neither a person's nor a peer's counts against the address: a busy peer locks nobody out.
+            if (!auth.IsAuthenticated && !String.IsNullOrEmpty(authorization)) _RecordRefusal?.Invoke(ctx);
+            return new CallerResult(null, true);
         }
 
         private static async Task UnauthorizedAsync(HttpContextBase ctx)

@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Database
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -250,7 +251,7 @@ namespace Test.Shared.Suites.Database
                     string landing = (await CreateMissionAtAsync(db, vessel, _BaseTime, MissionStatusEnum.LandingFailed, tenant.Id)).Id;
                     await CreateMissionAtAsync(db, vessel, _BaseTime, MissionStatusEnum.Complete, tenant.Id);
 
-                    InboxService inbox = new InboxService(db, new SyslogLogging.LoggingModule());
+                    InboxService inbox = new InboxService(db, LocalLogging.Create(true));
                     AuthContext admin = AuthContext.Authenticated(tenant.Id, "usr_inbox_paging", false, true, "Test");
                     List<InboxItem> items = new List<InboxItem>();
                     for (int page = 1; page <= 4; page++)

@@ -18,6 +18,8 @@ export function answeredDetail(err: unknown): AlreadyAnsweredDetail | null {
 export function answeredElsewhereText(t: Translate, detail: AlreadyAnsweredDetail, ownUserId: string | null | undefined): string {
   if (detail.code === 'Stale') return t('Out of date, so nothing was applied. {{moved}}', { moved: detail.moved ? t(detail.moved) : '' });
   const answer = detail.answer ? t(detail.answer) : t('Answered');
+  // No person is recorded: the server, or a credential that names no person, released it.
+  if (detail.answeredByKind === 'Server') return t('Armada answered this, with no person recorded: {{answer}}', { answer });
   if (detail.answeredByUserId && detail.answeredByUserId === ownUserId) return t('You answered this on another device: {{answer}}', { answer });
   return t('{{name}} answered this: {{answer}}', { name: detail.answeredByName || t('Somebody else'), answer });
 }

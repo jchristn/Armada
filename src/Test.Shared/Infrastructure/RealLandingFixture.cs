@@ -3,6 +3,7 @@ namespace Test.Shared.Infrastructure
     using System;
     using System.IO;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -86,8 +87,7 @@ namespace Test.Shared.Infrastructure
         public static async Task<RealLandingFixture> CreateAsync(DatabaseDriver db, LandingModeEnum mode, string file = "feature.txt", string content = "feature\n")
         {
             RealLandingFixture f = new RealLandingFixture();
-            f.Logging = new LoggingModule();
-            f.Logging.Settings.EnableConsole = false;
+            f.Logging = LocalLogging.Create();
             f.Repos = MergeQueueRepoSet.Create();
             await HarborDockGitFixture.GitAsync(f.Repos.VesselRepo, "config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*").ConfigureAwait(false);
             await HarborDockGitFixture.GitAsync(f.Repos.VesselRepo, "fetch", "-q", "origin").ConfigureAwait(false);

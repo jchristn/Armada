@@ -4,6 +4,7 @@ import { answerInboxItem, ApiError, getInboxItem } from 'armada-ai-client';
 import type { InboxItemDetail, Proposal } from 'armada-ai-client/types/models';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
+import { useOptionalNotifications } from '../../context/NotificationContext';
 import { permissionName, proposalRuleText, scopeText, whyYouText } from '../../lib/approvals';
 import { prettyJson } from '../../lib/askFormat';
 import { STANDING_APPROVALS_PATH } from '../../lib/standingApprovals';
@@ -75,11 +76,15 @@ export default function ProposalApproval({ proposalId, proposal, title, onDecide
   const placeName = usePlaceNames(allow?.scopes ?? []);
   const canAnswer = pending && !closed && (!!detail || unread);
   const others = (shown?.approvers ?? []).filter((approver) => approver.id !== user?.user?.id);
+  const notifications = useOptionalNotifications();
 
   async function answer(option: 'approve' | 'deny' | 'approve_and_allow', reason?: string) {
     try {
-      const result = await answerInboxItem(proposalId, { option, reason: reason || null, confirm: option === 'approve_and_allow' || undefined });
+      // An approval runs only what this card shows: a proposal that changed since is refused (ProposalChanged) and read again.
+      const result = await answerInboxItem(proposalId, { option, reason: reason || null, confirm: option === 'approve_and_allow' || undefined, ...(option !== 'deny' && shown?.argumentsBasis ? { argumentsBasis: shown.argumentsBasis } : {}) });
       onDecided?.(result.proposal ?? null);
+      // Allowing from now on changes what the employee may do, so it says it was done, as the phone does.
+      if (option === 'approve_and_allow') notifications?.pushToast('success', t('Approved "{{title}}" and allowed it from now on.', { title: shown?.summaryText || shown?.toolName || proposalId }));
       if (!proposal) await read();
     } catch (err: unknown) {
       // What the answer was based on changed, or somebody else was faster: show how it stands now.
@@ -97,7 +102,7 @@ export default function ProposalApproval({ proposalId, proposal, title, onDecide
     const because = whyYouText(t, shown.approvers, user?.user?.id);
     if (because) facts.push({ key: 'you', label: t('Why you'), value: because });
     if (shown.reasonText) facts.push({ key: 'words', label: t('What it recommends'), value: reorganizes ? <CompanyStructureRequest text={shown.reasonText} /> : <span className="approval-words">{shown.reasonText}</span> });
-    facts.push({ key: 'rule', label: t('Why it asks'), value: proposalRuleText(t, shown) });
+    facts.push({ key: 'rule', label: t('Why it asks'), value: proposalRuleText(t, shown, placeName) });
     if (others.length > 0) facts.push({ key: 'others', label: canAnswer ? t('Others who can answer') : t('Who can answer'), value: others.map((approver) => approver.name).join(', ') });
     if (shown.missionId) facts.push({ key: 'mission', label: t('Mission'), value: <Link to={`/missions/${encodeURIComponent(shown.missionId)}`}>{t('Open Mission')}</Link> });
     if (showThread && shown.conversationId) facts.push({ key: 'thread', label: t('Conversation'), value: <Link to={`/conversations/${encodeURIComponent(shown.conversationId)}`}>{t('Open conversation')}</Link> });

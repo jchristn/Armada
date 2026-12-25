@@ -34,6 +34,8 @@
     <ProjectReference Include="..\Armada.Publisher\Armada.Publisher.csproj" />
     <!-- The Harbor app's translation hook (Harbor.TextHook). -->
     <ProjectReference Include="..\Armada.Harbor\Armada.Harbor.csproj" />
+    <!-- The review environment's seed (Services.ReviewSeed). -->
+    <ProjectReference Include="..\Armada.DemoSeed\Armada.DemoSeed.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,7 +1,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { FlatList, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import type { Proposal, ConversationMessage, TrackedWork, TrackedWorkSnapshot, CliPermissionRequest, CliPermissionResolution } from 'armada-ai-client/types/models';
-import { cliRequestForMessage, proposalForMessage, workCardHosts, type StreamingTurn } from '@dashboard/lib/askConversation';
+import { cliRequestForMessage, proposalForMessage, showsTurnError, workCardHosts, type StreamingTurn } from '@dashboard/lib/askConversation';
 import { permissionDeniedExplanation } from '@dashboard/lib/cliPermissions';
 import { messageWriter } from '@dashboard/lib/askThreads';
 import { useLocale } from '../../i18n/LocaleContext';
@@ -233,7 +233,7 @@ export const MessageList = forwardRef<MessageListHandle, MessageListProps>(funct
       ) : null}
       {/* The visible line rotates; the spoken label stays put so TalkBack says it once, not on every rotation. */}
       {showWaiting ? <AppText muted style={styles.waiting} testID="ask-waiting" accessibilityLabel={t('Thinking...')} accessibilityLiveRegion="polite">{waitDetail || waitingText || t('Thinking...')}</AppText> : null}
-      {turnError && !turnActive ? (
+      {showsTurnError(messages, turnError, turnActive) ? (
         <View style={[styles.error, { borderColor: colors.danger }]} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="ask-turn-error">
           <AppText color="danger">{t('The captain turn failed: {{reason}}', { reason: turnError })}</AppText>
         </View>

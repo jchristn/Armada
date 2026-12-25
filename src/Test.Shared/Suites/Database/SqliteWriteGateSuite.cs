@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Database
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Enums;
@@ -121,8 +122,7 @@ namespace Test.Shared.Suites.Database
                 SqliteDatabaseDriver first = Sqlite(testDb);
                 SqliteConnectionStringBuilder builder = new SqliteConnectionStringBuilder(testDb.ConnectionString);
 
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 using SqliteDatabaseDriver second = new SqliteDatabaseDriver("Data Source=" + builder.DataSource + ";Pooling=False;Default Timeout=45", logging);
 
                 AssertTrue(ReferenceEquals(first.WriteGate, second.WriteGate), "two drivers on one file share the gate");

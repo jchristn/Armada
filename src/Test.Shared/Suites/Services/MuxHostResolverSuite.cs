@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -148,8 +149,7 @@ namespace Test.Shared.Suites.Services
 
         private static LoggingModule CreateLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

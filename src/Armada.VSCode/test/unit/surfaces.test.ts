@@ -67,14 +67,14 @@ beforeEach(() => fake.reset());
 describe('status bar', () => {
   it('shows the state and target', () => {
     const connected = describeStatus(CONNECTED, 'websocket');
-    assert.strictEqual(connected.text, '$(plug) Armada: local');
+    assert.strictEqual(connected.text, '$(plug) Armada: 127.0.0.1:7890', 'a local Admiral by its address, not the bare word local');
     assert.match(connected.tooltip, /Connected to http:\/\/127\.0\.0\.1:7890 \(local Admiral\)/);
     assert.match(connected.tooltip, /Armada 2\.0\.0, contract 2\.0/);
     assert.match(connected.tooltip, /dev@example\.com \(Default\), global admin/);
     assert.match(connected.tooltip, /Live updates: WebSocket/);
     const remote = describeStatus({ ...CONNECTED, target: { kind: 'remote', baseUrl: 'https://a.example.com', label: 'a.example.com', source: 'armada.url' } }, 'polling');
     assert.strictEqual(remote.text, '$(plug) Armada: a.example.com');
-    assert.strictEqual(describeStatus({ phase: 'connecting', target: CONNECTED.target }, 'stopped').text, '$(sync~spin) Armada: local');
+    assert.strictEqual(describeStatus({ phase: 'connecting', target: CONNECTED.target }, 'stopped').text, '$(sync~spin) Armada: 127.0.0.1:7890');
     const failed = describeStatus({ phase: 'failed', failure: { kind: 'incompatible', summary: 'server too old', message: 'Update Armada.' } }, 'stopped');
     assert.strictEqual(failed.text, '$(warning) Armada: server too old');
     assert.strictEqual(failed.warning, true);

@@ -52,8 +52,7 @@ namespace Armada.Core.Database
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
 
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
 
             DatabaseDriver driver = Create(settings, logging);
             await driver.InitializeAsync(token).ConfigureAwait(false);

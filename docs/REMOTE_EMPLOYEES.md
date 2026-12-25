@@ -20,12 +20,12 @@ armada remote accept "Outside Reviewer"
 ```
 
 A remote employee is an employee with runtime kind `Remote`, a protocol (`A2A` or `Mcp`), an endpoint, the Agent Card
-Armada uses, and a credential: the ID of a secret in the vault that Armada sends to that agent as its bearer token. Whoever names a secret here decides where
-its value goes, so only a signed-in tenant admin may, and never a secret that Armada holds for itself.
+Armada uses, and a credential: the ID of a secret in the vault that Armada sends to that agent as its bearer token.
+Whoever names a secret here decides where its value goes, so only a signed-in tenant admin may, and never a secret that Armada holds for itself.
 
 - **The card** is fetched from `/.well-known/agent-card.json` under the tenant's outbound address policy (see
-  docs/VAULT.md): public addresses, and the private networks a tenant admin allowed with `PUT /api/v1/outbound/allowed-networks`. A signed card is checked; a signature that does not
-  verify is refused. The card is fetched again every `RemoteEmployees.CardRefreshMinutes`.
+  [VAULT.md](VAULT.md)): public addresses, and the private networks a tenant admin allowed with
+  `PUT /api/v1/outbound/allowed-networks`. A signed card is checked; a signature that does not verify is refused. The card is fetched again every `RemoteEmployees.CardRefreshMinutes`.
 - **A signed card needs an HTTPS endpoint.** The key that checks the signature comes from the endpoint's own origin, and over
   plain HTTP anyone on the way could replace both. A signed card under an `http` address is therefore refused, and no setting
   trusts a key for one. An Armada signs the cards of its employees, so to add an employee of a second Armada, put that Admiral

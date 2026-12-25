@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.E2E
     using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -112,8 +113,7 @@ namespace Test.Shared.Suites.E2E
                 AssertEqual(HttpStatusCode.Created, created.StatusCode);
                 Vessel vessel = await JsonHelper.DeserializeAsync<Vessel>(created);
 
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 using (DatabaseDriver db = DatabaseDriverFactory.Create(new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(fx.TempDir, "armada.db") }, quiet))
                 {
                     await db.InitializeAsync().ConfigureAwait(false);

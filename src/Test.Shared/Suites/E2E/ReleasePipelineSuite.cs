@@ -36,6 +36,9 @@ namespace Test.Shared.Suites.E2E
                 Case("hosted", "A hosted Admiral refuses a release before it begins, says why, and starts no build", TestTags.Negative, HostedAsync),
                 Case("workflow_dispatch_starts", "A vessel that a named workflow publishes starts a release, and one that names no workflow is refused and told to name it", TestTags.Positive, WorkflowStartsAsync),
                 Case("landed_during_prepare", "Changes that land while the release is prepared are in the notes of the version that is asked for", TestTags.Negative, LandedDuringPrepareAsync),
+                Case("another_number", "A person who approves another number than the proposed one gets notes that name the approved number", TestTags.Negative, AnotherNumberAsync),
+                Case("verify_conflict_approved", "A person who approves the review of a Verify that found a conflict finishes Verify without landing, and the release goes on to publish", TestTags.Negative, VerifyConflictApprovedAsync),
+                Case("verify_fail_advice", "A Verify that fails tells a person what to do about a release, not how to dispatch a voyage", TestTags.Negative, VerifyFailAdviceAsync),
                 Case("stale", "An approval goes stale when more lands before it is answered, and a new one is asked", TestTags.Negative, StaleAsync),
                 Case("lost_answer", "A registry that takes a package and breaks the connection is asked, and not pushed to again", TestTags.Negative, LostAnswerAsync),
                 Case("taken", "A version that somebody else published stops the release before a push", TestTags.Negative, TakenAsync),
@@ -252,6 +255,58 @@ namespace Test.Shared.Suites.E2E
             string notes = (await rig.Server.Server!.Database.Releases.ReadAsync(run.ReleaseId, null).ConfigureAwait(false))!.Notes ?? "";
             AssertContains("mend what landed late", notes, "the notes are of the change set that is asked for");
             AssertContains("add a feature", notes);
+        }
+
+        private static async Task AnotherNumberAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            rig.PrepareNotes = version => "# release-rig " + version + "\n\nAdds a feature. Tag v" + version + ". Needs node 22.1.0 or later.";
+            ReleaseRun run = (await rig.Admin.Releases.StartAsync(new ReleaseStartRequest { VesselId = rig.Repository.Vessel.Id, EmployeeId = rig.Publisher.Id }).ConfigureAwait(false))!;
+            run = await rig.UntilAsync(run.ReleaseId, r => r.State == ReleaseRunStateEnum.WaitingForPerson && r.ApprovalId != null).ConfigureAwait(false);
+            string proposed = run.ProposedVersion!;
+            AssertNotEqual("1.2.0-rc.1", proposed);
+            await rig.Admin.ReleaseApprovals.ApproveAsync(run.ApprovalId!, new ReleaseAnswerRequest { Approve = true, Version = "1.2.0-rc.1" }).ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(run.ReleaseId).ConfigureAwait(false);
+            AssertEqual("Completed", ended.State.ToString(), Story(rig, ended));
+            Release release = (await rig.Admin.Releases.GetAsync(run.ReleaseId).ConfigureAwait(false))!;
+            AssertEqual("# release-rig 1.2.0-rc.1\n\nAdds a feature. Tag v1.2.0-rc.1. Needs node 22.1.0 or later.", release.Notes, "the notes name the number the person approved, and leave other numbers alone");
+        }
+
+        private static async Task VerifyConflictApprovedAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            rig.Verdict = "SPEC_CONFLICT";
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            DatabaseDriver db = rig.Server.Server!.Database;
+            ReleaseRun run = await rig.UntilAsync(release, r => r.VerifyMissionId != null && db.Missions.ReadAsync(r.VerifyMissionId).GetAwaiter().GetResult()?.Status == MissionStatusEnum.Review).ConfigureAwait(false);
+            Mission review = (await db.Missions.ReadAsync(run.VerifyMissionId!).ConfigureAwait(false))!;
+            AssertFalse((review.ReviewComment ?? "").Contains("land the work", StringComparison.Ordinal), "a release review says what approving does to a release: " + review.ReviewComment);
+            AssertContains("Publish", review.ReviewComment ?? "", "approving goes on to publish");
+
+            await rig.Admin.Missions.ApproveReviewAsync(review.Id).ConfigureAwait(false);
+            Mission approved = (await db.Missions.ReadAsync(review.Id).ConfigureAwait(false))!;
+            AssertEqual(MissionStatusEnum.Complete, approved.Status, "a Judge has no diff, so the approval finishes it without landing: " + approved.FailureReason);
+            ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertEqual("Completed", ended.State.ToString(), Story(rig, ended));
+            AssertEqual(ended.ReleaseCommit, rig.GitAtRemote("rev-parse", "v1.1.0^{commit}"));
+            AssertOnce(rig);
+        }
+
+        private static async Task VerifyFailAdviceAsync(ReleaseRig rig)
+        {
+            await rig.RegistryAsync(RegistryKindEnum.Npm).ConfigureAwait(false);
+            rig.Verdict = "FAIL";
+            string release = await rig.ReleaseAsync().ConfigureAwait(false);
+            ReleaseRun ended = await rig.RestAsync(release).ConfigureAwait(false);
+            AssertEqual("Verify", ended.Stage.ToString(), Story(rig, ended));
+            Mission verify = (await rig.Server.Server!.Database.Missions.ReadAsync(ended.VerifyMissionId!).ConfigureAwait(false))!;
+            foreach (string text in new[] { verify.FailureReason ?? "", ended.Message ?? "" })
+            {
+                AssertFalse(text.Contains("parentKey", StringComparison.Ordinal) || text.Contains("voyage", StringComparison.OrdinalIgnoreCase) || text.Contains("Dispatch", StringComparison.Ordinal), "no voyage advice for a release: " + text);
+                AssertContains("retry the release", text, "a wrong finding is answered with a retry");
+                AssertContains("release notes", text, "a right one names what to fix");
+            }
+            AssertEqual("", String.Join(", ", rig.Host.Taken), "nothing was pushed");
         }
 
         private static async Task StaleAsync(ReleaseRig rig)

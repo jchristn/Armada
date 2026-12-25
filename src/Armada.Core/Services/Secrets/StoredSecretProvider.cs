@@ -46,7 +46,10 @@ namespace Armada.Core.Services.Secrets
         public async Task<SecretResolution> CheckAsync(SecretReference reference, SecretResolutionContext context, CancellationToken token = default)
         {
             Secret? secret = await FindAsync(reference, context, token).ConfigureAwait(false);
-            return secret != null && secret.HasValue ? SecretResolution.Present(reference) : Missing(reference);
+            if (secret == null || !secret.HasValue) return Missing(reference);
+            // As ResolveAsync answers: a value another host holds is not one this Admiral can give.
+            if (secret.Location != Secret.LocationAdmiral) return WrongHost(reference, secret);
+            return SecretResolution.Present(reference);
         }
 
         /// <inheritdoc />
@@ -54,7 +57,7 @@ namespace Armada.Core.Services.Secrets
         {
             Secret? secret = await FindAsync(reference, context, token).ConfigureAwait(false);
             if (secret == null) return Missing(reference);
-            if (secret.Location != Secret.LocationAdmiral) return SecretResolution.Unavailable(reference, SecretResolutionStateEnum.WrongHost, "Secret " + secret.Name + " is not stored in the Admiral.");
+            if (secret.Location != Secret.LocationAdmiral) return WrongHost(reference, secret);
             try
             {
                 string? value = await _Store.ReadValueAsync(secret, token).ConfigureAwait(false);
@@ -83,6 +86,11 @@ namespace Armada.Core.Services.Secrets
             ArgumentNullException.ThrowIfNull(context);
             string? key = reference.SecretId ?? reference.Name;
             return String.IsNullOrWhiteSpace(key) || String.IsNullOrEmpty(context.TenantId) ? null : await _Store.ReadAsync(context.TenantId, key, token).ConfigureAwait(false);
+        }
+
+        private static SecretResolution WrongHost(SecretReference reference, Secret secret)
+        {
+            return SecretResolution.Unavailable(reference, SecretResolutionStateEnum.WrongHost, "Secret " + secret.Name + " is not stored in the Admiral.");
         }
 
         private static SecretResolution Missing(SecretReference reference)

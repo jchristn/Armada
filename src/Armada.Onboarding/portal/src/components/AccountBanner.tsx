@@ -36,7 +36,9 @@ export function AccountBanner() {
         <strong>{info.title}</strong>
         {purgeAfter && <> Its data will be purged after {formatDate(purgeAfter)}.</>}
         {info.detail && <> {info.detail}</>}
-        {session?.Restricted && info.kind !== 'reopened' && <> Until then only subscription, billing, data and support pages are available.</>}
+        {session?.Restricted && info.kind !== 'reopened' && (session.IsTenantAdmin
+          ? <> Until then only subscription, billing, data and support pages are available.</>
+          : <> Until then only subscription and support pages are available.</>)}
       </div>
       {info.kind === 'reopened' && (
         <div className="account-banner-links">

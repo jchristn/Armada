@@ -34,6 +34,12 @@ namespace Armada.Core.Models
         /// </summary>
         public bool SessionUnavailable { get; set; } = false;
 
+        /// <summary>
+        /// True when the turn ran past its deadline. It may have made tool calls (a dispatch among them) before it was
+        /// stopped, so it is never run again as a fresh session.
+        /// </summary>
+        public bool TimedOut { get; set; } = false;
+
         #endregion
 
         #region Private-Members

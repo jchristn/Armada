@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Services
     using System.Threading;
     using System.Threading.Tasks;
     using SyslogLogging;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -207,8 +208,7 @@ namespace Test.Shared.Suites.Services
                 BatteryPack pack = BatteryCSharpPackSuite.Pack();
                 string root = Path.Combine(Path.GetTempPath(), "armada-battery-cs-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(root);
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
                 BatteryFixtureService fixtures = new BatteryFixtureService(db.Driver, logging, Path.Combine(root, "data"));
                 await fixtures.ResetAsync(pack, task, "test").ConfigureAwait(false);

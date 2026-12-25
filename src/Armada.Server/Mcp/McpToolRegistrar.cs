@@ -601,7 +601,7 @@ namespace Armada.Server.Mcp
         private static async Task RecordUntrustedAsync(DatabaseDriver database, LoggingModule? logging, string tool, List<string> sources)
         {
             AuthContext caller = McpToolHelpers.ResolveCallerContext();
-            LoggingModule log = logging ?? new LoggingModule();
+            LoggingModule log = logging ?? LocalLogging.Create(true);
             if (String.IsNullOrEmpty(caller.MissionId))
             {
                 await Armada.Core.Services.Untrusted.UntrustedInputRecorder.RecordConversationAsync(database, log, caller.TenantId, caller.ConversationId!, tool, sources).ConfigureAwait(false);

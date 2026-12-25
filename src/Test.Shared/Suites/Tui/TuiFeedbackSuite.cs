@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Tui
     using Armada.Core.Services;
     using Armada.Tui.Approvals;
     using Armada.Tui.Routing;
+    using Armada.Tui.Services;
     using Test.Shared.Infrastructure;
     using Touchstone.Core;
     using static Test.Shared.Infrastructure.Asserts;
@@ -30,6 +31,7 @@ namespace Test.Shared.Suites.Tui
                 TuiCase.Sync(Suite, "finding_is_answered_checked_and_sent_back", "A finding is answered with a commit, accepted, and sent back with a reason", Findings),
                 TuiCase.Sync(Suite, "dispute_is_decided_once", "A dispute needs a decision and a reason, and shows both sides until then and the decision after", Disputes),
                 TuiCase.Sync(Suite, "escalation_is_answered_or_passed_up", "An escalation takes one of its options or words of one's own, or goes a level up", Escalations),
+                TuiCase.Sync(Suite, "escalation_answer_says_what_goes_on", "The answer's toast says work goes on only when work waited for it, as the card said", EscalationToasts),
                 TuiCase.Sync(Suite, "talk_and_leave_a_message", "An employee's page has Talk and Leave A Message, and each does what it says", Messages),
                 TuiCase.Sync(Suite, "thread_is_answered", "A person writes into a thread, and not into a closed one", Threads),
                 TuiCase.Sync(Suite, "limit_is_changed_and_taken_back", "A limit is changed, and taken back where it was set", Limits),
@@ -142,6 +144,31 @@ namespace Test.Shared.Suites.Tui
             AssertTrue(host.PumpUntil(() => host.Screen().Contains("One second was a guess. Spread the retries.", StringComparison.Ordinal)), "why it was decided\n" + host.Screen());
             TuiCase.Contains(host.Screen(), "Decided by", "who decided");
             TuiCase.NotContains(host.Screen(), "[ Decide", "it is decided once");
+        }
+
+        private static void EscalationToasts()
+        {
+            StubHttpHandler stub = TuiFeedbackFixtures.Server();
+            using (TuiTestHost host = TuiCase.SignedIn(100, 30, "/escalations/esc_1", stub))
+            {
+                host.SettleRequests();
+                Form(host, "a");
+                Submit(host, stub, "/api/v1/escalations/esc_1/answer");
+                AssertTrue(host.PumpUntil(() => TuiToasts.Has(host, NotificationSeverityEnum.Success, "Answered. The work that waited goes on.")), "blocking: the work goes on\n" + host.Screen());
+            }
+
+            EscalationDetail detail = TuiFeedbackFixtures.EscalationDetail();
+            detail.Escalation.Blocking = false;
+            stub = TuiFeedbackFixtures.Server();
+            stub.Json("GET", "/api/v1/escalations/esc_1", ArmadaJson.Serialize(detail));
+            using (TuiTestHost host = TuiCase.SignedIn(100, 30, "/escalations/esc_1", stub))
+            {
+                host.SettleRequests();
+                Form(host, "a");
+                Submit(host, stub, "/api/v1/escalations/esc_1/answer");
+                AssertTrue(host.PumpUntil(() => TuiToasts.Has(host, NotificationSeverityEnum.Success, "Answered.")), "a toast\n" + host.Screen());
+                AssertFalse(TuiToasts.Has(host, NotificationSeverityEnum.Success, "goes on"), "no work waited, so none goes on");
+            }
         }
 
         private static void Escalations()

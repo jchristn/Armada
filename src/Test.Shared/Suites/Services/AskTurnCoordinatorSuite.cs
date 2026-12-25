@@ -37,6 +37,47 @@ namespace Test.Shared.Suites.Services
         public TestSuiteDescriptor Build()
         {
             List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
+            cases.Add(CaseAsync("timeout_keeps_tool_calls", "A timed out turn names its limit and keeps its timing and the tool calls it made", () =>
+            {
+                ToolCallCollector calls = new ToolCallCollector();
+                calls.Observe(new CaptainToolActivity { Id = "dispatch", Name = "mcp__armada__armada_dispatch", Phase = "completed", Ok = true, ElapsedMs = 12 });
+                CaptainChatTurnResult timed = Armada.Server.CaptainChatService.TimedOut(900000, new ChatTurnTelemetryRecorder(), calls);
+                AssertFalse(timed.Response.Success, "a timeout is still a failure");
+                AssertTrue(timed.TimedOut, "the result says it timed out");
+                AssertContains("15 min", timed.Response.Error!, "the configured limit is named");
+                AssertContains("1 tool call", timed.Response.Error!, "the error says work may have started");
+                AssertNotNull(timed.Response.Metrics.TotalMs, "turn metrics are kept");
+                AssertEqual(1, timed.ToolCalls.Count, "completed calls are kept");
+                AssertTrue(timed.ToolCalls[0].Ok == true, "the dispatch succeeded before the timeout");
+                CaptainChatTurnResult silent = Armada.Server.CaptainChatService.TimedOut(3600000, new ChatTurnTelemetryRecorder(), new ToolCallCollector());
+                AssertContains("60 min", silent.Response.Error!, "the limit is not hard-coded");
+                AssertFalse(silent.Response.Error!.Contains("tool call"), "a silent timeout says nothing of tool calls");
+                AssertEqual(0, silent.ToolCalls.Count, "a silent timeout has no calls");
+                AssertContains("90 s", Armada.Server.CaptainChatService.TimedOut(90000, new ChatTurnTelemetryRecorder(), new ToolCallCollector()).Response.Error!, "a limit in seconds");
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(CaseAsync("timeout_reply_keeps_duration_and_tool_calls", "The error reply of a timed out turn carries its duration and the tool calls made before the deadline", async () =>
+            {
+                using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                AuthContext owner = AskTestHarness.User("usr_timeout");
+                Captain captain = await NewCaptainAsync(h, "usr_timeout").ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
+                h.Runner.Error = "The captain reached the 15 min turn limit.";
+                h.Runner.TimesOut = true;
+                h.Runner.ToolCalls = new List<ConversationToolCall> { new ConversationToolCall { CallId = "c1", ToolName = "mcp__armada__armada_dispatch", ArgumentsText = "{}", ResultText = "{\"id\":\"vyg_1\"}", Ok = true } };
+
+                await h.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "Dispatch the batch" }).ConfigureAwait(false);
+                await WaitForTurnEndAsync(h, thread.Id).ConfigureAwait(false);
+
+                ConversationMessage reply = (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, null).ConfigureAwait(false))!.Messages.Last();
+                AssertEqual(ConversationMessageKindEnum.Error, reply.Kind, "the turn failed");
+                AssertEqual("The captain reached the 15 min turn limit.", reply.ContentText);
+                AssertEqual(1500L, reply.DurationMs, "the duration is kept");
+                AssertEqual(1, reply.ToolCallCount, "the error carries its tool call count");
+                AssertEqual("mcp__armada__armada_dispatch", (await h.ToolCallsAsync(owner, reply).ConfigureAwait(false)).Single().ToolName, "the dispatch is recorded on the error");
+            }));
+
             cases.Add(CaseAsync("inactive_captain_preserves_turn_and_rejects_new_work", "Disabling preserves an in-flight Ask turn, rejects new turns and summaries, and reactivation works", async () =>
             {
                 using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
@@ -226,6 +267,34 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(TurnStateEnum.Cancelled, stopped.State);
                 AssertContains("freeze", stopped.EndReason ?? "");
                 AssertEqual(0, (await work.ListAsync(new FreezeReach { Scope = FreezeScopeEnum.Server }).ConfigureAwait(false)).Count, "nothing is left");
+            }));
+
+            cases.Add(CaseAsync("stopped_turn_read_as_failed_is_cancelled", "A turn stopped while its captain runs is cancelled even when the runner reports a failure first, and the note it held is not redelivered", async () =>
+            {
+                using AskTestHarness h = await AskTestHarness.CreateAsync().ConfigureAwait(false);
+                AuthContext owner = AskTestHarness.User("usr_stopfail");
+                Captain captain = await NewCaptainAsync(h, "usr_stopfail").ConfigureAwait(false);
+                Conversation thread = await h.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id }).ConfigureAwait(false);
+                // As in the Admiral: a failed turn returns a note it held for redelivery.
+                h.Turns.Queue.Returns = new EmployeeInboxService(h.Db.Driver, h.Logging);
+                // The stop ends the captain's process, and its exit is read before the cancellation: the runner returns a failure.
+                h.Runner.FailsWhenStopped = true;
+                h.Runner.Gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                AssertTrue(await h.Turns.WakeAsync(thread.Id, "A task was handed to you.", null).ConfigureAwait(false), "the note is filed");
+                AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(h.Runner.Calls.Count == 1), 30000).ConfigureAwait(false), "the captain reads the note");
+                Turn running = (await h.Db.Driver.Turns.ReadAsync(h.Turns.ActiveTurnId(thread.Id)!).ConfigureAwait(false))!;
+
+                await h.Turns.StopAsync(running, "Task tsk_x was cancelled.").ConfigureAwait(false);
+                await WaitForTurnEndAsync(h, thread.Id).ConfigureAwait(false);
+
+                AssertEqual(TurnStateEnum.Cancelled, (await h.Db.Driver.Turns.ReadAsync(running.Id).ConfigureAwait(false))!.State, "the turn is cancelled");
+                EmployeeInboxItem note = (await h.Db.Driver.EmployeeInbox.ReadAsync(running.InboxItemId!).ConfigureAwait(false))!;
+                AssertEqual(InboxItemStateEnum.Done, note.State, "the note is settled, not returned for redelivery");
+                AssertEqual(InboxItemOutcomeEnum.Cancelled, note.Outcome, "as cancelled");
+                AssertNull(note.RedeliverUtc, "no redelivery is scheduled");
+                List<string?> states = h.EventsFor("usr_stopfail", "turn.changed").Select(e => AskTurnEventPayload.From(e.Payload).State).ToList();
+                AssertEqual("started,cancelled", String.Join(",", states), "clients are told it was cancelled");
+                AssertEqual(1, h.Runner.Calls.Count, "the captain ran once");
             }));
 
             cases.Add(CaseAsync("one_turn_per_thread", "A second message while a turn runs waits with its place in the queue; cancel stops the turn and the next one answers it", async () =>

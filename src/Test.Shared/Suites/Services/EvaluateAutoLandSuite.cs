@@ -3,6 +3,7 @@ namespace Test.Shared.Suites.Services
     using System;
     using System.Collections.Generic;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -191,8 +192,7 @@ namespace Test.Shared.Suites.Services
 
         private static MissionService CreateService(TestDatabase testDb, StubGitService? missionGit = null)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             ArmadaSettings settings = new ArmadaSettings();
             StubGitService git = new StubGitService();
             DockService dockService = new DockService(logging, testDb.Driver, settings, git);

@@ -54,38 +54,22 @@ namespace Armada.Helm.Commands
                 return 0;
             }
 
-            items = items.OrderByDescending(i => i.Severity == InboxSeverityEnum.Critical).ThenBy(i => i.WaitingSinceUtc ?? DateTime.MaxValue).ToList();
+            // Grouped as Needs You groups them: what asks for a decision, then problems, then notices. In each group the
+            // critical first, then the oldest.
+            items = items.OrderBy(i => i.Tier).ThenByDescending(i => i.Severity == InboxSeverityEnum.Critical).ThenBy(i => i.WaitingSinceUtc ?? DateTime.MaxValue).ToList();
             InboxListing.Record(GetTarget().BaseUrl, items, DateTime.UtcNow);
-            Table table = TableRenderer.CreateTable($"{(settings.Snoozed ? "Put aside" : "Needs You")} ({items.Count})", null);
-            table.AddColumn("Severity");
-            table.AddColumn("Item");
-            table.AddColumn("Detail");
-            table.AddColumn("Answer");
-
-            foreach (InboxItem item in items)
+            AnsiConsole.MarkupLine("[bold]" + Markup.Escape((settings.Snoozed ? "Put aside" : "Needs You") + " (" + items.Count + ")") + "[/]");
+            foreach (IGrouping<InboxTierEnum, InboxItem> group in items.GroupBy(i => i.Tier))
             {
-                string color = item.Severity switch
-                {
-                    InboxSeverityEnum.Critical => "red",
-                    InboxSeverityEnum.Warning => "yellow",
-                    _ => "dim"
-                };
-                string detail = $"[dim]{Markup.Escape(item.Detail)}[/]";
-                List<string> actions = ModelAlertActionLines(item);
-                if (item.MissingKind.HasValue) detail += "\nMissing authority: " + item.MissingKind;
-                string? peer = await WaitingPeerAsync(item).ConfigureAwait(false);
-                if (peer != null) detail += "\n" + Markup.Escape("Who is waiting: " + peer + ", an agent from outside. Its task goes on once this is answered.");
-                List<string> choices = EscalationChoiceLines(item);
-                if (choices.Count > 0) detail += "\n" + Markup.Escape(String.Join("\n", choices));
-                if (actions.Count > 0) detail += "\n" + String.Join("\n", actions.Select(Markup.Escape));
-                table.AddRow(
-                    $"[{color}]{item.Severity}[/]",
-                    Markup.Escape(item.Title),
-                    detail,
-                    "[dim]" + Markup.Escape(item.EntityId ?? "") + "[/]" + (item.WaitingSinceUtc.HasValue ? "\n[dim]" + Markup.Escape(AskedText(item.WaitingSinceUtc.Value)) + "[/]" : "") + (item.Options.Count > 0 ? "\n" + Markup.Escape(OptionText(item)) : OtherCommand(item) is string command ? "\n" + Markup.Escape(command) : ""));
+                Table table = TableRenderer.CreateTable(TierHeading(group.Key) + " (" + group.Count() + ")", null);
+                table.AddColumn("Severity");
+                table.AddColumn("Item");
+                table.AddColumn("Detail");
+                table.AddColumn("Answer");
+                foreach (InboxItem item in group) table.AddRow(await RowAsync(item).ConfigureAwait(false));
+                AnsiConsole.Write(table);
             }
 
-            AnsiConsole.Write(table);
             if (items.Any(i => i.Options.Count > 0))
             {
                 AnsiConsole.MarkupLine("[dim]Answer with: armada inbox answer <id> <option> --reason \"why\". Hide one from you with: armada inbox snooze <id>[/]");
@@ -95,6 +79,46 @@ namespace Armada.Helm.Commands
             if (items.Any(i => ModelAlertActionLines(i).Count > 0))
                 AnsiConsole.MarkupLine("[dim]Model alerts are advisory: nothing changes until a suggested action is applied (dashboard, TUI, POST /api/v1/model-alerts/{id}/apply, or MCP).[/]");
             return 0;
+        }
+
+        /// <summary>
+        /// The heading of a tier in the list, the words of Needs You.
+        /// </summary>
+        /// <param name="tier">The tier.</param>
+        /// <returns>The heading.</returns>
+        internal static string TierHeading(InboxTierEnum tier)
+        {
+            switch (tier)
+            {
+                case InboxTierEnum.Decision: return "Waiting for your approval";
+                case InboxTierEnum.Problem: return "Needs intervention";
+                default: return "Good to know";
+            }
+        }
+
+        private async Task<string[]> RowAsync(InboxItem item)
+        {
+            string color = item.Severity switch
+            {
+                InboxSeverityEnum.Critical => "red",
+                InboxSeverityEnum.Warning => "yellow",
+                _ => "dim"
+            };
+            string detail = $"[dim]{Markup.Escape(item.Detail)}[/]";
+            List<string> actions = ModelAlertActionLines(item);
+            if (item.MissingKind.HasValue) detail += "\nMissing authority: " + item.MissingKind;
+            string? peer = await WaitingPeerAsync(item).ConfigureAwait(false);
+            if (peer != null) detail += "\n" + Markup.Escape("Who is waiting: " + peer + ", an agent from outside. Its task goes on once this is answered.");
+            List<string> choices = EscalationChoiceLines(item);
+            if (choices.Count > 0) detail += "\n" + Markup.Escape(String.Join("\n", choices));
+            if (actions.Count > 0) detail += "\n" + String.Join("\n", actions.Select(Markup.Escape));
+            return new[]
+            {
+                $"[{color}]{item.Severity}[/]",
+                Markup.Escape(item.Title),
+                detail,
+                "[dim]" + Markup.Escape(item.EntityId ?? "") + "[/]" + (item.WaitingSinceUtc.HasValue ? "\n[dim]" + Markup.Escape(AskedText(item.WaitingSinceUtc.Value)) + "[/]" : "") + (item.Options.Count > 0 ? "\n" + Markup.Escape(OptionText(item)) : OtherCommand(item) is string command ? "\n" + Markup.Escape(command) : "")
+            };
         }
 
         /// <summary>

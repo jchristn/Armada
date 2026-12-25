@@ -15,7 +15,7 @@ is `v2.0.0`, and fixes follow as `v2.0.1` and so on.
 
 `Services.ReleaseVersion` compares the places below with `ProductVersion`, except where the table says that no test reads
 them, and fails when one differs. All of them said 2.0.0 on
-2026-12-19. For a patch release, change them together, on the maintainer's word, and run the suite.
+2026-12-23, on commit `d50220713`. For a patch release, change them together, on the maintainer's word, and run the suite.
 
 | Place | What holds the version | 2.0.0 |
 |---|---|---|
@@ -41,10 +41,26 @@ An agent can prepare every step and run every check. These acts are the maintain
    report blocks by itself.
 2. **Run the manual workflows** on that commit: `full.yml`, `db-parity.yml`, `install-verify.yml` and `security.yml`.
 3. **Set the date.** `## v2.0.0 (unreleased)` in [CHANGELOG.md](../CHANGELOG.md) and `## 2.0.0 (unreleased)` in
-   `src/Armada.VSCode/CHANGELOG.md` get the day of the tag.
+   `src/Armada.VSCode/CHANGELOG.md` get the day of the tag. `scripts/common/set-release-date.sh 2.0.0` changes those two
+   lines and nothing else (a second argument, `yyyy-mm-dd`, gives another day than today), and refuses unless each file has
+   its heading once. Commit the two files.
 4. **Approve the names of the client packages**, if they are published with this release. Until then `sdk/typescript` has
-   `"private": true` and `sdk/python` the classifier `Private :: Do Not Upload`, and no registry takes them. Say whether the
-   Python package is tried on TestPyPI first: PyPI takes each version once.
+   `"private": true` and `sdk/python` the classifier `Private :: Do Not Upload`, and no registry takes them, TestPyPI
+   included. Approving them means one commit that removes those two lines. For 2.0.0 the owner approved
+   `armada-ai-client` for npm and PyPI and kept `Armada.Helm` for NuGet on 2026-12-24, and the two lines were removed
+   the same day. The owner chose to skip TestPyPI: the Python package goes to PyPI only in step 7, from the commit that
+   is tagged. PyPI takes each version once, so nothing is uploaded before that commit is final. The names, and what the
+   registries said on 2026-12-23 (read only, no login):
+
+   | Package | Name | Registry | On 2026-12-23 |
+   |---|---|---|---|
+   | TypeScript client (`sdk/typescript`) | `armada-ai-client` | npm | Not taken (`npm view armada-ai-client` 404) |
+   | Python client (`sdk/python`), imported as `armada_client` | `armada-ai-client` | PyPI and TestPyPI | Not taken on either (`pip index versions`, and `/pypi/armada-ai-client/json` 404) |
+   | CLI tool (`src/Armada.Helm`, command `armada`) | `Armada.Helm` | nuget.org | Not taken: no version was ever published under this id, and the owner's nuget.org account has no package named Armada |
+
+   Names close to these belong to others: `armada-ai` on npm and on PyPI (another orchestration tool for coding agents),
+   and `armada-client` on PyPI (G-Research's Armada), whose module is also called `armada_client`. A Python environment
+   with both packages has one `armada_client` folder, written by whichever was installed last.
 5. **Merge** `feature/v2.0.0` into `main`.
 6. **Build and push the images** before anyone deploys from the merged commit, because the compose files and manifests name them:
    the Admiral, dashboard, proxy and onboarding images. `build-all.sh` in the root builds all four.
@@ -55,16 +71,47 @@ An agent can prepare every step and run every check. These acts are the maintain
 9. **Tag** `v2.0.0` and push the tag. The tag builds the installers and makes the GitHub release. It does not publish to NuGet.
 10. **Publish the VS Code extension** to the Marketplace and Open VSX, update the Docker Hub description from
     `DOCKERHUB_README.md`, and deploy the hosted proxy and onboarding portal.
-11. **Release the mobile app** when the store has approved it. It works with a 1.x and a 2.0 Admiral, so it can go out on another day.
+11. **Release the mobile app** when each store has approved it. It works with a 1.x and a 2.0 Admiral, so it can go out on another day.
+    For 2.0.0 the iPhone and iPad app is live on the [App Store](https://apps.apple.com/us/app/armada-ai/id6840046585);
+    the Android app is in Google Play review.
 12. **Check a fresh install and an upgrade from 1.7.0** by hand, on Windows, macOS and Linux ([step 10](#10-after-the-release)).
 
 If Armada's own release fails, start `release.yml` by hand with the version and **publish_nuget** on, and write down why.
 
 After the tag, record the hashes of the migrations that 2.0.0 shipped in
 `src/Test.Shared/Suites/Database/ShippedMigrationHashes.cs`, from a build of the tag, and raise `LastShippedVersion`, which is
-still 154. From then on those migrations never change, and `docs/api-surface-2.0.json` is frozen.
+still 154. On a clean checkout of the tag:
+
+```bash
+scripts/common/print-migration-hashes.sh --after 0 > /tmp/all-hashes.txt   # the 1.7.0 entries must equal the file's
+scripts/common/print-migration-hashes.sh                                    # the migrations the tag adds, per provider
+```
+
+On `d50220713` (2026-12-23) the first command reproduced all 153 SQLite and 137 PostgreSQL hashes of the file, and the second
+printed 138 migrations per provider, 155 to 321. Paste the two lists into the `Sqlite` and `Postgresql` dictionaries, set `LastShippedVersion` to the last version printed
+(321 for 2.0.0), change the comments and the case text that say v1.7.0 to the new release, and run `Database.SchemaSource`.
+From then on those migrations never change, and `docs/api-surface-2.0.json` is frozen.
 
 A patch release (2.0.1 and later) follows the same steps. It needs steps 4, 10 and 11 only for what changed.
+
+## What an agent checks on the commit to be tagged
+
+These checks need no secret and publish nothing. Run them on a clean checkout of the commit that the maintainer will tag,
+one at a time, and put what they print in the readiness report.
+
+1. **Version locations.** Run `Services.ReleaseVersion` and read the table above against the files. Change nothing: a
+   difference goes to the maintainer.
+2. **The API surface is current.** Run `scripts/common/generate-api-surface.sh`, then `scripts/common/generate-python-sdk.sh`.
+   `git status` must show no change. A change means a route, tool, command, setting or type moved after the files were
+   last written, and the commit is not the one to tag.
+3. **The client packages install.** `scripts/common/try-client-packages.sh` builds the TypeScript and Python clients, pushes
+   them to the local npm registry and Python index that `E2E.ReleasePipeline` uses, installs each from there into a temp
+   folder and imports it. With `--url` and `--token` of a throwaway Admiral (`benchmarks/start-bench-server.sh`), each
+   client also lists the vessels once. Nothing goes to npm, PyPI or NuGet.
+4. **The readiness report.** Run again every row of [READINESS_2.0.md](READINESS_2.0.md) that a script can repeat, and
+   write the commit, the date and the numbers into it. A row that needs a person, a real workspace or the registry keys
+   keeps its last numbers and says so.
+5. **The documents.** Run the `Docs.` suites.
 
 ## 1. Decide what is in the release
 
@@ -78,10 +125,19 @@ If the release changes the database schema, confirm that the migration is regist
 
 ## 2. Continuous integration is green
 
-Every push and pull request runs only the quick smoke test, `.github/workflows/ci.yml`: a warning-free Release build
-on Linux and the fast suites (`Models`, `Client`, `Metrics`, `Database` on SQLite, `Runtimes`; about a minute).
-Nothing in the repository runs on a schedule. The full verification is manual: run
-`.github/workflows/full.yml` (Actions > full > Run workflow) on the release commit. Every job must be green:
+Every push and pull request runs the quick checks of `.github/workflows/ci.yml`: a warning-free Release build on Linux
+with the fast suites (`Models`, `Client`, `Metrics`, `Database` on SQLite, `Runtimes`) and a few targeted groups (runtime
+logins, the Kubernetes manifests, pipeline contracts and routing), the dashboard build, the Kubernetes manifests checked
+with kubeconform, and the two client packages:
+
+- The TypeScript client: `npm ci`, `npm run typecheck`, `npm test` and `npm run build` in `sdk/typescript`. Before a name
+  is approved the package is marked private, so nothing can publish it (step 4).
+- The Python client: `scripts/common/generate-python-sdk.sh --check`, then `mypy`, `ruff check .`, `ruff format --check .`,
+  `pytest` and a wheel build in `sdk/python`. Before a name is approved, its classifier `Private :: Do Not Upload` keeps
+  it off PyPI (step 4).
+
+ci.yml must be green on the release commit. Nothing in the repository runs on a schedule. The full verification is
+manual: run `.github/workflows/full.yml` (Actions > full > Run workflow) on the release commit. Every job must be green:
 
 - `dotnet build src/Armada.sln -c Release -warnaserror` on Windows, macOS, and Linux (NuGet vulnerability-audit
   warnings `NU1900`-`NU1904` are left as warnings). A new compiler warning fails the build.
@@ -90,15 +146,13 @@ Nothing in the repository runs on a schedule. The full verification is manual: r
 - The dashboard: `npm ci`, `npm run build`, and `npm run test:run` in `src/Armada.Dashboard`.
   The dashboard's `dist/` is build output and is not committed (it is in `.gitignore`); the Docker images, the
   release workflow and the deploy scripts build it from source, so there is no committed copy to drift.
-- The TypeScript client: `npm ci`, `npm run typecheck`, `npm test` and `npm run build` in `sdk/typescript`. The package is
-  marked private, so nothing can publish it until the maintainer approves its name.
-- The Python client: `scripts/common/generate-python-sdk.sh --check`, then `mypy`, `ruff check .` and `pytest` in
-  `sdk/python`. Its classifier `Private :: Do Not Upload` keeps it off PyPI until the maintainer approves its name.
 - The mobile app: typecheck, lint, Jest, route screens, and the parity manifest.
 - The TUI parity gate: `python3 scripts/tui/generate-parity-manifest.py --check` (the manifest matches the dashboard
   source and has no planned entries).
-- The compose check: every file in `docker/` renders with `docker compose config`, and each still refuses to render
-  without its required secret (`ARMADA_INITIAL_ADMIN_PASSWORD`, `ARMADA_PROXY_PASSWORD`).
+- The compose check: `docker/armada/compose.yaml`, `docker/armada/compose.split.yaml` and `docker/proxy/compose.yaml`
+  render with `docker compose config`, and each still refuses to render without each of its required secrets
+  (`ARMADA_INITIAL_ADMIN_PASSWORD` and `ARMADA_GRAFANA_ADMIN_PASSWORD` for the two Armada files, `ARMADA_PROXY_PASSWORD`
+  for the proxy).
 
 Run `.github/workflows/security.yml` too: it fails on a NuGet package with a known vulnerability, a high or critical
 dashboard npm advisory, or a mobile advisory outside its reviewed allowlist.
@@ -247,7 +301,9 @@ involved. The mission must reach `WorkProduced` (or later) and its diff must con
 | Windows | `verify-windows.ps1` | the NuGet global tool as above, plus `Armada.Server.exe --install-service --dry-run` | windows runner |
 | First-run (onboarding) | `verify-onboarding.sh` | the NuGet tool into a fresh `HOME` and data directory, then the first-run path to a mission landed (LocalMerge) into a local checkout, timed against the ten-minute goal | ubuntu and macOS runners; local |
 
-To run one locally (each needs the .NET SDK, git, and Python 3; Docker for the first two):
+To run one locally (each needs the .NET SDK, git, and Python 3; Docker for the first two), build the dashboard first
+(`npm ci && npm run build` in `src/Armada.Dashboard`), except for `verify-docker.sh`, whose images build it. Its `dist/` is
+not committed, and without it the dashboard step fails:
 
 ```bash
 scripts/common/install-verify/verify-docker.sh

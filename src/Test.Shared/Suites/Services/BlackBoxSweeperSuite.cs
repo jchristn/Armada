@@ -157,6 +157,35 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(1L, await EntryCountAsync(t, edited.Id).ConfigureAwait(false), "the edited mission still has one entry");
             }));
 
+            cases.Add(Case("drain_waits_for_the_workers_entry", "A drain returns only after the entry the running worker already took is processed", TestTags.Negative, async () =>
+            {
+                // The Admiral runs the worker. It took the entry first, the drain found nothing queued and returned, and
+                // E2E.BlackBox rest_recovery_dry_run_and_confirm read the entry before its analysis was written.
+                using TestDatabase t = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                using BlackBoxRuntime bb = BlackBoxTestKit.Runtime(t.Driver);
+                GateEnricher gate = new GateEnricher();
+                bb.Pipeline.AddEnricher(gate);
+                bb.Queue.Start();
+                try
+                {
+                    Mission mission = await BlackBoxTestKit.FailedMissionAsync(t.Driver).ConfigureAwait(false);
+                    string id = (await bb.Capture.RecordMissionFailureAsync(mission, MissionStatusEnum.InProgress, BlackBoxStepEnum.ScopeViolation).ConfigureAwait(false))!;
+                    await gate.Entered.Task.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+                    Task<int> drain = bb.Queue.DrainAsync();
+                    await Task.Delay(300).ConfigureAwait(false);
+                    AssertFalse(drain.IsCompleted, "the drain waits while the worker holds the entry");
+                    gate.Open.SetResult();
+                    await drain.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+                    BlackBoxEntry entry = (await t.Driver.BlackBoxEntries.ReadAsync(id, null, false).ConfigureAwait(false))!;
+                    AssertNotNull((await bb.Pipeline.LoadRecordAsync(entry).ConfigureAwait(false)).Analysis, "the analysis is written when the drain returns");
+                }
+                finally
+                {
+                    gate.Open.TrySetResult();
+                    await bb.Queue.StopAsync().ConfigureAwait(false);
+                }
+            }));
+
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Black box sweeper", cases: cases);
         }
 
@@ -175,6 +204,21 @@ namespace Test.Shared.Suites.Services
         private static TestCaseDescriptor Case(string caseId, string displayName, string tag, Func<Task> body)
         {
             return new TestCaseDescriptor(suiteId: SuiteId, caseId: caseId, displayName: displayName, executeAsync: (CancellationToken ct) => body(), tags: new List<string> { tag });
+        }
+
+        private sealed class GateEnricher : IBlackBoxEnricher
+        {
+            public TaskCompletionSource Entered { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public TaskCompletionSource Open { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public string Name => "gate";
+
+            public async Task EnrichAsync(BlackBoxEnrichmentContext context, CancellationToken token = default)
+            {
+                Entered.TrySetResult();
+                await Open.Task.WaitAsync(token).ConfigureAwait(false);
+            }
         }
     }
 }

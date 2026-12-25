@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -176,8 +177,7 @@ namespace Test.Shared.Suites.Services
             {
                 RestartScenario s = new RestartScenario();
                 s.Database = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings();
                 settings.DocksDirectory = TestTemp.NewDirectory("restart_allowance_docks");
                 settings.ReposDirectory = TestTemp.NewDirectory("restart_allowance_repos");

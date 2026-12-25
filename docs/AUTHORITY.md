@@ -13,7 +13,12 @@ the command policy instead ([CAPTAINS.md](CAPTAINS.md#cli-tool-permissions)). Ne
 
 Every call an employee's run makes is checked by the Admiral against the employee, in this order:
 
-1. An act that only a person may do is refused (`PersonOnly`). So is a tool that has no declaration.
+1. An act that only a person may do is refused (`PersonOnly`), and so is a tool that has no declaration. An act that
+   concerns the whole server, such as `backup`, `stop_server`, `purge_blackbox` or `run_blackbox_gc`, is refused at once
+   with `ServerAdminOnly` ("Only a server administrator can do this: backup. Ask one to run it."), whoever the work is
+   for. Nothing is proposed and nothing appears in Needs You, because no tenant admin could approve it, and a run is not
+   shown these tools. This covers every `AdminOnly` tool except those that store a command a host runs, such as
+   `create_battery_pack`, which keep their own path to a server administrator's approval.
 2. An employee may never change itself or anyone above it, nor anyone outside its own subtree.
 3. The tools of the employee's duty run. A Software Engineer submits its result, a Code Reviewer its verdict.
 4. When a person's request started the chain of work, the act must be one that person could do. Otherwise it waits for
@@ -70,10 +75,10 @@ open. Denying the parent cancels everything that builds on it and closes those p
 ## Granting and taking back
 
 ```bash
-armada authority grant Product dispatch --scope Vessel=my-app --reason "Runs the payments work" --dry-run
-armada authority grant Product dispatch --scope Vessel=my-app --reason "Runs the payments work"
-armada authority show Product
-armada authority revoke Product <item id>
+armada authority grant "Engineering Manager" dispatch --scope Vessel=my-app --reason "Runs the payments work" --dry-run
+armada authority grant "Engineering Manager" dispatch --scope Vessel=my-app --reason "Runs the payments work"
+armada authority show "Engineering Manager"
+armada authority revoke "Engineering Manager" <item id>
 ```
 
 `--dry-run` shows what the item would allow and changes nothing. The same request over REST:
@@ -131,12 +136,12 @@ that is only ever a person's has no MCP tool.
 | Versions | Approve the version of a release, declare its push lost, or withdraw it. Let the work of an objective write a version number. Change the version number of a release |
 | Authority | Grant authority. Create an executive or change who belongs to its office. Change the person an employee or executive answers to. Lock or unlock a definition. Restore a retired employee. Apply an organization manifest that grants authority, or revert one. [Reorganize into the company structure](EMPLOYEES.md#the-company-structure). Set how many seeded defects a reviewer must catch (the `verification` settings). Store a rule or a policy that lets commands run without asking, including `Bypass` on a captain or an employee and the `permissions` settings |
 | Identity | Create a user or a tenant. Set a user's password, email or role. Create, replace or reactivate a token, a Harbor or harness credential or an enrollment code. Change the remote access settings (`remoteControl`). Restore a backup or reset the server |
-| Secrets and tokens | Create, replace or delete a secret or a grant of one. Change the master key. Reveal a token. Lend a token an approval, or the right to reveal |
+| Secrets and tokens | Create, replace or delete a secret or a grant of one. Change the master key. Reveal a token. Lend a token an approval, or the right to reveal. Change where the black box keeps and sends the records of every tenant (`blackBox.storage`, `blackBox.summaryEndpointId`), or which host variables and key files reach a captain that runs under a login (`runtimeLogins.managedRoot`, `runtimeLogins.launch`) |
 | Evaluation | Approve the evaluation set that gates a retune, or withdraw it ([RETUNING.md](RETUNING.md)) |
 | Outside | Connect Slack or Teams, or change a connection. Link a chat channel, or change, test or remove a link. Link one's own chat account. Register or widen an A2A peer, accept the changed Agent Card of a remote employee, and raise an employee's exposure. MCP has no tool for the chat acts ([CHAT.md](CHAT.md#over-mcp)) |
 | Triggers | Create, change, test or delete a trigger. The MCP tools for them exist so that an employee's call becomes a proposal; a person's token is refused ([TRIGGERS.md](TRIGGERS.md)) |
-| Hosts | Run a command one chooses on a host: probe a Harbor, run a workspace command (the dashboard terminal), run a check with a command override or run such a check again, run a fleet action that runs a command (a `Command` action, or one with an applicability command). Create or change a command that a record stores and Armada runs later: a workflow profile's commands, a vessel's commands, a fleet action's command, a stdio tool server's command, a registry package's commands, a merge entry's test command. Also refused through the remote-access Proxy, and while somebody outside the tenant changed the account ([below](#commands-on-hosts)) |
-| Guards | Release a freeze that a guard placed, even for an admin. No run of an employee releases any freeze. Changing guard or budget settings and extending a lineage past a limit are a person's too, on the routes and commands in [GUARDS.md](GUARDS.md) and [BUDGETS.md](BUDGETS.md); no tool changes them |
+| Hosts | Run a command one chooses on a host: probe a Harbor, run a workspace command (the dashboard terminal), run a check with a command override or run such a check again, run a fleet action that runs a command (a `Command` action, or one with an applicability command), or rebuild the Admiral (`POST /api/v1/server/rebuild`, which builds and runs code on its host as the Admiral). Name the vessel the Admiral rebuilds itself from (`selfVesselId`). Create or change a command that a record stores and Armada runs later: a workflow profile's commands, a vessel's commands, a fleet action's command, a stdio tool server's command, a registry package's commands, a merge entry's test command. Also refused through the remote-access Proxy, and while somebody outside the tenant changed the account ([below](#commands-on-hosts)) |
+| Guards | Release a freeze that a guard placed, even for an admin. No run of an employee releases any freeze. Changing guard or budget settings and extending a lineage past a limit are a person's too, on the routes and commands in [GUARDS.md](GUARDS.md) and [BUDGETS.md](BUDGETS.md); no tool changes them. So is turning Weathertop prices off or reading them from another address (`weathertop.enabled`, `weathertop.baseUrl`), since a cost budget measures usage at those prices |
 
 Turning something down is not on the list. A token that may see a request may deny it, and needs no loan to do so.
 
@@ -154,7 +159,7 @@ after its last use, at sign-out, and when the Admiral restarts. The clients ask 
 | Session from | Needs an elevation for |
 |---|---|
 | The CLI or the TUI | Every act in the table above, except changing one's own password, which takes the old one |
-| Any client | Granting authority (and approve and allow from now on), and applying a manifest that grants it. Turning on a standing approval. The acts on versions, except changing the number of a release. Creating a user or a tenant, changing a user. Creating, replacing or revealing a token. Lending an approval or the right to reveal. Writing a secret, changing the master key. Changing the remote access settings. Restoring a backup, resetting the server. Running or storing a command on a host |
+| Any client | Granting authority (and approve and allow from now on), and applying a manifest that grants it. Turning on a standing approval. The acts on versions, except changing the number of a release. Creating a user or a tenant, changing a user. Creating, replacing or revealing a token. Lending an approval or the right to reveal. Writing a secret, changing the master key. Changing the remote access settings, the black box storage and summary endpoint, or the login variables. Restoring a backup, resetting the server. Running or storing a command on a host, rebuilding the Admiral or naming the vessel it rebuilds from |
 
 A command with no terminal cannot ask for a password, so a script that runs `armada` cannot do these acts.
 
@@ -177,7 +182,7 @@ secrets sent to it; on the Admiral's own host it is the database and the master 
 
 A check that runs its workflow profile's own command, and a `Mission` fleet action without an applicability command, run
 no command the caller chose and stay with the role. The rule is `RunHostCommand` in `PersonOnlyActs` with two rows of
-`AuthorityDecisionTable`; a retry and a fleet action are told apart by their stored record, so `CheckRunService` and
+`AuthorityDecisionTable`. A retry and a fleet action are told apart by their stored record, so `CheckRunService` and
 `FleetActionService` call `HostCommandRule`. `E2E.HostCommands` tests it.
 
 ### Stored commands
@@ -189,8 +194,8 @@ program that mints a leased secret and the one that revokes it. So the edit is h
 `PersonOnlyActs`):
 
 - Creating a record with a command, or changing one so that it sets a command it did not have or another text, takes the
-  same person, elevation, Proxy refusal and hold as running a command now. On REST, the WebSocket commands (which run as
-  their routes) and the MCP tools alike.
+  same person, elevation, Proxy refusal and hold as running a command now. The rule holds alike on REST, the WebSocket
+  commands (which run as their routes) and the MCP tools.
 - A change that sets no new command (another name, a description, the same commands sent again) or takes a command away
   stays with the role.
 - Where the command can run on the Admiral's own host while it holds more than one tenant, only a server administrator
@@ -209,18 +214,18 @@ tests it.
 
 When an employee proposes an act that runs or stores a command on a host, approving it in Needs You (or in the
 conversation) is that act. Without a fresh elevation the answer is `403` `ElevationRequired` and the proposal stays
-pending; the dashboard, the phone, the CLI and the TUI ask for the password and send the answer again. A form in a
+pending. The dashboard, the phone, the CLI and the TUI ask for the password and send the answer again. A form in a
 conversation that runs such an act is asked the same way before anything is recorded (`HostCommandRule.CheckApprovalAsync`).
 
 On an Admiral that holds more than one tenant, a tenant admin cannot approve a proposal whose command would run or be
 stored on the Admiral's own host: the answer is `403` `AdmiralHostAdminOnly` with the reason, and the proposal stays pending
-for a server admin. Before, the approval was used up and the act then failed.
+for a server admin.
 
 ### Standing approval of commands on hosts (auto-approve)
 
-Off by default. A tenant admin who wants the employees' requests to run or store commands on hosts approved without being
-asked each time can turn on a standing approval in Settings, Security, Auto-approve (also `armada auto-approve on`, the TUI's
-Settings, Security, Auto-approve, and `POST /api/v1/standing-approvals`). It names:
+Off by default. A tenant admin can turn on a standing approval, so that the employees' requests to run or store commands on
+hosts are approved without asking each time. It is in Settings, Security, Auto-approve (also `armada auto-approve on`, the
+TUI's Settings, Security, Auto-approve, and `POST /api/v1/standing-approvals`). It names:
 
 - whose requests: every employee of the tenant, one employee and everyone below it, or one employee;
 - which kinds of act: storing a command (`StoreCommand`), a check with a command of its own or its retry (`CheckCommand`),
@@ -228,7 +233,7 @@ Settings, Security, Auto-approve, and `POST /api/v1/standing-approvals`). It nam
 
 Turning one on is an act of a person (`StandingApproval` in `PersonOnlyActs`): a signed-in tenant admin with a fresh
 elevation, refused through the Proxy and for a held account, like running a command. Revoking one takes no elevation and
-works from any client, the phone included; the tenant admins, the server admins and the person who turned it on may revoke.
+works from any client, the phone included. The tenant admins, the server admins and the person who turned it on may revoke.
 
 When an employee proposes such an act, `ProposalDecisions.AutoApproveAsync` looks for an active standing approval that
 reaches it (the employee, its managers' teams, then the tenant) and approves it at once in the name of the person who
@@ -315,7 +320,7 @@ Afterwards, every call an employee made is in the agent audit with the decision,
 the person it acted for:
 
 ```bash
-armada audit agents --employee Product --hours 24
+armada audit agents --employee "Engineering Manager" --hours 24
 armada audit agents --decision NeedsApproval
 ```
 

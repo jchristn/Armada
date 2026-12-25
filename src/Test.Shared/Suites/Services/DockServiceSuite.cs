@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -45,8 +46,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     ArmadaSettings settings = new ArmadaSettings();
                     settings.DocksDirectory = Path.Combine(Path.GetTempPath(), "armada_test_docks_" + Guid.NewGuid().ToString("N"));
@@ -80,8 +80,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     ArmadaSettings settings = new ArmadaSettings();
                     settings.DocksDirectory = Path.Combine(Path.GetTempPath(), "armada_test_docks_" + Guid.NewGuid().ToString("N"));
@@ -148,8 +147,7 @@ namespace Test.Shared.Suites.Services
                 using MeasurementLog measured = new MeasurementLog("armada.docks.");
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     ArmadaSettings settings = new ArmadaSettings();
                     settings.DocksDirectory = Path.Combine(Path.GetTempPath(), "armada_test_docks_" + Guid.NewGuid().ToString("N"));
@@ -188,8 +186,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("a_reused_vessel_name_gets_its_own_clone_and_docks", "A vessel that takes the former name of another gets its own clone and leaves the other's docks alone", TestTags.Negative, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings { DocksDirectory = TestTemp.NewDirectory("dock_names"), ReposDirectory = TestTemp.NewDirectory("repo_names") };
                 DockService service = new DockService(logging, testDb.Driver, settings, new LockingGitService());
                 Captain captain = await testDb.Driver.Captains.CreateAsync(new Captain("captain-1")).ConfigureAwait(false);

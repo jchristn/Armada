@@ -46,6 +46,8 @@ namespace Armada.Core.Services
         private readonly ConcurrentDictionary<string, Task> _Running = new ConcurrentDictionary<string, Task>(StringComparer.Ordinal);
         private readonly SemaphoreSlim _StatusLock = new SemaphoreSlim(1, 1);
         private static readonly JsonSerializerOptions _Json = new JsonSerializerOptions { WriteIndented = true };
+        private const int _ReplaceAttempts = 100;
+        private static readonly TimeSpan _ReplaceRetryDelay = TimeSpan.FromMilliseconds(50);
 
         #endregion
 
@@ -86,7 +88,19 @@ namespace Armada.Core.Services
             if (active != null && _Running.ContainsKey(active.Id)) return active;
 
             TenantExport export = new TenantExport { TenantId = tenantId, RequestedByUserId = requestedByUserId };
-            await WriteStatusAsync(export, token).ConfigureAwait(false);
+
+            // Counted as running before its Pending status exists, so no reader takes it for one a restart left behind.
+            _Running[export.Id] = Task.CompletedTask;
+            try
+            {
+                await WriteStatusAsync(export, token).ConfigureAwait(false);
+            }
+            catch
+            {
+                _Running.TryRemove(export.Id, out Task? _);
+                throw;
+            }
+
             Task run = Task.Run(() => RunAsync(export), CancellationToken.None);
             _Running[export.Id] = run;
             _ = run.ContinueWith(t => _Running.TryRemove(export.Id, out Task? _), TaskScheduler.Default);
@@ -108,8 +122,8 @@ namespace Armada.Core.Services
             if (!Directory.Exists(folder)) return results;
             foreach (string path in Directory.GetFiles(folder, "tex_*.json"))
             {
-                TenantExport? export = await ReadStatusFileAsync(path, token).ConfigureAwait(false);
-                if (export != null && String.Equals(export.TenantId, tenantId, StringComparison.Ordinal)) results.Add(ApplyExpiry(export));
+                TenantExport? export = await ReadCurrentAsync(path, token).ConfigureAwait(false);
+                if (export != null && String.Equals(export.TenantId, tenantId, StringComparison.Ordinal)) results.Add(export);
             }
             return results.OrderByDescending(e => e.CreatedUtc).ToList();
         }
@@ -129,9 +143,9 @@ namespace Armada.Core.Services
             if (!IsSafeId(exportId)) return null;
             string path = Path.Combine(TenantFolder(tenantId), exportId + ".json");
             if (!File.Exists(path)) return null;
-            TenantExport? export = await ReadStatusFileAsync(path, token).ConfigureAwait(false);
+            TenantExport? export = await ReadCurrentAsync(path, token).ConfigureAwait(false);
             if (export == null || !String.Equals(export.TenantId, tenantId, StringComparison.Ordinal)) return null;
-            return ApplyExpiry(export);
+            return export;
         }
 
         /// <summary>
@@ -269,17 +283,32 @@ namespace Armada.Core.Services
             manifest.Files.Add(new TenantExportManifestFile { Name = name, Count = items.Count });
         }
 
-        private TenantExport ApplyExpiry(TenantExport export)
+        // The status as the owner sees it: expired past its time, and failed when no run of this Admiral will finish it.
+        private async Task<TenantExport?> ReadCurrentAsync(string path, CancellationToken token)
         {
-            if (export.Status == TenantExportStatusEnum.Completed && export.ExpiresUtc.HasValue && export.ExpiresUtc.Value <= DateTime.UtcNow)
-                export.Status = TenantExportStatusEnum.Expired;
-            if ((export.Status == TenantExportStatusEnum.Pending || export.Status == TenantExportStatusEnum.Running) && !_Running.ContainsKey(export.Id))
+            TenantExport? export = await ReadStatusFileAsync(path, token).ConfigureAwait(false);
+            if (export != null && IsUnfinished(export) && !_Running.ContainsKey(export.Id))
             {
-                // An export left unfinished by a previous Admiral run.
-                export.Status = TenantExportStatusEnum.Failed;
-                export.Error = "The export was interrupted by a server restart. Start a new one.";
+                // The file may have been read while the run was still going, and the run ended since: it writes its last
+                // status before it leaves the running set, so a second read sees how it ended.
+                TenantExport? again = await ReadStatusFileAsync(path, token).ConfigureAwait(false);
+                if (again != null) export = again;
+                if (IsUnfinished(export) && !_Running.ContainsKey(export.Id))
+                {
+                    // An export left unfinished by a previous Admiral run.
+                    export.Status = TenantExportStatusEnum.Failed;
+                    export.Error = "The export was interrupted by a server restart. Start a new one.";
+                }
             }
+
+            if (export != null && export.Status == TenantExportStatusEnum.Completed && export.ExpiresUtc.HasValue && export.ExpiresUtc.Value <= DateTime.UtcNow)
+                export.Status = TenantExportStatusEnum.Expired;
             return export;
+        }
+
+        private static bool IsUnfinished(TenantExport export)
+        {
+            return export.Status == TenantExportStatusEnum.Pending || export.Status == TenantExportStatusEnum.Running;
         }
 
         private async Task WriteStatusAsync(TenantExport export, CancellationToken token)
@@ -292,7 +321,7 @@ namespace Armada.Core.Services
             {
                 string temp = path + ".tmp";
                 await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(export, _Json), token).ConfigureAwait(false);
-                File.Move(temp, path, true);
+                await ReplaceAsync(temp, path, token).ConfigureAwait(false);
             }
             finally
             {
@@ -300,14 +329,39 @@ namespace Armada.Core.Services
             }
         }
 
-        private static async Task<TenantExport?> ReadStatusFileAsync(string path, CancellationToken token)
+        // On Windows a file cannot be replaced while another process or thread has it open without delete sharing, so a
+        // reader of the status (the owner polling the export, an indexer, a scanner) made the export fail. The service's own
+        // reads share delete; a replace that still meets an open file tries again for a while.
+        internal static async Task ReplaceAsync(string source, string destination, CancellationToken token)
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    File.Move(source, destination, true);
+                    return;
+                }
+                catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < _ReplaceAttempts)
+                {
+                    await Task.Delay(_ReplaceRetryDelay, token).ConfigureAwait(false);
+                }
+            }
+        }
+
+        internal static async Task<TenantExport?> ReadStatusFileAsync(string path, CancellationToken token)
         {
             try
             {
-                string json = await File.ReadAllTextAsync(path, token).ConfigureAwait(false);
+                string json;
+                using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (StreamReader reader = new StreamReader(stream))
+                {
+                    json = await reader.ReadToEndAsync(token).ConfigureAwait(false);
+                }
+
                 return JsonSerializer.Deserialize<TenantExport>(json);
             }
-            catch (Exception ex) when (ex is IOException || ex is JsonException)
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
             {
                 return null;
             }

@@ -1,12 +1,12 @@
 import { dashboardModelItem, navModelSections, type NavModelSection } from '@dashboard/lib/navModel';
 import type { IconName } from '../components/ui/Icon';
-import type { TabKey } from './routeTypes';
 
 /**
  * The mobile navigation, built from the dashboard's shared nav model (lib/navModel.ts) so both clients list the
  * same destinations in the same groups: Executives, Needs You, Notifications, then AGENTS, WORK, INSIGHTS (with
- * Activity) and SETUP. Phones split the sections over the Work and More tabs; tablets show them all in the sidebar. Jobs, Storage, and CLI Tool Permissions are hub tabs (Activity, Settings), not
- * nav items.
+ * Activity) and SETUP. Tablets list them all in the sidebar and phones in the menu drawer (the Menu tab, or the
+ * menu button at the top left of each tab's first screen). Jobs, Storage, and CLI Tool Permissions are hub tabs
+ * (Activity, Settings), not nav items.
  */
 export interface MobileNavItem {
   key: string;
@@ -84,21 +84,21 @@ export const PROFILES_ITEM: MobileNavItem = { key: 'profiles', to: '/profiles', 
 /** Every dashboard nav section, in dashboard order. */
 export const NAV_SECTIONS: MobileNavSection[] = navModelSections.map(fromSection);
 
-/** Which phone tab lists each section (Work: the agents, their work and what happened; More: setup and administration). */
-export const SECTION_TAB: Record<string, TabKey> = {
-  agents: 'work',
-  work: 'work',
-  insights: 'work',
-  setup: 'more',
-};
+/** The app's own section after the dashboard's: its settings on this device and the saved servers. */
+export const APP_SECTION: MobileNavSection = { key: 'app', label: 'APP', items: [PREFERENCES_ITEM, PROFILES_ITEM] };
 
-export function sectionsForTab(tab: TabKey): MobileNavSection[] {
-  return NAV_SECTIONS.filter((s) => (SECTION_TAB[s.key] ?? 'more') === tab);
+/**
+ * The whole navigation in order, as the tablet sidebar, the phone's menu drawer and the Menu page list it: the
+ * dashboard's top items (Executives, Needs You, Notifications, Dashboard) with no heading, every dashboard section,
+ * then the app's own section. Account portal links and Sign out follow the APP items wherever this is drawn.
+ */
+export function navGroups(): MobileNavSection[] {
+  return [{ key: 'top', label: '', items: [EXECUTIVES_ITEM, NEEDS_YOU_ITEM, NOTIFICATIONS_ITEM, HOME_ITEM] }, ...NAV_SECTIONS, APP_SECTION];
 }
 
-/** Every item reachable from the navigation (for the tablet sidebar and tests). */
+/** Every item reachable from the navigation (for the tablet sidebar, the phone drawer and tests). */
 export function allNavItems(): MobileNavItem[] {
-  return [EXECUTIVES_ITEM, NEEDS_YOU_ITEM, NOTIFICATIONS_ITEM, HOME_ITEM, ...NAV_SECTIONS.flatMap((s) => s.items), PREFERENCES_ITEM, PROFILES_ITEM];
+  return navGroups().flatMap((group) => group.items);
 }
 
 /** The nav item to highlight for a path: the longest item path that equals or prefixes it. */

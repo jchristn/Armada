@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Runtimes
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
@@ -432,8 +433,7 @@ namespace Test.Shared.Suites.Runtimes
 
         private static LoggingModule CreateLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

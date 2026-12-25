@@ -416,6 +416,42 @@ namespace Armada.Core.Database.Postgresql.Implementations
         }
 
         /// <inheritdoc />
+        public async Task<Dictionary<string, string>> ReadNamesAsync(IReadOnlyCollection<string> ids, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(ids);
+            Dictionary<string, string> names = new Dictionary<string, string>(StringComparer.Ordinal);
+            List<string> distinct = new List<string>(new HashSet<string>(ids, StringComparer.Ordinal));
+            if (distinct.Count == 0) return names;
+            using (NpgsqlConnection conn = new NpgsqlConnection(_Settings.GetConnectionString()))
+            {
+                await conn.OpenAsync(token).ConfigureAwait(false);
+                for (int start = 0; start < distinct.Count; start += 500)
+                {
+                    int count = Math.Min(500, distinct.Count - start);
+                    using (NpgsqlCommand cmd = new NpgsqlCommand())
+                    {
+                        cmd.Connection = conn;
+                        List<string> parameters = new List<string>();
+                        for (int i = 0; i < count; i++)
+                        {
+                            parameters.Add("@id" + i);
+                            cmd.Parameters.AddWithValue("@id" + i, distinct[start + i]);
+                        }
+
+                        cmd.CommandText = "SELECT id, name FROM vessels WHERE id IN (" + String.Join(", ", parameters) + ");";
+                        using (NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
+                        {
+                            while (await reader.ReadAsync(token).ConfigureAwait(false))
+                                names[reader["id"].ToString()!] = reader["name"].ToString()!;
+                        }
+                    }
+                }
+            }
+
+            return names;
+        }
+
+        /// <inheritdoc />
         public async Task<bool> ExistsAsync(string id, CancellationToken token = default)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));

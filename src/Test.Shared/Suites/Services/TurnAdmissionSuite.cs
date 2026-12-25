@@ -366,7 +366,7 @@ namespace Test.Shared.Suites.Services
         {
             public DatabaseDriver Db { get; }
 
-            public LoggingModule Logging { get; } = new LoggingModule();
+            public LoggingModule Logging { get; } = LocalLogging.Create(true);
 
             public AdmiralService Admiral { get; }
 

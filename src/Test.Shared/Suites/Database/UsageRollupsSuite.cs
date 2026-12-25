@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Database
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -99,7 +100,7 @@ namespace Test.Shared.Suites.Database
                     await AddAsync(db.Driver, now.AddDays(-90), 20, token).ConfigureAwait(false);
                     await AddAsync(db.Driver, now.AddDays(-7), 30, token).ConfigureAwait(false);
                     await db.Driver.UsageSnapshots.UpsertLatestStateAsync(new UsageLatestState { TenantId = "ten_rollup", HostId = "host_rollup", Runtime = AgentRuntimeEnum.ClaudeCode, AccountKey = "account_rollup", LastGoodSnapshotId = "original", LastGoodCapturedUtc = now.AddDays(-91) }, token).ConfigureAwait(false);
-                    RetentionService retention = new RetentionService(db.Driver, new ArmadaSettings(), new LoggingModule(), () => now);
+                    RetentionService retention = new RetentionService(db.Driver, new ArmadaSettings(), LocalLogging.Create(true), () => now);
                     AssertEqual(2, await retention.PruneUsageSnapshotsAsync(token).ConfigureAwait(false));
                     AssertEqual(0, await retention.PruneUsageSnapshotsAsync(token).ConfigureAwait(false));
                     UsageHourlyRollup row = (await db.Driver.UsageRollups.EnumerateAsync(new UsageRollupQuery { TenantId = "ten_rollup" }, token).ConfigureAwait(false)).Objects.Single();

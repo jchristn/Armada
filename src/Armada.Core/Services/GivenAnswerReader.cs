@@ -37,7 +37,7 @@ namespace Armada.Core.Services
             if (String.IsNullOrEmpty(itemId)) return null;
             AlreadyAnsweredDetail? given = await ReadRecordAsync(tenantId, itemId, token).ConfigureAwait(false);
             if (given?.Code == AlreadyAnsweredDetail.StaleCode) return given;
-            if (given == null || given.AnsweredByUserId == null && given.AnsweredByEmployeeId == null) return null;
+            if (given == null || given.AnsweredByUserId == null && given.AnsweredByEmployeeId == null && given.AnsweredByKind != AnswererKindEnum.Server) return null;
             if (given.AnsweredByEmployeeId != null) given.AnsweredByName = (await _Database.Employees.ReadAsync(given.AnsweredByEmployeeId, token).ConfigureAwait(false))?.Name;
             if (given.AnsweredByName == null && given.AnsweredByUserId != null)
             {
@@ -93,6 +93,17 @@ namespace Armada.Core.Services
                 return Given(deployment.Status == DeploymentStatusEnum.Denied ? "Denied" : "Approved", deployment.ApprovedByUserId, null, deployment.ApprovedUtc);
             }
 
+            if (itemId.StartsWith(Constants.FreezeIdPrefix, StringComparison.Ordinal))
+            {
+                // A freeze is answered by releasing it (or by raising the limit that released it); who did is kept. With no person
+                // recorded, the server or a credential that names no person released it, and that is what it says.
+                Freeze? freeze = await _Database.Freezes.ReadAsync(itemId, token).ConfigureAwait(false);
+                if (freeze == null || freeze.ReleasedUtc == null || !String.IsNullOrEmpty(tenantId) && !String.Equals(freeze.TenantId, tenantId, StringComparison.Ordinal)) return null;
+                AlreadyAnsweredDetail released = Given("Released", freeze.ReleasedByUserId, null, freeze.ReleasedUtc);
+                if (freeze.ReleasedByUserId == null) released.AnsweredByKind = AnswererKindEnum.Server;
+                return released;
+            }
+
             if (itemId.StartsWith(Constants.MissionIdPrefix, StringComparison.Ordinal))
             {
                 // A review does not keep the verdict, only who gave it. A mission that waits again has a new question.
@@ -130,7 +141,8 @@ namespace Armada.Core.Services
 
         private static AlreadyAnsweredDetail Given(string? answer, string? userId, string? employeeId, DateTime? utc)
         {
-            return new AlreadyAnsweredDetail { Answer = answer, AnsweredByUserId = userId, AnsweredByEmployeeId = employeeId, AnsweredUtc = utc };
+            AnswererKindEnum? kind = userId != null ? AnswererKindEnum.Person : employeeId != null ? AnswererKindEnum.Employee : null;
+            return new AlreadyAnsweredDetail { Answer = answer, AnsweredByUserId = userId, AnsweredByEmployeeId = employeeId, AnsweredByKind = kind, AnsweredUtc = utc };
         }
     }
 }

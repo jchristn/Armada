@@ -268,8 +268,7 @@ namespace Test.Shared.Suites.Services
             internal Rig(AuthorityFixture fx)
             {
                 Fx = fx;
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 Vault = RemoteVault.Store(fx.Db);
                 Peers = new PeerService(fx.Db, Vault, new LineageContext(fx.Db, Settings, logging), logging);
             }

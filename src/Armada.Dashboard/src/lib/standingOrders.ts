@@ -127,14 +127,26 @@ export function writeCron(repeat: Exclude<CronRepeat, 'custom'>, time: string): 
   return `${minute || 0} ${hour || 0} * * ${REPEAT_DAYS[repeat]}`;
 }
 
+/** Each weekday by its cron number (0 and 7 are Sunday), as an English catalog key. */
+export const CRON_WEEKDAY_TEXT: readonly string[] = ['Every Sunday', 'Every Monday', 'Every Tuesday', 'Every Wednesday', 'Every Thursday', 'Every Friday', 'Every Saturday', 'Every Sunday'];
+
+/** The days and the time of an expression read as words: a repeat the form names, or one weekday; null for any other. */
+function cronWords(expression: string | null | undefined): { days: string; time: string } | null {
+  const { repeat, time } = readCron(expression);
+  if (repeat !== 'custom') return { days: CRON_REPEAT_TEXT[repeat], time };
+  const match = /^(\d{1,2}) (\d{1,2}) \* \* ([0-7])$/.exec((expression ?? '').trim());
+  if (!match || Number(match[1]) > 59 || Number(match[2]) > 23) return null;
+  return { days: CRON_WEEKDAY_TEXT[Number(match[3])], time: `${match[2].padStart(2, '0')}:${match[1].padStart(2, '0')}` };
+}
+
 /** A schedule in words. */
 export function scheduleText(t: Translate, definition: StandingOrderDefinition, bounds?: { min: number; max: number }): string {
   if (definition.schedule === 'Cron') {
-    const { repeat, time } = readCron(definition.cronExpression);
+    const words = cronWords(definition.cronExpression);
     const zone = definition.timeZone || 'UTC';
-    return repeat === 'custom'
+    return words === null
       ? t('Cron {{expression}} ({{zone}})', { expression: definition.cronExpression ?? '', zone })
-      : t('{{days}} at {{time}} ({{zone}})', { days: t(CRON_REPEAT_TEXT[repeat]), time, zone });
+      : t('{{days}} at {{time}} ({{zone}})', { days: t(words.days), time: words.time, zone });
   }
   const min = definition.minIntervalMinutes ?? bounds?.min;
   const max = definition.maxIntervalMinutes ?? bounds?.max;

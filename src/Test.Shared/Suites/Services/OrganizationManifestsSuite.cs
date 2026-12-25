@@ -260,8 +260,7 @@ namespace Test.Shared.Suites.Services
         {
             using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("manifestnames", token: ct);
             using DatabaseDriver db = await OpenAsync(isolated, ct);
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             await new EmployeeSeedService(db, new EmployeeService(db, new OrganizationTreeService(db)), logging).SeedAsync(ct);
             Services services = new Services(db);
             ManifestApplyRequest request = new ManifestApplyRequest
@@ -467,8 +466,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task<DatabaseDriver> OpenAsync(IsolatedTestDatabase isolated, CancellationToken ct)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             DatabaseDriver db = DatabaseDriverFactory.Create(isolated.Settings, logging);
             await db.InitializeAsync(ct);
             return db;

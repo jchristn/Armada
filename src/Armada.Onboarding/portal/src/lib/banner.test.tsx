@@ -52,4 +52,10 @@ describe('accountBanner', () => {
     expect(screen.getByRole('link', { name: 'Cancel deletion' })).toHaveAttribute('href', '/data');
     expect(screen.getByText(/only subscription, billing, data and support pages/)).toBeInTheDocument();
   });
+
+  it('names only the pages a restricted user who is no admin can open', () => {
+    renderPage(<AccountBanner />, { session: { session: { ...userSession, IsTenantAdmin: false, AccountState: 'Suspended', Restricted: true } } });
+    expect(screen.getByText(/only subscription and support pages/)).toBeInTheDocument();
+    expect(screen.queryByText(/billing, data/)).toBeNull();
+  });
 });

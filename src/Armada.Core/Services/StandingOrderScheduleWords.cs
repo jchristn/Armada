@@ -5,27 +5,28 @@ namespace Armada.Core.Services
     using System.Text.RegularExpressions;
 
     /// <summary>
-    /// A cron schedule of a standing order in the dashboard's words (<c>lib/standingOrders.ts</c> <c>scheduleText</c>): the
-    /// three repeats the form offers by name ("Every day", "Monday to Friday", "Every Monday") with a time, and any other
-    /// expression as it is. The words are English catalog keys. Thread-safe: no state.
+    /// A cron schedule of a standing order in the dashboard's words (<c>lib/standingOrders.ts</c> <c>scheduleText</c>): every
+    /// day, Monday to Friday or one weekday ("Every Friday") with a time, and any other expression as it is. The words are English catalog keys. Thread-safe: no state.
     /// </summary>
     public static class StandingOrderScheduleWords
     {
         #region Private-Members
 
-        private static readonly Regex _Named = new Regex(@"^(\d{1,2}) (\d{1,2}) \* \* (\*|1-5|1)$", RegexOptions.CultureInvariant);
+        private static readonly string[] _Weekdays = new[] { "Every Sunday", "Every Monday", "Every Tuesday", "Every Wednesday", "Every Thursday", "Every Friday", "Every Saturday", "Every Sunday" };
+
+        private static readonly Regex _Named = new Regex(@"^(\d{1,2}) (\d{1,2}) \* \* (\*|1-5|[0-7])$", RegexOptions.CultureInvariant);
 
         #endregion
 
         #region Public-Methods
 
         /// <summary>
-        /// Read a cron expression that the form knows by name.
+        /// Read a cron expression that can be said in words: every day, Monday to Friday or one weekday.
         /// </summary>
         /// <param name="expression">Cron expression, such as "0 6 * * 1".</param>
         /// <param name="days">The repeat as an English catalog key, such as "Every Monday"; empty when not named.</param>
         /// <param name="time">The time as HH:mm, such as "06:00"; empty when not named.</param>
-        /// <returns>True when the expression is one the form names.</returns>
+        /// <returns>True when the expression can be said in words.</returns>
         public static bool TryReadNamed(string? expression, out string days, out string time)
         {
             days = "";
@@ -36,7 +37,7 @@ namespace Armada.Core.Services
             int hour = Int32.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
             if (minute > 59 || hour > 23) return false;
             string repeat = match.Groups[3].Value;
-            days = repeat == "*" ? "Every day" : repeat == "1-5" ? "Monday to Friday" : "Every Monday";
+            days = repeat == "*" ? "Every day" : repeat == "1-5" ? "Monday to Friday" : _Weekdays[Int32.Parse(repeat, CultureInfo.InvariantCulture)];
             time = hour.ToString("00", CultureInfo.InvariantCulture) + ":" + minute.ToString("00", CultureInfo.InvariantCulture);
             return true;
         }

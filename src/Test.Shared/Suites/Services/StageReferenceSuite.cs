@@ -252,8 +252,7 @@ namespace Test.Shared.Suites.Services
                 Harness h = new Harness();
                 h.TestDb = await TestDatabaseHelper.CreateDatabaseAsync();
                 DatabaseDriver db = h.TestDb.Driver;
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 h.Settings = new ArmadaSettings
                 {
                     DocksDirectory = TestTemp.NewDirectory("stageref_docks"),

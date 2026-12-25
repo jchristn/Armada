@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Database
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -170,8 +171,7 @@ namespace Test.Shared.Suites.Database
                 HandoffArtifact kept = await db.HandoffArtifacts.CreateAsync(new HandoffArtifact { MissionId = live.Id }).ConfigureAwait(false);
                 HandoffArtifact orphan = await db.HandoffArtifacts.CreateAsync(new HandoffArtifact { MissionId = "msn_deleted" }).ConfigureAwait(false);
 
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 DataExpiryService expiry = new DataExpiryService(logging, TestDatabaseConfig.Type, testDb.ConnectionString, 30);
                 await expiry.PurgeExpiredDataAsync().ConfigureAwait(false);
 

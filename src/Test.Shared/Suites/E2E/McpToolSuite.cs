@@ -10,6 +10,7 @@ namespace Test.Shared.Suites.E2E
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -1336,8 +1337,7 @@ namespace Test.Shared.Suites.E2E
                 Voyage voyage = JsonHelper.Deserialize<Voyage>(voyageBody);
 
                 // A created mission takes no status from the request, so both are written as the server would have left them.
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 using DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
                 Mission blockedMission = await db.Missions.CreateAsync(new Mission("CancelBroadcastBlocked-" + suffix)
                 {

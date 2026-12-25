@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Services
     using Armada.Client;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services;
     using Test.Shared.Infrastructure;
     using Test.Shared.Suites.Tui;
     using Touchstone.Core;
@@ -49,6 +50,15 @@ namespace Test.Shared.Suites.Services
                 string text = await RunAsync(stub, "voyage", "list").ConfigureAwait(false);
                 AssertContains("vyg" + Tail, text, "the ID in one piece");
                 AssertContains("Add partial refunds", Flat(text), "the title");
+            }));
+            cases.Add(Case("order_words_weekday", "a weekly order on any weekday reads in words, as on the dashboard", () =>
+            {
+                AssertEqual("Every Friday at 15:00 (UTC)", StandingOrderScheduleWords.Cron("0 15 * * 5", null));
+                AssertEqual("Every Sunday at 09:30 (Europe/Berlin)", StandingOrderScheduleWords.Cron("30 9 * * 0", "Europe/Berlin"));
+                AssertEqual("Every Sunday at 09:30 (UTC)", StandingOrderScheduleWords.Cron("30 9 * * 7", ""));
+                AssertEqual("Every Monday at 06:00 (UTC)", StandingOrderScheduleWords.Cron("0 6 * * 1", null));
+                AssertEqual("Cron 0 15 * * 1,5 (UTC)", StandingOrderScheduleWords.Cron("0 15 * * 1,5", null));
+                return Task.CompletedTask;
             }));
             cases.Add(Case("order_words", "armada order list and wake list use the dashboard's words for what a wake found and when an order wakes", async () =>
             {

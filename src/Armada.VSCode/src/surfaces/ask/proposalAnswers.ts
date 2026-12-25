@@ -6,11 +6,12 @@
  */
 
 import * as vscode from 'vscode';
-import { answerInboxItem, ApiError, getInboxItem, NetworkError, snoozeInboxItem, TimeoutError } from 'armada-ai-client';
+import { answerInboxItem, ApiError, apiErrorCode, getInboxItem, NetworkError, snoozeInboxItem, TimeoutError } from 'armada-ai-client';
 import { answeredDetail, answeredElsewhereText } from '@dashboard/lib/answeredElsewhere';
 import { SNOOZE_CHOICES, scopeText } from '@dashboard/lib/approvals';
 import type { InboxAnswerRequest, Proposal } from 'armada-ai-client/types/models';
 import { describeError } from '../../transport/errors';
+import { signedInUserId } from '../../transport/hostClient';
 import { t, tf, TemplateParams } from '../../i18n';
 
 /** An answer to a request. */
@@ -24,9 +25,12 @@ export function translate(key: string, params?: TemplateParams): string {
   return params ? tf(key, params) : t(key);
 }
 
-/** Whether an error says the item no longer waits: someone answered it, or it expired. */
+/** The code of an approval refused because the proposal asks for something else than when it was read. */
+export const PROPOSAL_CHANGED = 'ProposalChanged';
+
+/** Whether an error says the item no longer waits: someone answered it, or it expired. A changed proposal still waits. */
 export function noLongerWaits(err: unknown): boolean {
-  return err instanceof ApiError && (err.status === 404 || err.status === 409);
+  return err instanceof ApiError && (err.status === 404 || err.status === 409) && apiErrorCode(err) !== PROPOSAL_CHANGED;
 }
 
 /** Whether an error leaves open whether the Admiral received the answer. */
@@ -35,10 +39,11 @@ export function answerUnknown(err: unknown): boolean {
 }
 
 /**
- * Answers the request with this id (the proposal's id) after asking what the answer needs.
+ * Answers the request with this id (the proposal's id) after asking what the answer needs. `argumentsBasis` is the
+ * proposal's argumentsBasis as it was shown: an approval of a proposal that asks for something else by now does not run.
  * @returns The proposal as the Admiral now has it when the answer was sent, else null, with what became of it.
  */
-export async function answerProposal(itemId: string, answer: ProposalAnswer): Promise<{ outcome: AnswerOutcome; proposal: Proposal | null }> {
+export async function answerProposal(itemId: string, answer: ProposalAnswer, argumentsBasis?: string | null): Promise<{ outcome: AnswerOutcome; proposal: Proposal | null }> {
   if (!itemId) return { outcome: 'cancelled', proposal: null };
   let request: InboxAnswerRequest;
   if (answer === 'snooze') return snooze(itemId);
@@ -54,9 +59,9 @@ export async function answerProposal(itemId: string, answer: ProposalAnswer): Pr
   } else if (answer === 'allow') {
     const confirmed = await confirmAllow(itemId);
     if (confirmed !== 'yes') return { outcome: confirmed === 'gone' ? 'gone' : 'cancelled', proposal: null };
-    request = { option: 'approve_and_allow', confirm: true };
+    request = { option: 'approve_and_allow', confirm: true, ...(argumentsBasis ? { argumentsBasis } : {}) };
   } else {
-    request = { option: 'approve' };
+    request = { option: 'approve', ...(argumentsBasis ? { argumentsBasis } : {}) };
   }
   try {
     const result = await answerInboxItem(itemId, request);
@@ -117,11 +122,15 @@ async function confirmAllow(itemId: string): Promise<'yes' | 'no' | 'gone'> {
 function answeredFirst(err: unknown): string | null {
   const given = answeredDetail(err);
   if (given?.code === 'Stale') return answeredElsewhereText(translate, given, null);
-  return given ? `${answeredElsewhereText(translate, given, null)} (${new Date(given.answeredUtc!).toLocaleString()})` : null;
+  return given ? `${answeredElsewhereText(translate, given, signedInUserId())} (${new Date(given.answeredUtc!).toLocaleString()})` : null;
 }
 
 /** Says what an answer that failed means, reading the item again when the connection broke before a reply. */
 export async function explainFailure(itemId: string, err: unknown): Promise<AnswerOutcome> {
+  if (apiErrorCode(err) === PROPOSAL_CHANGED) {
+    void vscode.window.showWarningMessage(`Armada: ${t('This request changed after you read it, so nothing ran. Open it again to read what it asks now.')}`);
+    return 'failed';
+  }
   if (noLongerWaits(err)) {
     void vscode.window.showInformationMessage(`Armada: ${answeredFirst(err) ?? t('This no longer waits for an answer.')}`);
     return 'gone';

@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Database
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Database.Sqlite;
     using Microsoft.Data.Sqlite;
@@ -254,8 +255,7 @@ namespace Test.Shared.Suites.Database
 
                 try
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     DatabaseDriver driver1 = new SqliteDatabaseDriver(connectionString, logging);
                     await driver1.InitializeAsync();
@@ -305,8 +305,7 @@ namespace Test.Shared.Suites.Database
 
                 try
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     DatabaseDriver driver = new SqliteDatabaseDriver(connectionString, logging);
                     int version = await driver.GetSchemaVersionAsync();

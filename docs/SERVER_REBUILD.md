@@ -10,7 +10,7 @@
 > **API status:** experimental. `POST /api/v1/server/rebuild`, `GET /api/v1/server/rebuild/status`,
 > `POST /api/v1/server/rollback`, and the `selfVesselId`, `rebuildSlotRetentionCount`, and `rebuildSupervisorHarborId`
 > settings are excluded from the compatibility promise ([COMPATIBILITY.md](COMPATIBILITY.md)).
-> **Last updated:** 2026-10-05
+> **Last updated:** 2026-12-24
 
 ### Implementation notes / deviations from the original plan
 
@@ -44,7 +44,7 @@
   `file://` URL), else its `LocalPath`; `SourcePath` in the request overrides both.
 - Slot names are `<yyyy-MM-dd_HHmmss>_<short-sha>` (UTC), so two builds of the same commit on one day get
   distinct slots.
-- A restart, a rebuild and a rollback need a global admin and are refused through the remote-access proxy. A rebuild answers `409`
+- A restart, a rebuild and a rollback need a global admin and are refused through the remote-access proxy. A rebuild builds and runs code on the Admiral's host as the Admiral, so it is also a person's act with a fresh elevation (`RunHostCommand` in [AUTHORITY.md](AUTHORITY.md#acts-that-stay-with-a-person)) and writes an `audit.command` event (source `ServerRebuild`); a token gets `403` `PersonOnly`. Changing `selfVesselId` takes the same elevation (`StoreHostCommand`). A rebuild answers `409`
   while another one runs. (The plan below also speaks of signals, which 2.0.0 removed.)
 - The replacement launch lives in `ReplacementProcessLauncher` (`src/Armada.Server/ReplacementProcessLauncher.cs`),
   shared by `server/restart`, rebuild, and rollback.
@@ -69,7 +69,7 @@ scope.
 
 ## Non-goals
 
-Crash recovery for an unplanned Admiral death stays out of scope -- that belongs
+Crash recovery for an unplanned Admiral death stays out of scope. That belongs
 to the OS (Task Scheduler / Run-key relaunch / `Restart=on-failure`), and folding
 it in here would distort the design. Every flow below is a *planned* operation, so
 the Admiral is always alive to hand off an instruction before it exits. Harbor is
@@ -78,7 +78,7 @@ never made a supervisor or a parent of the Admiral; it stays a peer.
 ## The core primitive: a deferred, one-shot relaunch
 
 The only hard part of a process restarting itself is that whatever relaunches the
-server cannot be the server -- it is gone by then. Armada already solves this for
+server cannot be the server: it is gone by then. Armada already solves this for
 the same-bits case. `POST /api/v1/server/restart`
 (`src/Armada.Server/Routes/StatusRoutes.cs`) calls `ReplacementProcessLauncher`
 (`src/Armada.Server/ReplacementProcessLauncher.cs`), which starts a detached child,
@@ -87,14 +87,14 @@ instance. The child blocks in `Program.WaitForPredecessorExitAsync()`
 (`src/Armada.Server/Program.cs`) until the old PID exits and the port frees,
 then binds.
 
-That baton -- a detached child that outlives its parent, gated on the old PID -- is
+That baton (a detached child that outlives its parent, gated on the old PID) is
 the whole trick. The rest of this plan does two things to it: point it at *new
 bits*, and add a peer that can perform the *health-gated rollback* a dead Admiral
 cannot perform itself.
 
 ## Deployment layout: A/B slots
 
-Publishing over the running exe is impossible on Windows -- it is file-locked,
+Publishing over the running exe is impossible on Windows: it is file-locked,
 which is exactly why `scripts/windows/update-startup.bat` stops the server
 before republishing and eats full-build downtime. Publish into a **new versioned
 slot** while the old server keeps running instead:
@@ -122,7 +122,7 @@ few seconds of the port handoff.
 ## Where Harbor fits (and where it does not)
 
 Harbor earns its place at exactly one point: the rollback watchdog. The Admiral can
-build, flip the pointer, and even launch the replacement itself -- but it cannot
+build, flip the pointer, and even launch the replacement itself, but it cannot
 notice that the *new* slot failed to boot and bring the *old* one back, because by
 then it is dead and the broken new process is the one that was meant to take over.
 Harbor holds a deferred, health-gated relaunch instruction for that window.
@@ -132,7 +132,7 @@ run in-process on the Admiral (backgrounded) or be dispatched to the on-box Harb
 via `IHostCommandExecutor` / `RemoteHostCommandExecutor`, selected the way
 `CaptainRuntimeToolCatalogService` already picks its executor by `HarborId`. Nice
 for keeping build load off the Admiral, not load-bearing for correctness. Skip the
-rollback and you can skip Harbor entirely -- the built-in baton pointed at the new
+rollback and you can skip Harbor entirely: the built-in baton pointed at the new
 slot delivers the whole button.
 
 ## Flows
@@ -193,7 +193,7 @@ Harbor executes the armed instruction:
 The `ARMADA_RESTART_WAIT_PID` handshake already stops the new process from binding
 until the old one is gone, so Harbor can fire the launch as soon as it receives the
 instruction. Any "wait N seconds" is a coarse floor, not the mechanism preventing a
-double-bind -- do not rely on a fixed sleep for correctness.
+double-bind. Do not rely on a fixed sleep for correctness.
 
 ---
 
@@ -206,7 +206,7 @@ existing baton, with an auto DB backup and live build log. A failed *boot* (rare
 than a failed build, which is already safe) needs a manual relaunch of the previous
 slot until Phase 2 lands.
 
-- [x] **T1 -- Slot layout + `current` pointer helper.**
+- [x] **T1: Slot layout + `current` pointer helper.**
   New `RebuildSlotManager` (`src/Armada.Core/Services/`, interface `IRebuildSlotManager` in
   `.../Interfaces/`): resolve slot dir, read/write `current` atomically, enumerate
   and prune slots to the retention count. Retention count is a configurable public
@@ -215,7 +215,7 @@ slot until Phase 2 lands.
   _Acceptance:_ unit test proves atomic pointer swap and prune-keeps-newest-N.
   _Notes:_
 
-- [x] **T2 -- `ServerRebuildRequest` model.**
+- [x] **T2: `ServerRebuildRequest` model.**
   One class per file in `src/Armada.Server/`. Fields (all optional): `SourcePath`
   (override; when null, resolve via `SelfVesselId` -> vessel `LocalPath`, see T13),
   `Ref` (branch/commit to build; defaults to `main` HEAD), `SkipDashboard`,
@@ -225,7 +225,7 @@ slot until Phase 2 lands.
   _Acceptance:_ deserializes from the route body; out-of-range timeout clamps.
   _Notes:_
 
-- [x] **T13 -- `SelfVesselId` designation.**
+- [x] **T13: `SelfVesselId` designation.**
   Add `ArmadaSettings.SelfVesselId` (nullable, `vsl_` prefix, default null) plus a
   dashboard field to set it (Server/Settings page). Rebuild resolves it to the
   Armada vessel's `LocalPath`; throw a specific, clear error if unset or if the
@@ -235,7 +235,7 @@ slot until Phase 2 lands.
   _Acceptance:_ unset -> actionable error; set -> rebuild resolves the right path.
   _Notes:_
 
-- [x] **T3 -- `IServerRebuildService` + `ServerRebuildService`.**
+- [x] **T3: `IServerRebuildService` + `ServerRebuildService`.**
   `src/Armada.Core/Services/` (+ interface in `.../Interfaces/`). Resolves the
   vessel `LocalPath` (T13), runs `git worktree add --detach <tmp> <ref>` at the
   chosen ref so the operator's working tree and any captain activity in `LocalPath`
@@ -248,13 +248,13 @@ slot until Phase 2 lands.
   `Failed` and leaves `current` untouched. All async methods take `CancellationToken`
   and check it around the long publish step. Throw specific exceptions (e.g. a
   domain `RebuildException`) with contextual messages, not bare `Exception`. No
-  `Console.WriteLine` -- use the injected logger.
+  `Console.WriteLine`; use the injected logger.
   _Acceptance:_ build-failure path never flips `current` and never stops the server;
   the operator's `LocalPath` checkout is unchanged after a rebuild; the throwaway
   worktree is removed even on failure.
   _Notes:_
 
-- [x] **T4 -- `POST /api/v1/server/rebuild` route.**
+- [x] **T4: `POST /api/v1/server/rebuild` route.**
   Add to `src/Armada.Server/Routes/StatusRoutes.cs` beside `server/restart`. Same
   auth guard (global admin). Returns
   `{ RebuildId, Slot, Sha, Status = "building" }` immediately; the build runs as a
@@ -263,27 +263,27 @@ slot until Phase 2 lands.
   _Acceptance:_ returns promptly; unauthorized returns 401/403 like `server/restart`.
   _Notes:_
 
-- [x] **T5 -- Slot-aware baton.**
+- [x] **T5: Slot-aware baton.**
   Generalize `LaunchReplacementProcess()` (now `ReplacementProcessLauncher`) to launch a
   caller-supplied slot exe (default: `current`) instead of only
   `Environment.ProcessPath`. `server/restart` now targets `current`.
   _Acceptance:_ restart still works with a single slot; rebuild launches the new slot.
   _Notes:_
 
-- [x] **T6 -- Auto DB backup before cutover.**
+- [x] **T6: Auto DB backup before cutover.**
   Call the existing `McpBackupTools` / SQLite online-backup path at rebuild step 2;
   record the backup path on the rebuild record.
   _Acceptance:_ a backup file exists before any cutover is attempted.
   _Notes:_
 
-- [x] **T7 -- Launcher `current`-awareness.**
+- [x] **T7: Launcher `current`-awareness.**
   `scripts/windows/start-armada-server.ps1` and `install-startup.bat` launch
   the exe named by `current` (`slots\<name>\Armada.Server.exe`), keeping the
   existing duplicate-instance guard (match by `ExecutablePath`).
   _Acceptance:_ a fresh reboot comes up on the slot named by `current`.
   _Notes:_
 
-- [x] **T8 -- Dashboard button + progress panel.**
+- [x] **T8: Dashboard button + progress panel.**
   `client.ts`: `rebuildServer(body?)` beside `restartServer` (~line 1030).
   `Server.tsx`: "Rebuild Armada" button beside "Restart Server" (~line 1300),
   confirm -> call -> toast -> health-poll pattern, `disabled={remoteProxyMode}`.
@@ -299,7 +299,7 @@ slot until Phase 2 lands.
 
 ### Phase 2 -- Harbor-assisted health-gated rollback
 
-- [x] **T9 -- `HarborDeferredLaunchRequest` protocol message.**
+- [x] **T9: `HarborDeferredLaunchRequest` protocol message.**
   Add to `src/Armada.Core/Harbor/` (one class per file) and document in
   `docs/HARBOR_PROTOCOL.md`. Fields: `LaunchExePath`, `WaitForPid`,
   `WorkingDirectory`, `HealthUrl`, `HealthTimeoutSeconds`, `FallbackExePath`,
@@ -308,7 +308,7 @@ slot until Phase 2 lands.
   _Acceptance:_ round-trips through the protocol; documented in HARBOR_PROTOCOL.md.
   _Notes:_
 
-- [x] **T10 -- Harbor-side handler.**
+- [x] **T10: Harbor-side handler.**
   On receipt: ACK immediately (so the Admiral knows it is armed before exiting);
   launch `LaunchExePath` with `ARMADA_RESTART_WAIT_PID = WaitForPid`; poll
   `HealthUrl` up to `HealthTimeoutSeconds`; on healthy report success over the link
@@ -320,14 +320,14 @@ slot until Phase 2 lands.
   _Acceptance:_ a deliberately-broken new slot triggers rollback to the previous slot.
   _Notes:_
 
-- [x] **T11 -- Wire rebuild step 5 to the handoff; optional Harbor build.**
+- [x] **T11: Wire rebuild step 5 to the handoff; optional Harbor build.**
   Rebuild sends `HarborDeferredLaunchRequest` when a supervising on-box Harbor is
   connected; otherwise fall back to the Phase 1 baton. Optionally dispatch the T3
   build through `RemoteHostCommandExecutor` when a Harbor is present.
   _Acceptance:_ rebuild works with Harbor (auto-rollback) and without (baton fallback).
   _Notes:_
 
-- [x] **T14 -- Operator-initiated rollback (post-successful-boot).**
+- [x] **T14: Operator-initiated rollback (post-successful-boot).**
   Distinct from the automatic health-gate in T10 (which covers the crash-loop case,
   where the new slot never migrated and a bare relaunch of the old slot is safe).
   This is a dashboard "Roll back to previous slot" action taken *after* the new
@@ -345,7 +345,7 @@ slot until Phase 2 lands.
 
 ### Optional
 
-- [ ] **T12 -- `rebuild_server` MCP tool.** (deferred -- not implemented)
+- [ ] **T12: `rebuild_server` MCP tool.** (deferred, not implemented)
   Only if parity with the `stop_server` MCP tool is wanted. If added, it obligates
   an `MCP_API.md` update (see Compliance). REST-only for now.
   _Notes:_ Deliberately skipped; the feature is REST + dashboard only.
@@ -357,7 +357,7 @@ slot until Phase 2 lands.
   new settings fields (`SelfVesselId`, `RebuildSlotRetentionCount`,
   `RebuildSupervisorHarborId`). Postman collection updated (Rebuild Armada, Rebuild
   Status, Rollback Rebuild requests + settings example).
-- [ ] **MCP_API.md** -- not applicable; T12 (the MCP tool) was deliberately skipped.
+- [ ] **MCP_API.md**: not applicable; T12 (the MCP tool) was deliberately skipped.
 - [x] **HARBOR_PROTOCOL.md** updated for `HarborDeferredLaunchRequest` /
   `HarborDeferredLaunchAck` (T9).
 - [x] **CODE_STYLE.md** conformance across all new C#: usings inside the namespace and
@@ -366,14 +366,14 @@ slot until Phase 2 lands.
   and `CancellationToken` on async; a specific exception type (`RebuildException`) with
   `<exception>` tags; guard clauses; one class/enum per file; no `Console.WriteLine` in
   library code. Verified by a clean 0-warning build.
-- [x] **Tests** added per BACKEND_TEST_ARCHITECTURE -- `RebuildSlotManagerSuite` (pointer
+- [x] **Tests** added per BACKEND_TEST_ARCHITECTURE: `RebuildSlotManagerSuite` (pointer
   swap, prune-keeps-active, enumerate) and `HarborDeferredLaunchProtocolSuite` (message
   round-trips); **6/6 passing** (`dotnet run --project src/Test.Automated`, suite
   filter `Services.RebuildSlotManager,Services.HarborDeferredLaunchProtocol`). A
   build-failure and a live Harbor-rollback E2E remain to add.
 - [x] **i18n / dashboard style** for T8: all new strings route through `t()`, no
   hard-coded copy; typechecks clean (`tsc --noEmit`).
-- [x] **README/CHANGELOG** -- README "Rebuilding Armada from the Dashboard" section
+- [x] **README/CHANGELOG**: README "Rebuilding Armada from the Dashboard" section
   and a CHANGELOG "Self-rebuild" entry.
 
 ## Decisions (resolved 2026-09-11)
@@ -400,6 +400,7 @@ Append a dated row whenever you advance a task. Keep newest at the bottom.
 |------|--------|---------|--------|
 | 2026-09-11 | (design) | -- | Initial plan drafted. |
 | 2026-09-11 | (design) | T2,T3,T8,T13,T14 | Resolved the three open questions: source = Armada vessel LocalPath via SelfVesselId; operator-picked ref built from a detached worktree; auto-restore DB backup on post-migration rollback. Added T13, T14. |
-| 2026-09-11 | (impl) | T8 | Branch dropdown (getVesselBranches) added to the rebuild ref control; Postman collection updated with the 3 server endpoints + settings fields; ran the new suites with the server stopped -- 6/6 passing; server relaunched. |
+| 2026-09-11 | (impl) | T8 | Branch dropdown (getVesselBranches) added to the rebuild ref control; Postman collection updated with the 3 server endpoints + settings fields; ran the new suites with the server stopped: 6/6 passing; server relaunched. |
 | 2026-09-11 | (impl) | T1-T14 | Implemented Phase 1 + Phase 2 end to end. Backend (SlotManager, ServerRebuildService, ReplacementProcessLauncher, rebuild/status/rollback routes, SelfVesselId + slot settings), Harbor deferred-launch protocol + handler + admiral delegation, slot-aware start script, dashboard button/ref input/LogViewer/rollback + self-vessel settings, SlotManager + Harbor-protocol test suites, REST_API.md + HARBOR_PROTOCOL.md. Core/Server/Harbor/Test.Shared build clean (0 warnings); dashboard tsc clean. Harbor cutover path not yet live-verified; T12 (MCP tool) skipped; Postman + build-failure/rollback E2E tests pending. |
 | 2026-10-05 | (docs) | -- | Doc pass for 1.0.0: status updated (shipped, experimental), stale line references replaced with symbol names, slot name format corrected, Linux/macOS startup scripts noted as not slot-aware. Postman requests exist; build-failure and live Harbor-rollback E2E tests are still not written. |
+| 2026-12-24 | (docs) | -- | Doc pass for 2.0.0: implementation notes checked against the source (routes, settings, slot names, startup and publish scripts, `ReplacementProcessLauncher`, person-only rebuild); no change needed. The live Harbor cutover and the two E2E tests are still open. |

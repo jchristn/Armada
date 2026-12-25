@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.Net.Http;
     using System.Text.Json;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -234,7 +235,7 @@ namespace Test.Shared.Suites.Services
                         await db.Driver.UsageSnapshots.CreateAsync(new UsageSnapshot { TenantId = "ten_retention6", HostId = "host6", AccountKey = "account6", CapturedUtc = now.AddDays(-8), Runtime = AgentRuntimeEnum.ClaudeCode }, new List<string> { "cpt_retention6" }, token).ConfigureAwait(false);
                     UsageSnapshot kept = await db.Driver.UsageSnapshots.CreateAsync(new UsageSnapshot { TenantId = "ten_retention6", HostId = "host6", AccountKey = "account6", CapturedUtc = now.AddDays(-7), Runtime = AgentRuntimeEnum.ClaudeCode }, null, token).ConfigureAwait(false);
                     await db.Driver.UsageSnapshots.UpsertLatestStateAsync(new UsageLatestState { TenantId = "ten_retention6", HostId = "host6", AccountKey = "account6", Runtime = AgentRuntimeEnum.ClaudeCode, LastGoodSnapshotId = kept.Id, LastGoodCapturedUtc = kept.CapturedUtc }, token).ConfigureAwait(false);
-                    RetentionService service = new RetentionService(db.Driver, new ArmadaSettings(), new LoggingModule(), () => now);
+                    RetentionService service = new RetentionService(db.Driver, new ArmadaSettings(), LocalLogging.Create(true), () => now);
                     AssertEqual(501, await service.PruneUsageSnapshotsAsync(token).ConfigureAwait(false));
                     AssertEqual(0, await service.PruneUsageSnapshotsAsync(token).ConfigureAwait(false));
                     AssertNotNull(await db.Driver.UsageSnapshots.ReadAsync(kept.Id, "ten_retention6", token).ConfigureAwait(false));

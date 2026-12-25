@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.Threading;
     using System.Threading.Tasks;
     using SyslogLogging;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -49,7 +50,7 @@ namespace Test.Shared.Suites.Services
                         stored.IsBuiltIn = true;
                         await testDb.Driver.PromptTemplates.CreateAsync(stored).ConfigureAwait(false);
 
-                        await new PromptTemplateService(testDb.Driver, new LoggingModule()).SeedDefaultsAsync().ConfigureAwait(false);
+                        await new PromptTemplateService(testDb.Driver, LocalLogging.Create(true)).SeedDefaultsAsync().ConfigureAwait(false);
 
                         PromptTemplate? after = await testDb.Driver.PromptTemplates.ReadByNameAsync("agent.launch_prompt").ConfigureAwait(false);
                         if (!content.StartsWith("Mine", StringComparison.Ordinal))
@@ -69,8 +70,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
@@ -103,7 +103,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("upgrade_partial_success_guidance_preserves_custom_edits", "Untouched earlier context guidance upgrades to the current text that requires complete work; an edited copy is kept", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
-                LoggingModule logging = new LoggingModule(); logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
                 await service.SeedDefaultsAsync().ConfigureAwait(false);
                 PromptTemplate template = (await testDb.Driver.PromptTemplates.ReadByNameAsync("mission.context_conservation").ConfigureAwait(false))!;
@@ -131,7 +131,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("concise_sections_upgrade_untouched_copies", "The 1.6 rules, progress signals and model context updates upgrade to the shorter 1.7.0 text when untouched; edited copies are kept", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
-                LoggingModule logging = new LoggingModule(); logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
                 await service.SeedDefaultsAsync().ConfigureAwait(false);
                 Dictionary<string, string[]> sections = new Dictionary<string, string[]>
@@ -161,7 +161,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("upgrade_progress_signals_adds_blocked_line_preserves_custom_edits", "An untouched built-in progress_signals template gains the blocked outcome line; an edited one is kept", TestTags.Positive, async () =>
             {
                 using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync();
-                LoggingModule logging = new LoggingModule(); logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
                 await service.SeedDefaultsAsync().ConfigureAwait(false);
                 PromptTemplate template = (await testDb.Driver.PromptTemplates.ReadByNameAsync("mission.progress_signals").ConfigureAwait(false))!;
@@ -190,8 +190,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
@@ -207,8 +206,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     // Do NOT seed -- the database is empty, so resolve should fall back to embedded defaults
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
@@ -224,8 +222,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
 
@@ -240,8 +237,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
 
@@ -276,8 +272,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
@@ -299,8 +294,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
@@ -329,8 +323,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
@@ -344,8 +337,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     PromptTemplateService service = new PromptTemplateService(testDb.Driver, logging);
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
@@ -364,7 +356,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    LoggingModule logging = new LoggingModule();
+                    LoggingModule logging = LocalLogging.Create(true);
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
                     PromptTemplate? row = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
@@ -390,7 +382,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    LoggingModule logging = new LoggingModule();
+                    LoggingModule logging = LocalLogging.Create(true);
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
                     PromptTemplate? row = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
@@ -424,7 +416,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    LoggingModule logging = new LoggingModule();
+                    LoggingModule logging = LocalLogging.Create(true);
                     PromptTemplateService templates = new PromptTemplateService(testDb.Driver, logging);
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
 
@@ -462,7 +454,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    PromptTemplateService templates = new PromptTemplateService(testDb.Driver, new LoggingModule());
+                    PromptTemplateService templates = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
 
                     PromptTemplate? ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
@@ -490,7 +482,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    PromptTemplateService templates = new PromptTemplateService(testDb.Driver, new LoggingModule());
+                    PromptTemplateService templates = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
                     await templates.SeedDefaultsAsync().ConfigureAwait(false);
 
                     PromptTemplate? ask = await testDb.Driver.PromptTemplates.ReadByNameAsync("executive.system").ConfigureAwait(false);
@@ -511,7 +503,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
+                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
                     Dictionary<string, string> previous = service._PreviousEmployeeContents;
                     foreach (KeyValuePair<string, string> entry in previous)
@@ -560,7 +552,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
+                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
                     foreach (string name in new[] { "employee.architect", "employee.worker", "employee.judge" })
                     {
@@ -583,7 +575,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
+                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
                     foreach (string name in new[] { "employee.architect", "employee.worker", "employee.judge" })
                     {
@@ -606,7 +598,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
+                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
                     foreach (string name in new[] { "employee.architect", "employee.worker", "employee.judge" })
                     {
@@ -629,7 +621,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
+                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
                     foreach (string name in new[] { "employee.architect", "employee.worker", "employee.judge" })
                     {
@@ -652,7 +644,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
+                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
                     foreach (string name in new[] { "employee.architect", "employee.worker", "employee.judge", "employee.test_engineer" })
                     {
@@ -675,7 +667,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
+                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
                     foreach (string name in new[] { "employee.architect", "employee.worker" })
                     {
@@ -725,7 +717,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
+                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
                     const string name = "mission.merge_conflict_avoidance";
                     PromptTemplate row = (await testDb.Driver.PromptTemplates.ReadByNameAsync(name).ConfigureAwait(false))!;
@@ -759,7 +751,7 @@ namespace Test.Shared.Suites.Services
             {
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                 {
-                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, new LoggingModule());
+                    PromptTemplateService service = new PromptTemplateService(testDb.Driver, LocalLogging.Create(true));
                     await service.SeedDefaultsAsync().ConfigureAwait(false);
                     foreach (string name in EmployeePromptImprovements.Additions.Keys)
                     {

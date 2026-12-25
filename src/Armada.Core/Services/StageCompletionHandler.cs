@@ -8,6 +8,7 @@ namespace Armada.Core.Services
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Releases;
     using Armada.Core.Settings;
     using SyslogLogging;
 
@@ -119,6 +120,7 @@ namespace Armada.Core.Services
             {
                 _CompletionRuns.Exit(missionId);
                 await _Context.ReviewResumption.OnCompletionEndedAsync(missionId, token).ConfigureAwait(false);
+                await _Context.MissionHandoffService.SettleAfterCompletionAsync(missionId, token).ConfigureAwait(false);
             }
         }
 
@@ -380,8 +382,11 @@ namespace Armada.Core.Services
 
             string? judgeBlockReason = null;
             string? outputReviewNote = null;
+            bool verifiesRelease = false;
             if (!failedForScopeViolation && DutyResolver.Of(mission) == DutyEnum.Judge)
             {
+                // AG-8.39: a release runs in no voyage, so a blocked Verify gets the advice of a release, not of a voyage.
+                verifiesRelease = await ReleasePipeline.VerifiesAsync(_Database, mission, token).ConfigureAwait(false);
                 // Only the structured [ARMADA:VERDICT] protocol line counts; a missing or conflicting verdict is no
                 // verdict, which blocks landing. A single unambiguous verdict in a nearby non-canonical form is repaired
                 // (the canonical line is appended below the original output); anything ambiguous stays no verdict.
@@ -481,6 +486,13 @@ namespace Armada.Core.Services
                         judgeBlockReason = blockingReason;
                         _Logging.Warn(_Header + "judge mission " + mission.Id + " blocked landing, sent to review: " + blockingReason);
                     }
+                    else if (!rejectedPass && isBlockingVerdict && exhibitsAffectedCase
+                        && await _Context.ReviewResumption.HoldAsync(mission, captain.Id, token).ConfigureAwait(false))
+                    {
+                        // A blocking finding of this review is in dispute: the review waits for the decision instead of failing
+                        // the voyage. Upheld sends the work back to its builder; overruled runs the review again.
+                        _Logging.Info(_Header + "judge mission " + mission.Id + " (" + blockingReason + ") waits for the decision of a dispute");
+                    }
                     else if ((rejectedPass || !isBlockingVerdict || !exhibitsAffectedCase)
                         && await _Context.OutputRepairService.TryScheduleOutputRepairAsync(mission, blockingReason, token).ConfigureAwait(false))
                     {
@@ -495,7 +507,8 @@ namespace Armada.Core.Services
                         if (rejectedPass || !isBlockingVerdict || !exhibitsAffectedCase)
                             blockingReason = _Context.OutputRepairService.AppendRepairHistory(blockingReason, mission);
                         mission.CompletedUtc = DateTime.UtcNow;
-                        mission.FailureReason = blockingReason + (reworkUnavailableReason == null ? String.Empty
+                        mission.FailureReason = blockingReason + (verifiesRelease ? "\n" + ReleasePipeline.VerifyFailedAdvice
+                            : reworkUnavailableReason == null ? String.Empty
                             : reworkUnavailableReason == MissionReworkService.InDispute ? "\n" + reworkUnavailableReason
                             : "\n" + reworkUnavailableReason + "\nRemediation: Read this Judge's affected-case report and correct the identified code or configuration defects. Dispatch a follow-up mission using the preserved work branch and an independent Judge; keep strict selection unless you explicitly choose a different captain. Rejected work has not been approved for landing.");
                         mission.FailureKind = MissionFailureKindEnum.JudgeRejected;
@@ -537,6 +550,14 @@ namespace Armada.Core.Services
                 {
                     reworkScheduled = true;
                     _Logging.Info(_Header + mission.EmployeeName + " mission " + mission.Id + " reported a blocking defect; sent back to the Worker for rework");
+                }
+
+                // A block whose finding is in dispute waits for the decision, as a Judge's does.
+                if (!reworkScheduled && verifierCaseShown && !mission.RequiresReview
+                    && await _Context.ReviewResumption.HoldAsync(mission, captain.Id, token).ConfigureAwait(false))
+                {
+                    reworkScheduled = true;
+                    _Logging.Info(_Header + mission.EmployeeName + " mission " + mission.Id + " reported a blocking defect that is in dispute; it waits for the decision");
                 }
 
                 // A block that can be neither repaired nor sent back fails the stage. A review-gated stage whose block shows no
@@ -603,7 +624,9 @@ namespace Armada.Core.Services
                 mission.CompletedUtc = DateTime.UtcNow;
                 mission.ReviewRequestedUtc = DateTime.UtcNow;
                 mission.ReviewDeadlineUtc = await ReviewDeadlineAsync(mission, token).ConfigureAwait(false);
-                mission.ReviewComment = judgeBlockReason != null
+                mission.ReviewComment = judgeBlockReason != null && verifiesRelease
+                    ? "Judge blocked the release: " + judgeBlockReason + ". " + ReleasePipeline.VerifyReviewAdvice
+                    : judgeBlockReason != null
                     ? "Judge blocked landing: " + judgeBlockReason + ". Approve to land the work anyway, or deny: FailPipeline stops the pipeline, RetryStage runs the Judge again."
                     : outputReviewNote != null ? "Its result failed the employee's output checks: " + outputReviewNote + ". Approve to accept it anyway, or deny." : null;
                 mission.ReviewedByUserId = null;
@@ -617,7 +640,7 @@ namespace Armada.Core.Services
 
             // Pipeline handoff: if missions in the same voyage depend on this one, prepare them
             bool preparedDownstreamStages = false;
-            if (!failedForScopeViolation && !awaitingManualReview)
+            if (!failedForScopeViolation && !awaitingManualReview && !MissionStateMachine.IsWaiting(mission.Status))
             {
                 preparedDownstreamStages = await _Context.MissionHandoffService.TryHandoffToNextStageAsync(mission, token).ConfigureAwait(false);
             }
@@ -630,7 +653,8 @@ namespace Armada.Core.Services
 
             // A review that no stage reads is settled here too, so its findings are up to date when the voyage ends. The
             // recorder of the attempt adds the outcome to this artifact.
-            if ((mission.Status == MissionStatusEnum.WorkProduced || mission.Status == MissionStatusEnum.Failed) && FindingContract.Reviews(DutyResolver.OfOrBuild(mission)))
+            if ((mission.Status == MissionStatusEnum.WorkProduced || mission.Status == MissionStatusEnum.Failed || mission.Status == MissionStatusEnum.AwaitingAnswer)
+                && FindingContract.Reviews(DutyResolver.OfOrBuild(mission)))
                 await new HandoffArtifactService(_Database, _Logging, _Context.Findings).RecordAttemptAsync(mission, null, captain, null, token).ConfigureAwait(false);
 
             if (mission.Status == MissionStatusEnum.Failed ||
@@ -820,6 +844,7 @@ namespace Armada.Core.Services
             {
                 _CompletionRuns.Exit(missionId);
                 await _Context.ReviewResumption.OnCompletionEndedAsync(missionId, token).ConfigureAwait(false);
+                await _Context.MissionHandoffService.SettleAfterCompletionAsync(missionId, token).ConfigureAwait(false);
             }
         }
 
@@ -1136,8 +1161,9 @@ namespace Armada.Core.Services
             mission.CompletedUtc = DateTime.UtcNow;
             mission.ReviewRequestedUtc = DateTime.UtcNow;
             mission.ReviewDeadlineUtc = await ReviewDeadlineAsync(mission, token).ConfigureAwait(false);
-            if (holdApproval != null) mission.RequiresReview = true;
-            mission.ReviewComment = "Auto-land held: " + (decision.HoldReason ?? "change exceeds auto-land rules");
+            // Every hold waits for a person's decision, so review/approve and review/deny answer it (issue 124).
+            mission.RequiresReview = true;
+            mission.ReviewComment = "Auto-land held: " + (decision.HoldReason ?? "change exceeds auto-land rules") + ". Approve to land the change, or deny.";
             mission.ReviewedByUserId = null;
             mission.ReviewedUtc = null;
             if (!await _Service.Transitions.TryTransitionAsync(mission, new[] { holdStatusBefore }, MissionStatusEnum.Review, null, token).ConfigureAwait(false)) return true;
@@ -1157,6 +1183,32 @@ namespace Armada.Core.Services
             if (!await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Complete, null, token).ConfigureAwait(false)) return false;
             await RecordFinishedWithoutLandingAsync(mission, token).ConfigureAwait(false);
             await ReleaseWorkspaceAsync(mission, token).ConfigureAwait(false);
+            return true;
+        }
+
+        /// <summary>
+        /// Whether a mission lands nothing: a read-only mode (Audit, Research) writes a report, and a mission without a dock has no branch.
+        /// </summary>
+        internal static bool LandsNothing(Mission mission)
+        {
+            return MissionModeContract.IsReadOnly(mission.Mode) || mission.WorkspaceKind != WorkspaceKindEnum.Dock;
+        }
+
+        /// <summary>
+        /// Finish an approved review of a mission that lands nothing, as the completion path finishes one that needed no review
+        /// (AG-8.39). A Judge has no diff, so sending it to landing would leave it WorkProduced for ever.
+        /// </summary>
+        internal async Task<bool> FinishApprovedWithoutLandingAsync(Mission mission, CancellationToken token)
+        {
+            if (!LandsNothing(mission) || mission.Status != MissionStatusEnum.WorkProduced) return false;
+            mission.CompletedUtc = DateTime.UtcNow;
+            if (!await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.Complete, null, token).ConfigureAwait(false)) return false;
+            _Logging.Info(_Header + "approved review of mission " + mission.Id + " completed without landing (no commit expected)");
+            if (mission.WorkspaceKind != WorkspaceKindEnum.Dock)
+            {
+                await RecordFinishedWithoutLandingAsync(mission, token).ConfigureAwait(false);
+                await ReleaseWorkspaceAsync(mission, token).ConfigureAwait(false);
+            }
             return true;
         }
 

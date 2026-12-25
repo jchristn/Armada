@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { apiErrorMessage, enumerateEmployees, getUpgradeReport, markUpgradeReportSeen } from 'armada-ai-client';
-import type { CredentialClient, Employee, UpgradeReportPage } from 'armada-ai-client/types/models';
+import { apiErrorMessage, enumerateEmployees, getEmployeeByName, getUpgradeReport, listCaptains, markUpgradeReportSeen, updateEmployee } from 'armada-ai-client';
+import type { CredentialClient, Employee, UpgradeFinding, UpgradeReportPage } from 'armada-ai-client/types/models';
 import GrantAuthorityDialog from '../components/executives/GrantAuthorityDialog';
 import CopyButton from '../components/shared/CopyButton';
 import PageHeader from '../components/shared/PageHeader';
@@ -9,7 +9,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/shared/State
 import { useLocale } from '../context/LocaleContext';
 import { useNotifications } from '../context/NotificationContext';
 import { cliPermissionsHref } from '../lib/navTargets';
-import { approvalAnswer, CONNECT_COMMAND, findingGroups, findingMessage, findingSubject, HARBORS_PATH, reportLists, SIGN_IN_COMMAND, WHAT_MOVED } from '../lib/whatChanged';
+import { approvalAnswer, CONNECT_COMMAND, findingGroups, findingMessage, findingSubject, HARBORS_PATH, keepAsItWas, keepsAsItWas, reportLists, SIGN_IN_COMMAND, WHAT_MOVED } from '../lib/whatChanged';
 
 /** What the last upgrade changed for this person: what moved, how to sign in, which Harbors to update, and the stored report. */
 /**
@@ -28,6 +28,22 @@ export default function WhatChanged() {
   const [granting, setGranting] = useState(false);
   const [granted, setGranted] = useState(false);
   const [error, setError] = useState('');
+  // What "Keep as it was" did for each finding, by its place on the page.
+  const [kept, setKept] = useState<Record<string, { busy?: boolean; text?: string; failed?: boolean }>>({});
+
+  async function keep(key: string, finding: UpgradeFinding) {
+    setKept((before) => ({ ...before, [key]: { busy: true } }));
+    try {
+      const done = await keepAsItWas(finding, { getEmployeeByName, listCaptains, updateEmployee });
+      const words = [done.added.length > 0
+        ? t('Added to the captain priorities of {{employee}}: {{captains}}.', { employee: done.employee.name, captains: done.added.join(', ') })
+        : t('The captain priorities of {{employee}} already name these captains.', { employee: done.employee.name })];
+      if (done.missing.length > 0) words.push(t('No longer here: {{captains}}.', { captains: done.missing.join(', ') }));
+      setKept((before) => ({ ...before, [key]: { text: words.join(' ') } }));
+    } catch (err: unknown) {
+      setKept((before) => ({ ...before, [key]: { text: apiErrorMessage(err, t('The captain priorities were not changed.')), failed: true } }));
+    }
+  }
 
   const load = useCallback(async () => {
     setError('');
@@ -84,7 +100,7 @@ export default function WhatChanged() {
           <h3>{t('Harbors to update')}</h3>
           <p>{t('These computers get no work until you install the new version of Harbor on them.')}</p>
           <ul>{page.harbors.map((harbor) => <li key={harbor.id}>{harbor.name}{harbor.osPlatform ? ` (${harbor.osPlatform})` : ''}</li>)}</ul>
-          <Link to={HARBORS_PATH}>{t('Open Harbors')}</Link>
+          <p><Link to={HARBORS_PATH}>{t('Open Harbors')}</Link></p>
         </section>
       )}
 
@@ -93,13 +109,25 @@ export default function WhatChanged() {
           <h3>{t(group.title)}</h3>
           <p>{t(group.text)}</p>
           <ul className="what-changed-list">
-            {group.findings.map((finding, index) => (
-              <li key={`${finding.kind}-${finding.subject}-${index}`}>
-                <strong data-i18n-skip={finding.subjectKey ? undefined : 'true'}>{findingSubject(t, finding)}</strong>
-                <span>{findingMessage(t, finding)}</span>
-                {approvalAnswer(finding) === 'rules' && <Link to={cliPermissionsHref({ section: 'rules' })}>{t('Open the rules for commands')}</Link>}
-              </li>
-            ))}
+            {group.findings.map((finding, index) => {
+              const key = `${finding.kind}-${finding.subject}-${index}`;
+              const state = kept[key];
+              return (
+                <li key={key}>
+                  <strong data-i18n-skip={finding.subjectKey ? undefined : 'true'}>{findingSubject(t, finding)}</strong>
+                  <span>{findingMessage(t, finding)}</span>
+                  {approvalAnswer(finding) === 'rules' && <Link to={cliPermissionsHref({ section: 'rules' })}>{t('Open the rules for commands')}</Link>}
+                  {keepsAsItWas(finding) && (state?.text && !state.failed
+                    ? <span role="status">{state.text}</span>
+                    : (
+                      <span className="what-changed-keep">
+                        <button type="button" className="btn btn-sm btn-primary" disabled={state?.busy} onClick={() => void keep(key, finding)} title={t('Adds these captains to the end of the captain priorities of {{employee}}, so that they work as before the update.', { employee: finding.messageParams?.employee ?? '' })}>{state?.busy ? t('Saving...') : t('Keep as it was')}</button>
+                        {state?.failed && <span className="text-danger" role="alert">{state.text}</span>}
+                      </span>
+                    ))}
+                </li>
+              );
+            })}
           </ul>
           {group.key === 'approvals' && executive && (
             <p className="what-changed-grant">

@@ -2,6 +2,7 @@ namespace Test.Shared.Infrastructure
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Net.Http;
     using System.Text.Json.Nodes;
     using System.Threading.Tasks;
@@ -54,6 +55,23 @@ namespace Test.Shared.Infrastructure
         /// <summary>Id of the Harbor that <see cref="FuzzPrincipalEnum.HarborCredential"/> belongs to.</summary>
         public string HarborId { get; private set; } = "";
 
+        /// <summary>
+        /// Text in the name of everything of the tenant, so a reply that carries it to a caller of another tenant shows.
+        /// </summary>
+        public const string HomeMarker = "zzfuzzhomezz";
+
+        /// <summary>The mission the mission run works on.</summary>
+        public string MissionId { get; private set; } = "";
+
+        /// <summary>The captain that runs the mission and the turn.</summary>
+        public string CaptainId { get; private set; } = "";
+
+        /// <summary>The personal token record of the owner.</summary>
+        public string OwnerCredentialId { get; private set; } = "";
+
+        /// <summary>The tenant of <see cref="FuzzPrincipalEnum.ForeignOwnerToken"/> and its session.</summary>
+        public string ForeignTenantId { get; private set; } = "";
+
         /// <summary>Tokens by principal. Anonymous has none.</summary>
         public Dictionary<FuzzPrincipalEnum, string> Tokens { get; } = new Dictionary<FuzzPrincipalEnum, string>();
 
@@ -92,8 +110,7 @@ namespace Test.Shared.Infrastructure
         /// <returns>The driver; the caller disposes it.</returns>
         public async Task<DatabaseDriver> OpenDatabaseAsync()
         {
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             DatabaseDriver db = DatabaseDriverFactory.Create(Server.Settings.Database, quiet);
             await db.InitializeAsync().ConfigureAwait(false);
             return db;
@@ -132,7 +149,58 @@ namespace Test.Shared.Infrastructure
         /// <returns>True for a session.</returns>
         public static bool IsSession(FuzzPrincipalEnum principal)
         {
-            return principal == FuzzPrincipalEnum.MemberSession || principal == FuzzPrincipalEnum.OwnerSession;
+            return principal == FuzzPrincipalEnum.MemberSession || principal == FuzzPrincipalEnum.OwnerSession || principal == FuzzPrincipalEnum.AdminSession
+                || principal == FuzzPrincipalEnum.ForeignOwnerSession;
+        }
+
+        /// <summary>
+        /// Whether a principal is a person, by a token or a session.
+        /// </summary>
+        /// <param name="principal">Principal.</param>
+        /// <returns>True for a person.</returns>
+        public static bool IsPerson(FuzzPrincipalEnum principal)
+        {
+            return IsSession(principal) || principal == FuzzPrincipalEnum.MemberToken || principal == FuzzPrincipalEnum.OwnerToken || principal == FuzzPrincipalEnum.AdminToken
+                || principal == FuzzPrincipalEnum.ForeignOwnerToken;
+        }
+
+        /// <summary>
+        /// Whether a principal belongs to the other tenant.
+        /// </summary>
+        /// <param name="principal">Principal.</param>
+        /// <returns>True for the other tenant.</returns>
+        public static bool IsForeign(FuzzPrincipalEnum principal)
+        {
+            return principal == FuzzPrincipalEnum.ForeignOwnerToken || principal == FuzzPrincipalEnum.ForeignOwnerSession;
+        }
+
+        /// <summary>
+        /// The ids of the tenant's own records, which no caller of another tenant may see or reach.
+        /// </summary>
+        /// <returns>Ids.</returns>
+        public List<string> HomeIds()
+        {
+            return new List<string> { TenantId, OwnerId, Vessel.Id, OtherVessel.Id, Executive.Id, Report.Id, ConversationId, HarborId, MissionId, CaptainId, OwnerCredentialId };
+        }
+
+        /// <summary>
+        /// The id of the tenant's own record that a path or argument name points at, or null when the tenant has none.
+        /// </summary>
+        /// <param name="name">A path segment before a parameter (vessels) or an argument name (vesselId).</param>
+        /// <returns>The id, or null.</returns>
+        public string? HomeIdFor(string name)
+        {
+            string key = name.ToLowerInvariant();
+            if (key.StartsWith("vessel", StringComparison.Ordinal)) return Vessel.Id;
+            if (key.StartsWith("employee", StringComparison.Ordinal) || key.StartsWith("parentemployee", StringComparison.Ordinal) || key.StartsWith("persona", StringComparison.Ordinal)) return Executive.Id;
+            if (key.StartsWith("mission", StringComparison.Ordinal)) return MissionId;
+            if (key.StartsWith("conversation", StringComparison.Ordinal)) return ConversationId;
+            if (key.StartsWith("harbor", StringComparison.Ordinal)) return HarborId;
+            if (key.StartsWith("captain", StringComparison.Ordinal)) return CaptainId;
+            if (key.StartsWith("user", StringComparison.Ordinal)) return OwnerId;
+            if (key.StartsWith("tenant", StringComparison.Ordinal)) return TenantId;
+            if (key.StartsWith("credential", StringComparison.Ordinal)) return OwnerCredentialId;
+            return null;
         }
 
         /// <summary>
@@ -212,31 +280,40 @@ namespace Test.Shared.Infrastructure
         {
             E2ETenantUser owner;
             E2ETenantUser member;
+            E2ETenantUser foreign;
             using (HttpClient admin = Server.CreateRestClient(true))
             {
                 owner = await E2ETenantUser.CreateAsync(admin, "fuzz-owner", true).ConfigureAwait(false);
                 member = await E2ETenantUser.CreateAsync(admin, "fuzz-member", false, owner.TenantId).ConfigureAwait(false);
+                foreign = await E2ETenantUser.CreateAsync(admin, "fuzz-foreign", true).ConfigureAwait(false);
             }
+
+            ForeignTenantId = foreign.TenantId;
 
             TenantId = owner.TenantId;
             OwnerId = owner.UserId;
             Owner = await TestAdmin.SignInAsync(Server.Server, TenantId, OwnerId).ConfigureAwait(false);
             TestAdmin memberSession = await TestAdmin.SignInAsync(Server.Server, TenantId, member.UserId).ConfigureAwait(false);
+            TestAdmin foreignSession = await TestAdmin.SignInAsync(Server.Server, ForeignTenantId, foreign.UserId).ConfigureAwait(false);
+            TestAdmin adminSession = await TestAdmin.SignInAsync(Server.Server).ConfigureAwait(false);
             CredentialService credentials = Server.Server.Components.Credentials;
 
             using DatabaseDriver db = await OpenDatabaseAsync().ConfigureAwait(false);
-            Vessel = await db.Vessels.CreateAsync(new Vessel("fuzz vessel 1", "https://example.invalid/fuzz/one.git") { TenantId = TenantId, UserId = OwnerId }).ConfigureAwait(false);
-            OtherVessel = await db.Vessels.CreateAsync(new Vessel("fuzz vessel 2", "https://example.invalid/fuzz/two.git") { TenantId = TenantId, UserId = OwnerId }).ConfigureAwait(false);
-            Executive = await db.Employees.CreateAsync(new Employee("fuzz executive", "employee.worker") { TenantId = TenantId, OwnerUserId = OwnerId, HasOffice = true }).ConfigureAwait(false);
-            Report = await db.Employees.CreateAsync(new Employee("fuzz report", "employee.worker") { TenantId = TenantId, ParentEmployeeId = Executive.Id }).ConfigureAwait(false);
-            Captain captain = await db.Captains.CreateAsync(new Captain("fuzz captain") { TenantId = TenantId, UserId = OwnerId, State = CaptainStateEnum.Working }).ConfigureAwait(false);
-            Mission mission = await db.Missions.CreateAsync(new Mission("fuzz mission", "x")
+            Vessel = await db.Vessels.CreateAsync(new Vessel("fuzz vessel 1 " + HomeMarker, "https://example.invalid/fuzz/one.git") { TenantId = TenantId, UserId = OwnerId }).ConfigureAwait(false);
+            OtherVessel = await db.Vessels.CreateAsync(new Vessel("fuzz vessel 2 " + HomeMarker, "https://example.invalid/fuzz/two.git") { TenantId = TenantId, UserId = OwnerId }).ConfigureAwait(false);
+            Executive = await db.Employees.CreateAsync(new Employee("fuzz executive " + HomeMarker, "employee.worker") { TenantId = TenantId, OwnerUserId = OwnerId, HasOffice = true }).ConfigureAwait(false);
+            Report = await db.Employees.CreateAsync(new Employee("fuzz report " + HomeMarker, "employee.worker") { TenantId = TenantId, ParentEmployeeId = Executive.Id }).ConfigureAwait(false);
+            Captain captain = await db.Captains.CreateAsync(new Captain("fuzz captain " + HomeMarker) { TenantId = TenantId, UserId = OwnerId, State = CaptainStateEnum.Working }).ConfigureAwait(false);
+            Mission mission = await db.Missions.CreateAsync(new Mission("fuzz mission " + HomeMarker, "x " + HomeMarker)
             {
                 TenantId = TenantId, UserId = OwnerId, EmployeeId = Report.Id, EmployeeName = Report.Name, VesselId = Vessel.Id, CaptainId = captain.Id, Status = MissionStatusEnum.InProgress
             }).ConfigureAwait(false);
-            Conversation conversation = await db.Conversations.CreateAsync(new Conversation { TenantId = TenantId, UserId = OwnerId, Title = "fuzz", EmployeeId = Executive.Id }).ConfigureAwait(false);
+            Conversation conversation = await db.Conversations.CreateAsync(new Conversation { TenantId = TenantId, UserId = OwnerId, Title = "fuzz " + HomeMarker, EmployeeId = Executive.Id }).ConfigureAwait(false);
             ConversationId = conversation.Id;
-            Harbor harbor = await db.Harbors.CreateAsync(new Harbor { Name = "fuzz harbor", TenantId = TenantId, UserId = OwnerId }).ConfigureAwait(false);
+            MissionId = mission.Id;
+            CaptainId = captain.Id;
+            OwnerCredentialId = (await db.Credentials.EnumerateByUserAsync(TenantId, OwnerId).ConfigureAwait(false)).Select(c => c.Id).OrderBy(c => c, StringComparer.Ordinal).First();
+            Harbor harbor = await db.Harbors.CreateAsync(new Harbor { Name = "fuzz harbor " + HomeMarker, TenantId = TenantId, UserId = OwnerId }).ConfigureAwait(false);
             HarborId = harbor.Id;
 
             Tokens[FuzzPrincipalEnum.Garbage] = "arm_" + new string('x', 40);
@@ -244,6 +321,10 @@ namespace Test.Shared.Infrastructure
             Tokens[FuzzPrincipalEnum.OwnerToken] = owner.BearerToken;
             Tokens[FuzzPrincipalEnum.MemberSession] = memberSession.Session;
             Tokens[FuzzPrincipalEnum.OwnerSession] = Owner.Session;
+            Tokens[FuzzPrincipalEnum.AdminToken] = Server.Admin.Token;
+            Tokens[FuzzPrincipalEnum.AdminSession] = adminSession.Session;
+            Tokens[FuzzPrincipalEnum.ForeignOwnerToken] = foreign.BearerToken;
+            Tokens[FuzzPrincipalEnum.ForeignOwnerSession] = foreignSession.Session;
             Tokens[FuzzPrincipalEnum.HarnessToken] = (await credentials.CreateAsync(TenantId, OwnerId, CredentialKindEnum.Harness, "fuzz harness").ConfigureAwait(false)).BearerToken!;
             Tokens[FuzzPrincipalEnum.HarborCredential] = (await credentials.CreateAsync(TenantId, OwnerId, CredentialKindEnum.Harbor, "fuzz harbor", harbor.Id).ConfigureAwait(false)).BearerToken!;
             Tokens[FuzzPrincipalEnum.ProvisioningCredential] = (await credentials.CreateAsync(Constants.DefaultTenantId, Constants.DefaultUserId, CredentialKindEnum.Provisioning, "fuzz provisioning").ConfigureAwait(false)).BearerToken!;
@@ -259,8 +340,7 @@ namespace Test.Shared.Infrastructure
             Tokens[FuzzPrincipalEnum.RevokedToken] = revoked.BearerToken!;
             await db.Credentials.DeleteAsync(TenantId, revoked.Id).ConfigureAwait(false);
             Tokens[FuzzPrincipalEnum.MissionRun] = await RunTokenFixture.ForMissionAsync(db, mission.Id).ConfigureAwait(false);
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             Turn turn = await new TurnService(db, quiet).CreateAsync(new Turn { TenantId = TenantId, UserId = OwnerId, ConversationId = conversation.Id, CaptainId = captain.Id, EmployeeId = Executive.Id }).ConfigureAwait(false);
             AssertTrue(await db.Turns.TryClaimAsync(turn.Id, captain.Id, 32, 64).ConfigureAwait(false), "the turn runs");
             turn = (await db.Turns.ReadAsync(turn.Id).ConfigureAwait(false))!;

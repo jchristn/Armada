@@ -473,8 +473,7 @@ namespace Test.Shared.Suites.Services
                 using (CursorShimScope shim = CursorShimScope.Create())
                 {
                     AgentLifecycleHandler handler = CreateHandler(testDb.Driver, out ArmadaSettings settings, shim.ShimPath);
-                    LoggingModule tokenLogging = new LoggingModule();
-                    tokenLogging.Settings.EnableConsole = false;
+                    LoggingModule tokenLogging = LocalLogging.Create();
                     RunTokenService tokens = new RunTokenService(testDb.Driver, tokenLogging);
                     handler.SetRunTokenService(tokens);
                     string worktreePath = Path.Combine(Path.GetTempPath(), "armada_cursor_token_" + Guid.NewGuid().ToString("N"));
@@ -1525,8 +1524,7 @@ namespace Test.Shared.Suites.Services
 
         private static LoggingModule CreateLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -200,8 +201,7 @@ namespace Test.Shared.Suites.Services
 
         private static MissionService CreateMissionService(TestDatabase testDb, ArmadaSettings settings)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             settings.DocksDirectory = Path.Combine(Path.GetTempPath(), "armada_ladder_docks_" + Guid.NewGuid().ToString("N"));
             settings.ReposDirectory = Path.Combine(Path.GetTempPath(), "armada_ladder_repos_" + Guid.NewGuid().ToString("N"));
             StubGitService git = new StubGitService();

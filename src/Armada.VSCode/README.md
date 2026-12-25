@@ -17,13 +17,15 @@ The Armada icon in the activity bar opens nine views: **Needs You** (what waits 
 **Conversations** (its conversation list), **Briefs and Reports**, **Standing Orders**, **Releases**, **Organization** (your employees, each under its manager), **Missions**
 and **Manage** (everything else, in one tree laid out like the dashboard's navigation). Briefs and Reports, Standing Orders,
 Releases, Organization, Missions and Manage are collapsed at first. They
-update live from the Admiral's event stream. A status bar item shows the active mission count (click it
+update live from the Admiral's event stream; Needs You also reads again every 20 seconds, for what comes due by time
+alone (a message that has waited five minutes for a captain). A status bar item shows the active mission count (click it
 for Missions). A second one counts what needs you, while something does: point at it for how many requests wait for your
 answer, the item that has waited the longest and how often people had to act in the last seven days; click it for Needs You.
 A third one, on a warning background, appears while work is frozen (click it for the freezes and who can release them).
 
-- **Needs You**: what waits for your answer first, then problems to fix, then what is good to know, 25 at a time with
-  **Show more**. Click an item to open the page where it is acted on. A request from an employee has **Approve** and
+- **Needs You**: what waits for your answer first, then problems to fix, then what is good to know, each with its count
+  and 25 at a time with **Show more**, so a long list of one never hides the others. Click an item to open the page
+  where it is acted on. A request from an employee has **Approve** and
   **Deny** buttons inline, and its menu adds **Approve and Allow From Now On...** (shows what the employee may then do
   without asking, how often such requests were approved and denied, and where to take it back, then asks to confirm;
   the Admiral may ask for your password again) and **Snooze...** (one hour, four hours, until tomorrow, a week). Deny
@@ -31,11 +33,14 @@ A third one, on a warning background, appears while work is frozen (click it for
   the extension reads the request again and says whether the answer arrived. A hire request (an employee hiring past
   its limits) and a retune request (an employee changing another's definition without the authority to) are marked as
   such. Opening one, or **Review Request...** in its menu, shows the proposed definition or the diff of each changed
-  field with the employee's reason, then asks: **Approve**, **Edit, Then Approve...** (a hire only: change its name,
+  field with the employee's reason, then asks: **Approve**, **Approve and allow from now on** (when the request
+  takes it; it asks first and may ask for your password), **Edit, Then Approve...** (a hire only: change its name,
   title, duties, manager or instructions first), **Deny...** with a reason the employee reads, or open the
-  conversation it came from.
+  conversation it came from. A request that changed after you opened it is refused and nothing runs; it opens again
+  as it reads now.
   Three more kinds ask for a choice instead of a yes or no, and each has its own icon. A **question that went up** lists
-  the options of the employee that asks, with the recommended one marked, and takes an answer in words. A **dispute**
+  the options of the employee that asks, with the recommended one marked, and takes an answer in words. A chosen
+  option is sent after **Send the answer**, because an answer cannot be taken back. A **dispute**
   opens both sides in the editor, then asks which one stands, or whether the plan or the specification changes, and why.
   A **limit that stopped work** says what was reached and offers **Let it go on**, **Go on with a higher limit** and
   **End this work**, which asks first.
@@ -43,7 +48,8 @@ A third one, on a warning background, appears while work is frozen (click it for
   its work is held) and opens a picker of the executives, a page at a time, with **New executive** (the dashboard's
   create page); another executive starts a new conversation. The info button opens the executive's desk. Your
   messages are on the right, its replies on the left, streaming replies with a running timer, tool calls, and cards
-  for what it asks: a request says who asks, what it recommends, why it needs you and why you are asked, with Approve,
+  for what it asks: a request says who asks, what it recommends, why it needs you (naming the place a permission does
+  not reach, as the server sends it) and why you are asked, with Approve,
   Deny, Approve and allow from now on, and Snooze; a CLI tool request has Allow once and Deny. A conversation someone
   shared with you opens read-only. Each reply shows its telemetry (time to first token, streaming and total
   time, prompt, completion and cached tokens, tokens per second, cost, tool calls; hover for detail), and the
@@ -74,8 +80,8 @@ A third one, on a warning background, appears while work is frozen (click it for
   more. Registries and keys are set up on the dashboard's pages in Manage; a secret's value is
   never shown in the editor, only in the browser.
 - **Organization**: every employee under the manager it reports to, with its title and its duties. A duty is a kind of
-  work an employee may be given: Plan, Specify, Build, Test, Lint, Review Usability, Judge, Record or General; hover for
-  what each one means. Hover for who hired it and since when, and for the organization's advice about it (an idle
+  work an employee may be given, such as Plan, Specify, Build, Test, Judge or Record (the full list is in
+  [DUTIES.md](../../docs/DUTIES.md)); hover for what each one means. Hover for who hired it and since when, and for the organization's advice about it (an idle
   employee, a manager at its span limit); a row says its advice first. Click an employee to open its page in an editor
   tab; right-click to talk with it, send it a message, hire under it, move it, retune it, see its trials, edit it, retire it, or pick from
   **Employee Actions...** (its duties and revisions, rolling back to a revision, everyone below it, which captains its
@@ -232,7 +238,9 @@ order, at:
    enter the URL. The Admiral's own `settings.json` is not read.
 
 Entries for the same Admiral are merged. When no stored session works, Connect offers to sign in with email and
-password, with a one-time code (a new Admiral prints one at its first start), or with a personal token. The session or
+password, with a one-time code (a new Admiral prints one at its first start, and an Admiral upgraded from 1.x writes
+one to `first-sign-in.txt` in its data directory in place of the old default password: when that password is refused,
+the message says so and offers the code), or with a personal token. The session or
 token is kept in VS Code secret storage for that Admiral; a password never is. At startup the extension connects to the
 Admiral last picked with **Armada: Connect**, else to the first one that answers and accepts a sign-in.
 
@@ -250,8 +258,9 @@ too old names the last version of the extension that works with it, 1.7.0 (Exten
 Version...**). The extension then proves the credential with `GET /api/v1/whoami`. The context keys
 `armada.connected`, `armada.connectionState`, `armada.role.globalAdmin` and `armada.role.tenantAdmin` follow the result, for menus and `when` clauses.
 
-The status bar shows the state and the target (`Armada: local`, `Armada: armada.example.com`, `Armada: server too
-old`, ...), and its tooltip says where the Admiral was found and which credential is in use. Click it for connection
+The status bar shows the state and the target (`Armada: 127.0.0.1:7890` for an Admiral on this machine,
+`Armada: armada.example.com`, `Armada: server too old`, ...), and its tooltip says whether the Admiral is local, where it
+was found and which credential is in use. Click it for connection
 actions: open the dashboard, connect to another Admiral, reconnect or retry, disconnect, show the output, open the
 settings. **Armada: Show Output** opens the **Armada** log, which
 records every connection attempt and live-update change (never a token).
@@ -259,7 +268,7 @@ records every connection attempt and live-update change (never a token).
 **Armada: Disconnect** drops the connection and removes the session or token kept for that Admiral; the extension then stays disconnected,
 also after a restart, until you run **Armada: Connect**.
 
-The extension does not start an Admiral yet; start Armada yourself (for example with `armada server start`).
+The extension does not start an Admiral; start Armada yourself (for example with `armada server start`).
 
 ## Live updates
 
@@ -353,6 +362,7 @@ Set `armada.findings.showInProblems` to `false` to keep the Problems panel for y
 | `armada.findings.showInProblems` | `true` | Show what reviewers found as problems on their file and line |
 | `armada.notifications.onCapture` | `true` | Notify when an entry is captured for the open repository's vessel |
 | `armada.notifications.needsYou` | `true` | Notify when something new needs you (a review, a failure, a CLI permission request, an alert) |
+| `armada.language` | `auto` | Language of Armada's labels, from the Admiral's translation catalog; `auto` follows VS Code's display language, or choose `en`, `es`, `fr`, `de`, `it`, `ja`, `zh-Hans`, `zh-Hant` or `yue-Hant` |
 
 ## Commands
 

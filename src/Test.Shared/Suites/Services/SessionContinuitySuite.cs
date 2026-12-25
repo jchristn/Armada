@@ -38,6 +38,7 @@ namespace Test.Shared.Suites.Services
                 Case("turn_cost", "A turn that continues a session is charged what it added to the session's running cost", TestTags.Positive, CostAsync),
                 Case("falls_back_fresh", "A session that cannot be continued runs the turn fresh with the whole prompt, in a new session", TestTags.Negative, FallsBackAsync),
                 Case("missing_harbor_is_not_retried", "A turn that found no Harbor is not run again fresh, which would wait for the Harbor twice", TestTags.Negative, MissingHarborAsync),
+                Case("timeout_is_not_retried", "A continued turn that ran past its deadline is not run again fresh, which could dispatch its work twice", TestTags.Negative, TimeoutAsync),
                 Case("off_by_default", "With the setting off no session is chosen, and turns still record their prompt length", TestTags.Positive, OffAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Session continuity", cases);
@@ -236,6 +237,27 @@ namespace Test.Shared.Suites.Services
             AssertEqual(ConversationMessageKindEnum.Error, page.Messages.Last().Kind, "the refusal is reported");
         }
 
+        private static async Task TimeoutAsync()
+        {
+            using AskTestHarness h = await AskTestHarness.CreateAsync();
+            h.Settings.Executives.ResumeSessions = true;
+            h.Runner.TimesOut = true;
+            List<Launch> launches = Record(h, resumeFails: true);
+            AuthContext owner = AskTestHarness.User("usr_timeout_resume");
+            Captain captain = await h.Db.Driver.Captains.CreateAsync(new Captain("captain-timeout") { TenantId = Constants.DefaultTenantId });
+            Conversation thread = await h.Threads.CreateConversationAsync(owner, new ConversationCreateRequest { CaptainId = captain.Id });
+
+            await h.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "First question" });
+            await WaitAsync(h, thread.Id);
+            await h.Turns.SendMessageAsync(owner, thread.Id, new ConversationMessageSendRequest { Content = "Dispatch the batch" });
+            await WaitAsync(h, thread.Id);
+
+            AssertEqual(2, launches.Count, "the first turn and one try of the second, even with no tool calls reported");
+            AssertTrue(launches[1].Resume, "the second turn tried to continue the session");
+            ConversationMessagePage page = (await h.Threads.EnumerateMessagesAsync(owner, thread.Id, null))!;
+            AssertEqual(ConversationMessageKindEnum.Error, page.Messages.Last().Kind, "the timeout is reported");
+        }
+
         private static async Task OffAsync()
         {
             using AskTestHarness h = await AskTestHarness.CreateAsync();
@@ -281,8 +303,7 @@ namespace Test.Shared.Suites.Services
 
         private static LoggingModule Logging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

@@ -148,8 +148,7 @@ namespace Test.Shared.Suites.Services
 
         private static DatabaseDriver Driver(IsolatedTestDatabase isolated, int? version, ISchemaDataStep? step = null)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             DatabaseDriver driver = DatabaseDriverFactory.Create(isolated.Settings, logging);
             SchemaMigrationDefinition[] further = version.HasValue
                 ? new[] { new SchemaMigrationDefinition(version.Value, "Test attribution").DataStep(step ?? new AttributionDataStep()) }

@@ -342,7 +342,7 @@ captain's reasoning effort. Every launch adds `--setting-sources project,local -
 use a [runtime login](RUNTIME_LOGINS.md) for it. Claude Code is the only runtime that reports `SupportsResume`.
 
 Guides: [INSTRUCTIONS_FOR_CLAUDE_CODE.md](INSTRUCTIONS_FOR_CLAUDE_CODE.md),
-[CLAUDE_CODE_AS_ORCHESTRATOR.md](CLAUDE_CODE_AS_ORCHESTRATOR.md).
+[CLAUDE_CODE_HARNESS.md](CLAUDE_CODE_HARNESS.md).
 
 ### Codex
 
@@ -363,7 +363,7 @@ they disable every server of that `config.toml` with `-c mcp_servers.<name>.enab
 Armada entry with one more `-c`. When Armada validates a Codex captain it first runs `git init` in the scratch
 directory, since Codex expects to run inside a git repository.
 
-Guides: [INSTRUCTIONS_FOR_CODEX.md](INSTRUCTIONS_FOR_CODEX.md), [CODEX_AS_ORCHESTRATOR.md](CODEX_AS_ORCHESTRATOR.md).
+Guides: [INSTRUCTIONS_FOR_CODEX.md](INSTRUCTIONS_FOR_CODEX.md), [CODEX_HARNESS.md](CODEX_HARNESS.md).
 
 ### Gemini
 
@@ -378,7 +378,7 @@ alone (they hold `.gemini/oauth_creds.json`), write a scoped system settings fil
 `GEMINI_CLI_SYSTEM_SETTINGS_PATH` at it (system settings merge last, so the entry wins), and add
 `--allowed-mcp-server-names armada` to keep every other server out.
 
-Guides: [INSTRUCTIONS_FOR_GEMINI.md](INSTRUCTIONS_FOR_GEMINI.md), [GEMINI_AS_ORCHESTRATOR.md](GEMINI_AS_ORCHESTRATOR.md).
+Guides: [INSTRUCTIONS_FOR_GEMINI.md](INSTRUCTIONS_FOR_GEMINI.md), [GEMINI_HARNESS.md](GEMINI_HARNESS.md).
 
 ### Antigravity
 
@@ -422,7 +422,7 @@ version outside the configurable known-good list (1.5.7 and 1.5.18) launches wit
 Usage: `agy` exposes no plan window or quota command, so Antigravity reports token totals only. Armada adds up the
 usage of each model step and takes the total of the final result; a run that ended without one is marked as estimated.
 
-Guides: [INSTRUCTIONS_FOR_ANTIGRAVITY.md](INSTRUCTIONS_FOR_ANTIGRAVITY.md), [ANTIGRAVITY_AS_ORCHESTRATOR.md](ANTIGRAVITY_AS_ORCHESTRATOR.md).
+Guides: [INSTRUCTIONS_FOR_ANTIGRAVITY.md](INSTRUCTIONS_FOR_ANTIGRAVITY.md), [ANTIGRAVITY_HARNESS.md](ANTIGRAVITY_HARNESS.md).
 
 ### Cursor
 
@@ -434,7 +434,7 @@ cursor-agent -p [--model <model>] [--force] --output-format text
 project `.cursor/mcp.json` into the dock's working directory that redefines `armada` (and any host alias of it) as the
 scoped server. The file is excluded from git and removed after exit, or the dock's own copy is restored.
 
-Guides: [INSTRUCTIONS_FOR_CURSOR.md](INSTRUCTIONS_FOR_CURSOR.md), [CURSOR_AS_ORCHESTRATOR.md](CURSOR_AS_ORCHESTRATOR.md).
+Guides: [INSTRUCTIONS_FOR_CURSOR.md](INSTRUCTIONS_FOR_CURSOR.md), [CURSOR_HARNESS.md](CURSOR_HARNESS.md).
 
 ### Mux
 
@@ -459,7 +459,7 @@ The per-captain `configDirectory` option was removed in 2.0.0. A Mux captain wit
 to a Mux runtime login that names it (see [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md)); a captain that still carries the
 option and has no login is refused at launch and when saved, with a message that says so.
 
-Guides: [INSTRUCTIONS_FOR_MUX.md](INSTRUCTIONS_FOR_MUX.md), [MUX_AS_ORCHESTRATOR.md](MUX_AS_ORCHESTRATOR.md).
+Guides: [INSTRUCTIONS_FOR_MUX.md](INSTRUCTIONS_FOR_MUX.md), [MUX_HARNESS.md](MUX_HARNESS.md).
 
 ### OpenCode
 
@@ -479,7 +479,7 @@ always reads the user's `~/.config/opencode/opencode.json` (or `.jsonc`), so Arm
 `OPENCODE_CONFIG_CONTENT` and adds its own in the same variable. It is also missing from `armada doctor` runtime detection, as noted above.
 
 Guides: [INSTRUCTIONS_FOR_OPENCODE.md](INSTRUCTIONS_FOR_OPENCODE.md),
-[OPENCODE_AS_ORCHESTRATOR.md](OPENCODE_AS_ORCHESTRATOR.md).
+[OPENCODE_HARNESS.md](OPENCODE_HARNESS.md).
 
 ### pi
 
@@ -502,7 +502,7 @@ kill, never SIGINT. An Armada entry in
 `~/.pi/agent/mcp.json` is redefined by the project `.pi/mcp.json` that Armada writes for the run.
 Windows behavior (the `@file` prompt, Git Bash, the `powershell` tool) is unverified on a real Windows host.
 
-Guides: [INSTRUCTIONS_FOR_PI.md](INSTRUCTIONS_FOR_PI.md), [PI_AS_ORCHESTRATOR.md](PI_AS_ORCHESTRATOR.md).
+Guides: [INSTRUCTIONS_FOR_PI.md](INSTRUCTIONS_FOR_PI.md), [PI_HARNESS.md](PI_HARNESS.md).
 
 ### ApiEndpoint
 
@@ -514,14 +514,14 @@ supplies `ARMADA_MCP_URL` and `ARMADA_MCP_TOKEN`, the loop also connects to Arma
 exposes its tools to the model. Conversation turns and missions always supply them.
 
 A run ends when the model replies without calling a tool. The Admiral sets `ARMADA_REQUIRES_COMPLETION_LINE=1` on
-mission launches whose employee must end with `[ARMADA:RESULT] COMPLETE` (every employee except Judge, Architect and
-Recorder, which end with a verdict, a plan or a record). With it set, a reply without that line gets a nudge to finish;
+mission launches whose employee must end with `[ARMADA:RESULT] COMPLETE` (every stage except Judge, Plan and
+Record, which end with a verdict, a plan or a record). With it set, a reply without that line gets a nudge to finish;
 bold, backticked or bulleted forms of the line are accepted. The variable travels to Harbors in the launch environment.
 
 Since 1.5.0 a mission launch also names the stage's submit tool (`ARMADA_SUBMIT_TOOL`, with the
 stage's duty in `ARMADA_SUBMIT_DUTY`; 1.x sent the persona's name in `ARMADA_SUBMIT_PERSONA`), and the loop offers it as
-a native tool: `armada_submit_plan` for the Architect,
-`armada_submit_verdict` for the Judge, `armada_submit_result` for the other contract employees (see
+a native tool: `armada_submit_plan` for a Plan stage,
+`armada_submit_verdict` for a Judge stage, `armada_submit_result` for the other contract stages (see
 [MCP API](MCP_API.md#stage-submissions)). The runtime checks each call with the Admiral's validator and returns the
 errors in the same turn, so the model fixes the submission instead of the stage being rerun. A valid call is forwarded to
 the Admiral's MCP tool when the run has MCP access, which stores it at once; without MCP it is written into the run's

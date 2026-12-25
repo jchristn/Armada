@@ -5,9 +5,9 @@ when it wants to start work it either does so, because a person gave it the auth
 covers what you can do with one: talk to it, create another, choose who may talk to it and who approves for it, and follow
 the work it starts. What it may do without asking is in [AUTHORITY.md](AUTHORITY.md).
 
-Every tenant starts with one executive, the CEO. In 1.x that was the Ask Armada chat, and the name Ask Armada still finds it. It
-is an employee with an office: conversations belong to it, its instructions come from its own definition, and its captain priorities decide which
-captain answers a turn.
+Every tenant starts with one executive, the CEO. It is an employee with an office: conversations belong to it, its
+instructions come from its own definition, and its captain priorities decide which captain answers a turn. In 1.x it was
+the Ask Armada chat, and a lookup by the name Ask Armada still finds it.
 
 ## The CEO, the built-in executive
 
@@ -38,7 +38,7 @@ you create.
 |---|---|
 | Dashboard | **Executives** in the sidebar (`/executives`). A conversation has its own address, `/conversations/{id}` |
 | TUI | Executives (`/ask` still opens it). See [TUI.md](TUI.md#executives) |
-| Mobile app | The Executives tab |
+| Mobile app | The Executives tab. On a phone the back arrow beside a conversation's title opens the list of conversations; on a tablet the list stands beside the conversation. See [MOBILE.md](MOBILE.md#what-the-app-does) |
 | CLI | `armada executive say Product "What is left for the release?" --follow` |
 
 `armada executive list` shows the executives you may talk to, `armada executive conversations Product` your conversations
@@ -46,8 +46,8 @@ with one, and `--conversation <id>` on `say` continues one of them.
 
 A message starts a turn: a captain runs with the executive's instructions, its organization, the work in flight and the
 conversation so far, and calls Armada's tools to read and act. A turn waits for a free captain under the same limits as a
-mission, and the conversation shows what it waits for; the dashboard says it in a notice directly above the message box, the
-same one that says before you send when nobody can answer. While a turn runs, a new message waits in the executive's queue and
+mission, and the conversation shows what it waits for. In the dashboard that is a notice directly above the message box, the
+same one that warns before you send when nobody can answer. While a turn runs, a new message waits in the executive's queue and
 the next turn answers everything that waits. The send answers `202` with a `QueuePosition` instead of the `409` of 1.x. At
 most 50 messages wait in one conversation.
 
@@ -63,8 +63,8 @@ a turn makes different calls. The next turn is told what the interrupted one had
 ### Which captain answers
 
 The conversation's own captain when it names one, otherwise the first free captain of the executive's captain priorities.
-The captain must run on a runtime that can hold a tool call for approval: Claude Code, Codex, Gemini, Cursor, Mux,
-OpenCode, pi or an API endpoint. Antigravity and Custom captains cannot, so a conversation that names one is refused with a
+The captain must run a harness that can hold a tool call for approval: Claude Code, Codex, Gemini, Cursor, Mux,
+OpenCode, Pi or an API endpoint. Antigravity and Custom captains cannot, so a conversation that names one is refused with a
 message that says so. `armada doctor` warns, under **Executive Captains**, about an executive that has no captain it can use.
 
 A turn runs for the person who writes, so it may use a captain that belongs to nobody, to that person, or to the executive's
@@ -81,7 +81,9 @@ The conversation says this before a message is sent (`GET /api/v1/executives/{id
 | `Paused` | The captain is paused, and until when. The message is answered after that |
 | `Busy` | Every captain is at work. The message waits for the first free one |
 
-A message may be sent in every state. It waits, and nothing is lost.
+A message may be sent in every state. It waits, and nothing is lost. When a message of somebody else has waited 5 minutes
+for `NoCaptain` or `SignedOut`, the tenant's administrators get it in Needs You (kind `turn_waiting`, a problem): who
+waits, for which executive, and why, with a link to Captains. It goes once the message is answered.
 
 ### Commands in the message box
 
@@ -147,7 +149,10 @@ send it a message ([A2A_API.md](A2A_API.md#first-call)).
 
 A read runs. An act runs too when the executive's authority covers it, and the conversation gets a line that says it was done.
 Anything else becomes a **proposal**: a card in the conversation and an item in Needs You that says what the executive
-wants to do, why you are the one asked, and what it would take for it not to ask next time.
+wants to do, why you are the one asked, and what it would take for it not to ask next time. When the executive holds the
+permission but it does not reach the act, Why it asks names the place by its name ("Its permission "Start work" does not
+reach Vessel: storefront."): the server sends it named in the proposal's `MissingPlace`, so the dashboard, the phone, VS Code
+and the TUI say the same without looking it up. A place whose record is gone is never shown as a bare id.
 
 Four kinds of people may answer a proposal: the executive's owner, the members of its office who may approve, the tenant's admins,
 and the person whose message raised it. Each of them may approve only an act their own role covers. The choices are:
@@ -160,7 +165,10 @@ and the person whose message raised it. Each of them may approve only an act the
 | Snooze | The item leaves Needs You for a while. It stays under Put aside, where it can be brought back (`armada inbox --snoozed`) |
 
 A proposal waits until somebody answers it. When the branch, the mission run or the definition it was based on has moved
-on, approving it runs nothing and it becomes `Stale`. From the CLI: `armada inbox answer aap_abc123 approve`, or
+on, approving it runs nothing and it becomes `Stale`. Every client sends the `ArgumentsBasis` of the proposal it showed
+(a hash of the tool and its arguments) with an approval: when another device or an edit changed what it asks in between,
+the approval is refused with `ProposalChanged`, nothing runs, the proposal still waits, and the client shows it again as
+it is now. From the CLI: `armada inbox answer aap_abc123 approve`, or
 `deny --reason "not this week"`. The CLI answers an item only as `armada inbox` last listed it on that machine: one that
 changed since, or was never listed there, is not answered until you list it again, or add `--current` to answer it as it
 reads now.
@@ -244,7 +252,7 @@ each of them but the tracker interval and `resumeSessions` in its own turn setti
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
 | `historyTurns` | 20 | 2 to 200 | Messages of the conversation placed in a turn's prompt, beside its summary |
-| `turnTimeoutMinutes` | 15 | 1 to 120 | Longest turn |
+| `turnTimeoutMinutes` | 15 | 1 to 120 | Longest turn. A turn past it fails with the limit in its error, which keeps the turn's duration and the tool calls it made first |
 | `narrateMilestones` | true | | The captain writes the progress lines when it is idle; otherwise a fixed sentence |
 | `narrationTimeoutSeconds` | 60 | 10 to 600 | Longest wait for such a line |
 | `reportResultsOnCompletion` | true | | The executive reports back when work finishes |

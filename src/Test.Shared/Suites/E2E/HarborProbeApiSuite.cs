@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.E2E
     using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
@@ -118,8 +119,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task<Task> ConnectHarborAsync(InProcessArmadaServer server, CancellationToken token)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             List<HarborCapability> capabilities = new List<HarborCapability> { new HarborCapability { Name = "git", Available = true } };
             HarborLinkClient client = new HarborLinkClient(LinkedHarborId, "Probe Rig", capabilities, 1, new LocalHostCommandExecutor(), logging, 0);
             Uri link = new Uri("ws://127.0.0.1:" + server.Settings.AdmiralPort + server.Settings.Harbor.LinkPath);

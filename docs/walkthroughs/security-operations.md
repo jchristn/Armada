@@ -39,6 +39,6 @@ One voyage for each affected repository, built and reviewed.
 
 ## 5. The scan is quiet
 
-The weekly scan finds nothing new and ends as Quiet.
+The weekly scan (Tuesday at 04:00 UTC) finds nothing new and ends as Quiet.
 
-**What you see.** **Organization**, **Standing Orders**, "Weekly scan". The office, **Reports**: the advisory, closed.
+**What you see.** **Organization**, **Standing Orders**, "Weekly scan". The office of Security Lead, **Reports**: the advisory, closed.

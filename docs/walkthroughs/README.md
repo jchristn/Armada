@@ -13,7 +13,7 @@ captains; a real model words things differently and may take other steps.
    armada login
    ```
 
-2. Add a captain: an agent that is installed and signed in on this computer.
+2. Add a captain. A captain runs a harness (Claude Code here) that is installed and signed in on this computer.
 
    ```bash
    armada captain add claude-1 --runtime ClaudeCode

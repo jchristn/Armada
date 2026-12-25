@@ -62,7 +62,7 @@ namespace Test.Shared.Suites.E2E
             await tree.StartChildAsync(token).ConfigureAwait(false);
             await tree.FinishChildAsync(token).ConfigureAwait(false);
             Proposal second = await tree.ProposalAsync(tree.ChildId, token).ConfigureAwait(false);
-            AskProposalDecision early = await tree.Actions.Decisions.ApproveAsync(Tree.Person(), null, second.Id, null, token).ConfigureAwait(false);
+            AskProposalDecision early = await tree.Actions.Decisions.ApproveAsync(Tree.Person(), null, second.Id, null, token: token).ConfigureAwait(false);
             AssertEqual(409, early.StatusCode, "not yet");
             AssertContains("\"land vessel 0\"", early.Message!, "the piece it waits for");
             AssertEqual("README.md", await tree.LandedFilesAsync(token).ConfigureAwait(false), "nothing landed");
@@ -103,7 +103,7 @@ namespace Test.Shared.Suites.E2E
             await tree.FinishChildAsync(token).ConfigureAwait(false);
             await tree.Admiral.CancelMissionAsync(await tree.ReadAsync(tree.ParentId, token).ConfigureAwait(false), token).ConfigureAwait(false);
             Proposal second = await tree.ProposalAsync(tree.ChildId, token).ConfigureAwait(false);
-            AskProposalDecision answer = await tree.Actions.Decisions.ApproveAsync(Tree.Person(), null, second.Id, null, token).ConfigureAwait(false);
+            AskProposalDecision answer = await tree.Actions.Decisions.ApproveAsync(Tree.Person(), null, second.Id, null, token: token).ConfigureAwait(false);
             AssertEqual(409, answer.StatusCode);
             AssertContains("never landed", answer.Message!, "why");
             AssertEqual("README.md", await tree.LandedFilesAsync(token).ConfigureAwait(false), "nothing landed");
@@ -188,7 +188,7 @@ namespace Test.Shared.Suites.E2E
             internal async Task ApproveAsync(string missionId, CancellationToken token)
             {
                 Proposal proposal = await ProposalAsync(missionId, token).ConfigureAwait(false);
-                AskProposalDecision decision = await Actions.Decisions.ApproveAsync(Person(), null, proposal.Id, null, token).ConfigureAwait(false);
+                AskProposalDecision decision = await Actions.Decisions.ApproveAsync(Person(), null, proposal.Id, null, token: token).ConfigureAwait(false);
                 AssertEqual(ProposalStatusEnum.Executed, decision.Proposal!.Status, decision.Message ?? decision.Proposal.ErrorText);
             }
 

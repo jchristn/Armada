@@ -69,6 +69,8 @@
   "overrides": {
     "cross-spawn": "^7.1.2",
     "decode-uri-component": "^0.5.1",
-    "node-forge": "^1.4.5"
+    "node-forge": "^1.4.5",
+    "parse5": "^8.1.1",
+    "plist": "^5.0.1"
   }
 }

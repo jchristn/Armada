@@ -43,7 +43,7 @@ export function AnswerAllButton({ items, onSent, onChanged }: { items: InboxItem
     for (const item of items) {
       if (!item.id) continue;
       try {
-        await answerInboxItem(item.id, { option: option! });
+        await answerInboxItem(item.id, { option: option!, ...(item.argumentsBasis ? { argumentsBasis: item.argumentsBasis } : {}) });
         onSent(item);
       } catch (err: unknown) {
         refused.push({ item, reason: apiErrorMessage(err, t('The answer was not saved. Try again.')) });

@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.E2E
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Database;
     using Armada.Core.Settings;
@@ -51,8 +52,7 @@ namespace Test.Shared.Suites.E2E
                 List<string> missions = new List<string>();
                 string vesselId = await SetupVesselAsync(fx.AuthClient, fleets, vessels);
                 Mission created = await CreateMissionAsync(fx.AuthClient, missions, vesselId, "Verifying handoff");
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 using DatabaseDriver db = DatabaseDriverFactory.Create(new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(fx.TempDir, "armada.db") }, quiet);
                 await db.InitializeAsync().ConfigureAwait(false);
                 Mission checking = (await db.Missions.ReadAsync(created.Id).ConfigureAwait(false))!;

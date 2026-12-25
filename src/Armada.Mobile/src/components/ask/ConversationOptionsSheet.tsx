@@ -27,8 +27,6 @@ export interface ConversationOptionsProps extends ThreadActions {
   onStartRename: () => void;
   /** Somebody else's conversation: nothing in it can be changed, and only the links below are offered. */
   readOnly?: boolean;
-  /** The conversations, where the header has no room for their button. */
-  onOpenList?: { unread: number; open: () => void } | null;
   /** On a phone these two stand here and not in the header, where they left no room for the title. */
   onOpenExecutive?: { name: string; open: () => void } | null;
   onOpenNotifications?: (() => void) | null;
@@ -48,7 +46,7 @@ export function captainLabel(c: Captain): string {
  * conversation actions.
  */
 export function ConversationOptionsSheet(props: ConversationOptionsProps) {
-  const { open, onClose, thread, captains, draftCaptainId, onDraftCaptainChange, onCaptainChange, onCliPolicyChange, canBypassCli, busy, onStartRename, readOnly = false, onOpenList, onOpenExecutive, onOpenNotifications } = props;
+  const { open, onClose, thread, captains, draftCaptainId, onDraftCaptainChange, onCaptainChange, onCliPolicyChange, canBypassCli, busy, onStartRename, readOnly = false, onOpenExecutive, onOpenNotifications } = props;
   const { unreadCount } = useNotifications();
   const { t } = useLocale();
   const { colors } = useTheme();
@@ -57,7 +55,6 @@ export function ConversationOptionsSheet(props: ConversationOptionsProps) {
 
   return (
     <BottomSheet open={open} title={thread?.title || t('New conversation')} onClose={onClose} closeLabel={t('Close')} testID="ask-options">
-      {onOpenList ? <ListRow title={t('Conversations')} subtitle={onOpenList.unread > 0 ? t('{{count}} unread', { count: onOpenList.unread }) : null} icon="chatbubbles-outline" onPress={() => { onClose(); onOpenList.open(); }} testID="ask-options-list" /> : null}
       {readOnly ? null : <SelectField
         label={t('Captain')}
         value={captainValue}

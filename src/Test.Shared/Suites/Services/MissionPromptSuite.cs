@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Enums;
@@ -319,6 +320,82 @@ namespace Test.Shared.Suites.Services
                         try { Directory.Delete(tempDir, true); } catch { }
                     }
                 }
+            }));
+
+            cases.Add(CaseAsync("codex_instructions_end_with_mission_marker", "A Codex instructions file ends with its mission's end marker on every duty, once, after the output contract; a copy cut short lacks it and other runtimes get none", TestTags.Positive, async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    MissionService service = CreateMissionService(CreateLogging(), testDb.Driver, CreateSettings(), new StubGitService());
+                    string tempDir = Path.Combine(Path.GetTempPath(), "armada_codex_marker_" + Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(tempDir);
+                    try
+                    {
+                        // A large repository AGENTS.md is carried into the override, past the 32 KiB Codex loads by default.
+                        File.WriteAllText(Path.Combine(tempDir, "AGENTS.md"), new string('P', 40000) + "\nRepository rule at the end.\n");
+                        Vessel vessel = new Vessel("CodexVessel", "https://github.com/test/repo");
+                        Captain captain = new Captain("CodexCaptain") { Runtime = AgentRuntimeEnum.Codex };
+                        foreach (DutyEnum duty in new[] { DutyEnum.Build, DutyEnum.Plan, DutyEnum.Judge, DutyEnum.Release })
+                        {
+                            Mission mission = new Mission("Marker " + duty, "Do the work.") { Duty = duty };
+                            await service.GenerateClaudeMdAsync(tempDir, mission, vessel, captain);
+                            await service.GenerateClaudeMdAsync(tempDir, mission, vessel, captain);
+                            string content = File.ReadAllText(Path.Combine(tempDir, "AGENTS.override.md"));
+                            string footer = "<!-- " + MissionPromptBuilder.InstructionsEndMarker(mission.Id) + " -->";
+                            AssertTrue(content.EndsWith(footer + "\n", StringComparison.Ordinal), duty + ": the marker closes the file");
+                            AssertEqual(1, Regex.Matches(content, Regex.Escape(footer)).Count, duty + ": once, also after a regeneration");
+                            AssertEqual(1, Regex.Matches(content, "armada:end:").Count, duty + ": no other mission's marker");
+                            AssertContains("Repository rule at the end.", content, duty + ": the repository rules are before it");
+                            AssertFalse(content.Substring(0, 32768).Contains(footer), duty + ": a copy cut at the Codex limit lacks the marker");
+                            string contract = StageOutputContract.For(duty);
+                            if (contract.Length > 0) AssertTrue(content.IndexOf(contract, StringComparison.Ordinal) < content.IndexOf(footer, StringComparison.Ordinal), duty + ": after the output contract");
+                        }
+
+                        Mission claude = new Mission("Marker Claude", "Do the work.");
+                        await service.GenerateClaudeMdAsync(tempDir, claude, vessel, new Captain("ClaudeCaptain") { Runtime = AgentRuntimeEnum.ClaudeCode });
+                        AssertFalse(File.ReadAllText(Path.Combine(tempDir, "CLAUDE.md")).Contains("armada:end:"), "Claude Code reads its file and gets no marker");
+                    }
+                    finally
+                    {
+                        try { Directory.Delete(tempDir, true); } catch { }
+                    }
+                }
+            }));
+
+            cases.Add(CaseAsync("codex_launch_prompt_trusts_loaded_instructions", "A Codex launch prompt says its instructions are loaded and to read only missing sections when the marker is missing; other runtimes and a Release brief keep their wording", TestTags.Positive, async () =>
+            {
+                Vessel vessel = new Vessel("Launch", "https://example.invalid/repo");
+                Captain codex = new Captain("Codex") { Runtime = AgentRuntimeEnum.Codex };
+                Mission build = new Mission("Build it", "Do the work.") { Duty = DutyEnum.Build };
+                string prompt = await MissionPromptBuilder.BuildLaunchPromptAsync(build, vessel, codex, new Dock(vessel.Id), null);
+                AssertContains("AGENTS.override.md are already loaded", prompt);
+                AssertContains(MissionPromptBuilder.InstructionsEndMarker(build.Id), prompt);
+                AssertContains("If the marker is missing, the copy is incomplete or stale: read only the missing sections", prompt);
+                AssertContains("Follow them exactly.", prompt);
+                AssertFalse(prompt.Contains("Read the file immediately"), "Codex does not read the whole file again");
+
+                // A title long enough to overflow the launch prompt does not push the directive out.
+                Mission plan = new Mission(new string('M', 8000), "Plan it.") { Duty = DutyEnum.Plan };
+                string planPrompt = await MissionPromptBuilder.BuildLaunchPromptAsync(plan, vessel, codex, new Dock(vessel.Id), null);
+                AssertTrue(planPrompt.Length <= 6000, "the launch prompt stays under the cap");
+                AssertContains(MissionPromptBuilder.InstructionsEndMarker(plan.Id), planPrompt);
+                AssertContains("Respond only with the plan its Output Contract section describes.", planPrompt);
+                AssertContains("This launch prompt was truncated.", planPrompt);
+                AssertFalse(planPrompt.Contains("Read the file immediately"));
+
+                foreach (AgentRuntimeEnum runtime in new[] { AgentRuntimeEnum.Pi, AgentRuntimeEnum.ClaudeCode })
+                {
+                    string other = await MissionPromptBuilder.BuildLaunchPromptAsync(build, vessel, new Captain("Other") { Runtime = runtime }, new Dock(vessel.Id), null);
+                    AssertContains("Read the file immediately and follow it exactly.", other, runtime + " keeps its wording");
+                    AssertFalse(other.Contains("armada:end:"), runtime + " has no marker");
+                }
+
+                Mission release = new Mission("Publish", "Run ./publish.sh.") { Duty = DutyEnum.Release, WorkspaceKind = WorkspaceKindEnum.Scratch };
+                string releasePrompt = await MissionPromptBuilder.BuildLaunchPromptAsync(release, vessel, codex, new Dock(vessel.Id), null);
+                AssertContains("Your brief follows. It is complete", releasePrompt, "the Release brief is intact");
+                AssertContains("Run ./publish.sh.", releasePrompt);
+                AssertFalse(releasePrompt.Contains("armada:end:"), "a Release brief names no file to read");
+                AssertFalse(releasePrompt.Contains("AGENTS.override.md"), "nor the instructions file");
             }));
 
             cases.Add(CaseAsync("rs8_10_opencode_and_api_endpoint_instruction_files", "RS-8.10: an OpenCode mission writes AGENTS.md (carrying CLAUDE.md when there is no AGENTS.md) and an API endpoint mission writes ARMADA.md", TestTags.Positive, async () =>
@@ -1419,8 +1496,7 @@ namespace Test.Shared.Suites.Services
 
         private static LoggingModule CreateLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

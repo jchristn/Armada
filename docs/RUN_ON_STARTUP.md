@@ -1,6 +1,6 @@
 # Running Armada Server on System Startup
 
-This guide covers the scripted startup workflows for the Admiral process. The scripts publish `Armada.Server` into `~/.armada/bin`, deploy the dashboard into `~/.armada/dashboard`, register the platform-specific service definition, and verify health on startup.
+This guide covers the scripted startup workflows for the Admiral process. The scripts publish `Armada.Server` into `~/.armada/bin`, deploy the dashboard into `~/.armada/dashboard`, register the platform-specific startup entry, start the server, and check its health.
 
 The server can also register itself: `armada-server --install-service` (or `Armada.Server --install-service` for a published binary) writes a systemd unit, launchd agent, or Windows Service directly, and the WiX, Inno, `.pkg`, and Deb/Rpm installers use it. See "Service and startup registration" in [OPERATIONS.md](OPERATIONS.md). Use one mechanism per install, not both: the scripts below and `--install-service` use different definitions (for example the launchd labels `com.armada.admiral` and `com.joelchristner.armada.server`), and two registered Admirals race for the same ports.
 
@@ -16,7 +16,7 @@ The server can also register itself: `armada-server --install-service` (or `Arma
 
 ## Shared Helpers
 
-The shell implementations now live in `scripts/common/`, with Linux and macOS wrappers in their respective platform folders. Windows entrypoints live in `scripts/windows/`.
+The shell implementations live in `scripts/common/`, with Linux and macOS wrappers in their respective platform folders. Windows entrypoints live in `scripts/windows/`.
 
 Canonical helpers:
 

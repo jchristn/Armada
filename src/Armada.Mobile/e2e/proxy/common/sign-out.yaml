@@ -1,4 +1,4 @@
-# Sign out on either layout: More, then Sign out on phones; the sidebar's Sign out on tablets.
+# Sign out on either layout: the menu drawer's Sign out on phones; the sidebar's Sign out on tablets.
 appId: ${APP_ID}
 ---
 # Phone first: after the tablet branch signs out the sidebar is gone, which would trigger the phone branch.
@@ -9,15 +9,19 @@ appId: ${APP_ID}
     commands:
       - tapOn:
           id: "tab-more"
+      - extendedWaitUntil:
+          visible:
+            id: "nav-drawer"
+          timeout: 10000
+      # Sign out is the drawer's last row; the drawer covers the tab bar, so nothing covers it.
       - scrollUntilVisible:
           element:
             id: "sign-out"
           direction: DOWN
-      # iOS counts a row the scroll view has clipped (under the tab bar) as visible; lift it clear before tapping.
-      - swipe:
-          start: "50%, 60%"
-          end: "50%, 40%"
-          duration: 600
+          visibilityPercentage: 100
+      # The scroll view may stop with the row at its edge; one more scroll settles it.
+      - scroll
+      - waitForAnimationToEnd
       - tapOn:
           id: "sign-out"
 - runFlow:
@@ -36,6 +40,8 @@ appId: ${APP_ID}
                 start: "8%, 85%"
                 end: "8%, 30%"
       # Let the fling settle, or the tap lands on whatever has scrolled under it.
+      # The scroll view may stop with the row at its edge; one more scroll settles it.
+      - scroll
       - waitForAnimationToEnd
       - tapOn:
           id: "sidebar-sign-out"

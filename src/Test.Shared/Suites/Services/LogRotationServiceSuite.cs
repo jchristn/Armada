@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Services;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -201,8 +202,7 @@ namespace Test.Shared.Suites.Services
             string testDir = Path.Combine(Path.GetTempPath(), "armada_test_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(testDir);
 
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
 
             LogRotationService service = new LogRotationService(logging, 100, 3); // 100 bytes max, 3 files max
             return new LogRotationTestContext(testDir, service);

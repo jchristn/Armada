@@ -135,6 +135,7 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | `PayloadTooLarge` | The body posted to a trigger is larger than 256 KiB. | Send less, or send a link to the rest. |
 | `PersonOnly` | Only a signed-in person may do it. | Stop. No token can do it unless its owner lent it that kind. |
 | `PlanDoesNotFit` | The slices of the dispatch do not pass the plan validator or the fit check. Data.Report names the slice and the field of each finding. | Fix the slices named, or run preview_fit until the plan fits, then dispatch again. |
+| `ProposalChanged` | The proposal asks for something else than when it was read: its tool or arguments changed, so the approval did not run. It still waits. | Read the proposal again, and approve or deny what it asks now. |
 | `RecoveryRevisionConflict` | The recovery state changed after it was read. | Read it again, then retry. |
 | `ReleaseBlocked` | A release precondition does not hold. The answer names the condition. | Fix the condition named, or ask the person who can. |
 | `RemoteNotWakeable` | A standing order or a trigger is aimed at a remote employee, whose agent holds no thread or wake in Armada. | Aim at the employee it reports to, which can assign it work, or assign the work yourself. |
@@ -153,6 +154,7 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | `RuntimeLoginUnsupportedOnHost` | The host of the login does not support the operation. | Update the Harbor, or use another host. |
 | `ScheduleOutOfBounds` | A standing order's interval or cron schedule is outside the floor of 5 minutes and the ceiling of 7 days. | Change the interval or the cron expression as the message says. |
 | `SecretInContent` | The redactor found a secret in an artifact. The rule that matched is named; nothing was stored. | Remove the secret and send it again. |
+| `ServerAdminOnly` | The act concerns the whole server, and only a server administrator does it. The run of an employee is refused at once, and nothing waits for an approver. | Stop, and tell the person to ask a server administrator to run it. |
 | `SettingsRevisionConflict` | The usage selection policy changed after it was read. | Read the settings again, then save. |
 | `ShadowRun` | A shadow run called a tool that writes. A shadow run only reads and submits. | Put what you would have done in the result. |
 | `ShadowUnsupported` | No captain that can run the employee can enforce a read-only run. | Add a captain whose runtime has a read-only mode, or use a trial. |

@@ -6,11 +6,16 @@ It needs Python 3.11 or later and an Admiral of release 2.
 
 ## Install
 
-The package is not published yet, and its name is a working name. Until it is, install it from a checkout of the repository:
+The package is `armada-ai-client` on PyPI, imported as `armada_client`. It is published with the 2.0.0 release:
 
 ```bash
-pip install /path/to/armada/sdk/python
+pip install armada-ai-client
 ```
+
+Until 2.0.0 is on PyPI, install it from a checkout of the repository: `pip install /path/to/armada/sdk/python`.
+
+Another package on PyPI, `armada-client` (an unrelated project also called Armada), uses the same module name
+`armada_client`. Do not install both in one environment.
 
 ## Sign in
 

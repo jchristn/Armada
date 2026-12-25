@@ -61,8 +61,9 @@ Elsewhere: `armada status`. The terminal UI and the phone open on Executives.
 
 ### 2. Talk to an executive: Executives
 
-Choose **VP of Product** at the top left and open **Partial refunds**: a request from support, the proposal, your yes, and
-the result. **Who is missing in the team** ends in a proposal to hire somebody, which waits for you.
+The page opens on the executive you talked to last on this device, and on a first visit on the CEO, the built-in
+executive. Choose **VP of Product** at the top left and open **Partial refunds**: a request from support, the proposal,
+your yes, and the result. **Who is missing in the team** ends in a proposal to hire somebody, which waits for you.
 
 Click **+ New** and send `Fix issue 7 properly.` The VP starts eight stages: specification, plan, build, usability, tests,
 lint, review and notes. They show in the conversation and take about a minute. Then it asks whether the change may land.

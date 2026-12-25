@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -56,6 +57,19 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(Math.Abs((blocker.SinceUtc - started).TotalSeconds) < 2, "since the open wait started");
                 AssertContains("Stage \"Waiting\"", blocker.Summary);
                 AssertEqual(VoyageBlockerActionEnum.ChooseCaptain, blocker.Actions.Single().Kind);
+            }));
+
+            cases.Add(Case("vessel_voyage_limit_offers_the_setting", "A stage held by the vessel's voyage limit offers the vessel's parallel voyages first, then a captain", TestTags.Positive, h =>
+            {
+                Mission waiting = new Mission { Title = "Waiting", VesselId = "vsl_limit", Status = MissionStatusEnum.Pending };
+                List<VoyageBlockerAction> actions = VoyageBlockerRules.ActionsFor(VoyageBlockerReasonEnum.WaitingForCapacity, waiting, nameof(MissionAssignmentBlockerReasonEnum.VesselVoyageLimit));
+                AssertEqual("EditVessel,ChooseCaptain", String.Join(",", actions.Select(a => a.Kind)));
+                AssertEqual("PUT", actions[0].Method);
+                AssertEqual("/api/v1/vessels/vsl_limit", actions[0].Path);
+                AssertContains("MaxParallelVoyages", actions[0].Summary);
+                List<VoyageBlockerAction> other = VoyageBlockerRules.ActionsFor(VoyageBlockerReasonEnum.WaitingForCapacity, waiting, nameof(MissionAssignmentBlockerReasonEnum.CaptainConcurrencyLimit));
+                AssertEqual("ChooseCaptain", String.Join(",", other.Select(a => a.Kind)), "another capacity reason keeps only Choose captain");
+                return Task.CompletedTask;
             }));
 
             cases.Add(Case("no_eligible_captain", "A Pending stage with no captain at all has no eligible captain", TestTags.Negative, async h =>
@@ -357,8 +371,7 @@ namespace Test.Shared.Suites.Services
 
         private static async Task<Harness> BuildAsync(DatabaseDriver db)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             ArmadaSettings settings = new ArmadaSettings();
             settings.DocksDirectory = Path.Combine(Path.GetTempPath(), "armada_blockers_docks_" + Guid.NewGuid().ToString("N"));
             settings.ReposDirectory = Path.Combine(Path.GetTempPath(), "armada_blockers_repos_" + Guid.NewGuid().ToString("N"));

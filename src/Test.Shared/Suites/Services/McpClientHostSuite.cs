@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Services
     using System.Net.Sockets;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -231,8 +232,7 @@ namespace Test.Shared.Suites.Services
                 discovery.ServerTools["fleet"] = new List<McpRemoteTool> { new McpRemoteTool { Name = "armada_status" }, new McpRemoteTool { Name = "armada_enumerate" } };
                 discovery.ServerTools["docs"] = new List<McpRemoteTool> { new McpRemoteTool { Name = "search_docs" } };
 
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
                     CaptainRuntimeToolCatalogService catalog = new CaptainRuntimeToolCatalogService(logging, null, discovery, _Port, _Loopback);
@@ -252,8 +252,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(CaseAsync("tool_catalog_api_endpoint_is_mcp_client", "The tool catalog reports API-endpoint captains as having tools and as Armada MCP clients", TestTags.Negative, async () =>
             {
                 RecordingRuntimeToolDiscoverySource discovery = new RecordingRuntimeToolDiscoverySource();
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
                 {
                     CaptainRuntimeToolCatalogService catalog = new CaptainRuntimeToolCatalogService(logging, null, discovery, _Port, _Loopback);

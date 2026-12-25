@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Runtimes
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Runtimes;
     using Armada.Runtimes.Interfaces;
@@ -89,8 +90,7 @@ namespace Test.Shared.Suites.Runtimes
 
         private static AgentRuntimeFactory CreateFactory()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return new AgentRuntimeFactory(logging);
         }
 

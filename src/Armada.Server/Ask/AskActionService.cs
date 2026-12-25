@@ -287,7 +287,7 @@ namespace Armada.Server.Ask
         /// <returns>The decision of <see cref="ProposalDecisions"/>.</returns>
         public Task<AskProposalDecision> ApproveAsync(AuthContext auth, string conversationId, string proposalId, CancellationToken token = default)
         {
-            return Decisions.ApproveAsync(auth, conversationId ?? String.Empty, proposalId, null, token);
+            return Decisions.ApproveAsync(auth, conversationId ?? String.Empty, proposalId, null, null, token);
         }
 
         /// <summary>

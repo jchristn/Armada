@@ -176,6 +176,7 @@ namespace Test.Shared.Suites.Client
                 AssertNull(await person.SignInAsync(new AuthenticateRequest { TenantId = "ten_1", Email = "a@x", Password = "password" }).ConfigureAwait(false), "signed in");
                 HarborPairing paired = await person.PairAsync(" hbr_1 ", "Desk").ConfigureAwait(false);
                 AssertEqual("its-own", paired.AccessKey);
+                AssertEqual("crd_1", paired.CredentialId, "names the new credential, so the earlier ones can be revoked");
                 AssertNull(paired.Problem);
                 AssertEqual(1, asked, "asked for the password once");
                 AssertTrue(sent!.Contains("\"hbr_1\"", StringComparison.Ordinal) && sent.Contains("\"Desk\"", StringComparison.Ordinal), "names this Harbor");
@@ -205,6 +206,30 @@ namespace Test.Shared.Suites.Client
 
                 stub.On("DELETE", "/api/v1/credentials/crd_new", body => StubHttpHandler.Response(HttpStatusCode.Forbidden, "{\"Message\":\"That is protected.\"}"));
                 AssertContains("protected", (await person.UnpairAsync("hbr_1").ConfigureAwait(false))?.Text ?? "");
+            }));
+
+            cases.Add(Case("harbor_pair_again_revokes_the_earlier", "Pairing again revokes this Harbor's earlier credentials and keeps the new one; a pairing that could not be saved revokes the new one", async () =>
+            {
+                List<string> revoked = new List<string>();
+                StubHttpHandler stub = new StubHttpHandler();
+                stub.Json("POST", "/api/v1/authenticate", "{\"Success\":true,\"Token\":\"ses\"}");
+                stub.Json("GET", "/api/v1/whoami", "{\"User\":{\"Id\":\"usr_1\",\"Email\":\"a@x\"}}");
+                stub.Json("GET", "/api/v1/credentials", "{\"Objects\":[{\"Id\":\"crd_old\",\"Kind\":\"Harbor\",\"Scope\":\"hbr_1\"},{\"Id\":\"crd_new\",\"Kind\":\"Harbor\",\"Scope\":\"hbr_1\"},{\"Id\":\"crd_other\",\"Kind\":\"Harbor\",\"Scope\":\"hbr_2\"}]}");
+                foreach (string id in new[] { "crd_old", "crd_new", "crd_other" })
+                {
+                    string each = id;
+                    stub.On("DELETE", "/api/v1/credentials/" + each, body => { revoked.Add(each); return StubHttpHandler.Response(HttpStatusCode.OK, "{\"Success\":true}"); });
+                }
+
+                HarborPersonSession person = new HarborPersonSession(() => Url, token => Task.FromResult<string?>(null), null, stub);
+                AssertNull(await person.SignInAsync(new AuthenticateRequest { TenantId = "ten_1", Email = "a@x", Password = "password" }).ConfigureAwait(false), "signed in");
+                await AssertThrowsAsync<ArgumentNullException>(() => person.RevokeEarlierAsync("hbr_1", " ")).ConfigureAwait(false);
+                AssertNull(await person.RevokeEarlierAsync(" hbr_1 ", "crd_new").ConfigureAwait(false), "the earlier one is gone");
+                AssertEqual("crd_old", String.Join(",", revoked), "only this Harbor's earlier credential");
+
+                revoked.Clear();
+                AssertNull(await person.RevokeCredentialAsync("crd_new").ConfigureAwait(false), "a new credential that was not saved is revoked");
+                AssertEqual("crd_new", String.Join(",", revoked));
             }));
 
             return new TestSuiteDescriptor(suiteId: Suite, displayName: "Client elevation", cases: cases);

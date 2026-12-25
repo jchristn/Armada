@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Client
     using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Client;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -75,8 +76,7 @@ namespace Test.Shared.Suites.Client
             cases.Add(Case("battery", "List packs, run the C# pack, get the run; unknown packs and runs fail", async (c, fx) =>
             {
                 Captain captain;
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 DatabaseSettings settings = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(fx.TempDir, "armada.db") };
                 using (DatabaseDriver db = DatabaseDriverFactory.Create(settings, quiet))
                 {
@@ -133,8 +133,7 @@ namespace Test.Shared.Suites.Client
             cases.Add(Case("cancel_interrupted", "Cancel a run recorded Running that this Admiral is not executing: it ends Cancelled with the reason", async (c, fx) =>
             {
                 BatteryRun orphan;
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 DatabaseSettings settings = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(fx.TempDir, "armada.db") };
                 using (DatabaseDriver db = DatabaseDriverFactory.Create(settings, quiet))
                 {

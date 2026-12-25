@@ -42,8 +42,7 @@ namespace Test.Shared.Suites.Services
 
         private static StageSubmissionService Submissions(FindingRig rig)
         {
-            SyslogLogging.LoggingModule logging = new SyslogLogging.LoggingModule();
-            logging.Settings.EnableConsole = false;
+            SyslogLogging.LoggingModule logging = LocalLogging.Create();
             return new StageSubmissionService(rig.Db, logging);
         }
 

@@ -33,7 +33,7 @@ function HireDetails({ proposal, canAnswer, onApproved }: { proposal: Proposal; 
     try {
       setSaving(true);
       setError('');
-      await approveHireRequest(proposal.id, { hire: editing });
+      await approveHireRequest(proposal.id, { hire: editing, argumentsBasis: proposal.argumentsBasis ?? null });
       setEditing(null);
       onApproved(null);
     } catch (err: unknown) {

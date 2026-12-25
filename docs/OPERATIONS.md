@@ -111,7 +111,7 @@ Every port below is configurable. The table shows defaults and the process that 
 | Port | Bound by | Purpose | Setting |
 |------|----------|---------|---------|
 | 7890 | Admiral | REST API, OpenAPI (`/openapi.json`), React dashboard at `/dashboard`, WebSocket at `/ws`, Harbor link at `/v1.0/harbor/connect` | `admiralPort`, `rest.hostname` |
-| 7891 | Admiral | MCP server (`/mcp`) used by orchestrators and by captains calling home | `mcpPort` (binds the same `rest.hostname`) |
+| 7891 | Admiral | MCP server (`/mcp`) used by harnesses and other MCP clients, and by captains calling home | `mcpPort` (binds the same `rest.hostname`) |
 | 9464 | Admiral | Prometheus scrape endpoint (`/metrics`), only when telemetry and its Prometheus endpoint are enabled (off in the Docker configs) | `telemetry.prometheusPort` |
 | 7893 | Armada.Proxy | Proxy portal, relayed dashboard, tunnel endpoint at `/tunnel` | `ArmadaProxy.port` |
 | 3000 | Docker `armada-dashboard` | Standalone React dashboard served by nginx | compose port mapping |
@@ -308,8 +308,8 @@ A job counts each day into the rows that [Insights](INSIGHTS.md) reads. `armada 
 
 | Setting | Default | Effect |
 |---|---|---|
-| `insights.rollupIntervalMinutes` | 10 | How often it runs. A pass that finds nothing new is cheap |
-| `insights.rollupRetentionDays` | 400 | How long its rows are kept. 0 keeps them all |
+| `insights.rollupIntervalMinutes` | 10 (1 to 60) | How often it runs. A pass that finds nothing new is cheap |
+| `insights.rollupRetentionDays` | 400 (30 to 3,650) | How long its rows are kept. A smaller value is raised to 30 |
 | `insights.weeklyDigest` | true | Whether `insights.digest` is sent on Mondays |
 
 ## Retention
@@ -332,11 +332,12 @@ fills a disk.
 | Harbor metrics: ended Harbor job records, per-minute link samples, and link events (each Harbor's latest event is kept) | `retention.jobRetentionDays` (0 disables) | 30 days |
 | Finished vessel import batches | `retention.importBatchRetentionDays` (0 disables) | 90 days |
 | Decided, expired, or cancelled CLI permission requests (pending ones are kept; a deleted conversation takes its requests with it) | `retention.cliPermissionRequestRetentionDays` (0 disables) | 90 days |
+| Rows of the agent audit (**Activity > Agent Acts**); export them first to keep them longer | `retention.agentAuditRetentionDays` (1 to 3650) | 90 days |
 | Disposed items of employees' inboxes (open items are kept) | `retention.inboxItemRetentionDays` (0 disables) | 90 days |
 | Ended wakes (the 5 latest of each standing order are kept) | `retention.wakeRetentionDays` (0 disables) | 90 days |
 | Fires of triggers (one that still waits is kept) | `retention.triggerFireRetentionDays` (0 disables) | 90 days |
 | Finished deliveries to notification endpoints | `retention.notificationDeliveryRetentionDays` (0 disables) | 90 days |
-| Daily numbers of [Insights](INSIGHTS.md) and summaries of closed lineages; a hosted plan's `RetentionDays` shortens it | `insights.rollupRetentionDays` (0 disables) | 400 days |
+| Daily numbers of [Insights](INSIGHTS.md) and summaries of closed lineages; a hosted plan's `RetentionDays` shortens it | `insights.rollupRetentionDays` (30 to 3,650) | 400 days |
 | Reports and briefs: archived first, then deleted | `retention.reportArchiveAfterDays` (0 never archives), `retention.reportDeleteAfterDays` (0 keeps them) | archived at 90 days, never deleted |
 | Pre-migration database backups (the backup of the upgrade to 2.0 is not counted and never deleted) | `database.migrationBackupRetentionCount` | 5 |
 | Black box entries (pinned entries are kept; see [Black box retention and storage](#black-box-retention-and-storage)) | `blackBox.retention.*` | 180 days; 30 days after resolution; 1000 per vessel; 1 GB in total |
@@ -720,8 +721,9 @@ mixed pipeline running without tuning, so the usual reason to touch them is a sp
 too eagerly, a merge queue that fails on a busy branch, or a small-context model that gets a prompt it cannot hold.
 
 All of them are in `settings.json`, in the runtime settings API (`GET` and `PUT /api/v1/settings`), and on the
-dashboard at **Settings > Server**, section **Reliability and Routing**. They apply live. The two prompt-variant thresholds and
-`TimeoutScaleReferenceTokensPerSecond` reject an out-of-range value with `400`; the others are clamped into range.
+dashboard at **Settings > Server**, section **Reliability and Routing**. They apply live. The four `Max...Recoveries`
+settings, the two prompt-variant thresholds, `TimeoutScaleReferenceTokensPerSecond` and the detection rates refuse an
+out-of-range value with `400`; the others are clamped into range.
 
 | Setting | Default | Range | Effect |
 |---|---|---|---|
@@ -733,9 +735,9 @@ dashboard at **Settings > Server**, section **Reliability and Routing**. They ap
 | `MaxAdmiralRestartRecoveries` | 5 | 1 to 20 | Recoveries for Admiral restarts that interrupt a stage or its landing. A restart never spends another cause's allowance. Out of range is refused with `400` |
 | `MaxHostLostRecoveries` | 3 | 0 to 10 | Recoveries for losing the Harbor that runs a stage. Out of range is refused with `400` |
 | `TierUpOnOpenEndpointBreaker` | false | | Tiers up at once on a transient failure when the captain's endpoint circuit breaker is open, instead of riding out the outage on resumes |
-| `TimeoutScaleReferenceTokensPerSecond` | 30 | 0 to 1000 | Reference speed for scaling the timeouts of slow models; see [Per-model timeouts](#per-model-timeouts-and-endpoint-concurrency). 0 turns scaling off |
-| `PromptVariantCompactMaxContextTokens` | 32768 | 0 to 2097152 | Served context at or below which a mission gets the Compact prompt when nothing else picks a variant. 0 turns the automatic choice off |
-| `PromptVariantLeanMaxContextTokens` | 65536 | 0 to 2097152 | The same for the Lean prompt, checked after the Compact threshold |
+| `TimeoutScaleReferenceTokensPerSecond` | 30 | 0 to 1000 | Reference speed for scaling the timeouts of slow models; see [Per-model timeouts](#per-model-timeouts-and-endpoint-concurrency). 0 turns scaling off. Out of range is refused with `400` |
+| `PromptVariantCompactMaxContextTokens` | 32768 | 0 to 2097152 | Served context at or below which a mission gets the Compact prompt when nothing else picks a variant. 0 turns the automatic choice off. Out of range is refused with `400` |
+| `PromptVariantLeanMaxContextTokens` | 65536 | 0 to 2097152 | The same for the Lean prompt, checked after the Compact threshold. Out of range is refused with `400` |
 | `MergeQueueRequeueLimit` | 3 | 0 to 10 | Times a push refused because the target branch moved is retried from a fresh fetch, and times a lost landing handoff is enqueued again. 0 fails at once, as 1.4.0 did |
 | `MergeQueueBatchSize` | 1 | 1 to 20 | Entries of one vessel and target branch merged, verified and pushed together. 1 is off; a failing batch is split in half until the bad entry is found |
 | `MergeQueueLeaseSeconds` | 900 | 5 to 14400 | Lifetime of the merge queue's processing lease, renewed before every entry |
@@ -743,8 +745,8 @@ dashboard at **Settings > Server**, section **Reliability and Routing**. They ap
 | `RoutingData.RankByOutcomes` | false | | Ranks the captains of one tier by their model's recorded results for the employee. Until a model has `MinimumSamples` results, the 1.4.0 order applies. Off by default because it slows dispatch: in the 100-captain admission benchmark p50 went from 1.47 s to 1.90 s and p95 from 1.76 s to 3.07 s |
 | `RoutingData.SuggestTiers` | false | | Raises a `TierSuggestion` alert in Needs You when outcome data suggests a different tier for a model profile. Never applied without an administrator |
 | `RoutingData.MinimumSamples` | 20 | 5 to 1000 | Attempts a model needs for an employee before its results rank it or suggest a tier |
-| `Verification.MinDetectionRate.Economy`, `.Standard`, `.Premium` | unset | 0 to 1 | The share of seeded defects a reviewer must have found to meet the Judge strength rule for work of that tier. Unset refuses nothing. Only a person sets it. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#do-the-reviewers-catch-defects) |
 | `RoutingData.HalfLifeDays` | 14 | 1 to 365 | Days after which an attempt counts half as much as a new one |
+| `Verification.MinDetectionRate.Economy`, `.Standard`, `.Premium` | unset | 0 to 1 | The share of seeded defects a reviewer must have found to meet the Judge strength rule for work of that tier. Unset refuses nothing. Only a person sets it. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#do-the-reviewers-catch-defects) |
 
 `RoutingData` is one object: a `PUT` that includes it replaces all four values, so send the whole object.
 
@@ -911,7 +913,7 @@ own.
 
 ## Sizing the plan
 
-Before a Plan stage starts (the Principal Architect), Armada measures the request in its dock, with no model call: the paths, dotted
+Before a Plan stage starts, Armada measures the request in its dock, with no model call: the paths, dotted
 modules and defined symbols it names that resolve to tracked files, their line counts, the paths it names that do not
 exist yet, the repository's size, and the median diff of recent completed Build missions on the vessel. Three git
 commands on the dock's host (the Admiral or a Harbor), under 2 seconds on a 10,000-file repository. The result is a size
@@ -1069,7 +1071,7 @@ single box, `~/.armada/dashboard`). Re-run `scripts/common/deploy-dashboard.sh`,
 connected Harbor owned by the same user that advertises the requested runtime. A Harbor's owner comes only from the
 Harbor token it presents (the **Harbor token** field in the Harbor app): the user who created it. Create it as the mission's user, with
 `armada token create --kind harbor --harbor <id>`. Check the Harbors page; a Harbor shows Disconnected once its
-link closes or stays silent for more than 45 seconds. Missions that were already running on a Harbor when it
+link closes or stays silent for more than 45 seconds (or three heartbeat intervals, when that is longer). Missions that were already running on a Harbor when it
 disconnected are not moved to another Harbor. They are held for `harborDisconnectGraceMinutes` (default 60), since their
 captains usually keep working, and spend no allowance. After that the stall watchdog (`stallThresholdMinutes`) relaunches
 them on that Harbor once it is back; while it is still offline and the policy is on, each recovery attempt waits another

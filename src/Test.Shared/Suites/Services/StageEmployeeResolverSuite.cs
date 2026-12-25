@@ -57,8 +57,7 @@ namespace Test.Shared.Suites.Services
         private static async Task StoredAsync(CancellationToken ct)
         {
             using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("stageemployee", token: ct);
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(isolated.Settings, logging);
             await db.InitializeAsync(ct);
             StageEmployeeResolver resolver = new StageEmployeeResolver(db);
@@ -86,8 +85,7 @@ namespace Test.Shared.Suites.Services
         private static async Task NoBuiltInAsync(CancellationToken ct)
         {
             using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("stagenobuiltin", token: ct);
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(isolated.Settings, logging);
             await db.InitializeAsync(ct);
             StageEmployeeResolver resolver = new StageEmployeeResolver(db);
@@ -120,8 +118,7 @@ namespace Test.Shared.Suites.Services
         private static async Task NearestAsync(CancellationToken ct)
         {
             using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("stagenearest", token: ct);
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(isolated.Settings, logging);
             await db.InitializeAsync(ct);
             StageEmployeeResolver resolver = new StageEmployeeResolver(db);
@@ -160,8 +157,7 @@ namespace Test.Shared.Suites.Services
         private static async Task RemoteIsNamedAsync(CancellationToken ct)
         {
             using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("stageremote", token: ct);
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(isolated.Settings, logging);
             await db.InitializeAsync(ct);
             StageEmployeeResolver resolver = new StageEmployeeResolver(db);

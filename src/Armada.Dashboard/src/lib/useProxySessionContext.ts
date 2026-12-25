@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { getProxySessionContext, type ProxySessionContext } from 'armada-ai-client';
+import type { ProxySessionContext } from 'armada-ai-client';
+import { readProxySessionContext } from './proxySession';
 
-export function useProxySessionContext() {
+/** The proxy session; see readProxySessionContext for `onlyWhenServedByProxy`. */
+export function useProxySessionContext(onlyWhenServedByProxy = true) {
   const [proxyContext, setProxyContext] = useState<ProxySessionContext | null>(null);
 
   useEffect(() => {
     let mounted = true;
 
-    getProxySessionContext()
+    readProxySessionContext(onlyWhenServedByProxy)
       .then((context) => {
         if (mounted) setProxyContext(context);
       })
@@ -18,7 +20,7 @@ export function useProxySessionContext() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [onlyWhenServedByProxy]);
 
   return proxyContext;
 }

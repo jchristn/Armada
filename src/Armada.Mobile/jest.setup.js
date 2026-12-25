@@ -23,6 +23,8 @@ jest.mock('expo-secure-store', () => {
 // Face ID enrolled by default; tests change these to cover other devices.
 jest.mock('expo-local-authentication', () => ({
   AuthenticationType: { FINGERPRINT: 1, FACIAL_RECOGNITION: 2, IRIS: 3 },
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+  getEnrolledLevelAsync: jest.fn(async () => 3),
   hasHardwareAsync: jest.fn(async () => true),
   isEnrolledAsync: jest.fn(async () => true),
   supportedAuthenticationTypesAsync: jest.fn(async () => [2]),
@@ -52,6 +54,7 @@ jest.mock('expo-notifications', () => ({
   DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
   getPermissionsAsync: jest.fn(async () => ({ granted: false, status: 'undetermined', canAskAgain: true })),
   requestPermissionsAsync: jest.fn(async () => ({ granted: true, status: 'granted', canAskAgain: true })),
+  getDevicePushTokenAsync: jest.fn(async () => ({ type: 'ios', data: 'device-token-test' })),
   getExpoPushTokenAsync: jest.fn(async () => ({ type: 'expo', data: 'ExponentPushToken[test]' })),
   setNotificationHandler: jest.fn(),
   setNotificationCategoryAsync: jest.fn(async () => undefined),

@@ -9,7 +9,7 @@ import type { I18nCatalog } from '@dashboard/i18n/catalog';
 import type { WhoAmIResult } from 'armada-ai-client/types/models';
 import { AuthProvider, useAuth, type PasswordToRemember } from '../auth/AuthContext';
 import { biometricKindFor } from '../auth/biometrics';
-import { savedCredentialsKey } from '../auth/savedCredentials';
+import { SAVED_ITEM_FORMAT, savedCredentialsKey } from '../auth/savedCredentials';
 import { ProxyPortalForm } from '../components/app/ProxySignIn';
 import { SavePasswordOfferSheet } from '../components/app/SavePasswordOfferSheet';
 import { SignInSecuritySection } from '../components/app/SignInSecurity';
@@ -152,7 +152,7 @@ describe('saving the password (AuthContext)', () => {
     await act(async () => { await result.current.login('tok_1', DETAILS, SAVE); });
     expect(result.current.status).toBe('signedIn');
     const key = savedCredentialsKey(id, 'admiral');
-    expect(JSON.parse(secureStore.get(key) ?? '{}')).toEqual({ email: 'admin@armada', tenantId: 'ten_1', tenantName: 'Default', password: SECRET });
+    expect(JSON.parse(secureStore.get(key) ?? '{}')).toEqual({ email: 'admin@armada', tenantId: 'ten_1', tenantName: 'Default', password: SECRET, format: SAVED_ITEM_FORMAT });
     expect(secureMock.__writeOptions.get(key)).toMatchObject({
       requireAuthentication: true,
       keychainService: 'armada.signin',
@@ -530,7 +530,7 @@ describe('password change on a 1.x Admiral', () => {
     api.whoami.mockResolvedValue(ME);
     await user.press(screen.getByTestId('password-change-submit'));
     await waitFor(() => expect(auth?.mustChangePassword).toBe(false));
-    expect(JSON.parse(secureStore.get(ADMIRAL_KEY) ?? '{}')).toEqual({ email: 'admin@armada', tenantId: 'ten_1', tenantName: 'Default', password: SECRET });
+    expect(JSON.parse(secureStore.get(ADMIRAL_KEY) ?? '{}')).toEqual({ email: 'admin@armada', tenantId: 'ten_1', tenantName: 'Default', password: SECRET, format: SAVED_ITEM_FORMAT });
     expect(secureMock.__writeOptions.get(ADMIRAL_KEY)?.requireAuthentication).toBe(true);
     expect(await unprotectedText()).not.toContain(SECRET);
   });
@@ -566,7 +566,7 @@ describe('Proxy profiles', () => {
     await user.type(screen.getByTestId('proxy-password'), SECRET);
     await user.press(screen.getByTestId('proxy-sign-in'));
     await waitFor(() => expect(auth?.activeProfile?.proxyPasswordSaved).toBe(true));
-    expect(JSON.parse(secureStore.get(PROXY_KEY) ?? '{}')).toEqual({ password: SECRET });
+    expect(JSON.parse(secureStore.get(PROXY_KEY) ?? '{}')).toEqual({ password: SECRET, format: SAVED_ITEM_FORMAT });
     expect(secureMock.__writeOptions.get(PROXY_KEY)?.requireAuthentication).toBe(true);
     expect(await unprotectedText()).not.toContain(SECRET);
   });

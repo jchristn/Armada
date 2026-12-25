@@ -291,8 +291,7 @@ namespace Test.Shared.Infrastructure
 
         private static SyslogLogging.LoggingModule CreateLogging()
         {
-            SyslogLogging.LoggingModule logging = new SyslogLogging.LoggingModule();
-            logging.Settings.EnableConsole = false;
+            SyslogLogging.LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

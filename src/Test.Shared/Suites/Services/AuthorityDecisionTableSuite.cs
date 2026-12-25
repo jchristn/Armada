@@ -41,6 +41,7 @@ namespace Test.Shared.Suites.Services
                 Case("removed_user_stops_items", "An item stops when its grantor is deactivated, deleted or leaves the tenant", TestTags.Negative, RemovedUserAsync),
                 Case("expired_and_revoked_items", "An item stops at its expiry and at its revocation", TestTags.Negative, ExpiredAndRevokedAsync),
                 Case("passed_down_items_follow_their_source", "An item passed down stops with the item it came from", TestTags.Negative, PassedDownAsync),
+                Case("out_of_scope_place_is_named", "A pending proposal whose permission does not reach the act carries that place with its name, so no client looks it up", TestTags.Positive, PlaceNamedAsync),
                 Case("approvers_are_named", "The answer names the manager that may act for its team, then the owner, then the admins", TestTags.Positive, ApproversAsync),
                 Case("person_behind_limits_the_run", "A run for a person without the role waits for an approver, whatever the employee holds", TestTags.Negative, PersonBehindAsync),
                 Case("stage_work_keeps_to_its_duty", "A run that directs nobody calls the tools of its duty and reads nothing else", TestTags.Negative, StageWorkAsync),
@@ -48,6 +49,7 @@ namespace Test.Shared.Suites.Services
                 Case("preview_says_it_plainly", "The preview lists every kind, judges drafts and writes nothing", TestTags.Positive, PreviewAsync),
                 Case("other_tenant_sees_nothing", "Another tenant cannot read, grant, preview or revoke", TestTags.Negative, OtherTenantAsync),
                 Case("harbor_probe_owner_or_server_admin", "A command on a Harbor runs only for its owner or a server admin, never for a colleague tenant admin", TestTags.Negative, HarborProbeAsync),
+                Case("server_wide_acts_are_refused_to_runs", "A run, even for a tenant admin or a server admin, is refused a server-wide act at once and nothing waits for an approver", TestTags.Negative, ServerWideAsync),
                 Case("host_commands_stay_at_the_admiral", "A command on a host is refused to a relayed person and to an account changed from outside, and allowed to the elevated person (O-26)", TestTags.Negative, HostCommandsAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Authority decision table (AG-2.2, AG-2.3)", cases);
@@ -88,6 +90,7 @@ namespace Test.Shared.Suites.Services
                 }
 
                 if (facts.IsPersonOnly || !facts.IsDeclared || facts.Audience == ToolAudienceEnum.PeopleOnly) AssertEqual(AuthorityOutcomeEnum.Refused, row.Outcome, row.When);
+                if (facts.IsServerWide) AssertEqual(AuthorityOutcomeEnum.Refused, row.Outcome, "a server-wide act by a run: " + row.When);
                 if (facts.Audience == ToolAudienceEnum.Holder && facts.IsFrozen) AssertEqual(AuthorityOutcomeEnum.Refused, row.Outcome, row.When);
                 if ((facts.Audience == ToolAudienceEnum.RunsOnly || facts.Audience == ToolAudienceEnum.Holder) || !allowed || facts.IsRead) continue;
                 AssertTrue(facts.Target == AuthorityTargetEnum.None || facts.Target == AuthorityTargetEnum.Below, row.When);
@@ -277,6 +280,44 @@ namespace Test.Shared.Suites.Services
             AssertDecision(AuthorityOutcomeEnum.NeedsApproval, AuthorityReasonEnum.GrantorLostRights, await fx.DispatchAsync(fx.Director, fx.Vessel1.Id));
         }
 
+        private static async Task PlaceNamedAsync(AuthorityFixture fx)
+        {
+            await fx.GrantAsync(fx.Vp, AuthorityKindEnum.Dispatch, null, new AuthorityScope(AuthorityScopeKindEnum.Vessel, fx.Vessel1.Id));
+            ProposalRules rules = new ProposalRules(fx.Db, fx.Authority);
+            Proposal asked = OutOfScope(fx, fx.Vessel2.Id);
+            List<AuthorityPlace> place = (await rules.NameMissingPlaceAsync(asked, null))!;
+            AssertNotNull(place, "the place it does not reach");
+            AssertEqual("Vessel " + fx.Vessel2.Id + " " + fx.Vessel2.Name, String.Join(",", place.Select(p => p.Kind + " " + p.Value + " " + p.Name)), "named, as narrow as the act");
+
+            List<AuthorityPlace> gone = await new AuthorityPlaceNamer(fx.Db).NameAsync(fx.Vp.TenantId!, new[] { new AuthorityScope(AuthorityScopeKindEnum.Vessel, "vsl_unknown"), new AuthorityScope(AuthorityScopeKindEnum.Duty, "Build") });
+            AssertEqual("vsl_unknown,Build", String.Join(",", gone.Select(p => p.Value)));
+            AssertNull(gone[0].Name, "a vessel that is not there keeps its id");
+            AssertNull(gone[1].Name, "a word needs no name");
+            List<AuthorityPlace> foreign = await new AuthorityPlaceNamer(fx.Db).NameAsync("ten_other", new[] { new AuthorityScope(AuthorityScopeKindEnum.Vessel, fx.Vessel2.Id) });
+            AssertNull(foreign.Single().Name, "never the name of a record of another tenant");
+
+            Proposal other = OutOfScope(fx, fx.Vessel2.Id);
+            other.Reason = AuthorityReasonEnum.NotGranted;
+            AssertNull(await rules.NameMissingPlaceAsync(other, null), "only when the permission does not reach the act");
+            asked.Status = ProposalStatusEnum.Executed;
+            AssertNull(await rules.NameMissingPlaceAsync(asked, null), "only while it waits");
+        }
+
+        private static Proposal OutOfScope(AuthorityFixture fx, string vesselId)
+        {
+            return new Proposal
+            {
+                TenantId = fx.Vp.TenantId,
+                EmployeeId = fx.Vp.Id,
+                Source = ProposalSourceEnum.Captain,
+                ToolName = "dispatch",
+                ArgumentsText = JsonHelper.Serialize(new { vesselId = vesselId, title = "t" }),
+                Status = ProposalStatusEnum.Pending,
+                Reason = AuthorityReasonEnum.OutOfScope,
+                MissingKind = AuthorityKindEnum.Dispatch
+            };
+        }
+
         private static async Task ApproversAsync(AuthorityFixture fx)
         {
             AuthorityScope any = new AuthorityScope(AuthorityScopeKindEnum.Vessel, AuthorityScope.Any);
@@ -408,6 +449,45 @@ namespace Test.Shared.Suites.Services
             AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.ForeignHarbor, await fx.Authority.EvaluateAsync(owner, AuthorityAct.ForRoute("POST", route, null).OnHarbor(null)), "a Harbor with no owner");
             AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.SignedInPerson, await fx.Authority.EvaluateAsync(owner, AuthorityAct.ForRoute("POST", route, null).OnHarbor("usr_owner")), "its owner");
             AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.SignedInPerson, await fx.Authority.EvaluateAsync(serverAdmin, AuthorityAct.ForRoute("POST", route, null).OnHarbor("usr_owner")), "a server admin");
+        }
+
+        // Fuzz finding 2: a proposal for an act only a server administrator may do waited for nobody, because no tenant admin may
+        // approve it and no server administrator reads another tenant's proposals.
+        private static async Task ServerWideAsync(AuthorityFixture fx)
+        {
+            fx.Vp.HasOffice = true;
+            await fx.Db.Employees.UpdateAsync(fx.Vp, null, null);
+            AuthContext turn = fx.RunOf(fx.Vp);
+            turn.UserId = fx.Grantor.UserId;
+            turn.ConversationId = "cnv_server_wide";
+            turn.TurnId = "trn_server_wide";
+            AuthContext adminRun = fx.RunOf(fx.Vp);
+            adminRun.ConversationId = "cnv_server_wide_admin";
+            adminRun.TurnId = "trn_server_wide_admin";
+            List<string> serverWide = McpToolAuthorizationRegistry.GetDeclaredTools().Where(n => McpToolAuthorizationRegistry.GetOrDefault(n).Level == PermissionLevel.AdminOnly && !HostCommandRule.StoresCommand(n)).OrderBy(n => n, StringComparer.Ordinal).ToList();
+            foreach (string tool in new[] { "backup", "stop_server", "purge_blackbox", "run_blackbox_gc" }) AssertTrue(serverWide.Contains(tool), tool + " is server-wide");
+            foreach (string tool in new[] { "create_battery_pack", "update_battery_pack_manifest", "write_battery_pack_file" })
+            {
+                AssertFalse(serverWide.Contains(tool), tool + " stores a command, which has its own path to a person");
+                AuthorityDecision stores = await fx.Authority.EvaluateAsync(turn, AuthorityAct.ForTool(tool, "{}"));
+                AssertTrue(stores.Reason != AuthorityReasonEnum.ServerAdminOnly, tool + " is not refused as server-wide: " + stores.Outcome + " " + stores.Reason);
+            }
+            HashSet<string> shown = await fx.Authority.ListToolsAsync(turn, McpToolAuthorizationRegistry.GetDeclaredTools());
+            AssertEqual("", String.Join(",", serverWide.Where(shown.Contains)), "a run is not offered what it is refused");
+            foreach (string tool in serverWide)
+            {
+                foreach (AuthContext run in new[] { turn, adminRun, fx.RunOf(fx.Builder) })
+                {
+                    AuthorityDecision decision = await fx.Authority.EvaluateAsync(run, AuthorityAct.ForTool(tool, "{}"));
+                    AssertEqual("Refused ServerAdminOnly ServerAdminOnly", decision.Outcome + " " + decision.Reason + " " + decision.Code, tool + " by the run of " + run.EmployeeId + " for " + run.UserId + ": " + decision.Message);
+                    AssertEqual(0, decision.Approvers.Count, "nobody is asked");
+                    AssertContains("Only a server administrator can do this: " + tool + ".", decision.Message ?? "", "the refusal says who can");
+                }
+            }
+
+            AuthContext serverAdmin = AuthorityFixture.AsPerson(AuthContext.Authenticated(EmployeeFixture.TenantA, "usr_root", true, true, "Session"));
+            AssertDecision(AuthorityOutcomeEnum.Allowed, AuthorityReasonEnum.CallerPermission, await fx.Authority.EvaluateAsync(serverAdmin, AuthorityAct.ForTool("backup", "{}")), "a server administrator's own call");
+            AssertDecision(AuthorityOutcomeEnum.Refused, AuthorityReasonEnum.RoleRequired, await fx.Authority.EvaluateAsync(fx.Grantor, AuthorityAct.ForTool("backup", "{}")), "a tenant admin's own call");
         }
 
         private static async Task HostCommandsAsync(AuthorityFixture fx)

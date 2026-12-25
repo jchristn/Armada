@@ -26,6 +26,7 @@ import { useNotifications } from '../../notifications/NotificationContext';
 import { usePeople } from '../../resource/people';
 import { errorText, useLoad, useReloadOnFocus } from '../../resource/useLoad';
 import { usePagedLoad } from '../activity/usePagedLoad';
+import { requestConversationList } from '../../ask/listRequest';
 import { ExecutiveReports } from '../reports/ReportRows';
 import { EmployeeOrders } from '../standingOrders/EmployeeOrders';
 import { EmployeeWakes } from '../standingOrders/EmployeeWakes';
@@ -176,7 +177,7 @@ export function ExecutiveDetailScreen({ id, tab, onTabChange }: { id: string; ta
       {error ? <AppText color="danger" accessibilityRole="alert">{error}</AppText> : null}
       {summary?.healthReasons.length && summary.health !== 'Healthy' ? <AppText muted style={resourceStyles.pad} testID="executive-health">{summary.healthReasons.join(' ')}</AppText> : null}
       <ActionBar>
-        <Button label={t('Conversations')} icon="chatbubbles-outline" onPress={() => router.navigate(`/executives/${encodeURIComponent(id)}` as Href)} style={resourceStyles.action} testID="executive-talk" />
+        <Button label={t('Conversations')} icon="chatbubbles-outline" onPress={() => { requestConversationList(); router.navigate(`/executives?executive=${encodeURIComponent(id)}&list=1` as Href); }} style={resourceStyles.action} testID="executive-talk" />
         {owner && executive.status !== 'Retired' ? <Button label={t('Freeze')} variant="danger" onPress={() => setPlacing(true)} accessibilityHint={t('Hold its work back until a person releases it.')} style={resourceStyles.action} testID="executive-freeze" /> : null}
         <Button label={t('Open employee page')} variant="secondary" onPress={() => go(employeePath(id))} style={resourceStyles.action} testID="executive-employee" />
       </ActionBar>

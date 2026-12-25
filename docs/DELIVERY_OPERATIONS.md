@@ -1,32 +1,29 @@
 # Delivery Operations
 
-This guide covers the internal-first operator workflow for:
+This guide covers how an operator uses Armada to:
 
-- drafting and curating releases
-- executing deployments against named environments
-- verifying deployments
-- rolling back failed rollouts
-- recording incidents and postmortems
+- draft and curate releases
+- run deployments against named environments
+- verify deployments
+- roll back failed rollouts
+- record incidents and postmortems
 
-It describes the shipped Armada-side workflow. It does not assume external CI, PR providers, or remote multi-host delivery.
+Everything here runs inside Armada. External CI and pull requests are optional evidence; see
+[Current limitations](#current-limitations).
 
 ## Scope
 
-In the dashboard these are tabs of the Delivery page (`/delivery`); the terminal UI (`armada tui`) has the same screens. Armada supports:
+In the dashboard these are tabs of the Delivery page (`/delivery`); the terminal UI (`armada tui`) has the same screens:
 
 - `Delivery > Releases` for release drafting, notes, artifacts, and linked work
 - `Delivery > Environments` for named rollout targets and rollout-monitoring settings
 - `Delivery > Deployments` for deploy, verify, approve, deny, and rollback flows
 - `Delivery > Incidents` for incident records, hotfix handoff, rollback context, and postmortem notes
+- `Delivery > Checks` for check runs: execution logs, parsed test results, and artifacts
+- `Delivery > Registries` for the package registries the release pipeline publishes to ([REGISTRIES.md](REGISTRIES.md))
 - `Delivery > Runbooks` for step-by-step operational runbooks linked to deployments and incidents
 - `Activity` (All Activity) for reconstructing what happened across releases, deployments, incidents, checks, requests, and runbook executions
 - `Needs You` (`/inbox`) for deployments waiting on approval and failed or verification-failed deployments
-
-Armada does not yet support:
-
-- provider-backed PR release evidence
-- CI/CD provider-ingested deployment status
-- remote proxy-driven PR/review evidence ingestion from external providers
 
 ## 1. Prepare The Delivery Surface
 
@@ -136,7 +133,7 @@ When a rollout regresses:
 4. Review rollback and rollback-verification check runs.
 5. Confirm the deployment reaches `RolledBack`.
 
-The current internal-first model records rollback on the deployment record itself rather than creating a separate deployment object for the rollback.
+Armada records a rollback on the deployment record itself; it does not create a separate deployment for the rollback.
 
 That means the deployment detail page is the authoritative record for:
 
@@ -171,7 +168,10 @@ The incident record should be the durable answer to:
 ### 6.1 Autonomous Mission Recovery
 
 Armada also opens and drives incidents on its own for failed missions, with no operator
-action. On each health cycle the recovery coordinator:
+action. Only standalone Build work is rescued: a mission with the Build duty and a vessel, that is not itself a rescue,
+does not depend on another mission, and has no mission in its voyage depending on it. Other stages (a plan, a review, a
+pipeline stage with later stages) have their own rework and repair inside their voyage. On each health cycle the
+recovery coordinator:
 
 1. **Classifies** each recently failed mission from its status and failure reason into a
    `FailureKind` (Compile, TestFail, Timeout, LandingConflict, Crash for mechanical
@@ -181,8 +181,7 @@ action. On each health cycle the recovery coordinator:
 2. **Opens an incident** for the mechanical (recoverable) kinds, linked to the mission,
    vessel, and voyage, recording the classified `FailureKind`. Non-recoverable kinds are
    left for a person in Needs You, because another try would not help.
-3. **Dispatches a bounded rescue mission**: a new mission with the Build duty, for the original's employee when it builds
-   and otherwise for the voyage's builder, carrying the original
+3. **Dispatches a bounded rescue mission**: a new Build mission for the original's employee, carrying the original
    brief plus the failure evidence (classified kind, failure reason, prior diff). Rescues
    are capped per incident by `MaxMissionRecoveryAttempts` (default 2, maximum 5); a failed rescue
    re-dispatches until the cap, after which the incident is left **Open** with a note for a
@@ -190,7 +189,7 @@ action. On each health cycle the recovery coordinator:
    failure kind, black box rule hint and redacted output tail. From the second rescue on, the
    rescue is pinned to the captain the tier-up selector picks with the failed rescue's
    captain excluded (the employee's ladder, or a strictly higher tier); when no captain
-   qualifies it is dispatched unpinned.
+   qualifies it is dispatched unpinned. A strict captain target is kept: the rescue never tiers up outside it.
 4. **Advances the incident from evidence alone**: `Open -> Mitigated` when a rescue mission
    lands (Complete). The next pass verifies the fix held: if a rescue is still Complete the
    incident moves to `Closed`; if the landed rescue has since failed (a later handoff failed),
@@ -226,19 +225,18 @@ When you need to understand what happened after the fact, use:
 - `Activity` (All Activity) for cross-entity chronology
 - `Activity` (API Requests) for API- and server-level request evidence
 - `Delivery > Checks` for execution logs, parsed results, and artifacts
+- `Delivery > Releases` for what was intended to ship
+- `Delivery > Deployments` for what actually rolled out
+- `Delivery > Incidents` for failure, recovery, and postmortem context
 
 A check run's test counts come from a structured result artifact when one is collected (TRX, JUnit XML, NUnit XML, or
 a Jest or Vitest JSON report), and otherwise from the command's console summary: `dotnet test`, pytest, Jest, Vitest,
 cargo, Maven Surefire, and the NUnit console runner, with LF or CRLF line endings. For `dotnet test`, each project
 prints its own summary line. Armada adds the failed, passed, skipped, and total counts and keeps the longest duration.
-For JavaScript, Armada reads the
-per-test line, Jest's `Tests:       1 failed, 2 skipped, 1 todo, 5 passed, 9 total` or Vitest's
+For JavaScript, Armada reads the per-test line, Jest's `Tests:       1 failed, 2 skipped, 1 todo, 5 passed, 9 total` or Vitest's
 `      Tests  1 failed | 5 passed | 2 skipped | 1 todo (9)`, never Jest's `Test Suites:` or Vitest's `Test Files` line.
 Skipped and todo tests count as skipped, the total is Jest's `total` or Vitest's number in parentheses, and the
 duration comes from Jest's `Time:` or the first value on Vitest's `Duration` line.
-- `Delivery > Releases` for what was intended to ship
-- `Delivery > Deployments` for what actually rolled out
-- `Delivery > Incidents` for failure, recovery, and postmortem context
 
 ## Recommended Minimum Discipline
 
@@ -252,6 +250,10 @@ For the cleanest operator experience, treat these as required:
 
 ## Current Limitations
 
-- No provider-backed PR evidence is attached to releases yet.
-- No external CI provider deployment evidence is attached yet.
+- GitHub is the only provider Armada reads by itself. Release detail lists the GitHub pull requests named on its linked
+  missions (`POST /api/v1/releases/{id}/github/pull-requests/enumerate`), and **Sync GitHub Actions** on deployment
+  detail imports recent workflow runs as check runs linked to the deployment
+  (`POST /api/v1/check-runs/sync/github-actions`).
+- Results from any other CI system reach Armada only when something posts them to `POST /api/v1/check-runs/import`.
+  A deployment's status is never taken from an outside system.
 - Through the remote proxy, the full dashboard (including every Delivery tab) is relayed over the tunnel, but administrative resources such as settings, users, credentials and the vault are read-only there, and shutdown, restart, rebuild and rollback of the server, factory reset, and restore are blocked ([the list](REMOTE_MGMT.md#remote-policy)).

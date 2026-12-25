@@ -134,6 +134,11 @@ namespace Armada.Core.Models
         /// </summary>
         public DateTime? ExpiresUtc { get; set; } = null;
 
+        /// <summary>
+        /// For a proposal: the ArgumentsBasis of what it asks for, which an approval sends back, or null for other kinds.
+        /// </summary>
+        public string? ArgumentsBasis { get; set; } = null;
+
         /// <summary>Default answer at expiry for timed tool or mission review approvals.</summary>
         public ApprovalTimeoutDecisionEnum? TimeoutDecision { get; set; } = null;
 
@@ -141,6 +146,21 @@ namespace Armada.Core.Models
         /// The employee that asks or whose work it is, or null.
         /// </summary>
         public string? EmployeeId { get; set; } = null;
+
+        /// <summary>
+        /// Name of the employee whose work a mission item is, or null.
+        /// </summary>
+        public string? EmployeeName { get; set; } = null;
+
+        /// <summary>
+        /// The vessel (repository) of a mission item, or null.
+        /// </summary>
+        public string? VesselId { get; set; } = null;
+
+        /// <summary>
+        /// Name of that vessel, or null.
+        /// </summary>
+        public string? VesselName { get; set; } = null;
 
         /// <summary>
         /// Who is asking: the name of that employee, or null when the Admiral itself reports something.

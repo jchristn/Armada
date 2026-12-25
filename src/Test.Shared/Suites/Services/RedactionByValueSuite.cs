@@ -264,8 +264,7 @@ namespace Test.Shared.Suites.Services
             string proof = Path.Combine(root, "proof");
             string script = Path.Combine(root, "run.sh");
             File.WriteAllText(script, "printf '%s' \"$TEST_KEY\" > '" + proof + "'\ncp \"$TEST_KEY_FILE\" '" + proof + ".file'\necho \"got $TEST_KEY\"\nprintf '%s' \"$TEST_KEY\" | base64\necho \"$TEST_KEY\" 1>&2\n");
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             AgentRuntimeFactory factory = new AgentRuntimeFactory(logging);
             factory.Override(AgentRuntimeEnum.ClaudeCode, () => new TestAgentRuntime(logging) { CommandOverride = "/bin/sh", ArgsOverride = new List<string> { script } });
             LocalHarborJobRunner runner = new LocalHarborJobRunner(logging, factory, Path.Combine(root, "scratch"))
@@ -362,8 +361,7 @@ namespace Test.Shared.Suites.Services
 
         private static LoggingModule Quiet()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

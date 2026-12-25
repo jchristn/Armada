@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.E2E
     using System.Collections.Generic;
     using System.IO;
     using System.Net.Http;
+    using System.Text.Json.Nodes;
     using System.Threading;
     using System.Threading.Tasks;
     using Armada.Core;
@@ -42,7 +43,8 @@ namespace Test.Shared.Suites.E2E
                 Case("token_and_session_need_an_elevation", "A token is refused, a session without an elevation is asked for one, and an elevated session runs the command; a check or a fleet action that runs no chosen command is not held", TestTags.Negative, ElevationAsync),
                 Case("held_account_waits", "An account that somebody outside the tenant changed runs no command on a host until its hold ends", TestTags.Negative, HeldAsync),
                 Case("admiral_host_is_for_server_admins_with_several_tenants", "A tenant admin runs a command on the Admiral host of one tenant, not once a second tenant exists; a server admin still does", TestTags.Negative, AdmiralHostAsync),
-                Case("socket_commands_carry_the_elevation", "run_workspace_command and probe_harbor on the WebSocket need the elevation with the command", TestTags.Negative, SocketAsync)
+                Case("socket_commands_carry_the_elevation", "run_workspace_command and probe_harbor on the WebSocket need the elevation with the command", TestTags.Negative, SocketAsync),
+                Case("server_rebuild_and_settings", "A rebuild of the Admiral and the vessel it rebuilds from are a person's acts with an elevation; a token that sends the stored permissions back still cannot lower a detection rate, and the settings as read go back with a token", TestTags.Negative, ServerSourceAsync)
             });
         }
 
@@ -141,6 +143,42 @@ namespace Test.Shared.Suites.E2E
             exec["elevation"] = admin.Elevation;
             CommandReplyFrame accepted = await CommandReplyFrame.CallAsync(socket, "run_workspace_command", exec).ConfigureAwait(false);
             AssertEqual("command.result", accepted.Type, accepted.Error ?? "");
+        }
+
+        private static async Task ServerSourceAsync(CancellationToken ct)
+        {
+            using InProcessArmadaServer server = await StartAsync().ConfigureAwait(false);
+            using HttpClient client = Anonymous(server);
+            string vesselId = await CreateVesselAsync(server).ConfigureAwait(false);
+            TestAdmin admin = await TestAdmin.SignInAsync(server.Server!).ConfigureAwait(false);
+
+            // Code built and run on the Admiral host as the Admiral. The elevated case is not run: it would rebuild.
+            object rebuild = new { SourcePath = server.Settings.DataDirectory };
+            await CredentialApi.AssertRefusedAsync(ActRefusal.PersonOnly, 403, await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/server/rebuild", rebuild, admin.Token).ConfigureAwait(false), "a rebuild with a token").ConfigureAwait(false);
+            await CredentialApi.AssertRefusedAsync(ActRefusal.ElevationRequired, 403, await CredentialApi.SendAsync(client, HttpMethod.Post, "/api/v1/server/rebuild", rebuild, admin.Session).ConfigureAwait(false), "a rebuild without an elevation").ConfigureAwait(false);
+
+            object source = new { SelfVesselId = vesselId };
+            await CredentialApi.AssertRefusedAsync(ActRefusal.PersonOnly, 403, await CredentialApi.SendAsync(client, HttpMethod.Put, "/api/v1/settings", source, admin.Token).ConfigureAwait(false), "the vessel to rebuild from, with a token").ConfigureAwait(false);
+            await CredentialApi.AssertRefusedAsync(ActRefusal.ElevationRequired, 403, await CredentialApi.SendAsync(client, HttpMethod.Put, "/api/v1/settings", source, admin.Session).ConfigureAwait(false), "the vessel to rebuild from, without an elevation").ConfigureAwait(false);
+            AssertNull(server.Settings.SelfVesselId, "nothing stored");
+            CredentialApi.AssertStatus(200, await CredentialApi.SendAsync(client, HttpMethod.Put, "/api/v1/settings", source, admin.Session, admin.Elevation).ConfigureAwait(false), "an elevated session sets it");
+            AssertEqual(vesselId, server.Settings.SelfVesselId);
+
+            object lower = new { Permissions = server.Settings.Permissions, Verification = new { MinDetectionRate = new { Premium = 0.1 } } };
+            await CredentialApi.AssertRefusedAsync(ActRefusal.PersonOnly, 403, await CredentialApi.SendAsync(client, HttpMethod.Put, "/api/v1/settings", lower, admin.Token).ConfigureAwait(false), "a detection rate next to the stored permissions").ConfigureAwait(false);
+            AssertNull(server.Settings.Verification.MinDetectionRate.Premium, "the rate is unchanged");
+            object records = new { BlackBox = new { Enabled = true, Storage = new { Target = "Disk", Disk = new { Directory = Path.Combine(server.Settings.DataDirectory, "elsewhere") } } } };
+            await CredentialApi.AssertRefusedAsync(ActRefusal.PersonOnly, 403, await CredentialApi.SendAsync(client, HttpMethod.Put, "/api/v1/settings", records, admin.Token).ConfigureAwait(false), "another place for the black box records").ConfigureAwait(false);
+            await CredentialApi.AssertRefusedAsync(ActRefusal.PersonOnly, 403, await CredentialApi.SendAsync(client, HttpMethod.Put, "/api/v1/settings", new { Weathertop = new { Enabled = server.Settings.Weathertop.Enabled, BaseUrl = "https://prices.example" } }, admin.Token).ConfigureAwait(false), "turning off the prices of cost budgets").ConfigureAwait(false);
+            await CredentialApi.AssertRefusedAsync(ActRefusal.PersonOnly, 403, await CredentialApi.SendAsync(client, HttpMethod.Put, "/api/v1/settings", new { RuntimeLogins = new { Launch = new { InheritedCredentialVariables = new string[0] } } }, admin.Token).ConfigureAwait(false), "host keys no longer stripped").ConfigureAwait(false);
+
+            // What a client reads goes back unchanged with a token: no group of it is an act.
+            HttpResponseMessage read = await CredentialApi.SendAsync(client, HttpMethod.Get, "/api/v1/settings", null, admin.Token).ConfigureAwait(false);
+            CredentialApi.AssertStatus(200, read, "read");
+            JsonObject back = JsonNode.Parse(await read.Content.ReadAsStringAsync().ConfigureAwait(false))!.AsObject();
+            foreach (string coordinated in new[] { "usageSelection", "UsageSelection", "concurrency", "Concurrency" }) back.Remove(coordinated);
+            HttpResponseMessage saved = await CredentialApi.SendAsync(client, HttpMethod.Put, "/api/v1/settings", back, admin.Token).ConfigureAwait(false);
+            CredentialApi.AssertStatus(200, saved, "the settings as read, with a token: " + await saved.Content.ReadAsStringAsync().ConfigureAwait(false));
         }
 
         private static async Task AssertActAsync(HttpClient client, TestAdmin admin, string name, string path, object? body, int status)

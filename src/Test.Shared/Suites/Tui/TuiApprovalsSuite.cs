@@ -51,7 +51,7 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(frame, "Failed landing", "landing kind");
                     TuiCase.Contains(frame, "Stalled captain", "captain kind");
                     TuiCase.Contains(frame, "Deployment approval", "deployment kind");
-                    TuiCase.Contains(frame, "[!2 approvals]", "header count");
+                    TuiCase.Contains(frame, "[!5 Needs You]", "the header counts what the heading and the sidebar count");
                     AssertEqual(ApprovalKindEnum.FailedLanding, host.Tui.Context.Approvals.Items[0].Kind, "critical first");
                     host.Tui.Context.Events.Inject(AskFixtures.EventJson("mission.changed", "{\"id\":\"msn_9\",\"title\":\"Add tests\",\"status\":\"Review\"}"));
                     host.Pump();
@@ -64,6 +64,39 @@ namespace Test.Shared.Suites.Tui
                     host.Tui.Context.Events.Inject(AskFixtures.EventJson("deployment.changed", "{\"id\":\"dpl_2\",\"title\":\"Prod\",\"status\":\"PendingApproval\"}"));
                     host.Pump();
                     AssertNotNull(host.Tui.Context.Approvals.Find(ApprovalKindEnum.DeploymentApproval, "dpl_2"), "deployment from an event");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "header_counts_every_decision", "The header counts everything Needs You lists, the same number as its heading and the sidebar, not a second count of decisions", () =>
+            {
+                string inbox = "[" +
+                    "{\"Kind\":\"review\",\"Tier\":\"Decision\",\"Severity\":\"Warning\",\"Title\":\"Review: Fix tables\",\"EntityName\":\"Fix tables\",\"Detail\":\"\",\"EntityType\":\"mission\",\"EntityId\":\"msn_r\",\"Href\":\"/missions/msn_r\"}," +
+                    "{\"Id\":\"esc_1\",\"Kind\":\"escalation\",\"Tier\":\"Decision\",\"Severity\":\"Warning\",\"Title\":\"Senior Engineer asks: Refund?\",\"EntityName\":\"Refund?\",\"Detail\":\"\",\"EntityType\":\"escalation\",\"EntityId\":\"esc_1\",\"Href\":\"/inbox?item=esc_1\"}," +
+                    "{\"Id\":\"sec_1\",\"Kind\":\"key_expiry\",\"Tier\":\"Decision\",\"Severity\":\"Warning\",\"Title\":\"Registry key npm expires\",\"EntityName\":\"npm\",\"Detail\":\"\",\"EntityType\":\"secret\",\"EntityId\":\"sec_1\",\"Href\":\"/server?tab=vault\"}," +
+                    "{\"Id\":\"sec_2\",\"Kind\":\"key_expiry\",\"Tier\":\"Notice\",\"Severity\":\"Info\",\"Title\":\"Registry key oci expires\",\"EntityName\":\"oci\",\"Detail\":\"\",\"EntityType\":\"secret\",\"EntityId\":\"sec_2\",\"Href\":\"/server?tab=vault\"}," +
+                    "{\"Id\":\"msn_f\",\"Kind\":\"failed\",\"Tier\":\"Problem\",\"Severity\":\"Warning\",\"Title\":\"Failed: Other\",\"EntityName\":\"Other\",\"Detail\":\"\",\"EntityType\":\"mission\",\"EntityId\":\"msn_f\",\"Href\":\"/missions/msn_f\"}]";
+                using (TuiTestHost host = Host(out StubHttpHandler stub, inbox))
+                {
+                    host.Tui.Context.Status.PollAllAsync().GetAwaiter().GetResult();
+                    AssertTrue(host.PumpUntil(() => host.Screen().Contains("(5 waiting)", StringComparison.Ordinal)), "five items");
+                    string frame = host.Screen();
+                    TuiCase.Contains(frame, "Waiting for your approval (3)", "the screen's decisions");
+                    TuiCase.Contains(frame, "[!5 Needs You]", "the header says the heading's number");
+                    TuiCase.NotContains(frame, "approvals]", "not a second count of decisions only");
+                }
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "age_from_when_it_waits", "A decision says how long it has waited for a person, not how long the TUI has known it", () =>
+            {
+                string since = DateTime.UtcNow.AddHours(-3).AddMinutes(-5).ToString("o", System.Globalization.CultureInfo.InvariantCulture);
+                string inbox = "[{\"Id\":\"esc_1\",\"Kind\":\"escalation\",\"Tier\":\"Decision\",\"Severity\":\"Warning\",\"Title\":\"Senior Engineer asks: Refund?\",\"EntityName\":\"Refund?\",\"Detail\":\"\",\"EntityType\":\"escalation\",\"EntityId\":\"esc_1\",\"Href\":\"/inbox?item=esc_1\",\"WaitingSinceUtc\":\"" + since + "\"}]";
+                using (TuiTestHost host = Host(out StubHttpHandler stub, inbox))
+                {
+                    host.Tui.Context.Status.PollAllAsync().GetAwaiter().GetResult();
+                    AssertTrue(host.PumpUntil(() => host.Screen().Contains("(1 waiting)", StringComparison.Ordinal)), "the question");
+                    string frame = host.Screen();
+                    TuiCase.Contains(frame, "3h ago", "asked three hours ago");
+                    AssertFalse(frame.Contains("just now", StringComparison.Ordinal), "not since the TUI read it");
                 }
             }));
 
@@ -83,6 +116,13 @@ namespace Test.Shared.Suites.Tui
                     TuiCase.Contains(host.Screen(), "2 selected", "both are selected");
                     host.Press("t");
                     AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "asks first");
+                    // It starts on Cancel, so it names the key that confirms.
+                    TuiCase.Contains(host.Screen(), "y Restart all  Esc Cancel", "the footer says that y restarts them (a narrow box leaves Enter out)");
+                    host.Press("enter");
+                    AssertFalse(host.App.Modals.IsActive, "Enter on Cancel closes it");
+                    AssertEqual(0, stub.CountFor("POST", "/api/v1/inbox/msn_1/answer"), "and sends nothing");
+                    host.Press("t");
+                    AssertTrue(host.PumpUntil(() => host.App.Modals.IsActive), "asks again");
                     host.Press("y");
                     AssertTrue(host.PumpUntil(() => stub.CountFor("POST", "/api/v1/inbox/msn_2/answer") == 1), "both are answered");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Notifications.ActiveToasts().Any(t => t.Text.Contains("Failed: msn_2: The vessel was deleted.", StringComparison.Ordinal))), "the one that refused is named");
@@ -302,6 +342,49 @@ namespace Test.Shared.Suites.Tui
                 LandingAndCaptains(400);
             }));
 
+            cases.Add(TuiCase.Sync(Suite, "changed_proposal_read_again", "The details of a proposal are dropped once the inbox says it asks for something else, so they are read again", () =>
+            {
+                ApprovalService approvals = new ApprovalService();
+                Proposal read = AskFixtures.Proposal("aap_8", "ath_2", "dispatch", ProposalStatusEnum.Pending);
+                InboxItem shown = new InboxItem { Id = "aap_8", Kind = InboxItemKinds.Proposal, EntityId = "aap_8", ArgumentsBasis = read.ArgumentsBasis };
+                approvals.Upsert(new ApprovalItem { Kind = ApprovalKindEnum.Proposal, EntityId = "aap_8", Inbox = shown, Proposal = read }, false);
+                approvals.Upsert(new ApprovalItem { Kind = ApprovalKindEnum.Proposal, EntityId = "aap_8", Inbox = shown }, false);
+                AssertTrue(ReferenceEquals(read, approvals.Find(ApprovalKindEnum.Proposal, "aap_8")!.Proposal), "kept while it asks the same");
+                InboxItem changed = new InboxItem { Id = "aap_8", Kind = InboxItemKinds.Proposal, EntityId = "aap_8", ArgumentsBasis = Proposal.ArgumentsBasisOf("dispatch", "{\"vesselId\":\"vsl_b\"}") };
+                approvals.Upsert(new ApprovalItem { Kind = ApprovalKindEnum.Proposal, EntityId = "aap_8", Inbox = changed }, false);
+                ApprovalItem now = approvals.Find(ApprovalKindEnum.Proposal, "aap_8")!;
+                AssertNull(now.Proposal, "the old details are gone");
+                AssertEqual(changed.ArgumentsBasis, now.ArgumentsBasis, "an approval now sends what the inbox says");
+                Proposal again = AskFixtures.Proposal("aap_8", "ath_2", "dispatch", ProposalStatusEnum.Pending);
+                approvals.Upsert(new ApprovalItem { Kind = ApprovalKindEnum.Proposal, EntityId = "aap_8", Inbox = shown, Proposal = again }, false);
+                approvals.Upsert(new ApprovalItem { Kind = ApprovalKindEnum.Proposal, EntityId = "aap_8", ToolName = "dispatch", Arguments = "{\"vesselId\":\"vsl_c\"}" }, false);
+                AssertNull(approvals.Find(ApprovalKindEnum.Proposal, "aap_8")!.Proposal, "a proposal read again with other arguments drops them too");
+            }));
+
+            cases.Add(TuiCase.Sync(Suite, "changed_proposal_shown_again", "An approval refused because the proposal changed shows the proposal again as it asks now", () =>
+            {
+                AskFixtures fx = new AskFixtures();
+                fx.AddThread(AskFixtures.Thread("ath_2", "Greeting rollout"));
+                Proposal p = AskFixtures.Proposal("aap_7", "ath_2", "dispatch", ProposalStatusEnum.Pending);
+                fx.Stub.Json("POST", "/api/v1/conversations/ath_2/proposals/aap_7/approve", "{\"Error\":\"Conflict\",\"Message\":\"This proposal changed after you read it, so nothing ran.\",\"Data\":{\"Code\":\"ProposalChanged\"}}", HttpStatusCode.Conflict);
+                using (TuiTestHost host = TuiCase.SignedIn(140, 45, "/inbox?tier=decision", fx.Stub))
+                {
+                    host.PumpUntil(() => host.Tui.Ask.Threads.Count == 1);
+                    host.Tui.Context.Events.Inject(AskFixtures.Event("proposal.changed", new ProposalEvent { ConversationId = "ath_2", Proposal = p }));
+                    host.Pump();
+                    TuiCase.Contains(host.Screen(), "\"vesselId\": \"vsl_a\"", "the arguments as read");
+                    Proposal changed = AskFixtures.Proposal("aap_7", "ath_2", "dispatch", ProposalStatusEnum.Pending);
+                    changed.ArgumentsText = "{\"vesselId\":\"vsl_z\"}";
+                    fx.Pending["ath_2"] = new List<Proposal> { changed };
+                    host.Press("a");
+                    AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_2/proposals/aap_7/approve") == 1), "approve call");
+                    AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Find(ApprovalKindEnum.Proposal, "aap_7")?.ArgumentsBasis == changed.ArgumentsBasis), "read again");
+                    if (host.App.Modals.IsActive) host.Press("esc");
+                    host.Pump();
+                    TuiCase.Contains(host.Screen(), "\"vesselId\": \"vsl_z\"", "the arguments it asks for now");
+                }
+            }));
+
             cases.Add(TuiCase.Sync(Suite, "ask_proposals", "Ask proposals approve, deny, and show arguments from the center", () =>
             {
                 AskFixtures fx = new AskFixtures();
@@ -320,6 +403,7 @@ namespace Test.Shared.Suites.Tui
                     host.Press("esc");
                     host.Press("a");
                     AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", "/api/v1/conversations/ath_2/proposals/aap_7/approve") == 1), "approve call");
+                    AssertEqual(p.ArgumentsBasis, fx.Stub.LastBody<ProposalAnswerRequest>("POST", "/api/v1/conversations/ath_2/proposals/aap_7/approve").ArgumentsBasis, "it approves the arguments it showed");
                     AssertTrue(host.PumpUntil(() => host.Tui.Context.Approvals.Count == 0), "left the queue");
                     Proposal q = AskFixtures.Proposal("aap_8", "ath_2", "cancel_voyage", ProposalStatusEnum.Pending);
                     fx.Decisions(q);

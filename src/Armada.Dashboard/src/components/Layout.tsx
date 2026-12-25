@@ -11,7 +11,7 @@ import { useLocale } from '../context/LocaleContext';
 import { useTheme } from '../context/ThemeContext';
 import { useWebSocket } from '../context/WebSocketContext';
 import { useNotifications } from '../context/NotificationContext';
-import { clearProxySessionInstance, getClientBaseUrl, getHealth, getProxySessionContext, getUpgradeReport, listCaptains, listFleets, listVessels, logoutProxy, type ProxySessionContext } from 'armada-ai-client';
+import { clearProxySessionInstance, getClientBaseUrl, getHealth, getUpgradeReport, listCaptains, listFleets, listVessels, logoutProxy, type ProxySessionContext } from 'armada-ai-client';
 import SetupWizard, { isSetupComplete, clearSetupComplete } from './SetupWizard';
 import LanguageSelector from './shared/LanguageSelector';
 import NotificationBell from './shared/NotificationBell';
@@ -23,6 +23,7 @@ import { useInboxCount } from '../lib/useInboxCount';
 import { useAskUnreadCount } from '../lib/useAskUnreadCount';
 import { serverHealthIndicator } from '../lib/dashboardStatus';
 import { WHAT_CHANGED_PATH } from '../lib/whatChanged';
+import { readProxySessionContext } from '../lib/proxySession';
 
 type HealthStatus = 'healthy' | 'warning' | 'error' | 'unknown';
 
@@ -155,7 +156,7 @@ export default function Layout() {
   useEffect(() => {
     let mounted = true;
 
-    getProxySessionContext()
+    readProxySessionContext()
       .then((context) => {
         if (mounted) setProxyContext(context);
       })

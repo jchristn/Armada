@@ -3,6 +3,11 @@
 Status: design record, agreed on 2026-10-26 (see [Decisions](#decisions)). Most of it was built between 1.1.0 and 1.7.0;
 the status notes in it say what was true when each part landed. How Armada behaves now is in the documents below.
 
+The record uses the 1.x role names of its time. In 2.0 those roles are employees under duties: Worker is the Software
+Engineer (Build), Architect the Principal Architect (Plan), Judge the Code Reviewer (Judge), Test Engineer the QA
+Engineer (Test), Usability Engineer the UX Designer (ReviewUsability), Linter the Code Quality Engineer (Lint) and
+Recorder the Technical Writer (Record). Identifiers such as `WorkerEnvelope` keep their names in the code.
+
 How to make Armada pipelines work when their stages run on different models and runtimes, for example Claude
 planning, Qwen or gpt-oss on Mux doing the work, and Codex judging.
 

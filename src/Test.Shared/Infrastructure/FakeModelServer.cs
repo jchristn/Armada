@@ -42,7 +42,9 @@ namespace Test.Shared.Infrastructure
         public void Dispose()
         {
             try { _Listener.Stop(); } catch (ObjectDisposedException) { }
-            _Listener.Close();
+            // After Stop, the managed listener's Close binds the port again to remove its prefix, and throws AddressAlreadyInUse
+            // when another process took the port meanwhile (LocalRegistryHost, FakeSlack and FakeTeams do the same).
+            try { _Listener.Close(); } catch (HttpListenerException) { } catch (ObjectDisposedException) { }
             try { _Loop.Wait(2000); } catch (AggregateException) { }
         }
 

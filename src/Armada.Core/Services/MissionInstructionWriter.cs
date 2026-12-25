@@ -450,6 +450,11 @@ namespace Armada.Core.Services
             string outputContract = amendsPlan ? String.Empty : StageOutputContract.For(DutyResolver.Of(mission));
             if (!String.IsNullOrEmpty(outputContract))
                 sections.Add(new InstructionSection("output contract", "\n\n" + outputContract));
+            // Codex loads this file itself, up to its size limit, and its launch prompt tells it to check for this marker (see
+            // MissionPromptBuilder.BuildLaunchPromptAsync): a copy cut short, or one from an earlier generation, lacks it.
+            // The footer is never trimmed and comes last, on every duty.
+            if (captain != null && captain.Runtime == AgentRuntimeEnum.Codex)
+                sections.Add(new InstructionSection("end marker", "\n\n<!-- " + MissionPromptBuilder.InstructionsEndMarker(mission.Id) + " -->\n"));
 
             long toolSchemaTokens = captain != null && captain.Runtime == AgentRuntimeEnum.ApiEndpoint
                 ? DutyToolScope.EstimateSchemaTokens(DutyResolver.OfOrBuild(mission), reader.CanReadFiles, reader.HasMcpTools)

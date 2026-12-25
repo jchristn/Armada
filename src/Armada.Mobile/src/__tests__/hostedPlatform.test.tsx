@@ -163,7 +163,7 @@ describe('More: account portal links', () => {
   async function renderMore() {
     secureStore.set('armada.token.prf_test', 'tok_1');
     await storeProfile();
-    await renderWithProviders(<><NavMenuScreen tab="more" /><Probe /></>);
+    await renderWithProviders(<><NavMenuScreen /><Probe /></>);
     await waitFor(() => expect(statusProbe).toBe('signedIn'));
     await waitFor(() => expect(api.getHealth).toHaveBeenCalled());
   }
@@ -203,7 +203,7 @@ describe('More: account portal links', () => {
 
   it('shows no account links for an Admiral without a portal', async () => {
     await renderMore();
-    expect(screen.getByTestId('sign-out')).toBeTruthy();
+    expect(screen.getByTestId('menu-sign-out')).toBeTruthy();
     expect(screen.queryByTestId('account-delete')).toBeNull();
     expect(screen.queryByTestId('account-manage')).toBeNull();
   });

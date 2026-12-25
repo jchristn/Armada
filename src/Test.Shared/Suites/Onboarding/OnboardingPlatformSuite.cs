@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Onboarding
     using System.Linq;
     using System.Net;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Onboarding;
     using Armada.Onboarding.Database;
     using Armada.Onboarding.Enums;
@@ -73,8 +74,7 @@ namespace Test.Shared.Suites.Onboarding
             {
                 StubHttpHandler github = new StubHttpHandler().Json("GET", "/repos/jchristn/Armada/releases/latest", File.ReadAllText(FixturePath()));
                 SettableTimeProvider time = new SettableTimeProvider();
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 using (HarborDownloadService service = new HarborDownloadService(new OnboardingSettings(), time, logging, github))
                 {
                     AssertEqual(8, (await service.GetAsync().ConfigureAwait(false)).Assets.Count, "first read");

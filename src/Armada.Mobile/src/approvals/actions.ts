@@ -36,7 +36,8 @@ import { isLegacyServer } from '../contract/legacy/server';
 /** Something that waits on an approve / deny decision. */
 export type ApprovalTarget =
   /** Something an employee proposed (InboxItemKinds.Proposal): approve runs it, deny refuses it. A run's has no conversation. */
-  | { kind: 'proposal'; conversationId: string | null; proposalId: string }
+  /** argumentsBasis: of the proposal as the card showed it, so an approval runs only that (ProposalChanged otherwise). */
+  | { kind: 'proposal'; conversationId: string | null; proposalId: string; argumentsBasis?: string | null }
   /** A CLI captain's permission prompt (InboxItemKinds.CliPermission): approve is "Allow once". */
   | { kind: 'cli_permission'; requestId: string }
   /** A mission awaiting review (InboxItemKinds.Review). */
@@ -164,6 +165,7 @@ export async function decideApproval(target: ApprovalTarget, decision: ApprovalD
           option: !approve ? 'deny' : options.allow ? 'approve_and_allow' : 'approve',
           reason: comment,
           ...(approve && options.allow ? { confirm: true, expiresUtc: options.allow.expiresUtc } : {}),
+          ...(approve && target.argumentsBasis ? { argumentsBasis: target.argumentsBasis } : {}),
         })).proposal;
       }
       break;

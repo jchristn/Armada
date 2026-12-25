@@ -21,10 +21,21 @@ Developer setup, the code layout, and the test tooling are in
 
 | Tab (phone) | What is there |
 |---|---|
-| **Executives** | Conversations with an executive (the bar at the top names it and opens the list of executives, with **New executive**): streaming replies with thinking and tool steps, `/` commands (quick actions and forms, `/new`, `/rename`, and more), the captain picker, request cards, CLI permission cards, live work cards, and the captain's report when work finishes (tagged "Report"). **Shared with me** lists the conversations people of the office share with you, read-only |
-| **Needs You** | Everything that needs you, decided in place: **Waiting for your approval** (requests of employees, hire and retune requests, CLI permission requests, mission reviews, deployment approvals), **Needs intervention** (failed landings to retry, failed missions to restart, stalled captains to stop) and **Good to know**; filters for requests, problems and notices and for one executive, 20 at a time; **Your answers** below; recent alerts last |
-| **Work** | Home (status, KPIs, health, mission history, voyage progress, recent missions and events), then the dashboard's sections: **Agents** (Organization, Captains), **Work** (Dispatch, Missions with Voyages, the Merge Queue and the Black Box, Fleet Actions, Delivery, Vessels) and **Insights** (Activity; the Insights page itself is for a desk) |
-| **More** | **Setup** (Configuration, Settings, API Explorer), **Preferences** (theme, language, Face ID unlock and saved password, notifications), **Servers**, and **Sign out** |
+| **Executives** | Conversations with an executive. The tab reopens the conversation you had open last (or a new one); the back arrow at the top left, beside its title, opens the **Conversations** list of that executive, newest first with pinned ones on top: **New conversation**, search, **Show archived**, **Shared with me** (the conversations people of the office share with you, read-only), unread counts, and the row actions (swipe or long-press: Pin, Archive, Delete, Rename, Summarize). The arrow carries the unread count of the other conversations; Android back does the same. The list has the menu button at its top left. On a tablet the list stands beside the conversation. In both, the bar at the top names the executive and opens the list of executives, with **New executive**; an executive's page has **Conversations**, which opens its list. A conversation has streaming replies with thinking and tool steps, `/` commands (quick actions and forms, `/new`, `/rename`, and more), the captain picker, request cards, CLI permission cards, live work cards, and the captain's report when work finishes (tagged "Report") |
+| **Needs You** | Everything that needs you, decided in place: **Waiting for your approval** (requests of employees, hire and retune requests, CLI permission requests, mission reviews, deployment approvals), **Needs intervention** (failed landings to retry, failed missions to restart, stalled captains to stop; a mission's card names its vessel and employee) and **Good to know**; filters for requests, problems and notices and for one executive, 20 at a time; **Your answers** below; recent alerts last |
+| **Work** | Home: status, KPIs, health, mission history, voyage progress, recent missions and events |
+| **Menu** | Opens the menu drawer (below) over the current screen |
+
+**The menu drawer** lists every place in the app, in the dashboard's order and with its names: **Executives**,
+**Needs You**, **Notifications** and **Dashboard** (Home), then **Agents** (Organization, Captains), **Work**
+(Dispatch, Missions with Voyages, the Merge Queue and the Black Box, Fleet Actions, Delivery, Vessels), **Insights**
+(Activity; the Insights page itself is for a desk), **Setup** (Configuration, Settings, API Explorer) and **App**
+(**Preferences**: theme, language, Face ID unlock and saved password, notifications; **Servers**; the account portal
+pages on a hosted Admiral; **Sign out**). It opens from the **Menu** tab and from the menu button at the top left of
+each tab's first screen, marks the place you are on, and closes when you choose a place, tap outside it, swipe it to
+the left, or press Android back. Configuration, Settings, API Explorer, Preferences and Servers open in the Menu tab's
+stack, whose first screen is the same list with a line about each place. Paths below such as **Menu > Preferences**
+mean "open the menu drawer, then Preferences".
 
 In a conversation, typing `/` opens the command menu: the quick actions plus `/new` (also `/clear`), `/help`, `/summarize`,
 `/rename <title>`, `/archive`, `/captain <name>`, and `/thinking on|off` (see "Commands in the message box" in
@@ -64,6 +75,24 @@ such as `/server?tab=vault` in a notification, open their section.
 
 After an upgrade from an older major version, the app opens **Settings > What Changed** once for each person. The tab stays
 there; a server that was never upgraded does not have it.
+
+**Flow** (v2.0.0) is a tab of every mission, next to Overview, Diff, Log and Instructions (also **View Flow** in its
+Actions, and `/missions/{id}?tab=flow`; a dashboard link `/missions/{id}#flow` opens it too). It shows the whole journey
+of the work, whichever stage you opened: who asked, one card for each run of each stage, and the result, with the
+numbers of the whole journey above them (elapsed, working, tokens in and out, cost, rework rounds). A card has the
+employee and its duty, its status in words and with an icon, the captain and model, the time and the tokens; the stage
+you opened is marked **This stage**. The line above a card says what was handed over (a plan, a commit, a verdict,
+findings). Work that came back or ran again (sent back, run again, a stronger captain, a rescue) has its own icon and an amber line
+that says so. On a phone the cards are one under the other in the order the work took, and a rework or a branch is moved in. On a
+tablet, also beside the mission list, the request, the steps and the result stay in one column, top to bottom, and
+the parent, child and other slice missions stand in a **Linked missions** column beside it, each saying which step it
+hangs off. A linked mission's card opens that mission's own flow. Tap a step to open it: a full-screen sheet on a phone, a large sheet on a tablet,
+with the X in its upper right. It has **Inputs** (the brief and what the step before handed over, with its summary),
+**Output** (the run summary), **Telemetry** and **Result**. Briefs and summaries are drawn as markdown. Each section has a
+copy button in its upper right that copies the section as text, with the brief and the summary as they were written.
+**Instructions**, **Diff** and **Log** open inside the sheet, and **Back** returns to the step. The Log shows the run's last
+500 lines and has its own **Copy**. When the journey cannot be read, the tab shows the one stage it knows and offers
+**Retry**.
 
 Mixed open-model and frontier pipelines (v1.5.0) appear on the same screens. A mission that a captain has run has
 an **Attempts (N)** section, newest first: each attempt's captain and model, its disposition, failure kind, runtime
@@ -136,7 +165,8 @@ with a planning prompt, and **Refine** opens one with the employee that holds Sp
 employee does), which writes the item's summary, acceptance criteria, non-goals and rollout constraints. The old
 address `/planning` opens Executives, and `/planning/<id>` the conversation that planning session became.
 
-On a tablet (a window 600 dp and wider) the tabs become the dashboard's sidebar and lists open their detail side by side.
+On a tablet (a window 600 dp and wider) the tabs and the menu drawer become the dashboard's sidebar, which lists the
+same places as the drawer, and lists open their detail side by side.
 Links work both ways: `armada://` links and pasted dashboard URLs (`https://admiral.example.com/dashboard/missions/msn_...`)
 open the same screen in the app, and every screen can open its page on the web dashboard.
 
@@ -158,13 +188,15 @@ on the dashboard.
 
 ## Getting the app
 
-Until the app is published in the App Store and Google Play, install a build from the person who builds it for
-your organization (TestFlight on iOS, an internal-testing link or an APK on Android), or build it yourself (see
-[Building and store submission](#building-and-store-submission)).
+- **iPhone and iPad:** [Armada AI on the App Store](https://apps.apple.com/us/app/armada-ai/id6840046585).
+- **Android:** the app is in Google Play review. Until it is published there, install a build from the person who
+  builds it for your organization (an internal-testing link or an APK).
+
+You can also build the app yourself (see [Building and store submission](#building-and-store-submission)).
 
 ## Connecting to an Admiral
 
-The first launch asks for a server. A device can keep several server profiles and switch between them in **More >
+The first launch asks for a server. A device can keep several server profiles and switch between them in **Menu >
 Servers**; each profile keeps its own sign-in.
 
 ### Direct (LAN or a public URL)
@@ -179,7 +211,8 @@ Servers**; each profile keeps its own sign-in.
 Some acts on a 2.0 server, such as approving and allowing a request from now on, ask you to confirm that it is you.
 At sign-in the Admiral gives the device a secret for this, which the app keeps behind Face ID, Touch ID, or a
 fingerprint; confirming releases it, so you do not type the password. Without biometrics, or when the check is
-cancelled, the app asks for the password. It keeps the proof in memory only. A sign-in with a personal token cannot do
+cancelled, the app asks for the password. If no face or fingerprint is set up on the device any more, the app deletes
+the secret without reading it and asks for the password. It keeps the proof in memory only. A sign-in with a personal token cannot do
 these acts, and the message then says to sign in.
 
 **Sign out** ends the session on the Admiral too, so its token stops working, and forgets the device's secret. When the
@@ -188,7 +221,8 @@ server cannot be reached, the app signs out on the phone and says that the sessi
 ### Requests, freezes and tokens
 
 - **A request card** says who asks, for what, why you are asked, what the executive recommends in its own words and
-  what permission is missing. Its choices are **Approve**, **Deny** (with an optional reason the employee reads),
+  what permission is missing; a permission that does not reach the act names the place by its name, as the server sends
+  it. Its choices are **Approve**, **Deny** (with an optional reason the employee reads),
   **Approve and allow from now on** (shows exactly what the employee may then do without asking and where to take it
   back, and needs the confirmation above) and **Snooze** (an hour, four hours, until tomorrow, a week).
 - **A question that went up** shows who asks, the question, what the employee needs you to know, and each option as a
@@ -261,8 +295,8 @@ the first 2.x minor after them: it is there so that a phone updated before its s
 
 ## Face ID, Touch ID, and fingerprint
 
-Two independent settings per server profile, both in **More > Preferences > Sign-in and security** (for the current
-server) and in the server's edit form (**More > Servers**). They appear once Face ID, Touch ID, or a fingerprint is set
+Two independent settings per server profile, both in **Menu > Preferences > Sign-in and security** (for the current
+server) and in the server's edit form (**Menu > Servers**). They appear once Face ID, Touch ID, or a fingerprint is set
 up on the device; the labels use the device's own method.
 
 | Setting | What it does |
@@ -280,7 +314,10 @@ Saving the password:
 - If the server no longer accepts the saved password (it was changed elsewhere), the app removes it and asks for the
   password. Changing the password in the app updates the saved one.
 - Adding a face or fingerprint on the device makes the saved password unreadable (by design); the app then forgets it
-  and asks for the password once.
+  and asks for the password once. Turning Face ID or the fingerprint off, or removing every face or fingerprint, does
+  the same: the app deletes the saved password without reading it.
+- You see one Face ID, Touch ID or fingerprint prompt, the phone's own, when the saved password or the elevation
+  secret is read. The app reads neither while no face or fingerprint is set up.
 - Sign-out keeps the saved password; the sign-out confirmation offers **Sign out and forget saved password**.
   **Forget saved password** is also in Preferences and the server form. Deleting a server, or changing its address or
   connection kind, deletes it.
@@ -313,7 +350,7 @@ The Admiral can notify your phone about the things that need a person, the same 
 - Tier-up and recovery-exhausted notifications open the mission; runtime login notifications open the login
   (`/captains/logins/<id>`, the payload's `entityId` is the login id). Expiry warnings are not pushed; they stay in the
   event log and the notification center.
-- **Two settings in More > Preferences decide what you see**, and the screen says which is which:
+- **Two settings in Menu > Preferences decide what you see**, and the screen says which is which:
   - **What is sent to you** applies to you on every phone and tablet. For requests, problems and notices you choose **Push to
     my phone now**, **Wait for the next brief** or **Only show it in Armada**, and may make an exception for one kind
     of item. **Quiet hours** (from, until, time zone) hold everything back; **Let requests through** still delivers the
@@ -321,7 +358,7 @@ The Admiral can notify your phone about the things that need a person, the same 
     [NOTIFICATIONS.md](NOTIFICATIONS.md#delivery-preferences).
   - **What this phone shows** has a switch for each category, on by default for a newly registered device. A switch that
     is off hides the category here; your other devices still get it.
-- The app asks for permission once after sign-in (or from **More > Preferences**), never at launch.
+- The app asks for permission once after sign-in (or from **Menu > Preferences**), never at launch.
 - Each signed-in server registers the device separately. Preferences shows whether this device receives
   notifications from the current server, a switch for each category, and **Send a test notification**.
 - Tapping a notification opens the matching screen. Employee requests and CLI permission requests carry **Approve** and
@@ -384,7 +421,10 @@ The device API (`/api/v1/push/devices`) and the payload format are documented in
 - A saved password (email, tenant, and password, per profile) is stored only in a Keychain item bound to the device's
   current biometric set (this device only, never backed up, removed if the device passcode is removed) or, on Android,
   encrypted with a Keystore key that requires biometric authentication for each use. Reading it needs Face ID,
-  Touch ID, or a fingerprint; the device passcode is not accepted. It is never written to preferences or logs.
+  Touch ID, or a fingerprint; the device passcode is not accepted. It is never written to preferences or logs. The
+  elevation secret of a session is stored the same way. The app reads either item only while strong biometrics are
+  enrolled (the read then shows the phone's own prompt), deletes it unread when none are, saves only when they are,
+  and saves an item from an earlier build again under these options after a successful read (or deletes it).
 - Notification taps and deep links are validated before they navigate: only known app routes and Armada-shaped
   ids are accepted, and an Approve or Deny on a notification is only sent for a device this app registered with
   that server.
@@ -471,6 +511,7 @@ notifications are not available.
 | No **Save password and use Face ID** switch | Set up Face ID, Touch ID, or a strong (class 3) fingerprint on the device; Android face unlock that is not class 3 cannot protect a keystore key |
 | A reply in a conversation says the CLI "is not installed on the Admiral host" | The Admiral (for example a Docker image) has no agent CLI. Connect a Harbor on a machine where the CLI and its login live: conversation turns then run there (see [CAPTAINS.md](CAPTAINS.md#where-interactive-turns-run)) |
 | A reply in a conversation says a Harbor "is paired but not connected" | `requireHarborForLaunch` is on and the Harbor that can run the captain has no link. If the reply says that Armada waited, try again in a moment; otherwise open Harbor on that computer |
+| A reply in a conversation says the captain "reached the 15 min turn limit" | The turn ran past `executives.turnTimeoutMinutes`. The error shows how long it ran and the tool calls it made first; when it made any, open the work they started (a dispatch may already be running) before asking again, so nothing runs twice |
 | A reply in a conversation says "No Harbor is paired with your account" | `requireHarborForLaunch` is on and you have no Harbor. Open Harbor on the computer that runs your agents and pair it, signed in as yourself |
 
 ## Runtime logins
@@ -544,6 +585,13 @@ A link to Insights, as in a report or the weekly digest, opens the screen above 
 
 ## Employee routing configuration
 
-The **Definition** tab of an employee exposes Captain priorities with ordered runtime, model, Mux endpoint, and minimum-tier matching fields. Add, remove, and reorder classes independently of the employee's duties. Configure whether busy classes allow lower priorities and whether an exhausted hierarchy waits or permits any eligible captain. A first-priority wait always waits. Saving an empty list restores legacy routing, and duplication preserves the hierarchy. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
+The **Definition** tab of an employee has its captain priorities: an ordered list of entries, each matching on runtime,
+model, Mux endpoint and minimum tier. Add, remove and reorder entries; they are separate from the employee's duties.
+Choose whether a busy entry lets work fall to a lower one, and whether work waits or takes any eligible captain when
+every entry is used up. A first entry set to wait always waits. Saving an empty list goes back to the routing an employee
+has without priorities, and duplicating an employee keeps its list. See
+[CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
 
-Activity → Token Usage and Harbor Charts include UTC token calendars alongside existing charts. Choose 31/90/365 days and total/input/output/cached, scroll horizontally, and tap a day for exact counts. Synthetic records are identified in the calendar summary.
+**Activity > Token Usage** and Harbor Charts also have a token calendar (in UTC). Choose 31, 90 or 365 days and total,
+input, output or cached tokens, scroll sideways, and tap a day for its exact counts. The calendar's summary marks
+synthetic records.

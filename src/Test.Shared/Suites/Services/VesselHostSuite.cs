@@ -63,8 +63,7 @@ namespace Test.Shared.Suites.Services
             {
                 Vessel vessel = new Vessel("app", String.Empty);
                 FakeHostCommandExecutor commands = new FakeHostCommandExecutor();
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 string root = TestTemp.NewDirectory("vessel-host-name");
                 try
                 {
@@ -721,8 +720,7 @@ namespace Test.Shared.Suites.Services
             {
                 Db = db;
                 _Git = git;
-                Logging = new LoggingModule();
-                Logging.Settings.EnableConsole = false;
+                Logging = LocalLogging.Create();
                 Settings = new ArmadaSettings();
                 Settings.LogDirectory = Path.Combine(git.AdmiralData, "logs");
                 Settings.DocksDirectory = Path.Combine(git.AdmiralData, "docks");

@@ -19,6 +19,15 @@ namespace Armada.Core.Services
     /// </summary>
     public sealed class VoyageBlockerExplainer
     {
+        #region Public-Members
+
+        /// <summary>
+        /// The DetailCode of an AwaitingAnswer stage that is a review waiting for the decision of a dispute over one of its findings.
+        /// </summary>
+        public const string DisputeDetail = "Dispute";
+
+        #endregion
+
         #region Private-Members
 
         private const int _MaxReason = 300;
@@ -80,7 +89,7 @@ namespace Armada.Core.Services
                     report.RunningMissions++;
                     continue;
                 }
-                blocker.Actions = VoyageBlockerRules.ActionsFor(blocker.Reason, mission).Take(VoyageBlocker.MaxActions).ToList();
+                blocker.Actions = VoyageBlockerRules.ActionsFor(blocker.Reason, mission, blocker.DetailCode).Take(VoyageBlocker.MaxActions).ToList();
                 blockers.Add(blocker);
             }
 
@@ -191,6 +200,14 @@ namespace Armada.Core.Services
 
                 case MissionStatusEnum.AwaitingAnswer:
                     blocker.Reason = VoyageBlockerReasonEnum.AwaitingAnswer;
+                    MissionWait? wait = await _Database.MissionWaits.ReadAsync(mission.Id, token).ConfigureAwait(false);
+                    if (DisputeWaits.IsDispute(wait))
+                    {
+                        // A review whose blocking finding is in dispute: the decision of a manager or a person starts it again.
+                        blocker.DetailCode = DisputeDetail;
+                        blocker.SinceUtc = wait!.SinceUtc;
+                        return blocker.Say(new ServerMessage(ServerMessages.StageWaitsForDispute, "stage", stage, "finding", wait.ReferenceId!));
+                    }
                     return blocker.Say(new ServerMessage(ServerMessages.StageWaitsForAnswer, "stage", stage));
 
                 case MissionStatusEnum.AwaitingAmendment:

@@ -3,6 +3,7 @@ namespace Armada.Tui.Services
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Armada.Core.Models;
 
     /// <summary>
     /// The single queue of everything waiting on the user (Ask proposals, mission reviews, deployment approvals, failed
@@ -159,7 +160,13 @@ namespace Armada.Tui.Services
         {
             item.CreatedUtc = previous.CreatedUtc;
             item.Inbox ??= previous.Inbox;
-            item.Proposal ??= previous.Proposal;
+            // The details read before are kept only while the proposal still asks for the same: one that changed is read again.
+            if (item.Proposal == null && previous.Proposal != null && SameBasis(previous.Proposal, item.ArgumentsBasis)) item.Proposal = previous.Proposal;
+        }
+
+        private static bool SameBasis(Proposal proposal, string? basis)
+        {
+            return String.IsNullOrEmpty(basis) || String.Equals(proposal.ArgumentsBasis, basis, StringComparison.OrdinalIgnoreCase);
         }
 
         #endregion

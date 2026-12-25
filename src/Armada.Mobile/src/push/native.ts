@@ -4,7 +4,7 @@ import { getLocales } from 'expo-localization';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { ACTION_APPROVE, ACTION_DENY, APPROVE_DENY_CATEGORY, ACTIONABLE_KINDS, parsePushData } from './payload';
-import type { PermissionState, PushEnvironment, TokenResult } from './registration';
+import type { DevicePushToken, PermissionState, PushEnvironment, TokenResult } from './registration';
 
 /**
  * The expo-notifications side of push: permission, the Expo push token, the Approve / Deny category, the Android
@@ -49,11 +49,34 @@ export function easProjectId(): string | null {
   return typeof fromEas === 'string' && fromEas ? fromEas : null;
 }
 
-export async function getExpoToken(): Promise<TokenResult> {
+let lastDeviceToken: string | null = null;
+
+function deviceTokenText(token: DevicePushToken): string {
+  return typeof token.data === 'string' ? token.data : JSON.stringify(token.data);
+}
+
+/**
+ * Note a device token the platform announced. False when it is the one this app last saw: on iOS every request for the
+ * token (including the app's own, at sign-in) announces it to every listener again, which is no change to act on.
+ */
+export function noteDeviceToken(token: DevicePushToken): boolean {
+  const text = deviceTokenText(token);
+  if (text === lastDeviceToken) return false;
+  lastDeviceToken = text;
+  return true;
+}
+
+/**
+ * The Expo push token. `device` is a token the platform just announced: it is passed on, so the platform is not asked
+ * again (asking would announce the token once more and a listener that asks on each announcement would never stop).
+ */
+export async function getExpoToken(device?: DevicePushToken): Promise<TokenResult> {
   const projectId = easProjectId();
   if (!projectId) return { token: null, reason: 'noProject' };
   try {
-    const result = await Notifications.getExpoPushTokenAsync({ projectId });
+    const devicePushToken = device ?? await Notifications.getDevicePushTokenAsync();
+    noteDeviceToken(devicePushToken);
+    const result = await Notifications.getExpoPushTokenAsync({ projectId, devicePushToken: devicePushToken as Notifications.DevicePushToken });
     return result.data ? { token: result.data, reason: null } : { token: null, reason: 'unavailable' };
   } catch {
     return { token: null, reason: 'unavailable' };

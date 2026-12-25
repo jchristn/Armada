@@ -32,6 +32,16 @@ namespace Armada.Core.Services.Releases
         public const string DispatchRefusal = "The Release pipeline runs as a release, because a person approves the version and Armada itself builds, confirms and tags. Start one with 'armada release start <vessel>', start_release or POST /api/v1/releases/start.";
 
         /// <summary>
+        /// What a person reads on the review of a release Verify that a Judge blocked.
+        /// </summary>
+        public const string VerifyReviewAdvice = "Approve if the finding is wrong: Verify ends as passed and the release goes on to Publish. Deny if it is right: the release stops, nothing is published, and you fix the version or the changelog and start a new release, which writes its release notes again.";
+
+        /// <summary>
+        /// What a person reads when the Judge of a release Verify failed it. A release is no voyage, so no rework round runs.
+        /// </summary>
+        public const string VerifyFailedAdvice = "This Judge verified a release, so no rework round runs and nothing was published. If the finding is wrong, retry the release: it builds and verifies again. If it is right, cancel the release, fix what the finding names (a version location, the changelog or what the release notes rest on), land the fix and start a new release.";
+
+        /// <summary>
         /// The stages as they are seeded.
         /// </summary>
         /// <returns>New stages.</returns>
@@ -92,6 +102,24 @@ namespace Armada.Core.Services.Releases
             mission.StageFirstResponseTimeoutMs = stage.FirstResponseTimeoutMs;
             mission.StageBudgetMinutes = stage.StageBudgetMinutes;
             mission.StageOverrunAction = stage.OverrunAction;
+            mission.ReviewDenyAction = stage.ReviewDenyAction;
+        }
+
+        /// <summary>
+        /// Whether a mission is the Verify of a release. A release runs in no voyage, so a mission of a voyage never is.
+        /// </summary>
+        /// <param name="database">Database.</param>
+        /// <param name="mission">Mission.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when a release names the mission as its Verify.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when database or mission is null.</exception>
+        public static async Task<bool> VerifiesAsync(DatabaseDriver database, Mission mission, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(database);
+            ArgumentNullException.ThrowIfNull(mission);
+            if (!String.IsNullOrEmpty(mission.VoyageId) || DutyResolver.Of(mission) != DutyEnum.Judge) return false;
+            ReleaseRun? run = await database.ReleaseRuns.ReadByMissionAsync(mission.Id, token).ConfigureAwait(false);
+            return run != null && String.Equals(run.VerifyMissionId, mission.Id, StringComparison.Ordinal);
         }
 
         /// <summary>

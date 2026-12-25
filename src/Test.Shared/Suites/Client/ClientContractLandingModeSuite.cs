@@ -9,6 +9,7 @@ namespace Test.Shared.Suites.Client
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Client;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -93,8 +94,7 @@ namespace Test.Shared.Suites.Client
         private async Task RunAsync(CancellationToken token)
         {
             E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this).ConfigureAwait(false);
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(fx.TempDir, "armada.db") }, logging);
             await db.InitializeAsync().ConfigureAwait(false);
             db.Secrets = new SecretProtector(new MasterKeyProvider(null, "landing-mode-test", Path.Combine(fx.TempDir, "landing-mode-test.key")));

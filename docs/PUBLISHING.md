@@ -17,7 +17,7 @@ What a new vessel needs before its first release, in order. The example publishe
 
    ```bash
    armada secret add nuget-key --kind RegistryKey --expires 30d
-   armada registry add nuget --kind NuGet --secret nuget-key --vessel my-library --package My.Library --artifact '*.nupkg' --key-reach "push My.* only"
+   armada registry add nuget --kind NuGet --url https://api.nuget.org/v3/index.json --secret nuget-key --vessel my-library --package My.Library --artifact '*.nupkg' --key-reach "push My.* only"
    ```
 
 4. **Who publishes.** An employee with the `Release` duty that may publish there, and that may use the key. Every tenant has one, the
@@ -109,13 +109,22 @@ armada release cancel rel_...                  # end it; what was published stay
 | Verify | An employee who did not build it, with the `Judge` duty, checks the result. The one that the stage names, else one of the publisher's organization, else a shared one, else the built-in Code Reviewer |
 | Publish | One small stage for each registry, below |
 | Confirm | Armada asks each registry until it serves the version with the right digest, then installs it into an empty directory and runs the `SmokeCommand` |
-| Tag | The tag is pushed. For GitHub Releases and tag-driven workflows it is pushed first |
+| TagAndNotes | The tag is pushed and the release records are completed. For GitHub Releases and tag-driven workflows the tag is pushed first |
 | Propagate | Repositories that use the package get an update, see [Dependent updates](#dependent-updates) |
 
 Prepare, Verify and Publish are the stages of the built-in pipeline `Release`. Edit it like any pipeline to set, for every release, who
 verifies or publishes, a captain target or time limits. An employee that does not hold the stage's duty is passed over, and the one that
 publishes never verifies. A dispatch with this pipeline is refused. Whoever verifies is given the release notes, and a list of what is in
 each built file with sizes and SHA-256, so that it can compare them with the commit.
+
+**When Verify does not pass.** A release runs in no voyage, so a Judge that blocks it starts no rework round.
+
+- A Judge that fails the release (`FAIL` or `NEEDS_REVISION`) stops it, and nothing is published. If the finding is wrong, retry the
+  release: it builds and verifies again. If it is right, cancel the release, fix what the finding names (a version location, the
+  changelog, or what the release notes rest on), land the fix and start a new release.
+- A Judge that reports a conflict in what it was asked (`SPEC_CONFLICT`) sends Verify to a review in Needs You. Approve it if the
+  finding is wrong: Verify ends as passed, the review finishes without landing anything (a Judge changes no file), and the release
+  goes on to Publish, or ends there for a dry run. Deny it if the finding is right: the release stops and nothing is published.
 
 `GET` and `PUT /api/v1/vessels/{id}/release-settings` hold the tag pattern, the smoke command and the **version locations**: a file and a
 pattern for each place that names the version. Armada finds the common ones itself. A change to one of them outside a release is

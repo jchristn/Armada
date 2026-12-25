@@ -87,6 +87,11 @@ namespace Test.Shared.Infrastructure
         public Func<ScriptedCaptainRun, Task>? BeforePrepare { get; set; } = null;
 
         /// <summary>
+        /// The notes the preparing mission writes for the version it proposes, or null for a line without a number.
+        /// </summary>
+        public Func<string, string>? PrepareNotes { get; set; } = null;
+
+        /// <summary>
         /// Whether a Publish stage ends without doing anything.
         /// </summary>
         public bool Idle { get; set; } = false;
@@ -503,7 +508,7 @@ namespace Test.Shared.Infrastructure
             {
                 string version = Regex.Match(brief, @"Proposed: ([0-9.]+)\. ").Groups[1].Value;
                 if (BeforePrepare != null) await BeforePrepare(run).ConfigureAwait(false);
-                await SubmitAsync(run, new { version, versionReason = "A feature and nothing that breaks callers.", notes = "Adds a feature.", summary = "The number fits.", artifacts = Array.Empty<object>(), evidence = Array.Empty<string>() }).ConfigureAwait(false);
+                await SubmitAsync(run, new { version, versionReason = "A feature and nothing that breaks callers.", notes = PrepareNotes != null ? PrepareNotes(version) : "Adds a feature.", summary = "The number fits.", artifacts = Array.Empty<object>(), evidence = Array.Empty<string>() }).ConfigureAwait(false);
                 return;
             }
 
@@ -540,6 +545,7 @@ namespace Test.Shared.Infrastructure
             List<string> lines = new List<string>();
             foreach (string section in DutyCatalog.For(DutyEnum.Judge).RequiredSections) lines.AddRange(new[] { "## " + section, "Read package.json and ran the build; the release holds what the plan says." });
             if (Verdict != "PASS") lines.AddRange(new[] { "## Affected Case", "File: package.json:1", "Expected: the packed file is the built one. Actual: it is not. Correction: build it again." });
+            if (Verdict == "SPEC_CONFLICT") lines.AddRange(new[] { "## Spec Conflict", "The brief says the release commit adds only the version, and the repository already held the bump." });
             foreach (string line in lines) run.Say(line);
             run.Say("[ARMADA:VERDICT] " + Verdict);
             return Task.CompletedTask;

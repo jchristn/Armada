@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.Net.Http;
     using System.Reflection;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -76,7 +77,7 @@ namespace Test.Shared.Suites.Services
             // Installed before any synthetic PID is stored: no path may treat it as a local process.
             fx.Server.RuntimeFactory.Override(AgentRuntimeEnum.ClaudeCode, () => throw new InvalidOperationException("Synthetic PID fixture forbids local process operations."));
 
-            LoggingModule quiet = new LoggingModule(); quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
             await db.InitializeAsync().ConfigureAwait(false);
 
@@ -145,7 +146,7 @@ namespace Test.Shared.Suites.Services
             await fx.StartAsync().ConfigureAwait(false);
             fx.Server.RuntimeFactory.Override(AgentRuntimeEnum.ClaudeCode, () => throw new InvalidOperationException("Synthetic PID fixture forbids local process operations."));
 
-            LoggingModule quiet = new LoggingModule(); quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
             await db.InitializeAsync().ConfigureAwait(false);
 

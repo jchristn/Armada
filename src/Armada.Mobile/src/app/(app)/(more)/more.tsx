@@ -6,8 +6,8 @@ export default function MoreRoute() {
   const { t } = useLocale();
   return (
     <>
-      <Stack.Screen options={{ title: t('More') }} />
-      <NavMenuScreen tab="more" />
+      <Stack.Screen options={{ title: t('Menu') }} />
+      <NavMenuScreen />
     </>
   );
 }

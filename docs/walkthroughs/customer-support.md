@@ -36,6 +36,10 @@ armada executive say "Support Desk" "What can people do until the crash is fixed
 
 ## 4. You read the drafts
 
+```bash
+armada executive say "Support Desk" "Draft the replies." --follow
+```
+
 Each reply is one card with the text, the issue it goes to, and the mark that the desk had read text from strangers.
 
 **What you see.** **Needs You**: Approve, or Deny with a reason the desk reads.

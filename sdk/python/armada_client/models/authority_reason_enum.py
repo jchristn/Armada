@@ -29,5 +29,6 @@ class AuthorityReasonEnum(OpenStrEnum):
     ROLE_REQUIRED = "RoleRequired"
     RUNS_ONLY = "RunsOnly"
     RUN_PLUMBING = "RunPlumbing"
+    SERVER_ADMIN_ONLY = "ServerAdminOnly"
     SIGNED_IN_PERSON = "SignedInPerson"
     UNDECLARED = "Undeclared"

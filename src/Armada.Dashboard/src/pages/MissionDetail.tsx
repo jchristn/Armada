@@ -91,6 +91,8 @@ export default function MissionDetail() {
   const [landingPreviewFor, setLandingPreviewFor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // A review answer that came too late is not an error: nothing went wrong, and the page says so beside the mission.
+  const [staleReview, setStaleReview] = useState(false);
   const { pushToast } = useNotifications();
 
   // Diff viewer (shared modal)
@@ -404,7 +406,7 @@ export default function MissionDetail() {
       if (isOutOfDate(e)) {
         setReviewDecision(null);
         loadMission();
-        setError(t('This stage ran again while you read it, so your answer was not applied. Read the new result, then decide.'));
+        setStaleReview(true);
         return;
       }
       setError(t('Review decision failed: {{message}}', { message: e instanceof Error ? e.message : String(e) }));
@@ -540,6 +542,12 @@ export default function MissionDetail() {
       />
 
       <ErrorModal error={error} onClose={() => setError('')} />
+      {staleReview && (
+        <div className="alert alert-info mission-review-stale" role="status">
+          <span>{t('This stage ran again while you read it, so your answer was not applied. Read the new result, then decide.')}</span>{' '}
+          <button type="button" className="btn btn-sm" onClick={() => setStaleReview(false)}>{t('Dismiss')}</button>
+        </div>
+      )}
 
       <JsonViewer open={jsonData.open} title={jsonData.title} data={jsonData.data} onClose={() => setJsonData({ open: false, title: '', data: null })} />
       <ConfirmDialog open={confirm.open} title={confirm.title} message={confirm.message}

@@ -128,6 +128,26 @@ namespace Armada.Core.Authorization
         public object? Permissions { get; set; } = null;
 
         /// <summary>
+        /// The vessel the Admiral rebuilds itself from. Only its presence is read.
+        /// </summary>
+        public string? SelfVesselId { get; set; } = null;
+
+        /// <summary>
+        /// Settings of the prices that cost budgets measure. Only its presence is read.
+        /// </summary>
+        public object? Weathertop { get; set; } = null;
+
+        /// <summary>
+        /// Black box settings: where the records of every tenant are kept and sent. Only its presence is read.
+        /// </summary>
+        public object? BlackBox { get; set; } = null;
+
+        /// <summary>
+        /// Runtime login settings: which host variables and key files reach a captain. Only its presence is read.
+        /// </summary>
+        public object? RuntimeLogins { get; set; } = null;
+
+        /// <summary>
         /// Command a check runs instead of the one its workflow profile names.
         /// </summary>
         public string? CommandOverride { get; set; } = null;

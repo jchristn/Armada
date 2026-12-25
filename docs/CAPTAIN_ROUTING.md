@@ -122,7 +122,7 @@ The following controls remain future work and are not implied by enabling functi
 - Remote API captain approval prompts over the scoped MCP transport, with cancel/timeout and reconnect handling. Current behavior safely refuses shell calls when approval cannot be requested.
 - Per-tool approval and argument/path/command policies, tool execution deadlines, and an MCP read-only classification contract. The present allowlist controls names, not argument-level permissions or a filesystem sandbox.
 - Per-endpoint retry/backoff and rate and cost budgets. The request timeout is `timeoutMs`, and `maxIterations` and `maxConcurrentMissions` limit turns and missions.
-- Provider-specific reasoning effort, structured output/JSON schemas, native hosted tools, parallel calls and tool-choice settings. These require capability negotiation and PolyPrompt support per provider/model rather than assuming all endpoints support them.
+- Structured output/JSON schemas, native hosted tools, parallel calls and tool-choice settings per endpoint. (A captain's reasoning effort is already forwarded to PolyPrompt.) These require capability negotiation and PolyPrompt support per provider/model rather than assuming all endpoints support them.
 
 ### Context discovery
 
@@ -187,7 +187,7 @@ Each resume waits first, starting at `transientResumeDelaySeconds` (5) and doubl
 
 ## Checks and tier-up between stages
 
-A captain of any runtime that finishes a work stage (any employee except Product Manager, Architect, Judge, and Recorder) is checked before the stage moves on: the vessel's workflow-profile `BuildCommand` and unit-test command run in the dock (on its Harbor), within `stageCheckTimeoutMinutes` (default 15). The unit-test command is `UnitTestCommand` (full) unless `[ARMADA:UNIT-TESTS] abbreviated` appears in the mission description or, failing that, in the stage employee's rendered prompt, in which case `AbbreviatedUnitTestCommand` runs (falling back to the full command when unset). `[ARMADA:UNIT-TESTS] full` forces the full suite; the mission description wins over the employee prompt. The chosen scope is recorded as `unitTestScope` on the `StageCheckResult`. Set `verifyAllStageRuntimes` to false to check only Mux and API-endpoint stages. A failure resumes the captain with the command output. A failed, timed-out, or unavailable check does not count as a pass. A check that fails on the stage's base commit as well is reported as a pre-existing failure, not blamed on the captain. Every check is recorded on its mission as a `mission.stage_check` event (list it with `enumerate` on events, filtered by mission) whose payload is the `StageCheckResult`: `status` is `Passed`, `Failed`, `Skipped`, or `CouldNotRun`, and `reason` says why (`RuntimeNotChecked`, `ReviewEmployee`, `VerifierReportedBlocker`, `NoDock`, `NoWorkflowProfile`, `NoCommands`, `NoNewCommit`, `HarborDisconnected`, `TimedOut`, `Error`), with the commands, the failed command and exit code, and any pre-existing failures. Only `Passed` means the stage was verified. Files the check itself produces are reverted, so build output is never committed to the branch. When a stage still cannot finish after its bounded resumes, its work is committed on the branch and one recovery attempt goes to a different eligible captain: the voyage's Architect (else Product Manager), an idle alternative from Worker priorities, the voyage's Judge (including its configured captain before the first review runs), or another eligible worker. Tenant/user visibility, employee restrictions, quarantine, and minimum tier apply. This also works for Worker > Judge pipelines with no planning stage. Recovery waits for its selected captain instead of silently falling back to the failed one. If there is no alternative, or recovery fails, the mission fails.
+A captain of any runtime that finishes a work stage (any duty except Specify, Plan, Judge and Record) is checked before the stage moves on: the vessel's workflow-profile `BuildCommand` and unit-test command run in the dock (on its Harbor), within `stageCheckTimeoutMinutes` (default 15). The unit-test command is `UnitTestCommand` (full) unless `[ARMADA:UNIT-TESTS] abbreviated` appears in the mission description or, failing that, in the stage employee's rendered prompt, in which case `AbbreviatedUnitTestCommand` runs (falling back to the full command when unset). `[ARMADA:UNIT-TESTS] full` forces the full suite; the mission description wins over the employee prompt. The chosen scope is recorded as `unitTestScope` on the `StageCheckResult`. Set `verifyAllStageRuntimes` to false to check only Mux and API-endpoint stages. A failure resumes the captain with the command output. A failed, timed-out, or unavailable check does not count as a pass. A check that fails on the stage's base commit as well is reported as a pre-existing failure, not blamed on the captain. Every check is recorded on its mission as a `mission.stage_check` event (list it with `enumerate` on events, filtered by mission) whose payload is the `StageCheckResult`: `status` is `Passed`, `Failed`, `Skipped`, or `CouldNotRun`, and `reason` says why (`RuntimeNotChecked`, `ReviewEmployee`, `VerifierReportedBlocker`, `NoDock`, `NoWorkflowProfile`, `NoCommands`, `NoNewCommit`, `HarborDisconnected`, `TimedOut`, `Error`), with the commands, the failed command and exit code, and any pre-existing failures. Only `Passed` means the stage was verified. Files the check itself produces are reverted, so build output is never committed to the branch. When a stage still cannot finish after its bounded resumes, its work is committed on the branch and one recovery attempt goes to a different eligible captain: the voyage's planner (its Plan stage, else its Specify stage), an idle alternative from the Build employee's priorities, the voyage's Judge (including its configured captain before the first review runs), or another eligible Build captain. Tenant/user visibility, employee restrictions, quarantine, and minimum tier apply. This also works for Build -> Judge pipelines with no Plan stage. Recovery waits for its selected captain instead of silently falling back to the failed one. If there is no alternative, or recovery fails, the mission fails.
 
 ### Ladder
 
@@ -198,9 +198,9 @@ no-op completions; Judge rejections past the rework budget; optionally an open e
 `TierUpOnOpenEndpointBreaker`), the mission returns to Pending on the same branch, pinned to the first eligible
 captain on a rung above the failed captain's rung (rung 1 when the failed captain matches none). Idle captains are
 preferred within a rung; past the top rung there is no tier-up. With an empty ladder, the hop must reach a captain
-with a strictly higher effective tier (the voyage planner, Worker priorities, the reviewer, then any eligible Worker, in
-that order). Every hop counts toward `MaxTierUps`; strict captain assignments, and Product Manager, Architect, Judge
-and Recorder stages, never tier up. Standalone missions tier up too. The rungs are
+with a strictly higher effective tier (the voyage planner, the Build employee's priorities, the reviewer, then any eligible Build captain, in
+that order). Every hop counts toward `MaxTierUps`; strict captain assignments, and Specify, Plan, Judge
+and Record stages, never tier up. Standalone missions tier up too. The rungs are
 stored in order in `employee_ladder_rungs`; the dashboard, mobile and terminal employee editors edit it
 with the same rung controls as the priorities.
 
@@ -255,8 +255,8 @@ different stories about why a mission is waiting.
 2. **Launch backoff.** A mission whose last launch failed waits out its backoff (`LaunchFailing`, with the reason and
    the next attempt time).
 3. **Readiness.** The stage it depends on must be finished and its handoff prepared (`DependencyNotFinished`,
-   `DependencyHandoffPending`), its parent mission must be finished (`ParentNotFinished`), and an integration stage
-   waits for the voyage's Workers (`WaitingForVoyageWorkers`).
+   `DependencyHandoffPending`), its parent mission must be finished (`ParentNotFinished`), and a mission the plan
+   sequenced after the voyage's other implementation missions waits for them (`WaitingForVoyageWorkers`).
 4. **Vessel safety.** Broad-scope missions and branch locks on the vessel (`VesselBroadScopeMissionActive`,
    `BroadScopeWaitingForVessel`, `BranchInUse`), then the vessel and voyage limits (`VesselVoyageLimit`,
    `VoyageMissionLimit`).
@@ -360,7 +360,7 @@ complete are left out). A captain needs 3 completed stages of an employee before
 - **Never overridden.** Speed only orders captains inside a bucket. A requested captain, a strict pin, a strict target,
   employee priorities, the Judge rules and tiers keep their precedence.
 - **Explained.** When speed decided, the assignment records a `mission.routing_speed` event, for example
-  "gate-claude chosen over gate-qwen: p50 1.2 min vs. 38 min for Test Engineer", and the selection comparison shows each
+  "gate-claude chosen over gate-qwen: p50 1.2 min vs. 38 min for QA Engineer", and the selection comparison shows each
   candidate's stage p50 and the loss reason `SlowerStageDuration`.
 - **Slow captains.** The captain list shows a *slow* chip, and the captain page the speed per employee, when a captain's
   p50 for an employee is more than 5 times the fleet median (the median of the ranked captains' p50, with at least two
@@ -375,7 +375,7 @@ A pipeline's `judgeStrength` sets the rule for the voyages it creates (copied to
 |-------|--------|
 | `Off` (or null) | Any eligible captain judges, as in 1.4.0. Pipelines and voyages stored before 1.5.0 read as Off. |
 | `Wait` | A Judge whose effective tier is below the highest tier among the captains that ran the stages it reviews is not eligible. The mission waits with `selectionReasonCode` `judge_strength` until a strong enough captain is free. The default for pipelines created through REST, MCP or WebSocket. |
-| `ProceedAndFlag` | A Judge that meets the rule is preferred; when none is available the best available Judge runs and the mission gets a `mission.judge_strength_exception` event (gate G8). |
+| `ProceedAndFlag` | A Judge that meets the rule is preferred; when none is available the best available Judge runs and the mission gets a `mission.judge_strength_exception` event. |
 
 The rule covers every verifying duty (2.0.0), and it is stricter for the weakest tier: work whose authors are all Economy
 needs a Standard verifier, so a weak model is never the last word on work from its own tier.
@@ -459,7 +459,7 @@ An explicit mission RequestedCaptainId takes precedence, followed by the voyage'
 
 A nonempty hierarchy supersedes Employee.DefaultCaptainId. Without a hierarchy, the default captain remains a preference: it is tried first and can fall back by tier. Dispatch pickers leave the captain on automatic routing when priorities are configured, even if a legacy default remains stored. An operator can still select an explicit override.
 
-Pipelines and Architect-generated Worker missions resolve their employees through the same assignment path. Repeated stages using the same employee use the same hierarchy. Configure different employees when their routing should differ.
+Pipelines and the Build missions a Plan stage generates resolve their employees through the same assignment path. Repeated stages using the same employee use the same hierarchy. Configure different employees when their routing should differ.
 
 ## Captain targets and precedence (1.6.0)
 
@@ -508,8 +508,8 @@ A captain bound to a login is ineligible while that login is signed out, expired
 number of concurrent missions (`LoginConcurrencyLimit`). The facts come from `IRuntimeLoginRoutingFacts`; with no
 logins nothing changes. A login that signs out between scheduled checks is found by the first launch that fails on it:
 an authentication failure or unclassified exit of a bound captain verifies its login at once, and when it is signed out
-the mission returns to `Pending` and is routed again under the same target rules, without halting its voyage (UT-01,
-see [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md#what-happens-when-a-login-signs-out-or-runs-out)). When no captain can take a mission and some are held only by their login, the mission's typed
+the mission returns to `Pending` and is routed again under the same target rules, without halting its voyage (see
+[RUNTIME_LOGINS.md](RUNTIME_LOGINS.md#what-happens-when-a-login-signs-out-or-runs-out)). When no captain can take a mission and some are held only by their login, the mission's typed
 blocker names the hold, checked in this order: `LoginConcurrencyLimit` (the login's other captains are held with it),
 `HarborLacksRuntimeLogins` (advice: update the Harbor), `LoginInactive` (advice: reactivate the login; the blocker
 lists the missions still running on it). `MaxConcurrentMissions` is enforced a second time in the claim transaction
@@ -587,7 +587,7 @@ explicit `MostRemainingAllowance` or `MostUsedAllowance`:
 - with `UsageCapture.Enabled` off, a captain bound to a login is still ranked by its login refresh readings (the
   refresh runs whatever the switch says, see [RUNTIME_LOGINS.md](RUNTIME_LOGINS.md#idle-renewal-and-usage)). A captain
   with no login has no readings then: it is `Unknown` with reason `UsageCaptureDisabled`, shown in the decision and the
-  preview, so a tie among such captains is visibly a tie and not a usage ranking (UT-04);
+  preview, so a tie among such captains is visibly a tie and not a usage ranking;
 - API-key logins have no plan windows: they rank after subscription logins with known headroom
   (`ApiKeyRankedAfterSubscription`), and when a bucket holds only API-key logins they rank by token spend over the
   last `UsageSelection.ApiKeyWindowHours` hours, default 5 (`MoreApiKeySpend`).
@@ -685,6 +685,6 @@ The priorities are stored in order in the table `employee_captain_priorities`, a
 
 API captains reject empty terminal replies and require the standalone completion marker when the bootstrap prompt requires it. They request continuation up to twice within the endpoint's existing iteration budget; repeated incomplete replies become a recoverable task failure, not a successful stage or a captain crash. The final-result file is replaced even when the terminal text is empty. Ordinary answers in a conversation do not require a mission marker. Each inference turn logs its iteration, finish reason, token usage when supplied, text length, and tool-call count without logging credentials or private reasoning. Update the Harbor as well as the Admiral to receive the runtime fixes.
 
-A rejected rework that leaves the same commit as a preceding Worker tiers up early rather than spending another round on the same captain (read-only missions are exempt). Judge-driven rework is bounded to `JudgeReworkRounds` ordinary rounds (default 2) and then one round on a stronger captain per hop, up to `MaxTierUps` hops (default 2). By default (`ExcludeReviewAuthorsFromJudge` false) the following Judge prefers an idle captain that did not run an earlier stage of the chain it reviews, falls back to an author captain when no other eligible captain is idle, and honors a requested or employee default captain even when it is an author. With `ExcludeReviewAuthorsFromJudge` true, every captain that ran an earlier stage of the chain is excluded from the Judge's assignment, including explicit captain overrides; configure an independent eligible reviewer or that review will wait, and the assignment blocker says that the authors were excluded.
+A rejected rework that leaves the same commit as a preceding Build stage tiers up early rather than spending another round on the same captain (read-only missions are exempt). Judge-driven rework is bounded to `JudgeReworkRounds` ordinary rounds (default 2) and then one round on a stronger captain per hop, up to `MaxTierUps` hops (default 2). By default (`ExcludeReviewAuthorsFromJudge` false) the following Judge prefers an idle captain that did not run an earlier stage of the chain it reviews, falls back to an author captain when no other eligible captain is idle, and honors a requested or employee default captain even when it is an author. With `ExcludeReviewAuthorsFromJudge` true, every captain that ran an earlier stage of the chain is excluded from the Judge's assignment, including explicit captain overrides; configure an independent eligible reviewer or that review will wait, and the assignment blocker says that the authors were excluded.
 
 Judges are instructed to restore dependencies in fresh worktrees and distinguish an unavailable check from a source defect. Built-in `run_process` uses Bash with `pipefail` on Unix when `/bin/bash` exists, so an upstream failure cannot be hidden by piping to `tail`; otherwise it uses `/bin/sh`. Use the tool's `timeout_ms` parameter rather than relying on an external GNU `timeout` executable on macOS. Direct executable argument vectors and Windows commands retain their existing behavior.

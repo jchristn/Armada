@@ -10,6 +10,7 @@ namespace Test.Shared.Infrastructure
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Settings;
     using Armada.Runtimes;
@@ -314,8 +315,7 @@ namespace Test.Shared.Infrastructure
             McpPort = ports[1];
 
             string logPath = Path.Combine(TempDir, "fixture-warnings.log");
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             logging.Settings.MinimumSeverity = Severity.Warn;
             logging.Settings.FileLogging = FileLoggingMode.SingleLogFile;
             logging.Settings.LogFilename = logPath;

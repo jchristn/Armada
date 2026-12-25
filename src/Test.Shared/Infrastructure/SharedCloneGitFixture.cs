@@ -7,6 +7,7 @@ namespace Test.Shared.Infrastructure
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Services;
     using SyslogLogging;
 
@@ -124,8 +125,7 @@ namespace Test.Shared.Infrastructure
         /// <returns>The service.</returns>
         public GitService CreateGitService()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             GitService git = new GitService(logging);
             git.CloneLock = CloneLock;
             return git;

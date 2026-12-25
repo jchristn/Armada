@@ -1,22 +1,20 @@
 {
-  "_comment": "Copy to gate-endpoints.local.json (git-ignored) and fill in real values. The acceptance gate harness (archive/RELIABILITY_SIMPLICITY_PLAN.md RS-1.5) reads the local file.",
+  "_comment": "Copy to gate-endpoints.local.json (git-ignored) and fill in real values. The acceptance gate harness (archive/RELIABILITY_SIMPLICITY_PLAN.md RS-1.5) reads the local file. Each role of reference-pipelines.json with source conductor names a key of conductor.models, and each with source ollamaCloud a key of ollamaCloud.models.",
   "conductor": {
     "baseUrl": "http://<conductor-host>:<port>/v1.0/api/",
     "bearerToken": "<conductor bearer token>",
-    "apiFormat": "ollama",
-    "chatPath": "api/chat",
     "models": {
-      "qwen3.8": "<virtual model path segment>",
-      "deepseek-4.1": "<virtual model path segment>",
-      "glm": "<virtual model path segment>",
-      "inkling-2-mini": "<virtual model path segment>"
+      "qwen3.8": { "vmr": "<virtual model runner path segment>", "model": "<model name the runner accepts>" },
+      "inkling-2-mini": { "vmr": "<virtual model runner path segment>", "model": "<model name the runner accepts>" }
     }
-  },
-  "ollamaDirect": {
-    "baseUrl": "http://<ollama-host>:11434/"
   },
   "ollamaCloud": {
     "baseUrl": "https://ollama.com/",
-    "apiKey": "<ollama cloud api key>"
+    "apiKey": "<ollama cloud api key>",
+    "models": {
+      "deepseek-4.1": "<ollama cloud model name>",
+      "glm": "<ollama cloud model name>",
+      "kimi": "<ollama cloud model name>"
+    }
   }
 }

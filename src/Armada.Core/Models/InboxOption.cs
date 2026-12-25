@@ -57,6 +57,12 @@ namespace Armada.Core.Models
         public string? SeenArgument { get; init; } = null;
 
         /// <summary>
+        /// Argument that takes the ArgumentsBasis of the proposal the person read, or null when the kind has none.
+        /// </summary>
+        [JsonIgnore]
+        public string? BasisArgument { get; init; } = null;
+
+        /// <summary>
         /// Argument of the tool that says which answer it is, or null.
         /// </summary>
         [JsonIgnore]

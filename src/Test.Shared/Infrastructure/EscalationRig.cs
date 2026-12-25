@@ -3,6 +3,7 @@ namespace Test.Shared.Infrastructure
     using System;
     using System.Collections.Generic;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -21,7 +22,7 @@ namespace Test.Shared.Infrastructure
 
         internal ArmadaSettings Settings { get; } = new ArmadaSettings();
 
-        internal LoggingModule Logging { get; } = new LoggingModule();
+        internal LoggingModule Logging { get; } = LocalLogging.Create(true);
 
         internal DateTime Now { get; set; } = DateTime.UtcNow;
 

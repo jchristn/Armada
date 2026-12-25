@@ -13,6 +13,7 @@ namespace Test.Shared.Suites.E2E
     using System.Threading;
     using System.Threading.Tasks;
     using Microsoft.Data.Sqlite;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -220,8 +221,7 @@ namespace Test.Shared.Suites.E2E
                 ArmadaServer? first = null;
                 ArmadaServer? second = null;
                 using CancellationTokenSource deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 try
                 {
                     Mission mission;
@@ -297,8 +297,7 @@ namespace Test.Shared.Suites.E2E
                 ArmadaSettings settings = CreateSettings(out string tempDir);
                 ArmadaServer? server = null;
                 using CancellationTokenSource deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 try
                 {
                     Mission mission;
@@ -395,8 +394,7 @@ namespace Test.Shared.Suites.E2E
                 {
                     DatabaseSettings database = await PrepareStartupDatabaseAsync(tempDir).ConfigureAwait(false);
                     ArmadaSettings settings = CreateStartupSettings(tempDir, database);
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
 
                     string oldId;
                     string nullStartId;
@@ -536,8 +534,7 @@ namespace Test.Shared.Suites.E2E
         {
             TestLoginPaths.Isolate(settings, settings.DataDirectory);
             settings.InitializeDirectories();
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             ArmadaServer server = new ArmadaServer(logging, settings, quiet: true);
             server.RuntimeToolDiscoverySource = new RecordingRuntimeToolDiscoverySource();
             server.PushTransport = new RecordingPushTransport();

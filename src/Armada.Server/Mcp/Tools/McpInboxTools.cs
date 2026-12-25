@@ -42,7 +42,8 @@ namespace Armada.Server.Mcp.Tools
                         itemId = new { type = "string", description = "Id of the item" },
                         option = new { type = "string", description = "One of the item's options" },
                         reason = new { type = "string", description = "Why; it goes back to the one that asked (optional)" },
-                        choice = new { type = "string", description = "For apply on a model alert: which suggested action" }
+                        choice = new { type = "string", description = "For apply on a model alert: which suggested action" },
+                        argumentsBasis = new { type = "string", description = "For approve on a proposal: the item's ArgumentsBasis as you read it; refused with ProposalChanged when it asks for something else by now (optional)" }
                     },
                     required = new[] { "itemId", "option" }
                 },
@@ -50,7 +51,7 @@ namespace Armada.Server.Mcp.Tools
                 {
                     if (inbox == null) return (object)McpToolError.Unavailable("The inbox cannot be answered on this connection.");
                     InboxToolArgs a = Parse(args);
-                    InboxAnswerRequest answer = new InboxAnswerRequest { Option = a.Option ?? "", Reason = a.Reason, Choice = a.Choice };
+                    InboxAnswerRequest answer = new InboxAnswerRequest { Option = a.Option ?? "", Reason = a.Reason, Choice = a.Choice, ArgumentsBasis = a.ArgumentsBasis };
                     InboxAnswerResult<InboxAnswer> result = await inbox.AnswerAsync(McpToolHelpers.ResolveCallerContext(), a.ItemId ?? "", answer, new AttentionSignals { Client = AttentionClientEnum.Mcp }).ConfigureAwait(false);
                     return result.Value ?? (object)result.ToToolError();
                 });

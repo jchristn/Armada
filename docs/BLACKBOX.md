@@ -1,7 +1,7 @@
 # Mission and voyage black box
 
 When a mission or voyage fails, Armada writes a **black box entry** at the moment of failure: an index row plus a
-small bundle of objects (the versioned `record.json`, the FIX THIS briefs and bounded evidence). The entry answers,
+small bundle of objects (the versioned `record.json`, the FIX THIS brief and bounded evidence). The entry answers,
 with evidence: which mission failed, where (phase, step, host, code site), how (exception, exit code, failing command,
 git error), the status before and after, why (classified cause with rule ids and confidence), which missions, files
 and directories it collided with, the configuration in effect and what would have prevented it, what Armada itself
@@ -58,7 +58,7 @@ lost: a provisioning failure that returned the mission to Pending, a dependent h
 never confirmed, an orphaned exit held as WorkProduced, a landing that was not attempted, an expired landing deferral
 and a used-up rescue budget. Their `StatusAfter` is the status the mission kept. Entry ids start with `bbx_`.
 
-**Objects.** The files of an entry: `record.json`, three rendered briefs and the evidence (agent output, the diff, the
+**Objects.** The files of an entry: `record.json`, the rendered brief (`brief.md`) and the evidence (agent output, the diff, the
 mission log tail, check output, git status, target commits, events). See section 2.
 
 **Subject.** The mission or voyage the entry is about. `GET /api/v1/missions/{id}`, MCP `mission_status`, the voyage
@@ -156,7 +156,7 @@ triage works as before.
 | `detectionGapKind`, `detectionGap`, `invariant` | Why Armada did not catch or prevent it earlier (NoPreflightCheck, CheckTooLate, StateNotPersisted, Race, MissingInvariant, MissingRetry) and the invariant that should hold |
 | `codePointers`, `armadaVersion`, `armadaCommit` | The Armada source locations most likely involved (the failure site first, then the handoff and landing services: MissionLandingHandler, LandingService, LandingTargetSynchronization, LandingVerification, MergeQueueService, LandingIntegrityService, DockService, MissionHandoffService, StageCompletionHandler, AdmiralService recovery), at the build that failed |
 | `proposedChanges` | Armada changes ranked by impact, each a mission brief (`title`, `change`, `acceptanceTest`, `codePointers`, `missionBrief` ready to dispatch on the Armada vessel) |
-| `severity`, `occurrences30Days`, `armadaVersionCount` | Severity escalates with recurrence of the fingerprint: seen once Medium, 3 or more times in 30 days High, 5 or more times or in 2 or more Armada versions Critical (a higher rule severity is kept) |
+| `severity`, `occurrences30Days`, `armadaVersionCount` | Severity rises with recurrence of the fingerprint: seen once Medium, 3 or more times in 30 days High, 5 or more times or in 2 or more Armada versions Critical (a higher rule severity is kept) |
 | `regressionTest` | The test (suite and case) that would have caught it |
 | `attemptedRecoveries` | What Armada already tried before it gave up (from the handoff trail: redispatches, output repairs, landing and deferral retries, rescues, dock repairs, reconciles) and the outcome |
 | `noChangeReason` | Outside the scope, why no Armada change is suggested (for example a usage limit) |
@@ -189,11 +189,11 @@ The record answers these questions, each from a named section of `record.json`:
 | How it failed | `mechanism` (exception type, message and frames, exit code, runtime failure kind, failing command, exit code and output, git operation and stderr) |
 | Status before and after, and the timeline | `status` (before, after, timeline from the mission's events) |
 | Why it failed | `classification` (kind, raw reason, suspected cause) and `analysis.why` (findings with rule ids, confidence and evidence references) |
-| What configuration could have prevented it | `configuration` (the effective values with their source: mission, voyage, vessel, workflow profile, captain, employee, global or default) and `analysis.recommendations` |
+| What configuration could have prevented it | `configuration` (the effective values with their source: mission, voyage, vessel, workflow profile, captain, employee, global or default) and `analysis.configRecommendations` |
 | Whether a conflicting mission caused it, and which | `conflict.conflictingMissions` (missions that landed on the target since this one started and touched the same files, by `Armada-Mission-Id` trailer) and `conflict.concurrentMissions` |
 | Which files caused the conflict | `conflict.conflictedFiles` (with `conflictedFileTotal`) and `scope` for scope and boundary failures |
 | Which directories caused the conflict | `conflict.conflictedDirectories` (depth 1 to 3), `conflictedParentDirectories`, `deepestConflictedDirectory` |
-| What Armada could change | `analysis.improvements` (hypotheses with source pointers and severity) |
+| What Armada could change | `analysis.armadaImprovements` (hypotheses with source pointers and severity) |
 | Could Armada have handled it by itself | `analysis.resilience` (self-healable verdict, detection gap, code pointers, proposed Armada changes as mission briefs, regression test; section 1.1) |
 | The handoff and landing steps of the attempt | `handoff` (ordered steps, automatic recoveries and outcomes, dock transitions, target movement; in scope only) |
 | The recovery paths | `analysis.recoveryPaths` (ranked, each step with its MCP call, REST request, CLI command and machine-readable action) |
@@ -258,17 +258,17 @@ Three ways to get a brief:
 
 ## 4. Where to find entries
 
-| Surface | Where | Status |
-|---|---|---|
-| Dashboard | Mission and voyage detail black box panel; Black Box tab on the Missions page; entry page `/blackbox/{id}`; settings | Available |
-| TUI | Mission and voyage Failure tab; Black Box tab on the Missions screen (`g b`); entry screen; Settings and Storage sections | Available |
-| Helm CLI | `armada blackbox ...`, `armada mission failure <id>`, `armada voyage failure <id>` | Available |
-| VS Code | The Armada extension (`src/Armada.VSCode`) | Available |
-| Mobile | Mission and voyage detail panel, Black Box tab on the Missions hub, entry screen | Available |
-| REST | `/api/v1/missions/{id}/blackbox`, `/api/v1/voyages/{id}/blackbox`, `/api/v1/blackbox/...` | Available |
-| MCP | 33 tools, 4 resources, 2 prompts | Available |
-| WebSocket | Commands `blackbox.get`, `blackbox.brief`, `blackbox.list`; eight `blackbox.*` events | Available |
-| Conversations | Black box read tools without approval; write tools as proposals; `/blackbox`; black box cards | Available |
+| Surface | Where |
+|---|---|
+| Dashboard | Mission and voyage detail black box panel; Black Box tab on the Missions page; entry page `/blackbox/{id}`; settings |
+| TUI | Mission and voyage Failure tab; Black Box tab on the Missions screen (`g b`); entry screen; Settings and Storage sections |
+| Helm CLI | `armada blackbox ...`, `armada mission failure <id>`, `armada voyage failure <id>` |
+| VS Code | The Armada extension (`src/Armada.VSCode`) |
+| Mobile | Mission and voyage detail panel, Black Box tab on the Missions hub, entry screen |
+| REST | `/api/v1/missions/{id}/blackbox`, `/api/v1/voyages/{id}/blackbox`, `/api/v1/blackbox/...` |
+| MCP | 33 tools, 4 resources, 2 prompts |
+| WebSocket | Commands `blackbox.get`, `blackbox.brief`, `blackbox.list`; eight `blackbox.*` events |
+| Conversations | Black box read tools without approval; write tools as proposals; `/blackbox`; black box cards |
 
 ### Dashboard
 
@@ -323,7 +323,7 @@ paged viewer that reads 64 KB at a time; `]` and `[` move between chunks), Notes
 screen's Reservations and Black Box Doctor tabs are described in section 12.
 
 **Settings and Storage.** Settings has a **Black Box Retention** section (retention days, resolved retention, max
-entries per vessel, max total size, GC interval, keep latest, delete with mission or vessel). The Storage section of Settings, Diagnostics lists the
+entries per vessel, max total size, GC interval, keep latest, delete with mission or vessel). The Storage section of Settings > Diagnostics lists the
 storage target, health, usage, retention and garbage collection runs, and `G` runs a garbage collection dry run.
 Storage target credentials are edited in the dashboard or the settings file.
 
@@ -344,8 +344,8 @@ armada blackbox pin|unpin|delete <entryId...>
 armada blackbox purge [filters] [--include-pinned] [--max N] [--execute [--yes]]
 armada blackbox gc [--dry-run]
 armada blackbox retention
-armada blackbox storage status | migrate --to <target> [--from] [--delete-source] | migration <id>
-armada blackbox bundle [filters] [--max N] [--format markdown|json] [-o bundle.md]
+armada blackbox storage status | migrate --to <target> [--from] [--delete-source] [--batch-size N] | migration <id>
+armada blackbox bundle [filters] [--max N] [--format markdown|json] [--redact-hosts] [-o bundle.md]
 armada blackbox gaps [--vessel vsl_...] [--resolution Open] [--phase Landing] [--since 30d]
                      [--max-results N] [--skip N | --continuation-token T] [--json]
 armada blackbox backfill [--since 30d] [--max N]
@@ -436,7 +436,8 @@ Rules the server enforces:
 
 - Only the actions recorded in the entry run, never a free-form command, and only against the entry's own mission,
   vessel and dock. The tools a path may name are `retry_landing`, `restart_mission`, `cancel_mission`,
-  `unstick_dock`, `repair_dock`, `update_vessel` and `update_mission`.
+  `unstick_dock`, `repair_dock`, `update_vessel` and `update_mission`, plus `start_runbook_execution` for a path
+  linked to a runbook (section 12).
 - Every step is authorized as if the caller had called that tool directly.
 - A token is single use and bound to the entry, the path, the caller, the plan and the mission's current version. It
   is refused (409 `BlackBoxConfirmationRequired`) when missing, reused, expired, for another entry, path or caller, or
@@ -526,7 +527,7 @@ Ask it:
 > Show me the pertinent details from the black box for mission msn_x and give me your opinion on why it failed and
 > what could have been done differently.
 
-The captain reads the summary, first assesses whether Armada's handoff and landing could have handled the failure
+The executive reads the summary, first assesses whether Armada's handoff and landing could have handled the failure
 (citing the entry's Armada resilience section: what Armada could have done, the detection gap, the proposed Armada
 change with its test, and whether the verdict is only a suspected Armada defect), then reads only the sections it
 needs, and answers with what happened (from the entry), why (the findings with rule ids and confidence), its opinion
@@ -538,13 +539,13 @@ Admin-level reads (`get_blackbox_retention` for tenant admins, `get_blackbox_sto
 for admins) run as you: from a conversation they are refused when you lack the role, never proposed.
 
 - **`/blackbox <missionId> [question]`** shows the entry's card in the conversation (`get_blackbox`) and then sends
-  your question, if any, to the captain. On the dashboard `/blackbox` alone opens a form listing recent failures.
+  your question, if any, to the executive. On the dashboard `/blackbox` alone opens a form listing recent failures.
 - **The card** shows status chips (triage and confidence, kind, step, capture mode, resolution), where and how it
   failed, the findings, the conflicting missions and files, the ranked recovery paths and the configuration
   recommendations, Copy Markdown, and the follow-ups: **Fix it** and **Apply the configuration change** create a
   proposal (approving it runs a dry run, then confirms it); **Draft an Armada fix mission** (built from the entry's top
   proposed Armada change, its acceptance and regression tests and the code pointers at the build commit) and
-  **Compare with similar failures** ask the captain. A mission id mentioned in the conversation links its entry's card automatically.
+  **Compare with similar failures** ask the executive. A mission id mentioned in the conversation links its entry's card automatically.
 - **Prompt guidance**: the built-in `executive.system` template has a "Black box" section with the answer shape above, the
   resilience bias (first assess whether Armada's handoff and landing could have handled it, cite the Resilience
   section, offer Draft an Armada fix mission), the rule never to invent files, commits or missions that are not in the entry, saying so when a fact is missing (for
@@ -773,6 +774,10 @@ Other `blackBox` settings:
 | `sweeper.pageSize` | 100 | 1 to 1000 | Missions and voyages per sweeper page. |
 | `sweeper.maxEnrichmentAttempts` | 5 | 1 to 20 | Enrichment retries before an entry stays `EnrichmentFailed`. |
 | `summaryEndpointId` | null | a model endpoint id | When set, that model endpoint writes the entry summary (3 to 6 sentences, labeled model-written); any failure keeps the rules summary. |
+| `insightIntervalSeconds` | 60 | 5 to 3600 | How often the insight worker runs (auto-resolution, success recording and cleanup, recovery outcome tracking). |
+| `hotspotReservationThreshold` | 3 | 0 to 1000 (0 off) | Entries that must record conflicts in a directory before an active mission there reserves it (section 12). |
+| `successRetentionDays` | 7 | 0 to 90 (0 off) | Days the records of successful landings are kept, for nearby successes (section 12). |
+| `nearbySuccessWindowHours` | 24 | 1 to 168 | Hours on either side of a failure in which a landing on the same vessel counts as nearby. |
 
 Each garbage collection run (every `gcIntervalMinutes`, or `POST /api/v1/blackbox/gc`):
 
@@ -834,6 +839,11 @@ Metrics on the Admiral's Prometheus endpoint: `armada_blackbox_entries_total{pha
   Matches become `[REDACTED]`; the record's `redaction` section lists rule names and counts, never values.
 - **Tenancy.** Entries are tenant-scoped. An entry you cannot see is 404, never 403, so nothing leaks whether another
   tenant's entry exists. A WebSocket command follows the same rules, because it calls its REST route.
+- **Where records go.** The storage target and `blackBox.summaryEndpointId` are server-wide, and the records hold the
+  diffs and output of every tenant's failed work. Changing either takes a signed-in person with a fresh elevation (the
+  act `ChangeRecordDestination`, [AUTHORITY.md](AUTHORITY.md#acts-that-stay-with-a-person)); a token gets `403`
+  `PersonOnly`, and the settings as read sent back unchanged are no act. A summary endpoint that belongs to a tenant writes
+  summaries only for that tenant's entries; the others keep the rules summary.
 - **Host details.** Briefs include absolute paths and host names (they are your machines).
   Anything that leaves the installation (a brief, the maintainer bundle) can be rendered with `redactHosts=true`, which
   strips absolute paths, host names and user names. `export-fixture` also removes tenant and user ids and the
@@ -885,7 +895,7 @@ calls them without a proposal.
   `blackBox.hotspotReservationThreshold` entries, default 3, 0 turns it off) reserves it; a second mission there is
   warned or chained. List them with `GET /api/v1/vessels/{id}/reservations` or `list_vessel_reservations`.
 - **Brief linter.** `POST /api/v1/missions/lint-brief` or `lint_mission_brief` flags dependency language without a
-  dependency ("after mission 2 lands"), verification-only briefs that tend to fail as NoOp (dispatch those as Audit or
+  dependency ("after mission 2 lands"), verification-only briefs that tend to fail as NoOp (dispatch those with mode Audit or
   Research), host paths, and paths the vessel does not have. Dispatch runs the same lint and returns
   `BriefLintWarnings`; it never blocks.
 - **Configuration doctor.** `GET /api/v1/vessels/{id}/blackbox-doctor` or `get_vessel_blackbox_doctor` lists the
@@ -1092,7 +1102,11 @@ Site conventions (every failure write is wired; `Services.BlackBoxCaptureSites` 
 ```csharp
 Task<string?> CaptureMissionFailureAsync(BlackBoxCaptureContext context, CancellationToken token = default);
 Task<string?> CaptureVoyageFailureAsync(BlackBoxVoyageCaptureContext context, CancellationToken token = default);
+void ReportCaptureError(string? subjectId, Exception error) { }
 ```
+
+`ReportCaptureError` logs an error a capture helper caught (for example a failure site's configure callback that
+threw) instead of swallowing it; the default does nothing.
 
 ### IBlackBoxService (the facade every surface calls)
 
@@ -1134,6 +1148,7 @@ Task<BlackBoxBundleResult> GetBundleAsync(AuthContext caller, BlackBoxBundleRequ
 Task<EnumerationResult<BlackBoxHotspot>> EnumerateHotspotsAsync(AuthContext caller, BlackBoxHotspotEnumerateRequest? request, CancellationToken token = default);
 Task<EnumerationResult<BlackBoxFingerprintSummary>> EnumerateFingerprintsAsync(AuthContext caller, BlackBoxFingerprintEnumerateRequest? request, CancellationToken token = default);
 Task<BlackBoxFingerprintTrend> GetFingerprintTrendAsync(AuthContext caller, string fingerprint, CancellationToken token = default);
+Task<EnumerationResult<BlackBoxResilienceGap>> EnumerateResilienceGapsAsync(AuthContext caller, BlackBoxResilienceGapRequest? request, CancellationToken token = default);
 Task<BlackBoxFixture> ExportFixtureAsync(AuthContext caller, string entryId, string? name = null, CancellationToken token = default);
 ```
 
@@ -1312,8 +1327,8 @@ Task<BlackBoxStoreHealth> CheckHealthAsync(CancellationToken token = default);
   applying anything (400 "Invalid black box storage settings: ...").
 - `BlackBoxStorageDoctor.CheckAsync(settings, stores)` returns `BlackBoxStorageDoctorResult` (Status, Message): Pass when
   the configured target validates and its health check passes, Fail with the validation errors or the health message
-  (plus what fallback will do), Warn when the black box is disabled or the runtime is not running. It is the twelfth
-  `GET /api/v1/doctor` check, named "Black Box Storage".
+  (plus what fallback will do), Warn when the black box is disabled or the runtime is not running. It is the
+  `GET /api/v1/doctor` check named "Black Box Storage".
 - `BlackBoxStorageMigrator`: see section 13.20.
 - Storage inventory: `StorageInventoryService` adds one `StorageLocation` per target that holds entries to the
   Admiral's host report (Category `BlackBox`, EntityId the target, Path `database:blackbox_objects`, the Disk directory,
@@ -1487,10 +1502,10 @@ directory); new columns `missions.last_blackbox_entry_id`, `missions.start_commi
 
 All in `Armada.Core.Models`, one class per file, every collection with `[CollectionBound]`:
 
-`BlackBoxAction`, `BlackBoxAnalysis`, `BlackBoxAnalyzedPayload`, `BlackBoxAttempt`, `BlackBoxBackfillRequest`, `BlackBoxBackfillResult`, `BlackBoxBundleRequest`, `BlackBoxBundleResult`, `BlackBoxCaptureFailedPayload`, `BlackBoxCapturedPayload`, `BlackBoxClassification`, `BlackBoxCommitRef`, `BlackBoxConfigRecommendation`, `BlackBoxConfigValue`, `BlackBoxConfiguration`, `BlackBoxConflict`, `BlackBoxConflictingMission`, `BlackBoxDeleteManyRequest`, `BlackBoxDeleteResult`, `BlackBoxDeletedPayload`, `BlackBoxDiffStat`, `BlackBoxDigest`, `BlackBoxDirectoryCount`, `BlackBoxDownloadManifest`, `BlackBoxEntry`, `BlackBoxEntrySummary`, `BlackBoxEnumerateRequest`, `BlackBoxEventRef`, `BlackBoxEvidenceIndex`, `BlackBoxEvidenceItem`, `BlackBoxFile`, `BlackBoxFinding`, `BlackBoxFingerprintEnumerateRequest`, `BlackBoxFingerprintSummary`, `BlackBoxGcReport`, `BlackBoxGcRunRequest`, `BlackBoxHotspot`, `BlackBoxHotspotEnumerateRequest`, `BlackBoxImprovement`, `BlackBoxLink`, `BlackBoxMechanism`, `BlackBoxNote`, `BlackBoxNoteAddRequest`, `BlackBoxObject`, `BlackBoxObjectChunk`, `BlackBoxObjectSummary`, `BlackBoxPurgeRequest`, `BlackBoxPurgeResult`, `BlackBoxRecommendationApplyRequest`, `BlackBoxRecommendationApplyResult`, `BlackBoxRecord`, `BlackBoxRecoveryPath`, `BlackBoxRecoveryRunPayload`, `BlackBoxRecoveryRunRequest`, `BlackBoxRecoveryRunResult`, `BlackBoxRecoveryStep`, `BlackBoxRecoveryStepResult`, `BlackBoxRedaction`, `BlackBoxRedactionRuleCount`, `BlackBoxRelated`, `BlackBoxResolveRequest`, `BlackBoxResolvedPayload`, `BlackBoxRetentionStatus`, `BlackBoxScope`, `BlackBoxSearchRequest`, `BlackBoxSectionResult`, `BlackBoxSimilarEntry`, `BlackBoxSite`, `BlackBoxStatusChange`, `BlackBoxStatusCount`, `BlackBoxStatusTimelineEntry`, `BlackBoxStorageFallbackPayload`, `BlackBoxStorageMigrationJob`, `BlackBoxStorageMigrationRequest`, `BlackBoxStorageStatus`, `BlackBoxStorageTargetUsage`, `BlackBoxStoreHealth`, `BlackBoxSubject`, `BlackBoxTriageVerdict`, `BlackBoxTriageVote`, `BlackBoxTruncatedField`, `BlackBoxTruncation`, `BlackBoxVoyageRollup`, `BlackBoxWorkspace`.
+`BlackBoxAction`, `BlackBoxAnalysis`, `BlackBoxAnalyzedPayload`, `BlackBoxAttempt`, `BlackBoxAttemptDiff`, `BlackBoxAutoRecovery`, `BlackBoxBackfillRequest`, `BlackBoxBackfillResult`, `BlackBoxBackupInventory`, `BlackBoxBriefResult`, `BlackBoxBundleDocument`, `BlackBoxBundleGroup`, `BlackBoxBundleRequest`, `BlackBoxBundleResult`, `BlackBoxCaptureFailedPayload`, `BlackBoxCapturedPayload`, `BlackBoxCascadeEdge`, `BlackBoxCascadeGraph`, `BlackBoxCascadeNode`, `BlackBoxClassification`, `BlackBoxCommitRef`, `BlackBoxConfigRecommendation`, `BlackBoxConfigValue`, `BlackBoxConfiguration`, `BlackBoxConflict`, `BlackBoxConflictingMission`, `BlackBoxDeleteManyRequest`, `BlackBoxDeleteResult`, `BlackBoxDeletedPayload`, `BlackBoxDiffField`, `BlackBoxDiffStat`, `BlackBoxDigest`, `BlackBoxDirectoryCount`, `BlackBoxDoctorFinding`, `BlackBoxDoctorPage`, `BlackBoxDoctorRequest`, `BlackBoxDownloadManifest`, `BlackBoxEntry`, `BlackBoxEntrySummary`, `BlackBoxEnumerateRequest`, `BlackBoxErrorDetail`, `BlackBoxEventRef`, `BlackBoxEvictionQuery`, `BlackBoxEvidenceIndex`, `BlackBoxEvidenceItem`, `BlackBoxExternalEntryRef`, `BlackBoxFile`, `BlackBoxFinding`, `BlackBoxFingerprintEnumerateRequest`, `BlackBoxFingerprintSummary`, `BlackBoxFingerprintTrend`, `BlackBoxFixture`, `BlackBoxFixtureExportRequest`, `BlackBoxFixtureResilience`, `BlackBoxGcReport`, `BlackBoxGcRunRequest`, `BlackBoxHandoffStep`, `BlackBoxHandoffTrail`, `BlackBoxHotspot`, `BlackBoxHotspotEnumerateRequest`, `BlackBoxImprovement`, `BlackBoxLink`, `BlackBoxMechanism`, `BlackBoxNearbySuccess`, `BlackBoxNote`, `BlackBoxNoteAddRequest`, `BlackBoxObject`, `BlackBoxObjectChunk`, `BlackBoxObjectSummary`, `BlackBoxProposedChange`, `BlackBoxPurgeRequest`, `BlackBoxPurgeResult`, `BlackBoxRecommendationApplyRequest`, `BlackBoxRecommendationApplyResult`, `BlackBoxRecord`, `BlackBoxRecoveryOutcome`, `BlackBoxRecoveryPath`, `BlackBoxRecoveryRunPayload`, `BlackBoxRecoveryRunRequest`, `BlackBoxRecoveryRunResult`, `BlackBoxRecoveryStat`, `BlackBoxRecoveryStatsRequest`, `BlackBoxRecoveryStep`, `BlackBoxRecoveryStepResult`, `BlackBoxRedaction`, `BlackBoxRedactionRuleCount`, `BlackBoxRegressionTest`, `BlackBoxRelated`, `BlackBoxResilience`, `BlackBoxResilienceGap`, `BlackBoxResilienceGapRequest`, `BlackBoxResolveRequest`, `BlackBoxResolvedPayload`, `BlackBoxRetentionStatus`, `BlackBoxScanQuery`, `BlackBoxScope`, `BlackBoxSearchRequest`, `BlackBoxSectionResult`, `BlackBoxSimilarEntry`, `BlackBoxSite`, `BlackBoxStatusChange`, `BlackBoxStatusCount`, `BlackBoxStatusTimelineEntry`, `BlackBoxStorageFallbackPayload`, `BlackBoxStorageMigrationJob`, `BlackBoxStorageMigrationRequest`, `BlackBoxStorageStatus`, `BlackBoxStorageTargetUsage`, `BlackBoxStoreHealth`, `BlackBoxSubject`, `BlackBoxSuccess`, `BlackBoxTimelineItem`, `BlackBoxTimelinePage`, `BlackBoxTimelineSourceCount`, `BlackBoxTriageVerdict`, `BlackBoxTriageVote`, `BlackBoxTruncatedField`, `BlackBoxTruncation`, `BlackBoxVersionCount`, `BlackBoxVoyageRollup`, `BlackBoxWorkspace`.
 
 Record sections (`BlackBoxRecord`): Subject, Status, Site, Mechanism, Classification, Workspace, Conflict, Scope,
-Configuration, Attempts, Evidence, Analysis, Related, Voyage, Redaction, Truncation. A section that was not captured is
+Configuration, Attempts, Evidence, Analysis (with Resilience), Related, Voyage, Handoff, Redaction, Truncation. A section that was not captured is
 null (Attempts is an empty list; Redaction and Truncation are always present). Field-level detail is in
 [BLACKBOX_SCHEMA.md](BLACKBOX_SCHEMA.md).
 
@@ -1510,7 +1525,7 @@ values from a newer Armada to it):
 - `BlackBoxNoteAuthorKindEnum`: Operator, Agent, AskArmada, System, Unknown
 - `BlackBoxPhaseEnum`: Unknown, Dispatch, Provision, Execution, Completion, Review, Handoff, Landing, MergeQueue, Recovery, Voyage, External
 - `BlackBoxResolutionEnum`: Open, Resolved, Duplicate, WontFix, ArmadaFixed, Unknown
-- `BlackBoxSectionEnum`: Subject, Status, Site, Mechanism, Classification, Workspace, Conflict, Scope, Configuration, Attempts, Evidence, Analysis, Related, Voyage, Redaction, Truncation, Unknown
+- `BlackBoxSectionEnum`: Subject, Status, Site, Mechanism, Classification, Workspace, Conflict, Scope, Configuration, Attempts, Evidence, Analysis, Related, Voyage, Redaction, Truncation, Resilience, Handoff, Unknown
 - `BlackBoxSeverityEnum`: Low, Medium, High, Critical, Unknown
 - `BlackBoxStateEnum`: Captured, Enriched, Analyzed, EnrichmentFailed, Deleting, ObjectMissing, Unknown
 - `BlackBoxStepEnum`: Unknown, VoyageParentNotRunnable, AssignmentFailed, NoEligibleCaptain, HarborUnavailable, MemoryPressure, DockProvision, WorktreeCreate, BranchCreate, StartCommitRecord, ProcessCrash, UsageLimit, AuthFailure, ModelUnavailable, Stall, MaxRuntime, RecoveryExhausted, Interrupted, OperatorStop, NoOp, Unfinished, CaptainBlocked, InvalidOutput, ScopeViolation, BoundaryViolation, DefinitionOfDone, StageCheck, JudgeRejected, ReviewDenied, ReviewTimeout, ReviewApprovedDockMissing, PlanParse, StageBranchHarden, DependencyCancelled, IntegrationBarrier, DockMissing, TargetIntegration, Verification, DirtyCheckout, UnpublishedAncestry, Push, PullRequest, FastForward, LocalMerge, RetryLanding, DeferralExpired, QueueResolveRepo, QueueMergeConflict, QueueTests, QueueProcessing, QueuePush, RescueFailed, RedispatchExhausted, OrphanedExit, UnconfirmedStop, MissingMergeHandoff, SettlementFailed, Halted, Cancelled, StageFailed, VesselDeleted, OperatorTransition
@@ -1518,6 +1533,12 @@ values from a newer Armada to it):
 - `BlackBoxSubjectTypeEnum`: Mission, Voyage, Unknown
 - `BlackBoxTriageEnum`: Unknown, UserConfig, MissionBrief, Transient, ArmadaDefect, External
 - `BlackBoxCascadeReasonEnum`: MissionDeleted, VesselDeleted, TenantDeleted, Unknown
+- `BlackBoxDetectionGapEnum`: NoPreflightCheck, CheckTooLate, StateNotPersisted, Race, MissingInvariant, MissingRetry, None, Unknown
+- `BlackBoxSelfHealableEnum`: Yes, No, Unknown
+- `BlackBoxAutoRecoveryKindEnum`: Redispatch, OutputRepair, LandingRetry, DeferralRetry, Rescue, DockRepair, Reconcile, OrphanRecovery, Unknown
+- `BlackBoxCascadeEdgeKindEnum`: DependsOn, CancelledBecause, BlockedBy, Sibling, Unknown
+- `BlackBoxRecoveryOutcomeEnum`: Pending, Succeeded, Failed, RunFailed, Expired, Unknown
+- `BlackBoxTimelineSourceEnum`: Entry, Note, Mission, Voyage, Dock, MergeEntry, Captain, Harbor, Unknown
 
 Each `BlackBoxStepEnum` value belongs to one phase (`BlackBoxTaxonomy.PhaseOf`); the table is in section 1.
 
@@ -1590,7 +1611,7 @@ providers through `scripts/common/run-db-parity-tests.sh`), `Services.BlackBoxCa
 coverage, ties, placeholders, empty record, ranking, re-analysis, the brief), `Services.BlackBoxRecovery`,
 `Services.BlackBoxFixtures` (each fixture's expected rule ids, triage and resilience output), `Services.BlackBoxResilience`
 (scope, the prior winning and losing, no prior outside the scope, resilience content on every rule in scope, severity
-tier-up, the summary and brief order, the handoff trail, resilience gaps and the bundle default),
+rising with recurrence, the summary and brief order, the handoff trail, resilience gaps and the bundle default),
 `Services.BlackBoxMaintainer` (bundle, trends), `Services.BlackBoxSummary`,
 `Services.BlackBoxConfiguration`, `Models.BlackBoxSchema` (schema drift and validation). Test helpers: `BlackBoxTestKit`,
 `ScriptedBlackBoxStore`, `RecordingBlackBoxEventSink`, `BlackBoxSchemaValidator`, `BlackBoxGoldenCase`,
@@ -1623,7 +1644,7 @@ tie-breaker (`Tally(votes, tieBreaker)`); `priorApplied` is set, and an ArmadaDe
 ArmadaDefect sets `suspected` and Low confidence. The resilience section is built by `BlackBoxResilienceBuilder` from each
 rendered rule's `BlackBoxRuleResilience` (set with `BlackBoxRule.Heals`; templates like the rest of the rule text),
 in weight order: the first rule with a self-healing verdict leads, code pointers start at the failure site, proposed
-changes (`BlackBoxRuleChange`) are deduplicated by title, ordered by severity, escalated by
+changes (`BlackBoxRuleChange`) are deduplicated by title, ordered by severity, raised by
 `BlackBoxResilienceSeverity.Escalate` from `related.occurrencesLast30Days` and `related.armadaVersions`, capped at 5 and
 rendered as mission briefs; with no rule content in scope, `BlackBoxResilienceDefaults.ForStep` fills it. Outside the
 scope the rule improvements become the proposed changes, or `noChangeReason` explains why there are none. Every rule
@@ -1703,7 +1724,7 @@ content; `Services.BlackBoxResilience/every_scope_rule_heals` enforces it.
 
 Recorded actions name only `BlackBoxActionCommands.SupportedTools`: `retry_landing`, `restart_mission`, `cancel_mission`,
 `unstick_dock`, `repair_dock`, `update_vessel` (which takes `landingMode`, or `Default` to clear it),
-`update_mission`. `cancel_mission` and `unstick_dock` steps are data-loss steps. Each step carries the MCP call, the
+`update_mission` and `start_runbook_execution` (runbook linkage, section 13.21). `cancel_mission` and `unstick_dock` steps are data-loss steps. Each step carries the MCP call, the
 REST request and, where Helm has one, the CLI command.
 
 The optional model-written summary: when `blackBox.summaryEndpointId` is set and `Pipeline.SummaryWriter` is wired,
@@ -1757,7 +1778,7 @@ request)` run only what the entry recorded:
   `armada blackbox gaps`): the fingerprints of the entries triaged ArmadaDefect in handoff and landing scope (the
   `ResilienceScope` index filter: the scope phases and their steps, the InvalidOutput and ReviewApprovedDockMissing
   steps and the InvalidOutput kind), at most 50 per page, each a `BlackBoxResilienceGap` with occurrences, open count,
-  first and last seen, the newest entry and its mission, Armada versions, severity (the newest entry's, escalated by the
+  first and last seen, the newest entry and its mission, Armada versions, severity (the newest entry's, raised by the
   fingerprint's whole recurrence), self-healable, suspected, the detection gap, the top proposed change and the rule
   ids; most severe first within the page, scoped to the caller. Dock facts recorded in other phases make an entry in
   scope for the advisor but not for this index-level filter.
@@ -1793,7 +1814,7 @@ values without replacing what capture recorded.
 `BlackBoxRuntime.Create` registers the built-in enrichers (`Armada.Core.BlackBox.Enrichment`,
 `BlackBoxEnricherCatalog.CreateDefaults`) on the pipeline, in this order. The pipeline also records
 `related.armadaVersions` (the Armada versions the fingerprint was seen in, from up to 100 entries) next to
-`occurrencesLast30Days`, for severity escalation. Each derives from `BlackBoxEnricherBase`,
+`occurrencesLast30Days`, to raise the severity with recurrence. Each derives from `BlackBoxEnricherBase`,
 which catches everything but cancellation and records `"<Name> enrichment did not complete (...)"` in
 `truncation.notes`, so a failing host or git command never marks the entry EnrichmentFailed.
 
@@ -1953,7 +1974,10 @@ vessel without a local repository), its active missions (`VesselGitInspector.Act
 `GitAnchorsSnapshot.RecentPathCommits`, and its `DiffSnapshot` or, for at most ten missions without one, its branch
 from its start commit or merge base), the vessel's hotspot directories (`EnumerateHotspotsAsync`, Conflicted rows, top
 1000) and the reservations they produce. `LikelyFiles(title, description, tracked)` gives a new mission's set (scoped
-files plus verified brief paths; directories when a brief names one). `Compare(context, likely, dependsOn, missionId)`
+files plus verified brief paths; directories when a brief names one). A mission's declared `ownedPaths` replace that guess:
+a file, a directory, and for a glob the directory before its first wildcard, except a subtree glob such as
+`src/batch28*/**`, which keeps its literal prefix (`src/batch28`) so it does not overlap a sibling `src/batch35*/**`; a
+root-level glob is too broad to compare and is skipped. `Compare(context, likely, dependsOn, missionId)`
 is pure: an `ActiveMission` warning per active mission sharing files (paths compared case-insensitively, a bare scoped
 file name matches anywhere, a directory overlaps the files under it), a `Reservation` warning per reserved directory
 the mission touches, a `Hotspot` warning per hot directory it touches (entries at least the reservation threshold, or 3
@@ -2099,10 +2123,10 @@ The pieces, in `Armada.Core.Services.Ask` unless noted:
   the summary first, read only the needed sections, page evidence, answer with What happened / Why / My opinion /
   What could have been done differently / Next steps, never invent files, commits or missions, say when facts are
   missing, offer FailureReason when there is no entry, offer to save the opinion as a note). An untouched earlier
-  built-in is upgraded at startup; `AskTurnCoordinator.BuildPrompt` appends the section to a customized template that
+  built-in is upgraded at startup; `AskTurnCoordinator.BuildPrompt` (Armada.Server) appends the section to a customized template that
   lacks the heading, so operator edits keep working.
 - **Quick action** `/blackbox` (dashboard `src/Armada.Dashboard/src/lib/askQuickActions.ts`, TUI `AskQuickActions`): `missionId` (type `mission`, required) and `question` (text,
-  optional) mapping to `get_blackbox`; `question` is removed before the tool runs (the client sends it to the captain).
+  optional) mapping to `get_blackbox`; `question` is removed before the tool runs (the client sends it to the executive).
 - **Card**: tracked entity `BlackBox` (`TrackedEntityTypeEnum`). `AskWorkSnapshotBuilder.BlackBox` (the
   `IBlackBoxService`) reads the entry as the conversation's owner into `TrackedWorkSnapshot.BlackBox` (`ConversationBlackBoxCard`: the
   digest, conflicting missions, the first conflicted files, recommendations, note count and the follow-ups from

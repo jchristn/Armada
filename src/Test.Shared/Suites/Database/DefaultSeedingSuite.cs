@@ -71,8 +71,7 @@ namespace Test.Shared.Suites.Database
             {
                 using (IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("seeding").ConfigureAwait(false))
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     using (DatabaseDriver db = DatabaseDriverFactory.Create(isolated.Settings, logging))
                     {
                         await db.InitializeAsync().ConfigureAwait(false);

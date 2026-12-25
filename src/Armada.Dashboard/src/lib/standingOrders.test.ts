@@ -35,6 +35,11 @@ describe('standing orders', () => {
     expect(standingOrderBody({ ...form, start: false }, null).state).toBe('Draft');
     expect(scheduleText(t, definition({ schedule: 'Cron', cronExpression: '30 7 * * *', timeZone: 'Europe/Berlin' }))).toBe('Every day at 07:30 (Europe/Berlin)');
     expect(scheduleText(t, definition())).toBe('Every 30 minutes to 1 day');
+    expect(scheduleText(t, definition({ schedule: 'Cron', cronExpression: '0 15 * * 5', timeZone: 'UTC' }))).toBe('Every Friday at 15:00 (UTC)');
+    expect(scheduleText(t, definition({ schedule: 'Cron', cronExpression: '0 9 * * 0', timeZone: 'UTC' }))).toBe('Every Sunday at 09:00 (UTC)');
+    expect(scheduleText(t, definition({ schedule: 'Cron', cronExpression: '0 9 * * 7', timeZone: 'UTC' }))).toBe('Every Sunday at 09:00 (UTC)');
+    // The form names only Monday; another weekday stays an expression the form keeps as it is.
+    expect(readCron('0 15 * * 5').repeat).toBe('custom');
   });
 
   it('says why the next wake comes when it does', () => {

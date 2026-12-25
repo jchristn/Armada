@@ -74,10 +74,23 @@ describe('questions, disputes and freezes in Needs You (AG-7.27)', () => {
       return rows[1];
     });
     assert.ok(isFeedbackItem(ESCALATION));
+    fake.warning.push('Send the answer');
     assert.strictEqual(await answerFeedback(ESCALATION, noPage), true);
     assert.deepStrictEqual(sent(mock), [{ path: '/api/v1/inbox/esc_1/answer', option: 'choose', choice: '2', reason: undefined }]);
+    const asked = fake.messages.find((m) => m.level === 'warning');
+    assert.ok(asked, 'it asks before it sends');
+    assert.deepStrictEqual(asked!.items, ['Send the answer']);
+    assert.strictEqual((asked!.options as { modal?: boolean }).modal, true);
     assert.strictEqual(fake.documents[0].language, 'plaintext');
     assert.match(String(fake.documents[0].content), /2\. \$\(check\) Two \(Recommended\)\n {3}Faster\./);
+  });
+
+  it('a chosen option is sent only after Send the answer: Cancel sends nothing, as on the dashboard and the phone', async () => {
+    const mock = answers();
+    choose(/One/);
+    fake.warning.push(undefined);
+    assert.strictEqual(await answerFeedback(ESCALATION, noPage), false);
+    assert.deepStrictEqual(sent(mock), []);
   });
 
   it('a question takes an answer in words, and leaving the box sends nothing', async () => {
@@ -185,6 +198,13 @@ describe('findings as problems (AG-7.27)', () => {
     for (const bad of [null, '', '../a', 'src/../../a', 'C:\\a', '\\\\host\\share', 'a\nb']) assert.strictEqual(findingPath(bad), null, String(bad));
     assert.strictEqual(plainLine('a\u202eb\tc', 400), 'a b c');
     assert.strictEqual(plainLine('abcdefgh', 6), 'abc...');
+  });
+
+  it('a problem sits on the finding\'s line, taken from its evidence when the line field is empty', () => {
+    assert.strictEqual(findingDiagnostic(FINDING).range.start.line, 11);
+    assert.strictEqual(findingDiagnostic({ ...FINDING, line: null, evidence: 'src/http.cs:42\n  await client.GetAsync(url);' } as unknown as Finding).range.start.line, 41);
+    assert.strictEqual(findingDiagnostic({ ...FINDING, line: null, evidence: 'other.cs:42\nx' } as unknown as Finding).range.start.line, 0, 'another file\'s line is not this one');
+    assert.strictEqual(findingDiagnostic({ ...FINDING, line: null, evidence: null } as unknown as Finding).range.start.line, 0);
   });
 
   it('a problem offers the finding by its id only', () => {

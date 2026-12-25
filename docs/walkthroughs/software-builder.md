@@ -21,13 +21,17 @@ Then work through the checklist and the steps under "What you do after applying 
 
 ## 2. You say what you want
 
+```bash
+armada executive say "Builder" "Build a command that turns a folder of photos into a contact sheet. One page is enough." --follow
+```
+
 It answers with what it would build and leave out.
 
 **What you see.** The office of Builder: the conversation.
 
 ## 3. You approve the repository
 
-**What you see.** **Needs You**: the card with the account, the name and "private". Afterwards **Vessels** has the repository.
+**What you see.** **Needs You**: the card with the account, the name and "private". Afterwards **Vessels** has the repository. Tell the Builder to go on.
 
 ## 4. It hires and builds
 

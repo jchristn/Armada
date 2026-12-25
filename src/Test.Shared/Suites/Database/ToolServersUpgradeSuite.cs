@@ -44,8 +44,7 @@ namespace Test.Shared.Suites.Database
         private static async Task UpgradeAsync(CancellationToken ct)
         {
             using IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("tools248", token: ct);
-            LoggingModule log = new LoggingModule();
-            log.Settings.EnableConsole = false;
+            LoggingModule log = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(isolated.Settings, log);
             string provider = isolated.Type.ToString();
             string name;

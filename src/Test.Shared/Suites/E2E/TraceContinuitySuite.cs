@@ -61,8 +61,7 @@ namespace Test.Shared.Suites.E2E
                 if (RunLogScope.Current?.MissionId != null) named[RunLogScope.Current.MissionId + " " + RunLogScope.Current.LineageId] = true;
             };
             DatabaseDriver db = rig.Server.Server!.Database;
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             string root = TestTemp.NewDirectory("trace-harbor");
             HarborDockSettings docks = new HarborDockSettings { DocksDirectory = Path.Combine(root, "docks"), ReposDirectory = Path.Combine(root, "repos") };
             docks.Repositories.Add(new HarborRepositoryMapping(rig.Repository.Vessel.Name, rig.Repository.WorkingDirectory));

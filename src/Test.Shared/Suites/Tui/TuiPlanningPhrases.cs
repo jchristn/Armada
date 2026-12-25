@@ -305,6 +305,7 @@ namespace Test.Shared.Suites.Tui
             "{{count}} files",
             "{{count}} of {{total}} slices do not fit",
             "{{count}} of {{total}} slices not checked for size",
+            "{count, plural, one {# slice has no estimate, so its size is not checked} other {# slices have no estimate, so their size is not checked}}",
             "{{count}} other problems",
             "{{count}} steps",
             "{{count}} tokens of context",

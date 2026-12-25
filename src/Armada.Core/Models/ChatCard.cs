@@ -66,5 +66,11 @@ namespace Armada.Core.Models
         /// The person whose Needs You the card shows.
         /// </summary>
         public string? ViewerUserId { get; set; } = null;
+
+        /// <summary>
+        /// A short hash of what the item asks for that the card does not show, such as the arguments of a proposal, or null.
+        /// A click on a card whose item changed only there is refused like any other change.
+        /// </summary>
+        public string? Basis { get; set; } = null;
     }
 }

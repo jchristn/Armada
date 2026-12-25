@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.E2E
     using System.Net;
     using System.Net.Http;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -69,8 +70,7 @@ namespace Test.Shared.Suites.E2E
             }
 
             AssertFalse(Directory.Exists(Remote(fx, name)), "nothing is created before a person decides");
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(fx.TempDir, "armada.db") }, logging);
             await db.InitializeAsync();
             Proposal pending = (await db.Proposals.EnumerateByConversationAsync(owner.TenantId, thread.Id, ProposalStatusEnum.Pending)).Single();

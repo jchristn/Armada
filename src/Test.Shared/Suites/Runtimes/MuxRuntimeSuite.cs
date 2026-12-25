@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Runtimes
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -166,8 +167,7 @@ namespace Test.Shared.Suites.Runtimes
 
         private static InspectableMuxRuntime CreateRuntime()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return new InspectableMuxRuntime(logging);
         }
 

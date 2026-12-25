@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.Reflection;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Server;
     using Microsoft.Extensions.Logging;
     using SyslogLogging;
@@ -203,8 +204,7 @@ namespace Test.Shared.Suites.Services
 
         private static LoggingModule CreateLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             logging.Settings.MinimumSeverity = Severity.Debug;
             return logging;
         }

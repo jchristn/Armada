@@ -99,7 +99,10 @@ namespace Armada.Tui.Screens.Admin
                     if (!context.Session.IsSignedIn) return;
                     context.Session.ServerUpgraded = changed?.Report != null;
                     if (!open) return;
-                    SetupWizardDecision decision = Decide(hasFleet, hasVessel, hasCaptain, context.Prefs.Current.SetupCompleted);
+                    // A member sees only what is their own, so empty lists say nothing about the organization an
+                    // administrator set up: as on the dashboard, only an administrator is offered the wizard (a member
+                    // opens it from the Dashboard).
+                    SetupWizardDecision decision = context.Session.IsTenantAdmin ? Decide(hasFleet, hasVessel, hasCaptain, context.Prefs.Current.SetupCompleted) : new SetupWizardDecision();
                     if (decision.ClearCompleted && context.Prefs.Current.SetupCompleted)
                     {
                         context.Prefs.Current.SetupCompleted = false;

@@ -4,6 +4,7 @@ import { ApiError, NetworkError, TimeoutError, authenticate, lookupTenants } fro
 import { lookupAllTenants } from '@dashboard/lib/tenantLookup';
 import type { TenantListEntry } from 'armada-ai-client/types/models';
 import { useAuth } from '../auth/AuthContext';
+import { SignInStalledError } from '../auth/deadline';
 import { useLegacyServer } from '../contract/legacy/server';
 import { biometricName, useBiometricSupport } from '../auth/biometrics';
 import { newElevationSecret } from '../auth/savedCredentials';
@@ -184,6 +185,7 @@ export function SignInScreen() {
   }
 
   function signInErrorText(err: unknown, refused?: string): string {
+    if (err instanceof SignInStalledError) return t('This device did not finish signing in. Try again. If it keeps happening, restart the app.');
     return err instanceof ApiError && err.status === 429
       ? t('Too many failed sign-in attempts. Wait a few minutes and try again.')
       : isConnectionError(err)

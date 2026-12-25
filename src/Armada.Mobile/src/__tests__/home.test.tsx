@@ -73,8 +73,8 @@ describe('Home', () => {
     expect(screen.getByTestId('home-mission-msn_1')).toBeTruthy();
     expect(screen.getByText('Halfway there')).toBeTruthy();
     await waitFor(() => expect(screen.getAllByText('api - claude-1', { exact: false }).length).toBe(2));
-    // Phones list the Work destinations after the overview.
-    expect(screen.getByTestId('work-menu')).toBeTruthy();
+    // The places of the app are in the menu drawer (phones) and the sidebar (tablets), not at the end of Home.
+    expect(screen.queryByTestId('work-menu')).toBeNull();
   });
 
   it('KPIs and alerts open the related lists', async () => {
@@ -157,7 +157,7 @@ describe('Home', () => {
     expect(screen.getByTestId('mission-history-chart').props.accessibilityValue.text).toMatch(/Complete 2, Failed 1$/);
   });
 
-  it('tablets rely on the sidebar instead of the Work list', async () => {
+  it('tablets show Home without a list of places too', async () => {
     mockWindow.width = 1024;
     mockWindow.height = 1366;
     await renderScreen(<HomeScreen />);

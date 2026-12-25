@@ -884,8 +884,7 @@ namespace Test.Shared.Suites.E2E
 
                 // REST refuses a manual InProgress -> WorkProduced handoff (only the agent exit and its stage check hand
                 // work off), so WorkProduced is seeded in the fixture database, as the agent exit would write it.
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 using (DatabaseDriver db = DatabaseDriverFactory.Create(new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(fx.TempDir, "armada.db") }, quiet))
                 {
                     await db.InitializeAsync().ConfigureAwait(false);
@@ -2032,8 +2031,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task SeedMissionAsync(E2EServerFixture fx, string missionId, MissionStatusEnum status, MissionModeEnum mode, int? processId = null)
         {
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             using (DatabaseDriver db = DatabaseDriverFactory.Create(new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(fx.TempDir, "armada.db") }, quiet))
             {
                 await db.InitializeAsync().ConfigureAwait(false);
@@ -2620,8 +2618,7 @@ namespace Test.Shared.Suites.E2E
 
             public static DeliveryHarness Create(bool failStatus)
             {
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaWebSocketHub hub = new ArmadaWebSocketHub(logging, SlowClientAdmiralProxy.Create(failStatus));
                 ConcurrentDictionary<Guid, WebSocketClientState> clients = hub.Clients;
                 return new DeliveryHarness(hub, clients);

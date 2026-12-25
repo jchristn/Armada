@@ -86,6 +86,8 @@ describe('the chart of the Org Chart', () => {
     expect(card('emp_lead')).toHaveTextContent('Wakes 2026-03-13T09:00:00Z, for Weekly brief');
     expect(card('emp_vp').querySelector('.org-card-wake')).toBeNull();
     await waitFor(() => expect(within(card('emp_other')).getByText('Needs attention')).toHaveAttribute('title', 'No work in thirty days: Other has had no work in thirty days.'));
+    // A screen reader in the tree hears the card's status with its name, not only by reading inside the card.
+    expect(item('emp_other')).toHaveAccessibleDescription(expect.stringContaining('Needs attention'));
     expect(listMissions).toHaveBeenCalledWith(expect.objectContaining({ filters: { status: 'InProgress' } }));
   });
 
@@ -149,6 +151,9 @@ describe('the chart of the Org Chart', () => {
     press('ArrowUp');
     press('ArrowRight');
     expect(item('emp_other')).toHaveFocus();
+    // The chart is one Tab stop: only the chosen card's menu button follows it, the others' are reached by the arrows.
+    expect(within(card('emp_other')).getByRole('button', { name: 'Actions for Other' })).toHaveAttribute('tabindex', '0');
+    expect(within(card('emp_vp')).getByRole('button', { name: 'Actions for VP of Product' })).toHaveAttribute('tabindex', '-1');
     expect(screen.getByRole('region', { name: 'About Other' })).toHaveTextContent('Other has had no work in thirty days. Retire it.');
     // A key on a button inside a card (its menu) is the button's own.
     fireEvent.keyDown(within(card('emp_other')).getByRole('button', { name: 'Actions for Other' }), { key: 'ArrowLeft' });
@@ -172,13 +177,13 @@ describe('the chart of the Org Chart', () => {
     await screen.findByRole('tree');
     const tools = screen.getByRole('toolbar', { name: 'Zoom' });
     fireEvent.click(within(tools).getByRole('button', { name: 'Zoom in' }));
-    expect(within(tools).getByRole('button', { name: 'Actual size (120%)' })).toBeInTheDocument();
+    expect(within(tools).getByRole('button', { name: '120% (Actual size)' })).toBeInTheDocument();
     expect(localStorage.getItem('armada_org_chart_zoom')).toBe('1.2');
     fireEvent.click(within(tools).getByRole('button', { name: 'Zoom out' }));
     fireEvent.click(within(tools).getByRole('button', { name: 'Zoom out' }));
-    expect(within(tools).getByRole('button', { name: 'Actual size (83%)' })).toBeInTheDocument();
-    fireEvent.click(within(tools).getByRole('button', { name: 'Actual size (83%)' }));
-    expect(within(tools).getByRole('button', { name: 'Actual size (100%)' })).toBeInTheDocument();
+    expect(within(tools).getByRole('button', { name: '83% (Actual size)' })).toBeInTheDocument();
+    fireEvent.click(within(tools).getByRole('button', { name: '83% (Actual size)' }));
+    expect(within(tools).getByRole('button', { name: '100% (Actual size)' })).toBeInTheDocument();
     expect(within(tools).getByRole('button', { name: 'Fit to window' })).toBeEnabled();
   });
 

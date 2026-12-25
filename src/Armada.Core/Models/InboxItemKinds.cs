@@ -53,6 +53,12 @@ namespace Armada.Core.Models
         /// <summary>A Pending mission has waited for captain selection for a reason an operator must fix.</summary>
         public const string SelectionBlocked = "selection_blocked";
 
+        /// <summary>
+        /// Another person's message to an executive has waited for minutes because no captain may answer it, or its login is
+        /// signed out, and only an administrator can change that.
+        /// </summary>
+        public const string TurnWaiting = "turn_waiting";
+
         /// <summary>A wake of a standing order found something a person must look at; the order is held until it is answered.</summary>
         public const string WakeAttention = "wake_attention";
 

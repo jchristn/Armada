@@ -15,7 +15,7 @@ Every field below is optional. A plan that leaves them all out runs exactly as a
 | `captainTarget` | The captain, login or runtime it runs on. It becomes the mission's captain target, so the order in [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) does not change |
 | `tier` | The lowest captain tier it may run on: `Economy`, `Standard` or `Premium` |
 | `estimate` | Its expected size: `files`, `steps` and `contextTokens`, any of them |
-| `verifier` | The employee that does the verifying stages after it (Test, Lint, ReviewUsability, Judge), for each of those duties it holds. Never the employee that builds it |
+| `verifier` | The employee that does the verifying stage after it, when it holds that stage's duty. Today only the Judge duty counts as verifying. Never the employee that builds it |
 
 The prompt of a Plan stage lists the employees a slice can name, with their duties and envelopes. The list is shorter
 for a captain that gets the Lean or Compact prompt. It is left out while there are only built-in employees without

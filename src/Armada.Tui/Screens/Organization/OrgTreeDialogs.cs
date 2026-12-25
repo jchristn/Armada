@@ -375,7 +375,7 @@ namespace Armada.Tui.Screens.Organization
                 hire.Duties = duties.Values.Count == 0 ? null : duties.Values.ToList();
                 hire.ParentEmployeeId = chosen.Length == 0 ? null : chosen;
                 hire.Instructions = Blank(instructions.Value);
-                await _Context.Client.Hiring.ApproveRequestAsync(request.Id, new HireRequestAnswer { Hire = hire }).ConfigureAwait(false);
+                await _Context.Client.Hiring.ApproveRequestAsync(request.Id, new HireRequestAnswer { Hire = hire, ArgumentsBasis = request.ArgumentsBasis }).ConfigureAwait(false);
                 return null;
             };
             _Context.Modals.Show(modal, result =>

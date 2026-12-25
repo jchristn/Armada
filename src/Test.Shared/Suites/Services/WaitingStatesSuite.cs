@@ -24,12 +24,13 @@ namespace Test.Shared.Suites.Services
         {
             return new TestSuiteDescriptor(SuiteId, "Waiting states (AG-7.8)", new List<TestCaseDescriptor>
             {
-                Case("every_transition", "Every waiting state is entered only from a running one and left only to Pending, Failed or Cancelled, checked on the stored mission", TestTags.Positive, EveryTransitionAsync),
+                Case("every_transition", "Every waiting state is entered only from a running one (a review that waits on a dispute also from its finished work) and left only to Pending, Failed or Cancelled (that review also to its finished work), checked on the stored mission", TestTags.Positive, EveryTransitionAsync),
                 Case("park_and_resume", "Each waiting state ends the run, keeps the work, frees the captain, spends no recovery and starts again with a note", TestTags.Positive, ParkAsync),
                 Case("recovery_rows", "A restart, a lost dock and a missing process leave a waiting mission as it is", TestTags.Positive, RecoveryAsync),
                 Case("dock_kept_then_given_back", "The dock is kept for its set time, then given back, and the mission keeps waiting", TestTags.Positive, DockAsync),
                 Case("dock_given_back_at_once", "With no time set the dock goes at once", TestTags.Positive, DockAtOnceAsync),
                 Case("manager_told_once", "The manager is told once, after its set time, also after a restart", TestTags.Positive, ManagerAsync),
+                Case("manager_told_of_a_dispute", "The manager of a review that waits on a dispute is told once that it needs the decision of that dispute", TestTags.Positive, DisputeManagerAsync),
                 Case("wait_of_a_cancelled_mission", "The wait of a mission that was cancelled is dropped", TestTags.Negative, CancelledAsync),
                 Case("builder_waits_for_its_plan", "A builder that says its own slice is wrong waits for the plan, the planner may change that slice, and the answer starts the builder again, also after a restart", TestTags.Positive, AmendmentAsync),
                 Case("other_slices_do_not_wait", "A builder that reports a slice it does not build on keeps running", TestTags.Negative, OtherSliceAsync),
@@ -44,8 +45,10 @@ namespace Test.Shared.Suites.Services
             {
                 foreach (MissionStatusEnum other in Enum.GetValues<MissionStatusEnum>().Where(s => s != waiting))
                 {
-                    bool into = other == MissionStatusEnum.InProgress || other == MissionStatusEnum.Testing;
-                    bool outOf = other == MissionStatusEnum.Pending || other == MissionStatusEnum.Failed || other == MissionStatusEnum.Cancelled;
+                    // A finished review whose blocking finding is in dispute waits for the decision; upheld, it has done its job.
+                    bool review = waiting == MissionStatusEnum.AwaitingAnswer && other == MissionStatusEnum.WorkProduced;
+                    bool into = other == MissionStatusEnum.InProgress || other == MissionStatusEnum.Testing || review;
+                    bool outOf = other == MissionStatusEnum.Pending || other == MissionStatusEnum.Failed || other == MissionStatusEnum.Cancelled || review;
                     AssertEqual(into, await MoveAsync(rig, other, waiting), other + " to " + waiting);
                     AssertEqual(outOf, await MoveAsync(rig, waiting, other), waiting + " to " + other);
                 }
@@ -149,6 +152,23 @@ namespace Test.Shared.Suites.Services
             AssertContains("esc_one", note.Body);
             MissionWaiting restarted = new MissionWaiting(rig.Run.Admiral) { UtcNow = () => rig.Now.AddDays(1), Turns = rig.Turns };
             AssertEqual(0, await restarted.SweepAsync());
+            AssertEqual(1, rig.Turns.Filed.Count, "once");
+        }
+
+        private static async Task DisputeManagerAsync(EscalationRig rig)
+        {
+            await rig.MissionAsync();
+            Mission review = (await rig.Db.Missions.ReadAsync(rig.Run.Mission.Id))!;
+            review.Status = MissionStatusEnum.WorkProduced;
+            await rig.Db.Missions.UpdateAsync(review);
+            AssertTrue(await rig.Run.Admiral.Transitions.TryTransitionAsync(review, new[] { MissionStatusEnum.WorkProduced }, MissionStatusEnum.AwaitingAnswer, null));
+            await rig.Db.MissionWaits.SetAsync(new MissionWait { MissionId = review.Id, TenantId = review.TenantId, Status = MissionStatusEnum.AwaitingAnswer, ReferenceId = "fnd_one", SinceUtc = rig.Now, DockReclaimedUtc = rig.Now });
+            rig.Now = rig.Now.AddMinutes(61);
+            await rig.Run.Admiral.Waiting.SweepAsync();
+            EmployeeInboxItem note = rig.Turns.Filed.Single();
+            AssertContains("dispute over finding fnd_one", note.Body);
+            AssertEqual(MissionStatusEnum.AwaitingAnswer, await rig.StatusAsync(), "it still waits for the decision");
+            await rig.Run.Admiral.Waiting.SweepAsync();
             AssertEqual(1, rig.Turns.Filed.Count, "once");
         }
 

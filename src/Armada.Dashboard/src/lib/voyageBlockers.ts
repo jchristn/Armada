@@ -1,6 +1,6 @@
 import type { Translate } from './deploymentApprovalLabel';
 import { serverWords } from './serverWords';
-import type { VoyageBlocker, VoyageBlockerActionKind, VoyageBlockerReason, VoyageBlockerReport } from 'armada-ai-client/types/models';
+import type { VoyageBlocker, VoyageBlockerAction, VoyageBlockerActionKind, VoyageBlockerReason, VoyageBlockerReport } from 'armada-ai-client/types/models';
 
 /** English labels (translation keys) per blocker reason; the TUI uses the same strings. */
 export const BLOCKER_REASON_LABEL: Record<VoyageBlockerReason, string> = {
@@ -29,7 +29,15 @@ export const BLOCKER_ACTION_LABEL: Record<VoyageBlockerActionKind, string> = {
   ExtendBudget: 'Extend budget',
   ChooseCaptain: 'Choose captain',
   RestartStage: 'Restart stage',
+  EditVessel: 'Change parallel voyages',
 };
+
+/** The dashboard path of the vessel an EditVessel action names (its path is PUT /api/v1/vessels/{id}); null for any other. */
+export function blockerVesselPath(action: Pick<VoyageBlockerAction, 'kind' | 'path'>, editForm = true): string | null {
+  if (action.kind !== 'EditVessel') return null;
+  const id = action.path.split('/').pop();
+  return id ? `/vessels/${encodeURIComponent(id)}${editForm ? '?edit=1' : ''}` : null;
+}
 
 /** Why a stage waits, in the reader's language. Text that Armada stored, such as an error, is quoted as it was written. */
 export function blockerSummary(t: Translate, blocker: Pick<VoyageBlocker, 'summary' | 'summaryKey' | 'summaryParams'>): string {

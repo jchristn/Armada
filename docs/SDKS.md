@@ -6,7 +6,7 @@ use [MCP](MCP_API.md).
 
 | | .NET | TypeScript | Python |
 |---|---|---|---|
-| Package (working name, not published yet) | `Armada.Client` | `armada-ai-client` | `armada-ai-client`, imported as `armada_client` |
+| Package | None: reference the project | `armada-ai-client` on npm | `armada-ai-client` on PyPI, imported as `armada_client` |
 | In the repository | `src/Armada.Client` | `sdk/typescript` | `sdk/python` |
 | Runs on | .NET 10 | Node 22, browsers, React Native | Python 3.11 |
 | How a call looks | `client.Vessels.ListAsync(query)` | `listVessels(page)` | `get_vessels.sync(client=client)` |
@@ -18,7 +18,8 @@ use [MCP](MCP_API.md).
 | Asks for the password when an act needs it | `AskPassword` | `askPassword` | Call `client.elevate(password)` yourself |
 | Guide | This page, and the comments of the code | [README](../sdk/typescript/README.md) | [README](../sdk/python/README.md) |
 
-Coming from 1.x, read [SDK_MIGRATION_2.0.md](SDK_MIGRATION_2.0.md).
+The TypeScript and Python packages are published with the 2.0.0 release. Coming from 1.x, read
+[SDK_MIGRATION_2.0.md](SDK_MIGRATION_2.0.md).
 
 ## Before you start
 
@@ -76,7 +77,8 @@ catch (ArmadaApiException error) when (error.Code == "PersonOnly")
 
 ### TypeScript
 
-`npm install /path/to/armada/sdk/typescript`, after `npm ci && npm run build` in that folder. Then, in an ES module:
+`npm install armada-ai-client` (until 2.0.0 is on npm: `npm install /path/to/armada/sdk/typescript`, after `npm ci && npm run build`
+in that folder). Then, in an ES module:
 
 ```ts
 import { ApiError, apiErrorCode, configureClient, createUser, createVoyage, getVoyage, listAll, listVessels } from 'armada-ai-client';
@@ -107,7 +109,7 @@ try {
 
 ### Python
 
-`pip install /path/to/armada/sdk/python`. Then:
+`pip install armada-ai-client` (until 2.0.0 is on PyPI: `pip install /path/to/armada/sdk/python`). Then:
 
 ```python
 import os

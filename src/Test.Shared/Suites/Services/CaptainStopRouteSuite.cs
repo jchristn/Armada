@@ -41,7 +41,7 @@ namespace Test.Shared.Suites.Services
                             localCreations++;
                             throw new InvalidOperationException("A remote/native handle must never be treated as an Admiral-local PID by the route.");
                         });
-                        LoggingModule quiet = new LoggingModule(); quiet.Settings.EnableConsole = false;
+                        LoggingModule quiet = LocalLogging.Create();
                         using DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
                         await db.InitializeAsync().ConfigureAwait(false);
                         Captain captain = await CaptainAssignmentFixture.CreateAsync(db, new Captain("route-stop") { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, State = CaptainStateEnum.Working, ProcessId = 177001 }).ConfigureAwait(false);
@@ -125,7 +125,7 @@ namespace Test.Shared.Suites.Services
                     UserMaster otherUser = await JsonHelper.DeserializeAsync<UserMaster>(otherUserResponse).ConfigureAwait(false);
                     using HttpClient tenantClient = fx.CreateRestClient(false);
                     tenantClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", credential.BearerToken);
-                    LoggingModule quiet = new LoggingModule(); quiet.Settings.EnableConsole = false;
+                    LoggingModule quiet = LocalLogging.Create();
                     using DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
                     await db.InitializeAsync().ConfigureAwait(false);
                     Captain own = await CaptainAssignmentFixture.CreateAsync(db, new Captain("owned") { TenantId = ownTenant.Id, UserId = user.Id, State = CaptainStateEnum.Working, ProcessId = 177001 }).ConfigureAwait(false);

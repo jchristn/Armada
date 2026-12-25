@@ -69,7 +69,7 @@ namespace Test.Shared.Infrastructure
 
         private static readonly Regex _Mission = new Regex("(msn|swk)_[a-z0-9]+_[A-Za-z0-9]+", RegexOptions.CultureInvariant);
         private readonly ReleaseRig _Rig;
-        private readonly LoggingModule _Logging = new LoggingModule();
+        private readonly LoggingModule _Logging = LocalLogging.Create(true);
         private readonly HostSecretStore _Store;
         private InProcessHarbor? _Link = null;
         private HarborReleaseHandler? _Handler = null;

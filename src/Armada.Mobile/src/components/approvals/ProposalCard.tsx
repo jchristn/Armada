@@ -32,6 +32,8 @@ export interface ProposalCardProps {
   proposal: Proposal;
   /** The proposal as the server returned it after an answer. */
   onDecided?: (proposal: Proposal) => void;
+  /** The answer was refused while the proposal still waits, for example because it changed since it was read: read it again. */
+  onRefused?: () => void;
   /** Compact mode for a message that only tells the outcome. */
   compact?: boolean;
   /** Show the exact arguments expanded (Needs You, where the card is out of its conversation). */
@@ -54,7 +56,7 @@ function Fact({ label, text, testID }: { label: string; text: string; testID?: s
  * employee recommends, which permission is missing, and the peer whose task waits for the answer; a hire or retune request also shows what it would hire or change.
  * Approve, deny with an optional reason, approve and allow from now on, or snooze. Nothing runs until somebody approves, and the card says what became of the answer.
  */
-export function ProposalCard({ proposal, onDecided, compact, argumentsOpen, detail: given }: ProposalCardProps) {
+export function ProposalCard({ proposal, onDecided, onRefused, compact, argumentsOpen, detail: given }: ProposalCardProps) {
   const { t, formatRelativeTime } = useLocale();
   const { colors } = useTheme();
   const { user } = useAuth();
@@ -81,7 +83,7 @@ export function ProposalCard({ proposal, onDecided, compact, argumentsOpen, deta
     return () => { active = false; };
   }, [proposal.id, pending, legacy, compact, given]);
 
-  const full = { ...proposal, approvers: detail?.proposal?.approvers ?? proposal.approvers, reasonText: detail?.proposal?.reasonText ?? proposal.reasonText, missingKind: detail?.proposal?.missingKind ?? proposal.missingKind, reason: detail?.proposal?.reason ?? proposal.reason };
+  const full = { ...proposal, approvers: detail?.proposal?.approvers ?? proposal.approvers, reasonText: detail?.proposal?.reasonText ?? proposal.reasonText, missingKind: detail?.proposal?.missingKind ?? proposal.missingKind, reason: detail?.proposal?.reason ?? proposal.reason, missingPlace: detail?.proposal?.missingPlace ?? proposal.missingPlace };
   const allow = detail?.options.some((option) => option.name === 'approve_and_allow') ? detail.proposal?.standingAllow ?? null : null;
   const names = useNames([full.employeeId]);
   const who = allow?.employeeName ?? (full.employeeId ? names[full.employeeId] : null);
@@ -104,11 +106,12 @@ export function ProposalCard({ proposal, onDecided, compact, argumentsOpen, deta
       title,
       path: proposal.conversationId ? `/conversations/${encodeURIComponent(proposal.conversationId)}` : null,
       done: options.allow ? t('Approved "{{title}}" and allowed it from now on.', { title }) : approve ? t('Approved "{{title}}".', { title }) : t('Denied "{{title}}".', { title }),
-      send: () => decideApproval({ kind: 'proposal', proposalId: proposal.id, conversationId: proposal.conversationId || null }, approve ? 'approve' : 'deny', options),
+      send: () => decideApproval({ kind: 'proposal', proposalId: proposal.id, conversationId: proposal.conversationId || null, argumentsBasis: proposal.argumentsBasis ?? null }, approve ? 'approve' : 'deny', options),
     });
     // Approved, but what it asked for could not be done. In Needs You the card is gone by now.
     if (result?.proposal?.status === 'Failed') pushToast('error', `${title}: ${result.proposal.errorText || t('The action failed.')}`);
     if (result?.proposal?.id && mounted.current) onDecided?.(result.proposal);
+    else if (!result && mounted.current) onRefused?.();
   }
 
   return (

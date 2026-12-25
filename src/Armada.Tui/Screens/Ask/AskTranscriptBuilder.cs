@@ -140,7 +140,8 @@ namespace Armada.Tui.Screens.Ask
                 wait.Kind = AskBlockKindEnum.Waiting;
                 wait.Focusable = false;
                 string phrase = ask.WaitingText;
-                wait.Lines.Add(StyledText.From((ask.Stopping ? loc.T("Stopping...") : (phrase.Length > 0 ? loc.T(phrase) : loc.T("Thinking..."))) + "   (Ctrl+C " + loc.T("Stop") + ")", theme.Muted.WithAttribute(CellAttributes.Italic, true)));
+                // Why a message waits, and whom to ask, is longer than a line: it wraps, so its end is not cut.
+                wait.Lines.AddRange(AskCardRenderer.Para((ask.Stopping ? loc.T("Stopping...") : (phrase.Length > 0 ? loc.T(phrase) : loc.T("Thinking..."))) + "   (Ctrl+C " + loc.T("Stop") + ")", theme.Muted.WithAttribute(CellAttributes.Italic, true), w));
                 blocks.Add(wait);
             }
 
@@ -320,9 +321,10 @@ namespace Armada.Tui.Screens.Ask
             block.Lines.Add(StyledText.Empty);
             block.Lines.AddRange(AskCardRenderer.Para(loc.T(ask.Greeting), theme.Accent.WithAttribute(CellAttributes.Bold, true), w));
             block.Lines.Add(StyledText.Empty);
-            Captain? captain = ask.ActiveCaptain;
-            string sub = captain != null
-                ? loc.T("{{name}} answers questions about your fleet. Type one, or start work with a quick action.", LocalizationArgs.Of("name", captain.Name))
+            // Who answers, as the dashboard says it: the executive (the built-in one when none is chosen), else the captain.
+            string? speaker = ask.Executives.NameOf(ask.ConversationExecutiveId) ?? ask.ActiveCaptain?.Name;
+            string sub = speaker != null
+                ? loc.T("{{name}} answers questions about your fleet. Type one, or start work with a quick action.", LocalizationArgs.Of("name", speaker))
                 : loc.T("Ask anything about your fleet, or start work with a quick action.");
             block.Lines.AddRange(AskCardRenderer.Para(sub, theme.Muted, w));
             block.Lines.Add(StyledText.Empty);

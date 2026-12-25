@@ -91,7 +91,7 @@ namespace Test.Shared.Suites.Services
                     Mission held = (await testDb.Driver.Missions.ReadAsync(entities.Mission.Id).ConfigureAwait(false))!;
                     AssertEqual(MissionStatusEnum.WorkProduced, held.Status, "the work waits");
                     AssertEqual(0, git.MergeBranchCalls.Count, "nothing merged");
-                    LandingHolds holds = new LandingHolds(testDb.Driver, new SyslogLogging.LoggingModule());
+                    LandingHolds holds = new LandingHolds(testDb.Driver, LocalLogging.Create(true));
                     AssertTrue((await holds.EnumerateAsync().ConfigureAwait(false)).Contains(held.Id), "the hold is stored, so a restart keeps it");
 
                     TestLandingHost host = new TestLandingHost();
@@ -419,7 +419,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(MissionFailureKindEnum.OperatorAction, held.FailureKind);
                     AssertContains("closed without merging", held.FailureReason ?? "");
 
-                    InboxService inbox = new InboxService(testDb.Driver, new SyslogLogging.LoggingModule());
+                    InboxService inbox = new InboxService(testDb.Driver, LocalLogging.Create(true));
                     InboxItem item = (await inbox.EnumerateAsync(AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, true, true, "test"), new EnumerationQuery()).ConfigureAwait(false)).Objects.Single(i => i.EntityId == open.Id);
                     AssertEqual(InboxItemKinds.LandingFailed, item.Kind);
                     AssertContains("closed without merging", item.Detail ?? "");
@@ -568,8 +568,7 @@ namespace Test.Shared.Suites.Services
         private static MissionLandingHandler CreateHandler(DatabaseDriver db, StubGitService git, IMergeQueueService queue, ArmadaSettings? settings = null)
         {
             git.ResolveBranchTipResult = git.HeadCommitResult;
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             settings = settings ?? CreateSettings();
             IDockService docks = new DockService(logging, db, settings, git);
             return new MissionLandingHandler(logging, db, settings, git, queue, new MessageTemplateService(logging), null, docks, null);

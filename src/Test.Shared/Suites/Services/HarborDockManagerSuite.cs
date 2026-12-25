@@ -227,6 +227,25 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("ref_writing_git_runs_under_the_clone_lock", "Every git command of the dock manager that writes shared refs (fetch, worktree add, remove, prune) holds the clone's SharedCloneLock", TestTags.Reliability, async () =>
+            {
+                using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
+                git.Settings.Repositories.Add(new HarborRepositoryMapping("app", git.Checkout));
+                SharedCloneLock cloneLock = new SharedCloneLock();
+                CloneLockRecordingExecutor recorder = new CloneLockRecordingExecutor(cloneLock);
+                LoggingModule logging = LocalLogging.Create();
+                HarborDockManager manager = new HarborDockManager(() => git.Settings, logging, recorder) { CloneLock = cloneLock };
+
+                HarborDockResult dock = await manager.HandleAsync(Provision("https://github.com/example/app.git", "armada/locked", "msn_locked")).ConfigureAwait(false);
+                AssertTrue(dock.Success, dock.Message);
+                HarborDockResult reclaim = await manager.HandleAsync(new HarborDockRequest { RequestId = "rl", Operation = HarborDockOperationEnum.Reclaim, VesselName = "app", WorktreePath = dock.WorktreePath, RepositoryPath = git.Checkout }).ConfigureAwait(false);
+                AssertTrue(reclaim.Success, reclaim.Message);
+
+                AssertTrue(recorder.Writes.Count >= 3, "fetch, worktree add and worktree remove ran: " + String.Join(" | ", recorder.Writes));
+                AssertEqual(0, recorder.Unlocked.Count, "ran without the clone lock: " + String.Join(" | ", recorder.Unlocked));
+                AssertFalse(cloneLock.IsHeld(Path.Combine(git.Checkout, ".git")), "released afterwards");
+            }));
+
             cases.Add(CaseAsync("file_requests_stay_inside_docks_folder", "Dock files can be written, read, and excluded from git; paths outside the docks folder are refused", TestTags.Positive, async () =>
             {
                 using HarborDockGitFixture git = await HarborDockGitFixture.CreateAsync().ConfigureAwait(false);
@@ -281,8 +300,7 @@ namespace Test.Shared.Suites.Services
 
         private static HarborDockManager NewManager(HarborDockGitFixture git)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return new HarborDockManager(() => git.Settings, logging);
         }
 

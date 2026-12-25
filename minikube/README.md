@@ -26,7 +26,7 @@ start.sh uses the minikube profile `armada` (`MINIKUBE_PROFILE`), enables the `i
 with the Calico CNI so the NetworkPolicies are enforced (`MINIKUBE_CNI` changes it). It builds the four images with
 `minikube image build`, tagged with the release tag of the base manifests. `--load` loads images you already built in
 Docker instead, and `--skip-images` uses what is in minikube. With less than 6 GB for the node, build the images in
-Docker and use `--load`: a build inside a 4 GB node filled its memory and did not finish in our run.
+Docker and use `--load`: a build inside a 4 GB node fills its memory and does not finish.
 
 | Script | Does |
 |---|---|
@@ -61,7 +61,7 @@ To check all of it at once, run `scripts/common/smoke-deployment.sh`
 
 ## Connect the onboarding service
 
-The onboarding service calls the Admiral with a sysadmin bearer token, which exists only after the Admiral's first
+The onboarding service calls the Admiral with a provisioning token, which can exist only after the Admiral's first
 start. Sign in to the Admiral, create a user for the onboarding service with sysadmin rights, sign in as it, run
 `armada token create --kind provisioning`, and put the token in `ARMADA_ONBOARDING_ADMIRAL_TOKEN` in `secrets.yaml`. Then:
 

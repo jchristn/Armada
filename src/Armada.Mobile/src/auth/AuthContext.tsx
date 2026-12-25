@@ -30,6 +30,7 @@ import {
 } from '../proxy/proxyApi';
 import { deleteProxyToken, deleteToken, readProxyToken, readToken, writeProxyToken, writeToken } from '../storage/secure';
 import { authenticateBiometric } from './biometrics';
+import { BIOMETRIC_READ_TIMEOUT_MS, SIGN_IN_STEP_TIMEOUT_MS, SignInStalledError, settleWithin } from './deadline';
 import {
   deleteElevationSecret,
   deleteSavedCredential,
@@ -257,11 +258,15 @@ export interface AuthProviderProps {
   hooks?: AuthHooks;
   /** Injectable Armada.Proxy client factory for tests. */
   proxyClientFactory?: (baseUrl: string) => ProxyClient;
+  /** How long one local step of a sign-in may take (SIGN_IN_STEP_TIMEOUT_MS); injectable for tests. */
+  signInStepTimeoutMs?: number;
+  /** How long a saved-password read may wait for its biometric prompt (BIOMETRIC_READ_TIMEOUT_MS); injectable for tests. */
+  biometricReadTimeoutMs?: number;
 }
 
 const defaultProxyClientFactory = (baseUrl: string) => createProxyClient(baseUrl);
 
-export function AuthProvider({ children, now = Date.now, hooks, proxyClientFactory = defaultProxyClientFactory }: AuthProviderProps) {
+export function AuthProvider({ children, now = Date.now, hooks, proxyClientFactory = defaultProxyClientFactory, signInStepTimeoutMs = SIGN_IN_STEP_TIMEOUT_MS, biometricReadTimeoutMs = BIOMETRIC_READ_TIMEOUT_MS }: AuthProviderProps) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [profileState, setProfileState] = useState<ProfileState>({ profiles: [], activeId: null });
   const [contract, setContract] = useState<ContractProblem | null>(null);
@@ -629,12 +634,22 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
       setAuthToken(null);
       throw err;
     }
+    // Every local step below has a deadline: the secure storage answers on one queue that a biometric read can hold for
+    // good, and a sign-in must never spin forever. Only the token is needed; the other steps are given up when late.
+    const step = signInStepTimeoutMs;
     // A session that a new sign-in replaces ends on the server too.
-    const replaced = await readToken(profile.id);
+    const replaced = await settleWithin(readToken(profile.id), step, () => null);
     if (replaced && replaced !== token) void endServerSession(sessionFor(profile, replaced, proxyTokenRef.current));
-    await forgetSession(profile.id);
-    await writeToken(profile.id, token);
-    if (details.elevation) await saveElevationSecret(profile.id, details.elevation.secret, details.elevation.prompt);
+    await settleWithin(forgetSession(profile.id), step, () => undefined);
+    try {
+      await settleWithin(writeToken(profile.id, token), step, () => { throw new SignInStalledError('token'); });
+    } catch (err) {
+      // The server opened a session this device cannot keep: end it rather than leave it open.
+      setAuthToken(null);
+      void endServerSession(sessionFor(profile, token, proxyTokenRef.current));
+      throw err;
+    }
+    if (details.elevation) await settleWithin(saveElevationSecret(profile.id, details.elevation.secret, details.elevation.prompt), step, () => false);
     // Saved passwords: only after the server accepted the password (authenticate) and the token (whoami).
     let savedSignIn: SavedSignInInfo | null = profile.savedSignIn ?? null;
     const account: SavedSignInInfo | null = details.email && details.tenantId
@@ -642,11 +657,11 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
       : null;
     if (remember && remember.canSave && account && remember.password) {
       if (remember.save) {
-        const saved = await saveAdmiralCredentials(profile.id, { ...account, password: remember.password }, remember.prompt);
+        const saved = await settleWithin(saveAdmiralCredentials(profile.id, { ...account, password: remember.password }, remember.prompt), step, () => false);
         savedSignIn = saved ? account : null;
       } else if (savedSignIn) {
         // The switch was on (a password is saved) and the user turned it off.
-        await deleteSavedCredential(profile.id, 'admiral');
+        await settleWithin(deleteSavedCredential(profile.id, 'admiral'), step, () => undefined);
         savedSignIn = null;
       } else if (!profile.savePasswordOfferDeclined) {
         addToOffer(profile, { admiral: { ...account, password: remember.password } });
@@ -663,7 +678,8 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
       savedSignIn,
     };
     const state = profileStateRef.current;
-    await persist({ ...state, profiles: state.profiles.map((p) => (p.id === profile.id ? updated : p)) });
+    // The profile list is in memory at once; a write that is late is not worth holding the session for.
+    await settleWithin(persist({ ...state, profiles: state.profiles.map((p) => (p.id === profile.id ? updated : p)) }), step, () => undefined);
     setSession(token);
     setUser(me);
     setProxyStage(null);
@@ -673,24 +689,25 @@ export function AuthProvider({ children, now = Date.now, hooks, proxyClientFacto
     // The user just proved who they are with a password or key: no biometric prompt on top in this foreground.
     lockSatisfiedRef.current = profile.id;
     setStatus('signedIn');
-  }, [addToOffer, checkContract, persist, setSession]);
+  }, [addToOffer, checkContract, persist, setSession, signInStepTimeoutMs]);
 
   const readSavedPassword = useCallback(async (prompt: string): Promise<SavedCredentialRead<SavedAdmiralCredentials>> => {
     const profile = activeProfileRef.current;
     if (!profile?.savedSignIn) return { status: 'none' };
-    const result = await readAdmiralCredentials(profile.id, prompt);
+    // A prompt that never shows would hold this read (and the storage queue) for good: give up as a failed check.
+    const result = await settleWithin(readAdmiralCredentials(profile.id, prompt), biometricReadTimeoutMs, (): SavedCredentialRead<SavedAdmiralCredentials> => ({ status: 'failed' }));
     // Invalidated (a face or fingerprint was enrolled) or unreadable: treat as not saved.
     if (result.status === 'none') await forgetSavedPassword(profile.id, 'admiral');
     return result;
-  }, [forgetSavedPassword]);
+  }, [biometricReadTimeoutMs, forgetSavedPassword]);
 
   const readSavedProxyPassword = useCallback(async (prompt: string): Promise<SavedCredentialRead<SavedProxyCredentials>> => {
     const profile = activeProfileRef.current;
     if (!profile?.proxyPasswordSaved) return { status: 'none' };
-    const result = await readProxyCredentials(profile.id, prompt);
+    const result = await settleWithin(readProxyCredentials(profile.id, prompt), biometricReadTimeoutMs, (): SavedCredentialRead<SavedProxyCredentials> => ({ status: 'failed' }));
     if (result.status === 'none') await forgetSavedPassword(profile.id, 'proxy');
     return result;
-  }, [forgetSavedPassword]);
+  }, [biometricReadTimeoutMs, forgetSavedPassword]);
 
   const updateSavedPassword = useCallback(async (newPassword: string) => {
     const profile = activeProfileRef.current;

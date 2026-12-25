@@ -86,7 +86,10 @@ namespace Armada.Tui.Modals
                 SelectedButton = 0;
             }
 
-            FooterHint = " Enter " + T("Select") + "  Esc " + T("Cancel") + " ";
+            // The way out has the focus, so the key that confirms is named first: a narrow footer drops Enter, never y or Esc.
+            FooterHint = RequiredText == null
+                ? " y " + _ConfirmLabel + "  Enter " + T("Select") + "  Esc " + _CancelLabel + " "
+                : " Enter " + T("Select") + "  Esc " + T("Cancel") + " ";
             MinContentWidth = 36;
             MaxContentWidth = 70;
         }

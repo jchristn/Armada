@@ -303,8 +303,7 @@ namespace Test.Shared.Suites.Services
 
         private static VesselHealthContext CreateContext(string root)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             Vessel vessel = new Vessel("deps-test", "https://example.com/deps.git");
             vessel.TenantId = Constants.DefaultTenantId;
             VesselHealthContext context = new VesselHealthContext(vessel, Constants.DefaultTenantId, new RepositoryHealthSettings(), new VesselImportSettings().ExcludedDirectoryNames, new GitService(logging));

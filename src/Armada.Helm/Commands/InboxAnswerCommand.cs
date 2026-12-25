@@ -5,7 +5,9 @@ namespace Armada.Helm.Commands
     using System.ComponentModel;
     using System.Globalization;
     using System.Linq;
+    using System.Net;
     using System.Net.Http;
+    using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
     using Spectre.Console;
@@ -22,6 +24,8 @@ namespace Armada.Helm.Commands
     [Description("Answer an inbox item with one of its options. An item that changed since armada inbox listed it on this machine is not answered unless --current or --seen says so")]
     public class InboxAnswerCommand : BaseCommand<InboxAnswerSettings>
     {
+        private static readonly JsonSerializerOptions _ErrorJson = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, InboxAnswerSettings settings, CancellationToken cancellationToken)
         {
@@ -69,7 +73,7 @@ namespace Armada.Helm.Commands
                 if (!confirmed) return 1;
             }
 
-            InboxAnswer? answer = await PostAsync<InboxAnswer>(path + "/answer", Request(wanted, settings, confirmed, basis.SeenUtc)).ConfigureAwait(false);
+            InboxAnswer? answer = await PostAsync<InboxAnswer>(path + "/answer", Request(wanted, settings, confirmed, basis)).ConfigureAwait(false);
             if (answer == null) return 1;
             if (json) WriteResponseJson(answer);
             else AnsiConsole.MarkupLine("[green]Answered:[/] " + Markup.Escape(answer.Option) + (String.IsNullOrEmpty(answer.Message) ? "" : ". " + Markup.Escape(answer.Message)));
@@ -111,10 +115,39 @@ namespace Armada.Helm.Commands
             if (settings.Seen.HasValue) return new InboxAnswerBasis { SeenUtc = settings.Seen.Value.ToUniversalTime() };
             waiting ??= await WaitingAsync().ConfigureAwait(false);
             InboxItem? current = waiting.FirstOrDefault(i => InboxListing.IdOf(i) == id || i.Id == id);
+            if (current == null)
+            {
+                string? answered = await AnsweredElsewhereAsync(id).ConfigureAwait(false);
+                if (answered != null) return new InboxAnswerBasis { Refusal = answered };
+            }
+
             if (settings.Current) return new InboxAnswerBasis { Current = current, SeenUtc = current?.WaitingSinceUtc };
             InboxListedItem? listed = InboxListing.Find(GetTarget().BaseUrl, current == null ? id : InboxListing.IdOf(current));
             InboxListingCheckEnum check = InboxListing.Compare(listed, current);
             return new InboxAnswerBasis { Current = current, Check = check, SeenUtc = listed?.WaitingSinceUtc ?? current?.WaitingSinceUtc, Refusal = Refusal(id, check, listed) };
+        }
+
+        // An item that no longer waits may have been answered on another device. The Admiral says so on a read of the
+        // item, before an answer would ask for the password only to be refused.
+        private async Task<string?> AnsweredElsewhereAsync(string id)
+        {
+            await EnsureServerAsync().ConfigureAwait(false);
+            using (HttpResponseMessage response = await GetHttpClient().GetAsync(GetBaseUrl() + "/api/v1/inbox/" + Uri.EscapeDataString(id)).ConfigureAwait(false))
+            {
+                if (response.StatusCode != HttpStatusCode.Conflict) return null;
+                Armada.Core.Client.ApiErrorEnvelope? body = null;
+                try
+                {
+                    body = JsonSerializer.Deserialize<Armada.Core.Client.ApiErrorEnvelope>(await response.Content.ReadAsStringAsync().ConfigureAwait(false), _ErrorJson);
+                }
+                catch (JsonException)
+                {
+                    body = null;
+                }
+
+                string said = String.IsNullOrWhiteSpace(body?.Message) ? "It no longer waits for an answer." : body!.Message!;
+                return id + ": " + said + " Nothing was sent.";
+            }
         }
 
         // Every item that waits for the caller, those put aside included.
@@ -125,14 +158,15 @@ namespace Armada.Helm.Commands
             return waiting.Concat(aside).ToList();
         }
 
-        private static InboxAnswerRequest Request(string wanted, InboxAnswerSettings settings, bool confirmed, DateTime? seenUtc)
+        private static InboxAnswerRequest Request(string wanted, InboxAnswerSettings settings, bool confirmed, InboxAnswerBasis basis)
         {
             return new InboxAnswerRequest
             {
                 Option = wanted,
                 Reason = settings.Reason,
                 Choice = settings.Choice,
-                SeenUtc = seenUtc,
+                SeenUtc = basis.SeenUtc,
+                ArgumentsBasis = basis.ArgumentsBasis,
                 Confirm = confirmed,
                 ExpiresUtc = settings.Days.HasValue ? DateTime.UtcNow.AddDays(settings.Days.Value) : null
             };
@@ -159,7 +193,7 @@ namespace Armada.Helm.Commands
                         continue;
                     }
 
-                    InboxAnswer? answer = await PostAsync<InboxAnswer>("/api/v1/inbox/" + Uri.EscapeDataString(id) + "/answer", Request(wanted, settings, false, basis.SeenUtc)).ConfigureAwait(false);
+                    InboxAnswer? answer = await PostAsync<InboxAnswer>("/api/v1/inbox/" + Uri.EscapeDataString(id) + "/answer", Request(wanted, settings, false, basis)).ConfigureAwait(false);
                     if (answer == null) { failed++; continue; }
                     answered.Add(answer);
                     if (!json) AnsiConsole.MarkupLine("[green]Answered:[/] " + Markup.Escape(id) + " " + Markup.Escape(answer.Option) + (String.IsNullOrEmpty(answer.Message) ? "" : ". " + Markup.Escape(answer.Message)));

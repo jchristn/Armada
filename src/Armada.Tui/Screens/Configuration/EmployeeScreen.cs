@@ -301,7 +301,7 @@ namespace Armada.Tui.Screens.Configuration
             StackPanel authority = new StackPanel();
             authority.Add(Authority.Meaning, null, "What this means", 2);
             authority.Add(Authority.Grid, null, "Permissions");
-            AddPanel("authority", "Authority", authority);
+            AddPanel("authority", "Permissions", authority);
             AddPanel("secrets", "Secrets", Secrets.Grid);
             StackPanel limits = new StackPanel();
             limits.Add(Envelope.Grid, null, "Largest task it does reliably");

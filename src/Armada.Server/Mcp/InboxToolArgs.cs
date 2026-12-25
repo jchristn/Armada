@@ -28,6 +28,11 @@ namespace Armada.Server.Mcp
         public string? Choice { get; set; } = null;
 
         /// <summary>
+        /// For a proposal: its ArgumentsBasis as it was read, or null.
+        /// </summary>
+        public string? ArgumentsBasis { get; set; } = null;
+
+        /// <summary>
         /// Minutes to snooze.
         /// </summary>
         public int? Minutes { get; set; } = null;

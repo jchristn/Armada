@@ -18,6 +18,7 @@ namespace Armada.Server.Routes
     using Armada.Core.Models;
     using Armada.Core.Protocol;
     using Armada.Core.Services;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Settings;
     using Armada.Server.Responses;
@@ -1359,7 +1360,8 @@ namespace Armada.Server.Routes
 
                 try
                 {
-                    string diff = await (host?.Git ?? _git).DiffAsync(dock.WorktreePath, baseBranch).ConfigureAwait(false);
+                    // The worktree holds what the run wrote, values handed to it included: hide them as the saved diff does.
+                    string diff = DeliveredSecrets.Redact(await (host?.Git ?? _git).DiffAsync(dock.WorktreePath, baseBranch).ConfigureAwait(false) ?? "", RedactionStreamEnum.Handoff);
                     return (object)new MissionDiff { MissionId = id, Branch = dock.BranchName ?? "", Diff = diff };
                 }
                 catch (Exception ex) when (remote && (ex is InvalidOperationException || ex is TimeoutException || ex is IOException))

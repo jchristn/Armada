@@ -277,8 +277,7 @@ namespace Test.Shared.Suites.Services
         private static async Task<string> RelayCommandAsync(InProcessArmadaServer server, string action)
         {
             TaskCompletionSource<string> reply = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-            SyslogLogging.LoggingModule logging = new SyslogLogging.LoggingModule();
-            logging.Settings.EnableConsole = false;
+            SyslogLogging.LoggingModule logging = LocalLogging.Create();
             await using RemoteDashboardRelayService relay = new RemoteDashboardRelayService(logging, server.Settings, (name, payload, token) =>
             {
                 if (payload is RemoteTunnelWebSocketMessage message && (message.Data ?? String.Empty).Contains("\"command.", StringComparison.Ordinal)) reply.TrySetResult(message.Data!);

@@ -61,7 +61,6 @@ import { useLayout } from '../../navigation/useLayout';
 import { useNotifications } from '../../notifications/NotificationContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/typography';
-import { NavSections } from '../NavMenuScreen';
 
 /** The dashboard's Home polling fallback (the socket is the primary update source). */
 export const HOME_POLL_MS = 30000;
@@ -101,7 +100,7 @@ async function loadHome(): Promise<HomeData> {
  * Home (the dashboard's System Status page, W2.1): server health, quick actions, this week's attention and the oldest item that waits, alert banners, KPI cards, vessel
  * health tiles, the mission history chart, voyage progress, recent missions (filters and row actions), and recent
  * events. Live: reloads on WebSocket activity (debounced), on reconnect, and every 30 s in the foreground. On
- * phones it is the Work tab's root, so the AGENTS, WORK and INSIGHTS destinations follow the overview.
+ * phones it is the Work tab's root; the places of the app are in the menu drawer (its button is at the top left).
  */
 export function HomeScreen() {
   const { t, formatRelativeTime } = useLocale();
@@ -353,7 +352,6 @@ export function HomeScreen() {
         </Section>
       ) : null}
 
-      {!isTablet ? <View testID="work-menu"><NavSections tab="work" /></View> : null}
 
       <ActionSheet
         open={rowMenu !== null}

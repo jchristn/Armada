@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.E2E
     using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -284,8 +285,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task SeedWorkProducedAsync(E2EServerFixture fx, string missionId)
         {
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(fx.TempDir, "armada.db") }, quiet);
             await db.InitializeAsync().ConfigureAwait(false);
             Mission produced = (await db.Missions.ReadAsync(missionId).ConfigureAwait(false))!;

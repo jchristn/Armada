@@ -1,69 +1,61 @@
 import { useRouter, type Href } from 'expo-router';
+import { Fragment } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { AccountPortalSection } from '../components/app/AccountPortalSection';
 import { DefaultCredentialsBanner } from '../components/app/DefaultCredentialsBanner';
 import { useSignOut } from '../components/app/useSignOut';
 import { ListRow, Screen, Section } from '../components/ui';
 import { useLocale } from '../i18n/LocaleContext';
-import { PREFERENCES_ITEM, PROFILES_ITEM, sectionsForTab, type MobileNavItem } from '../navigation/navItems';
-import type { TabKey } from '../navigation/routeTypes';
+import { PROFILES_ITEM, navGroups, type MobileNavItem } from '../navigation/navItems';
 
 function NavRow({ item }: { item: MobileNavItem }) {
   const router = useRouter();
   const { t } = useLocale();
   return (
     <ListRow
-      testID={`nav-${item.to}`}
+      testID={`menu-${item.to}`}
       icon={item.icon}
       title={t(item.label)}
       subtitle={item.tooltip ? t(item.tooltip) : null}
-      onPress={() => router.push(item.to as Href)}
+      onPress={() => router.navigate(item.to as Href)}
     />
   );
 }
 
-/** The dashboard's nav sections listed on a phone tab, in dashboard order (Work also ends Home with these). */
-export function NavSections({ tab }: { tab: TabKey }) {
-  const { t } = useLocale();
-  return (
-    <>
-      {sectionsForTab(tab).map((section) => (
-        <Section key={section.key} title={t(section.label)}>
-          {section.items.map((item) => <NavRow key={item.key} item={item} />)}
-        </Section>
-      ))}
-    </>
-  );
-}
-
 /**
- * Root of the More tab on phones: the dashboard's nav sections for that tab, the account portal links (hosted
- * Admirals only), then the app's own settings and sign-out. (The Work tab's root is Home, which ends with the Work sections.)
+ * The first screen of the Menu tab's stack (/more): the drawer's list as a page, with each place's description,
+ * the account portal links (hosted Admirals only), then the app's own settings and sign-out. The Menu tab itself
+ * opens the drawer; this page is what Back returns to from a screen of that stack (Settings, Configuration, ...).
  */
-export function NavMenuScreen({ tab }: { tab: 'work' | 'more' }) {
+export function NavMenuScreen() {
   const router = useRouter();
   const { t } = useLocale();
   const { activeProfile, user } = useAuth();
   const { signOut, signOutSheet } = useSignOut();
 
   return (
-    <Screen testID={`${tab}-menu`}>
+    <Screen testID="more-menu">
       <DefaultCredentialsBanner />
-      <NavSections tab={tab} />
-      {tab === 'more' ? <AccountPortalSection /> : null}
-      {tab === 'more' ? (
-        <Section title={t('App')}>
-          <NavRow item={PREFERENCES_ITEM} />
-          <ListRow
-            testID="nav-/profiles"
-            icon={PROFILES_ITEM.icon}
-            title={t('Servers')}
-            subtitle={activeProfile ? `${activeProfile.name} - ${user?.user?.email ?? ''}` : null}
-            onPress={() => router.push('/profiles')}
-          />
-          <ListRow testID="sign-out" icon="log-out-outline" title={t('Sign out')} destructive onPress={signOut} />
+      {navGroups().map((group) => (group.key === 'app' ? (
+        <Fragment key={group.key}>
+          <AccountPortalSection />
+          <Section title={t('App')}>
+            {group.items.filter((item) => item.key !== PROFILES_ITEM.key).map((item) => <NavRow key={item.key} item={item} />)}
+            <ListRow
+              testID="menu-/profiles"
+              icon={PROFILES_ITEM.icon}
+              title={t(PROFILES_ITEM.label)}
+              subtitle={activeProfile ? `${activeProfile.name} - ${user?.user?.email ?? ''}` : null}
+              onPress={() => router.navigate('/profiles')}
+            />
+            <ListRow testID="menu-sign-out" icon="log-out-outline" title={t('Sign out')} destructive onPress={signOut} />
+          </Section>
+        </Fragment>
+      ) : (
+        <Section key={group.key} title={group.label ? t(group.label) : undefined}>
+          {group.items.map((item) => <NavRow key={item.key} item={item} />)}
         </Section>
-      ) : null}
+      )))}
       {signOutSheet}
     </Screen>
   );

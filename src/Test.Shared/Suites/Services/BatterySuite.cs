@@ -425,7 +425,54 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(recorder.Cancelled.Contains(done.Id) || recorder.Cancelled.Contains(failed.Id), "finished missions are left alone");
             }));
 
-            cases.Add(CaseAsync("runner_cancel_stops_executing_run", "Runner: CancelAsync stops an executing run; it ends Cancelled with the reason and no further task is dispatched", TestTags.Reliability, async () =>
+            cases.Add(CaseAsync("dispatcher_release_leaves_a_complete_voyage_alone", "Release cancels nothing in a voyage that is already Complete: with landing mode None its stages end in WorkProduced, and a Complete voyage holds no slot", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("battery-release-done", "file:///tmp/x.git") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+                Voyage voyage = await db.Voyages.CreateAsync(new Voyage(AdmiralBatteryTaskDispatcher.VoyageTitlePrefix + "[csharp/bom-crlf #1]") { IsEvaluation = true, Status = VoyageStatusEnum.Complete }).ConfigureAwait(false);
+                Mission worker = await db.Missions.CreateAsync(new Mission("[Software Engineer] task") { VoyageId = voyage.Id, VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+                Mission judge = await db.Missions.CreateAsync(new Mission("[Code Reviewer] task") { VoyageId = voyage.Id, VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+
+                IAdmiralService admiral = RecordingBatteryAdmiral.Create(db);
+                RecordingBatteryAdmiral recorder = (RecordingBatteryAdmiral)(object)admiral;
+                AdmiralBatteryTaskDispatcher dispatcher = new AdmiralBatteryTaskDispatcher(admiral, db, Logging(), TimeSpan.FromMilliseconds(50));
+
+                AssertEqual(0, await dispatcher.ReleaseAsync(voyage.Id).ConfigureAwait(false), "a Complete voyage holds no slot");
+                AssertFalse(recorder.Cancelled.Contains(worker.Id) || recorder.Cancelled.Contains(judge.Id), "the stages that produced the graded work keep their status: " + String.Join(",", recorder.Cancelled));
+            }));
+
+            cases.Add(CaseAsync("dispatcher_release_waits_for_a_finished_voyage_to_settle", "Release of a voyage whose stages all finished waits for it to settle instead of cancelling them: the last stage is graded as soon as it produced work, while the voyage settles a moment later. One that does not settle is released as before", TestTags.Reliability, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("battery-release-settle", "file:///tmp/x.git") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+                IAdmiralService admiral = RecordingBatteryAdmiral.Create(db);
+                RecordingBatteryAdmiral recorder = (RecordingBatteryAdmiral)(object)admiral;
+                AdmiralBatteryTaskDispatcher dispatcher = new AdmiralBatteryTaskDispatcher(admiral, db, Logging(), TimeSpan.FromMilliseconds(20)) { ReleaseSettleGrace = TimeSpan.FromSeconds(10) };
+
+                Voyage settling = await db.Voyages.CreateAsync(new Voyage(AdmiralBatteryTaskDispatcher.VoyageTitlePrefix + "[csharp/fix-bug #1]") { IsEvaluation = true, Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                Mission architect = await db.Missions.CreateAsync(new Mission("[Principal Architect] task") { VoyageId = settling.Id, VesselId = vessel.Id, Status = MissionStatusEnum.Complete }).ConfigureAwait(false);
+                Mission worker = await db.Missions.CreateAsync(new Mission("[Software Engineer] task") { VoyageId = settling.Id, VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+                Mission judge = await db.Missions.CreateAsync(new Mission("[Code Reviewer] task") { VoyageId = settling.Id, VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+                Task settle = Task.Run(async () =>
+                {
+                    await Task.Delay(300).ConfigureAwait(false);
+                    settling.Status = VoyageStatusEnum.Complete;
+                    await db.Voyages.UpdateAsync(settling).ConfigureAwait(false);
+                });
+                AssertEqual(0, await dispatcher.ReleaseAsync(settling.Id).ConfigureAwait(false), "the voyage settled Complete, so nothing held its slot");
+                await settle.ConfigureAwait(false);
+                AssertFalse(recorder.Cancelled.Contains(worker.Id) || recorder.Cancelled.Contains(judge.Id), "no stage of the settled voyage was cancelled: " + String.Join(",", recorder.Cancelled));
+
+                dispatcher.ReleaseSettleGrace = TimeSpan.FromMilliseconds(200);
+                Voyage stuck = await db.Voyages.CreateAsync(new Voyage(AdmiralBatteryTaskDispatcher.VoyageTitlePrefix + "[csharp/bom-crlf #1]") { IsEvaluation = true, Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                Mission held = await db.Missions.CreateAsync(new Mission("[Software Engineer] task") { VoyageId = stuck.Id, VesselId = vessel.Id, Status = MissionStatusEnum.WorkProduced }).ConfigureAwait(false);
+                AssertEqual(1, await dispatcher.ReleaseAsync(stuck.Id).ConfigureAwait(false), "a voyage that does not settle is released");
+                AssertTrue(recorder.Cancelled.Contains(held.Id), "its stage that held the slot is cancelled");
+            }));
+
+            cases.Add(CaseAsync("runner_cancel_stops_executing_run","Runner: CancelAsync stops an executing run; it ends Cancelled with the reason and no further task is dispatched", TestTags.Reliability, async () =>
             {
                 using TempDir dir = new TempDir();
                 WriteSyntheticPack(dir, "syn", missingTool: false);
@@ -597,6 +644,44 @@ namespace Test.Shared.Suites.Services
                     new BatteryRunOptions { Pipeline = "P-A" }), "a pipeline run without staffing is refused").ConfigureAwait(false);
                 await AssertThrowsAsync<ArgumentException>(() => service.StartAsync(qwen, null, new List<string> { "syn" }, 1, 5, true, Constants.DefaultTenantId, null, null,
                     new BatteryRunOptions { Pipeline = "P-A", CaptainOverrides = new List<CaptainAssignmentOverride> { new CaptainAssignmentOverride("Worker", "cpt_missing", null) } }), "an unknown captain is refused").ConfigureAwait(false);
+            }));
+
+            cases.Add(CaseAsync("dispatcher_waits_for_the_checks_of_produced_work", "Dispatch: a mission that has produced work is graded only when its completion checks are over, so its output and submitted verdict are there", TestTags.Positive, async () =>
+            {
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver db = testDb.Driver;
+                Vessel vessel = await db.Vessels.CreateAsync(new Vessel("battery-checks", "file:///tmp/x.git") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+                Captain captain = await db.Captains.CreateAsync(new Captain("checks-captain") { TenantId = Constants.DefaultTenantId }).ConfigureAwait(false);
+                IAdmiralService admiral = RecordingBatteryAdmiral.Create(db);
+                AdmiralBatteryTaskDispatcher dispatcher = new AdmiralBatteryTaskDispatcher(admiral, db, Logging(), TimeSpan.FromMilliseconds(20));
+                Task<BatteryDispatchResult> running = dispatcher.RunAsync(new BatteryDispatchRequest(vessel, captain, "[small/one #1] Review", "Review this.", "Judge", 60000));
+
+                Mission? mission = null;
+                MonotonicDeadline created = MonotonicDeadline.After(TimeSpan.FromSeconds(30));
+                while (mission == null && !created.Passed)
+                {
+                    mission = (await db.Missions.EnumerateAsync().ConfigureAwait(false)).FirstOrDefault(m => m.Title.Contains("small/one", StringComparison.Ordinal));
+                    if (mission == null) await Task.Delay(10).ConfigureAwait(false);
+                }
+
+                AssertNotNull(mission, "the mission is created");
+
+                // The completion handler stores its mark, moves the mission to WorkProduced, and only then commits, captures
+                // the diff and the output, and appends the submitted verdict (StageCompletionHandler.CompleteAsync).
+                RecoveryStateStore marks = new RecoveryStateStore(db, Logging());
+                await marks.SaveAsync(RecoveryStateKinds.Completion, mission!.Id, new { Resumptions = 0 }, DateTime.UtcNow.AddDays(1)).ConfigureAwait(false);
+                mission.Status = MissionStatusEnum.WorkProduced;
+                mission.AgentOutput = null;
+                await db.Missions.UpdateAsync(mission).ConfigureAwait(false);
+                await Task.Delay(300).ConfigureAwait(false);
+                AssertFalse(running.IsCompleted, "a mission whose checks still run is not graded yet");
+
+                mission.AgentOutput = "[ARMADA:VERDICT] FAIL";
+                await db.Missions.UpdateAsync(mission).ConfigureAwait(false);
+                await marks.DeleteAsync(RecoveryStateKinds.Completion, mission.Id).ConfigureAwait(false);
+                BatteryDispatchResult result = await running.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+                AssertEqual("[ARMADA:VERDICT] FAIL", result.Mission?.AgentOutput, "graded with the output the checks wrote");
+                AssertFalse(result.TimedOut, "not timed out");
             }));
 
             cases.Add(CaseAsync("dispatcher_pipeline_mode_uses_pipeline_and_staffing", "Dispatch: a pipeline request dispatches under its pipeline with one strict override per employee and no pinned captain", TestTags.Positive, async () =>
@@ -975,8 +1060,7 @@ namespace Test.Shared.Suites.Services
 
         private static LoggingModule Logging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

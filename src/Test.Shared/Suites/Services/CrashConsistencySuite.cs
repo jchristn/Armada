@@ -135,8 +135,7 @@ namespace Test.Shared.Suites.Services
             MergeQueueService after = CreateQueue(testDb.Driver);
             await after.ProcessQueueAsync().ConfigureAwait(false);
             // The landing reconciler's sweep completes a mission whose entry Landed before the crash (RS-2.3, RS-9.2).
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             LandingReconciler reconciler = new LandingReconciler(testDb.Driver, new GitService(logging), logging) { MergeQueue = after };
             await reconciler.SweepAsync().ConfigureAwait(false);
 
@@ -426,15 +425,13 @@ namespace Test.Shared.Suites.Services
 
         private static LoggingModule CreateLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 
         private static MergeQueueService CreateQueue(DatabaseDriver db)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             ArmadaSettings settings = new ArmadaSettings();
             settings.DocksDirectory = TestTemp.NewDirectory("crash_docks");
             settings.ReposDirectory = TestTemp.NewDirectory("crash_repos");

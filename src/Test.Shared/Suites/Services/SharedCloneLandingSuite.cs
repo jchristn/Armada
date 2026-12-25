@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -118,8 +119,7 @@ namespace Test.Shared.Suites.Services
                     Vessel vessel = scenario.VesselList[0];
                     vessel.LandingMode = mode;
                     await scenario.Database.Vessels.UpdateAsync(vessel).ConfigureAwait(false);
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     LandingService explicitLand = new LandingService(logging, scenario.Database, scenario.Settings, scenario.GitService);
                     List<string> requests = new List<string>();
                     explicitLand.OnPerformLanding = async (mission, dock) =>
@@ -170,8 +170,7 @@ namespace Test.Shared.Suites.Services
                     string originBefore = await SharedCloneGitFixture.RunGitAsync(scenario.Git.OriginPath, CancellationToken.None, "rev-parse", "main").ConfigureAwait(false);
 
                     // After the restart: a fresh Admiral whose landing host runs the real handler for the lost landing.
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     StubGitService stub = new StubGitService();
                     DockService docks = new DockService(logging, scenario.Database, scenario.Settings, stub);
                     CaptainService captains = new CaptainService(logging, scenario.Database, scenario.Settings, stub, docks);

@@ -2,6 +2,7 @@ namespace Test.Shared.Infrastructure
 {
     using System;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.BlackBox;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -19,8 +20,7 @@ namespace Test.Shared.Infrastructure
         /// <returns>The logging module.</returns>
         public static LoggingModule Logging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

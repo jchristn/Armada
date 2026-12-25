@@ -1,15 +1,10 @@
 # Testing Pipelines and Stages
 
-This document walks through concrete examples for testing Armada pipelines end-to-end. Each example starts from scratch and can be followed step by step using MCP tools, REST API, or the dashboard.
+Concrete examples for testing Armada pipelines end to end. Each example starts from scratch and can be followed step by
+step with the MCP tools, the REST API or the dashboard. How pipelines work is in [PIPELINES.md](PIPELINES.md); how
+captains are chosen for each stage is in [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
 
 ---
-
-## Ordered captain priorities
-
-Employees can define `captainPriorities`, an ordered list of runtime/model/endpoint/minimum-tier matchers. Every supplied field in an entry must match. `priorityAvailability` chooses `FallThrough` or `WaitForFirstPriority`; `priorityExhaustion` chooses `Wait` or `UseEligibleCaptain`. The first-priority wait policy never uses lower entries or general fallback. Empty lists retain legacy default-captain behavior.
-
-A nonempty hierarchy replaces the employee default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and Architect-generated mission, without binding an employee role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
-
 
 ## Prerequisites
 
@@ -112,8 +107,10 @@ enumerate({
 6. Its `branchName` is set to the branch of the build
 7. It is assigned to an idle captain automatically
 8. The Code Reviewer reads the diff and submits a verdict with `armada_submit_verdict`, or ends with a standalone
-   `[ARMADA:VERDICT] PASS|FAIL|NEEDS_REVISION` line. `PASS` continues to landing. `FAIL` or `NEEDS_REVISION` sends the
-   work back for rework while rounds are left (`JudgeReworkRounds`, default 2), and fails the review after that
+   `[ARMADA:VERDICT] PASS|FAIL|NEEDS_REVISION` line. `PASS` continues to landing. A `FAIL` or `NEEDS_REVISION` that
+   cites a concrete affected case sends the work back to a new Build mission on the same branch while rounds are left
+   (`JudgeReworkRounds`, default 2), then once to a stronger captain, and fails after that. A block without an affected
+   case fails at once. See [PIPELINES.md](PIPELINES.md#8-stage-handoff)
 
 ---
 
@@ -138,7 +135,7 @@ dispatch({
 
 **What to verify:**
 
-**Stages 1 and 2, Product Manager, then Principal Architect:**
+**Stages 1 and 2 (Product Manager, then Principal Architect):**
 1. Eight missions are created initially, one per stage, each depending on the one before it:
    - `"[Product Manager] Add caching..."`: no dependency, assigned immediately
    - `"[Principal Architect] Add caching..."`: depends on Product Manager
@@ -150,7 +147,7 @@ dispatch({
 **After the Principal Architect completes (with mission definitions):**
 
 The Principal Architect must submit its plan or output an `armada-plan` block (see
-[PIPELINES.md](PIPELINES.md#9-architect-special-handling)).
+[PIPELINES.md](PIPELINES.md#9-plan-stage-fan-out)).
 
 The current plan contract is version 5 (2 to 4 are still accepted). To test the hierarchy, have the plan make the middleware a child of the
 service, with disjoint owned paths:
@@ -163,7 +160,7 @@ service, with disjoint owned paths:
 ```
 
 (Other plan fields such as requirements and acceptance criteria are omitted here; see
-[PIPELINES.md](PIPELINES.md#9-architect-special-handling).) Then also verify: the second build mission has `parentMissionId`
+[PIPELINES.md](PIPELINES.md#9-plan-stage-fan-out).) Then also verify: the second build mission has `parentMissionId`
 set to the first slice's build mission, waits with `ParentNotFinished` until that slice finishes, continues its branch
 (`BranchStrategy` `ContinueParent`), and `GET /api/v1/voyages/{id}/tree` shows it under the first slice. Without
 `parent` the two slices are siblings and can run in parallel. A plan (version 4 or 5) whose parallel missions own the same path is
@@ -279,8 +276,8 @@ update_captain({
   allowedDuties: ["Build", "Test"]
 })
 
-// Leave a third captain unrestricted (can fill any role)
-// No changes needed -- empty AllowedDuties means every duty
+// Leave a third captain unrestricted (it may do any duty)
+// No changes needed: an empty AllowedDuties means every duty
 ```
 
 **Dispatch with FullPipeline:**
@@ -297,7 +294,9 @@ dispatch({
 ```
 
 **What to verify:**
-1. The Principal Architect's mission is assigned to captain_1 or captain_3 (captain_2 may only build and test)
+1. The Principal Architect's mission is assigned to captain_1 or captain_3 (captain_2 may only build and test). The
+   Product Manager, UX Designer, Code Quality Engineer and Technical Writer stages (duties Specify, ReviewUsability, Lint
+   and Record) can go only to captain_3
 2. The Software Engineer's mission is assigned to captain_2 or captain_3 (captain_1 may only plan and review)
 3. The Code Reviewer's mission is NOT assigned to captain_2 (its `AllowedDuties` leave out `Judge`)
 4. If only captain_2 is idle when the review stage is ready, the review mission stays `Pending` until captain_1 or

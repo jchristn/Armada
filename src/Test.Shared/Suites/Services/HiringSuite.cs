@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Text.Json;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -115,8 +116,7 @@ namespace Test.Shared.Suites.Services
         private static async Task ApprovedHireAsync(HiringTestContext cx)
         {
             ArmadaSettings settings = new ArmadaSettings();
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             AskActionService actions = new AskActionService(cx.Fx.Db, new ConversationService(cx.Fx.Db, settings, quiet), settings, quiet);
             McpHiringTools.Register((name, description, schema, handler) => actions.WrapTool(name, handler), cx.Hiring);
             Proposal asked = await cx.Fx.Db.Proposals.CreateAsync(new Proposal { TenantId = EmployeeFixture.TenantA, UserId = cx.Fx.Admin.UserId!, EmployeeId = cx.Fx.Director.Id, ToolName = HiringService.Tool, ArgumentsText = "{\"name\":\"Writer\",\"title\":\"Support writer\",\"duties\":[\"Specify\"]}", Status = ProposalStatusEnum.Approved });
@@ -190,10 +190,20 @@ namespace Test.Shared.Suites.Services
             EnumerationResult<HireRequestRecord> page = await cx.Hiring.EnumerateRequestsAsync(cx.Fx.Admin, new HireRequestEnumerateRequest());
             AssertTrue(page.Objects.Any(r => r.Id == request.Id), "listed");
 
+            string read = request.ArgumentsBasis!;
             request.Hire.Name = "Fourth, edited";
-            AuthorityResult<Proposal> edited = await cx.Hiring.PrepareDecisionAsync(cx.Fx.Admin, request.Id, request.Hire);
+            AuthorityResult<Proposal> edited = await cx.Hiring.PrepareDecisionAsync(cx.Fx.Admin, request.Id, request.Hire, read);
             AssertEqual(EmployeeWriteStatusEnum.Ok, edited.Status, edited.Message);
             AssertEqual("Fourth, edited", (await cx.Hiring.ReadRequestAsync(cx.Fx.Admin, request.Id))!.Hire.Name, "approve with edits stores the change");
+            AssertEqual((await cx.Hiring.ReadRequestAsync(cx.Fx.Admin, request.Id))!.ArgumentsBasis, edited.Value!.ArgumentsBasis, "the approval checks the stored edit");
+
+            // A second device read the request before the edit: its edit or approval is refused, and nothing is stored.
+            request.Hire.Name = "Fourth, from the other device";
+            AuthorityResult<Proposal> late = await cx.Hiring.PrepareDecisionAsync(cx.Fx.Admin, request.Id, request.Hire, read);
+            AssertEqual(EmployeeWriteStatusEnum.Conflict, late.Status, late.Message);
+            AssertEqual("ProposalChanged", late.Code);
+            AssertEqual("Fourth, edited", (await cx.Hiring.ReadRequestAsync(cx.Fx.Admin, request.Id))!.Hire.Name, "the late edit is not stored");
+            AssertEqual("ProposalChanged", (await cx.Hiring.PrepareDecisionAsync(cx.Fx.Admin, request.Id, null, read)).Code, "nor a plain approval of the old hire");
 
             AuthorityResult<HireResult> person = await cx.Hiring.HireAsync(cx.Fx.Admin, request.Hire);
             AssertEqual(HireOutcomeEnum.Hired, person.Value!.Outcome, "a person's hire knows no guard");
@@ -267,7 +277,7 @@ namespace Test.Shared.Suites.Services
             {
                 using AuthorityFixture fixture = await AuthorityFixture.CreateAsync();
                 ArmadaSettings settings = new ArmadaSettings();
-                LineageContext lineages = new LineageContext(fixture.Db, settings, new SyslogLogging.LoggingModule());
+                LineageContext lineages = new LineageContext(fixture.Db, settings, LocalLogging.Create(true));
                 HiringService hiring = new HiringService(fixture.Db, fixture.Employees.Employees, fixture.Grants, lineages.Guard);
                 await body(new HiringTestContext(fixture, settings, hiring));
             }, tags: new List<string> { tag, TestTags.Database });

@@ -3,8 +3,8 @@
 How to run Qwen3.8 and other open models in an Armada pipeline next to Opus and GPT-6.1, and what Armada does to keep
 those pipelines finishing.
 
-The point of a mixed pipeline is cost. A frontier model is the right Architect and the right last line of review, but
-most of the hours in a voyage go to Worker and Test Engineer stages, and an open model on hardware you already own can
+The point of a mixed pipeline is cost. A frontier model is the right planner and the right last line of review, but
+most of the hours in a voyage go to Build and Test stages, and an open model on hardware you already own can
 do a lot of that work. Until 1.5.0 the trouble was that an open model failed in ways a frontier harness never does: a
 tool call written as text, a verdict in the wrong format, a 32K window that could not hold the prompt, a cold load that
 tripped the stall timer. Each of those turned into a failed voyage and a human picking it up. Armada 1.5.0 absorbs the
@@ -31,8 +31,8 @@ an open model really cannot do the work.
 ## The shape of a mixed pipeline
 
 The reference pipelines in `benchmarks/config/reference-pipelines.json` are the configurations the 1.5.0 gate runs, and
-they are a good place to start. The one most teams will want first is Gate-A: Opus plans as the Architect, Qwen3.8 does
-the Worker and Test Engineer stages, and GPT-6.1 judges. The planning and the final review are the stages where a
+they are a good place to start. The one most teams will want first is Gate-A: Opus does the Plan stage, Qwen3.8 does
+the Build and Test stages, and GPT-6.1 judges. The planning and the final review are the stages where a
 weaker model does the most damage, and they are short; the implementation stages are long and forgiving, because the
 build, the tests and the Judge all check them.
 
@@ -195,7 +195,7 @@ ladder tiers up only to a strictly higher tier, never sideways.
 Tier-up is the expensive path, so most of 1.5.0 is about not needing it. The ApiEndpoint runtime runs tool calls an
 open model writes as text, corrects a malformed call or a repeat loop with a targeted turn instead of resending the same
 request, answers a call to a tool that does not exist with the list of tools that do, and strips reasoning that leaks
-into the reply. A Judge or Architect whose report breaks the output contract gets one tool-less call to restate its own
+into the reply. A Judge or Plan stage whose report breaks the output contract gets one tool-less call to restate its own
 output in the right format before the stage is rerun, and captains can submit their result as typed JSON
 (`armada_submit_plan`, `armada_submit_verdict`, `armada_submit_result`) that is checked in the same call.
 
@@ -236,10 +236,10 @@ order. The Reliability tab under Captains in the dashboard shows completion, fai
 
 ## The reference pipelines
 
-| Pipeline | Architect | Worker | Test Engineer | Judge | What it shows |
+| Pipeline | Plan | Build | Test | Judge | What it shows |
 |---|---|---|---|---|---|
 | Gate-A | Opus | Qwen3.8 | Qwen3.8 | GPT-6.1 | The everyday mixed pipeline |
-| Gate-B | GPT-6.1 | Qwen3.8 (fanned out) | | Opus | An Architect fanning out to open-model Workers |
+| Gate-B | GPT-6.1 | Qwen3.8 (fanned out) | | Opus | A Plan stage fanning out to open-model Build missions |
 | Gate-C | Qwen3.8 | Opus | | Qwen3.8 | A weaker Judge of stronger work, under the Judge strength rule |
 | Gate-D | Qwen3.8 | Qwen3.8 | Qwen3.8 | Qwen3.8 | Open model alone, tiering up Qwen3.8 to GPT-6.1 to Opus |
 | Gate-D variants | | | | | Gate-D with inkling-2-mini, DeepSeek 4.1, GLM and Kimi |
@@ -276,7 +276,7 @@ What it showed for open models:
   that for your own captains ([CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#do-the-reviewers-catch-defects)).
 
 A release waits for `benchmarks/e2e/matrix.release.json` to pass (see [RELEASING.md](RELEASING.md)). One of its staffings has
-a local Qwen Worker, which has to finish every cell inside the cap through at least one reroute or tier-up.
+a local Qwen captain on the Build stage, which has to finish every cell inside the cap through at least one reroute or tier-up.
 
 ## Known limits
 

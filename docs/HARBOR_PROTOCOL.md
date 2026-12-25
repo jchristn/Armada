@@ -30,7 +30,8 @@ Every message carries an optional `correlationId` (tying a response to its reque
 ## Authentication
 
 The Harbor presents its Harbor token as headers on the WebSocket upgrade, and the Admiral checks them when the first
-message arrives. That first message must be a `handshake`; anything else gets an `error` and the link closes. It must come within 15 seconds.
+message arrives. That first message must be a `handshake`, and it must come within 15 seconds; anything else gets an
+`error` and the link closes.
 
 - The Harbor token is sent as either `x-access-key: <token>` or an `Authorization` header. It must be a
   credential of the kind `Harbor` whose scope is the id in the handshake (`armada token create --kind harbor --harbor
@@ -45,8 +46,9 @@ message arrives. That first message must be a `handshake`; anything else gets an
   none is presented, a peer that sends no handshake gets that answer after 2 seconds. A Harbor id already
   registered to a different tenant or user is refused the same way.
 
-The credential is checked once per link; it is not re-validated while the link stays open. Use TLS (`wss://`) for
-any Harbor that is not on the Admiral's host. Secrets never appear in any message, label, or log.
+While the link stays open the Admiral checks the credential again every 30 seconds, and closes the link when it was
+revoked, expired or disabled; the Harbor dials again and is told why. Use TLS (`wss://`) for any Harbor that is not on
+the Admiral's host. Secrets never appear in any message, label, or log.
 
 ## Protocol version
 
@@ -192,7 +194,7 @@ Harbor  -> output  { jobId, stream: "FinalMessage", data }   (once, only when re
 Harbor  -> exited  { jobId, exitCode, durationMs, timeToFirstTokenMs, discoveredContextLength, discoveredContextSource }
 ```
 
-Context discovery (`api-context-discovery-v1`, RS-7.8): for an API captain whose `inferenceEndpoint.inferenceOptions` sets
+Context discovery (`api-context-discovery-v1`): for an API captain whose `inferenceEndpoint.inferenceOptions` sets
 no `contextLength`, a Harbor that advertises this capability reads the window from the model server on its own host before
 the first turn (Ollama `/api/ps`, then `/api/show` `num_ctx`; `/v1/models` `max_model_len` for an OpenAI-compatible server),
 uses it for compaction and the context-limit stop, and returns it in `exited.discoveredContextLength` with
@@ -204,7 +206,7 @@ window.
 
 The `launch` fields after `mcpSessionToken` were added for interactive launches (captain chat and conversation
 turns). They are additive and optional: each defaults to `false`, a Harbor that predates them ignores
-them, and the Admiral never sends anything a Harbor did not ask for, so the protocol version stays `1.0`. `jobKind`,
+them, and the Admiral never sends anything a Harbor did not ask for, so they needed no new protocol version. `jobKind`,
 `missionId`, and `captainId` came later on the same terms: optional strings (absent from an older Admiral) that only
 label the job on the Harbor.
 
@@ -226,7 +228,7 @@ label the job on the Harbor.
 | `lineageId` | The lineage (`lin_`) the job belongs to. Informational, like the next two. Sent for missions and conversation turns; absent when the work has none. |
 | `executiveId` | The executive (`emp_`) the lineage works for. Absent for work a person started directly. |
 | `executiveName` | The executive's name, shown in the Running now list. |
-| `cliPermissionPolicy` | `Bypass`, `Refuse`, or `ApproveInArmada`, matching the Admiral's resolved policy. API Endpoint workers enforce this field for `run_process`; absent policy fails closed as Refuse. CLI workers also receive the corresponding `autoApprove` value. The Admiral selects `ApproveInArmada` only for a Harbor that advertised the `cli-permission-prompt` capability with the captain's runtime in its detail (comma-separated runtime names; the Harbor lists `ClaudeCode`, and `Mux` when its `mux` is 1.5.0 or later). The Harbor then points the CLI at Armada's `cli_permission_prompt` tool on the scoped server it binds `mcpSessionToken` to (Claude Code `--permission-prompt-tool mcp__armada__cli_permission_prompt`; Mux `--approval-policy ask --permission-prompt-tool armada.cli_permission_prompt` with the workspace-write sandbox). Without a bound token it runs the launch as `autoApprove` says (Refuse), and it writes which way it went in the job log. A Harbor that predates it ignores it and runs Refuse. |
+| `cliPermissionPolicy` | `Bypass`, `Refuse`, or `ApproveInArmada`, matching the Admiral's resolved policy. API-endpoint captains enforce this field for `run_process`; an absent policy fails closed as Refuse. CLI captains also receive the corresponding `autoApprove` value. The Admiral selects `ApproveInArmada` only for a Harbor that advertised the `cli-permission-prompt` capability with the captain's runtime in its detail (comma-separated runtime names; the Harbor lists `ClaudeCode`, and `Mux` when its `mux` is 1.5.0 or later). The Harbor then points the CLI at Armada's `cli_permission_prompt` tool on the scoped server it binds `mcpSessionToken` to (Claude Code `--permission-prompt-tool mcp__armada__cli_permission_prompt`; Mux `--approval-policy ask --permission-prompt-tool armada.cli_permission_prompt` with the workspace-write sandbox). Without a bound token it runs the launch as `autoApprove` says (Refuse), and it writes which way it went in the job log. A Harbor that predates it ignores it and runs Refuse. |
 | `permissionPromptTimeoutSeconds` | With `cliPermissionPolicy: ApproveInArmada`: the seconds Armada waits for a decision. The Harbor sets the CLI's own wait two minutes longer, so Armada answers or stops the run first. Absent means 600. |
 | `loginId` | The runtime login (`rlg_` id) the captain runs as on this Harbor (1.6.0). Absent or null runs the Harbor user's default login exactly as before. Sent only to a Harbor that advertises `runtime-logins`, and only for a login other than a host default one. See [Runtime logins](#runtime-logins). |
 | `loginMode` | The login's mode as a string: `ConfigDirectory` (a subscription sign-in in its own directory) or `ApiKey`. A value the Harbor does not know fails the launch with the `runtime-login-unavailable` error code. |
@@ -288,23 +290,23 @@ machine-readable `code`; `runtime-login-unavailable` means the launch's runtime 
 
 ### Runtime logins
 
-A runtime login points a harness (Claude Code, Codex, Gemini, Cursor, OpenCode, Pi, Mux) at its own config directory on
+A runtime login points a harness (Claude Code, Codex, Gemini, Antigravity, Cursor, OpenCode, Pi, Mux) at its own config directory on
 one host, so several accounts of one harness can run side by side. A login on a Harbor lives entirely on that Harbor:
 the Admiral sends only `loginId`, `loginMode` and `loginConfigDirectory` (never a token or key), and the Harbor resolves
 the directory on its own host, refuses a missing one with `runtime-login-unavailable`, strips the Harbor process's own
 credential variables (for example `ANTHROPIC_API_KEY`, `CODEX_HOME`, `GEMINI_API_KEY`) from the child, and applies the
 harness's login variables last (Claude Code `CLAUDE_CONFIG_DIR`, `CLAUDE_SECURESTORAGE_CONFIG_DIR` and
 `ANTHROPIC_CONFIG_DIR`; Codex `CODEX_HOME` with `-c cli_auth_credentials_store="file"`; Gemini `GEMINI_CLI_HOME` and
-`GEMINI_FORCE_FILE_STORAGE=true`; Cursor `HOME`, and `USERPROFILE` on Windows; OpenCode `XDG_DATA_HOME` and
-`XDG_CONFIG_HOME`; Pi `PI_CODING_AGENT_DIR`; Mux `MUX_CONFIG_DIR`). An API-key login reads its key from the owner-only
+`GEMINI_FORCE_FILE_STORAGE=true`, with `GEMINI_FORCE_ENCRYPTED_FILE_STORAGE` removed; Antigravity `--gemini_dir` and its
+file token store; Cursor `HOME`, and `USERPROFILE` on Windows; OpenCode `XDG_DATA_HOME`, `XDG_CONFIG_HOME`,
+`XDG_STATE_HOME` and `XDG_CACHE_HOME` with `--standalone`; Pi `PI_CODING_AGENT_DIR`; Mux `MUX_CONFIG_DIR`). An API-key login reads its key from the owner-only
 key file in the login directory at launch and passes it only in the harness's key variable. The key reaches the Harbor
 once, in a `runtimeLoginSetSecret` request, and the Harbor answers with the preview only.
 
 A Harbor advertises `runtime-logins` when it applies logins. The Admiral never sends a bound captain to a Harbor without
 it: while such a Harbor is connected, admission holds the captain's missions with the blocker `HarborLacksRuntimeLogins`
 ("update the Harbor"), and a launch that still reaches it fails on the Admiral with `RuntimeLoginUnavailable`, never as
-the Harbor's default login. A host default login is not held; it runs on an older Harbor as before. A 1.5.0 Harbor ignores the fields it does not know, so the Admiral does not send them to one; a 1.5.0 Admiral never
-sends them, so a 1.6.0 Harbor runs its default login for every launch from it.
+the Harbor's default login. A host default login is not held; it runs on an older Harbor as before.
 
 #### Login operations on the Harbor host
 
@@ -445,8 +447,8 @@ Harbor's docks folder as `<vessel>/<dockName>` and returns its path and HEAD com
 operation refuse paths outside the docks folder; `AddGitExclude` takes a dock path and adds `content` to the git exclude
 file of the repository the dock belongs to. After `Provision` the Admiral sends ordinary `git` requests (with the
 Harbor's paths) for everything else it does with the dock, and `launch` with the dock as the working directory. These
-messages are additive: the Admiral sends them only to a Harbor that advertised `harbor-docks`, so the protocol version
-stays `1.0`.
+messages are additive: the Admiral sends them only to a Harbor that advertised `harbor-docks`, so they needed no new
+protocol version.
 
 Scratch workspaces (2.0.0; only with a Harbor that advertises the `harbor-scratch` capability), the directories of missions
 without a repository ([WORKSPACES.md](WORKSPACES.md)):
@@ -513,7 +515,7 @@ are ordinary `git` requests with the checkout as the working directory.
 | `errorCode` | Why a request failed: `Refused` (a path or root that is not allowed), `NotFound`, `Conflict` (the file changed after it was opened), `Invalid` (for example a directory where a file was expected), or `Failed`; `None` on success. The Admiral raises the same error the failure has on its own disk, so REST and MCP report it the same way. Dock file requests (without `root`) carry it too. |
 
 These fields and operations are additive: the Admiral sends them only to a Harbor that advertised `harbor-checkouts`,
-so the protocol version stays `1.0`. A desktop Harbor (the tray app) also advertises `open-terminal`, which enables
+so they needed no new protocol version. A desktop Harbor (the tray app) also advertises `open-terminal`, which enables
 `OpenTerminal` for the Workspace's Open in Terminal; an Admiral linked to a Harbor without it tells the user to update
 that Harbor instead of sending the operation.
 
@@ -559,6 +561,6 @@ Harbor with heartbeats disabled is never swept.
 
 ### Optional storage inventory in heartbeats
 
-Protocol 1.0 heartbeats may carry `storageReport`, a typed `StorageHostReport` using the protocol's camelCase JSON naming. The updated Harbor app collects its managed logs, job logs, docks, bare clones and explicitly mapped repositories on a background worker every five minutes. Heartbeat creation reads the last report without touching the filesystem. Heartbeats disabled means these reports are not delivered. Discovery search roots and external model/CLI caches are not recursively scanned. Older Harbors omit the field; older Admirals ignore it.
+Heartbeats may carry `storageReport`, a typed `StorageHostReport` using the protocol's camelCase JSON naming. The Harbor app collects its managed logs, job logs, docks, bare clones and explicitly mapped repositories on a background worker every five minutes. Heartbeat creation reads the last report without touching the filesystem. Heartbeats disabled means these reports are not delivered. Discovery search roots and external model/CLI caches are not recursively scanned. Older Harbors omit the field; older Admirals ignore it.
 
 A report contains `measuredUtc`, `status`, `locations`, `volumes` and bounded warnings. Location detail uses logical file lengths and bounded largest-file lists, never file content. The Admiral accepts a report only on an authenticated linked Harbor, overrides its host identity with the link's Harbor ID, and bounds collection detail. The report is visible exclusively through the global administrator storage API, never through ordinary Harbor detail or metrics responses. Cached measurements survive a disconnect within the running Admiral process and become stale. Restarting the Admiral clears this cache.

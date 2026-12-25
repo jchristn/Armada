@@ -28,6 +28,7 @@ const notificationState: { notifications: Array<Record<string, unknown>>; unread
 const pushToast = vi.fn();
 vi.mock('../context/NotificationContext', () => ({
   useNotifications: () => ({ ...notificationState, markRead: vi.fn(), markAllRead: vi.fn(), pushToast }),
+  useOptionalNotifications: () => ({ ...notificationState, markRead: vi.fn(), markAllRead: vi.fn(), pushToast }),
 }));
 
 function item(kind: string, title: string, href: string, severity: 'Critical' | 'Warning' = 'Warning'): InboxItem {
@@ -123,6 +124,18 @@ describe('Needs You on a Monday with many things', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Bring back: Failed: Job 4' }));
     expect(snoozeInboxItem).toHaveBeenLastCalledWith('msn_4', 0);
     vi.mocked(getSnoozedInbox).mockResolvedValue([]);
+  });
+});
+
+describe('Needs You failed missions', () => {
+  it('says in which repository and whose work a failed mission is, and opens the mission', async () => {
+    vi.mocked(getInbox).mockResolvedValue([{ ...item('failed', 'Failed: Append line', '/missions/msn_9'), id: 'msn_9', entityId: 'msn_9', entityType: 'mission', vesselId: 'vsl_1', vesselName: 'payments-api', employeeId: 'emp_1', employeeName: 'Software Engineer', options: ['restart'] }]);
+    render(<MemoryRouter initialEntries={['/inbox']}><Routes><Route path="*" element={<><Inbox /><Probe /></>} /></Routes></MemoryRouter>);
+    const section = await screen.findByRole('region', { name: 'Needs intervention' });
+    expect(within(section).getByRole('link', { name: 'payments-api' })).toHaveAttribute('href', '/vessels/vsl_1');
+    expect(within(section).getByText('Software Engineer')).toBeInTheDocument();
+    await userEvent.click(within(section).getByRole('button', { name: 'Open Mission' }));
+    expect(screen.getByTestId('location').textContent).toBe('/missions/msn_9');
   });
 });
 

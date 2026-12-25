@@ -269,8 +269,7 @@ namespace Test.Shared.Suites.Services
         private static AuthenticationService CreateService(
             DatabaseDriver db)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
 
 
             return new AuthenticationService(db, logging);

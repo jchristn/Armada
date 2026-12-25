@@ -206,7 +206,7 @@ namespace Test.Shared.Suites.Services
             {
                 using TestDatabase fixture = await TestDatabaseHelper.CreateDatabaseAsync();
                 var db = fixture.Driver;
-                LoggingModule log = new LoggingModule(); log.Settings.EnableConsole = false;
+                LoggingModule log = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings();
                 StubGitService git = new StubGitService();
                 DockService docks = new DockService(log, db, settings, git);
@@ -241,7 +241,7 @@ namespace Test.Shared.Suites.Services
 
         private static ConcurrencyInvariantMonitor Monitor(DatabaseDriver db, ArmadaSettings? settings = null)
         {
-            LoggingModule log = new LoggingModule(); log.Settings.EnableConsole = false;
+            LoggingModule log = LocalLogging.Create();
             return new ConcurrencyInvariantMonitor(db, settings ?? new ArmadaSettings(), log);
         }
         private static Task<List<ArmadaEvent>> Events(DatabaseDriver db) => db.Events.EnumerateByTypeAsync("concurrency.limit_exceeded");

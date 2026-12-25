@@ -1,5 +1,6 @@
 import type { AuthorityKind, AuthorityScope, Proposal, ProposalApprover } from 'armada-ai-client/types/models';
 import type { Translate } from './deploymentApprovalLabel';
+import { dutyName } from './duties';
 import { PERMISSION_TEXT } from './executives';
 
 /** Pure words of the approval cards: why an act needs an approval, and why this person is asked. */
@@ -11,12 +12,23 @@ export function permissionName(t: Translate, kind: string | null | undefined): s
   return text ? t(text.name) : kind;
 }
 
-/** Why the act needed an approval: the rule that stopped it, with the permission that would have let it through. */
-export function proposalRuleText(t: Translate, proposal: Pick<Proposal, 'reason' | 'missingKind'>): string {
+/**
+ * Why the act needed an approval: the rule that stopped it, with the permission that would have let it through. A
+ * permission that does not reach the act names the place: the server sends it named (`missingPlace`), else it comes from the
+ * allowance that would cover it (as narrow as the act) with the names the caller knows.
+ */
+export function proposalRuleText(t: Translate, proposal: Pick<Proposal, 'reason' | 'missingKind'> & { standingAllow?: Proposal['standingAllow']; missingPlace?: Proposal['missingPlace'] }, nameOf: (scope: AuthorityScope) => string | null | undefined = () => null): string {
   if (proposal.missingKind) {
     const permission = permissionName(t, proposal.missingKind);
+    const place = proposal.missingPlace ?? null;
+    const scopes: AuthorityScope[] = (place ?? proposal.standingAllow?.scopes ?? []).filter((scope) => scope.value !== '*');
+    const named = (scope: AuthorityScope) => place?.find((part) => part.kind === scope.kind && part.value === scope.value)?.name || nameOf(scope) || null;
+    // A place known only by its id (a vessel, a fleet) is named only when the server or the caller can name it.
+    const nameable = scopes.length > 0 && scopes.every((scope) => !ID_SCOPES.has(scope.kind) || !!named(scope));
     switch (proposal.reason) {
-      case 'OutOfScope': return t('Its permission "{{permission}}" does not reach this place.', { permission });
+      case 'OutOfScope': return nameable
+        ? t('Its permission "{{permission}}" does not reach {{place}}.', { permission, place: scopeText(t, scopes, named) })
+        : t('Its permission "{{permission}}" does not reach this place.', { permission });
       case 'LimitReached': return t('It has reached the limit of its permission "{{permission}}".', { permission });
       case 'Expired': return t('Its permission "{{permission}}" has ended.', { permission });
       case 'GrantorLostRights': return t('Its permission "{{permission}}" stopped, because the person who gave it may no longer do this.', { permission });
@@ -55,8 +67,11 @@ export function scopeText(t: Translate, scopes: readonly AuthorityScope[], nameO
   if (scopes.length === 0) return t('Everywhere');
   return scopes.map((scope) => (scope.value === '*'
     ? t(SCOPE_ANY[scope.kind] ?? 'Everywhere')
-    : `${t(SCOPE_LABEL[scope.kind] ?? scope.kind)}: ${nameOf(scope) ?? scope.value}`)).join(', ');
+    : `${t(SCOPE_LABEL[scope.kind] ?? scope.kind)}: ${nameOf(scope) ?? (scope.kind === 'Duty' ? dutyName(scope.value, t) : scope.value)}`)).join(', ');
 }
+
+/** Scope kinds whose value is a record's id rather than a word. */
+const ID_SCOPES = new Set(['Fleet', 'Vessel', 'Pipeline', 'Captain', 'Login', 'Subtree', 'Account', 'Registry', 'Channel']);
 
 export const SCOPE_ANY: Record<string, string> = {
   Fleet: 'Every fleet', Vessel: 'Every vessel', Pipeline: 'Every pipeline', Captain: 'Every captain', Subtree: 'Every team', Account: 'Every account', Registry: 'Every registry', Channel: 'Every channel',

@@ -511,7 +511,7 @@ describe('Ask Armada', () => {
 
   it('an older list of conversations does not replace the one that was asked for later', async () => {
     await renderAsk();
-    await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-list')); });
+    await act(async () => { await fireEvent.press(screen.getByTestId('ask-back-to-list')); });
     let answerOld: (value: unknown) => void = () => undefined;
     api.enumerateConversations.mockImplementation((({ search }: { search?: string }) => (search === 'old'
       ? new Promise((resolve) => { answerOld = resolve; })
@@ -631,7 +631,7 @@ describe('Ask Armada', () => {
   it('the conversation list searches, opens a conversation, and keeps unread badges live', async () => {
     api.enumerateConversations.mockResolvedValue({ objects: [thread(), thread({ id: 'thr_2', title: 'Deploy plan', unreadCount: 3 })] } as never);
     await renderAsk();
-    await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-list')); });
+    await act(async () => { await fireEvent.press(screen.getByTestId('ask-back-to-list')); });
     await waitFor(() => expect(screen.getByTestId('ask-thread-row-thr_2')).toBeTruthy());
     expect(screen.getByText('3')).toBeTruthy();
 
@@ -760,6 +760,27 @@ describe('Ask Armada', () => {
     expectAnnouncement('The captain turn failed: runtime not found');
   });
 
+  it('a failed turn shows its error once, with its duration and tool calls, after the saved error arrives', async () => {
+    (api.getConversation as unknown as jest.Mock).mockResolvedValue({ conversation: thread({ activeTurnId: 'turn_9' }), trackedWork: [] });
+    api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ id: 'msg_1', sequence: 1, role: 'User', contentText: 'Dispatch the batch' })], hasMore: false });
+    await renderAsk('/conversations/thr_1');
+    await waitFor(() => expect(screen.getByTestId('ask-waiting')).toBeTruthy());
+    const reason = 'The captain reached the 15 min turn limit.';
+    await emit('turn.changed', { conversationId: 'thr_1', turnId: 'turn_9', state: 'failed', error: reason });
+    await waitFor(() => expect(screen.getByTestId('ask-turn-error')).toBeTruthy());
+    await emit('conversation.message', { conversationId: 'thr_1', message: message({
+      id: 'msg_2', sequence: 2, role: 'System', kind: 'Error', contentText: reason, durationMs: 900000,
+      toolCalls: [{ id: 'tc1', callId: 'c7', toolName: 'mcp__armada__armada_dispatch', ok: true, resultText: '{}' }],
+    }) });
+    await waitFor(() => expect(screen.getByTestId('ask-msg-2')).toBeTruthy());
+    // The saved error replaces the live alert: the reason is shown once.
+    expect(screen.queryByTestId('ask-turn-error')).toBeNull();
+    expect(screen.getAllByText(reason)).toHaveLength(1);
+    const error = screen.getByTestId('ask-msg-2');
+    expect(within(error).getByLabelText('Turn duration 900s')).toBeTruthy();
+    expect(within(error).getByTestId('tool-chip-c7')).toBeTruthy();
+  });
+
   it('links in captain replies open app pages in the app and web pages outside, after naming the real host', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
@@ -793,7 +814,7 @@ describe('Ask Armada conversation list actions', () => {
   async function openList() {
     api.enumerateConversations.mockResolvedValue({ objects: two() } as never);
     await renderAsk();
-    await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-list')); });
+    await act(async () => { await fireEvent.press(screen.getByTestId('ask-back-to-list')); });
     await waitFor(() => expect(screen.getByTestId('ask-thread-row-thr_2')).toBeTruthy());
   }
 
@@ -806,10 +827,10 @@ describe('Ask Armada conversation list actions', () => {
     await act(async () => { await fireEvent(screen.getByTestId(`ask-thread-row-${id}`), 'accessibilityAction', { nativeEvent: { actionName: action } }); });
   }
 
-  /** The delete dialog must be inside the phone list's own modal: iOS cannot present it from the screen behind. */
+  /** One delete dialog, the list's own (the options sheet's is not opened as well). */
   function expectDialogInsideList() {
-    const sheet = screen.getByTestId('ask-list-sheet');
-    expect(within(sheet).getByTestId('ask-delete-confirm')).toBeTruthy();
+    const list = screen.getByTestId('ask-list-screen');
+    expect(within(list).getByTestId('ask-delete-confirm')).toBeTruthy();
     expect(screen.getAllByTestId('ask-delete-confirm')).toHaveLength(1);
   }
 
@@ -853,54 +874,44 @@ describe('Ask Armada conversation list actions', () => {
     expect(screen.getByTestId('ask-thread-row-thr_2')).toBeTruthy();
   });
 
-  it('deleting the open conversation from the list returns to a new conversation', async () => {
+  it('deleting the open conversation from the list keeps the list, without it', async () => {
     api.deleteConversation.mockResolvedValue(undefined);
     api.enumerateConversations.mockResolvedValue({ objects: two() } as never);
     api.enumerateConversationMessages.mockResolvedValue({ messages: [message({ contentText: 'open one' })], hasMore: false });
     await renderAsk('/conversations/thr_1');
     await waitFor(() => expect(screen.getByText('open one')).toBeTruthy());
-    await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-list')); });
+    await act(async () => { await fireEvent.press(screen.getByTestId('ask-back-to-list')); });
     await swipeAction('thr_1', 'delete');
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-delete-confirm-confirm')); });
     expect(api.deleteConversation).toHaveBeenCalledWith('thr_1');
+    // The list stays on screen without the row; New conversation then opens an empty one.
+    await waitFor(() => expect(screen.queryByTestId('ask-thread-row-thr_1')).toBeNull());
+    expect(screen.getByTestId('ask-list-screen')).toBeVisible();
+    await act(async () => { await fireEvent.press(screen.getByTestId('ask-new-conversation')); });
     await waitFor(() => expect(screen.getByTestId('ask-empty')).toBeTruthy());
   });
 
-  it('while the phone list is open, every sheet and dialog it opens is presented from inside it (iOS: a screen presenting the list cannot present another modal; that left the composer unable to take focus)', async () => {
+  it('the phone list is a screen of its own, not a modal over the conversation, so its sheets and dialogs present normally and the composer takes text again', async () => {
     await openList();
     type HostNode = { props: Record<string, unknown>; parent: HostNode | null; children: (HostNode | string)[] };
-    /** Visible Modal hosts (they carry the Modal's props) other than the list's own page sheet. */
-    const otherModals = (): HostNode[] => {
+    /** Visible Modal hosts (they carry the Modal's props). */
+    const modals = (): HostNode[] => {
       const out: HostNode[] = [];
       const walk = (n: HostNode | string) => {
         if (typeof n === 'string') return;
-        if (n.props.animationType !== undefined && n.props.presentationStyle !== 'pageSheet') out.push(n);
+        if (n.props.animationType !== undefined) out.push(n);
         n.children.forEach(walk);
       };
       walk(screen.root as unknown as HostNode);
       return out;
     };
-    const insideList = (node: HostNode) => {
-      for (let p = node.parent; p; p = p.parent) if (p.props.testID === 'ask-list-sheet') return true;
-      return false;
-    };
-    const check = () => {
-      const modals = otherModals();
-      expect(modals.length).toBeGreaterThan(0);
-      for (const modal of modals) expect(insideList(modal)).toBe(true);
-    };
+    expect(modals().some((modal) => modal.props.presentationStyle === 'pageSheet')).toBe(false);
     await longPress('thr_2');
-    check();
+    expect(modals().length).toBeGreaterThan(0);
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-action-delete')); });
-    check();
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-delete-confirm-cancel')); });
-    await swipeAction('thr_1', 'delete');
-    check();
-    await act(async () => { await fireEvent.press(screen.getByTestId('ask-delete-confirm-cancel')); });
-    // Nothing is left open behind the list, and the composer still takes text once the list closes.
-    expect(otherModals()).toHaveLength(0);
-    await act(async () => { await fireEvent.press(screen.getByTestId('ask-close-list')); });
-    expect(otherModals()).toHaveLength(0);
+    expect(modals()).toHaveLength(0);
+    await act(async () => { await fireEvent.press(screen.getByTestId('ask-thread-row-thr_1')); });
     expect(screen.getByTestId('ask-input').props.editable).not.toBe(false);
   });
 
@@ -1047,18 +1058,18 @@ describe('Ask Armada slash commands', () => {
   it('New conversation starts empty, and each conversation keeps its own draft', async () => {
     await openThread();
     await type('half-written question');
-    await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-list')); });
+    await act(async () => { await fireEvent.press(screen.getByTestId('ask-back-to-list')); });
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-new-conversation')); });
     await waitFor(() => expect(screen.getByTestId('ask-empty')).toBeTruthy());
     expect(input().props.value).toBe('');
     await type('a new draft');
-    await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-list')); });
+    await act(async () => { await fireEvent.press(screen.getByTestId('ask-back-to-list')); });
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-new-conversation')); });
     expect(input().props.value).toBe('');
-    await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-list')); });
+    await act(async () => { await fireEvent.press(screen.getByTestId('ask-back-to-list')); });
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-thread-row-thr_1')); });
     await waitFor(() => expect(input().props.value).toBe('half-written question'));
-    await act(async () => { await fireEvent.press(screen.getByTestId('ask-open-list')); });
+    await act(async () => { await fireEvent.press(screen.getByTestId('ask-back-to-list')); });
     await act(async () => { await fireEvent.press(screen.getByTestId('ask-thread-row-thr_2')); });
     await waitFor(() => expect(input().props.value).toBe(''));
   });

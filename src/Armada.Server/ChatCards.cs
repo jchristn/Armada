@@ -154,7 +154,7 @@ namespace Armada.Server
             InboxAnswerResult<InboxAnswer> result;
             try
             {
-                result = await _Answers.AnswerAsync(speaker.Caller, card.ItemId, new InboxAnswerRequest { Option = option.Name, SeenUtc = card.SeenUtc }, new AttentionSignals(), token).ConfigureAwait(false);
+                result = await _Answers.AnswerAsync(speaker.Caller, card.ItemId, new InboxAnswerRequest { Option = option.Name, SeenUtc = card.SeenUtc, ArgumentsBasis = card.Basis }, new AttentionSignals(), token).ConfigureAwait(false);
             }
             catch
             {
@@ -310,7 +310,16 @@ namespace Armada.Server
             if (!String.IsNullOrWhiteSpace(item.Waits)) card.Facts.Add(await _Outbox.CleanAsync(link.TenantId, item.Waits, token).ConfigureAwait(false));
             if (item.ExpiresUtc != null) card.Facts.Add("Until " + Stamp(item.ExpiresUtc.Value));
             if (card.Options.Count == 0) card.Facts.Add(card.Url == null ? "Answer it in Armada, under Needs You." : "Answer it in Armada.");
+            card.Basis = await BasisAsync(link, item, token).ConfigureAwait(false);
             return card;
+        }
+
+        // What a proposal would do is its arguments, and its summary may not say all of them.
+        private async Task<string?> BasisAsync(ChatLink link, InboxItem item, CancellationToken token)
+        {
+            if (item.Kind != InboxItemKinds.Proposal) return null;
+            Proposal? proposal = await _Database.Proposals.ReadAsync(link.TenantId, item.Id, token).ConfigureAwait(false);
+            return proposal?.ArgumentsBasis;
         }
 
         private static List<InboxOption> Allowed(ChatLink link, string kind)
@@ -327,7 +336,7 @@ namespace Armada.Server
 
         private static bool Same(ChatCard shown, ChatCard fresh)
         {
-            return shown.AnsweringUtc == null && shown.Title == fresh.Title && shown.Detail == fresh.Detail && shown.Url == fresh.Url && shown.SeenUtc == fresh.SeenUtc && shown.Facts.SequenceEqual(fresh.Facts)
+            return shown.AnsweringUtc == null && shown.Title == fresh.Title && shown.Detail == fresh.Detail && shown.Url == fresh.Url && shown.SeenUtc == fresh.SeenUtc && shown.Basis == fresh.Basis && shown.Facts.SequenceEqual(fresh.Facts)
                 && shown.Options.Select(o => o.Name).SequenceEqual(fresh.Options.Select(o => o.Name));
         }
 

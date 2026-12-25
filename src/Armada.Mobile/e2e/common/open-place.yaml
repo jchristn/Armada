@@ -1,0 +1,18 @@
+# Open a place from the phone's menu drawer (PLACE, its path, for example /missions): the Menu tab opens the drawer,
+# which lists every place; choosing one closes it.
+appId: ${APP_ID}
+---
+- tapOn:
+    id: "tab-more"
+- extendedWaitUntil:
+    visible:
+      id: "nav-drawer"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "nav-${PLACE}"
+    direction: DOWN
+    visibilityPercentage: 100
+    centerElement: true
+- tapOn:
+    id: "nav-${PLACE}"

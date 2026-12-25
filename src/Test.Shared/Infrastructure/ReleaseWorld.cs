@@ -5,6 +5,7 @@ namespace Test.Shared.Infrastructure
     using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -64,7 +65,7 @@ namespace Test.Shared.Infrastructure
 
         #region Private-Members
 
-        private readonly LoggingModule _Logging = new LoggingModule();
+        private readonly LoggingModule _Logging = LocalLogging.Create(true);
 
         #endregion
 

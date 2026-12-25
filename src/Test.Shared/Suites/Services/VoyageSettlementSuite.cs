@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -73,6 +74,21 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(VoyageStatusEnum.Complete, settled, "work produced only");
             }));
 
+            cases.Add(CaseAsync("held_landing_keeps_voyage_open", "A stage whose landing waits for approval keeps the voyage open; once allowed or denied it settles", TestTags.Positive, async () =>
+            {
+                Mission built = new Mission("Build") { Status = MissionStatusEnum.Complete };
+                Mission held = new Mission("Land") { Status = MissionStatusEnum.WorkProduced, LandingHeld = true, StartedUtc = DateTime.UtcNow.AddMinutes(-5) };
+                List<Mission> missions = new List<Mission> { built, held };
+                Func<Task<HashSet<string>>> noQueue = () => Task.FromResult(new HashSet<string>());
+                AssertEqual(VoyageStatusEnum.Complete, await VoyageSettlement.DecideAsync(missions, _ => false, noQueue).ConfigureAwait(false), "never proposed (landing mode None): nobody is asked, so it does not wait");
+                held.LandingProposedUtc = DateTime.UtcNow.AddMinutes(-1);
+                AssertNull(await VoyageSettlement.DecideAsync(missions, _ => false, noQueue).ConfigureAwait(false), "the landing still waits for its approvers");
+                AssertNull(await VoyageSettlement.DecideAsync(missions, _ => false, noQueue, _ => Task.FromResult(false)).ConfigureAwait(false), "not denied: it still waits");
+                AssertEqual(VoyageStatusEnum.Complete, await VoyageSettlement.DecideAsync(missions, _ => false, noQueue, m => Task.FromResult(m.Id == held.Id)).ConfigureAwait(false), "a denied landing no longer waits");
+                held.LandingReleasedUtc = DateTime.UtcNow;
+                AssertEqual(VoyageStatusEnum.Complete, await VoyageSettlement.DecideAsync(missions, _ => false, noQueue).ConfigureAwait(false), "an allowed landing is no longer held");
+            }));
+
             cases.Add(new TestCaseDescriptor(
                 suiteId: SuiteId,
                 caseId: "completed_voyage_records_one_event",
@@ -92,8 +108,7 @@ namespace Test.Shared.Suites.Services
                         Status = MissionStatusEnum.Complete
                     }).ConfigureAwait(false);
 
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     VoyageService service = new VoyageService(logging, database);
                     await service.CheckCompletionsAsync(token: token).ConfigureAwait(false);
 
@@ -144,8 +159,7 @@ namespace Test.Shared.Suites.Services
                 Voyage voyage = await database.Voyages.CreateAsync(new Voyage("repaired") { Status = VoyageStatusEnum.Failed }).ConfigureAwait(false);
                 Mission first = await database.Missions.CreateAsync(new Mission("first") { VoyageId = voyage.Id, Status = MissionStatusEnum.LandingFailed }).ConfigureAwait(false);
                 Mission second = await database.Missions.CreateAsync(new Mission("second") { VoyageId = voyage.Id, Status = MissionStatusEnum.LandingFailed }).ConfigureAwait(false);
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 ArmadaSettings settings = new ArmadaSettings();
                 StubGitService git = new StubGitService();
                 MissionService service = new MissionService(logging, database, settings, new DockService(logging, database, settings, git), new CaptainService(logging, database, settings, git, new DockService(logging, database, settings, git)), git: git);
@@ -156,6 +170,26 @@ namespace Test.Shared.Suites.Services
                 AssertEqual(VoyageStatusEnum.Complete, (await database.Voyages.ReadAsync(voyage.Id).ConfigureAwait(false))!.Status, "nothing is failed any more");
                 List<ArmadaEvent> events = await database.Events.EnumerateByVoyageAsync(voyage.Id, 100).ConfigureAwait(false);
                 AssertEqual(1, events.Count(evt => evt.EventType == "voyage.completed"), "completed once");
+            }));
+
+            cases.Add(CaseAsync("stages_settle_before_the_voyage_completes", "A voyage is saved Complete only after its WorkProduced stages are settled Complete, so a reader of the Complete voyage never finds them unsettled", TestTags.Negative, async () =>
+            {
+                // The voyage was saved Complete first and its stages settled after: E2E.ParallelSlices
+                // disjoint_slices_run_concurrently read the Complete voyage's slice roots without their CompletedUtc.
+                using TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false);
+                DatabaseDriver database = testDb.Driver;
+                Voyage voyage = await database.Voyages.CreateAsync(new Voyage("staged") { Status = VoyageStatusEnum.InProgress }).ConfigureAwait(false);
+                Mission worker = await database.Missions.CreateAsync(new Mission("worker") { VoyageId = voyage.Id, Status = MissionStatusEnum.WorkProduced, StartedUtc = DateTime.UtcNow.AddSeconds(-5) }).ConfigureAwait(false);
+                await database.Missions.CreateAsync(new Mission("judge") { VoyageId = voyage.Id, Status = MissionStatusEnum.Complete, DependsOnMissionId = worker.Id, CompletedUtc = DateTime.UtcNow }).ConfigureAwait(false);
+                List<Mission> missions = await database.Missions.EnumerateByVoyageAsync(voyage.Id).ConfigureAwait(false);
+
+                await VoyageSettlement.ApplyAsync(database, voyage, VoyageStatusEnum.Complete, missions).ConfigureAwait(false);
+
+                Voyage saved = (await database.Voyages.ReadAsync(voyage.Id).ConfigureAwait(false))!;
+                Mission settled = (await database.Missions.ReadAsync(worker.Id).ConfigureAwait(false))!;
+                AssertEqual(MissionStatusEnum.Complete, settled.Status, "the stage is settled");
+                AssertNotNull(settled.CompletedUtc, "with its completion time");
+                AssertTrue(settled.CompletedUtc!.Value <= saved.CompletedUtc!.Value, "settled before the voyage completed: stage " + settled.CompletedUtc.Value.ToString("O") + ", voyage " + saved.CompletedUtc.Value.ToString("O"));
             }));
 
             return new TestSuiteDescriptor(suiteId: SuiteId, displayName: "Voyage Settlement", cases: cases);

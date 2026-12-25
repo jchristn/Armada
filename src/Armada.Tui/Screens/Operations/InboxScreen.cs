@@ -339,7 +339,7 @@ namespace Armada.Tui.Screens.Operations
             }
 
             ApprovalItem current = items[Cursor];
-            if (current.Kind == ApprovalKindEnum.Proposal && current.Proposal == null && _Read.Add(current.Key)) Answers.Read(current);
+            if (current.Kind == ApprovalKindEnum.Proposal && current.Proposal == null && _Read.Add(current.Key + "|" + current.ArgumentsBasis)) Answers.Read(current);
             int detailRows = height < 12 ? 0 : Math.Clamp(height / 2, 5, 14);
             RenderList(surface, items, height - _HeaderRows - detailRows, width);
             if (detailRows > 0) RenderDetail(surface, current, height - detailRows, detailRows, width);
@@ -584,7 +584,9 @@ namespace Armada.Tui.Screens.Operations
         {
             if (item.Kind == ApprovalKindEnum.CliPermission && item.ExpiresUtc != null)
                 return item.CliPermission?.ParkedUtc != null ? Tr("Waiting") : CliPermissionText.ExpiresIn(Context.Loc, item.ExpiresUtc.Value, Context.Clock.UtcNow);
-            // The inbox sends no time for the items that are not decisions.
+            // Since when it waits for a person, as the dashboard says it. Without that time, a decision or an item from an event
+            // shows how long the TUI has known it.
+            if (item.Inbox?.WaitingSinceUtc != null) return Context.Loc.FormatRelative(item.Inbox.WaitingSinceUtc.Value, Context.Clock.UtcNow);
             return item.Tier == InboxTierEnum.Decision || item.Inbox == null ? Context.Loc.FormatRelative(item.CreatedUtc, Context.Clock.UtcNow) : "";
         }
 

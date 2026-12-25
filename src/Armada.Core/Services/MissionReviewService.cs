@@ -81,7 +81,11 @@ namespace Armada.Core.Services
             if (mission == null) throw new ArgumentNullException(nameof(mission));
             if (!MissionRestartRules.CanRestart(mission))
                 throw new InvalidOperationException(MissionRestartRules.RestartableText + " (current: " + mission.Status + ").");
+            return await RestartCoreAsync(mission, title, description, token).ConfigureAwait(false);
+        }
 
+        private async Task<Mission> RestartCoreAsync(Mission mission, string? title, string? description, CancellationToken token)
+        {
             // A verifier that blocked on a product defect cannot correct product code: restarting it would only re-run
             // verification against the same commit and block again. Send the work back to its Worker instead, as the
             // failure's remediation says, with the operator's description as guidance for that Worker.
@@ -167,11 +171,27 @@ namespace Armada.Core.Services
         }
 
         /// <summary>
-        /// Go on after the findings of a failed review were decided: one more round for the builder, or the review again.
+        /// Go on after the findings of a review that waited for them (or failed over them, before reviews waited) were decided:
+        /// one more round for the builder, or the review again. A waiting review that cannot go on fails as a failed review would.
         /// </summary>
-        internal Task<Mission> ResumeAfterDecisionAsync(Mission review, bool rework, CancellationToken token)
+        internal async Task<Mission> ResumeAfterDecisionAsync(Mission review, bool rework, CancellationToken token)
         {
-            return rework ? RestartBlockedVerifierFromWorkerAsync(review, "A manager decided the findings that were in dispute. Those listed as upheld must be fixed.", token) : RestartAsync(review, token: token);
+            bool waited = review.Status == MissionStatusEnum.AwaitingAnswer;
+            Mission resumed;
+            try
+            {
+                resumed = rework ? await RestartBlockedVerifierFromWorkerAsync(review, "A manager decided the findings that were in dispute. Those listed as upheld must be fixed.", token).ConfigureAwait(false)
+                    : waited ? await RestartCoreAsync(review, null, null, token).ConfigureAwait(false)
+                    : await RestartAsync(review, token: token).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException ex) when (waited)
+            {
+                await FailWaitedReviewAsync(review, ex.Message, token).ConfigureAwait(false);
+                throw;
+            }
+
+            if (waited) await _Database.MissionWaits.DeleteAsync(review.Id, token).ConfigureAwait(false);
+            return resumed;
         }
 
         /// <inheritdoc />
@@ -190,7 +210,9 @@ namespace Armada.Core.Services
         {
             Mission? mission = await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);
             if (mission == null) throw new KeyNotFoundException("Mission not found: " + missionId);
-            if (mission.Status != MissionStatusEnum.Review || !mission.RequiresReview)
+            // A mission in Review waits for someone. One with no review gate (an auto-land hold before issue 124 was fixed)
+            // takes the same answers, so it never sits in Review with no way out.
+            if (mission.Status != MissionStatusEnum.Review)
             {
                 throw new InvalidOperationException("Mission " + missionId + " is not waiting for an explicit review decision.");
             }
@@ -325,6 +347,17 @@ namespace Armada.Core.Services
             mission.FailureKind = null;
             if (!await _Service.Transitions.TryTransitionAsync(mission, new[] { MissionStatusEnum.Review }, MissionStatusEnum.WorkProduced, null, token).ConfigureAwait(false)) return mission;
 
+            // AG-8.39: a mission that lands nothing (a Judge, an Audit, a mission without a dock) has no diff to land, so the
+            // approval finishes it, as the completion path does when no review is asked. Landing left it WorkProduced for ever.
+            if (StageCompletionHandler.LandsNothing(mission))
+            {
+                await _Context.StageCompletionHandler.FinishApprovedWithoutLandingAsync(mission, token).ConfigureAwait(false);
+                if (dock != null) await ReclaimMissionDockAsync(dock.Id, token).ConfigureAwait(false);
+                _Context.MissionWaitCoordinator.RequestDispatch();
+                await _Context.MissionHandoffService.UpdateVoyageTerminalStatusAsync(mission.VoyageId, token).ConfigureAwait(false);
+                return await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false) ?? mission;
+            }
+
             if (dock == null)
             {
                 mission.FailureReason = "Review approved but the mission dock was unavailable for landing.";
@@ -440,7 +473,7 @@ namespace Armada.Core.Services
             // it stays as produced work and the new chain hangs off it.
             verifier.FailureReason = null;
             verifier.FailureKind = null;
-            if (!await _Service.Transitions.TryTransitionAsync(verifier, new[] { MissionStatusEnum.Failed }, MissionStatusEnum.WorkProduced, null, token).ConfigureAwait(false)) return verifier;
+            if (!await _Service.Transitions.TryTransitionAsync(verifier, new[] { MissionStatusEnum.Failed, MissionStatusEnum.AwaitingAnswer }, MissionStatusEnum.WorkProduced, null, token).ConfigureAwait(false)) return verifier;
 
             // The stages cancelled after the blocked stage now follow the new verifier: restore them with it.
             await ReopenVoyageAndRestoreDependentsAsync(verifier, new HashSet<string>(StringComparer.Ordinal) { verifier.Id, nextReviewerId }, token).ConfigureAwait(false);
@@ -458,6 +491,21 @@ namespace Armada.Core.Services
             _Logging.Info(_Header + "restart of blocked " + verifier.EmployeeName + " mission " + verifier.Id + " sent the work back to Worker mission "
                 + rework.Id + " (rework round " + rework.ReworkRound + ", re-verification " + nextReviewerId + ")");
             return await TryDispatchRestartedMissionAsync(rework, token).ConfigureAwait(false);
+        }
+
+        // A review that waited for the decision of its disputes, and whose work cannot go on after it: it fails now, as it would
+        // have when the disputes opened, so the person who reads the voyage sees why.
+        private async Task FailWaitedReviewAsync(Mission review, string why, CancellationToken token)
+        {
+            Mission? current = await _Database.Missions.ReadAsync(review.Id, token).ConfigureAwait(false);
+            if (current == null || current.Status != MissionStatusEnum.AwaitingAnswer) return;
+            current.CompletedUtc = DateTime.UtcNow;
+            current.FailureKind = MissionFailureKindEnum.JudgeRejected;
+            current.FailureReason = "The findings that were in dispute are decided, but the work cannot go on: " + why;
+            if (!await _Service.Transitions.TryTransitionAsync(current, new[] { MissionStatusEnum.AwaitingAnswer }, MissionStatusEnum.Failed, null, token).ConfigureAwait(false)) return;
+            await _Database.MissionWaits.DeleteAsync(current.Id, token).ConfigureAwait(false);
+            await _Context.MissionHandoffService.CancelDependentPipelineStagesAsync(current, token).ConfigureAwait(false);
+            await _Context.MissionHandoffService.UpdateVoyageTerminalStatusAsync(current.VoyageId, token).ConfigureAwait(false);
         }
 
         private async Task<Mission> TryDispatchRestartedMissionAsync(Mission mission, CancellationToken token)

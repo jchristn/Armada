@@ -128,7 +128,7 @@ namespace Armada.Tui.Shell
         /// <returns>Badge.</returns>
         public string InboxBadge()
         {
-            int count = _Context.Status.Inbox.Count;
+            int count = Armada.Tui.Approvals.NeedsYouCount.Waiting(_Context);
             if (count <= 0) return "";
             return count > 99 ? "99+" : count.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }

@@ -99,7 +99,7 @@ namespace Armada.Tui.Shell
         {
             AskController? ask = _Context?.Ask;
             List<KeyHint> hints = new List<KeyHint> { new KeyHint("Tab", "Leave the dock"), new KeyHint("Enter", "Send") };
-            if (_Context != null && _Context.Approvals.DecisionCount > 0) hints.Add(new KeyHint("Ctrl+A", "Needs You"));
+            if (_Context != null && Armada.Tui.Approvals.NeedsYouCount.Waiting(_Context) > 0) hints.Add(new KeyHint("Ctrl+A", "Needs You"));
             if (ask != null && ask.Conversation.TurnActive) hints.Add(new KeyHint("Ctrl+C", "Stop"));
             hints.Add(new KeyHint("Alt+E", "Switch executive"));
             hints.Add(new KeyHint("Ctrl+J", "Hide dock"));
@@ -146,7 +146,7 @@ namespace Armada.Tui.Shell
             AskConversation conv = ask.Conversation;
             string title = conv.Thread != null ? conv.Thread.Title : T("New conversation");
             string state = ask.Stopping ? T("Stopping...") : conv.TurnActive ? T("Replying...") : "";
-            int pending = _Context.Approvals.DecisionCount;
+            int pending = Armada.Tui.Approvals.NeedsYouCount.Waiting(_Context);
             bool frozen = _Context.Status.Freezes.Any(f => FreezeText.Covers(f, ask.ConversationExecutiveId));
             string head = "-- " + ask.Executives.Label(ask.ConversationExecutiveId) + ": " + title + (frozen ? "  [" + T("Frozen") + "]" : "") + (state.Length > 0 ? "  [" + state + "]" : "") + " ";
             SurfaceText.Draw(surface, 0, 0, head + new string('-', Math.Max(0, width)), rule, width);
@@ -158,7 +158,7 @@ namespace Armada.Tui.Shell
                 SurfaceText.Draw(surface, TextCells.Width(head) - TextCells.Width(marker) - 1, 0, marker, TypingMarker.Style(Theme), width);
             }
 
-            string keys = (pending > 0 ? "[!" + pending.ToString(CultureInfo.InvariantCulture) + " " + T("approvals") + ": Ctrl+A] " : "") + "Ctrl+J " + T("Hide dock") + " ";
+            string keys = (pending > 0 ? "[!" + pending.ToString(CultureInfo.InvariantCulture) + " " + T("Needs You") + ": Ctrl+A] " : "") + "Ctrl+J " + T("Hide dock") + " ";
             int kw = TextCells.Width(keys);
             if (kw + TextCells.Width(head) < width) SurfaceText.Draw(surface, width - kw, 0, keys, pending > 0 ? Theme.Warning : rule, kw);
 

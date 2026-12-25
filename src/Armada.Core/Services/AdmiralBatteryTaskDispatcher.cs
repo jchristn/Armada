@@ -2,6 +2,7 @@ namespace Armada.Core.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.Linq;
     using System.Text.Json;
     using System.Threading;
@@ -81,6 +82,13 @@ namespace Armada.Core.Services
         /// </summary>
         public static readonly TimeSpan ReviewHoldGrace = TimeSpan.FromMinutes(2);
 
+        /// <summary>
+        /// How long <see cref="ReleaseAsync"/> waits for a voyage whose stages have all finished to settle before it
+        /// cancels the ones that still hold its slot. A task is graded as soon as its last stage produced work, and the
+        /// voyage settles a moment later.
+        /// </summary>
+        public TimeSpan ReleaseSettleGrace { get; set; } = TimeSpan.FromSeconds(10);
+
         /// <inheritdoc />
         public async Task<int> CancelOrphanedAsync(CancellationToken token = default)
         {
@@ -117,8 +125,26 @@ namespace Armada.Core.Services
             IBatteryTaskDispatcher? replacement = OverrideSource?.Invoke();
             if (replacement != null) return await replacement.ReleaseAsync(voyageId, token).ConfigureAwait(false);
             if (String.IsNullOrEmpty(voyageId)) return 0;
+
+            // A Complete voyage holds no slot (VoyageSlotPolicy.Runnable leaves it out), and under landing mode None its
+            // stages end in WorkProduced: cancelling them would mark the stages that produced the graded work Cancelled.
+            // The last stage is graded as soon as it produced work, and the voyage settles a moment later: while every stage
+            // has finished, wait for that instead of cancelling them.
+            Stopwatch settling = Stopwatch.StartNew();
+            TimeSpan settlePoll = _PollInterval < TimeSpan.FromMilliseconds(250) ? _PollInterval : TimeSpan.FromMilliseconds(250);
+            List<Mission> missions;
+            while (true)
+            {
+                Voyage? voyage = await _Database.Voyages.ReadAsync(voyageId, token).ConfigureAwait(false);
+                if (voyage != null && voyage.Status == VoyageStatusEnum.Complete) return 0;
+                missions = await _Database.Missions.EnumerateByVoyageAsync(voyageId, token).ConfigureAwait(false);
+                bool allFinished = missions.All(m => m.Status == MissionStatusEnum.WorkProduced || !VoyageSlotPolicy.HoldsVoyage(m.Status));
+                if (!allFinished || settling.Elapsed >= ReleaseSettleGrace) break;
+                await Task.Delay(settlePoll, token).ConfigureAwait(false);
+            }
+
             int cancelled = 0;
-            foreach (Mission open in (await _Database.Missions.EnumerateByVoyageAsync(voyageId, token).ConfigureAwait(false)).Where(m => VoyageSlotPolicy.HoldsVoyage(m.Status)))
+            foreach (Mission open in missions.Where(m => VoyageSlotPolicy.HoldsVoyage(m.Status)))
             {
                 try
                 {
@@ -209,7 +235,13 @@ namespace Armada.Core.Services
             {
                 List<Mission> missions = await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, CancellationToken.None).ConfigureAwait(false);
                 current = missions.OrderBy(m => m.CreatedUtc).LastOrDefault();
-                if (current != null && missions.All(m => FinishedStatuses.Contains(m.Status))) break;
+                if (current != null && missions.All(m => FinishedStatuses.Contains(m.Status)) && !await ChecksRunningAsync(missions).ConfigureAwait(false))
+                {
+                    // Read again: the missions read above may predate what the checks wrote before they ended.
+                    List<Mission> checkedMissions = await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, CancellationToken.None).ConfigureAwait(false);
+                    current = checkedMissions.OrderBy(m => m.CreatedUtc).LastOrDefault() ?? current;
+                    break;
+                }
                 if (HeldForReview(missions, DateTime.UtcNow))
                 {
                     // A stage went to a person (a Judge's SPEC_CONFLICT, a review gate) and everything else waits behind it.
@@ -278,6 +310,24 @@ namespace Armada.Core.Services
             }
 
             return result;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        // A mission is WorkProduced from the start of its completion checks: the handler stores a completion mark, moves the
+        // mission, and only then commits, captures the diff and the output, and appends the submitted result. Grading it
+        // before the mark is gone reads an output that is not there yet.
+        private async Task<bool> ChecksRunningAsync(List<Mission> missions)
+        {
+            if (_Database.RecoveryState == null) return false;
+            foreach (Mission mission in missions.Where(m => m.Status == MissionStatusEnum.WorkProduced))
+            {
+                if (await _Database.RecoveryState.ReadAsync(RecoveryStateKinds.Completion, mission.Id, CancellationToken.None).ConfigureAwait(false) != null) return true;
+            }
+
+            return false;
         }
 
         #endregion

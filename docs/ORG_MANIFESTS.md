@@ -57,12 +57,12 @@ armada org apply payments.yaml --reason "Payments team"
 
 Timed on 2026-12-19 on a Mac, the preview and the apply of a first organization took 4 seconds together, and the whole quickstart in
 [GETTING_STARTED.md](../GETTING_STARTED.md#your-first-organization-from-a-file), with the first question to the executive and a grant,
-10 seconds with a scripted agent. Writing the file is your own time. That run stumbled in one place: adding the captain `builder-1`, as
-the checklist asks, does not route to it. Apply the file again after you add it.
+10 seconds with a scripted agent. Writing the file is your own time. One thing to know: when the captain `builder-1` does not
+exist yet, the apply leaves it out of the routing and the checklist asks you to add it. Adding it does not route to it by
+itself; apply the file again after you add it.
 
 The preview prints each step with the line it comes from (hire, change, move, retire, template, skills, card, team
-connection, grant) and the setup
-checklist. Nothing changes until you apply.
+connection, grant) and the setup checklist. Nothing changes until you apply.
 
 ## The file
 
@@ -138,9 +138,9 @@ armada org revert mfa_...
 
 A revert undoes the steps that ran, last first: it retires the employees the apply hired, rolls back the definitions it
 changed, moves employees back, restores the employees it retired (under their old manager when that one is still there),
-puts back the skills, card overrides, standing orders and envelopes they had, pauses the standing orders it made, removes the team connections it made, revokes what it granted and
-restores template text. A restored employee does not get back the reports that moved up or the authority that was
-revoked when it retired. A step whose employee or template
+puts back the skills, card overrides, standing orders and envelopes they had, pauses the standing orders it made,
+removes the team connections it made, revokes what it granted and restores template text. A restored employee does not
+get back the reports that moved up or the authority that was revoked when it retired. A step whose employee or template
 changed again since the apply is left as it is, with the reason, so a revert never throws away a later change. A revert
 takes a signed-in person, and an apply is reverted once.
 

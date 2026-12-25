@@ -34,7 +34,8 @@ namespace Test.Shared.Suites.Services
                 Case("weak_verifier", "A verifier on the weakest tier is never the last word on work of that tier", StrengthAsync),
                 Case("first_pass_rate", "A verified mission counts once, first pass only without a rerun, rework or failed review", FirstPassAsync),
                 Case("stored_and_explained", "A decision stores the chooser, fit, tier and band, and explain_assignment answers from it", ExplainAsync),
-                Case("explain_scope", "A mission of another tenant is not explained", ScopeAsync)
+                Case("explain_scope", "A mission of another tenant is not explained", ScopeAsync),
+                Case("plan_slice_reason", "A slice that the plan gave to an employee says so, also when that employee is below the one that dispatched", SliceReasonAsync)
             });
         }
 
@@ -161,6 +162,17 @@ namespace Test.Shared.Suites.Services
             AssertEqual(1, answer.TrackRecord.Single().FirstPass);
             AssertContains("a person named the captain", answer.Summary);
             AssertContains(fx.Builder.Name, answer.EmployeeReason);
+        }
+
+        private static async Task SliceReasonAsync(AuthorityFixture fx)
+        {
+            Mission slice = await fx.Db.Missions.CreateAsync(new Mission("a slice", "do it")
+            {
+                TenantId = EmployeeFixture.TenantA, UserId = fx.Admin.UserId, VesselId = fx.Vessel1.Id, EmployeeId = fx.Builder.Id, EmployeeName = fx.Builder.Name,
+                Duty = DutyEnum.Build, RequestedByEmployeeId = fx.Vp.Id, ArchitectSourceMissionId = "msn_theplan"
+            }).ConfigureAwait(false);
+            MissionAssignmentExplanation answer = await new AssignmentExplainer(fx.Db).ExplainAsync(fx.Admin, slice.Id).ConfigureAwait(false);
+            AssertContains("was given this slice", answer.EmployeeReason);
         }
 
         private static async Task ScopeAsync(AuthorityFixture fx)

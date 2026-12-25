@@ -2,6 +2,8 @@ namespace Armada.Core.Models
 {
     using System;
     using System.Collections.Generic;
+    using System.Security.Cryptography;
+    using System.Text;
     using System.Text.Json.Serialization;
     using Armada.Core.Enums;
     using Armada.Core.Services;
@@ -188,6 +190,12 @@ namespace Armada.Core.Models
         public string? BasisValue { get; set; } = null;
 
         /// <summary>
+        /// A short hash of the tool and its arguments, as this copy holds them. A client that shows the proposal sends it back
+        /// with an approval, and the approval is refused with ProposalChanged when the proposal asks for something else by then.
+        /// </summary>
+        public string ArgumentsBasis => ArgumentsBasisOf(ToolName, ArgumentsText);
+
+        /// <summary>
         /// What the proposal waits for, or null once decided.
         /// </summary>
         public ProposalWaitEnum? WaitReason
@@ -263,6 +271,13 @@ namespace Armada.Core.Models
         /// </summary>
         public StandingAllowPreview? StandingAllow { get; set; } = null;
 
+        /// <summary>
+        /// For a pending proposal whose permission does not reach the act (Reason OutOfScope): the place it does not reach,
+        /// as narrow as the act, each part with its display name. Only in reads for a person; null otherwise.
+        /// </summary>
+        [CollectionBound(CollectionLimits.MaxLinkedIds)]
+        public List<AuthorityPlace>? MissingPlace { get; set; } = null;
+
         #endregion
 
         #region Private-Members
@@ -282,6 +297,22 @@ namespace Armada.Core.Models
         /// </summary>
         public Proposal()
         {
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// The basis of a tool and its arguments: the first 8 bytes of the SHA-256 of both, as upper-case hex.
+        /// </summary>
+        /// <param name="toolName">Tool name.</param>
+        /// <param name="argumentsText">Arguments as JSON text.</param>
+        /// <returns>16 hex digits.</returns>
+        public static string ArgumentsBasisOf(string? toolName, string? argumentsText)
+        {
+            byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes((toolName ?? String.Empty) + "\n" + (argumentsText ?? String.Empty)));
+            return Convert.ToHexString(hash, 0, 8);
         }
 
         #endregion

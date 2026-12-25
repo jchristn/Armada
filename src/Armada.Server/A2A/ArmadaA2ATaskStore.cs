@@ -170,6 +170,19 @@ namespace Armada.Server.A2A
         // The task as the protocol shows it.
         internal async Task<A2ATask> BuildAsync(A2ATaskBinding binding, CancellationToken token)
         {
+            ArmadaTask? record = null;
+            if (!_Followers.IsFollowing(binding.TaskId))
+            {
+                record = await _Database.AgentTasks.ReadAsync(binding.TaskId, token).ConfigureAwait(false);
+                if (record != null && record.State != binding.ProtocolState)
+                {
+                    // The binding may have been read before the save that ended the following (a handler's last state, as
+                    // Rejected with its armadaCode). That save is in the database by now: read the binding again.
+                    A2ATaskBinding? fresh = await _Database.A2A.ReadBindingAsync(binding.AgentId, binding.ProtocolTaskId, token).ConfigureAwait(false);
+                    if (fresh != null && String.Equals(fresh.TaskId, binding.TaskId, StringComparison.Ordinal)) binding = fresh;
+                }
+            }
+
             A2AStoredState state = ReadState(binding);
             A2ATask task = new A2ATask
             {
@@ -187,16 +200,12 @@ namespace Armada.Server.A2A
             };
 
             // Nobody follows the record now (the Admiral restarted, or the task waits): the record is the truth.
-            if (!_Followers.IsFollowing(binding.TaskId))
+            if (record != null && record.State != binding.ProtocolState)
             {
-                ArmadaTask? record = await _Database.AgentTasks.ReadAsync(binding.TaskId, token).ConfigureAwait(false);
-                if (record != null && record.State != binding.ProtocolState)
-                {
-                    task.Status.State = A2AStateMapping.ToProtocol(record.State);
-                    task.Status.Timestamp = new DateTimeOffset(DateTime.SpecifyKind(record.LastUpdateUtc, DateTimeKind.Utc));
-                    string? said = record.State == AgentTaskStateEnum.Completed ? record.ResultText : AgentTaskStates.IsFinal(record.State) ? record.ErrorText : null;
-                    task.Status.Message = said == null ? null : new Message { Role = Role.Agent, MessageId = "status-" + record.Id + "-" + record.State, TaskId = task.Id, ContextId = task.ContextId, Parts = new List<Part> { Part.FromText(said) } };
-                }
+                task.Status.State = A2AStateMapping.ToProtocol(record.State);
+                task.Status.Timestamp = new DateTimeOffset(DateTime.SpecifyKind(record.LastUpdateUtc, DateTimeKind.Utc));
+                string? said = record.State == AgentTaskStateEnum.Completed ? record.ResultText : AgentTaskStates.IsFinal(record.State) ? record.ErrorText : null;
+                task.Status.Message = said == null ? null : new Message { Role = Role.Agent, MessageId = "status-" + record.Id + "-" + record.State, TaskId = task.Id, ContextId = task.ContextId, Parts = new List<Part> { Part.FromText(said) } };
             }
 
             foreach (AgentTaskEvent step in await _Database.A2A.EnumeratePayloadEventsAsync(binding.TaskId, _MaxHistory, token).ConfigureAwait(false))

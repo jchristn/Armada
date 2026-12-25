@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
@@ -194,8 +195,7 @@ namespace Test.Shared.Suites.Services
 
         private static HarborReleaseHandler Handler(string root, ISecretProvider secrets)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             HarborDockSettings docks = new HarborDockSettings { DocksDirectory = Path.Combine(root, "docks"), ReposDirectory = Path.Combine(root, "repos") };
             return new HarborReleaseHandler(secrets, new ArmadaSettings(), new HarborDockManager(() => docks, logging), new HarborPushLedger(Path.Combine(root, "pushes.json")));
         }
@@ -203,8 +203,7 @@ namespace Test.Shared.Suites.Services
         private static async Task ShortKeyAsync(CancellationToken ct)
         {
             string root = TestTemp.NewDirectory("short-key");
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             CountingSecretProvider secrets = new CountingSecretProvider("abc");
             HarborDockSettings docks = new HarborDockSettings { DocksDirectory = Path.Combine(root, "docks"), ReposDirectory = Path.Combine(root, "repos") };
             using HarborReleaseHandler handler = new HarborReleaseHandler(secrets, new ArmadaSettings(), new HarborDockManager(() => docks, logging), new HarborPushLedger(Path.Combine(root, "pushes.json")));
@@ -219,8 +218,7 @@ namespace Test.Shared.Suites.Services
 
         private static HarborReleaseHandler Handler(string root)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             HostSecretStore store = new HostSecretStore(Path.Combine(root, "held"), new SecretProtector(new MasterKeyProvider(new MemoryCredentialStore(), "held", Path.Combine(root, "held.key"))));
             SecretProviderSet secrets = HeldSecretProvider.ForHarbor("hbr_steps", store, new[] { root }, (tenant, request, token) => throw new InvalidOperationException());
             HarborDockSettings docks = new HarborDockSettings { DocksDirectory = Path.Combine(root, "docks"), ReposDirectory = Path.Combine(root, "repos") };

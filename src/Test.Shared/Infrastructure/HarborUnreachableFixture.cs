@@ -6,6 +6,7 @@ namespace Test.Shared.Infrastructure
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
@@ -126,8 +127,7 @@ namespace Test.Shared.Infrastructure
             fixture._Db = db;
             fixture.Settings = settings;
             fixture.Clock.Advance(DateTimeOffset.UtcNow - fixture.Clock.GetUtcNow());
-            fixture._Logging = new LoggingModule();
-            fixture._Logging.Settings.EnableConsole = false;
+            fixture._Logging = LocalLogging.Create();
 
             fixture.Manager = new HarborConnectionManager(new HarborService(db, fixture._Logging), fixture._Logging, null);
             fixture.Manager.Clock = () => fixture.Clock.GetUtcNow().UtcDateTime;

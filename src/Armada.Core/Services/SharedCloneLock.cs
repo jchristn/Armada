@@ -10,7 +10,7 @@ namespace Armada.Core.Services
     /// One async lock per git repository (keyed by the normalized path of its common git directory). Vessels with the
     /// same repository URL share one clone, and every dock of every such vessel shares that clone's refs, so two git
     /// processes that write refs (fetch, push, prune, update-ref, branch) at the same moment fail with "cannot lock ref".
-    /// <see cref="GitService"/> takes this lock around each such process; nothing else holds it, and it is never held
+    /// <see cref="GitService"/> and <see cref="HarborDockManager"/> take this lock around each such process; nothing else holds it, and it is never held
     /// while waiting for another lock.
     /// Thread safety: every member is safe to call from any thread.
     /// </summary>

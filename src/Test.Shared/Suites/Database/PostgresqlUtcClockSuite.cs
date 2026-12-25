@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Database
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Database.Postgresql;
     using Armada.Core.Enums;
@@ -159,8 +160,7 @@ namespace Test.Shared.Suites.Database
 
                             SkillQuery skillQuery = new SkillQuery { TenantId = tenantId, FromUtc = _FromUtc, ToUtc = _ToUtc, MaxResults = 50 };
                             EnumerationResult<Skill> skillEast = await db.Skills.EnumerateAsync(skillQuery).ConfigureAwait(false);
-                            LoggingModule logging = new LoggingModule();
-                            logging.Settings.EnableConsole = false;
+                            LoggingModule logging = LocalLogging.Create();
                             EnumerationResult<Skill> skillUtc;
                             EnumerationResult<ProjectProfile> profileUtc;
                             using (PostgresqlDatabaseDriver utcDriver = new PostgresqlDatabaseDriver(testDb.ConnectionString + ";Timezone=UTC", logging))
@@ -251,8 +251,7 @@ namespace Test.Shared.Suites.Database
                 string zone = await ScalarAsync(connectionString, "SHOW timezone").ConfigureAwait(false);
                 AssertEqual(NonUtcZone, zone, "the PostgreSQL session time zone is America/New_York");
 
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 using (PostgresqlDatabaseDriver utcDriver = new PostgresqlDatabaseDriver(connectionString + ";Timezone=UTC", logging))
                 {
                     string utcZone = await ScalarAsync(connectionString + ";Timezone=UTC", "SHOW timezone").ConfigureAwait(false);

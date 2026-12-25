@@ -158,8 +158,7 @@ namespace Test.Shared.Suites.Database
 
         private static DatabaseDriver Driver(IsolatedTestDatabase isolated, SchemaPlan plan)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             DatabaseDriver driver = DatabaseDriverFactory.Create(isolated.Settings, logging);
             driver.SchemaPlan = plan;
             return driver;

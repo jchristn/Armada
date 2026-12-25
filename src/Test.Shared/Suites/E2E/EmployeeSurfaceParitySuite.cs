@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.E2E
     using System.Net;
     using System.Net.Http;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -69,7 +70,7 @@ namespace Test.Shared.Suites.E2E
 
                 string created = await McpTestCalls.CallToolAsync(mcp, "create_employee", new { name = "mine", promptTemplateName = "employee.worker", scope = "TenantWide" }).ConfigureAwait(false);
                 AssertContains("UserSpecific", created, "a regular user's employee is user-specific even when TenantWide is requested");
-                using DatabaseDriver stored = DatabaseDriverFactory.Create(fx.Settings.Database, new LoggingModule());
+                using DatabaseDriver stored = DatabaseDriverFactory.Create(fx.Settings.Database, LocalLogging.Create(true));
                 await stored.InitializeAsync(ct).ConfigureAwait(false);
                 Employee mine = (await stored.Employees.ReadByNameAsync("mine", ct).ConfigureAwait(false))!;
                 string edit = await McpTestCalls.CallToolAsync(mcp, "update_employee", new { employeeId = mine.Id, description = "edited" }).ConfigureAwait(false);
@@ -82,7 +83,7 @@ namespace Test.Shared.Suites.E2E
             {
                 using SecurityTestServer fx = await SecurityTestServer.PrepareAsync("127.0.0.1", null).ConfigureAwait(false);
                 await fx.StartAsync().ConfigureAwait(false);
-                LoggingModule quiet = new LoggingModule(); quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 using DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
                 await db.InitializeAsync().ConfigureAwait(false);
                 ModelEndpoint endpoint = await db.ModelEndpoints.CreateAsync(new ModelEndpoint
@@ -142,7 +143,7 @@ namespace Test.Shared.Suites.E2E
             {
                 using SecurityTestServer fx = await SecurityTestServer.PrepareAsync("127.0.0.1", null).ConfigureAwait(false);
                 await fx.StartAsync().ConfigureAwait(false);
-                LoggingModule quiet = new LoggingModule(); quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 using DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
                 await db.InitializeAsync().ConfigureAwait(false);
 
@@ -169,7 +170,7 @@ namespace Test.Shared.Suites.E2E
         {
             using SecurityTestServer fx = await SecurityTestServer.PrepareAsync("127.0.0.1", null).ConfigureAwait(false);
             await fx.StartAsync().ConfigureAwait(false);
-            LoggingModule quiet = new LoggingModule(); quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
             await db.InitializeAsync().ConfigureAwait(false);
             Captain captain = await db.Captains.CreateAsync(new Captain("parity-default") { TenantId = Armada.Core.Constants.DefaultTenantId }).ConfigureAwait(false);
@@ -433,8 +434,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task<DatabaseDriver> OpenDatabaseAsync(SecurityTestServer fx)
         {
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
             await db.InitializeAsync().ConfigureAwait(false);
             return db;
@@ -557,8 +557,7 @@ namespace Test.Shared.Suites.E2E
             /// <param name="server">Started in-process server.</param>
             public void Install(ArmadaServer server)
             {
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 server.RuntimeFactory.Override(AgentRuntimeEnum.ClaudeCode, () =>
                 {
                     TestAgentRuntime runtime = new TestAgentRuntime(logging);

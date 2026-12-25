@@ -10,6 +10,7 @@ namespace Test.Shared.Suites.E2E
     using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Client;
     using Armada.Core.Authorization;
     using Armada.Core.Errors;
@@ -290,8 +291,7 @@ namespace Test.Shared.Suites.E2E
         // The machine that runs the tests may have no mux, or somebody's own, so a Harbor with a stand-in answers for it.
         private static async Task MuxAsync(E2EServerFixture fx, OpenApiRouteTour tour, CancellationToken token)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             HookedHostCommands mux = new HookedHostCommands((request, _) => Task.FromResult(new HostCommandResult
             {
                 ExitCode = 0,

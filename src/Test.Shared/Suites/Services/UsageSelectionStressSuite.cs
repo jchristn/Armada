@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -158,7 +159,7 @@ namespace Test.Shared.Suites.Services
                 settings.UsageSelection.ReservePercent = ReservePercent;
                 settings.UsageSelection.PerAttemptReservationPercent = PerAttemptPercent;
                 settings.UsageSelection.SettlementLagSeconds = 0;
-                LoggingModule logging = new LoggingModule(); logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 StubGitService git = new StubGitService();
                 IDockService docks = new DockService(logging, h.Db, settings, git);
                 CaptainService captains = new CaptainService(logging, h.Db, settings, git, docks);

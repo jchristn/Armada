@@ -617,7 +617,7 @@ namespace Test.Shared.Suites.Services
                     await queue.ProcessQueueAsync();
                     AssertEqual(1, (await store.LoadAsync<RemoteOutage>(RecoveryStateKinds.RemoteOutage)).Single().Value.Tries, "the pause holds");
 
-                    InboxService inbox = new InboxService(testDb.Driver, new LoggingModule());
+                    InboxService inbox = new InboxService(testDb.Driver, LocalLogging.Create(true));
                     AuthContext admin = AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, true, true, "test");
                     AssertEqual(0, (await inbox.EnumerateAsync(admin, new EnumerationQuery())).Objects.Count(i => i.Kind == InboxItemKinds.MergeFailed), "too early to say");
                     mark.Value.SinceUtc = DateTime.UtcNow.AddMinutes(-61);
@@ -856,8 +856,7 @@ namespace Test.Shared.Suites.Services
 
         private static MergeQueueService CreateQueue(DatabaseDriver db, Action<ArmadaSettings>? configure = null)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             ArmadaSettings settings = new ArmadaSettings();
             settings.DocksDirectory = TestTemp.NewDirectory("mq_docks");
             settings.ReposDirectory = TestTemp.NewDirectory("mq_repos");

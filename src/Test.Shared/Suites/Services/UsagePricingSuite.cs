@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Services
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Models;
     using Armada.Core.Services;
     using Armada.Core.Services.Pricing;
@@ -355,8 +356,7 @@ namespace Test.Shared.Suites.Services
 
         private static UsagePricingService Service(StubWeathertopHandler stub, bool enabled)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             WeathertopSettings settings = new WeathertopSettings { Enabled = enabled, BaseUrl = StubUrl };
             return new UsagePricingService(settings, logging, stub);
         }

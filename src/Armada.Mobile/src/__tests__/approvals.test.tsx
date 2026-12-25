@@ -292,7 +292,7 @@ describe('approvals center', () => {
     api.getInboxItem.mockResolvedValue({
       ...ASK_ITEM, options: [{ name: 'approve' }, { name: 'deny' }, { name: 'approve_and_allow' }],
       proposal: {
-        id: 'prp_1', conversationId: 'thr_1', toolName: 'dispatch', argumentsText: '{"vesselId":"vsl_1"}', source: 'Captain', status: 'Pending', summaryText: 'Dispatch 1 mission',
+        id: 'prp_1', conversationId: 'thr_1', toolName: 'dispatch', argumentsText: '{"vesselId":"vsl_1"}', argumentsBasis: '0A1B2C3D4E5F6071', source: 'Captain', status: 'Pending', summaryText: 'Dispatch 1 mission',
         reasonText: 'The login bug blocks the release.', reason: 'MissingAuthority', missingKind: 'Dispatch', employeeId: 'emp_1',
         approvers: [{ userId: 'usr_1', because: 'Owner of Armada' }],
         standingAllow: { employeeId: 'emp_1', employeeName: 'Armada', kind: 'Dispatch', kindText: 'Dispatch', scopes: [{ kind: 'Vessel', value: 'vsl_1' }], approvedBefore: 3, deniedBefore: 0 },
@@ -308,9 +308,23 @@ describe('approvals center', () => {
     expect(screen.getByTestId('proposal-missing-prp_1')).toBeTruthy();
     expect(screen.getByTestId('proposal-allow-prp_1')).toBeTruthy();
     await act(async () => { await fireEvent.press(screen.getByTestId('proposal-approve-prp_1')); });
-    expect(api.answerInboxItem).toHaveBeenCalledWith('prp_1', { option: 'approve', reason: undefined });
+    // The approval runs only the arguments the card showed.
+    expect(api.answerInboxItem).toHaveBeenCalledWith('prp_1', { option: 'approve', reason: undefined, argumentsBasis: '0A1B2C3D4E5F6071' });
     await waitFor(() => expect(screen.getByTestId('inbox-answers')).toHaveTextContent(/Sent/));
     await waitFor(() => expect(screen.getByText('You are all caught up.')).toBeTruthy());
+  });
+
+  it('names the place a permission does not reach from what the server sent, with no lookup of its own', async () => {
+    api.getInbox.mockResolvedValue([ASK_ITEM]);
+    api.getInboxItem.mockResolvedValue({
+      ...ASK_ITEM, options: [{ name: 'approve' }, { name: 'deny' }],
+      proposal: {
+        id: 'prp_1', conversationId: 'thr_1', toolName: 'dispatch', argumentsText: '{"vesselId":"vsl_1"}', source: 'Captain', status: 'Pending', summaryText: 'Dispatch 1 mission',
+        reason: 'OutOfScope', missingKind: 'Dispatch', employeeId: 'emp_1', missingPlace: [{ kind: 'Vessel', value: 'vsl_1', name: 'storefront' }],
+      },
+    } as never);
+    await renderApprovals();
+    await waitFor(() => expect(screen.getByTestId('proposal-missing-prp_1')).toHaveTextContent(/Its permission "Start work" does not reach Vessel: storefront\./));
   });
 
   it.each([['Partner Co', true], [null, false]])('marks a proposal with the peer whose task waits for it (%s)', async (waitingPeerName, marked) => {

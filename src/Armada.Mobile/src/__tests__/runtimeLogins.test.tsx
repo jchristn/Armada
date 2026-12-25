@@ -433,6 +433,8 @@ describe('voyage assignments and mission explanations', () => {
       'Matched by: Requested target',
     ]);
     expect(explanationLines({ targetSource: 'Server' }, new Map(), t)[2].value).toBe('Host default login');
+    // A host default login has no usage reading: its band says so in words, not "Unknown".
+    expect(explanationLines({ targetSource: 'Server', selectedBand: 'Unknown' }, new Map(), t)[2].value).toBe('Host default login, Usage unknown');
   });
 
   it('shows the runtime login step that frees a waiting mission', async () => {

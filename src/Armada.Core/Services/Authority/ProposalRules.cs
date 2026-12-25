@@ -240,6 +240,23 @@ namespace Armada.Core.Services.Authority
         }
 
         /// <summary>
+        /// The place a pending proposal's permission does not reach, with display names, when that is why it asks (OutOfScope).
+        /// </summary>
+        /// <param name="proposal">Proposal.</param>
+        /// <param name="preview">Its standing allowance when already read, or null to read it.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The named place, or null when the proposal does not ask for that reason or no place is known.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when proposal is null.</exception>
+        public async Task<List<AuthorityPlace>?> NameMissingPlaceAsync(Proposal proposal, StandingAllowPreview? preview, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(proposal);
+            if (proposal.Status != ProposalStatusEnum.Pending || proposal.Reason != AuthorityReasonEnum.OutOfScope || !proposal.MissingKind.HasValue || String.IsNullOrEmpty(proposal.TenantId)) return null;
+            preview ??= await PreviewAllowAsync(proposal, token).ConfigureAwait(false);
+            if (preview == null || preview.Scopes.Count == 0) return null;
+            return await new AuthorityPlaceNamer(_Database).NameAsync(proposal.TenantId, preview.Scopes, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Read a mission a proposal is about. Work of 1.x may have no tenant and belongs to the default one, like its proposal.
         /// </summary>
         /// <param name="database">Database driver.</param>

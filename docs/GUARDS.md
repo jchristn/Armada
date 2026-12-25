@@ -79,7 +79,7 @@ accepted. Going back to an earlier state, or committing the same change again, s
 ```bash
 armada guard show                                        # every limit for your tenant and where it comes from
 armada guard set lineageWork 400                         # for the tenant
-armada guard set sendRate 10 --employee "VP of Product"  # for one executive's team
+armada guard set sendRate 10 --employee CEO              # for everyone below one executive
 armada guard set runsPerDay --off                        # switch a guard off
 armada guard set lineageWork --default                   # back to what applies above it
 ```

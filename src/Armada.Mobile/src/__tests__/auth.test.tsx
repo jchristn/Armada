@@ -7,6 +7,7 @@ import { AppState } from 'react-native';
 import * as client from 'armada-ai-client';
 import type { WhoAmIResult } from 'armada-ai-client/types/models';
 import { AuthProvider, LOCK_AFTER_BACKGROUND_MS, useAuth } from '../auth/AuthContext';
+import { SAVED_ITEM_FORMAT } from '../auth/savedCredentials';
 import { PREF_KEYS } from '../storage/prefs';
 import { tokenKey } from '../storage/secure';
 
@@ -293,7 +294,7 @@ describe('ending the session on the server', () => {
     fetchMock.mockResolvedValue({ ok: true, status: 204, text: async () => '' });
     const { result } = await signedIn();
     const key = `armada.elevation.${result.current.activeProfile!.id}`;
-    expect(JSON.parse(secureStore.get(key)!)).toEqual({ secret: SECRET });
+    expect(JSON.parse(secureStore.get(key)!)).toEqual({ secret: SECRET, format: SAVED_ITEM_FORMAT });
     await act(async () => { await result.current.logout(); });
     expect(ended()).toEqual([['DELETE', 'http://10.0.2.2:44010/api/v1/account/session', 'tok_1']]);
     expect(result.current.sessionLeftOpen).toBe(false);

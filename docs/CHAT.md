@@ -265,7 +265,7 @@ cannot be a feed.
 | Rule | How |
 |---|---|
 | One thread for each piece of work | The first post names the work: the title of its first mission, or what was first said about it. What follows is in its order, each post under the name of the employee who said it |
-| What shows up | What employees say to each other: a reviewer's findings and the author's answers, consults, messages, assignments, escalations. A Judge that passes the work of a voyage in which nobody raised a finding posts one line, "Review passed: nothing to fix in the work of ...", under its name; where a finding was raised, its closing says it instead. The stages themselves are not posted |
+| What shows up | What employees say to each other: a reviewer's findings and the author's answers, consults, messages, assignments, escalations. When the employee judging a voyage passes its work and nobody raised a finding, it posts one line under its name, "Review passed: nothing to fix in the work of ..."; where a finding was raised, its closing says it instead. The stages themselves are not posted |
 | People and outside agents | Have no name of their own in the channel, so Armada writes it before their text |
 | A linked person answers in the thread | It becomes a message to the employees who spoke there, or to the ones it names with `@` |
 | What is not shown | Calls of tools, reasoning and the text of conversations in an office |
@@ -301,7 +301,8 @@ to let nobody answer from chat again):
 Every approval stays with a signed-in person, as do the answers that need proof, a confirmation or words. Those are given in Armada.
 
 **When a click counts.** It counts once, for a linked account that the link lets write, with the rights that person has in Armada when they
-click. A click on a card that changed meanwhile does nothing, and the thread says why. Text is never an answer, whatever it says.
+click. A click on a card that changed meanwhile does nothing, and the thread says why. That holds for a change the card
+does not show too: a proposal whose arguments changed under the same summary is drawn again and asked anew. Text is never an answer, whatever it says.
 
 ## Who can read it
 

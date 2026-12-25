@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -53,6 +54,35 @@ namespace Test.Shared.Suites.Services
                     AssertEqual("Could not land", items.Single(i => i.Kind == InboxItemKinds.LandingFailed).EntityName, "landing failed");
                     AssertEqual("stuck-1", items.Single(i => i.Kind == InboxItemKinds.StalledCaptain).EntityName, "captain");
                 }
+            }));
+
+            cases.Add(CaseAsync("mission_names_its_vessel_and_employee", "A failed mission's item names its vessel and the employee whose work it is, so its card says where it belongs", async () =>
+            {
+                using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync())
+                {
+                    DatabaseDriver db = testDb.Driver;
+                    Vessel vessel = await db.Vessels.CreateAsync(new Vessel("payments-api", "https://example.invalid/repo"));
+                    Employee engineer = await db.Employees.CreateAsync(new Employee("Software Engineer", "employee.worker"));
+                    await db.Missions.CreateAsync(new Mission("Append line") { Status = MissionStatusEnum.Failed, VesselId = vessel.Id, EmployeeId = engineer.Id });
+                    await db.Missions.CreateAsync(new Mission("No vessel") { Status = MissionStatusEnum.Failed });
+
+                    InboxService inbox = new InboxService(db, CreateLogging());
+                    List<InboxItem> items = await InboxTestPages.AllAsync(inbox, AuthContext.Authenticated("ten_inbox", "usr_inbox", true, false, "Test"));
+                    InboxItem failed = items.Single(i => i.EntityName == "Append line");
+                    AssertEqual(vessel.Id, failed.VesselId, "vessel id");
+                    AssertEqual("payments-api", failed.VesselName, "vessel name");
+                    AssertEqual("Software Engineer", failed.EmployeeName, "employee name");
+                    InboxItem alone = items.Single(i => i.EntityName == "No vessel");
+                    AssertNull(alone.VesselName, "a mission without a vessel names none");
+                }
+            }));
+
+            cases.Add(CaseAsync("mission_names_read_once_per_page", "The vessel and employee names of a page of missions are read in one query each, not one for each card", async () =>
+            {
+                int few = await NameReadsForPageAsync(3);
+                int many = await NameReadsForPageAsync(25);
+                AssertTrue(many <= 4, "a page of 25 missions from 25 vessels and 25 employees reads their names in a few calls, not " + many);
+                AssertEqual(few, many, "the name reads of a page do not grow with its rows");
             }));
 
             cases.Add(CaseAsync("no_category_cap", "Every failed mission is in the inbox: 181 failed missions list as 181, not a capped 100", async () =>
@@ -114,10 +144,44 @@ namespace Test.Shared.Suites.Services
 
         #region Private-Methods
 
+        private static async Task<int> NameReadsForPageAsync(int missions)
+        {
+            string path = TestTemp.NewFile("inbox-reads", ".db");
+            try
+            {
+                TestDatabaseHelper.SeedDatabaseFile(path);
+                using (CallCountingSqliteDriver db = new CallCountingSqliteDriver("Data Source=" + path + ";Pooling=False", CreateLogging()))
+                {
+                    for (int i = 0; i < missions; i++)
+                    {
+                        Vessel vessel = await db.Vessels.CreateAsync(new Vessel("reads-vessel-" + i, "https://example.invalid/repo" + i));
+                        Employee employee = await db.Employees.CreateAsync(new Employee("Reads Employee " + i, "employee.worker"));
+                        await db.Missions.CreateAsync(new Mission("Failed " + i) { Status = MissionStatusEnum.Failed, VesselId = vessel.Id, EmployeeId = employee.Id });
+                    }
+
+                    db.Reset();
+                    EnumerationResult<InboxItem> page = await new InboxService(db, CreateLogging()).EnumerateAsync(AuthContext.Authenticated("ten_inbox", "usr_inbox", true, false, "Test"), new EnumerationQuery(25));
+                    int reads = db.Total;
+                    List<InboxItem> failed = page.Objects.Where(i => i.Kind == InboxItemKinds.Failed).ToList();
+                    AssertEqual(missions, failed.Count, "failed items");
+                    foreach (InboxItem item in failed)
+                    {
+                        AssertTrue(item.VesselName != null && item.VesselName.StartsWith("reads-vessel-", StringComparison.Ordinal), "vessel name of " + item.EntityName);
+                        AssertTrue(item.EmployeeName != null && item.EmployeeName.StartsWith("Reads Employee ", StringComparison.Ordinal), "employee name of " + item.EntityName);
+                    }
+
+                    return reads;
+                }
+            }
+            finally
+            {
+                TestTemp.TryDelete(path);
+            }
+        }
+
         private static LoggingModule CreateLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

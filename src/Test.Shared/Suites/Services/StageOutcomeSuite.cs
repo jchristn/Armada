@@ -822,7 +822,8 @@ namespace Test.Shared.Suites.Services
                 // Hangs: the exit waits at most the wait timeout, and a later exit does not wait for the same probe.
                 int hangingCalls = 0;
                 StageProvenanceProbe hanging = new StageProvenanceProbe(CreateLogging());
-                hanging.WaitTimeout = TimeSpan.FromMilliseconds(200);
+                // The wait is long enough that a second wait shows above the cost of the record itself on a loaded machine.
+                hanging.WaitTimeout = TimeSpan.FromMilliseconds(1000);
                 hanging.RuntimeVersionProbe = async (c, h, ep, ct) => { Interlocked.Increment(ref hangingCalls); await Task.Delay(Timeout.Infinite, ct).ConfigureAwait(false); return "never"; };
                 hanging.ModelDigestProbe = async (ep, m, h, ct) => { await Task.Delay(Timeout.Infinite, ct).ConfigureAwait(false); return "never"; };
                 StageOutcomeService hangingService = new StageOutcomeService(db, CreateLogging(), hanging);
@@ -832,11 +833,11 @@ namespace Test.Shared.Suites.Services
                 AssertNotNull(slow, "recorded despite a hanging probe");
                 AssertNull(slow!.RuntimeVersion, "version null on timeout");
                 AssertNull(slow.ModelDigest, "digest null on timeout");
-                AssertTrue(firstMs < 3000, "bounded by the wait timeout, took " + firstMs + " ms");
+                AssertTrue(firstMs < 5000, "bounded by the wait timeout, took " + firstMs + " ms");
                 watch.Restart();
                 StageOutcome? again = await hangingService.RecordAttemptAsync(capture).ConfigureAwait(false);
                 AssertNull(again!.RuntimeVersion, "still null");
-                AssertTrue(watch.ElapsedMilliseconds < 150, "a probe already running is not waited for again, took " + watch.ElapsedMilliseconds + " ms");
+                AssertTrue(watch.ElapsedMilliseconds < 500, "a probe already running is not waited for again, took " + watch.ElapsedMilliseconds + " ms");
                 AssertEqual(1, hangingCalls, "the running probe is not started twice");
 
                 // Answers nothing: null is remembered for the failure cache duration, then tried again.
@@ -1330,8 +1331,7 @@ namespace Test.Shared.Suites.Services
 
         private static LoggingModule CreateLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 
@@ -1404,7 +1404,9 @@ namespace Test.Shared.Suites.Services
             public void Dispose()
             {
                 try { _Listener.Stop(); } catch (ObjectDisposedException) { }
-                _Listener.Close();
+                // After Stop, the managed listener's Close binds the port again to remove its prefix, and throws AddressAlreadyInUse
+                // when another process took the port meanwhile (LocalRegistryHost, FakeSlack and FakeTeams do the same).
+                try { _Listener.Close(); } catch (HttpListenerException) { } catch (ObjectDisposedException) { }
                 try { _Loop.Wait(2000); } catch (AggregateException) { }
             }
 

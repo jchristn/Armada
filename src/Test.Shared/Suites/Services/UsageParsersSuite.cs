@@ -11,6 +11,7 @@ namespace Test.Shared.Suites.Services
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Protocol;
@@ -823,8 +824,7 @@ namespace Test.Shared.Suites.Services
 
         private static LoggingModule CreateLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 
@@ -1084,7 +1084,9 @@ namespace Test.Shared.Suites.Services
             public void Dispose()
             {
                 try { _Listener.Stop(); } catch (ObjectDisposedException) { }
-                _Listener.Close();
+                // After Stop, the managed listener's Close binds the port again to remove its prefix, and throws AddressAlreadyInUse
+                // when another process took the port meanwhile (LocalRegistryHost, FakeSlack and FakeTeams do the same).
+                try { _Listener.Close(); } catch (HttpListenerException) { } catch (ObjectDisposedException) { }
                 try { _Loop.Wait(2000); } catch (AggregateException) { }
             }
 

@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.E2E
     using System.Net.Http;
     using System.Net.Http.Headers;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Client;
     using Armada.Client.Socket;
     using Armada.Core.Database;
@@ -237,8 +238,7 @@ namespace Test.Shared.Suites.E2E
 
         private static async Task<DatabaseDriver> OpenAsync(E2EServerFixture fx)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             DatabaseDriver db = DatabaseDriverFactory.Create(new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(fx.TempDir, "armada.db") }, logging);
             await db.InitializeAsync().ConfigureAwait(false);
             return db;

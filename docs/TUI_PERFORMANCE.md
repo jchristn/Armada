@@ -10,8 +10,8 @@ The `Tui.Performance` suite in `src/Test.Shared/Suites/Tui/TuiPerformanceSuite.c
 to the file named by `ARMADA_TUI_PERF_REPORT` when that is set:
 
 ```bash
-ARMADA_TUI_PERF_REPORT=/tmp/tui-perf.txt ARMADA_TEST_SUITES=Tui.Performance \
-  dotnet run --project src/Test.Automated --framework net10.0
+ARMADA_TUI_PERF_REPORT=/tmp/tui-perf.txt \
+  dotnet run --project src/Test.Automated --framework net10.0 -- --suites Tui.Performance
 ```
 
 The assertions use generous limits (several times the numbers below) so the suite catches order-of-magnitude
@@ -20,8 +20,10 @@ the real loop runs for two seconds with no input, so it includes every thread in
 
 ## Results
 
-Measured on an Apple M5 Max, .NET 10, Debug build, terminal 120x40 (grids) or 140x45 (Ask, the conversation screen that is now called Executives). "Before" is the code before
-the changes, measured with the same harness; times are means unless noted.
+Measured on an Apple M5 Max, .NET 10, Debug build, terminal 120x40 (grids) or 140x45 (the conversation screen).
+"Ask" below is the conversation screen with an executive, which the code still calls Ask (`Screens/Ask`); the screen is
+named Executives. "Before" is the code before the changes, measured with the same harness; times are means unless
+noted.
 
 | Measurement | Before | After |
 |-------------|--------|-------|

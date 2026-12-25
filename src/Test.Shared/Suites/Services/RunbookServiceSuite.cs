@@ -304,8 +304,7 @@ namespace Test.Shared.Suites.Services
 
         private static RunbookService CreateService(DatabaseDriver database)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return new RunbookService(database, logging);
         }
 

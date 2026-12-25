@@ -381,8 +381,7 @@ namespace Test.Shared.Suites.Services
                 Captain = new Captain("launch-plan-captain", runtime) { TenantId = Constants.DefaultTenantId, UserId = Constants.DefaultUserId, Model = "captain-model" };
                 Dock = new Dock { BranchName = "armada/launch-plan", WorktreePath = _Worktree };
 
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 AgentRuntimeFactory factory = new AgentRuntimeFactory(logging);
                 Capture.ReplaceRuntimes(factory, logging);
                 factory.LoginResolver = new FixedLoginResolver(() => Login);
@@ -447,8 +446,7 @@ namespace Test.Shared.Suites.Services
 
             public Task<AgentLaunchPlan> PlanAsync(string instructions)
             {
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 return _Handler.LaunchPlanner.PlanAsync(new AgentLaunchContext
                 {
                     Runtime = new ClaudeCodeRuntime(logging),

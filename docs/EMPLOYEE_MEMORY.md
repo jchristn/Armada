@@ -1,6 +1,7 @@
 # Employee memory
 
-An employee remembers what it learns between runs. Since 2.0.0 its memory has three scopes beside the tenant memories of 1.x:
+An employee remembers what it learns between runs. Its memory has three scopes of its own, beside the tenant memories that
+Armada has kept since 1.x:
 
 | Scope | Belongs to | Read by | Written by |
 |---|---|---|---|
@@ -82,7 +83,8 @@ continues the harness session of its last completed turn: the first turn starts 
 (`--session-id`), and later turns continue it (`--resume`) with only the messages the session has not seen and Armada's note.
 A turn runs fresh, with the whole prompt and a new session, when the setting is off, the captain is another runtime or runs on
 a Harbor, another captain answered last, the last turn did not complete, or messages fell out of the history window. A session
-that cannot be continued (the harness lost it) runs the turn fresh at once.
+that cannot be continued (the harness lost it) runs the turn fresh at once. A continued turn that ran past its time limit is
+never run again fresh: it may have dispatched work before the deadline, and a second run could dispatch it twice.
 
 The tool results of earlier turns stay in a continued session. Each such turn therefore opens with a reminder that records
 change and have to be read again, since a model otherwise answers from what it read before.
@@ -92,7 +94,7 @@ added.
 
 Each turn records whether it continued a session and how long its prompt was (`turns.session_resumed`,
 `turns.prompt_chars`), and `armada_sessions_turns_total` and `armada_sessions_prompt_chars` count them by outcome. Codex, Mux,
-OpenCode and Antigravity can resume too, but by an id their harness chooses; until Armada captures it their turns run fresh
+OpenCode and Antigravity resume by an id their harness chooses, which Armada does not capture, so their turns always run fresh
 ([CAPTAINS.md](CAPTAINS.md)). The wakes of a standing order continue a session of their own under the same rules: a row of
 `run_sessions` with owner kind `StandingOrder`, apart from the session of the management thread they run in. The employee's
 pinned notes are in every wake, also in one that continues a session.

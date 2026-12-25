@@ -1,7 +1,7 @@
 # Setting up Slack
 
-This page connects one Slack workspace to Armada, step by step, for a person who has never done it. It takes about 15
-minutes. What chat does once it works is in [CHAT.md](CHAT.md); Microsoft Teams is in [SETUP_TEAMS.md](SETUP_TEAMS.md); the
+Follow this page to connect one Slack workspace to Armada, step by step. It is written for a person who has never done it,
+and it takes about 15 minutes. What chat does once it works is in [CHAT.md](CHAT.md); Microsoft Teams is in [SETUP_TEAMS.md](SETUP_TEAMS.md); the
 full exit check with a real workspace is in [CHAT_REAL_WORKSPACE_CHECK.md](CHAT_REAL_WORKSPACE_CHECK.md).
 
 Everything here happens in **your tenant**: the tenant you sign in to. Each tenant of an Admiral connects its own Slack app
@@ -60,9 +60,9 @@ armada whoami --server https://armada.example.com
 The manifest tells Slack everything about the app: its name, its bot user, the scopes, the events and that Socket Mode is on.
 
 **Dashboard.** Go to **Settings**, the **Integrations** tab, **Chat** (the address is `/dashboard/server?tab=integrations&part=chat`). With no connection yet you
-see two cards; choose **Connect Slack** (with a connection already there, **Connect Slack** is a button at the top right).
+see two cards: choose **Connect Slack**. With a connection already there, **Connect Slack** is a button at the top right.
 The page **Connect Slack** opens. Its first step, **Create the app**, has the button **Create the app in Slack**: it opens
-Slack with the manifest filled in. If nothing is filled in, open **Nothing filled in?**, and choose **Copy the manifest**.
+Slack with the manifest filled in. If nothing is filled in, open **Nothing filled in?** and choose **Copy the manifest**.
 
 **CLI.**
 
@@ -215,9 +215,9 @@ is not found, paste the channel's link instead.
 Answers to people need no permission. For an employee to post on its own (a report, a warning) in a linked channel, give it
 **UseChat** for that channel, with a limit of posts an hour. Without it, what it writes waits in Needs You as a proposal.
 
-**Dashboard.** **Organization**, the employee, the **Permissions** tab, **Give a permission**. In **What it may do** choose
-**Write first in a chat channel**, in **In which channels?** pick the channel (or **Every linked channel of
-Slack**), set **Most posts an hour in each channel (optional)**, then **Give permission**. You may be asked for your password.
+**Dashboard.** **Organization**, the employee, the **Permissions** tab, **Give a permission**. In **What it may do**, choose
+**Write first in a chat channel**. In **In which channels?**, pick the channel (or **Every linked channel of
+Slack**). Set **Most posts an hour in each channel (optional)**, then choose **Give permission**. You may be asked for your password.
 
 **CLI.**
 

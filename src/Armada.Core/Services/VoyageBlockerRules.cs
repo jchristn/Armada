@@ -73,9 +73,10 @@ namespace Armada.Core.Services
         /// </summary>
         /// <param name="reason">The blocker reason.</param>
         /// <param name="mission">The stage.</param>
+        /// <param name="detailCode">The blocker's detail code, such as the assignment blocker reason; null when none.</param>
         /// <returns>The actions, most useful first; empty when the blocker clears by itself.</returns>
         /// <exception cref="ArgumentNullException">Thrown when mission is null.</exception>
-        public static List<VoyageBlockerAction> ActionsFor(VoyageBlockerReasonEnum reason, Mission mission)
+        public static List<VoyageBlockerAction> ActionsFor(VoyageBlockerReasonEnum reason, Mission mission, string? detailCode = null)
         {
             ArgumentNullException.ThrowIfNull(mission);
             List<VoyageBlockerAction> actions = new List<VoyageBlockerAction>();
@@ -104,6 +105,10 @@ namespace Armada.Core.Services
                 case VoyageBlockerReasonEnum.NoEligibleCaptain:
                 case VoyageBlockerReasonEnum.WaitingForCapacity:
                 case VoyageBlockerReasonEnum.BackingOff:
+                    if (mission.Status == MissionStatusEnum.Pending
+                        && detailCode == nameof(MissionAssignmentBlockerReasonEnum.VesselVoyageLimit)
+                        && !String.IsNullOrEmpty(mission.VesselId))
+                        actions.Add(Action(VoyageBlockerActionEnum.EditVessel, "PUT", "/api/v1/vessels/" + mission.VesselId, "Let the vessel run more voyages at once (MaxParallelVoyages)"));
                     if (mission.Status == MissionStatusEnum.Pending)
                         actions.Add(Action(VoyageBlockerActionEnum.ChooseCaptain, "POST", path + "/restart", "Run the stage on a captain you choose (requestedCaptainId)"));
                     break;

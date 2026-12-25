@@ -2,6 +2,7 @@ namespace Test.Shared.Suites.Services
 {
     using System.Linq;
     using System.Reflection;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -259,7 +260,7 @@ namespace Test.Shared.Suites.Services
             private TestDatabase _Fixture = null!;
             internal DatabaseDriver Db => _Fixture.Driver;
             internal ArmadaSettings Settings = new ArmadaSettings();
-            internal LoggingModule Log = new LoggingModule();
+            internal LoggingModule Log = LocalLogging.Create(true);
             internal StubGitService Git = new StubGitService();
             internal DockService Docks = null!; internal CaptainService Captains = null!;
             internal MissionService Missions = null!; internal AdmiralService Admiral = null!;

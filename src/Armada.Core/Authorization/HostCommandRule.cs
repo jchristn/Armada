@@ -197,6 +197,18 @@ namespace Armada.Core.Authorization
         }
 
         /// <summary>
+        /// Whether a tool can store a command that runs on a host. Such a call has its own path to a person (a proposal a server
+        /// administrator answers with an elevation, or a standing approval), so it is not refused as a server-wide act.
+        /// </summary>
+        /// <param name="tool">Tool name; null is none.</param>
+        /// <returns>True for a tool that can store a command.</returns>
+        public static bool StoresCommand(string? tool)
+        {
+            if (String.IsNullOrEmpty(tool)) return false;
+            return String.Equals(tool, PackFileTool, StringComparison.Ordinal) || _StoreTools.Contains(tool);
+        }
+
+        /// <summary>
         /// The kind of act on a host a proposed call performs: storing a command, running a check with a command of its own, or
         /// running a fleet action that runs a command. Null for a call that does none of these.
         /// </summary>

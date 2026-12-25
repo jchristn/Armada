@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Services.Health;
     using Armada.Core.Settings;
@@ -163,8 +164,7 @@ namespace Test.Shared.Suites.Services
             {
                 string root = Fixture(new Dictionary<string, string> { { "Jenkinsfile", "pipeline {}" }, { "COPYING", "GPL" }, { "src/README.txt", "nested readme does not count" } });
                 Armada.Core.Models.Vessel vessel = new Armada.Core.Models.Vessel("ci", "https://example.com/ci.git");
-                SyslogLogging.LoggingModule logging = new SyslogLogging.LoggingModule();
-                logging.Settings.EnableConsole = false;
+                SyslogLogging.LoggingModule logging = LocalLogging.Create();
                 VesselHealthContext context = new VesselHealthContext(vessel, Armada.Core.Constants.DefaultTenantId, new RepositoryHealthSettings(), null, new Armada.Core.Services.GitService(logging));
                 context.EvaluatedPath = root;
                 context.RepositoryAvailable = true;

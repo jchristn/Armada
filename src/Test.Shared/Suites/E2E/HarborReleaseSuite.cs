@@ -130,7 +130,7 @@ namespace Test.Shared.Suites.E2E
 
             Armada.Core.Database.DatabaseDriver database = rig.Server.Server!.Database;
             AuthContext admin = AuthContext.Authenticated(Constants.DefaultTenantId, Constants.DefaultUserId, true, true, "Test");
-            InboxItem item = (await new InboxService(database, new SyslogLogging.LoggingModule()).EnumerateAsync(admin, new EnumerationQuery()).ConfigureAwait(false)).Objects.Single(i => i.EntityId == release);
+            InboxItem item = (await new InboxService(database, LocalLogging.Create(true)).EnumerateAsync(admin, new EnumerationQuery()).ConfigureAwait(false)).Objects.Single(i => i.EntityId == release);
             AssertContains("Release stopped", item.Title);
             AssertContains("harbor-key", item.Detail ?? "");
 

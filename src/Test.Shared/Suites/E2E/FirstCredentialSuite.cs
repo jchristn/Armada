@@ -131,8 +131,7 @@ namespace Test.Shared.Suites.E2E
             string lost = Value(Path.Combine(data, FirstCredentialService.NoticeFileName), "Password: ");
             AuthenticateResult old = await CredentialApi.SignInAsync(client, lost).ConfigureAwait(false);
 
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             string code;
             using (DatabaseDriver driver = DatabaseDriverFactory.Create(Sqlite(data), logging))
             {
@@ -429,8 +428,7 @@ namespace Test.Shared.Suites.E2E
 
         private static LoggingModule Quiet()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

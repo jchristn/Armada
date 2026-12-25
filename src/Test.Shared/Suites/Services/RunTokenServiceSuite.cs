@@ -240,7 +240,7 @@ namespace Test.Shared.Suites.Services
         {
             public DatabaseDriver Db { get; set; } = null!;
 
-            public LoggingModule Logging { get; } = new LoggingModule();
+            public LoggingModule Logging { get; } = LocalLogging.Create(true);
 
             public AuthenticationService Service { get; set; } = null!;
 

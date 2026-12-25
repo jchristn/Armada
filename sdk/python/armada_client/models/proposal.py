@@ -19,6 +19,7 @@ from ..wire import camel_names, utc_text
 
 if TYPE_CHECKING:
     from ..models.authority_approver import AuthorityApprover
+    from ..models.authority_place import AuthorityPlace
     from ..models.standing_allow_preview import StandingAllowPreview
 
 
@@ -34,6 +35,7 @@ _WIRE_NAMES = camel_names(
     "Status",
     "CreatedUtc",
     "LastUpdateUtc",
+    "ArgumentsBasis",
     "FilesChanged",
     "LinesAdded",
     "LinesRemoved",
@@ -67,6 +69,7 @@ _WIRE_NAMES = camel_names(
     "DiffText",
     "Approvers",
     "StandingAllow",
+    "MissingPlace",
 )
 
 
@@ -83,6 +86,7 @@ class Proposal:
         status (ProposalStatusEnum):
         created_utc (datetime.datetime):
         last_update_utc (datetime.datetime):
+        arguments_basis (str):
         files_changed (int):
         lines_added (int):
         lines_removed (int):
@@ -116,6 +120,7 @@ class Proposal:
         diff_text (None | str | Unset):
         approvers (list[AuthorityApprover] | None | Unset):
         standing_allow (None | StandingAllowPreview | Unset):
+        missing_place (list[AuthorityPlace] | None | Unset):
     """
 
     id: str
@@ -127,6 +132,7 @@ class Proposal:
     status: ProposalStatusEnum
     created_utc: datetime.datetime
     last_update_utc: datetime.datetime
+    arguments_basis: str
     files_changed: int
     lines_added: int
     lines_removed: int
@@ -160,6 +166,7 @@ class Proposal:
     diff_text: None | str | Unset = UNSET
     approvers: list[AuthorityApprover] | None | Unset = UNSET
     standing_allow: None | StandingAllowPreview | Unset = UNSET
+    missing_place: list[AuthorityPlace] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -182,6 +189,8 @@ class Proposal:
         created_utc = utc_text(self.created_utc)
 
         last_update_utc = utc_text(self.last_update_utc)
+
+        arguments_basis = self.arguments_basis
 
         files_changed = self.files_changed
 
@@ -393,6 +402,18 @@ class Proposal:
         else:
             standing_allow = self.standing_allow
 
+        missing_place: list[dict[str, Any]] | None | Unset
+        if isinstance(self.missing_place, Unset):
+            missing_place = UNSET
+        elif isinstance(self.missing_place, list):
+            missing_place = []
+            for missing_place_type_0_item_data in self.missing_place:
+                missing_place_type_0_item = missing_place_type_0_item_data.to_dict()
+                missing_place.append(missing_place_type_0_item)
+
+        else:
+            missing_place = self.missing_place
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -406,6 +427,7 @@ class Proposal:
                 "Status": status,
                 "CreatedUtc": created_utc,
                 "LastUpdateUtc": last_update_utc,
+                "ArgumentsBasis": arguments_basis,
                 "FilesChanged": files_changed,
                 "LinesAdded": lines_added,
                 "LinesRemoved": lines_removed,
@@ -471,12 +493,15 @@ class Proposal:
             field_dict["Approvers"] = approvers
         if standing_allow is not UNSET:
             field_dict["StandingAllow"] = standing_allow
+        if missing_place is not UNSET:
+            field_dict["MissingPlace"] = missing_place
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.authority_approver import AuthorityApprover  # noqa: PLC0415
+        from ..models.authority_place import AuthorityPlace  # noqa: PLC0415
         from ..models.standing_allow_preview import StandingAllowPreview  # noqa: PLC0415
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
@@ -497,6 +522,8 @@ class Proposal:
         created_utc = datetime.datetime.fromisoformat(d.pop("CreatedUtc"))
 
         last_update_utc = datetime.datetime.fromisoformat(d.pop("LastUpdateUtc"))
+
+        arguments_basis = d.pop("ArgumentsBasis")
 
         files_changed = d.pop("FilesChanged")
 
@@ -859,6 +886,28 @@ class Proposal:
 
         standing_allow = _parse_standing_allow(d.pop("StandingAllow", UNSET))
 
+        def _parse_missing_place(data: object) -> list[AuthorityPlace] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                missing_place_type_0 = []
+                _missing_place_type_0 = data
+                for missing_place_type_0_item_data in _missing_place_type_0:
+                    missing_place_type_0_item = AuthorityPlace.from_dict(missing_place_type_0_item_data)
+
+                    missing_place_type_0.append(missing_place_type_0_item)
+
+                return missing_place_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[AuthorityPlace] | None | Unset, data)
+
+        missing_place = _parse_missing_place(d.pop("MissingPlace", UNSET))
+
         proposal = cls(
             id=id,
             conversation_id=conversation_id,
@@ -869,6 +918,7 @@ class Proposal:
             status=status,
             created_utc=created_utc,
             last_update_utc=last_update_utc,
+            arguments_basis=arguments_basis,
             files_changed=files_changed,
             lines_added=lines_added,
             lines_removed=lines_removed,
@@ -902,6 +952,7 @@ class Proposal:
             diff_text=diff_text,
             approvers=approvers,
             standing_allow=standing_allow,
+            missing_place=missing_place,
         )
 
         proposal.additional_properties = d

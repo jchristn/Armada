@@ -10,19 +10,20 @@ name: 02-navigate
     timeout: 30000
 - tapOn:
     id: "tab-work"
-# The Work tab opens on Home (W2.1); the Work destinations follow the overview.
+# The Work tab opens on Home (W2.1); every place of the app is in the menu drawer (the Menu tab).
 - extendedWaitUntil:
     visible:
       id: "home-screen"
     timeout: 10000
-# The group header first: centering Missions (the group's last row) scrolls the header off a phone screen.
-# Home is long; on a loaded host each emulator swipe can take seconds.
-- scrollUntilVisible:
-    element: "OPERATIONS"
-    direction: DOWN
-    timeout: 60000
-- assertVisible: "OPERATIONS"
 - takeScreenshot: work
+- tapOn:
+    id: "tab-more"
+- extendedWaitUntil:
+    visible:
+      id: "nav-drawer"
+    timeout: 10000
+- assertVisible: "WORK"
+- takeScreenshot: menu-drawer
 - scrollUntilVisible:
     element:
       id: "nav-/missions"
@@ -38,17 +39,19 @@ name: 02-navigate
 # Tapping the active tab pops its stack to the root (works the same on iOS and Android).
 - tapOn:
     id: "tab-work"
-# Vessels is near the end of the list, so it cannot be scrolled to the center; fully visible is enough.
+# The menu button at the top left of a tab's first screen opens the same drawer.
+- tapOn:
+    id: "header-menu"
+- extendedWaitUntil:
+    visible:
+      id: "nav-drawer"
+    timeout: 10000
 - scrollUntilVisible:
     element:
       id: "nav-/vessels"
     direction: DOWN
     visibilityPercentage: 100
-# iOS counts a row the scroll view has clipped (under the tab bar) as visible; lift it clear before tapping.
-- swipe:
-    start: "50%, 60%"
-    end: "50%, 40%"
-    duration: 600
+    centerElement: true
 - tapOn:
     id: "nav-/vessels"
 - extendedWaitUntil:
@@ -76,9 +79,9 @@ name: 02-navigate
     id: "tab-more"
 - extendedWaitUntil:
     visible:
-      id: "more-menu"
+      id: "nav-drawer"
     timeout: 10000
-- assertVisible: "CONFIGURATION"
+- assertVisible: "SETUP"
 - scrollUntilVisible:
     element:
       id: "nav-/preferences"
@@ -99,4 +102,4 @@ name: 02-navigate
 - tapOn:
     id: "tab-more"
 - assertVisible:
-    id: "more-menu"
+    id: "nav-drawer"

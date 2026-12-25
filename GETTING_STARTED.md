@@ -12,7 +12,7 @@ where you start:
 | Run it in containers | [Running with Docker](#running-with-docker) |
 | Know what 2.0 lets you do that 1.7 did not | [docs/WHATS_NEW_2.0.md](docs/WHATS_NEW_2.0.md) |
 
-> **Security Note:** Armada runs AI agent captains with permission-bypassing flags enabled by default (e.g. `--dangerously-skip-permissions` for Claude Code, `--approval-mode yolo` for Gemini, `--force` for Cursor; Codex runs non-interactively in its `workspace-write` sandbox). Agents can read, write, and execute code without user confirmation. Be aware of this before proceeding; the **CLI tool permissions** policy of a captain or an employee turns the flags off (`Refuse`, or `Approve in Armada` to be asked).
+> **Security Note:** Armada runs AI agent captains with permission-bypassing flags enabled by default (for example `--dangerously-skip-permissions` for Claude Code, `--approval-mode yolo` for Gemini, `--force` for Cursor; Codex runs non-interactively in its `workspace-write` sandbox). Agents can read, write, and execute code without user confirmation. Be aware of this before proceeding; the **CLI tool permissions** policy of a captain or an employee turns the flags off (`Refuse`, or `Approve in Armada` to be asked).
 
 ## Install
 
@@ -60,8 +60,6 @@ To start Armada when you sign in to the computer, use the deployment scripts of 
 | Update the deployed server from the current checkout | `./scripts/linux/update-startup.sh` | `./scripts/macos/update-startup.sh` | `scripts\windows\update-startup.bat` |
 | Verify the running deployment | `./scripts/linux/healthcheck-server.sh` | `./scripts/macos/healthcheck-server.sh` | `scripts\windows\healthcheck-server.bat` |
 | Remove the startup-managed deployment | `./scripts/linux/remove-startup.sh` | `./scripts/macos/remove-startup.sh` | `scripts\windows\remove-startup.bat` |
-
-The scripts build for `net10.0`, the only framework Armada targets; .NET 8 is no longer supported as of 1.6.0, so install the .NET 10 SDK.
 
 These scripts publish `Armada.Server` into `~/.armada/bin` on Linux and macOS, or `%USERPROFILE%\.armada\bin` on Windows, and deploy dashboard assets into `~/.armada/dashboard` or `%USERPROFILE%\.armada\dashboard`.
 
@@ -121,7 +119,7 @@ Do this when you want Claude Code or another agent of yours to use Armada. Execu
 armada mcp install    # asks for your password once
 ```
 
-This configures Armada MCP for Claude Code, Codex, Gemini, and Cursor (plus Mux, OpenCode, pi and Antigravity when they are installed), and installs the Claude Code orchestrator agent. The entries use a harness token that Armada makes for you: it has your permissions on the MCP endpoint and works nowhere else. Use `armada mcp remove` to remove the entries and revoke the token later.
+This configures Armada MCP for Claude Code, Codex, Gemini, and Cursor (plus Mux, OpenCode, pi and Antigravity when they are installed), and installs the `armada` agent for Claude Code. The entries use a harness token that Armada makes for you: it has your permissions on the MCP endpoint and works nowhere else. Use `armada mcp remove` to remove the entries and revoke the token later.
 
 ---
 
@@ -243,9 +241,9 @@ and incidents. See [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Three agents in parallel
 
-This part builds a small project with Claude Code as the orchestrator: your own agent tells Armada what to do. Run
+This part builds a small project with Claude Code as your harness: your own agent tells Armada what to do. Run
 `armada mcp install` first ([Connect your own agent](#connect-your-own-agent)). The same without it is
-[below](#without-the-orchestrator).
+[below](#without-a-harness).
 
 ### Create a project
 
@@ -267,7 +265,7 @@ git push -u origin main
 
 A local-only repo works too: agents work in local worktrees.
 
-### Launch the orchestrator
+### Launch your harness
 
 ```bash
 claude --agent armada
@@ -323,15 +321,21 @@ See what the agent is doing in real time.
 
 ### Review and land
 
-Once all three missions show Complete:
+Each mission lands when it finishes, by the vessel's landing mode. The default, `MergeAndPush`, merges the branch into
+your checkout and pushes it when there is a remote. To read every diff before anything lands, register the vessel with
+landing mode `None` (or set it now):
 
-> Show the diff for each completed mission.
+> Set the landing mode of bookshelf to None.
 
-Review the changes. When you're satisfied:
+Then, once all three missions show WorkProduced:
 
-> Enqueue all completed mission branches to the merge queue, then process it.
+> Show the diff for each mission of the voyage.
 
-Armada tests and merges each branch into main in order. Your project is built.
+When you're satisfied:
+
+> Enqueue the three mission branches to the merge queue, then process it.
+
+Armada tests and merges each branch into main, one at a time. Your project is built.
 
 ## When a mission fails
 
@@ -353,7 +357,7 @@ them.
 
 ---
 
-## Without the orchestrator
+## Without a harness
 
 Everything above works from the CLI. No Claude Code required.
 
@@ -390,7 +394,7 @@ armada log captain-1
 armada login                   Sign in
 armada executive list|say|create  Executives and conversations
 armada go <prompt>             Dispatch a task (infers repo from CWD; repeat --task for several missions)
-armada watch                   Live dashboard
+armada watch                   Live status
 armada diff [mission]          Review changes
 armada log <captain|mission>   Tail agent output
 armada status                  System overview
@@ -426,7 +430,7 @@ armada battery  runs|cancel|report
 
 **REST API.** Full CRUD on port 7890 under `/api/v1/`. See [docs/REST_API.md](docs/REST_API.md).
 
-**MCP tools.** Tools for fleets, vessels, voyages, missions, employees, executives, authority, the merge queue, the backlog and the rest of Armada. Any MCP client can orchestrate Armada. See [docs/MCP_API.md](docs/MCP_API.md) and [docs/CLAUDE_CODE_AS_ORCHESTRATOR.md](docs/CLAUDE_CODE_AS_ORCHESTRATOR.md).
+**MCP tools.** Tools for fleets, vessels, voyages, missions, employees, executives, authority, the merge queue, the backlog and the rest of Armada. Any MCP client can drive Armada. See [docs/MCP_API.md](docs/MCP_API.md) and [docs/CLAUDE_CODE_HARNESS.md](docs/CLAUDE_CODE_HARNESS.md).
 
 **Open models in the same pipeline.** Run Qwen3.8 or another open model through an `ApiEndpoint` captain next to
 Opus and GPT-6.1. Give an employee a ladder so stuck work moves up to a stronger model, and keep the
@@ -477,7 +481,7 @@ No password or token is known in advance. The first administrator's password is 
 
 Creating a tenant also creates a protected `admin@armada` user for it. Its password is the one you give, or a generated one that the answer shows once. The tenant starts without a token.
 
-`IsAdmin` is the global admin flag. `IsTenantAdmin` is the tenant-scoped admin flag. Tenant-created seeded admins are created with `IsAdmin = false` and `IsTenantAdmin = true`.
+`IsAdmin` is the global admin flag. `IsTenantAdmin` is the tenant-scoped admin flag. The `admin@armada` user that a new tenant gets has `IsAdmin = false` and `IsTenantAdmin = true`.
 
 The effective access tiers are:
 
@@ -493,4 +497,4 @@ User creation and user updates accept a plaintext `Password` field. Armada hashe
 
 Server stop, restart, rebuild, and rollback (`POST /api/v1/server/...`) always require a global admin (`IsAdmin = true`); tenant admins and regular users cannot shut the server down through the REST API.
 
-For production use, create additional users and credentials via the admin API or dashboard. See `docs/REST_API.md` for details.
+For production use, create more users and tokens in the dashboard (Settings > Access) or through the API. See [docs/REST_API.md](docs/REST_API.md#authentication).

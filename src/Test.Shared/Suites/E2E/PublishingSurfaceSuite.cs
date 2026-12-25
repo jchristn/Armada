@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.E2E
     using System.Net;
     using System.Net.Http;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Client;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -110,8 +111,7 @@ namespace Test.Shared.Suites.E2E
             using HttpClient person = owner.CreateSessionClient(fx);
             Conversation thread = await JsonHelper.DeserializeAsync<Conversation>(await person.PostAsync("/api/v1/conversations", JsonHelper.ToJsonContent(new { })).ConfigureAwait(false)).ConfigureAwait(false);
             string token = await RunTokenFixture.ForThreadAsync(fx, owner, thread.Id).ConfigureAwait(false);
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(fx.Settings.Database, quiet);
             using McpToolClient run = new McpToolClient("http://127.0.0.1:" + fx.McpPort + "/mcp", token);
             await run.InitializeAsync().ConfigureAwait(false);

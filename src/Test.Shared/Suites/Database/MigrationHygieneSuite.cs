@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Database
     using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Database.Postgresql;
     using Armada.Core.Database.Sqlite;
@@ -219,8 +220,7 @@ namespace Test.Shared.Suites.Database
 
         private static LoggingModule QuietLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

@@ -298,14 +298,14 @@ namespace Armada.Server.Mcp.Tools
                 new
                 {
                     type = "object",
-                    properties = new { conversationId, proposalId = new { type = "string", description = "Proposal ID" }, reason = new { type = "string", description = "What the executive should know (optional)" } },
+                    properties = new { conversationId, proposalId = new { type = "string", description = "Proposal ID" }, reason = new { type = "string", description = "What the executive should know (optional)" }, argumentsBasis = new { type = "string", description = "ArgumentsBasis of the proposal as you read it. When the proposal asks for something else by now, the approval is refused with ProposalChanged and nothing runs (optional)" } },
                     required = new[] { "proposalId" }
                 },
                 async (args) =>
                 {
                     ConversationToolArgs a = Parse(args);
                     if (String.IsNullOrWhiteSpace(a.ProposalId)) return (object)McpToolError.InvalidArgument("proposalId is required.");
-                    AskProposalDecision decision = await actions.Decisions.ApproveAsync(McpToolHelpers.ResolveCallerContext(), String.IsNullOrWhiteSpace(a.ConversationId) ? null : a.ConversationId, a.ProposalId, a.Reason).ConfigureAwait(false);
+                    AskProposalDecision decision = await actions.Decisions.ApproveAsync(McpToolHelpers.ResolveCallerContext(), String.IsNullOrWhiteSpace(a.ConversationId) ? null : a.ConversationId, a.ProposalId, a.Reason, a.ArgumentsBasis).ConfigureAwait(false);
                     return decision.StatusCode == 200 ? (object)decision.Proposal! : ToError(decision.StatusCode, decision.Message, decision.Code);
                 });
 

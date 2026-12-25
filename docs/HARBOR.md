@@ -49,10 +49,11 @@ split-mode logins in full.
 The Harbor is the client. It dials the Admiral at a configured WebSocket path (default
 `/v1.0/harbor/connect`) over WSS and keeps that connection open. Every frame is a single JSON message; the
 Admiral pushes host work down the link and the Harbor streams output, exit codes, and git results back up.
-The Harbor token is checked when the Harbor's handshake arrives; a refused Harbor gets a `handshakeAck` with
+The Harbor token is checked when the Harbor's handshake arrives. A refused Harbor gets a `handshakeAck` with
 `accepted: false` and a reason, and the link closes. The Admiral checks the token again every 30 seconds
-and ends the link when it was revoked, expired or disabled. If the link drops, the Harbor app retries every few seconds and the captain processes keep
-running on the host. See [Harbor disconnects](#harbor-disconnects) for what happens to their missions.
+and ends the link when it was revoked, expired or disabled. If the link drops, the Harbor app retries every 3 seconds
+and the captain processes keep running on the host. See [Harbor disconnects](#harbor-disconnects) for what happens to
+their missions.
 
 Both ends also compare the version of the link's protocol. An Admiral and a Harbor of 2.0.0 or later speak version 2.0
 and link only with each other. A 2.0.0 Admiral refuses a 1.x Harbor, and a 2.0.0 Harbor refuses a 1.x Admiral. See
@@ -151,13 +152,13 @@ Overview:
 ```
 (o) Add rate limiting middleware                          [ClaudeCode]
     PrettyId  >  Voyage "API hardening" (2 of 3)          12m 34s
-    Captain ada (claude-sonnet-4)  -  Implement stage
+    Captain ada (claude-sonnet-4)  -  Build stage
     Branch armada/msn_mhq2k7c9xw4e8r1t    msn_mhq2k7c9xw4e8r1t [copy]
     > Running tests: dotnet test src/PrettyId.sln
                                        [Open in Dashboard] [View output]
 (o) conversation turn: "What MCP tools do you have for Armada?"    [Codex]
     Captain grace (gpt-5)  -  conversation ath_...k3 [copy]   41s
-    > Calling tool armada_status
+    > Calling tool find_tools
 ```
 
 - The first line is the mission's title (or "conversation turn:" and the first line of the question) and the runtime; then the
@@ -209,7 +210,7 @@ The Harbor app speaks the languages of the other clients (English, Spanish, Mand
 characters, Cantonese, Japanese, German, French and Italian), from the same catalog
 (`src/Armada.Core/Resources/i18n/armada.json`). Choose it under **Settings > General > Appearance > Language**:
 **Follow the system** (the default, saved as `"Language": "auto"` in `~/.armada-harbor/settings.json`) uses the
-operating system's language when Armada ships it and English otherwise; any other choice is saved as its code, such as
+operating system's language when Armada ships it and English otherwise. Any other choice is saved as its code, such as
 `"de"`. **Save** applies it at once, without a restart: the open windows, the menus and the tray change language, and
 numbers and dates follow it. Harbor sends the language to the Admiral (`Accept-Language`, and the language of a first
 sign-in), and the Needs You notices are worded in it. Names, paths, IDs, captain output, the Activity log and the log
@@ -245,6 +246,12 @@ The Status window:
 | **Secrets** | The secrets that live on this computer. See [Secrets this computer holds](#secrets-this-computer-holds). |
 | **Toolchains** | The versions of the tools that releases use. |
 | **Logs** | Always: **Harbor** (Harbor's own log) and **Jobs on this machine** (the output of every job this Harbor ran, see below). When the Admiral runs on this machine, also its groups: **Admiral: Server log**, Missions, Captains, Diffs, Instructions, Final messages, and Docks. **Open a mission's log** takes a mission (`msn_`) id, or a captain (`cpt_`) id for a local Admiral: the Admiral's log when it is local (it holds the whole transcript), else this machine's job log. The viewer shows the last 256 KB of a file, follows it as it grows, filters by level (continuation lines such as stack traces stay with their line), and finds text. |
+
+By keyboard, `Tab` and `Shift+Tab` move through what you can act on (buttons, fields, the copy and **Validate**
+buttons, a running job's row) and skip read-only values such as the Harbor name, an address, the health or a count,
+on Overview and in About and the message dialogs. A screen reader still reads each value with its row label, and a
+click still selects its text to copy. `Tab` past the last control of a tab returns to the tab strip, the arrow keys
+choose another tab, and `Ctrl+Tab` / `Ctrl+Shift+Tab` move to the next or previous tab.
 
 The Settings window:
 
@@ -322,16 +329,18 @@ Cancel stops it. The probe is `Armada.Core.Connectivity.UrlProbe`.
 
 **Pair This Harbor...** (in General, above the Harbor token) gives this Harbor its own Harbor token. Set the Admiral address
 first. Harbor saves the page, asks you to sign in if nobody is signed in, asks for your password again when your last
-proof of presence is too old, and has the Admiral create a Harbor token for this Harbor ID in your name, so you become the
-Harbor's owner. It then stores the token in the **Harbor token** field and reconnects. The token is never shown. Pair again
-to replace it, and revoke the old one on the dashboard (**Settings > Access**). A Harbor on the Admiral's machine that
-connected before it was paired has no owner; where the Admiral has one tenant, pairing as a global administrator makes it
+proof of presence is too old. It then has the Admiral create a Harbor token for this Harbor ID in your name, so you become the
+Harbor's owner. Harbor stores the token in the **Harbor token** field and reconnects. The token is never shown. Pair again
+to replace it: once the new token is saved, Harbor revokes every earlier Harbor token of this Harbor ID in your name (a
+settings backup may still hold one), and says so when the Admiral refused that. When the new token cannot be saved, Harbor
+revokes it at once. A Harbor on the Admiral's machine that connected before it was paired has no owner. Where the Admiral
+has one tenant, pairing as a global administrator makes it
 yours, and from then on it connects only with its Harbor token.
 
 **Unpair...** (beside it, while this Harbor has a Harbor token) revokes every Harbor token of this Harbor ID on the Admiral in
 your name, removes the token from this computer and disconnects. The Harbor ID, its logs and its history stay, so you can
 pair again. When nobody signs in or the Admiral cannot be reached, Harbor offers to remove the Harbor token from this computer
-only; revoke the token on the dashboard then. A Harbor token that is revoked or disabled on the dashboard ends the
+only. Then revoke the token on the dashboard. A Harbor token that is revoked or disabled on the dashboard ends the
 Harbor's link within half a minute, and the Harbor says that its Harbor token is not valid.
 
 **Restarting the Admiral requires an administrator.** Restart Admiral sends `POST /api/v1/server/restart`, which the
@@ -363,7 +372,7 @@ a person. Choose **Sign in** under Settings > Admiral, with your email and passw
 session in memory only and forgets it when it quits or you choose **Sign out**; it asks for the password again where the
 Admiral does. The link itself always uses the Harbor token. The health line needs no credential.
 
-**The Activity log.** The main window's Activity log tells the story at a glance by default (the summary view):
+**The Activity log.** The main window's Activity log shows a summary by default (the summary view):
 
 - A request and its result are one line without the request ID, for example
   `Check run Build in DocConverter: /bin/sh -lc dotnet build -> exit 0`, and a launch and its start are one line,
@@ -877,17 +886,16 @@ capped per role, and every object capped at `blackBox.storage.maxEvidenceObjectB
 
 ## Status
 
-The management surface and the host-runner app exist today: the `Harbor` entity and its persistence, the
-REST and MCP management APIs, the multi-Harbor router with dock affinity, the wire-protocol contract, and
-the `Armada.Harbor` app. The live split-mode link transport (the server-side WebSocket endpoint that
-accepts Harbor links, credential authentication on the handshake, and remote captain-process delegation) is
-**experimental**. Local mode is the supported way to run Armada. Split mode works, but its link transport, the
-Harbor management REST routes and MCP tools, the `harbor.*`, `deploymentMode`, and `requireHarborForLaunch` settings,
-and the link protocol below are excluded from the compatibility promise and may change in a minor release (see
-[COMPATIBILITY.md](COMPATIBILITY.md)). Experimental routes and tools are marked `[Experimental]` in OpenAPI and in their
-MCP descriptions.
+Split mode ships and works: the `Harbor` entity and its persistence, the REST and MCP management APIs, the multi-Harbor
+router with dock affinity, the link (the Admiral's WebSocket endpoint, Harbor token authentication, and captains,
+git and files delegated to the Harbor), and the `Armada.Harbor` app. It is still **experimental**: Local mode is the
+supported way to run Armada. The link, the Harbor management REST routes and MCP tools, the `harbor.*`,
+`deploymentMode`, and `requireHarborForLaunch` settings, and the link protocol in
+[HARBOR_PROTOCOL.md](HARBOR_PROTOCOL.md) are excluded from the compatibility promise and may change in a minor release
+(see [COMPATIBILITY.md](COMPATIBILITY.md)). Experimental routes and tools are marked `[Experimental]` in OpenAPI and in
+their MCP descriptions.
 
-### Worktree ownership during restart recovery
+## Worktree ownership during restart recovery
 
 Each newly provisioned dock uses a distinct directory for its provisioning attempt, including attempts
 for the same mission. Late cleanup of an older dock must not remove a replacement attempt's worktree.
@@ -900,7 +908,7 @@ API captain `run_process` commands are noninteractive and receive EOF on standar
 heredoc or input redirection when a command needs data. A bare `cat` or `read` cannot wait on Harbor's
 inherited terminal input until the tool timeout.
 
-### API captain MCP session recovery
+## API captain MCP session recovery
 
 Long-running API captains can outlive an idle MCP session. When a session-bearing
 request receives HTTP 404, the runtime initializes a replacement session without the
@@ -919,15 +927,15 @@ ARMADA_MCP_SIMULATION=http://127.0.0.1:4918/mcp dotnet run --project src/Test.Au
 This exercises the actual HTTP client against expired sessions, repeated expiry, and
 permission rejection. It does not require production credentials.
 
-### Codex CLI permissions
+## Codex CLI permissions
 
-Codex launches with a resolved **Bypass** CLI tool policy use its actual approval-and-sandbox
-bypass flag on both Admiral and Harbor. Its legacy `full-auto` default retains the workspace
-sandbox and is not equivalent to Bypass on Unix. Refuse and unsupported approval hooks remain
-sandboxed. This honors the existing resolved policy; it does not change stored captain,
-vessel, or server permission settings.
+A Codex launch whose resolved CLI tool policy is **Bypass** passes Codex's own approval-and-sandbox bypass flag
+(`--dangerously-bypass-approvals-and-sandbox`), on the Admiral and on a Harbor alike. Codex's `full-auto` approval mode
+keeps the workspace sandbox, so on macOS and Linux it is not the same as Bypass. Refuse, and policies Codex has no
+approval hook for, stay sandboxed. This only applies the resolved policy; it does not change the stored captain, vessel,
+or server permission settings.
 
-### Verification and failure evidence
+## Verification and failure evidence
 
 `mission.landing_verification` events record the tested commit, resolved command, status, exit code, start/end times,
 and bounded output for passes, failures, timeouts, unavailable commands and explicit skips. Merge queue entries persist

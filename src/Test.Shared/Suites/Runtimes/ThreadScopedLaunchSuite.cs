@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Runtimes
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Services;
     using Armada.Runtimes;
     using SyslogLogging;
@@ -151,8 +152,7 @@ namespace Test.Shared.Suites.Runtimes
                     File.WriteAllText(stub, "#!/bin/sh\ncat > /dev/null\ngit status --porcelain > '" + status + "'\n");
                     File.SetUnixFileMode(stub, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     PiRuntime runtime = new PiRuntime(logging) { ExecutablePath = stub, McpSessionToken = Token };
                     TaskCompletionSource<bool> exited = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                     runtime.OnProcessExited += (int pid, int? code) => exited.TrySetResult(File.Exists(Path.Combine(work, ".pi", "mcp.json")));
@@ -190,8 +190,7 @@ namespace Test.Shared.Suites.Runtimes
                 {
                     string stub = Path.Combine(work, "not-executable.sh");
                     File.WriteAllText(stub, "#!/bin/sh\n");
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     string token = "art_failed_" + Guid.NewGuid().ToString("N");
                     await AssertThrowsAsync<System.ComponentModel.Win32Exception>(() => new PiRuntime(logging) { ExecutablePath = stub, McpSessionToken = token }.StartAsync(work, "go", isolateLaunch: true, mcpPort: 7891)).ConfigureAwait(false);
                     AssertFalse(File.Exists(Path.Combine(work, ".pi", "mcp.json")), "the dock");
@@ -253,8 +252,7 @@ namespace Test.Shared.Suites.Runtimes
             await File.WriteAllTextAsync(stub, script).ConfigureAwait(false);
             File.SetUnixFileMode(stub, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             BaseAgentRuntime runtime = factory(logging, stub);
             runtime.McpSessionToken = Token;
             TaskCompletionSource<bool> exited = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);

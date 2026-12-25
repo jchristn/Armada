@@ -156,6 +156,7 @@ namespace Armada.Core.Services.Routing
         {
             if (employee == null) return "No employee is named, so the work runs as the built-in " + DutyResolver.OfOrBuild(mission) + " duty.";
             if (employee.IsBuiltIn) return employee.Name + " is the built-in employee for the duty " + DutyResolver.OfOrBuild(mission) + ".";
+            if (!String.IsNullOrEmpty(mission.ArchitectSourceMissionId)) return employee.Name + " was given this slice when the plan was dispatched.";
             if (!String.IsNullOrEmpty(mission.RequestedByEmployeeId) && mission.RequestedByEmployeeId != employee.Id && !String.IsNullOrEmpty(mission.TenantId))
             {
                 List<Employee> below = await _Database.Employees.EnumerateSubtreeAsync(mission.TenantId, mission.RequestedByEmployeeId, token).ConfigureAwait(false);
@@ -163,7 +164,6 @@ namespace Armada.Core.Services.Routing
                     return employee.Name + " holds the duty " + DutyResolver.OfOrBuild(mission) + " below the employee that dispatched the work.";
             }
 
-            if (!String.IsNullOrEmpty(mission.ArchitectSourceMissionId)) return employee.Name + " was given this slice when the plan was dispatched.";
             return employee.Name + " was named for the work when it was dispatched.";
         }
 

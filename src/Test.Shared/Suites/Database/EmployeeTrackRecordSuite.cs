@@ -115,8 +115,7 @@ namespace Test.Shared.Suites.Database
 
         private static DatabaseDriver Driver(IsolatedTestDatabase isolated)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return DatabaseDriverFactory.Create(isolated.Settings, logging);
         }
     }

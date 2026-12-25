@@ -80,6 +80,8 @@ namespace Armada.Tui.Approvals
         public bool Send(ApprovalItem item, InboxAnswerRequest answer)
         {
             ArgumentNullException.ThrowIfNull(answer);
+            // An approval runs only the proposal as this screen read it.
+            if (item.Kind == ApprovalKindEnum.Proposal) answer.ArgumentsBasis ??= item.ArgumentsBasis;
             string id = IdOf(item);
             if (!_Busy.Add(id)) return false;
             TuiTelemetry.RecordApproval(item.Kind, answer.Option, item.CreatedUtc, _Context.Clock.UtcNow);
@@ -96,6 +98,7 @@ namespace Armada.Tui.Approvals
             {
                 _Busy.Remove(id);
                 if (ex is ArmadaApiException api) _Context.ShowError("The answer could not be sent.", api);
+                if (ex is ArmadaApiException changed && changed.Code == "ProposalChanged") Forget(item);
                 _Context.Status.RefreshInbox();
             });
             return true;
@@ -274,11 +277,11 @@ namespace Armada.Tui.Approvals
             string who = ProposalText.Who(_Context, item.Proposal!);
             FormModal modal = new FormModal("Approve and allow from now on", form, _Context, "Approve and allow")
             {
-                Intro = who + ": " + _Context.Loc.T(PermissionText.Name(standing.Kind)) + ". " + PermissionText.Scopes(_Context.Loc, standing.Scopes) + ".\n"
+                Intro = who + ": " + _Context.Loc.T(PermissionText.Name(standing.Kind)) + ". " + PermissionText.Scopes(_Context.Loc, standing.Scopes, ProposalText.PlaceNames(item.Proposal!)) + ".\n"
                     + _Context.Loc.T("It does this without asking you from now on.") + " "
                     + _Context.Loc.T("Approved before: {{approved}}. Denied before: {{denied}}.", LocalizationArgs.Of("approved", standing.ApprovedBefore, "denied", standing.DeniedBefore)) + " "
                     + (String.IsNullOrEmpty(item.WaitingPeerName) ? "" : _Context.Loc.T("What you allow here, {{name}} can have it do from now on too, and nobody is asked.", LocalizationArgs.Of("name", item.WaitingPeerName)) + " ")
-                    + _Context.Loc.T("You can take it back on the Authority tab of the employee."),
+                    + _Context.Loc.T("You can take this back at any time on the page of {{name}}, under Permissions.", LocalizationArgs.Of("name", standing.EmployeeName)),
                 Submit = () => null
             };
             _Context.Modals.Show(modal, result =>

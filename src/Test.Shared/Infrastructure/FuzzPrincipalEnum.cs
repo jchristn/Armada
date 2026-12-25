@@ -45,6 +45,18 @@ namespace Test.Shared.Infrastructure
         OwnerToken,
 
         /// <summary>The session of a tenant admin, without an elevation.</summary>
-        OwnerSession
+        OwnerSession,
+
+        /// <summary>A personal token of the global administrator.</summary>
+        AdminToken,
+
+        /// <summary>The session of the global administrator, without an elevation.</summary>
+        AdminSession,
+
+        /// <summary>A personal token of the tenant admin of another tenant.</summary>
+        ForeignOwnerToken,
+
+        /// <summary>The session of the tenant admin of another tenant, without an elevation.</summary>
+        ForeignOwnerSession
     }
 }

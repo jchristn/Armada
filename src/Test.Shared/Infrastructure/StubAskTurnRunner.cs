@@ -39,6 +39,12 @@ namespace Test.Shared.Infrastructure
         public Armada.Core.Enums.CaptainChatErrorCodeEnum? ErrorCode { get; set; } = null;
 
         /// <summary>
+        /// When true, a turn with <see cref="Error"/> set returns as a turn that ran past its deadline: TimedOut set and
+        /// metrics with a total time of 1,500 ms.
+        /// </summary>
+        public bool TimesOut { get; set; } = false;
+
+        /// <summary>
         /// When set, every turn waits for this task before returning (or for cancellation).
         /// </summary>
         public TaskCompletionSource<bool>? Gate { get; set; } = null;
@@ -53,6 +59,12 @@ namespace Test.Shared.Infrastructure
         /// </summary>
         public List<ConversationToolCall> ToolCalls { get; set; } = new List<ConversationToolCall>();
 
+        /// <summary>
+        /// When true, a turn stopped while it waits at the gate returns a failed result, as a captain whose process the stop
+        /// ended does when its exit is read before the cancellation, instead of throwing.
+        /// </summary>
+        public bool FailsWhenStopped { get; set; } = false;
+
         /// <inheritdoc />
         public async Task<CaptainChatTurnResult> RunTurnAsync(CaptainChatTurnOptions options, CancellationToken token = default)
         {
@@ -65,15 +77,28 @@ namespace Test.Shared.Infrastructure
             {
                 using (token.Register(() => gate.TrySetCanceled()))
                 {
-                    await gate.Task.ConfigureAwait(false);
+                    try
+                    {
+                        await gate.Task.ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (FailsWhenStopped)
+                    {
+                    }
                 }
             }
 
+            if (FailsWhenStopped && token.IsCancellationRequested)
+                return new CaptainChatTurnResult { Response = new CaptainChatResponse { Success = false, Error = "The captain exited with code -1 before producing a response." } };
             token.ThrowIfCancellationRequested();
             CaptainChatTurnResult result = new CaptainChatTurnResult();
             result.Response = Error == null
                 ? new CaptainChatResponse { Success = true, Reply = Reply, Model = "stub", Metrics = new CaptainChatMetrics { CostUsd = CostUsd } }
                 : new CaptainChatResponse { Success = false, Error = Error, ErrorCode = ErrorCode };
+            if (Error != null && TimesOut)
+            {
+                result.TimedOut = true;
+                result.Response.Metrics = new CaptainChatMetrics { TotalMs = 1500 };
+            }
             result.ToolCalls = new List<ConversationToolCall>();
             foreach (ConversationToolCall call in ToolCalls)
             {

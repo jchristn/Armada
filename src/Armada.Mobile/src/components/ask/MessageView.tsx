@@ -142,8 +142,10 @@ export const MessageView = memo(function MessageView({ message, proposal, captai
   if (kind === 'Error') {
     return (
       <View style={[styles.block, styles.error, { borderColor: colors.danger }]} accessibilityRole="alert" testID={testID}>
+        <ToolChips tools={toolCallsToEvents(message.toolCalls)} permissionDeniedNote={permissionDeniedNote} />
         <View style={styles.headRow}>
           <AppText variant="label" color="danger">{t('Error')}</AppText>
+          {message.durationMs != null ? <AppText variant="caption" muted accessibilityLabel={`${t('Turn duration')} ${formatTurnDuration(message.durationMs)}`}>{formatTurnDuration(message.durationMs)}</AppText> : null}
           <AppText variant="caption" muted>{when}</AppText>
         </View>
         <AppText selectable>{text || t('Something went wrong.')}</AppText>

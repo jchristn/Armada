@@ -32,7 +32,7 @@ export default function InboxAnswers({ item, own, onError, onAnswered, onSent }:
     setAsking(null);
     setBusy(true);
     try {
-      await answerInboxItem(item.id as string, { option: answer.option, ...(item.kind === INBOX_KINDS.review ? { seenUtc } : {}) });
+      await answerInboxItem(item.id as string, { option: answer.option, ...(item.kind === INBOX_KINDS.review ? { seenUtc } : {}), ...(item.argumentsBasis ? { argumentsBasis: item.argumentsBasis } : {}) });
       onSent?.(item);
       pushToast('success', t('Answered "{{title}}".', { title: inboxItemTitle(t, item) }));
     } catch (err: unknown) {

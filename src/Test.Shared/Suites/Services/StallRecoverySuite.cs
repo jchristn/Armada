@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -143,8 +144,7 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(0, fixture.Stopped.Count, "the silence before the restart does not count");
 
                     AuthContext run = new AuthContext { MissionId = fixture.Mission.Id, RunTokenId = "rtk_1", MissionCaptainId = fixture.Captain.Id };
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     RunHeartbeat heartbeat = new RunHeartbeat(testDb.Driver, logging);
                     await heartbeat.TouchAsync(new AuthContext { MissionId = fixture.Mission.Id }).ConfigureAwait(false);
                     AssertTrue((await testDb.Driver.Missions.ReadAsync(fixture.Mission.Id).ConfigureAwait(false))!.LastHeartbeatUtc < DateTime.UtcNow.AddMinutes(-80), "a person's call is no sign of the run");

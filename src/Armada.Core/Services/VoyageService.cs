@@ -71,7 +71,8 @@ namespace Armada.Core.Services
                 List<Mission> missions = await _Database.Missions.EnumerateByVoyageAsync(voyage.Id, token).ConfigureAwait(false);
                 // The merge-queue read is shared across voyages in this pass and made only when a voyage needs it.
                 VoyageStatusEnum? settled = await VoyageSettlement.DecideAsync(missions, isCompletionInFlight, async () =>
-                    missionsInMergeQueue ??= await MergeQueueMissionActivity.GetMissionIdsWithActiveEntriesAsync(_Database, token).ConfigureAwait(false)).ConfigureAwait(false);
+                    missionsInMergeQueue ??= await MergeQueueMissionActivity.GetMissionIdsWithActiveEntriesAsync(_Database, token).ConfigureAwait(false),
+                    held => HeldLandingDenials.IsDeniedAsync(_Database, held, token)).ConfigureAwait(false);
                 if (settled == null) continue;
 
                 await VoyageSettlement.ApplyAsync(_Database, voyage, settled.Value, missions, token, BlackBox, _Logging).ConfigureAwait(false);

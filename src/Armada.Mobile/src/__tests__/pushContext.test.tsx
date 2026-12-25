@@ -48,7 +48,7 @@ interface FakeNative extends PushNative {
 
 function fakeNative(): FakeNative {
   let responseListener: ((r: PushResponse) => void) | null = null;
-  let tokenListener: (() => void) | null = null;
+  let tokenListener: ((device: { type: string; data: unknown }) => void) | null = null;
   let receivedListener: ((data: unknown) => void) | null = null;
   let last: PushResponse | null = null;
   let token = 'ExponentPushToken[one]';
@@ -78,7 +78,7 @@ function fakeNative(): FakeNative {
     getLastResponse: () => last,
     clearLastResponse: jest.fn(() => { last = null; }),
     respond: (response) => responseListener?.(response),
-    rotateToken: (next) => { token = next; tokenListener?.(); },
+    rotateToken: (next) => { token = next; tokenListener?.({ type: 'ios', data: `device-${next}` }); },
     setLast: (response) => { last = response; },
   };
   return native;

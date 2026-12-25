@@ -17,6 +17,19 @@ namespace Armada.Core.Services
         private const int MaxLaunchPromptChars = 6000;
 
         /// <summary>
+        /// The marker that closes a Codex mission's instructions file, inside an HTML comment, after the output contract.
+        /// Codex loads the file itself, up to its size limit, so a copy without the marker is incomplete or stale.
+        /// </summary>
+        /// <param name="missionId">Mission id.</param>
+        /// <returns>The marker text.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when missionId is null.</exception>
+        public static string InstructionsEndMarker(string missionId)
+        {
+            if (missionId == null) throw new ArgumentNullException(nameof(missionId));
+            return "armada:end:" + missionId;
+        }
+
+        /// <summary>
         /// Text placed in <c>{Diff}</c> when the mission has no prior pipeline stage diff.
         /// </summary>
         public const string NoPreviousStageDiffText = "No diff from a prior pipeline stage is available. Inspect the changes on the mission branch with git.";
@@ -417,21 +430,33 @@ namespace Armada.Core.Services
             // also a command that would read the instructions file.
             string? brief = mission.WorkspaceKind == WorkspaceKindEnum.Scratch && DutyResolver.Of(mission) == DutyEnum.Release && !String.IsNullOrWhiteSpace(mission.Description)
                 ? ImportedObjectiveText.Guard(mission.Description.Trim(), importedObjectives ?? Array.Empty<Objective>()) : null;
+            // Codex loads its instructions file at startup (GetInstructionsFileName), so reading the whole file again only
+            // adds a second copy to the history. It checks the end marker instead, ahead of a title that could overflow.
+            bool loadsInstructions = captain.Runtime == AgentRuntimeEnum.Codex && brief == null;
+            bool plan = DutyResolver.Of(mission) == DutyEnum.Plan;
             List<string> sections = new List<string>();
             sections.Add("Role: " + StageOutputContract.RoleSummary(DutyResolver.Of(mission)));
+            if (loadsInstructions)
+            {
+                sections.Add(
+                    "Your instructions from " + instructionsFileName + " are already loaded; they end with the comment " + InstructionsEndMarker(mission.Id) + ". " +
+                    "Do not read the file again. If the marker is missing, the copy is incomplete or stale: read only the missing sections from " + instructionsFileName + " in the working directory. " +
+                    (plan ? "Do not ask for more input. Respond only with the plan its Output Contract section describes."
+                          : "They contain the full mission objective, repository context, style guide, model context, and execution rules. Do not ask for more input. Follow them exactly."));
+            }
             sections.Add("Mission: " + ImportedObjectiveText.Guard(mission.Title, importedObjectives ?? Array.Empty<Objective>()));
             sections.Add(mission.WorkspaceKind == WorkspaceKindEnum.Dock
                 ? "Branch: " + (dock.BranchName ?? mission.BranchName ?? vessel.DefaultBranch ?? "main")
                 : "Workspace: " + (mission.WorkspaceKind == WorkspaceKindEnum.Scratch ? "a scratch directory" : "a temporary directory") + " with no repository; nothing is committed or landed");
 
-            if (DutyResolver.Of(mission) == DutyEnum.Plan)
+            if (!loadsInstructions && plan)
             {
                 sections.Add(
                     "Read " + instructionsFileName + " in the working directory. " +
                     "It contains the objective, repository context, and mission-format requirements. " +
                     "Do not ask for more input. Read the file immediately and respond only with the plan its Output Contract section describes.");
             }
-            else if (brief == null)
+            else if (!loadsInstructions && brief == null)
             {
                 sections.Add(
                     "Read " + instructionsFileName + " in the working directory. " +
@@ -444,7 +469,9 @@ namespace Armada.Core.Services
             if (prompt.Length <= MaxLaunchPromptChars)
                 return Task.FromResult(prompt);
 
-            string overflowMessage = "\n\n" + instructionsFileName + " contains the remaining context. Keep working from that file if this launch prompt was truncated.";
+            string overflowMessage = loadsInstructions
+                ? "\n\nThis launch prompt was truncated. Your instructions are in " + instructionsFileName + ", as described above."
+                : "\n\n" + instructionsFileName + " contains the remaining context. Keep working from that file if this launch prompt was truncated.";
             int allowed = Math.Max(256, MaxLaunchPromptChars - overflowMessage.Length);
             return Task.FromResult(UntrustedContent.KeepBoundaries(prompt.Substring(0, allowed).TrimEnd()) + overflowMessage);
         }

@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Database
     using System.Threading;
     using System.Threading.Tasks;
     using SyslogLogging;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Database.Sqlite;
     using Armada.Core.Enums;
@@ -247,8 +248,7 @@ namespace Test.Shared.Suites.Database
                 using (IsolatedTestDatabase isolated = await IsolatedTestDatabase.CreateAsync("docktenant", dataDirectory).ConfigureAwait(false))
                 using (InProcessArmadaServer server = await InProcessArmadaServer.StartAsync(dataDirectory, isolated.Settings).ConfigureAwait(false))
                 {
-                    LoggingModule logging = new LoggingModule();
-                    logging.Settings.EnableConsole = false;
+                    LoggingModule logging = LocalLogging.Create();
                     using (DatabaseDriver db = DatabaseDriverFactory.Create(server.Settings.Database, logging))
                     {
                         await db.InitializeAsync().ConfigureAwait(false);

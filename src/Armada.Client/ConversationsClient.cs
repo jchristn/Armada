@@ -280,13 +280,15 @@ namespace Armada.Client
         /// <param name="id">id.</param>
         /// <param name="proposalId">proposalId.</param>
         /// <param name="reason">Why, for the executive to read, or null.</param>
+        /// <param name="argumentsBasis">The proposal's ArgumentsBasis as it was shown, or null. A proposal that asks for something
+        /// else by now is refused with the code ProposalChanged.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The response.</returns>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("approveProposal")]
-        public Task<Proposal?> ApproveProposalAsync(string id, string proposalId, string? reason = null, CancellationToken token = default)
+        public Task<Proposal?> ApproveProposalAsync(string id, string proposalId, string? reason = null, string? argumentsBasis = null, CancellationToken token = default)
         {
-            return _Transport.PostAsync<Proposal>($"/api/v1/conversations/{ArmadaQueryString.Escape(id)}/proposals/{ArmadaQueryString.Escape(proposalId)}/approve", new { Reason = reason }, ArmadaRequestOptions.WithTimeout(120000), token);
+            return _Transport.PostAsync<Proposal>($"/api/v1/conversations/{ArmadaQueryString.Escape(id)}/proposals/{ArmadaQueryString.Escape(proposalId)}/approve", new ProposalAnswerRequest { Reason = reason, ArgumentsBasis = argumentsBasis }, ArmadaRequestOptions.WithTimeout(120000), token);
         }
 
         /// <summary>

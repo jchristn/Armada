@@ -102,21 +102,21 @@ namespace Armada.Server.Routes
             app.Post("/api/v1/hire-requests/{id}/approve", req => HandleAsync(req, authenticate, authz, async ctx =>
             {
                 HireRequestAnswer body = ReadBody<HireRequestAnswer>(req) ?? new HireRequestAnswer();
-                AuthorityResult<Proposal> prepared = await _Hiring.PrepareDecisionAsync(ctx, RouteParameters.Get(req, "id"), body.Hire, req.Http.Token).ConfigureAwait(false);
+                AuthorityResult<Proposal> prepared = await _Hiring.PrepareDecisionAsync(ctx, RouteParameters.Get(req, "id"), body.Hire, body.ArgumentsBasis, req.Http.Token).ConfigureAwait(false);
                 if (prepared.Value == null) return Answer(req, prepared, 200);
                 AskActionService actions = _Actions() ?? throw new InvalidOperationException("Proposals are not available on this server.");
-                AskProposalDecision decision = await actions.Decisions.ApproveAsync(ctx, null, prepared.Value.Id, body.Reason, req.Http.Token).ConfigureAwait(false);
+                AskProposalDecision decision = await actions.Decisions.ApproveAsync(ctx, null, prepared.Value.Id, body.Reason, prepared.Value.ArgumentsBasis, req.Http.Token).ConfigureAwait(false);
                 return await DecidedAsync(req, ctx, decision).ConfigureAwait(false);
             }), api => Errors(Id(api.WithTag(_Tag).WithSummary("Approve a hire request")
-                .WithDescription("Runs the hire as the approving person, who must be one of the request's approvers and may hire themselves. Hire, when sent, replaces the hire that was asked for (approve with edits). Returns the request (Executed or Failed).")
+                .WithDescription("Runs the hire as the approving person, who must be one of the request's approvers and may hire themselves. Hire, when sent, replaces the hire that was asked for (approve with edits). ArgumentsBasis, when sent, is the request's ArgumentsBasis as it was read: when the request asks for another hire by now, the answer is 409 with the code ProposalChanged and nothing is stored or run. Returns the request (Executed or Failed).")
                 .WithRequestBody(OpenApiJson.BodyFor<HireRequestAnswer>("Optional changes and reason", false))))
                 .WithResponse(200, OpenApiJson.For<HireRequestRecord>("The decided request"))
-                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The request was answered already, or is stale")));
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The request was answered already, is stale, or changed after it was read (ProposalChanged)")));
 
             app.Post("/api/v1/hire-requests/{id}/deny", req => HandleAsync(req, authenticate, authz, async ctx =>
             {
                 HireRequestAnswer body = ReadBody<HireRequestAnswer>(req) ?? new HireRequestAnswer();
-                AuthorityResult<Proposal> prepared = await _Hiring.PrepareDecisionAsync(ctx, RouteParameters.Get(req, "id"), null, req.Http.Token).ConfigureAwait(false);
+                AuthorityResult<Proposal> prepared = await _Hiring.PrepareDecisionAsync(ctx, RouteParameters.Get(req, "id"), null, null, req.Http.Token).ConfigureAwait(false);
                 if (prepared.Value == null) return Answer(req, prepared, 200);
                 AskActionService actions = _Actions() ?? throw new InvalidOperationException("Proposals are not available on this server.");
                 AskProposalDecision decision = await actions.Decisions.DenyAsync(ctx, null, prepared.Value.Id, body.Reason, req.Http.Token).ConfigureAwait(false);
@@ -191,7 +191,7 @@ namespace Armada.Server.Routes
             {
                 Id = proposal.Id, TenantId = proposal.TenantId, Status = proposal.Status, EmployeeId = proposal.EmployeeId,
                 ConversationId = String.IsNullOrEmpty(proposal.ConversationId) ? null : proposal.ConversationId, LineageId = proposal.LineageId,
-                Hire = HiringService.ReadRequest(proposal) ?? new HireRequest(), Summary = proposal.SummaryText, ReasonText = proposal.ReasonText, MissingKind = proposal.MissingKind,
+                Hire = HiringService.ReadRequest(proposal) ?? new HireRequest(), Summary = proposal.SummaryText, ArgumentsBasis = proposal.ArgumentsBasis, ReasonText = proposal.ReasonText, MissingKind = proposal.MissingKind,
                 DecidedByUserId = proposal.DecidedByUserId, DecidedUtc = proposal.DecidedUtc, DecisionReason = proposal.DecisionReason,
                 ResultText = proposal.ResultText ?? proposal.ErrorText, CreatedUtc = proposal.CreatedUtc
             };

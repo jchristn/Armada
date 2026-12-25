@@ -82,8 +82,7 @@ namespace Test.Shared.Infrastructure
         {
             Db = db;
             Settings = new ArmadaSettings();
-            Logging = new LoggingModule();
-            Logging.Settings.EnableConsole = false;
+            Logging = LocalLogging.Create();
             Dispatcher = new StubFleetActionMissionDispatcher();
             Seeder = new FleetActionSeedService(db.Driver, Logging);
             Runner = NewRunner();

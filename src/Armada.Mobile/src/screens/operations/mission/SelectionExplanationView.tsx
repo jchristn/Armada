@@ -1,6 +1,6 @@
 import { describeCaptainTarget, STRATEGY_TEXT } from '@dashboard/lib/captainTarget';
 import { LOGIN_STATUS_TEXT, loginIdentity } from '@dashboard/lib/runtimeLogins';
-import { routingBucketLabel, selectionBandText, targetSourceText } from '@dashboard/lib/usageSelection';
+import { routingBucketLabel, runsAsBandText, targetSourceText } from '@dashboard/lib/usageSelection';
 import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTarget, CaptainTargetSource, RuntimeLogin } from 'armada-ai-client/types/models';
 import { KeyValueRow } from '../../../components/ui';
 import type { Translate } from '../../../i18n/LocaleContext';
@@ -49,7 +49,7 @@ export function explanationLines(fields: SelectionExplanationFields, logins: Map
     : t('Automatic routing');
   const runsAs = [
     fields.selectedLoginId ? (login ? `${loginIdentity(login)} (${t(LOGIN_STATUS_TEXT[login.status] ?? login.status)})` : fields.selectedLoginId) : t('Host default login'),
-    fields.selectedBand ? t(selectionBandText[fields.selectedBand]) : null,
+    fields.selectedBand ? t(runsAsBandText(fields.selectedBand)) : null,
     left ? t('{{percent}} left', { percent: left }) : null,
   ].filter(Boolean).join(', ');
   const lines: ExplanationLine[] = [

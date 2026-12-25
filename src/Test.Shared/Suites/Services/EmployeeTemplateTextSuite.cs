@@ -6,6 +6,7 @@ namespace Test.Shared.Suites.Services
     using System.Net.Http;
     using System.Net.Http.Json;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -154,8 +155,7 @@ namespace Test.Shared.Suites.Services
         {
             using SecurityTestServer server = await SecurityTestServer.PrepareAsync("127.0.0.1", null);
             await server.StartAsync();
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             using DatabaseDriver db = DatabaseDriverFactory.Create(server.Settings.Database, quiet);
             await db.InitializeAsync();
             string tenantId = Armada.Core.Constants.DefaultTenantId;
@@ -200,8 +200,7 @@ namespace Test.Shared.Suites.Services
             AssertContains("landing.pr_body holds {CaptainName}", findings[2]);
 
             using TestDatabase database = TestDatabaseHelper.CreateDatabaseAsync().GetAwaiter().GetResult();
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             PromptTemplateService templates = new PromptTemplateService(database.Driver, quiet);
             List<PromptTemplate> shipped = templates.GetEmbeddedDefaultNames().Select(name => new PromptTemplate(name, templates.GetEmbeddedDefault(name)!)).ToList();
             AssertEqual("", String.Join(" | ", DoctorCommand.PromptTemplateFindings(shipped)), "the templates Armada ships");

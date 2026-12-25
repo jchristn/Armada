@@ -119,7 +119,7 @@ Read [GUARDS.md](GUARDS.md), [FREEZES.md](FREEZES.md) and [BUDGETS.md](BUDGETS.m
 3. The Software Engineer changes the code in its own git worktree. The Code Reviewer reviews the change and files a finding: the same fault is in
    password reset.
 4. The Software Engineer fixes that too and answers the finding. The Code Reviewer verifies it and passes the change.
-5. The change lands the way the vessel says: a merge, a pull request, or a merge and push.
+5. The change lands the way the vessel says: a local merge, a pull request, the merge queue, or a merge and push.
 6. The executive tells you what was done, with the missions and checks behind it. All of it is one lineage.
 
 ## Look at yours
@@ -138,7 +138,7 @@ armada org advice                      # what could be improved
 
 In the dashboard, the same is under Organization, Executives, Needs You and Activity. Organization > Org Chart draws the
 tree as a classic org chart, each manager above a row of its direct reports, with a button under each manager to open or
-close its team; [DASHBOARD_NAVIGATION.md](DASHBOARD_NAVIGATION.md#the-organization-hub) describes it.
+close its team. [DASHBOARD_NAVIGATION.md](DASHBOARD_NAVIGATION.md#the-organization-hub) describes it.
 
 ## Start from an example
 

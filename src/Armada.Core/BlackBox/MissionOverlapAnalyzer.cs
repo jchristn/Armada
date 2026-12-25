@@ -385,10 +385,13 @@ namespace Armada.Core.BlackBox
                 int star = owned.IndexOf('*');
                 if (star >= 0)
                 {
-                    // A glob owns the directory before its first wildcard; a root-level glob is too broad to compare.
+                    // A glob owns the directory before its first wildcard, except a subtree pattern such as
+                    // src/moduleA*/**, which keeps its literal prefix so independent sibling subtrees do not
+                    // serialize. A root-level glob is too broad to compare.
                     int slash = star == 0 ? -1 : owned.LastIndexOf('/', star - 1);
                     if (slash <= 0) continue;
-                    set.AddDirectory(owned.Substring(0, slash));
+                    bool subtreePrefix = star > slash + 1 && String.Equals(owned.Substring(star), "*/**", StringComparison.Ordinal);
+                    set.AddDirectory(owned.Substring(0, subtreePrefix ? star + 1 : slash));
                 }
                 else if (owned.EndsWith("/", StringComparison.Ordinal) || (tracked != null && tracked.IsDirectory(owned)))
                 {

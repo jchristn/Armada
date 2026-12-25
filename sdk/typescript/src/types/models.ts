@@ -448,6 +448,8 @@ export interface ChatCard {
   seenUtc: string | null;
   answeringUtc: string | null;
   viewerUserId: string | null;
+  /** A short hash of what the item asks that the card does not show, such as a proposal's arguments. */
+  basis?: string | null;
 }
 
 /** A button of a card. */
@@ -1797,7 +1799,7 @@ export type VoyageBlockerReason =
   | 'BackingOff' | 'OverBudget' | 'PausedForPerson' | 'RecoveryPending' | 'NoEligibleCaptain' | 'Unknown';
 
 /** A suggested action for a voyage blocker; each names an existing mission endpoint. */
-export type VoyageBlockerActionKind = 'RetryLanding' | 'ReleaseHold' | 'ExtendBudget' | 'ChooseCaptain' | 'RestartStage';
+export type VoyageBlockerActionKind = 'RetryLanding' | 'ReleaseHold' | 'ExtendBudget' | 'ChooseCaptain' | 'RestartStage' | 'EditVessel';
 
 export interface VoyageBlockerAction {
   kind: VoyageBlockerActionKind;
@@ -2697,10 +2699,17 @@ export interface InboxItem {
   missingKind?: AuthorityKind | null;
   /** cli_permission items: when the pending request expires (UTC). */
   expiresUtc?: string | null;
+  /** For a proposal: the argumentsBasis of what it asks for, which an approval sends back. */
+  argumentsBasis?: string | null;
   /** model_alert items: the scorecard alert with its suggested actions (Armada.Core.Models.ModelAlert). */
   modelAlert?: ModelAlert | null;
   /** The employee that asks or whose work it is. */
   employeeId?: string | null;
+  /** Name of the employee whose work a mission item is. */
+  employeeName?: string | null;
+  /** The vessel of a mission item, and its name. */
+  vesselId?: string | null;
+  vesselName?: string | null;
   /** Name of that employee. */
   askedBy?: string | null;
   /** What the one who asks recommends, as written. */
@@ -5579,6 +5588,8 @@ export interface Proposal {
   messageId?: string | null;
   toolName: string;
   argumentsText?: string | null;
+  /** Hash of the tool and its arguments. Send it back with an approval: a proposal that asks for something else by then is refused with ProposalChanged. */
+  argumentsBasis?: string;
   summaryText?: string | null;
   source: ProposalSource | string;
   status: ProposalStatus | string;
@@ -5622,6 +5633,8 @@ export interface Proposal {
   approvers?: ProposalApprover[] | null;
   /** What "approve and allow from now on" would create; only on a read of one item. */
   standingAllow?: StandingAllowPreview | null;
+  /** For a pending proposal whose permission does not reach the act (reason OutOfScope): that place, each part named. */
+  missingPlace?: AuthorityPlace[] | null;
 }
 
 export interface ProposalApprover {
@@ -5679,6 +5692,8 @@ export interface AlreadyAnsweredDetail {
   answeredByUserId?: string | null;
   answeredByEmployeeId?: string | null;
   answeredByName?: string | null;
+  /** Person, Employee, or Server when no person is recorded (a freeze the server or a credential naming no person released). */
+  answeredByKind?: 'Person' | 'Employee' | 'Server' | null;
   answeredUtc?: string | null;
 }
 
@@ -5689,6 +5704,8 @@ export interface InboxAnswerRequest {
   choice?: string | null;
   /** The waitingSinceUtc of the item that was read. A review that was asked anew since is refused with the code Stale. */
   seenUtc?: string | null;
+  /** For a proposal: its argumentsBasis as it was shown. When it asks for something else by now, the approval is refused with ProposalChanged. */
+  argumentsBasis?: string | null;
   /** Needed for approve_and_allow, after the standing allow was shown. */
   confirm?: boolean;
   /** When an authority created by approve_and_allow ends. */
@@ -6018,6 +6035,11 @@ export type AuthorityKind =
 export interface AuthorityScope {
   kind: string;
   value: string;
+}
+
+/** One part of a place, with the display name of what its id points at (null when the value is a word or the record is gone). */
+export interface AuthorityPlace extends AuthorityScope {
+  name?: string | null;
 }
 
 export interface AuthorityGrantRequest {
@@ -10402,6 +10424,8 @@ export interface HireRequestRecord {
   lineageId: string | null;
   hire: HireRequest;
   summary: string;
+  /** Hash of the hire as it is asked now; an approval sends it back. */
+  argumentsBasis?: string | null;
   reasonText: string | null;
   missingKind: AuthorityKind | null;
   decidedByUserId: string | null;
@@ -10422,6 +10446,8 @@ export interface HireRequestQuery extends PageParams {
 export interface HireRequestAnswer {
   hire?: HireRequest | null;
   reason?: string | null;
+  /** The request's argumentsBasis as it was read, before any edit. A request that asks for another hire by now is refused with ProposalChanged. */
+  argumentsBasis?: string | null;
 }
 
 // ==================== Peers, remote employees and employees as MCP tools (AG-4.12 to AG-4.15) ====================

@@ -85,7 +85,10 @@ namespace Armada.DemoSeed.Organization
                 Vessel vessel = new Vessel(repository.Key, "https://github.com/example/" + repository.Key + ".git")
                 {
                     TenantId = Constants.DefaultTenantId, UserId = _People.OwnerId, FleetId = fleet.Id, DefaultBranch = "main", LandingMode = LandingModeEnum.LocalMerge,
-                    ProjectContext = DemoRepositories.Context(repository.Key)
+                    ProjectContext = DemoRepositories.Context(repository.Key),
+                    // A branch of the history waits in the merge queue of the offline Harbor on storefront and design-kit, and an
+                    // unlanded mission holds a voyage slot. Three slots leave room for the work that the tour starts there.
+                    MaxParallelVoyages = 3
                 };
                 if (_Work != DemoCaptainsEnum.None)
                 {

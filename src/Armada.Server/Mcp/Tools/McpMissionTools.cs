@@ -13,6 +13,7 @@ namespace Armada.Server.Mcp.Tools
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
+    using Armada.Core.Services.Secrets;
     using Armada.Core.Services.Interfaces;
     using Armada.Core.Services.Untrusted;
     using Armada.Core.Settings;
@@ -706,7 +707,8 @@ namespace Armada.Server.Mcp.Tools
 
                         try
                         {
-                            string diff = await (host?.Git ?? git).DiffAsync(dock.WorktreePath, baseBranch).ConfigureAwait(false);
+                            // The worktree holds what the run wrote, values handed to it included: hide them as the saved diff does.
+                            string diff = DeliveredSecrets.Redact(await (host?.Git ?? git).DiffAsync(dock.WorktreePath, baseBranch).ConfigureAwait(false) ?? "", RedactionStreamEnum.Handoff);
                             return (object)new { MissionId = missionId, Branch = dock.BranchName ?? "", Diff = diff };
                         }
                         catch (Exception ex) when (remote && (ex is InvalidOperationException || ex is TimeoutException || ex is IOException))

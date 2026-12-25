@@ -39,7 +39,7 @@ or deferred, or when a dispute over it was decided for its author.
    to the builder.
 2. The rework answers `Rejected`: "AC-2 allows it."
 3. The next review reopens it: "AC-2 is about names." It is `Disputed`. When the review objects to nothing else, no rework
-   round is spent: the review fails and waits for the decision.
+   round is spent: the review waits for the decision (`AwaitingAnswer`), and its voyage stays open.
 4. The lowest manager that both have in common reads both positions and upholds it. The finding is `Reopened`, and only
    `Fixed` is accepted now. The work goes back to the builder for one round, and a new review follows. Had the manager
    overruled it, the review would have run again with the decision in front of it.
@@ -61,14 +61,14 @@ When a builder raises it about its own slice, or about one its slice is built on
 status `AwaitingAmendment`. The planner may change that slice too. The answer starts the builder again on its branch, with the
 answer in front of it ([waiting work](ESCALATIONS.md#waiting-work)).
 
-A plan is amended twice. The next blocking finding becomes an [escalation](ESCALATIONS.md) to the common manager of the
+A plan is amended at most twice. After that, the next blocking finding becomes an [escalation](ESCALATIONS.md) to the common manager of the
 planner and the finding's author, with two options: amend the plan once more, or keep it. The answer is carried out: the
 planner gets its run, or the finding is rejected and the slices go on.
 
 ## Review rounds that run out
 
 When the work had all its rounds, when a review keeps finding the same and no other captain can take the work, or when two
-rounds found the same in the same change, every blocking finding that is still open becomes a dispute. The work goes on when the last one is decided. A review that named no finding raises an escalation.
+rounds found the same in the same change, every blocking finding that is still open becomes a dispute. The review waits, without failing, and the work goes on when the last one is decided. A review that named no finding raises an escalation.
 
 Two employees that answer and reopen one finding without anything new are stopped by the `PingPong` guard
 ([GUARDS.md](GUARDS.md)). A person may still answer or close it.

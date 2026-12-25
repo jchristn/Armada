@@ -292,6 +292,10 @@ namespace Armada.Core.Services
                     case InboxItemKinds.SelectionBlocked:
                         sections.Add(SelectionBlockedSection(auth, snoozed));
                         break;
+                    case InboxItemKinds.TurnWaiting:
+                        // Few messages wait at a time, and only an administrator sees them.
+                        sections.Add(MemorySection(snoozed, kind, t => WaitingTurnInbox.ReadAsync(_Database, auth, t)));
+                        break;
                     case InboxItemKinds.CardChanged:
                         // Remote employees are a registered set too.
                         sections.Add(MemorySection(snoozed, kind, t => ChangedCardItemsAsync(auth, t)));
@@ -319,7 +323,25 @@ namespace Armada.Core.Services
                     (t, q) => _Database.Missions.EnumerateAsync(t, q, token),
                     (t, u, q) => _Database.Missions.EnumerateAsync(t, u, q, token)).ConfigureAwait(false);
                 List<InboxItem> items = new List<InboxItem>();
-                foreach (Mission mission in page.Objects) items.Add(await map(mission, token).ConfigureAwait(false));
+                foreach (Mission mission in page.Objects)
+                {
+                    InboxItem item = await map(mission, token).ConfigureAwait(false);
+                    if (!String.IsNullOrEmpty(mission.VesselId)) item.VesselId = mission.VesselId;
+                    items.Add(item);
+                }
+
+                // A card of a mission says whose work it is and in which repository, without opening it. The names of the
+                // page are read in one query each, not one for each card.
+                List<string> vesselIds = items.Where(i => i.VesselId != null).Select(i => i.VesselId!).ToList();
+                List<string> employeeIds = items.Where(i => !String.IsNullOrEmpty(i.EmployeeId)).Select(i => i.EmployeeId!).ToList();
+                Dictionary<string, string> vesselNames = vesselIds.Count == 0 ? new Dictionary<string, string>() : await _Database.Vessels.ReadNamesAsync(vesselIds, token).ConfigureAwait(false);
+                Dictionary<string, string> employeeNames = employeeIds.Count == 0 ? new Dictionary<string, string>() : await _Database.Employees.ReadNamesAsync(employeeIds, token).ConfigureAwait(false);
+                foreach (InboxItem item in items)
+                {
+                    if (item.VesselId != null) item.VesselName = vesselNames.GetValueOrDefault(item.VesselId);
+                    if (!String.IsNullOrEmpty(item.EmployeeId)) item.EmployeeName = employeeNames.GetValueOrDefault(item.EmployeeId);
+                }
+
                 return EnumerationResult<InboxItem>.Create(query, items, page.TotalRecords);
             });
         }
@@ -1018,7 +1040,8 @@ namespace Armada.Core.Services
                 Href = ProposalRules.HrefOf(proposal),
                 MissingKind = proposal.MissingKind,
                 Options = InboxKindCatalog.ForProposal(proposal.ToolName, proposal.EmployeeId != null).Select(o => o.Name).ToList(),
-                ExpiresUtc = proposal.ExpiresUtc
+                ExpiresUtc = proposal.ExpiresUtc,
+                ArgumentsBasis = proposal.ArgumentsBasis
             }.Say(new ServerMessage(ServerMessages.InboxAskProposal, "summary", summary), new ServerMessage(ServerMessages.InboxAskProposalDetail));
         }
 

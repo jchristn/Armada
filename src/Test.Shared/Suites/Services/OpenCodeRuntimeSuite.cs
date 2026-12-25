@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -288,8 +289,7 @@ namespace Test.Shared.Suites.Services
 
         private static StubRunResult RunStub(string stub, string root, string finalMessage)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             OpenCodeRuntime runtime = new OpenCodeRuntime(logging) { ExecutablePath = stub };
             StubRunResult result = new StubRunResult();
             using ManualResetEventSlim exited = new ManualResetEventSlim(false);
@@ -311,8 +311,7 @@ namespace Test.Shared.Suites.Services
                     using (TestDatabase testDb = await TestDatabaseHelper.CreateDatabaseAsync().ConfigureAwait(false))
                     {
                         Captain captain = await testDb.Driver.Captains.CreateAsync(new Captain("opencode-chat", AgentRuntimeEnum.OpenCode)).ConfigureAwait(false);
-                        LoggingModule logging = new LoggingModule();
-                        logging.Settings.EnableConsole = false;
+                        LoggingModule logging = LocalLogging.Create();
                         AgentRuntimeFactory factory = new AgentRuntimeFactory(logging);
                         factory.Override(AgentRuntimeEnum.OpenCode, () => new OpenCodeRuntime(logging) { ExecutablePath = shim });
                         CaptainChatService service = new CaptainChatService(testDb.Driver, factory, null, 0, logging);

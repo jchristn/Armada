@@ -10,8 +10,8 @@ namespace Armada.Core.Services
     using Armada.Core.Models;
 
     /// <summary>
-    /// Finds the reviews that stopped over an open dispute. They are stored as failed, but their work goes on when the
-    /// dispute is decided, so a person is not told that they failed.
+    /// Finds the reviews that stopped over an open dispute. They wait for its decision (reviews before 2.0.0 were stored as
+    /// failed), and their work goes on when the dispute is decided, so a person is not told that they failed.
     /// </summary>
     internal sealed class StoppedReviewReader
     {
@@ -38,10 +38,11 @@ namespace Armada.Core.Services
             foreach (IGrouping<string, Dispute> voyage in open.Objects.Where(d => !String.IsNullOrEmpty(d.VoyageId)).GroupBy(d => d.VoyageId!, StringComparer.Ordinal))
             {
                 List<Mission> missions = await _Database.Missions.EnumerateByVoyageAsync(voyage.Key, token).ConfigureAwait(false);
+                HashSet<string> waiting = await DisputeWaits.ReadAsync(_Database, missions, token).ConfigureAwait(false);
                 foreach (Dispute dispute in voyage)
                 {
                     Finding? finding = await _Database.Findings.ReadAsync(dispute.Id, token).ConfigureAwait(false);
-                    Mission? review = finding == null ? null : FindingContract.StoppedReview(finding, missions);
+                    Mission? review = finding == null ? null : FindingContract.StoppedReview(finding, missions, waiting);
                     if (review != null) stopped[dispute.Id] = review.Id;
                 }
             }

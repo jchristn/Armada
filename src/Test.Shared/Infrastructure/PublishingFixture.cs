@@ -4,6 +4,7 @@ namespace Test.Shared.Infrastructure
     using System.Net;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Database;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -40,7 +41,7 @@ namespace Test.Shared.Infrastructure
         public ArmadaSettings Settings { get; } = new ArmadaSettings { GitHubToken = Canary };
 
         /// <summary>Quiet log.</summary>
-        public LoggingModule Logging { get; } = new LoggingModule();
+        public LoggingModule Logging { get; } = LocalLogging.Create(true);
 
         /// <summary>Calls.</summary>
         public GitHubApi Api { get; private set; } = null!;

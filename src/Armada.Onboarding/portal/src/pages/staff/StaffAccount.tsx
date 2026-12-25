@@ -39,7 +39,8 @@ export function StaffAccount() {
     listPlans().then(setPlans).catch(() => {});
   }, [load]);
 
-  async function run(action: () => Promise<Account>, message: string) {
+  /** Resolves true when the action succeeded, so a caller keeps what was typed after a failure. */
+  async function run(action: () => Promise<Account>, message: string): Promise<boolean> {
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -47,8 +48,10 @@ export function StaffAccount() {
       await action();
       await load();
       setNotice(message);
+      return true;
     } catch (err) {
       setError(errorMessage(err));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -56,7 +59,7 @@ export function StaffAccount() {
 
   function onState(e: FormEvent) {
     e.preventDefault();
-    run(() => setAccountState(id, state, reason.trim()), `State set to ${state}.`).then(() => setReason(''));
+    run(() => setAccountState(id, state, reason.trim()), `State set to ${state}.`).then((ok) => { if (ok) setReason(''); });
   }
 
   function onPlan(e: FormEvent) {

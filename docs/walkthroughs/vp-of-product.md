@@ -36,13 +36,17 @@ armada executive say "VP of Product" "Fix issue 7 properly." --follow
 
 ## 4. You land it
 
-The Judge passed the change, and the merge is yours.
+The Judge stage passed the change, and landing it is yours.
 
-**What you see.** **Needs You**: one card with the change, what the Judge said and the choice to land it.
+**What you see.** **Needs You**: one card with the change, what the Judge stage said and the choice to land it.
 
 ## 5. The director gives out small work
 
-Ask the VP to have the small things done. The Engineering Director gives one to each engineer. Tasks that could touch the same files wait for each other.
+```bash
+armada executive say "VP of Product" "Have the small things done as well." --follow
+```
+
+The Engineering Director gives one to each engineer. Tasks that could touch the same files wait for each other.
 
 **What you see.** The office of the VP, **Desk**: the team and what each is doing. **Missions**: one mission each on Codex, Mux and Claude Code.
 

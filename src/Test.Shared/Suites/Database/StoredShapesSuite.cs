@@ -191,8 +191,7 @@ namespace Test.Shared.Suites.Database
 
         private static DatabaseDriver Driver(IsolatedTestDatabase isolated, int? version = null, ISchemaDataStep? step = null)
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             DatabaseDriver driver = DatabaseDriverFactory.Create(isolated.Settings, logging);
             if (version.HasValue)
                 driver.SchemaPlan = new SchemaPlan(Array.Empty<SchemaRemoval>(), new[] { new SchemaMigrationDefinition(version.Value, "Test rename").DataStep(step ?? new EmployeeValuesDataStep()) });

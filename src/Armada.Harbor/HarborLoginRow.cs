@@ -133,13 +133,13 @@ namespace Armada.Harbor
             }
 
             string where = HarborLoginText.Location(entry);
-            SelectableTextBlock directory = HarborUi.Secondary(new SelectableTextBlock
+            SelectableTextBlock directory = HarborUi.ReadOnlyValue(HarborUi.Secondary(new SelectableTextBlock
             {
                 Text = where,
                 FontSize = 11,
                 FontFamily = new FontFamily(HarborUi.MonospaceFonts),
                 TextWrapping = TextWrapping.Wrap
-            });
+            }));
             text.Children.Add(directory);
 
             if (!String.IsNullOrWhiteSpace(entry.StatusDetail))

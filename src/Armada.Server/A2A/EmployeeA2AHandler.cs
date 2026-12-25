@@ -177,7 +177,7 @@ namespace Armada.Server.A2A
             if (record.State == AgentTaskStateEnum.InputRequired && !String.IsNullOrEmpty(binding.ProposalId) && _Services.Decisions != null && IsDecision(text, out bool approve))
             {
                 AskProposalDecision decision = approve
-                    ? await _Services.Decisions.ApproveAsync(caller.Auth, null, binding.ProposalId, "Decided over A2A", token).ConfigureAwait(false)
+                    ? await _Services.Decisions.ApproveAsync(caller.Auth, null, binding.ProposalId, "Decided over A2A", null, token).ConfigureAwait(false)
                     : await _Services.Decisions.DenyAsync(caller.Auth, null, binding.ProposalId, "Decided over A2A", token).ConfigureAwait(false);
                 if (decision.StatusCode >= 300)
                 {

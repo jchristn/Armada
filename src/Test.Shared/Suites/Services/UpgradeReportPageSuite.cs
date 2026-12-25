@@ -4,6 +4,7 @@ namespace Test.Shared.Suites.Services
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Models;
@@ -29,7 +30,8 @@ namespace Test.Shared.Suites.Services
                 Case("once_per_client", "The page opens once per person in each client, and stays readable", TestTags.Positive, OncePerClientAsync),
                 Case("new_people", "Somebody who joined after the upgrade is not shown the page, and nothing shows before the upgrade has finished", TestTags.Negative, NewPeopleAsync),
                 Case("who_reads_what", "A caller who does not administer the server sees only its own tenant's employees", TestTags.Negative, WhoReadsWhatAsync),
-                Case("harbors", "Only Harbors from before the upgrade that still speak the old protocol are listed, and only the caller's", TestTags.Positive, HarborsAsync)
+                Case("harbors", "Only Harbors from before the upgrade that still speak the old protocol are listed, and only the caller's", TestTags.Positive, HarborsAsync),
+                Case("retired_credentials_said_once", "A default password or token the upgrade retired is listed once, as retired, and not also as still accepted", TestTags.Negative, RetiredCredentialsAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "What Changed page (AG-2.31)", cases);
         }
@@ -110,6 +112,26 @@ namespace Test.Shared.Suites.Services
         private static Task HarborAsync(TestDatabase db, AuthContext owner, string name, string? protocol, int days)
         {
             return db.Driver.Harbors.CreateAsync(new Harbor { TenantId = owner.TenantId, UserId = owner.UserId, Name = name, ProtocolVersion = protocol, CreatedUtc = _Upgraded.AddDays(days) });
+        }
+
+        private static Task RetiredCredentialsAsync(TestDatabase db)
+        {
+            UpgradeCheckReport check = new UpgradeCheckReport();
+            check.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.DefaultCredential, UpgradeFindingSeverityEnum.Warning, Constants.DefaultUserEmail, "admin@armada still has the password every installation starts with."));
+            check.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.DefaultCredential, UpgradeFindingSeverityEnum.Warning, "default token", "The token every installation starts with is still accepted."));
+            check.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.Client, UpgradeFindingSeverityEnum.Warning, "clients", "Update the CLI."));
+
+            UpgradeReportDetail both = new UpgradeReportDetail();
+            both.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.DefaultCredentialRetired, UpgradeFindingSeverityEnum.Warning, Constants.DefaultUserEmail, "The default password no longer works."));
+            both.Findings.Add(new UpgradeFinding(UpgradeFindingKindEnum.DefaultCredentialRetired, UpgradeFindingSeverityEnum.Warning, "token \"default\"", "The bearer token \"default\" no longer works."));
+            List<UpgradeFinding> kept = UpgradeReportRecorder.FromCheck(both, check);
+            AssertEqual("clients", String.Join("|", kept.Select(f => f.Subject)), "what the upgrade retired is not listed again as still accepted");
+
+            UpgradeReportDetail passwordOnly = new UpgradeReportDetail();
+            passwordOnly.Findings.Add(both.Findings[0]);
+            AssertEqual("default token|clients", String.Join("|", UpgradeReportRecorder.FromCheck(passwordOnly, check).Select(f => f.Subject)), "a token that was not retired is still named");
+            AssertEqual(3, UpgradeReportRecorder.FromCheck(new UpgradeReportDetail(), check).Count, "nothing retired, nothing left out");
+            return Task.CompletedTask;
         }
 
         private static async Task<AuthContext> PersonAsync(TestDatabase db, string id, DateTime createdUtc, bool admin)

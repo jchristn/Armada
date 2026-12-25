@@ -132,10 +132,12 @@ namespace Armada.Core.Services
                     await GoOnAsync(finding.Id, token).ConfigureAwait(false);
                     break;
                 case DisputeDecisionEnum.AmendPlan:
-                    await _Findings.RedirectAsync(finding.Id, FindingSubjectKindEnum.Plan, dispute.DecisionReason, actor, token).ConfigureAwait(false);
-                    break;
                 case DisputeDecisionEnum.AmendSpecification:
-                    await _Findings.RedirectAsync(finding.Id, FindingSubjectKindEnum.Specification, dispute.DecisionReason, actor, token).ConfigureAwait(false);
+                    // The finding about the plan or the specification takes its place and no longer holds the change: a review that
+                    // waited for this decision runs again (one that failed over it before reviews waited stays as it was).
+                    if (Reviews != null) await _Unfinished.SaveAsync(RecoveryStateKinds.DecidedReview, finding.Id, new DecidedReviewMark { DisputeId = dispute.Id }, DateTime.UtcNow.AddYears(10), token).ConfigureAwait(false);
+                    await _Findings.RedirectAsync(finding.Id, dispute.Decision == DisputeDecisionEnum.AmendPlan ? FindingSubjectKindEnum.Plan : FindingSubjectKindEnum.Specification, dispute.DecisionReason, actor, token).ConfigureAwait(false);
+                    await GoOnAsync(finding.Id, token).ConfigureAwait(false);
                     break;
             }
         }

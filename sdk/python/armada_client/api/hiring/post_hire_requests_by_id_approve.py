@@ -61,8 +61,10 @@ def sync(
     """Approve a hire request
 
      Runs the hire as the approving person, who must be one of the request's approvers and may hire
-    themselves. Hire, when sent, replaces the hire that was asked for (approve with edits). Returns the
-    request (Executed or Failed).
+    themselves. Hire, when sent, replaces the hire that was asked for (approve with edits).
+    ArgumentsBasis, when sent, is the request's ArgumentsBasis as it was read: when the request asks for
+    another hire by now, the answer is 409 with the code ProposalChanged and nothing is stored or run.
+    Returns the request (Executed or Failed).
 
     Args:
         id (str): Hire request ID, a proposal ID (aap_ prefix)
@@ -93,8 +95,10 @@ async def asyncio(
     """Approve a hire request
 
      Runs the hire as the approving person, who must be one of the request's approvers and may hire
-    themselves. Hire, when sent, replaces the hire that was asked for (approve with edits). Returns the
-    request (Executed or Failed).
+    themselves. Hire, when sent, replaces the hire that was asked for (approve with edits).
+    ArgumentsBasis, when sent, is the request's ArgumentsBasis as it was read: when the request asks for
+    another hire by now, the answer is 409 with the code ProposalChanged and nothing is stored or run.
+    Returns the request (Executed or Failed).
 
     Args:
         id (str): Hire request ID, a proposal ID (aap_ prefix)

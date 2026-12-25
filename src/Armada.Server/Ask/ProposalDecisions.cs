@@ -34,6 +34,16 @@ namespace Armada.Server.Ask
         public const int MaxReasonLength = 2000;
 
         /// <summary>
+        /// Code of an approval refused because the proposal asks for something else than the person read.
+        /// </summary>
+        public const string ProposalChangedCode = "ProposalChanged";
+
+        /// <summary>
+        /// What a person reads when the proposal changed after they read it.
+        /// </summary>
+        public const string ChangedText = "This proposal changed after you read it, so nothing ran. Read it again, and approve or deny what it asks now.";
+
+        /// <summary>
         /// Starts a turn of the executive that asked. Null wakes nobody.
         /// </summary>
         public IExecutiveWake? Wake { get; set; } = null;
@@ -136,12 +146,13 @@ namespace Armada.Server.Ask
             if (proposal == null || proposal.Status != ProposalStatusEnum.Pending) return proposal;
             proposal.Approvers = await _Rules.ListApproversAsync(proposal, false, token).ConfigureAwait(false);
             proposal.StandingAllow = await _Rules.PreviewAllowAsync(proposal, token).ConfigureAwait(false);
+            proposal.MissingPlace = await _Rules.NameMissingPlaceAsync(proposal, proposal.StandingAllow, token).ConfigureAwait(false);
             return proposal;
         }
 
         /// <summary>
         /// Name who may approve each pending proposal of a page that the caller reads, so that a reader who may not answer one
-        /// is told who can.
+        /// is told who can, and name the place a permission does not reach (MissingPlace).
         /// </summary>
         /// <param name="proposals">Proposals the caller may read.</param>
         /// <param name="token">Cancellation token.</param>
@@ -150,8 +161,12 @@ namespace Armada.Server.Ask
         public async Task NameApproversAsync(IEnumerable<Proposal> proposals, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(proposals);
-            foreach (Proposal proposal in proposals.Where(p => p.Status == ProposalStatusEnum.Pending && (p.Approvers == null || p.Approvers.Count == 0)))
-                proposal.Approvers = await _Rules.ListApproversAsync(proposal, false, token).ConfigureAwait(false);
+            foreach (Proposal proposal in proposals.Where(p => p.Status == ProposalStatusEnum.Pending))
+            {
+                if (proposal.Approvers == null || proposal.Approvers.Count == 0) proposal.Approvers = await _Rules.ListApproversAsync(proposal, false, token).ConfigureAwait(false);
+                // The place a permission does not reach comes named, so that no client looks it up (Why it asks).
+                proposal.MissingPlace ??= await _Rules.NameMissingPlaceAsync(proposal, proposal.StandingAllow, token).ConfigureAwait(false);
+            }
         }
 
         /// <summary>
@@ -161,13 +176,15 @@ namespace Armada.Server.Ask
         /// <param name="conversationId">Conversation the proposal must belong to, or null for any.</param>
         /// <param name="proposalId">Proposal id.</param>
         /// <param name="reason">Why, or null.</param>
+        /// <param name="argumentsBasis">The ArgumentsBasis of the proposal as the person read it, or null to approve what it asks now.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>200 with the executed or failed proposal, 404 when it is not the caller's to answer, 403 when the caller's role
-        /// does not cover the act, 409 when it is answered, lapsed or stale.</returns>
+        /// does not cover the act, 409 when it is answered, lapsed or stale, or (code ProposalChanged) asks for something else
+        /// than the basis says.</returns>
         /// <exception cref="ArgumentNullException">Thrown when auth is null.</exception>
-        public async Task<AskProposalDecision> ApproveAsync(AuthContext auth, string? conversationId, string proposalId, string? reason = null, CancellationToken token = default)
+        public async Task<AskProposalDecision> ApproveAsync(AuthContext auth, string? conversationId, string proposalId, string? reason = null, string? argumentsBasis = null, CancellationToken token = default)
         {
-            return await ApproveAsync(auth, conversationId, proposalId, reason, null, token).ConfigureAwait(false);
+            return await ApproveCoreAsync(auth, conversationId, proposalId, reason, null, argumentsBasis, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -178,10 +195,11 @@ namespace Armada.Server.Ask
         /// <param name="confirm">Whether the person confirmed the authority that Proposal.StandingAllow states.</param>
         /// <param name="expiresUtc">When the authority ends, or null for no end.</param>
         /// <param name="reason">Why, or null.</param>
+        /// <param name="argumentsBasis">The ArgumentsBasis of the proposal as the person read it, or null to approve what it asks now.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The decision, as for an approval. 400 without the confirmation, 403 without the right or the elevation.</returns>
         /// <exception cref="ArgumentNullException">Thrown when auth is null.</exception>
-        public async Task<AskProposalDecision> ApproveAndAllowAsync(AuthContext auth, string proposalId, bool confirm, DateTime? expiresUtc, string? reason = null, CancellationToken token = default)
+        public async Task<AskProposalDecision> ApproveAndAllowAsync(AuthContext auth, string proposalId, bool confirm, DateTime? expiresUtc, string? reason = null, string? argumentsBasis = null, CancellationToken token = default)
         {
             ArgumentNullException.ThrowIfNull(auth);
             if (!CallerKinds.IsPerson(auth)) return Fail(null, 403, "Only a signed-in person may allow this from now on.");
@@ -193,7 +211,7 @@ namespace Armada.Server.Ask
             if (!confirm) return Fail(proposal, 400, "Confirm the authority this creates: " + allow.EmployeeName + " may " + allow.KindText + " without asking.");
             if (expiresUtc.HasValue && expiresUtc.Value.ToUniversalTime() <= DateTime.UtcNow) return Fail(proposal, 400, "ExpiresUtc has passed.");
             AuthorityGrantRequest grant = new AuthorityGrantRequest { Kind = allow.Kind, Scopes = allow.Scopes, ExpiresUtc = expiresUtc, Reason = "Allowed from now on when " + proposal.Id + " was approved." };
-            return await ApproveAsync(auth, null, proposalId, reason, grant, token).ConfigureAwait(false);
+            return await ApproveCoreAsync(auth, null, proposalId, reason, grant, argumentsBasis, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -448,13 +466,16 @@ namespace Armada.Server.Ask
             return "Your role does not cover this act, so you cannot approve it. You can deny it. Who can approve: " + who + ".";
         }
 
-        private async Task<AskProposalDecision> ApproveAsync(AuthContext auth, string? conversationId, string proposalId, string? reason, AuthorityGrantRequest? grant, CancellationToken token)
+        private async Task<AskProposalDecision> ApproveCoreAsync(AuthContext auth, string? conversationId, string proposalId, string? reason, AuthorityGrantRequest? grant, string? argumentsBasis, CancellationToken token)
         {
             Proposal? proposal = await FindAsync(auth, conversationId, proposalId, token).ConfigureAwait(false);
             if (proposal == null) return Fail(null, 404, _NotFound);
             if (reason?.Length > MaxReasonLength) return Fail(proposal, 400, "Reason is longer than " + MaxReasonLength + " characters.");
             if (proposal.Status != ProposalStatusEnum.Pending) return await LostAsync(proposal, token).ConfigureAwait(false);
             if (await LapseAsync(proposal, token).ConfigureAwait(false)) return await LostAsync(proposal, token).ConfigureAwait(false);
+            // The person approves what their client showed: a proposal that asks for something else by now waits for them again.
+            string read = proposal.ArgumentsBasis;
+            if (!String.IsNullOrWhiteSpace(argumentsBasis) && !String.Equals(argumentsBasis.Trim(), read, StringComparison.OrdinalIgnoreCase)) return Changed(proposal);
             string? stale = _Actions.HasTool(proposal.ToolName) ? await _Rules.FindStaleAsync(proposal, token).ConfigureAwait(false) : "This version of Armada has no tool named " + proposal.ToolName + ".";
             if (stale != null) return await MarkStaleAsync(proposal, stale, token).ConfigureAwait(false);
             if (!await _Rules.MayApproveAsync(auth, proposal, token).ConfigureAwait(false)) return Fail(proposal, 403, await CannotApproveAsync(auth, proposal, token).ConfigureAwait(false));
@@ -482,6 +503,13 @@ namespace Armada.Server.Ask
             // The answer is stored: the act runs to its end even when the caller goes away.
             token = CancellationToken.None;
             proposal = await AnnounceAsync(proposal, token).ConfigureAwait(false);
+            // An edit that landed between the check and the answer is not run: nothing runs that was not checked.
+            if (!String.Equals(proposal.ArgumentsBasis, read, StringComparison.Ordinal))
+            {
+                AskExecutionOutcome moved = new AskExecutionOutcome { Ok = false, ErrorText = ChangedText };
+                proposal = await _Actions.RecordOutcomeAsync(await ConversationOfAsync(proposal, token).ConfigureAwait(false), proposal, moved, token).ConfigureAwait(false);
+                return new AskProposalDecision(proposal, 409, ChangedText) { Code = ProposalChangedCode };
+            }
 
             string? notGranted = null;
             if (grant != null)
@@ -590,6 +618,11 @@ namespace Armada.Server.Ask
             }
 
             return outcome;
+        }
+
+        private static AskProposalDecision Changed(Proposal proposal)
+        {
+            return new AskProposalDecision(proposal, 409, ChangedText) { Code = ProposalChangedCode };
         }
 
         private async Task<AskProposalDecision> MarkStaleAsync(Proposal proposal, string reason, CancellationToken token)

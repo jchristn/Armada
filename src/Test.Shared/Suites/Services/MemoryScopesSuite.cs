@@ -474,8 +474,7 @@ namespace Test.Shared.Suites.Services
             internal Rig(AuthorityFixture fx)
             {
                 Fx = fx;
-                Logging = new LoggingModule();
-                Logging.Settings.EnableConsole = false;
+                Logging = LocalLogging.Create();
                 Memory = new EmployeeMemoryService(fx.Db, Settings.Memory, Logging);
             }
         }

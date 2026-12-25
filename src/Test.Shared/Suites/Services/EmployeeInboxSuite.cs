@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Core.Services;
@@ -246,8 +247,7 @@ namespace Test.Shared.Suites.Services
             {
                 Fx = fx;
                 Start = Clock.GetUtcNow().UtcDateTime;
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
                 Turns = new RecordingManagementTurns(fx.Db);
                 Inbox = new EmployeeInboxService(fx.Db, logging, Clock) { Turns = Turns, Notifications = Events };
             }

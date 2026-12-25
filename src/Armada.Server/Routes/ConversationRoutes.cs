@@ -444,17 +444,17 @@ namespace Armada.Server.Routes
                 ApiErrorResponse? denied = Deny(req, ctx, authz);
                 if (denied != null) return denied;
                 ProposalAnswerRequest? answer = Body<ProposalAnswerRequest>(req);
-                AskProposalDecision decision = await actions.Decisions.ApproveAsync(ctx, req.Parameters["id"], req.Parameters["pid"], answer?.Reason).ConfigureAwait(false);
+                AskProposalDecision decision = await actions.Decisions.ApproveAsync(ctx, req.Parameters["id"], req.Parameters["pid"], answer?.Reason, answer?.ArgumentsBasis).ConfigureAwait(false);
                 if (decision.StatusCode != 200) return Refused(req, decision);
                 return decision.Proposal;
             },
             api => api
                 .WithTag("Conversations")
                 .WithSummary("Approve a proposal")
-                .WithDescription("Approves this one act and runs it as the caller, through the same check as a direct call, then returns the proposal (Executed or Failed). The caller must be one of its approvers: the executive's owner, an approver of its office, a tenant admin, or the person whose request raised it, and must hold the role the act needs. 404 for anybody else. 409 when it was answered, has lapsed, or is stale (code Stale) because the branch, run or employee it was based on has changed. 403 with a code when the act takes more than the caller's session holds: an act that runs or stores a command on a host, or chooses where a secret goes, answers ElevationRequired without a fresh elevation and stays pending, so the client asks for the password and approves again.")
+                .WithDescription("Approves this one act and runs it as the caller, through the same check as a direct call, then returns the proposal (Executed or Failed). The caller must be one of its approvers: the executive's owner, an approver of its office, a tenant admin, or the person whose request raised it, and must hold the role the act needs. 404 for anybody else. 409 when it was answered, has lapsed, or is stale (code Stale) because the branch, run or employee it was based on has changed. ArgumentsBasis, when sent, is the proposal's ArgumentsBasis as the client showed it: when the proposal asks for something else by now, the answer is 409 with the code ProposalChanged, nothing runs, and the proposal still waits. 403 with a code when the act takes more than the caller's session holds: an act that runs or stores a command on a host, or chooses where a secret goes, answers ElevationRequired without a fresh elevation and stays pending, so the client asks for the password and approves again.")
                 .WithParameter(OpenApiParameterMetadata.Path("id", "Conversation ID (ath_ prefix)"))
                 .WithParameter(OpenApiParameterMetadata.Path("pid", "Proposal ID (aap_ prefix)"))
-                .WithRequestBody(OpenApiJson.BodyFor<ProposalAnswerRequest>("Optional reason", false))
+                .WithRequestBody(OpenApiJson.BodyFor<ProposalAnswerRequest>("Optional reason and the basis that was read", false))
                 .WithResponse(200, OpenApiJson.For<Proposal>("The decided proposal"))
                 .WithResponse(403, OpenApiJson.For<ApiErrorResponse>("PersonOnly, ElevationRequired or AccountHeld")));
 

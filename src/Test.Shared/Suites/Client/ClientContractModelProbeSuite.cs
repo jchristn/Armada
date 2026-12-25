@@ -5,6 +5,7 @@ namespace Test.Shared.Suites.Client
     using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Client;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -40,8 +41,7 @@ namespace Test.Shared.Suites.Client
                 string tenantId = Armada.Core.Constants.DefaultTenantId;
                 Captain captain;
                 ModelEndpoint endpoint;
-                LoggingModule quiet = new LoggingModule();
-                quiet.Settings.EnableConsole = false;
+                LoggingModule quiet = LocalLogging.Create();
                 DatabaseSettings settings = new DatabaseSettings { Type = DatabaseTypeEnum.Sqlite, Filename = Path.Combine(fx.TempDir, "armada.db") };
                 using (DatabaseDriver db = DatabaseDriverFactory.Create(settings, quiet))
                 {

@@ -21,7 +21,9 @@ namespace Armada.Core.Services
         /// Decide whether a voyage's missions have settled and, if so, its terminal status. A voyage is still running
         /// while any mission is Pending, Blocked, Assigned, InProgress, Testing, Review or PullRequestOpen, while a WorkProduced
         /// mission is still being completed (its handoff, rework or landing is being decided), or while a WorkProduced
-        /// mission still has an unsettled merge-queue entry. A settled voyage is Failed when any mission is Failed or
+        /// mission still has an unsettled merge-queue entry, or while a WorkProduced mission's landing waits for its approvers
+        /// (held, proposed for its current run, and neither allowed nor denied; a held landing with landing mode None is never
+        /// proposed and does not wait). A settled voyage is Failed when any mission is Failed or
         /// LandingFailed. It is Cancelled when every mission is Cancelled. It is Failed when any mission is Cancelled
         /// and no mission is Complete. It is Complete when at least one mission is Complete, and when the settled
         /// missions are only WorkProduced.
@@ -29,12 +31,15 @@ namespace Armada.Core.Services
         /// <param name="missions">The voyage's missions.</param>
         /// <param name="isCompletionInFlight">Whether a WorkProduced mission's completion is still running, or null.</param>
         /// <param name="activeMergeEntryMissionIds">Reads the IDs of missions with unsettled merge-queue entries; called only when needed.</param>
+        /// <param name="isLandingDenied">Whether a person denied a held mission's landing (<see cref="HeldLandingDenials"/>), or null
+        /// when nothing can tell; then a held landing keeps waiting.</param>
         /// <returns>The terminal status, or null while the voyage is still running (or has no missions).</returns>
         /// <exception cref="ArgumentNullException">Thrown when missions or activeMergeEntryMissionIds is null.</exception>
         public static async Task<VoyageStatusEnum?> DecideAsync(
             IReadOnlyList<Mission> missions,
             Func<string, bool>? isCompletionInFlight,
-            Func<Task<HashSet<string>>> activeMergeEntryMissionIds)
+            Func<Task<HashSet<string>>> activeMergeEntryMissionIds,
+            Func<Mission, Task<bool>>? isLandingDenied = null)
         {
             if (missions == null) throw new ArgumentNullException(nameof(missions));
             if (activeMergeEntryMissionIds == null) throw new ArgumentNullException(nameof(activeMergeEntryMissionIds));
@@ -66,6 +71,12 @@ namespace Armada.Core.Services
             {
                 HashSet<string> queued = await activeMergeEntryMissionIds().ConfigureAwait(false);
                 if (missions.Any(m => m.Status == MissionStatusEnum.WorkProduced && queued.Contains(m.Id))) return null;
+
+                // A WorkProduced mission whose landing waits for its approvers has not landed either.
+                foreach (Mission held in missions.Where(m => m.Status == MissionStatusEnum.WorkProduced && WaitsForApprovers(m)))
+                {
+                    if (isLandingDenied == null || !await isLandingDenied(held).ConfigureAwait(false)) return null;
+                }
             }
 
             bool anyFailed = missions.Any(m => m.Status == MissionStatusEnum.Failed || m.Status == MissionStatusEnum.LandingFailed);
@@ -80,6 +91,19 @@ namespace Armada.Core.Services
             }
 
             return VoyageStatusEnum.Complete;
+        }
+
+        /// <summary>
+        /// Whether a mission's landing waits for its approvers: held, and proposed for the run it is in.
+        /// </summary>
+        /// <param name="mission">Mission.</param>
+        /// <returns>True while the proposal of its current run waits.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when mission is null.</exception>
+        public static bool WaitsForApprovers(Mission mission)
+        {
+            ArgumentNullException.ThrowIfNull(mission);
+            if (!EffectiveLanding.IsHeld(mission) || !mission.LandingProposedUtc.HasValue) return false;
+            return !mission.StartedUtc.HasValue || mission.LandingProposedUtc.Value >= mission.StartedUtc.Value;
         }
 
         /// <summary>
@@ -105,13 +129,16 @@ namespace Armada.Core.Services
             if (missions == null) throw new ArgumentNullException(nameof(missions));
 
             VoyageStatusEnum statusBefore = voyage.Status;
+
+            // The stages settle before the voyage is saved Complete, so that nobody who reads a Complete voyage (a client,
+            // the voyage.completed event) finds its stages still WorkProduced, without their completion time.
+            if (status == VoyageStatusEnum.Complete) await PipelineStageSettler.SettleAsync(database, missions, token).ConfigureAwait(false);
             voyage.Status = status;
             voyage.CompletedUtc = DateTime.UtcNow;
             voyage.LastUpdateUtc = DateTime.UtcNow;
             await database.Voyages.UpdateAsync(voyage, token).ConfigureAwait(false);
             if (status == VoyageStatusEnum.Complete && statusBefore != VoyageStatusEnum.Complete)
                 await RecordCompletedEventAsync(database, voyage, logging, token).ConfigureAwait(false);
-            if (status == VoyageStatusEnum.Complete) await PipelineStageSettler.SettleAsync(database, missions, token).ConfigureAwait(false);
 
             if (status == VoyageStatusEnum.Failed && blackBox != null)
             {

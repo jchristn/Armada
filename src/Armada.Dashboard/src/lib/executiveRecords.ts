@@ -1,6 +1,6 @@
 import type { DeliveryMode, ReportAudience, ReportHealth, ReportMetric, StandingOrder, Wake, WakeOutcome } from 'armada-ai-client/types/models';
 import type { BadgeTone } from './badgeTypes';
-import { CRON_REPEAT_TEXT, WAKE_OUTCOME_NAME, WAKE_SOURCE_TEXT, wasCancelled } from './standingOrders';
+import { CRON_REPEAT_TEXT, CRON_WEEKDAY_TEXT, WAKE_OUTCOME_NAME, WAKE_SOURCE_TEXT, wasCancelled } from './standingOrders';
 import { DELIVERY_KIND_TEXT, DELIVERY_MODE_TEXT, DELIVERY_TIERS } from './deliveryPreferences';
 import { COUNTED_METRIC_TEXT, REPORT_HEALTH_TEXT, REPORT_KIND_TEXT } from './reports';
 
@@ -88,6 +88,6 @@ export const DELIVERY_MODE_HINT: Record<DeliveryMode, string> = {
 /** Every catalog key the clients show through a constant of these files. */
 export const EXECUTIVE_RECORD_KEYS: string[] = [...new Set([
   ...Object.values(REPORT_KIND_TEXT), ...Object.values(REPORT_HEALTH_TEXT), ...Object.values(REPORT_AUDIENCE_TEXT), ...Object.values(COUNTED_METRIC_TEXT), ...Object.keys(OUTCOME_TONE), ...Object.values(WAKE_SOURCE_TEXT),
-  WAKE_WAITING.text, WAKE_RUNNING.text, ORDER_HELD.text, ...Object.keys(ORDER_TONE), ...Object.values(CRON_REPEAT_TEXT),
+  WAKE_WAITING.text, WAKE_RUNNING.text, ORDER_HELD.text, ...Object.keys(ORDER_TONE), ...Object.values(CRON_REPEAT_TEXT), ...CRON_WEEKDAY_TEXT,
   ...DELIVERY_TIERS.flatMap((tier) => [tier.label, tier.detail]), ...Object.values(DELIVERY_MODE_TEXT), ...Object.values(DELIVERY_MODE_HINT), ...Object.values(DELIVERY_KIND_TEXT),
 ])];

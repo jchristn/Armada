@@ -80,7 +80,11 @@ namespace Test.Shared.Suites.Services
 
                     HttpResponseMessage dashboardResponse = await harness.Browser.GetAsync("/dashboard").ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.OK, dashboardResponse.StatusCode, "Dashboard should load after selection");
-                    AssertContains("Dashboard Smoke", await dashboardResponse.Content.ReadAsStringAsync().ConfigureAwait(false), "Dashboard index should serve shared dashboard content");
+                    string dashboardIndex = await dashboardResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    AssertContains("Dashboard Smoke", dashboardIndex, "Dashboard index should serve shared dashboard content");
+                    AssertContains("<meta name=\"armada-proxy\" content=\"1\">", dashboardIndex, "the proxy marks the index, so the dashboard asks for its session context only here");
+                    HttpResponseMessage namedIndex = await harness.Browser.GetAsync("/dashboard/index.html").ConfigureAwait(false);
+                    AssertContains("armada-proxy", await namedIndex.Content.ReadAsStringAsync().ConfigureAwait(false), "the index asked for by name is marked too");
 
                     HttpResponseMessage dashboardRouteResponse = await harness.Browser.GetAsync("/dashboard/planning").ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.OK, dashboardRouteResponse.StatusCode, "Dashboard SPA routes should fall back to index");
@@ -620,8 +624,7 @@ namespace Test.Shared.Suites.Services
 
         private static LoggingModule CreateLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

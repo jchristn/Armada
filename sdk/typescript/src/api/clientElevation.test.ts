@@ -126,6 +126,16 @@ describe('elevation', () => {
     expect(ask).toHaveBeenCalledTimes(2);
   });
 
+  it('sends the basis the person read with an answer, so an approval runs only what was shown', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => json(200, { Id: 'aap_1' }));
+    vi.stubGlobal('fetch', fetchMock);
+    await answerInboxItem('aap_1', { option: 'approve', argumentsBasis: '0A1B2C3D4E5F6071', seenUtc: '2026-12-22T10:00:00Z' });
+    await approveProposal('ath_1', 'aap_2', null, '0A1B2C3D4E5F6071');
+    const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(bodies[0]).toEqual({ Option: 'approve', SeenUtc: '2026-12-22T10:00:00Z', ArgumentsBasis: '0A1B2C3D4E5F6071' });
+    expect(bodies[1]).toEqual({ ArgumentsBasis: '0A1B2C3D4E5F6071' });
+  });
+
   it('elevates for a request the host sends itself, and returns the refusal unread when the person gives up', async () => {
     const fetchMock = admiral();
     vi.stubGlobal('fetch', fetchMock);

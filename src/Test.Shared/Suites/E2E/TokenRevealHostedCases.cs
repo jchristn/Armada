@@ -195,10 +195,15 @@ namespace Test.Shared.Suites.E2E
             person = (await gateway.AuthenticateAsync(tenant.Id, "owner@x.test", Password + "5", ct).ConfigureAwait(false))!.Token;
             AssertNotNull((await gateway.CreateCredentialAsync(person, tenant.Id, owner.Id, "laptop", ct).ConfigureAwait(false)).BearerToken, "a token for the person");
             Portal.TenantExport export = await gateway.StartExportAsync(tenant.Id, null, ct).ConfigureAwait(false);
-            MonotonicDeadline deadline = MonotonicDeadline.After(TimeSpan.FromSeconds(30));
-            while ((await gateway.ListExportsAsync(tenant.Id, null, ct).ConfigureAwait(false)).Single().Status.ToString() != "Completed")
+            MonotonicDeadline deadline = MonotonicDeadline.After(TimeSpan.FromSeconds(60));
+            while (true)
             {
-                AssertFalse(deadline.Passed, "the export completes");
+                // A status file being replaced can be missing from one listing; a failed export ends the wait with its error.
+                Portal.TenantExport? listed = (await gateway.ListExportsAsync(tenant.Id, null, ct).ConfigureAwait(false)).SingleOrDefault();
+                string state = listed?.Status.ToString() ?? "";
+                if (state == "Completed") break;
+                AssertFalse(state == "Failed" || state == "Expired", "the export completes: " + state + " " + listed?.Error);
+                AssertFalse(deadline.Passed, "the export completes, last seen " + state);
                 await Task.Delay(50, ct).ConfigureAwait(false);
             }
 

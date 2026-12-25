@@ -42,7 +42,7 @@ export function formatNumber(value: number | null | undefined): string {
 export function humanize(value: string | null | undefined): string {
   if (!value) return '';
   const words = value.replace(/([a-z])([A-Z])/g, '$1 $2').split(' ');
-  return words.map((w, i) => (i === 0 ? w : w.toLowerCase())).join(' ').replace('Mobile app', 'Mobile app');
+  return words.map((w, i) => (i === 0 ? w : w.toLowerCase())).join(' ');
 }
 
 export function errorMessage(err: unknown): string {

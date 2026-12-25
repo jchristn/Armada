@@ -105,8 +105,7 @@ namespace Test.Shared.Suites.Upgrade
 
         private static LoggingModule QuietLogging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

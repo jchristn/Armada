@@ -7,6 +7,7 @@ namespace Test.Shared.Suites.Runtimes
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Runtimes;
     using SyslogLogging;
     using Test.Shared.Infrastructure;
@@ -77,6 +78,36 @@ namespace Test.Shared.Suites.Runtimes
                 }
             }));
 
+            cases.Add(Case("process_not_stopped_stays_recorded", "A recorded process that is still there after the stop, or that refuses the stop, is not counted as stopped and stays in the ledger for the next run", TestTags.Negative, () =>
+            {
+                if (OperatingSystem.IsWindows()) return;
+                string path = Path.Combine(Path.GetTempPath(), "armada-ledger-" + Guid.NewGuid().ToString("N") + ".json");
+                using Process orphan = Process.Start(new ProcessStartInfo("sleep", "60") { UseShellExecute = false })!;
+                try
+                {
+                    new HarborProcessLedger(path, Logging()).Record("job-stuck", orphan.Id);
+                    // The stop did not take: the process is still there when the wait ends.
+                    HarborProcessLedger stuck = new HarborProcessLedger(path, Logging()) { StopProcess = (Process process) => false };
+                    AssertEqual(0, stuck.StopOrphans(), "not counted as stopped");
+                    AssertEqual(1, stuck.NotStopped, "counted as not stopped");
+                    AssertContains("job-stuck", File.ReadAllText(path), "still recorded, so the next run tries again");
+                    // The stop is refused (another user's process, for one).
+                    HarborProcessLedger refused = new HarborProcessLedger(path, Logging()) { StopProcess = (Process process) => throw new System.ComponentModel.Win32Exception(1, "Operation not permitted") };
+                    AssertEqual(0, refused.StopOrphans(), "a refused stop is not counted");
+                    AssertContains("job-stuck", File.ReadAllText(path), "still recorded after a refused stop");
+                    AssertFalse(orphan.HasExited, "the stand-ins did not stop it");
+                    HarborProcessLedger real = new HarborProcessLedger(path, Logging());
+                    AssertEqual(1, real.StopOrphans(), "a later run stops it");
+                    AssertEqual(0, real.NotStopped);
+                    AssertTrue(orphan.WaitForExit(5000), "the orphan exited");
+                }
+                finally
+                {
+                    try { if (!orphan.HasExited) orphan.Kill(true); } catch { }
+                    try { File.Delete(path); } catch { }
+                }
+            }));
+
             return new TestSuiteDescriptor(
                 suiteId: "Runtimes.HarborProcessLedger",
                 displayName: "Harbor Process Ledger",
@@ -89,8 +120,7 @@ namespace Test.Shared.Suites.Runtimes
 
         private static LoggingModule Logging()
         {
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
             return logging;
         }
 

@@ -83,13 +83,13 @@ and not types, so it does not see a single lowercase word outside `T(...)`, or a
 The Harbor app embeds the catalog and reads it with the TUI's `LocalizationService` (`Armada.Client.Localization`).
 `HarborText` translates the text a control shows when it is set (a label, a button, a tooltip, a placeholder, an
 accessible name, a window title, a tab, menu or tray text), so pass the English text as it is. Write a sentence with values
-as one `HarborText.T("Connected to {{server}}", "server", server)`, translate combo box items and text drawn on a chart
-with `HarborText.T(...)` yourself, and mark a control that shows data (a name, a path, output) with
+as one `HarborText.T("Connected to {{server}}", "server", server)`. Translate combo box items and text drawn on a chart
+with `HarborText.T(...)` yourself. Mark a control that shows data (a name, a path, output) with
 `HarborText.SetVerbatim`. Format numbers and dates with `HarborText.Number`, `HarborText.DateTimeText` or
 `HarborText.Culture`. Text that Core or the client builds for the Harbor app (the capability summary, refusal text, the
 freeze notice, reconnect delays, sign-in and pairing problems, the charts' notices, the local Admiral's reason, runtime
-details) is a `ServerMessage` keyed by a `HarborMessages` sentence, and each step of a URL validation is one keyed by a
-`UrlProbeMessages` sentence; show it with `HarborText.Say(message)`, as the other clients word a server message. Chart
+details) is a `ServerMessage` keyed by a `HarborMessages` sentence. Each step of a URL validation is one keyed by a
+`UrlProbeMessages` sentence. Show it with `HarborText.Say(message)`, as the other clients word a server message. Chart
 numbers, durations, times, hover text and accessible summaries come from `HarborChartText`, never from the English
 `Summary()`, `Tooltip()` or `ChartFormat` of Core's chart models. A button that opens something says `Open|verb` (German
 "Öffnen"); plain `Open` is the state of an open item ("Offen"). An enum or state name from the Admiral
@@ -102,6 +102,16 @@ shipped code; `LocaleChoice` resolves it.
 It also fails when a Harbor source shows that English from Core or the client, and when the Core and client files that
 build those sentences join English instead of building a message.
 
+## Add text to the dashboard and the mobile app
+
+Pass the English text to `t(...)` as a literal, a whole sentence with `{{name}}` placeholders, and add it to every
+locale of `armada.json`. A one-word text may be a term of the locale; text with a space must be a phrase. The test
+`src/i18n/completeness.test.ts` of the dashboard reads the dashboard's and the mobile app's sources and fails on a literal
+passed to `t(...)` (also both arms of `t(cond ? 'a' : 'b')`), a literal `title`, `aria-label` or `placeholder` that reads
+as words, or a keyed storage or usage message, that some locale lacks. A text built in a variable is not seen: check it
+with a catalog test of its own, as `src/lib/missionFlowCatalog.test.ts` does. The VS Code extension's `package.nls.*.json`
+files carry the same keys as `package.nls.json`.
+
 ## Check a screen in the pseudo-locale
 
 The locale `en-XA` shows every catalog message with accented letters, in brackets and about a third longer:
@@ -113,6 +123,6 @@ fit.
 |---|---|
 | Dashboard | `localStorage.setItem('armada_locale', 'en-XA')` in the browser's console, then reload |
 | Mobile app | A development build lists it in the language picker |
-| TUI | Set `locale` to `en-XA` in the TUI's preferences file |
+| TUI | Set `Locale` to `en-XA` in the TUI's preferences file (`~/.armada/tui.json`, or the file `ARMADA_TUI_PREFERENCES` names) |
 
 Choose another language in the client's own picker to leave it.

@@ -57,9 +57,9 @@ survives a rename. A template opens at `/employee-templates/{id}` with the trail
 `Dashboard > Organization > Templates > {title}`.
 
 The Org Chart is the working view. It has two views, Chart (the default) and Outline, and the choice is kept in the browser.
-The chart is a classic top-down org chart: each employee is a card (initials, name, its title when that differs from the
+The chart is a classic top-down org chart. Each employee is a card (initials, name, its title when that differs from the
 name, its duties, when it wakes next if something is scheduled, and one status: Idle, Working while a mission of its runs,
-Needs attention when there is advice about it or its report is poor, Frozen or Retired), with its direct reports in one row
+Needs attention when there is advice about it or its report is poor, Frozen or Retired). Its direct reports sit in one row
 below it, joined by a stem, a bar and a stem to each report. The button under a manager's card opens or closes its team and,
 closed, says how many are below it ("+5"). The top two levels are open at first; Expand all and Collapse all open or close
 every team, and the teams you open stay open after a refresh (they are kept in the browser and shared with the outline). A
@@ -72,7 +72,9 @@ with the top in sight and the roots centered (the first root, when the roots spr
 keeps its manager's card where it was on screen, and scrolls only when the new row would be entirely out of sight.
 Opening or closing a team moves nothing outside the canvas. The chart is a tree for the keyboard
 and a screen reader: the arrow keys move between the cards as they stand (up to the manager, down to the first report,
-left and right along the level), Enter opens the employee, Space, + and - open and close its team, and `M` moves it.
+left and right along the level), Enter opens the employee; Space, + and - open and close its team; and `M` moves it.
+The chart is one Tab stop: Tab goes from the chosen card to its menu and then to the bar at the foot, not through every
+card's menu. A screen reader hears each card's name, its title and its status.
 Clicking a card opens the employee. The outline is the same tree as an indented list: up and down move, left and right
 close and open a team. Below 769 pixels (a phone) the page shows the outline whatever was chosen.
 
@@ -96,7 +98,7 @@ screen names an employee that did some work it links to this page and shows the 
 
 ## Executives, freezes and lineages
 
-Executives sits where Ask Armada was, outside every section, and Needs You follows it. `/executives` opens the executive the person opened last
+Executives stands outside every section, at the place 1.x called Ask Armada, and Needs You follows it. `/executives` opens the executive the person opened last
 in this browser, or the built-in one, and keeps the query, so `/executives?prompt=...` still fills in a first message.
 An executive is `/executives/{id}` with the tabs Conversations (the default), Desk, Standing Orders, Reports and Members
 (`?tab=desk`, `orders`, `reports`, `members`), a switcher for the executive, and links to its employee page and to `/executives/new`. A conversation is
@@ -106,7 +108,8 @@ An executive is `/executives/{id}` with the tabs Conversations (the default), De
 The Desk shows the requests that wait for the executive's people, what its organization works on, its team and the
 freezes that hold its work. A request, wherever it is shown (a conversation, the Desk, the Inbox, CLI Tool
 Permissions), is one card that says who asks, for what, why this person is asked, what the executive recommends and
-what is missing, with the choices Approve, Deny (with an optional reason), Approve and allow from now on, and Snooze.
+what is missing (Why it asks names the place a permission does not reach, by the name the server sends), with the choices
+Approve, Deny (with an optional reason), Approve and allow from now on, and Snooze.
 
 While anything is frozen a banner stands above every page, with the way to the Freezes list
 (`/server?tab=security&part=guards`) and, for a person who may, Release. Activity gains Agent Acts
@@ -219,6 +222,7 @@ that stage has a blue ring. Flow in a row's action menu of the Missions list ope
   opens one and Escape closes it. Steps as a list has the same steps and handovers as text.
 
 It follows the work live. When the journey cannot be read, the page draws the one stage it knows and offers to try again.
+The phone has the same journey as the Flow tab of a mission ([MOBILE.md](MOBILE.md)); a link to `/missions/{id}#flow` opens it there.
 
 ## Findings, disputes, questions and guards
 
@@ -243,15 +247,19 @@ Limits (`&view=limits`, for the tenant or for any employee), Limits reached (`&v
 (`&view=budgets`, empty until somebody sets one).
 
 Needs You has three sections: Waiting for your approval, Needs intervention, and Good to know, which needs no answer and can
-be dismissed. A failed background task can be dismissed too: it leaves your list for good, the task stays in Activity, and a
-later failure appears again. Questions, disputes and stops by a limit are answered on their cards, and items of one kind from one piece
-of work stand under one line. `/inbox?item={id}` brings one item into view; when it no longer waits, the page says so and
+be dismissed. Each item stands in the tier the server gives it, so the counts match the briefs and the phone: a registry key
+that stops a release is a decision, one that only expires soon is good to know. A failed background task can be dismissed too: it leaves your list for good, the task stays in Activity, and a
+later failure appears again. A failed mission's card names its vessel and the employee whose work it is, and Open Mission
+opens it. Questions, disputes and stops by a limit are answered on their cards, and items of one kind from one piece
+of work stand under one line. When another device or person answered a question or decided a dispute first, its card
+says so in place of its form, and the item moves to Answered elsewhere. A review answered after its stage ran again is
+not applied, and the mission page says so in a note, not in an error dialog. `/inbox?item={id}` brings one item into view; when it no longer waits, the page says so and
 links to what became of it. An employee's page offers Talk and Leave a message, each with a line that says when it is read.
 
-## The Captains hub in 1.5.0
+## The Captains hub
 
-The Captains hub is where everything about who does the work lives, so the 1.5.0 views for model reliability went
-there rather than into a new top-level section. Its tabs, in order, are Captains, Logins, Model Profiles, Reliability,
+The Captains hub is where everything about who does the work lives, so the views for model reliability (new in 1.5.0)
+are there rather than in a top-level section of their own. Its tabs, in order, are Captains, Logins, Model Profiles, Reliability,
 Docks, Battery Packs and Battery Runs (`/captains?tab=profiles`, `tab=reliability`, `tab=battery-runs`). Model Profiles lists
 the models as served; a profile opens at `/model-profiles/{id}` with the trail
 `Dashboard > Captains > Model Profiles > {model}`.
@@ -259,12 +267,12 @@ Reliability shows the captain tier, completion, failures, repairs, tier-ups and 
 the latest gate report, and Battery Runs lists evaluation and gate runs with a Cancel action. Measure the reviewers there
 (or Measure it under Track record on an employee's Overview) shows what would run and roughly what it uses, then starts it.
 Minimum for Reviewers on the Server page is empty until a person fills it. The TUI and the mobile app
-have the same three tabs; their parity manifests track what each surface covers.
+have the Model Profiles, Reliability and Battery Runs tabs too; their parity manifests track what each surface covers.
 
 ## Settings
 
-Settings (`/server`) has five tabs, and each tab holds sections, one under the other, each under its own heading, so
-that a person finds a setting by what it is about rather than in a long strip of tabs:
+Settings (`/server`) has five tabs. Each tab holds sections, one under the other, each under its own heading, so
+that a person finds a setting by what it is about, not in a long strip of tabs:
 
 | Tab | Address | Sections, in order (`&part=`) |
 |---|---|---|
@@ -279,8 +287,8 @@ A tab with more than one section starts with a line of links, **On this tab**, o
 section a link opens at, for example `/server?tab=security&part=vault`: the page scrolls to it and holds it there while
 the sections above it load, until you scroll. A section keeps its own address values (`&secret=`, `&request=`,
 `&section=rules`, `&view=limits`). The tab strip and the section headings do not move while the sections load
-(`scripts/dashboard/layout-stability.mjs`). `lib/settingsLayout.ts` holds the layout; the TUI and the phone show the
-same tabs, with the sections of a tab in a second strip because a terminal and a phone show one at a time, and the
+(`scripts/dashboard/layout-stability.mjs`). `lib/settingsLayout.ts` holds the layout. The TUI and the phone show the
+same tabs, with the sections of a tab in a second strip, because a terminal and a phone show one at a time. The
 VS Code tree lists the same tabs.
 
 ### Settings moved
@@ -378,4 +386,4 @@ The tests cover every page module, every active page-route pattern and every mou
 
 Rendered tests cover a single global breadcrumb, router basenames, translated/static labels, loaded entity names, canonical hub links, current-page accessibility, route/query changes, StrictMode, nested detail precedence and cleanup, role-hidden tabs, lazy loading, and not-found recovery.
 
-The unused legacy `pages/Settings.tsx` was removed. Its unique account usage-capture controls now appear on the active Server/Settings page, with their tests retained on `UsageCaptureSettingsPanel`.
+The account usage-capture controls are on the Server tab of Settings, and `UsageCaptureSettingsPanel` holds their tests.

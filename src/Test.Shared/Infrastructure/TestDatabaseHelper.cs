@@ -84,8 +84,7 @@ namespace Test.Shared.Infrastructure
         {
             string template = EnsureTemplate();
 
-            LoggingModule logging = new LoggingModule();
-            logging.Settings.EnableConsole = false;
+            LoggingModule logging = LocalLogging.Create();
 
             string tempFile = TestTemp.NewFile("test", ".db");
             File.Copy(template, tempFile);
@@ -172,8 +171,7 @@ namespace Test.Shared.Infrastructure
             {
                 if (_TemplatePath != null && File.Exists(_TemplatePath)) return _TemplatePath;
 
-                LoggingModule logging = new LoggingModule();
-                logging.Settings.EnableConsole = false;
+                LoggingModule logging = LocalLogging.Create();
 
                 string path = TestTemp.NewFile("test_template", ".db");
                 using (SqliteDatabaseDriver driver = new SqliteDatabaseDriver("Data Source=" + path, logging))

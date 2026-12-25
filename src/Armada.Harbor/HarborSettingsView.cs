@@ -327,11 +327,21 @@ namespace Armada.Harbor
                 paired.Secret = String.Empty;
                 if (!_Session.ApplySettings(paired, out errors))
                 {
+                    // The new token is stored nowhere, so it must not stay valid on the Admiral.
+                    if (pairing.CredentialId != null) await _Session.Person.RevokeCredentialAsync(pairing.CredentialId).ConfigureAwait(true);
                     SetPairMessage(HarborText.T("Not paired. {{problem}}", "problem", String.Join("\n", errors)), true);
                     return;
                 }
 
                 Load(_Session.Settings);
+                // An earlier token of this Harbor (a settings backup holds it) stops working once the new one is saved.
+                ServerMessage? earlier = pairing.CredentialId == null ? null : await _Session.Person.RevokeEarlierAsync(_Session.Settings.HarborId, pairing.CredentialId).ConfigureAwait(true);
+                if (earlier != null)
+                {
+                    SetPairMessage(HarborText.T("Paired, but an earlier Harbor token of this Harbor is still valid. {{problem}}", "problem", HarborText.Say(earlier)), true);
+                    return;
+                }
+
                 SetPairMessage(_Session.Window.IsLinkRunning ? "The link reconnects with it." : "Choose Connect in the main window.", false);
             }
             finally

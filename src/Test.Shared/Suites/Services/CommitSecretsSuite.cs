@@ -27,7 +27,7 @@ namespace Test.Shared.Suites.Services
         private const string SuiteId = "Services.CommitSecrets";
         private static readonly string _Tenant = Constants.DefaultTenantId;
 
-        private readonly LoggingModule _Logging = new LoggingModule();
+        private readonly LoggingModule _Logging = LocalLogging.Create(true);
 
         /// <inheritdoc />
         public TestSuiteDescriptor Build()

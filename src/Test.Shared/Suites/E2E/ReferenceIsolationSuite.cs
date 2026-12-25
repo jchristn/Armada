@@ -12,6 +12,7 @@ namespace Test.Shared.Suites.E2E
     using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
+    using Armada.Core;
     using Armada.Core.Authorization;
     using Armada.Core.Database;
     using Armada.Core.Enums;
@@ -357,8 +358,7 @@ namespace Test.Shared.Suites.E2E
 
         private static DatabaseDriver Open(E2EServerFixture fixture)
         {
-            LoggingModule quiet = new LoggingModule();
-            quiet.Settings.EnableConsole = false;
+            LoggingModule quiet = LocalLogging.Create();
             return DatabaseDriverFactory.Create(fixture.Settings.Database, quiet);
         }
 

@@ -1,4 +1,4 @@
-import type { UpgradeFinding, UpgradeFindingKind, UpgradeReport } from 'armada-ai-client/types/models';
+import type { Captain, Employee, EmployeeCaptainPriority, EmployeeUpdateRequest, EnumerationResult, UpgradeFinding, UpgradeFindingKind, UpgradeReport } from 'armada-ai-client/types/models';
 import type { Translate } from './deploymentApprovalLabel';
 import { serverWords } from './serverWords';
 
@@ -80,4 +80,46 @@ export function reportLists(report: UpgradeReport): LeftOutList[] {
     { title: 'Files with readable secrets', text: 'These older files still hold passwords or keys. Delete them when you no longer need them.', items: clearTextFiles },
     { title: 'Removed', text: 'This version no longer uses these parts of the database.', items: dropped },
   ].filter((list) => list.items.length > 0);
+}
+
+/** True for a finding that "Keep as it was" settles: captains that preferred an employee's work in 1.x. */
+export function keepsAsItWas(finding: Pick<UpgradeFinding, 'kind' | 'messageParams'>): boolean {
+  return finding.kind === 'CaptainPreference' && !!finding.messageParams?.employee && !!finding.messageParams?.captains;
+}
+
+/** What "Keep as it was" needs from the server. */
+export interface KeepAsItWasApi {
+  getEmployeeByName: (name: string) => Promise<Employee>;
+  listCaptains: (params: { maxResults: number }) => Promise<EnumerationResult<Captain>>;
+  updateEmployee: (id: string, body: EmployeeUpdateRequest) => Promise<Employee>;
+}
+
+/** What "Keep as it was" did: the captains it put first in the employee's priorities, and those it could not find. */
+export interface KeptAsItWas {
+  employee: Employee;
+  added: string[];
+  missing: string[];
+}
+
+/**
+ * Keeps the 1.x preference of captains for an employee's work: each captain the finding names is added to the end of the
+ * employee's captain priorities, unless a priority names it already. Captains that no longer exist are left out and named.
+ */
+export async function keepAsItWas(finding: UpgradeFinding, api: KeepAsItWasApi): Promise<KeptAsItWas> {
+  const names = (finding.messageParams?.captains ?? '').split(', ').map((name) => name.trim()).filter(Boolean);
+  const employee = await api.getEmployeeByName(finding.messageParams?.employee ?? '');
+  const captains = (await api.listCaptains({ maxResults: 1000 })).objects ?? [];
+  const priorities: EmployeeCaptainPriority[] = [...(employee.captainPriorities ?? [])];
+  const added: string[] = [];
+  const missing: string[] = [];
+  for (const name of names) {
+    const captain = captains.find((c) => c.name === name);
+    if (!captain) { missing.push(name); continue; }
+    if (priorities.some((p) => p.captainId === captain.id)) continue;
+    priorities.push({ captainId: captain.id });
+    added.push(name);
+  }
+  if (added.length === 0) return { employee, added, missing };
+  const saved = await api.updateEmployee(employee.id, { captainPriorities: priorities, reason: 'Kept the captains that preferred its work before the update.' });
+  return { employee: saved, added, missing };
 }

@@ -391,6 +391,15 @@ namespace Armada.Core.Services.Localization
         /// <summary>Inbox title.</summary>
         public const string InboxSelectionBlocked = "Captain selection is waiting: {{mission}}";
 
+        /// <summary>Inbox title of a message that no captain may answer.</summary>
+        public const string InboxTurnWaiting = "{{person}} waits for an answer from {{employee}}";
+
+        /// <summary>Inbox detail when no captain may answer the person.</summary>
+        public const string InboxTurnWaitingNoCaptain = "No captain may answer this person. Give the executive a captain that belongs to nobody or to its owner, or give the person a captain of their own.";
+
+        /// <summary>Inbox detail when the login of the captain is signed out or turned off.</summary>
+        public const string InboxTurnWaitingSignedOut = "The login of the captain that would answer is signed out or turned off. Sign it in, or give the executive another captain.";
+
         /// <summary>What waits for an item: nothing.</summary>
         public const string InboxWaitsNothing = "No work waits for this.";
 
@@ -729,6 +738,9 @@ namespace Armada.Core.Services.Localization
 
         /// <summary>Why a voyage is not finished: a question is open.</summary>
         public const string StageWaitsForAnswer = "Stage \"{{stage}}\" waits for the answer to a question it raised. Its work is kept, and the answer starts it again.";
+
+        /// <summary>Why a voyage is not finished: a review waits for the decision of a dispute over its finding.</summary>
+        public const string StageWaitsForDispute = "Stage \"{{stage}}\" waits for a manager or a person to decide the dispute over finding {{finding}}. Upheld, the work goes back to its builder; overruled, the review runs again.";
 
         /// <summary>Why a slice waits: its planner answers a finding about the plan.</summary>
         public const string PlanAnswered = "Finding {{finding}} says the plan is wrong. {{holder}} is answering it in mission {{mission}}.";
