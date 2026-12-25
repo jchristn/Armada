@@ -137,7 +137,7 @@ pi never prompts for permission and has no sandbox. Armada maps the captain's CL
 
 Armada ships a pi extension, `Pi/armada-permission-gate.ts`, next to its binaries (Admiral and Harbor) and loads it with `--extension` when a pi captain runs under Approve in Armada. Its `tool_call` hook calls Armada's `cli_permission_prompt` MCP tool over the launch's scoped MCP connection (`ARMADA_MCP_URL`, `ARMADA_MCP_TOKEN`) and waits:
 
-- The request appears under Approvals in the dashboard and, for a conversation turn, as an approval card in the conversation. CLI permission rules apply; pi's `bash` is reported as `Bash`, so `Bash(...)` rules match it.
+- The request waits in Needs You and, for a conversation turn, as an approval card in the conversation. CLI permission rules apply; pi's `bash` is reported as `Bash`, so `Bash(...)` rules match it.
 - Allow: the command runs. Deny: the tool call is blocked and the approver's reason becomes the tool's error result, so the model sees it and the mission continues.
 - If Armada cannot be reached, returns no decision, or does not answer within the prompt timeout (Armada's `Permissions.PromptParkSeconds` plus 120 seconds, passed as `ARMADA_PERMISSION_TIMEOUT_SECONDS`), the call is blocked: the gate fails closed.
 - File tools (`read`, `edit`, `write`, `grep`, `find`, `ls`), `tool_search`, `codemode` (its nested tool calls go through the same hook) and Armada's own MCP tools run without a prompt, like Claude Code's `acceptEdits`. Every other tool, including `powershell` and tools added by repository extensions, needs approval.
@@ -155,7 +155,7 @@ A Harbor reports pi as available when `pi` is on PATH and the first line of `pi 
 
 ### Notes
 
-`armada mcp install` configures Claude Code, Codex, Gemini CLI, and Cursor, plus Mux, OpenCode, and pi when they are detected (see Option A). You can also edit `mcp.json` as shown above.
+`armada mcp install` configures Claude Code, Codex, Gemini CLI, and Cursor, plus Mux, OpenCode, pi and Antigravity when they are detected (see Option A). You can also edit `mcp.json` as shown above.
 
 Verify the connection with `pi mcp list`: the `armada` server should be connected with a non-zero tool count. Once connected, a conversation with an executive stops showing the "not connected to Armada over MCP" banner for this captain.
 
@@ -177,6 +177,7 @@ Your Armada entry holds a harness token of the person you work for. You have tha
 | **Vessel** | A single git repository | `vsl_` |
 | **Voyage** | A batch of related missions | `vyg_` |
 | **Mission** | An atomic work unit for one agent | `msn_` |
+| **Employee** | A role with a prompt, duties (Plan, Build, Judge, Test and so on) and authority; a captain runs its work | `emp_` |
 | **Captain** | A worker AI agent (Claude Code, Codex, Gemini CLI, Antigravity, Cursor, Mux, OpenCode, pi, or a model API endpoint) | `cpt_` |
 | **Dock** | A git worktree where a captain works | `dck_` |
 | **Finding** | A defect one employee raises about another's work | `fnd_` |
@@ -333,7 +334,7 @@ enumerate({ entityType: "missions", voyageId: "vyg_...", maxResults: 25 })
 | `Complete` | Done (work landed, or no landing needed) |
 | `Failed` | Captain encountered an error |
 | `LandingFailed` | Work was produced but could not land (merge conflict, push or PR failure) |
-| `Cancelled` | Cancelled by orchestrator |
+| `Cancelled` | Cancelled before it finished |
 
 To see what a captain is doing right now:
 
@@ -418,7 +419,7 @@ What an executive may not do by itself becomes a proposal (`aap_`). Tell the per
 | Tool | Parameters | Description |
 |------|-----------|-------------|
 | `status` | none | Aggregate status: captain counts, mission counts by status, active voyages |
-| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | The operator's inbox, one page at a time (the `inbox` tool was removed): everything that needs a human's attention or action right now, most urgent first: missions in Review to approve or deny, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, and stalled captains. Use this to answer "is anything waiting on me?" |
+| `enumerate` with `entityType` `inbox` | `maxResults`, `continuationToken` | What the dashboard shows as Needs You, one page at a time (the `inbox` tool was removed): everything that needs a person's attention or action right now, most urgent first: missions in Review to approve or deny, deployments pending approval, proposals of employees awaiting approval, failed missions, landing failures, failed merges, failed deployments, stalled captains, and questions, commands and disputes that wait for an answer. Use this to answer "is anything waiting on me?" |
 | `stop_server` | none | Graceful shutdown of the Admiral server |
 
 ### Enumeration
@@ -586,9 +587,9 @@ Use `enumerate` for all collection queries. Use a small `maxResults` (10-25) to 
 
 ---
 
-## If You Are a Captain (Worker Agent)
+## If You Are a Captain
 
-If you were launched by Armada as a worker agent (not the orchestrator), these rules apply:
+If Armada launched you to run a mission (you are a captain, not the orchestrator), these rules apply:
 
 - You are working in an **isolated git worktree** (dock) on branch `armada/<captain-name>/<mission-id>`
 - Your prompt IS your mission: read the title and description carefully
