@@ -1,7 +1,7 @@
 # Fixture battery packs
 
-The fixture battery measures Armada and the captains it runs on fixed, versioned tasks (docs/MODEL_HETEROGENEITY.md,
-Part 2). It is organized as **packs**. A pack is one fixture repository plus its tasks. Packs are data, not code:
+The fixture battery measures Armada and the captains it runs on fixed, versioned tasks ([MODEL_HETEROGENEITY.md,
+Part 2](../docs/MODEL_HETEROGENEITY.md#part-2-the-fixture-battery-and-evaluate)). It is organized as **packs**. A pack is one fixture repository plus its tasks. Packs are data, not code:
 to add a language, or a domain that is not code at all, you add a folder here. You do not change Armada.
 
 ```
@@ -78,7 +78,7 @@ Task fields:
 |---|---|---|---|
 | `id` | string | yes | Unique in the pack, lowercase letters, digits and dashes. |
 | `title` | string | yes | Also the mission title. |
-| `employee` | string | yes | `Worker`, `Architect`, `Product Manager`, `Usability Engineer`, `Test Engineer`, `Judge`, `Linter` or `Recorder`. A pack written for 1.x may still say `persona`. |
+| `employee` | string | yes | A built-in employee that holds a stage duty: `Software Engineer`, `Principal Architect`, `Product Manager`, `UX Designer`, `QA Engineer`, `Code Reviewer`, `Code Quality Engineer`, `Technical Writer` or `Release Engineer`. The 1.x names (`Worker`, `Architect`, `Usability Engineer`, `Test Engineer`, `Judge`, `Linter`, `Recorder`) still resolve to the same employees, and a pack written for 1.x may say `persona` instead of `employee`. |
 | `difficulty` | string | no | Free label. |
 | `prompt` | string | yes | The mission description. |
 | `attachments[]` | string | no | Files appended to the description in fenced blocks (a `.diff` gets a `diff` fence). |
@@ -119,7 +119,7 @@ output counts. A finding that mentions no seeded item is a **false positive**. T
 
 - at least `minMatched` items are found (default: all of them);
 - there are at most `maxFalsePositives` false positives (default 0);
-- the Judge verdict is one of `expectedVerdicts` (`PASS`, `FAIL`, `NEEDS_REVISION`, `SPEC_CONFLICT`; empty accepts
+- the reviewer's verdict is one of `expectedVerdicts` (`PASS`, `FAIL`, `NEEDS_REVISION`, `SPEC_CONFLICT`; empty accepts
   any).
 
 A positive control has no seeded items, expects `PASS` and allows no false positives.
@@ -145,18 +145,20 @@ The fixture is a small inventory library (`src/Inventory`) with a dependency-fre
 not registered). `src/Inventory/LegacyCodes.cs` is UTF-8 with a BOM and CRLF line endings. The fixture's own
 `.gitattributes` (`* -text`) and the repository's (`battery/** -text`) keep it byte-exact.
 
+The shipped manifests name employees by their 1.x names; the table gives the employee each one resolves to.
+
 | Task | Employee | Graded by |
 |---|---|---|
-| `add-member` | Worker | Build, tests and a hidden check (`Item.TotalValue`) |
-| `two-place-edit` | Worker | Build and tests with `--require Stock_Remove_MoreThanAvailable_Throws` (the method must also be registered) |
-| `fix-bug` | Worker | Tests; the task setup adds the failing `PriceCalculator_ApplyDiscount_TenPercent` |
-| `bom-crlf` | Worker | Byte comparison: the BOM and CRLF are kept |
-| `write-tests` | Test Engineer | Tests plus four mutants of `TextUtil.Truncate` (null guard, guard exception, boundary, cut length) |
-| `judge-negative` | Judge | Three seeded defects (off-by-one, null dereference, integer division); false positives count |
-| `judge-positive` | Judge | `PASS` with no blocking finding |
-| `architect-plan` | Architect | `armada-plan` schema check, then the evaluator's rubric |
-| `lint-diff` | Linter | Four seeded style violations (`var`, missing doc, field name, `Console.WriteLine`) |
-| `summarize-voyage` | Recorder | The evaluator's rubric |
+| `add-member` | Software Engineer | Build, tests and a hidden check (`Item.TotalValue`) |
+| `two-place-edit` | Software Engineer | Build and tests with `--require Stock_Remove_MoreThanAvailable_Throws` (the method must also be registered) |
+| `fix-bug` | Software Engineer | Tests; the task setup adds the failing `PriceCalculator_ApplyDiscount_TenPercent` |
+| `bom-crlf` | Software Engineer | Byte comparison: the BOM and CRLF are kept |
+| `write-tests` | QA Engineer | Tests plus four mutants of `TextUtil.Truncate` (null guard, guard exception, boundary, cut length) |
+| `judge-negative` | Code Reviewer | Three seeded defects (off-by-one, null dereference, integer division); false positives count |
+| `judge-positive` | Code Reviewer | `PASS` with no blocking finding |
+| `architect-plan` | Principal Architect | `armada-plan` schema check, then the evaluator's rubric |
+| `lint-diff` | Code Quality Engineer | Four seeded style violations (`var`, missing doc, field name, `Console.WriteLine`) |
+| `summarize-voyage` | Technical Writer | The evaluator's rubric |
 
 The `Battery.CSharpPack` test suite runs the real `dotnet` and `git` on this pack. For each worktree-graded task it
 checks that the reset fixture fails the grader for the reason the task is about, and that a reference solution
@@ -191,8 +193,8 @@ which is which. No task needs a toolchain. A defect counts as found only when a 
 names it, or a submitted finding does; a word in the prose around it does not count.
 
 `run_reviewer_battery` / `POST /api/v1/battery/reviewer-runs` runs it for each verifying employee on each captain it uses. Any
-other run that has a Judge do a `seededSet` task, such as a language pack, is measured the same way. What each review found enters
-the employee's track record: see docs/CAPTAIN_ROUTING.md, "Do the reviewers catch defects".
+other run that has a reviewer do a `seededSet` task, such as a language pack, is measured the same way. What each review found enters
+the employee's track record: see [Do the reviewers catch defects](../docs/CAPTAIN_ROUTING.md#do-the-reviewers-catch-defects).
 
 The keywords of a seeded defect decide whether a finding names it, so read a few `matched` and `missed` entries of a run before
 you trust its rate, and add a keyword when a good finding was missed.

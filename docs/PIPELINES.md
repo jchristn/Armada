@@ -5,23 +5,6 @@ fan-out and captain routing. For everyday use read [EMPLOYEES_GUIDE.md](EMPLOYEE
 
 ---
 
-## Ordered captain priorities
-
-Employees can define `captainPriorities`, an ordered list of runtime/model/endpoint/minimum-tier matchers. Every supplied field in an entry must match. `priorityAvailability` chooses `FallThrough` or `WaitForFirstPriority`; `priorityExhaustion` chooses `Wait` or `UseEligibleCaptain`. The first-priority wait policy never uses lower entries or general fallback. Empty lists retain legacy default-captain behavior.
-
-A nonempty hierarchy replaces the employee default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and every mission a Plan stage generates, without binding an employee role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
-
-Since 1.6.0 a priority entry (and a ladder rung) can also name a `captainId` or a `loginId`. Those AND with the
-runtime, model, endpoint and tier fields like the others, so `{ "loginId": "rlg_work", "model": "claude-opus-5-5" }`
-matches only Opus captains bound to that [runtime login](RUNTIME_LOGINS.md). Saving checks only the shape of an entry
-(a blank or oversized id is rejected); an id that matches no captain in the tenant is stored and simply never
-matches, so check the routing explanation after deleting a login. An employee's
-`selectionStrategy` is `FirstAvailable`, `MostRemainingAllowance` (lowest usage, measured per login),
-`MostUsedAllowance` (drain one login before the next) or `Fastest`. Null keeps the server-wide usage selection strategy,
-and a strategy on the mission, the voyage assignment or the pipeline stage wins over the employee's. A priority list
-such as `[login personal, login foundation, runtime ClaudeCode]` is the usual way to say "spend the personal subscription
-first"; the selection decision names the priority that won.
-
 ## Table of Contents
 
 1. [Overview](#1-overview)
@@ -148,7 +131,8 @@ Their managers are in [EMPLOYEES.md](EMPLOYEES.md#the-company-structure).
 
 Stages are listed by duty. A stage goes to the employee that holds its duty, so a Build stage is a mission of the Software
 Engineer unless the stage names another employee. The seeded stage rows still store the 1.x employee names (`Worker`,
-`Judge` and so on) in `EmployeeName`; each resolves to the built-in employee that holds that duty today.
+`Judge` and so on) in `EmployeeName`, and their stored descriptions still use those names ("Worker then Judge review.");
+each name resolves to the built-in employee that holds that duty today.
 
 | Name | Stages (duties) | Description |
 |------|--------|-------------|
@@ -158,6 +142,7 @@ Engineer unless the stage names another employee. The seeded stage rows still st
 | FullPipeline | Specify -> Plan -> Build -> ReviewUsability -> Test -> Lint -> Judge -> Record | Full lifecycle: frame, plan, implement, refine, test, lint, review, and record durable memory |
 | Recorded | Build -> Record | Do the work, then distill durable memories from it |
 | Release | Prepare (`Release`) -> Judge -> Publish (`Release`) | The captain stages of a [release](PUBLISHING.md#the-release-pipeline). Started as a release; a dispatch with it is refused |
+| ModelEvaluation | Build | One stage whose employee each [battery](../battery/README.md) task sets. Its missions are never counted in production stage outcomes or scorecards |
 
 Except for Release, where a person approves the version, the built-in pipelines run unattended: no stage has a human review gate, so finished work lands with the server's
 landing mode (MergeAndPush by default) as soon as the last stage completes. The Judge stage (Code Reviewer) is the automatic quality gate: a
@@ -221,7 +206,7 @@ replaces the stage employee.
 
 ## 5. Pipeline Resolution
 
-The Admiral resolves which pipeline to use in `ResolvePipelineAsync`. Resolution follows a strict precedence order, **highest priority first**:
+`VoyageCreationService.ResolvePipelineAsync` decides which pipeline a dispatch uses. Resolution follows a strict precedence order, **highest priority first**:
 
 | Priority | Source | How to Set |
 |----------|--------|------------|
@@ -255,7 +240,7 @@ The Admiral resolves which pipeline to use in `ResolvePipelineAsync`. Resolution
 
 **Stale reference handling:** If a vessel or fleet references a pipeline that has been deleted, the Admiral automatically clears the `DefaultPipelineId` to null, persists the update, and logs a warning. This prevents stale IDs from accumulating.
 
-**Source:** `src/Armada.Core/Services/AdmiralService.cs`, method `ResolvePipelineAsync`
+**Source:** `src/Armada.Core/Services/VoyageCreationService.cs`, method `ResolvePipelineAsync`
 
 ---
 
@@ -369,6 +354,26 @@ The preferred captain comes from the dispatch payload, the voyage's per-employee
 
 **Source:** `src/Armada.Core/Services/MissionCaptainRouter.cs` (eligibility, tier, context fit, Judge strength and ranking)
 
+### Ordered captain priorities
+
+An employee can carry `captainPriorities`, an ordered list of matchers on runtime, model, endpoint, minimum tier,
+`captainId` and `loginId`. Every field an entry sets must match, so `{ "loginId": "rlg_work", "model": "claude-opus-5-5" }`
+matches only Opus captains bound to that [runtime login](RUNTIME_LOGINS.md). `priorityAvailability` is `FallThrough` or
+`WaitForFirstPriority`; `priorityExhaustion` is `Wait` or `UseEligibleCaptain`. `WaitForFirstPriority` never uses a lower
+entry or the general fallback. An empty list keeps the employee's default captain.
+
+A nonempty list replaces the employee's default captain; a captain chosen on the dispatch or the voyage still wins.
+Routing is evaluated for every stage and for every mission a Plan stage creates, and it picks among configured captains
+without changing their model or endpoint. Saving checks only the shape of an entry (a blank or oversized id is
+rejected); an id that matches no captain in the tenant is stored and never matches, so check the routing explanation
+after you delete a login.
+
+An employee's `selectionStrategy` is `FirstAvailable`, `MostRemainingAllowance` (lowest usage, measured per login),
+`MostUsedAllowance` (drain one login before the next) or `Fastest`. Null keeps the server-wide strategy, and a strategy on
+the mission, the voyage assignment or the pipeline stage wins over the employee's. A list such as
+`[login personal, login foundation, runtime ClaudeCode]` spends the personal subscription first; the selection decision
+names the entry that won. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence and examples.
+
 ### Stage targets
 
 A stage can ask for who runs it without inventing an employee for the purpose. The common case is a Judge that should
@@ -413,8 +418,8 @@ It waits there like any review gate: approve it to land the change, or deny it. 
 again, and that round ends at a person's review too.
 
 A mission that changed no file has nothing for auto-land to decide, so auto-land does not hold it. It goes on exactly as it
-would with auto-land off: with landing mode `None` it stays `WorkProduced` and the voyage completes, and with an automatic
-landing mode it lands nothing and completes. This is what a passing Judge after a Build stage that changed nothing (an audit
+would with auto-land off: with landing mode `None` it stays `WorkProduced` and the voyage completes, and with `LocalMerge` or
+`MergeAndPush` it lands nothing and also stays `WorkProduced`, and the voyage completes. This is what a passing Judge after a Build stage that changed nothing (an audit
 run in `Implementation` mode, say) does. A Build stage that stopped early without doing its work is still caught first by the
 no-op check, which runs it again or fails it.
 
@@ -622,12 +627,12 @@ Dispatch offers **Wait for selected captain**. Its API field is `captainAssignme
 
 Each mission in a plan of version 4 or later may also carry:
 
-- `parent`: the 1-based index of an earlier mission whose code this one needs, or null. The child starts after the parent's last stage finishes and builds on its result. A parent must name an earlier mission, never itself, and the chain may be at most `Concurrency.MaxHierarchyDepth` deep (4).
+- `parent`: the 1-based index of an earlier mission whose code this one needs, or null. The child starts after the parent's last stage finishes and builds on its result. A parent must name an earlier mission, never itself, and the chain may be at most `Concurrency.MaxHierarchyDepth` deep (default 4).
 - `ownedPaths`: the files or `dir/` prefixes (globs `*` and `**` allowed) the mission may change. When the plan has more than one implementation mission each must name them (1.7.0); a single implementation mission without them gets a warning. Paths must stay inside the repository and outside `.armada/`.
 - `readsPaths`: context the mission must read but not change.
 - `branchStrategy`: `continue` (build on the parent's branch) or `fork` (branch from the parent's head). It needs a parent. When omitted, the first child continues the parent's branch and later children fork.
 
-Two missions that can run at the same time (neither is an ancestor of the other) must not own the same path: a plan with such an overlap is rejected with the two missions and the shared path, and the remedy is to make one the parent of the other, merge them, or split ownership. Version 3 plans only warn. `dependsOn` was removed (D-026): a plan of any version that sets it is rejected with an error asking for `parent`.
+Two missions that can run at the same time (neither is an ancestor of the other) must not own the same path: a plan with such an overlap is rejected with the two missions and the shared path, and the remedy is to make one the parent of the other, merge them, or split ownership. Version 3 plans only warn. `dependsOn` was removed: a plan of any version that sets it is rejected with an error asking for `parent`.
 
 After a Build stage finishes, the files it changed outside its owned paths are recorded as an `OwnershipViolation` warning on the mission and in the scorecard. The mission does not fail for it.
 
@@ -877,6 +882,7 @@ The MCP `create_pipeline` and `update_pipeline` stage objects accept `employeeNa
 | DELETE | `/api/v1/pipelines/{name}` | Delete |
 | POST | `/api/v1/pipelines/compose` | Compose a stage list for one voyage |
 | POST | `/api/v1/pipelines/suggest` | Rank pipelines for a piece of work |
+| POST | `/api/v1/pipelines/{name}/resolution/preview` | Preview who would do each stage, and why. Writes nothing |
 | GET | `/api/v1/prompt-templates` | List templates |
 | POST | `/api/v1/prompt-templates/enumerate` | Paginated template list |
 | POST | `/api/v1/prompt-templates` | Create template |
@@ -950,7 +956,7 @@ Override for a single voyage regardless of vessel/fleet defaults:
 
 ### Dedicated Captains
 
-Assign captains to specific roles:
+Limit captains to specific duties:
 
 ```jsonc
 // Opus captain for planning and review
@@ -1008,7 +1014,7 @@ Assign captains to specific roles:
 | `src/Armada.Core/Models/PipelineStage.cs` | Stage model |
 | `src/Armada.Core/Models/Employee.cs` | Employee model |
 | `src/Armada.Core/Models/PromptTemplate.cs` | Template model |
-| `src/Armada.Core/Services/AdmiralService.cs` | Dispatch + pipeline resolution |
+| `src/Armada.Core/Services/VoyageCreationService.cs` | Dispatch and pipeline resolution |
 | `src/Armada.Core/Services/MissionService.cs` | `IMissionService` facade; forwards to the services below |
 | `src/Armada.Core/Services/MissionLauncher.cs` | Claim, capacity, provisioning and launch |
 | `src/Armada.Core/Services/MissionAdmissionPipeline.cs` | Admission gates and the typed assignment blocker |
