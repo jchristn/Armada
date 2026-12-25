@@ -335,6 +335,8 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **Every guide was checked against the 2.0.0 code before release.** The README, getting-started, organization, chat,
   pipeline, captain, operations, Harbor, telemetry, client, testing and release guides were corrected where they disagreed with
   the code. The mobile guide links the iPhone app on the App Store.
+- **The Docker images carry OCI labels** (title, description, source, license, version and revision), and the multi-arch
+  index carries the same annotations, so Docker Hub and registries show what each image is.
 
 ### Removed
 
@@ -514,6 +516,13 @@ Nothing. What 1.x had deprecated is removed.
 - The .NET client's socket ignored a path in the server address, so it did not connect behind a proxy that adds one. Stopping or
   disposing it inside one of its own event handlers hung for ever.
 - `benchmarks/config/gate-endpoints.example.json` matches what Armada.Gate reads.
+- Built-in pipeline descriptions name their stages by duty. An upgraded server replaces a description only while it still has
+  the exact text 1.x seeded, so an edited description stays.
+- The demo Admiral uses the 2.0 employee names, and its documentation counts the employees it really seeds.
+- The black box note author kind `AskArmada` is documented as an executive, such as the CEO.
+- Runtime help and errors name `antigravity` (`agy`) among the accepted runtimes.
+- Examples name the real tool `armada_submit_result` instead of `armada_status`, which does not exist.
+- The end-to-end benchmark names stages by duty and runs on a fresh 2.0 Admiral as well as an upgraded one.
 
 ### Security
 
