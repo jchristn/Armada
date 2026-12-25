@@ -538,7 +538,7 @@ usage, and off for a captain, and you can change it before you dispatch.
 | Mobile | "Who runs it" on Dispatch, Voyage create and the conversation dispatch form | Same defaults (the mobile app uses the dashboard's target rules) |
 | TUI | The target selector on Dispatch, Voyage create, the dispatch form of a conversation and the pipeline stage form | Follows the kind ("Strict: wait for a match instead of running elsewhere") |
 | VS Code | The captain target fields of the dispatch commands | "Default (on for a login or runtime, off for a captain)", or on or off |
-| CLI | `--captain`, `--login` or `--runtime` with `--strategy` on `mission create`, `voyage create`, `go` and `pipeline stage-target` | `--strict` is the default for `--login` and `--runtime`; pass `--no-strict` for a preference |
+| Helm CLI | `--captain`, `--login` or `--runtime` with `--strategy` on `mission create`, `voyage create`, `go` and `pipeline stage-target` | `--strict` is the default for `--login` and `--runtime`; pass `--no-strict` for a preference |
 
 Over REST and MCP nothing is filled in for you, so pass `strict` yourself. A strict mission
 that cannot be served waits Pending with `NoEligibleCaptain`, and its candidates say why (`LoginMismatch`,
