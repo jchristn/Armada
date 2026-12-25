@@ -7,7 +7,7 @@ All commands run from the repository root. Every test case is a runner-agnostic 
 support was dropped in 1.6.0); pass `--framework net10.0`.
 
 ```bash
-# Console runner -- all suites
+# Console runner: all suites
 dotnet run --project src/Test.Automated --framework net10.0
 
 # Same suites via the xUnit / NUnit adapters (VSTest)
@@ -15,7 +15,7 @@ dotnet test src/Test.Xunit --framework net10.0
 dotnet test src/Test.Nunit --framework net10.0
 
 # Run a targeted subset by suite-id prefix
-ARMADA_TEST_SUITES="Database,Services.MergeQueue" dotnet run --project src/Test.Automated --framework net10.0
+dotnet run --project src/Test.Automated --framework net10.0 -- --suites Database,Services.MergeQueue
 
 # React dashboard build and smoke tests (node_modules is not committed)
 cd src/Armada.Dashboard
@@ -34,9 +34,9 @@ again at the end.
 
 ## Employee priorities (1.1.0)
 
-At the 1.1.0 release (when Armada still targeted net8.0 as well), the complete console suites passed on net8.0 and net10.0: 4,494 passed, zero failures, and nine provider/baseline-dependent skips out of 4,503 descriptors. Dashboard Vitest passes 751 tests; mobile Jest passes 1,201. The priority/routing/persistence subset also runs unchanged against SQLite, PostgreSQL, MySQL, and SQL Server, with 52 passing descriptors per provider, including the tenant-fence regression. The xUnit/NUnit adapters execute the same routing descriptors.
+At the 1.1.0 release (when Armada still targeted net8.0 as well), the complete console suites passed on net8.0 and net10.0: 4,494 passed, zero failures, and nine provider/baseline-dependent skips out of 4,503 descriptors. Dashboard Vitest passes 751 tests; mobile Jest passes 1,201. The priority, routing and persistence subset also ran unchanged against SQLite, PostgreSQL, MySQL and SQL Server (the last two were removed in 1.7.0), with 52 passing descriptors per provider, including the tenant-fence regression. The xUnit/NUnit adapters execute the same routing descriptors.
 
-`Services.EmployeeCaptainPriority` covers ordered matching, model/endpoint/tier constraints, validation, availability/exhaustion policies, and relational round-trips. `Services.CaptainRouting` covers assignment, legacy and explicit override precedence, employee/tier fences, quarantine, ownership, and tenant isolation. `Services.PipelineDispatch` covers Architect-generated Workers; `E2E.EmployeePriorityApi` and `E2E.McpTool` cover configuration round-trips, rejected updates, and clearing. Client tests cover structured editing, ordering, duplication, localization, and default-picker behavior.
+`Services.EmployeeCaptainPriority` covers ordered matching, model/endpoint/tier constraints, validation, availability/exhaustion policies, and relational round-trips. `Services.CaptainRouting` covers assignment, legacy and explicit override precedence, employee/tier fences, quarantine, ownership, and tenant isolation. `Services.PipelineDispatch` covers the missions a Plan stage fans out; `E2E.EmployeePriorityApi` and `E2E.McpTool` cover configuration round-trips, rejected updates, and clearing. Client tests cover structured editing, ordering, duplication, localization, and default-picker behavior.
 
 ```bash
 # Match the deterministic Unicode rendering expected by the terminal tests when your shell sets NO_COLOR.
@@ -119,8 +119,10 @@ uses `vitest` plus Testing Library for browser-surface smoke and interaction tes
 
 ### Suite ids
 
-A suite id is a dotted name whose first segment is the area and whose folder under `src/Test.Shared/Suites/` matches:
-`Client.*`, `Database.*`, `E2E.*`, `Models.*`, `Runtimes.*`, `Services.*`, `Tui.*`, and `Upgrade.*` (for example
+A suite id is a dotted name whose first segment is the area, such as `Client.*`, `Database.*`, `Docs.*`, `E2E.*`,
+`Harbor.*`, `Metrics.*`, `Models.*`, `Onboarding.*`, `Runtimes.*`, `Services.*`, `Tui.*`, `Upgrade.*` or `VsCode.*`. The
+suite classes live in folders of `src/Test.Shared/Suites/` named mostly after the area (the `A2A` folder holds
+`E2E.A2A*` suites, for example), so search by suite id rather than by folder (for example
 `Database.VesselDatabase`, `Services.MergeQueue`, `E2E.ApiContract`, `Models.DashboardCodeList`). Keep ids unique and
 name new suites after the class they cover, so a prefix filter selects a meaningful group.
 
@@ -323,7 +325,7 @@ dotnet run --project src/Armada.Gate -- --url http://127.0.0.1:25160 --pipelines
 The report is written to `benchmarks/results/gate-<time>.md` and `.json`, then uploaded to the Admiral
 (`POST /api/v1/reliability/gate-reports`) so the dashboard's Reliability tab, the TUI and `armada battery report` show
 the latest one. Pass `--no-upload` to keep it local; a failed upload never fails the gate. Ctrl+C cancels the battery
-run on the Admiral, so stopping the client no longer leaves missions running there. The exit code is 0 when every
+run on the Admiral, so stopping the client leaves no missions running there. The exit code is 0 when every
 measured measure passed, 1 when one failed and 2 for a usage or setup error.
 
 ## Adding Tests
@@ -333,14 +335,14 @@ measured measure passed, 1 when one failed and 2 for a usage or setup error.
    Reflection discovery picks it up; there is nothing to register.
 2. Add a `TestCaseDescriptor` to the list `Build()` returns. Fail by throwing; use the helpers in `Asserts`.
 3. Track any created entities and temp paths (`TestTemp`) and clean them up in the case or the suite's after hook.
-4. Run just your suite with `ARMADA_TEST_SUITES=<suite id> dotnet run --project src/Test.Automated --framework net10.0`,
-   then the full suite.
+4. Run just your suite with `dotnet run --project src/Test.Automated --framework net10.0 -- --suites <suite id>`,
+   then the suites around it.
 
 ## Employee prompt and handoff evaluations
 
 `python3 -m unittest discover -s scripts/common/tests` validates additive deployment safety and the paired evaluation harness without contacting a deployment or model. Backend prompt suites cover default seeding/upgrades, customization preservation, rendering/reset, and Plan fan-out payload retention.
 
-The optional live runner is `scripts/common/evaluate-prompt-handoffs.py`. Use `--base <backend-url> --captain-id <id> --output <external-report.json>` with interactive credentials, or `--local-codex --local-model <model> --output <external-report.json>` for read-only ephemeral local runs with shell/web disabled. Captain chat sends synthetic offline tasks and never dispatches missions. Baseline/improved pairs use empty history, identical task and captain, and unchanged runtime decoding settings; a changed reported model invalidates the pair. The Architect case also evaluates a fixed Software Engineer prompt receiving only the parsed upstream description. The `blackbox` case (`executive.system`) pairs a short baseline with the black box section (`AskBlackBoxGuidance.Section`; `Services.AskBlackBox` checks the case carries the current text) and adds a grounding score: the answer headings, a labeled opinion, user and Armada changes separated, and any file, commit or mission the reply names that the supplied entry does not hold.
+The optional live runner is `scripts/common/evaluate-prompt-handoffs.py`. Use `--base <backend-url> --captain-id <id> --output <external-report.json>` with interactive credentials, or `--local-codex --local-model <model> --output <external-report.json>` for read-only ephemeral local runs with shell/web disabled. Captain chat sends synthetic offline tasks and never dispatches missions. Baseline/improved pairs use empty history, identical task and captain, and unchanged runtime decoding settings; a changed reported model invalidates the pair. The plan case (kind `architect` in the script, the 1.x name of the Plan stage) also evaluates a fixed Software Engineer prompt that receives only the parsed upstream description. The `blackbox` case (`executive.system`) pairs a short baseline with the black box section (`AskBlackBoxGuidance.Section`; `Services.AskBlackBox` checks the case carries the current text) and adds a grounding score: the answer headings, a labeled opinion, user and Armada changes separated, and any file, commit or mission the reply names that the supplied entry does not hold.
 
 Review unsupported claims, acceptance correctness, residual risks, and tool-call metrics manually. Lexical evidence coverage is a screening metric and cannot certify correctness or smaller-model suitability. Runtime defaults and synthetic tool restrictions are documented limitations. Keep report/secret files outside the repository unless their contents have been reviewed and sanitized.
 
