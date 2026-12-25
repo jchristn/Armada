@@ -61,7 +61,7 @@ When a builder raises it about its own slice, or about one its slice is built on
 status `AwaitingAmendment`. The planner may change that slice too. The answer starts the builder again on its branch, with the
 answer in front of it ([waiting work](ESCALATIONS.md#waiting-work)).
 
-A plan is amended twice. The next blocking finding becomes an [escalation](ESCALATIONS.md) to the common manager of the
+A plan is amended at most twice. After that, the next blocking finding becomes an [escalation](ESCALATIONS.md) to the common manager of the
 planner and the finding's author, with two options: amend the plan once more, or keep it. The answer is carried out: the
 planner gets its run, or the finding is rejected and the slices go on.
 
