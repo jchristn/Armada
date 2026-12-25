@@ -5,12 +5,15 @@ What the App Store and Google Play review needs from this app, checked against t
 credentials, App Store Connect app id, Apple team id, Play account details) go only in the git-ignored
 `store-private.local.md` next to this file and in the consoles, never here.
 
+Status: version 2.0.0 is live on the [App Store](https://apps.apple.com/us/app/armada-ai/id6840046585) (iPhone and
+iPad). The Android build is in Google Play review.
+
 ## Identity and versions
 
 | Item | Value |
 | --- | --- |
 | Bundle id and Android package | `ai.latticetech.armada` (permanent once a store record exists) |
-| Store name | Armada |
+| Store name | Armada AI in App Store Connect and Google Play; the app's own name (`name` in `app.config.ts`) is Armada |
 | Version | `2.0.0` in `app.config.ts`, the same as the Armada release; `extra.releaseVersion` is shown in Preferences |
 | Build numbers | EAS remote versioning, `autoIncrement` on the `preview` and `production` profiles |
 | Export compliance | `usesNonExemptEncryption: false` (HTTPS and platform crypto only) |

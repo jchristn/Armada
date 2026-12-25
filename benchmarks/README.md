@@ -68,7 +68,7 @@ dotnet run --project src/Armada.Gate -- --url http://127.0.0.1:25160 --token <TO
 ```
 
 The first run creates one model endpoint and captain per role and the gate pipelines in the isolated Admiral; later
-runs reuse them by name. Each pipeline is a battery run in pipeline mode: every Worker task becomes a voyage through
+runs reuse them by name. Each pipeline is a battery run in pipeline mode: every task of the pack becomes a voyage through
 all of the pipeline's stages and is graded on the final branch. The report lands in `results/gate-<time>.md` and
 `.json`. It scores G1, G2, G4, G5, and G6 from the battery results and stage outcomes; the other measures name the
 suite or benchmark that checks them and show as NotMeasured, never as passed. Mind the run budget in the plan:

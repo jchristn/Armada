@@ -56,7 +56,7 @@ An agent can prepare every step and run every check. These acts are the maintain
    |---|---|---|---|
    | TypeScript client (`sdk/typescript`) | `armada-ai-client` | npm | Not taken (`npm view armada-ai-client` 404) |
    | Python client (`sdk/python`), imported as `armada_client` | `armada-ai-client` | PyPI and TestPyPI | Not taken on either (`pip index versions`, and `/pypi/armada-ai-client/json` 404) |
-   | CLI tool (`src/Armada.Helm`, command `armada`) | `Armada.Helm` | nuget.org | Not taken: no version was ever published under this id, and the owner `jchristn` has no package named Armada |
+   | CLI tool (`src/Armada.Helm`, command `armada`) | `Armada.Helm` | nuget.org | Not taken: no version was ever published under this id, and the owner's nuget.org account has no package named Armada |
 
    Names close to these belong to others: `armada-ai` on npm and on PyPI (another orchestration tool for coding agents),
    and `armada-client` on PyPI (G-Research's Armada), whose module is also called `armada_client`. A Python environment
@@ -71,7 +71,9 @@ An agent can prepare every step and run every check. These acts are the maintain
 9. **Tag** `v2.0.0` and push the tag. The tag builds the installers and makes the GitHub release. It does not publish to NuGet.
 10. **Publish the VS Code extension** to the Marketplace and Open VSX, update the Docker Hub description from
     `DOCKERHUB_README.md`, and deploy the hosted proxy and onboarding portal.
-11. **Release the mobile app** when the store has approved it. It works with a 1.x and a 2.0 Admiral, so it can go out on another day.
+11. **Release the mobile app** when each store has approved it. It works with a 1.x and a 2.0 Admiral, so it can go out on another day.
+    For 2.0.0 the iPhone and iPad app is live on the [App Store](https://apps.apple.com/us/app/armada-ai/id6840046585);
+    the Android app is in Google Play review.
 12. **Check a fresh install and an upgrade from 1.7.0** by hand, on Windows, macOS and Linux ([step 10](#10-after-the-release)).
 
 If Armada's own release fails, start `release.yml` by hand with the version and **publish_nuget** on, and write down why.

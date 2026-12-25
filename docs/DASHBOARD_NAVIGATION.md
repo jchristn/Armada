@@ -98,7 +98,7 @@ screen names an employee that did some work it links to this page and shows the 
 
 ## Executives, freezes and lineages
 
-Executives sits where Ask Armada was, outside every section, and Needs You follows it. `/executives` opens the executive the person opened last
+Executives stands outside every section, at the place 1.x called Ask Armada, and Needs You follows it. `/executives` opens the executive the person opened last
 in this browser, or the built-in one, and keeps the query, so `/executives?prompt=...` still fills in a first message.
 An executive is `/executives/{id}` with the tabs Conversations (the default), Desk, Standing Orders, Reports and Members
 (`?tab=desk`, `orders`, `reports`, `members`), a switcher for the executive, and links to its employee page and to `/executives/new`. A conversation is
@@ -256,10 +256,10 @@ says so in place of its form, and the item moves to Answered elsewhere. A review
 not applied, and the mission page says so in a note, not in an error dialog. `/inbox?item={id}` brings one item into view; when it no longer waits, the page says so and
 links to what became of it. An employee's page offers Talk and Leave a message, each with a line that says when it is read.
 
-## The Captains hub in 1.5.0
+## The Captains hub
 
-The Captains hub is where everything about who does the work lives, so the 1.5.0 views for model reliability went
-there rather than into a new top-level section. Its tabs, in order, are Captains, Logins, Model Profiles, Reliability,
+The Captains hub is where everything about who does the work lives, so the views for model reliability (new in 1.5.0)
+are there rather than in a top-level section of their own. Its tabs, in order, are Captains, Logins, Model Profiles, Reliability,
 Docks, Battery Packs and Battery Runs (`/captains?tab=profiles`, `tab=reliability`, `tab=battery-runs`). Model Profiles lists
 the models as served; a profile opens at `/model-profiles/{id}` with the trail
 `Dashboard > Captains > Model Profiles > {model}`.
@@ -267,7 +267,7 @@ Reliability shows the captain tier, completion, failures, repairs, tier-ups and 
 the latest gate report, and Battery Runs lists evaluation and gate runs with a Cancel action. Measure the reviewers there
 (or Measure it under Track record on an employee's Overview) shows what would run and roughly what it uses, then starts it.
 Minimum for Reviewers on the Server page is empty until a person fills it. The TUI and the mobile app
-have the same three tabs; their parity manifests track what each surface covers.
+have the Model Profiles, Reliability and Battery Runs tabs too; their parity manifests track what each surface covers.
 
 ## Settings
 
@@ -386,4 +386,4 @@ The tests cover every page module, every active page-route pattern and every mou
 
 Rendered tests cover a single global breadcrumb, router basenames, translated/static labels, loaded entity names, canonical hub links, current-page accessibility, route/query changes, StrictMode, nested detail precedence and cleanup, role-hidden tabs, lazy loading, and not-found recovery.
 
-The unused legacy `pages/Settings.tsx` was removed. Its unique account usage-capture controls now appear on the active Server/Settings page, with their tests retained on `UsageCaptureSettingsPanel`.
+The account usage-capture controls are on the Server tab of Settings, and `UsageCaptureSettingsPanel` holds their tests.

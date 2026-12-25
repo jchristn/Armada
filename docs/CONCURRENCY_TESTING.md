@@ -29,7 +29,7 @@ Service tests also submit 50 simultaneous assignments against a three-mission li
 Build the Dashboard (`npm --prefix src/Armada.Dashboard run build`) and the solution (`dotnet build src/Armada.sln -c Release`). Run this branch's server using a separate `ARMADA_DATA_DIR` for your test settings/database. Register a test repository and at least three eligible captains with working model/runtime configuration. Captains accept up to their configured Maximum concurrent missions (CLI defaults to 1; ApiEndpoint/Mux defaults to 4).
 
 1. In **Vessels > your vessel > Edit**, set **Parallel voyages = 1** and **Parallel missions per voyage = 2**. Save, reload, and confirm both values in the detail view.
-2. Dispatch one voyage with three independent tasks using a WorkerOnly pipeline. Give tasks separate files/branches and avoid broad-scope wording: broad-scope work and branch ownership intentionally serialize conflicting work.
+2. Dispatch one voyage with three independent tasks using the WorkerOnly pipeline (one Build stage). Give tasks separate files/branches and avoid broad-scope wording: broad-scope work and branch ownership intentionally serialize conflicting work.
 3. Confirm two tasks run and the third waits with the voyage mission limit explanation. Finish or cancel a running task; the third should start on completion or the next dispatch cycle.
 4. Dispatch another voyage on that vessel. It should wait while the first voyage runs or awaits review/landing. Set **Parallel voyages = 2** to admit it on the next dispatch cycle, or finish/cancel the first voyage. The waiting voyage's banner offers **Change parallel voyages**, which opens the vessel's form.
 5. Try **0** for either limit to remove that specific cap. Global, runtime, endpoint, captain eligibility and branch-safety gates still apply. Lowering a limit prevents new admissions; it does not stop work already running.
@@ -81,7 +81,7 @@ Each pass reads captains, running missions per vessel, admission rows, voyages, 
 profiles once, then evaluates every pending mission against that snapshot. A claim drops the state it can change, so
 the next mission in the same pass never admits against counts from before it. The shared admission lock covers only
 the final re-check of the global, runtime and endpoint caps and the claim itself; captain selection, usage evidence,
-the Harbor policy gate and dock placement run before it, so a slow dock placement on one vessel no longer holds up
+the Harbor policy gate and dock placement run before it, so a slow dock placement on one vessel does not hold up
 every other vessel.
 
 `Services.SourceGuards` (`one_dispatcher`) fails the tests if a second dispatch loop appears anywhere outside
@@ -92,11 +92,11 @@ first, and finish the first: the second should be assigned within a second or tw
 
 Services.OuterGateInvariant and Services.AdmissionStuck are included in the concurrency script. Lower global/runtime/endpoint limits below active usage and inspect Activity > Events as a global administrator. Running work must continue; observations should reflect a known reduction or unknown ordering, without leaking aggregate usage to scoped readers. Endpoint events open the existing configuration editor. A shared URL with different alias limits remains ambiguous.
 
-A stuck-admission warning requires a Pending mission that three dispatch passes in a row left unclaimed while every admission gate was open. Since 1.5.0 the monitor no longer re-runs admission on sampled missions: it reads the one admission result each dispatch pass records per mission (the same `MissionAssignmentBlocker` the dashboard, TUI and API show), so the warning and the waiting card cannot disagree, and it reports how long the mission has waited. Known launch/provisioning failures, unavailable placement, memory/global deferrals and ordinary capacity/dependency blockers must not warn. See [monitor validation](concurrency/OUTER_GATE_MONITOR_VALIDATION.md).
+A stuck-admission warning requires a Pending mission that three dispatch passes in a row left unclaimed while every admission gate was open. The monitor does not re-run admission on sampled missions (it did before 1.5.0): it reads the one admission result each dispatch pass records per mission (the same `MissionAssignmentBlocker` the dashboard, TUI and API show), so the warning and the waiting card cannot disagree, and it reports how long the mission has waited. Known launch/provisioning failures, unavailable placement, memory/global deferrals and ordinary capacity/dependency blockers must not warn. See [monitor validation](concurrency/OUTER_GATE_MONITOR_VALIDATION.md).
 
 ### Captain selection parity
 
-`Services.CaptainAdmissionParity` is part of the concurrency script alongside employee-priority, tier and Worker-envelope regressions. It compares diagnostics, monitoring and actual dispatch for unresolved strict/non-strict voyage preferences, busy defaults, priority availability, runtime limits and effective captain ceilings, and verifies read-only diagnostics plus launch-failure backoff. See [UX and regression evidence](concurrency/CAPTAIN_ADMISSION_VALIDATION.md).
+`Services.CaptainAdmissionParity` is part of the concurrency script alongside the employee-priority, tier and Build-stage envelope regressions. It compares diagnostics, monitoring and actual dispatch for unresolved strict/non-strict voyage preferences, busy defaults, priority availability, runtime limits and effective captain ceilings, and verifies read-only diagnostics plus launch-failure backoff. See [UX and regression evidence](concurrency/CAPTAIN_ADMISSION_VALIDATION.md).
 
 To validate manually, fill an explicitly pinned captain while leaving an unrelated captain free. Open the Pending mission: its waiting card should identify captain slot saturation. Free the pinned slot and dispatch; it should use the pinned captain. Give a Working captain spare capacity but restrict it to another employee: the waiting card should explain the employee mismatch rather than imply it is available.
 
@@ -108,6 +108,6 @@ To validate manually, fill an explicitly pinned captain while leaving an unrelat
 
 `Services.MissionDockResolver`, `E2E.MissionDockIsolation` and sibling-completion cases in `Services.HandoffResilience` verify recorded-dock resolution, caller scope, distinct real git worktrees, REST/MCP parity, snapshot fallbacks and sibling slot preservation. Open a mission's Diff and Instructions with a valid dock, then with a missing dock and no saved artifact: the latter must explain unavailability and never show another mission's work. See [validation](concurrency/MISSION_DOCK_ISOLATION_VALIDATION.md).
 
-### Final ownership schema (migrations 119–121)
+### Final ownership schema (migrations 119 to 121)
 
-The [legacy cleanup validation record](concurrency/LEGACY_CLEANUP_VALIDATION.md) covers populated v1.2 upgrades on all four providers, exact mission/session ownership, rescue provenance and responsive Dashboard checks. Back up before upgrading; restoring that backup is required to return to v1.2. Test three missions on one captain, cancel just one, and confirm the other two keep their own process, dock, instructions and diff. A running agent reporting Testing must remain counted until its process exits.
+The [legacy cleanup validation record](concurrency/LEGACY_CLEANUP_VALIDATION.md) covers populated v1.2 upgrades on the four database providers of that time (MySQL and SQL Server were removed in 1.7.0), exact mission/session ownership, rescue provenance and responsive Dashboard checks. Back up before upgrading; restoring that backup is required to return to v1.2. Test three missions on one captain, cancel just one, and confirm the other two keep their own process, dock, instructions and diff. A running agent reporting Testing must remain counted until its process exits.
