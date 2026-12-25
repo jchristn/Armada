@@ -1145,7 +1145,7 @@ In a browser: open the proxy URL, sign in with the proxy password, pick a connec
 
 ### Hosted Sign-up Through Armada.Onboarding
 
-`Armada.Onboarding` is the sign-up and account service for a hosted Admiral: people sign up (with a sign-up code or openly), verify their email and get their own tenant; the portal on port 7895 then handles users, invitations, credentials, plans and Stripe billing, data export, account deletion and support cases, and staff pages for codes, accounts, support and the audit log. Build its image from `src/Armada.Onboarding/Dockerfile` and run it with the Admiral URL and a sysadmin token in `ARMADA_ONBOARDING_*` environment variables. See [docs/ONBOARDING.md](docs/ONBOARDING.md). Run the shared Admiral with `hostedMode` on; [docs/HOSTED_MODE.md](docs/HOSTED_MODE.md) explains what it enforces.
+`Armada.Onboarding` is the sign-up and account service for a hosted Admiral: people sign up (with a sign-up code or openly), verify their email and get their own tenant; the portal on port 7895 then handles users, invitations, credentials, plans and Stripe billing, data export, account deletion and support cases, and staff pages for codes, accounts, support and the audit log. Build its image from `src/Armada.Onboarding/Dockerfile` and run it with the Admiral URL and a provisioning token (`armada token create --kind provisioning`) in `ARMADA_ONBOARDING_*` environment variables. See [docs/ONBOARDING.md](docs/ONBOARDING.md). Run the shared Admiral with `hostedMode` on; [docs/HOSTED_MODE.md](docs/HOSTED_MODE.md) explains what it enforces.
 
 ---
 

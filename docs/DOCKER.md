@@ -382,7 +382,7 @@ Leave your `armada.json` of 1.x as it is: the new Admiral reads the old names an
 `compose.yaml` back. Copy your own changes, such as mounted repositories or other ports, from `../armada-1x/compose.yaml` into the
 new one, and keep the new volume `admiral-data` and the new secret `armada-master-key` in it.
 
-**4. Check the passwords.** Compose needs `ARMADA_INITIAL_ADMIN_PASSWORD` and `ARMADA_GRAFANA_ADMIN_PASSWORD`, as in 1.8.0, in
+**4. Check the passwords.** Compose needs `ARMADA_INITIAL_ADMIN_PASSWORD` and `ARMADA_GRAFANA_ADMIN_PASSWORD`, as in 1.x, in
 `docker/armada/.env` or in the environment. Your own password of `admin@armada` stays. When it was still `password`, the value of
 `ARMADA_INITIAL_ADMIN_PASSWORD` becomes the new one.
 
