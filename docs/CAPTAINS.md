@@ -514,13 +514,13 @@ supplies `ARMADA_MCP_URL` and `ARMADA_MCP_TOKEN`, the loop also connects to Arma
 exposes its tools to the model. Conversation turns and missions always supply them.
 
 A run ends when the model replies without calling a tool. The Admiral sets `ARMADA_REQUIRES_COMPLETION_LINE=1` on
-mission launches whose employee must end with `[ARMADA:RESULT] COMPLETE` (every employee except Judge, Architect and
-Recorder, which end with a verdict, a plan or a record). With it set, a reply without that line gets a nudge to finish;
+mission launches whose employee must end with `[ARMADA:RESULT] COMPLETE` (every stage except Judge, Plan and
+Record, which end with a verdict, a plan or a record). With it set, a reply without that line gets a nudge to finish;
 bold, backticked or bulleted forms of the line are accepted. The variable travels to Harbors in the launch environment.
 
 Since 1.5.0 a mission launch also names the stage's submit tool (`ARMADA_SUBMIT_TOOL`, with the
 stage's duty in `ARMADA_SUBMIT_DUTY`; 1.x sent the persona's name in `ARMADA_SUBMIT_PERSONA`), and the loop offers it as
-a native tool: `armada_submit_plan` for the Architect,
+a native tool: `armada_submit_plan` for the Plan stage,
 `armada_submit_verdict` for the Judge, `armada_submit_result` for the other contract employees (see
 [MCP API](MCP_API.md#stage-submissions)). The runtime checks each call with the Admiral's validator and returns the
 errors in the same turn, so the model fixes the submission instead of the stage being rerun. A valid call is forwarded to

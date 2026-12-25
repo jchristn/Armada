@@ -506,7 +506,7 @@ flowchart TD
 4. **Each mission gets a dock**, a git worktree on its own branch, and the captain runs with the mission prompt, vessel context, playbooks, and (for later stages) the prior stage's output and diff.
 5. **Review gates** pause a stage in `Review` until someone approves, asks for more work, or denies. Approving the last stage continues to landing.
 6. **Landing** follows the landing mode resolved from the voyage, then the vessel, then the global default (`MergeAndPush`). See [docs/MERGING.md](docs/MERGING.md#landing-mode).
-7. **An Architect stage** can fan out into several Worker missions, each on a fresh branch.
+7. **A Plan stage** can fan out into several Build missions, each on a fresh branch.
 
 ### Parallel Tasks
 
@@ -522,7 +522,7 @@ armada go "Auth" -t "Add auth middleware" -t "Add login endpoint" -t "Add token 
 Armada recovers from these kinds of trouble without you:
 
 - **Stalled captains.** When a captain produces no output for `StallThresholdMinutes` (10), the Admiral repairs the dock and relaunches the agent in it, up to `MaxRecoveryAttempts` times (default 3). A mission that runs past `MaxMissionRuntimeMinutes` (240) is failed as a runaway.
-- **Endpoint and handoff trouble.** A transient model failure resumes the captain in place after a backoff, and keeps resuming through an outage for `TransientOutageGraceMinutes` (10) before the mission fails as `Infra`; three endpoint-level failures in a row pause new work to that endpoint for two minutes, and an endpoint that failed a recent health check gets no new missions. A Worker that ends with no commit and no completion line is re-dispatched rather than handed off. A captain that keeps failing is excluded or quarantined instead of being picked again. A Judge or Architect whose output breaks its contract gets one repair turn. Every work stage is built and tested before it hands off, whatever runtime ran it, and the next stage starts from the exact commit that passed. API captains compact their context before it overflows. A verifier that cannot verify reports `BLOCKED` instead of passing. See [docs/CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md).
+- **Endpoint and handoff trouble.** A transient model failure resumes the captain in place after a backoff, and keeps resuming through an outage for `TransientOutageGraceMinutes` (10) before the mission fails as `Infra`; three endpoint-level failures in a row pause new work to that endpoint for two minutes, and an endpoint that failed a recent health check gets no new missions. A Build stage that ends with no commit and no completion line is re-dispatched rather than handed off. A captain that keeps failing is excluded or quarantined instead of being picked again. A Judge or Plan stage whose output breaks its contract gets one repair turn. Every work stage is built and tested before it hands off, whatever runtime ran it, and the next stage starts from the exact commit that passed. API captains compact their context before it overflows. A verifier that cannot verify reports `BLOCKED` instead of passing. See [docs/CAPTAIN_ROUTING.md](docs/CAPTAIN_ROUTING.md).
 - **Restarts and lost processes.** After an Admiral restart, in-flight missions are reconciled with their captains instead of being abandoned, and a Harbor that was killed reaps the agents it launched when it comes back. A mission that was cancelled is never revived by a late status write.
 - **Failed stages.** When a pipeline stage fails, the stages waiting on it are cancelled by default; set `BlockDependentsOfFailedStages` to show them as Blocked until the failed stage is restarted.
 - **Mechanical failures.** A mission that failed with a compile error, failing tests, a landing conflict, a timeout, or a crash opens an incident, and Armada dispatches a bounded rescue mission for it, up to `MaxMissionRecoveryAttempts` (default 2, maximum 5, 0 disables). Failures that need judgment (scope, Judge verdicts, environment problems) are left for a person.
@@ -582,7 +582,7 @@ You:      Restart it, and also dispatch a voyage to add rate limiting to the
           [Confirm] dispatch  "Rate limiting" on my-api, 1 mission     Approve | Deny
 You:      (approves both)
 Armada:   Started: "Rate limiting" (vyg_...) - mission assigned to claude-2.
-          [Work card] Rate limiting  InProgress  Worker -> Judge  ....
+          [Work card] Rate limiting  InProgress  Build -> Judge  ....
 Armada:   Mission "Add request logging" landed on main.
 Armada:   "Rate limiting" finished: 1 of 1 missions landed.
 ```
@@ -640,37 +640,37 @@ Everything is in [docs/BLACKBOX.md](docs/BLACKBOX.md) (user guide and developer 
 
 ## Pipelines
 
-Pipelines run work through explicit stages instead of treating every task as one agent session. Each stage is carried out by an **employee** with its own prompt template.
+Pipelines run work through explicit stages instead of treating every task as one agent session. Each stage is defined by a **duty** (Plan, Build, Test, Judge and so on) and carried out by the **employee** that holds it, each with its own prompt template.
 
 ### Built-in Employees
 
-| Employee | Role | What it does |
+| Employee | Duty | What it does |
 |---------|------|-------------|
-| **Product Manager** | Shape | Clarifies the user outcome and turns the request into durable requirements before design starts |
+| **Product Manager** | Specify | Clarifies the user outcome and turns the request into durable requirements before design starts |
 | **Principal Architect** | Plan | Reads the codebase and decomposes a goal into concrete missions with file lists and dependency ordering |
-| **Software Engineer** | Implement | Writes code. The default; this is what you get without a pipeline |
-| **UX Designer** | Usability | Improves usability, edge-case experience, and consistency with the surrounding product |
+| **Software Engineer** | Build | Writes code. The default; this is what you get without a pipeline |
+| **UX Designer** | ReviewUsability | Improves usability, edge-case experience, and consistency with the surrounding product |
 | **QA Engineer** | Test | Receives the Software Engineer's diff, finds gaps in coverage, and writes tests |
 | **Code Quality Engineer** | Lint | Checks changed code and docs for style and correctness, fixes clear in-scope violations, and flags the rest |
-| **Code Reviewer** | Review | Checks the diff against the original mission for completeness, correctness, scope, and style, and returns a verdict |
+| **Code Reviewer** | Judge | Checks the diff against the original mission for completeness, correctness, scope, and style, and returns a verdict |
 | **Technical Writer** | Record | Distills durable memories from the voyage into the vessel context and the memory store. Runs as a non-gating final stage |
 | **Release Engineer** | Release | Prepares releases and publishes what another employee verified, once a person allows it |
 
-They report to an Engineering Manager, a VP Engineering and a VP Product below the CEO: [the company structure](docs/EMPLOYEES.md#the-company-structure). The built-in pipelines still show their earlier names (Worker, Architect, TestEngineer, Linter, Judge, UsabilityEngineer, Recorder), and those names keep working everywhere.
+They report to an Engineering Manager, a VP Engineering and a VP Product below the CEO: [the company structure](docs/EMPLOYEES.md#the-company-structure). The seeded pipeline stages still store the employees' 1.x names (Worker, Architect, TestEngineer, Linter, Judge, UsabilityEngineer, Recorder), and those names keep working everywhere: each resolves to the built-in employee that holds the duty.
 
 Every working employee is also told to recall the vessel's existing memory (the `search_memory` MCP tool and the vessel context) before it starts.
 
 ### Built-in Pipelines
 
-| Pipeline | Stages | When to use |
+| Pipeline | Stages (duties) | When to use |
 |----------|--------|------------|
-| **WorkerOnly** | Worker | Quick fixes; the system fallback |
-| **Reviewed** | Worker [review] -> Judge [review] | Normal development |
-| **Tested** | Worker [review] -> TestEngineer [review] -> Judge [review] | When you need coverage |
-| **Recorded** | Worker [review] -> Recorder | Capture durable memories from the work |
-| **FullPipeline** | ProductManager -> Architect -> Worker -> UsabilityEngineer -> TestEngineer -> Linter -> Judge (each [review]) -> Recorder | Big features, unfamiliar codebases |
+| **WorkerOnly** | Build | Quick fixes; the system fallback |
+| **Reviewed** | Build -> Judge | Normal development |
+| **Tested** | Build -> Test -> Judge | When you need coverage |
+| **Recorded** | Build -> Record | Capture durable memories from the work |
+| **FullPipeline** | Specify -> Plan -> Build -> ReviewUsability -> Test -> Lint -> Judge -> Record | Big features, unfamiliar codebases |
 
-`[review]` marks a human review gate: the stage's mission waits in `Review` until someone resolves it from the mission page or Needs You, on any client. Approve continues; More Work Required sends the stage back with your feedback; Deny retries the stage, or fails the pipeline for a Judge stage. Built-in pipelines are seeded with these gates; edit a pipeline (or create your own) to remove gates for unattended runs. See [Review Gates](docs/PIPELINES.md#review-gates).
+The built-in pipelines run unattended: a Judge that does not PASS fails the pipeline and nothing lands. Turn on a stage's human review gate (`RequiresReview`) to have its mission wait in `Review` until someone resolves it from the mission page or Needs You, on any client. Approve continues; More Work Required sends the stage back with your feedback; Deny retries the stage, or fails the pipeline for a Judge stage. See [Review Gates](docs/PIPELINES.md#review-gates).
 
 ### Pipeline Resolution
 
@@ -683,7 +683,7 @@ Every working employee is also told to recall the vessel's existing memory (the 
 
 ### Employee Captain Priorities
 
-Define an ordered hierarchy of preferred captain classes on each employee, matching runtime, model, Mux endpoint, and minimum capability tier. Configure whether busy classes permit lower priorities or wait for the first choice, and whether an exhausted hierarchy waits or allows any eligible captain. Pipelines and Architect-generated missions use the same routing. Existing employees retain their default-captain behavior until a hierarchy is configured. See [Captain routing](docs/CAPTAIN_ROUTING.md) for setup and examples. Worker recovery also works in Worker > Judge pipelines without a planning stage: rejected reworks with unchanged commits switch captain early, recovery attempts remain bounded, and an independent captain is preferred for the review (set `ExcludeReviewAuthorsFromJudge` to forbid the implementation captain from reviewing its own work). API captains reject incomplete terminal responses and log inference finish reasons and usage for diagnosis.
+Define an ordered hierarchy of preferred captain classes on each employee, matching runtime, model, Mux endpoint, and minimum capability tier. Configure whether busy classes permit lower priorities or wait for the first choice, and whether an exhausted hierarchy waits or allows any eligible captain. Pipelines and the missions a Plan stage generates use the same routing. Existing employees retain their default-captain behavior until a hierarchy is configured. See [Captain routing](docs/CAPTAIN_ROUTING.md) for setup and examples. Build recovery also works in Build -> Judge pipelines without a Plan stage: rejected reworks with unchanged commits switch captain early, recovery attempts remain bounded, and an independent captain is preferred for the review (set `ExcludeReviewAuthorsFromJudge` to forbid the implementation captain from reviewing its own work). API captains reject incomplete terminal responses and log inference finish reasons and usage for diagnosis.
 
 ### Multiple logins per harness
 
@@ -716,14 +716,14 @@ create_prompt_template name=employee.security_auditor category=employee content=
 create_employee name=SecurityAuditor duties='["Judge"]' promptTemplateName=employee.security_auditor
 
 # Build a pipeline that includes security review
-create_pipeline name=SecureRelease stages='[{"employeeName":"Worker"},{"employeeName":"SecurityAuditor"},{"employeeName":"Judge"}]'
+create_pipeline name=SecureRelease stages='[{"employeeName":"Software Engineer"},{"employeeName":"SecurityAuditor"},{"employeeName":"Code Reviewer"}]'
 ```
 
 Every prompt Armada sends is backed by an editable template, and the dashboard has a template editor with a parameter reference. Use the same approach for a PerformanceAnalyst, MigrationPlanner, DocsWriter, ReleaseManager, or any internal role. For the full reference, see [docs/PIPELINES.md](docs/PIPELINES.md) and [docs/EMPLOYEES_GUIDE.md](docs/EMPLOYEES_GUIDE.md).
 
 ### Employee Prompts and Handoffs
 
-Default employee guidance requires explicit evidence, tool limitations, self-contained Architect missions, executable acceptance checks, and actionable reviewer/test handoffs. A default you have not edited is updated at startup; one you customized stays as it is.
+Default employee guidance requires explicit evidence, tool limitations, self-contained planned missions, executable acceptance checks, and actionable reviewer/test handoffs. A default you have not edited is updated at startup; one you customized stays as it is.
 
 ## Playbooks
 
@@ -1277,13 +1277,13 @@ armada config init              # Interactive setup (optional)
 | `MaxRecoveryAttempts` | 3 | Stall recovery attempts before the mission fails |
 | `TransientOutageGraceMinutes` | 10 | How long transient model or endpoint failures keep resuming in place, past `MaxRecoveryAttempts`, before the mission fails (0 turns this off, maximum 120) |
 | `UnclassifiedResumeLimit` | 1 | In-place resumes after an `Unclassified` exit (non-zero, no provider error Armada recognizes) before the mission goes to tier-up (0 to 3, never more than `MaxRecoveryAttempts`) |
-| `JudgeReworkRounds` | 2 | Automatic Judge rework rounds for one implementation slice before Armada tries a different Worker captain (1 to 5). A model profile's recovery policy can raise it for the Worker's model, and can override the other recovery budgets too (see `docs/REST_API.md`, Model profiles) |
+| `JudgeReworkRounds` | 2 | Automatic Judge rework rounds for one implementation slice before Armada tries a different Build captain (1 to 5). A model profile's recovery policy can raise it for the Build stage's model, and can override the other recovery budgets too (see `docs/REST_API.md`, Model profiles) |
 | `MaxTierUps` | 2 | Hops one mission may take up its employee's ladder (or, with no ladder, to a captain with a strictly higher tier) when its captain cannot finish (0 to 5; 0 turns automatic tier-up off). See `Ladder` under Employees in `docs/REST_API.md` |
 | `TierUpOnOpenEndpointBreaker` | `false` | When on, a transient failure on a captain whose managed endpoint's circuit breaker is open tiers up right away instead of riding out the outage on resumes |
 | `HarborDisconnectGraceMinutes` | 60 | How long a captain whose Harbor lost its link is held as unreachable (no stall, no recovery, no attempt counted) before normal stall recovery applies; the stall clock restarts when the Harbor reconnects (0 turns the grace off, maximum 1440) |
 | `BlockDependentsOfFailedStages` | `false` | Also under Settings > Server > Agent Settings in the dashboard and TUI. When on, the stages waiting on a failed stage (and a final integration slice whose sibling slice failed) show `Blocked` instead of `Cancelled`, and the voyage stays open until the failed stage is restarted (they return to Pending) or the voyage is cancelled. When off, they are cancelled and the voyage settles as Failed; restarting the failed stage restores them either way |
-| `OutputRepairNormalizerCaptainId` | none | Also under Settings > Server > Agent Settings in the dashboard, TUI and mobile app. The captain that runs the format-only repair turn: when a Judge, Architect or verifier stage finishes its work but its report breaks the output contract, one tool-less call restates the stage's own output in the contract's format before the stage is ever rerun. The restatement is kept only when it parses and adds no verdict, evidence, finding or mission the original lacked. None uses the captain that wrote the report; an unknown id falls back to it. `MaxOutputRepairAttempts` 0 turns the format turn off too |
-| `ExcludeReviewAuthorsFromJudge` | `false` | When on, a Judge is never assigned to a captain that ran an earlier stage (Worker, Test Engineer and so on) of the chain it reviews, even when that captain is requested, so the Judge waits for an independent captain. When off, an idle non-author captain is still preferred, but an author reviews the work when no other eligible captain is idle, and a requested (or employee default) author captain is honored |
+| `OutputRepairNormalizerCaptainId` | none | Also under Settings > Server > Agent Settings in the dashboard, TUI and mobile app. The captain that runs the format-only repair turn: when a Judge, Plan or verifier stage finishes its work but its report breaks the output contract, one tool-less call restates the stage's own output in the contract's format before the stage is ever rerun. The restatement is kept only when it parses and adds no verdict, evidence, finding or mission the original lacked. None uses the captain that wrote the report; an unknown id falls back to it. `MaxOutputRepairAttempts` 0 turns the format turn off too |
+| `ExcludeReviewAuthorsFromJudge` | `false` | When on, a Judge is never assigned to a captain that ran an earlier stage (Build, Test and so on) of the chain it reviews, even when that captain is requested, so the Judge waits for an independent captain. When off, an idle non-author captain is still preferred, but an author reviews the work when no other eligible captain is idle, and a requested (or employee default) author captain is honored |
 | `MaxMissionRecoveryAttempts` | 2 | Rescue missions per incident for recoverable failures (0 disables, maximum 5) |
 | `LandingMode` | `MergeAndPush` | Default landing policy (vessels and voyages can override it): `MergeAndPush`, `LocalMerge` (merge, no push), `PullRequest`, `MergeQueue`, or `None`. See [docs/MERGING.md](docs/MERGING.md#landing-mode) |
 | `AutoMergePullRequests` | false | Enable auto-merge on pull requests opened by the `PullRequest` landing mode |

@@ -30,10 +30,10 @@ stand-in agents that answer ([REVIEW_2.0.md](REVIEW_2.0.md)). This page is about
   `checkout-api`, `help-center` and `design-kit`; with captains they are real git repositories in the data directory.
 
 - Fleets **Platform** and **Apps**, five vessels with repository health.
-- Captains on open and frontier models: two Qwen3.8 Workers on an OpenAI-compatible endpoint (Economy tier), GPT-6.1
-  and Claude Sonnet Workers, and Claude Opus Architect and Judge (Premium).
+- Captains on open and frontier models: two Qwen3.8 captains for Build work on an OpenAI-compatible endpoint (Economy tier), GPT-6.1
+  and Claude Sonnet captains for Build work, and Claude Opus captains for Plan and Judge (Premium).
 - A model profile per model with a tier, speed figures, and a completed evaluation, so each profile has a scorecard.
-- The pipeline **Mixed open and frontier** (Architect, Worker, Judge).
+- The pipeline **Mixed open and frontier** (Plan, Build, Judge).
 - Five voyages: one running the mixed pipeline, one in flight, one complete, one failed, one cancelled. Missions are
   Pending, Testing, WorkProduced, PullRequestOpen, Review (two approvals waiting), Complete, Failed, LandingFailed,
   Cancelled and Blocked.

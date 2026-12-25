@@ -119,16 +119,17 @@ previous one.
 
 ### Built-in Pipelines
 
-The stages carry the earlier names of the built-in employees. Each goes to the employee that holds its duty, so a Worker stage is
-done by the Software Engineer and a Judge stage by the Code Reviewer.
+Stages are listed by duty. Each goes to the employee that holds its duty, so a Build stage is done by the Software Engineer
+and a Judge stage by the Code Reviewer. The seeded stages still store the 1.x employee names (`Worker`, `Judge` and so on),
+which resolve to the same employees.
 
-| Pipeline | Stages | Description |
+| Pipeline | Stages (duties) | Description |
 |---|---|---|
-| **WorkerOnly** | Worker | The default. Single-stage, backward-compatible behavior. |
-| **Reviewed** | Worker -> Judge | Work is implemented, then reviewed. |
-| **Tested** | Worker -> Test Engineer -> Judge | Work is implemented, tests are written, then everything is reviewed. |
-| **FullPipeline** | Product Manager -> Architect -> Worker -> Usability Engineer -> Test Engineer -> Linter -> Judge -> Recorder | Full lifecycle: frame, plan, implement, refine, test, lint, review, and record durable memory. |
-| **Recorded** | Worker -> Recorder | Do the work, then distill durable memories from it. |
+| **WorkerOnly** | Build | The default. Single-stage, backward-compatible behavior. |
+| **Reviewed** | Build -> Judge | Work is implemented, then reviewed. |
+| **Tested** | Build -> Test -> Judge | Work is implemented, tests are written, then everything is reviewed. |
+| **FullPipeline** | Specify -> Plan -> Build -> ReviewUsability -> Test -> Lint -> Judge -> Record | Full lifecycle: frame, plan, implement, refine, test, lint, review, and record durable memory. |
+| **Recorded** | Build -> Record | Do the work, then distill durable memories from it. |
 | **Release** | Prepare -> Judge -> Publish | The captain stages of a [release](PUBLISHING.md#the-release-pipeline). It runs as a release, not as a dispatch. The Release Engineer does the first and the last. |
 
 ### Judge strength
@@ -172,7 +173,7 @@ When a pipeline has multiple stages:
    the next mission, sets the same branch, and attempts assignment.
 5. All stages work on the **same branch**, building on prior work.
 
-### The Architect Special Case
+### The Plan Stage Special Case
 
 The Principal Architect outputs its plan as one fenced code block whose info string is `armada-plan`. Contract
 version 5 (2.0.0) is the current one; version 4 brought the mission hierarchy and path ownership:
@@ -392,7 +393,7 @@ calls or two iteration-limit stops in a row, after repeated runs without a chang
 after the rework rounds. The branch keeps the work so far, and the next captain is told how the last attempt failed.
 
 It stops after `maxTierUps` moves (default 2) or at the top rung. Without a ladder a stage moves only to a captain of a
-strictly higher tier. Product Manager, Principal Architect, Code Reviewer and Technical Writer stages never tier up, and neither does a mission
+strictly higher tier. Specify, Plan, Judge and Record stages (Product Manager, Principal Architect, Code Reviewer and Technical Writer by default) never tier up, and neither does a mission
 with a strict captain assignment. [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#ladder) has the details.
 
 ---

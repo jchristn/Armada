@@ -89,8 +89,8 @@ even when it finishes.
 
 Each section lists what the employee does, what matters most (in order), what failure looks like in Armada, and which
 public signals are worth reading. The built-in employees are described in [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md#2-the-built-in-employees).
-The stages of the built-in pipelines still show the names from before 2.0 (Worker, Architect, Judge and so on). Each
-resolves to the employee that has the stage's duty.
+Each stage of a pipeline is defined by a duty; it goes to the employee that holds the duty, the one named in each heading
+below unless you give the duty to an employee of your own.
 
 ### Product Manager
 

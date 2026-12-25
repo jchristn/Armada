@@ -274,7 +274,7 @@ should get.
 
 ## Crash-point harness
 
-Several Admiral operations write more than one row: creating a voyage, fanning out an Architect plan, handing off to
+Several Admiral operations write more than one row: creating a voyage, fanning out a plan, handing off to
 the next stages, landing a merge queue entry, opening a recovery incident. A crash between two of those writes is the
 failure that is hardest to reproduce by hand, so production code marks the gaps with named crash points
 (`CrashPoints.Hit`, names in `src/Armada.Core/Services/CrashPointNames.cs`, such as `voyage.mission-created`,
@@ -295,7 +295,7 @@ dotnet run --project src/Test.Automated --framework net10.0 -- --suites Services
 
 ## Seeded-defect battery tasks
 
-A Judge or Linter cannot be graded by whether the code builds, so their fixture battery tasks plant known problems and
+A Judge or Lint stage cannot be graded by whether the code builds, so their fixture battery tasks plant known problems and
 grade the review against them. A task's `BatterySeededItem` entries name each seeded defect or violation, and
 `BatterySeededSetGrader` reads the reviewer's findings to count which seeded items it found, which findings match
 nothing (false positives) and whether the verdict is one the task accepts. The grader is pure, with no I/O, so its
@@ -338,7 +338,7 @@ measured measure passed, 1 when one failed and 2 for a usage or setup error.
 
 ## Employee prompt and handoff evaluations
 
-`python3 -m unittest discover -s scripts/common/tests` validates additive deployment safety and the paired evaluation harness without contacting a deployment or model. Backend prompt suites cover default seeding/upgrades, customization preservation, rendering/reset, and Architect fan-out payload retention.
+`python3 -m unittest discover -s scripts/common/tests` validates additive deployment safety and the paired evaluation harness without contacting a deployment or model. Backend prompt suites cover default seeding/upgrades, customization preservation, rendering/reset, and Plan fan-out payload retention.
 
 The optional live runner is `scripts/common/evaluate-prompt-handoffs.py`. Use `--base <backend-url> --captain-id <id> --output <external-report.json>` with interactive credentials, or `--local-codex --local-model <model> --output <external-report.json>` for read-only ephemeral local runs with shell/web disabled. Captain chat sends synthetic offline tasks and never dispatches missions. Baseline/improved pairs use empty history, identical task and captain, and unchanged runtime decoding settings; a changed reported model invalidates the pair. The Architect case also evaluates a fixed Software Engineer prompt receiving only the parsed upstream description. The `blackbox` case (`executive.system`) pairs a short baseline with the black box section (`AskBlackBoxGuidance.Section`; `Services.AskBlackBox` checks the case carries the current text) and adds a grounding score: the answer headings, a labeled opinion, user and Armada changes separated, and any file, commit or mission the reply names that the supplied entry does not hold.
 

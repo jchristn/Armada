@@ -1,6 +1,6 @@
 # Pipelines: implementation reference
 
-How pipelines work in Armada: the data model, dispatch, execution, review gates, handoffs between stages, the Architect's
+How pipelines work in Armada: the data model, dispatch, execution, review gates, handoffs between stages, the Plan stage's
 fan-out and captain routing. For everyday use read [EMPLOYEES_GUIDE.md](EMPLOYEES_GUIDE.md).
 
 ---
@@ -9,7 +9,7 @@ fan-out and captain routing. For everyday use read [EMPLOYEES_GUIDE.md](EMPLOYEE
 
 Employees can define `captainPriorities`, an ordered list of runtime/model/endpoint/minimum-tier matchers. Every supplied field in an entry must match. `priorityAvailability` chooses `FallThrough` or `WaitForFirstPriority`; `priorityExhaustion` chooses `Wait` or `UseEligibleCaptain`. The first-priority wait policy never uses lower entries or general fallback. Empty lists retain legacy default-captain behavior.
 
-A nonempty hierarchy replaces the employee default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and Architect-generated mission, without binding an employee role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
+A nonempty hierarchy replaces the employee default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and every mission a Plan stage generates, without binding an employee role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
 
 Since 1.6.0 a priority entry (and a ladder rung) can also name a `captainId` or a `loginId`. Those AND with the
 runtime, model, endpoint and tier fields like the others, so `{ "loginId": "rlg_work", "model": "claude-opus-5-5" }`
@@ -32,7 +32,7 @@ first"; the selection decision names the priority that won.
 6. [Mission Creation and Dependency Chain](#6-mission-creation-and-dependency-chain)
 7. [Assignment and Employee-Aware Captain Routing](#7-assignment-and-employee-aware-captain-routing)
 8. [Stage Handoff](#8-stage-handoff)
-9. [Architect Special Handling](#9-architect-special-handling)
+9. [Plan Stage Fan-Out](#9-plan-stage-fan-out)
    - [Mission hierarchy](#mission-hierarchy)
 10. [Prompt Template Resolution](#10-prompt-template-resolution)
 11. [Database Schema](#11-database-schema)
@@ -45,7 +45,7 @@ first"; the selection decision names the priority that won.
 
 ## 1. Overview
 
-A **pipeline** is an ordered sequence of **employee stages** that a dispatch goes through. Without pipelines, every dispatch creates Worker missions that run independently. With pipelines, a single dispatch can flow through planning (Architect), implementation (Worker), testing (Test Engineer), and review (Judge) stages automatically.
+A **pipeline** is an ordered sequence of **employee stages** that a dispatch goes through. Without pipelines, every dispatch creates Build missions that run independently. With pipelines, a single dispatch can flow through Plan, Build, Test and Judge stages automatically. A stage is defined by its duty ([DUTIES.md](DUTIES.md)); the built-in employee that holds the duty does the work unless the stage names another (Principal Architect plans, Software Engineer builds, QA Engineer tests, Code Reviewer judges).
 
 Key design decisions:
 - The employee belongs to the mission, not to the captain. Any captain can run any employee unless its `AllowedDuties` leaves the duty out.
@@ -70,7 +70,7 @@ Key design decisions:
 | `IsBuiltIn` | bool | True for system-shipped pipelines (cannot be deleted) |
 | `Active` | bool | Whether the pipeline is active |
 | `JudgeStrength` | `JudgeStrengthPolicyEnum?` | Judge strength rule for its voyages: `Off`, `Wait` or `ProceedAndFlag`. Null reads as Off (pipelines stored before 1.5.0); a pipeline created through the API without a value gets `Wait`. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md#judge-strength-rule) |
-| `MaxArchitectSlices` | `int?` | Most slices the Architect may plan (1.7.0). Null uses the size probe's recommendation for the request (1, 2 or 4 for Small, Medium or Large by default); 0 is unlimited, the 1.6.0 behavior; 1 to 50 caps it. Voyages copy it when they are created. See [OPERATIONS.md](OPERATIONS.md#sizing-the-plan) |
+| `MaxArchitectSlices` | `int?` | Most slices the Plan stage may plan (1.7.0). Null uses the size probe's recommendation for the request (1, 2 or 4 for Small, Medium or Large by default); 0 is unlimited, the 1.6.0 behavior; 1 to 50 caps it. Voyages copy it when they are created. See [OPERATIONS.md](OPERATIONS.md#sizing-the-plan) |
 | `MaxParallelSlices` | `int?` | Most slices of one plan that run at once (1.7.0). Null uses the server's `MaxParallelSlices` (default 2); 0 is no slice limit; 1 runs slices one at a time; up to 20. Slices run together only when they are disjoint. Voyages copy it when they are created. See [Parallel slices](#parallel-slices) |
 | `IsComposed` | bool | True for a stage list composed for one voyage (2.0.0). See [Composed pipelines](#composed-pipelines) |
 | `ComposedByEmployeeId` | string? | Employee whose run composed it, or null when a person did |
@@ -85,7 +85,7 @@ Key design decisions:
 | `Id` | string (`pps_` prefix) | Unique identifier |
 | `PipelineId` | string | Parent pipeline ID |
 | `Order` | int | Execution order (1-based) |
-| `EmployeeName` | string | Employee name for this stage (e.g. "Worker", "Judge") |
+| `EmployeeName` | string | Employee name for this stage (e.g. "Software Engineer", "Code Reviewer"). A built-in employee's 1.x name ("Worker", "Judge") still resolves to it |
 | `EmployeeId` | string? | That employee's id, when one has the name |
 | `Duty` | `DutyEnum?` | The duty of the stage. Null takes the duty of the employee it names. See [DUTIES.md](DUTIES.md) |
 | `IsOptional` | bool | Reserved: stored and shown in the UI; dispatch currently runs every stage regardless |
@@ -112,7 +112,7 @@ fields are in [EMPLOYEES.md](EMPLOYEES.md#fields).
 - `EmployeeName`, `EmployeeId` and `Duty`: who does the mission and which duty it carries. A mission without an employee counts as `Build`.
 - `DependsOnMissionId` (string?): Mission ID this mission depends on. Cannot be assigned until dependency completes.
 - `RequiresReview` / `ReviewDenyAction`: Copied from the owning pipeline stage when the mission is created.
-- `WaitForVoyageWorkers` (bool): Set by an Architect plan to defer a worker until the voyage's other workers settle.
+- `WaitForVoyageWorkers` (bool): Set by a plan to defer a Build mission until the voyage's other Build missions settle.
 - `ParentMissionId` (string?), `BranchStrategy`, `OwnedPaths`, `Depth`: The mission hierarchy (v1.3.0); see [Mission hierarchy](#mission-hierarchy).
 
 **Captain**:
@@ -146,20 +146,21 @@ Their managers are in [EMPLOYEES.md](EMPLOYEES.md#the-company-structure).
 
 ### Pipelines (seeded on startup by `PipelineSeedService`)
 
-The stages carry the earlier names. A stage goes to the employee that holds its duty, so a Worker stage is a mission of the
-Software Engineer.
+Stages are listed by duty. A stage goes to the employee that holds its duty, so a Build stage is a mission of the Software
+Engineer unless the stage names another employee. The seeded stage rows still store the 1.x employee names (`Worker`,
+`Judge` and so on) in `EmployeeName`; each resolves to the built-in employee that holds that duty today.
 
-| Name | Stages | Description |
+| Name | Stages (duties) | Description |
 |------|--------|-------------|
-| WorkerOnly | Worker | Backward-compatible default |
-| Reviewed | Worker -> Judge | Implementation + review |
-| Tested | Worker -> Test Engineer -> Judge | Implementation + testing + review |
-| FullPipeline | Product Manager -> Architect -> Worker -> Usability Engineer -> Test Engineer -> Linter -> Judge -> Recorder | Full lifecycle: frame, plan, implement, refine, test, lint, review, and record durable memory |
-| Recorded | Worker -> Recorder | Do the work, then distill durable memories from it |
+| WorkerOnly | Build | Backward-compatible default |
+| Reviewed | Build -> Judge | Implementation + review |
+| Tested | Build -> Test -> Judge | Implementation + testing + review |
+| FullPipeline | Specify -> Plan -> Build -> ReviewUsability -> Test -> Lint -> Judge -> Record | Full lifecycle: frame, plan, implement, refine, test, lint, review, and record durable memory |
+| Recorded | Build -> Record | Do the work, then distill durable memories from it |
 | Release | Prepare (`Release`) -> Judge -> Publish (`Release`) | The captain stages of a [release](PUBLISHING.md#the-release-pipeline). Started as a release; a dispatch with it is refused |
 
 Except for Release, where a person approves the version, the built-in pipelines run unattended: no stage has a human review gate, so finished work lands with the server's
-landing mode (MergeAndPush by default) as soon as the last stage completes. The Judge is the automatic quality gate: a
+landing mode (MergeAndPush by default) as soon as the last stage completes. The Judge stage (Code Reviewer) is the automatic quality gate: a
 Judge that does not PASS fails the pipeline and nothing lands. Judge stages are seeded with
 `ReviewDenyAction = FailPipeline`. To have a person approve a stage, turn on its `RequiresReview` (see
 [Review Gates](#review-gates)); existing installations keep whatever their pipelines already have.
@@ -184,8 +185,8 @@ ResolvePipelineAsync(pipelineId, vessel)
     |  Checks: explicit param -> vessel default -> fleet default -> null
     |
     v
-Is pipeline null or single-stage Worker?
-    |-- YES --> Standard dispatch (one Worker mission per description)
+Is pipeline null or a single Build stage?
+    |-- YES --> Standard dispatch (one Build mission per description)
     |-- NO  --> Multi-stage pipeline dispatch
                     |
                     v
@@ -195,8 +196,8 @@ Is pipeline null or single-stage Worker?
                 For each mission description:
                     For each pipeline stage (ordered):
                         Create Mission with:
-                            - Title: "[{EmployeeName}] {title}" (title truncated to 60 chars)
-                            - Employee: stage.EmployeeName
+                            - Title: "[{employee}] {title}" (title truncated to 60 chars)
+                            - Employee: the one StageEmployeeResolver picks for the stage
                             - DependsOnMissionId: previous stage's mission ID (null for first)
                             - RequiresReview / ReviewDenyAction: copied from the stage
                         If first stage: TryAssignAsync (may assign immediately)
@@ -290,27 +291,27 @@ do not count. An employee's run is offered only the pipelines its `ChoosePipelin
 
 ## 6. Mission Creation and Dependency Chain
 
-For a 3-stage pipeline (Architect, Worker, Judge) dispatching one mission description "Add caching":
+For a 3-stage pipeline (Plan, Build, Judge) dispatching one mission description "Add caching":
 
 ```
-Mission 1: "[Architect] Add caching"
-  employee: "Principal Architect"
+Mission 1: "[Principal Architect] Add caching"
+  employee: "Principal Architect" (duty Plan)
   dependsOnMissionId: null        <-- assigned immediately
 
-Mission 2: "[Worker] Add caching"
-  employee: "Software Engineer"
-  dependsOnMissionId: Mission 1   <-- waits for Architect
+Mission 2: "[Software Engineer] Add caching"
+  employee: "Software Engineer" (duty Build)
+  dependsOnMissionId: Mission 1   <-- waits for Plan
 
-Mission 3: "[Judge] Add caching"
-  employee: "Code Reviewer"
-  dependsOnMissionId: Mission 2   <-- waits for Worker
+Mission 3: "[Code Reviewer] Add caching"
+  employee: "Code Reviewer" (duty Judge)
+  dependsOnMissionId: Mission 2   <-- waits for Build
 ```
 
 If the dispatch includes multiple mission descriptions, each gets its own full pipeline chain:
 
 ```
-Description A -> [Architect A] -> [Worker A] -> [Judge A]
-Description B -> [Architect B] -> [Worker B] -> [Judge B]
+Description A -> [Plan A] -> [Build A] -> [Judge A]
+Description B -> [Plan B] -> [Build B] -> [Judge B]
 ```
 
 All missions belong to the same voyage.
@@ -371,10 +372,10 @@ The preferred captain comes from the dispatch payload, the voyage's per-employee
 ### Stage targets
 
 A stage can ask for who runs it without inventing an employee for the purpose. The common case is a Judge that should
-review on whichever Codex login has the most headroom while the Workers stay on Claude Code:
+review on whichever Codex login has the most headroom while the Build stages stay on Claude Code:
 
 ```json
-{ "order": 3, "employeeName": "Judge", "captainTarget": { "kind": "Runtime", "runtime": "Codex", "strategy": "MostRemainingAllowance" } }
+{ "order": 3, "employeeName": "Code Reviewer", "captainTarget": { "kind": "Runtime", "runtime": "Codex", "strategy": "MostRemainingAllowance" } }
 ```
 
 The stage target sits third in the precedence order that `CaptainTargetResolver` enforces: a target on the mission
@@ -413,20 +414,20 @@ again, and that round ends at a person's review too.
 
 A mission that changed no file has nothing for auto-land to decide, so auto-land does not hold it. It goes on exactly as it
 would with auto-land off: with landing mode `None` it stays `WorkProduced` and the voyage completes, and with an automatic
-landing mode it lands nothing and completes. This is what a passing Judge after a Worker that changed nothing (an audit
-run in `Implementation` mode, say) does. A Worker that stopped early without doing its work is still caught first by the
+landing mode it lands nothing and completes. This is what a passing Judge after a Build stage that changed nothing (an audit
+run in `Implementation` mode, say) does. A Build stage that stopped early without doing its work is still caught first by the
 no-op check, which runs it again or fails it.
 
 An earlier 2.0.0 build could hold such a mission with `RequiresReview` false, and `review/approve` refused it. Approving
 or denying a mission in `Review` now works whether or not it has a review gate, so a mission held that way can be
 approved (it lands, or completes when there is nothing to land) and its voyage settles.
 
-An **ungated Judge** that returns NEEDS_REVISION or FAIL and cites a concrete affected case sends the work back for rework instead of failing: Armada adds a Worker mission on the same branch (routed by the Worker employee's captain priorities, for example to a local model) whose instructions are the original task plus the Judge's review, then repeats any intervening verification stages before a new Judge reviews the rework. The stages that followed the first Judge (Recorder, landing) now follow the new one. Up to two rework rounds run per chain on the Worker employee. If the Judge still blocks, one tiered up round (titled "(tiered up)") goes to the captain that planned the voyage (its Architect, else its Product Manager), typically a frontier model, so a fix the local model could not get past review still lands. After that a block fails the chain and nothing lands. In work an executive started, each blocking finding that is left becomes a dispute; the review waits for its decision instead of failing the chain, and the decision starts the work again: see [FEEDBACK.md](FEEDBACK.md#review-rounds-that-run-out). A block without an affected case, or a PASS that is not substantiated, still fails directly.
+An **ungated Judge** that returns NEEDS_REVISION or FAIL and cites a concrete affected case sends the work back for rework instead of failing: Armada adds a Build mission on the same branch (routed by the Software Engineer's captain priorities, for example to a local model) whose instructions are the original task plus the Judge's review, then repeats any intervening verification stages before a new Judge reviews the rework. The stages that followed the first Judge (Record, landing) now follow the new one. Up to two rework rounds run per chain on the Build employee. If the Judge still blocks, one tiered up round (titled "(tiered up)") goes to the captain that planned the voyage (its Plan stage, else its Specify stage), typically a frontier model, so a fix the local model could not get past review still lands. After that a block fails the chain and nothing lands. In work an executive started, each blocking finding that is left becomes a dispute; the review waits for its decision instead of failing the chain, and the decision starts the work again: see [FEEDBACK.md](FEEDBACK.md#review-rounds-that-run-out). A block without an affected case, or a PASS that is not substantiated, still fails directly.
 
 A gated **Judge** stage that does not PASS (FAIL, NEEDS_REVISION, an unsubstantiated PASS, or no verdict) also goes to `Review` instead of failing the voyage, with the Judge's reason as the review comment. Approving overrides the Judge and lands the work; denying with FailPipeline stops the pipeline, and RetryStage runs the Judge again. An ungated Judge that does not PASS fails the mission and nothing lands.
 
 An approved stage is `WorkProduced` until the handoff to its next stages is written, then `Complete`, so no next stage starts
-before it is prepared. Approving a stage whose handoff then fails (for example an Architect whose output has no parsable plan) fails that stage and cancels the stages after it, so they do not stay Pending.
+before it is prepared. Approving a stage whose handoff then fails (for example a Plan stage whose output has no parsable plan) fails that stage and cancels the stages after it, so they do not stay Pending.
 
 ### Stage time budgets
 
@@ -446,7 +447,7 @@ server defaults in [OPERATIONS.md](OPERATIONS.md#stage-time).
 
 ### Restarting a stage
 
-`restart_mission` (MCP), `POST /api/v1/missions/{id}/restart`, and the WebSocket `restart_mission` command share one implementation. A Failed, LandingFailed, or Cancelled mission returns to Pending; a Pending mission keeps its state and only takes the new title and description. Either way the mission is then dispatched at once when a captain can take it under the normal dispatch rules (so a pipeline stage still waits for its dependency), and otherwise stays Pending for the regular dispatcher. A later pipeline stage keeps the previous stage's branch, so a restarted Judge reviews the Worker's commits; a first stage starts on a fresh branch. A finished voyage is reopened, and the stages after the restarted one that were cancelled (or Blocked) because it failed are restored to Pending. A stage
+`restart_mission` (MCP), `POST /api/v1/missions/{id}/restart`, and the WebSocket `restart_mission` command share one implementation. A Failed, LandingFailed, or Cancelled mission returns to Pending; a Pending mission keeps its state and only takes the new title and description. Either way the mission is then dispatched at once when a captain can take it under the normal dispatch rules (so a pipeline stage still waits for its dependency), and otherwise stays Pending for the regular dispatcher. A later pipeline stage keeps the previous stage's branch, so a restarted Judge reviews the Build stage's commits; a first stage starts on a fresh branch. A finished voyage is reopened, and the stages after the restarted one that were cancelled (or Blocked) because it failed are restored to Pending. A stage
 held `Blocked` over its time budget (`FailureKind` `MaxRuntimeExceeded`, 1.7.0) can be restarted too: it continues on
 its branch, optionally with a longer `StageBudgetMinutes` or a `RequestedCaptainId`, and either clears its reroute
 exclusions.
@@ -480,7 +481,7 @@ A non-terminal status may also be rewritten to itself to update the mission's ot
 
 ### When a verifier finds a product defect
 
-A Test Engineer, Linter, or Usability Engineer that finds a defect in the product code its role may not fix does not report COMPLETE. It adds an `## Affected Case` section (a `File: <path>[:line]` or `Scenario: <inputs and wrong result>` line, the violated requirement, expected and actual behavior, and the correction), and ends with the standalone line `[ARMADA:STAGE-OUTCOME] BLOCKED`. Armada then sends the work back to the Worker on the same branch with that finding, as it does for a Judge's NEEDS_REVISION: the stages between the Worker and the verifier run again, a new verifier checks the rework, and the later stages (the Judge, the Recorder) wait for it, so a known defect never reaches them. The stage's build and test check is skipped for a blocked verifier, since a failing test can be its evidence. The rework budget and early tier-up are the Judge's. A BLOCKED line without a concrete affected case gets one output repair turn; a review-gated verifier, or one whose rework cannot be scheduled, fails with the reason instead.
+A Test, Lint or ReviewUsability stage that finds a defect in the product code its duty may not fix does not report COMPLETE. It adds an `## Affected Case` section (a `File: <path>[:line]` or `Scenario: <inputs and wrong result>` line, the violated requirement, expected and actual behavior, and the correction), and ends with the standalone line `[ARMADA:STAGE-OUTCOME] BLOCKED`. Armada then sends the work back to the Build stage on the same branch with that finding, as it does for a Judge's NEEDS_REVISION: the stages between the Build stage and the verifier run again, a new verifier checks the rework, and the later stages (Judge, Record) wait for it, so a known defect never reaches them. The stage's build and test check is skipped for a blocked verifier, since a failing test can be its evidence. The rework budget and early tier-up are the Judge's. A BLOCKED line without a concrete affected case gets one output repair turn; a review-gated verifier, or one whose rework cannot be scheduled, fails with the reason instead.
 
 ### When a captain reports BLOCKED
 
@@ -490,7 +491,7 @@ An unfinished run (no commit, no diff, no completion line) that exhausts its re-
 
 ### When a stage crashes
 
-A pipeline voyage halts only the failed stage's own chain: the stages after it are cancelled, sibling chains (other Architect sub-missions) keep running, missions waiting in Review are kept, and the voyage becomes Failed once nothing is left active. A voyage of independent missions (no pipeline) still halts as a whole.
+A pipeline voyage halts only the failed stage's own chain: the stages after it are cancelled, sibling chains (other missions of the same plan) keep running, missions waiting in Review are kept, and the voyage becomes Failed once nothing is left active. A voyage of independent missions (no pipeline) still halts as a whole.
 
 ### Work a captain did not commit
 
@@ -503,7 +504,7 @@ What happens to uncommitted files in the dock when a captain finishes (on the Ha
 
 Scratch files (`*.orig`, `*.bak`, `.DS_Store` and the like) are never committed. Whatever stays off the branch is kept, not deleted: Armada stores it in the vessel's repository under `refs/armada/left/<mission id>/<time>`, returns the dock to the commit, and writes a `mission.changes_set_aside` event that names the files and the ref. `git show --stat <ref>` in that repository shows them and `git cherry-pick <ref>` brings them back.
 
-So landing finds the dock as it was committed. Landing still refuses a dock that was changed after that, for example by a check or a person, and names the files. Judge and Architect stages are excluded, because they must not change the branch: landing removes the untracked files a reviewer left and names them in an event.
+So landing finds the dock as it was committed. Landing still refuses a dock that was changed after that, for example by a check or a person, and names the files. Judge and Plan stages are excluded, because they must not change the branch: landing removes the untracked files a reviewer left and names them in an event.
 
 ### Handoff
 
@@ -538,39 +539,37 @@ otherwise check out stale code and miss the prior stage's work.
 `IGitService.ForceAdvanceBranchAsync` (a `git update-ref`, which, unlike
 `git branch -f`, tolerates a branch that is checked out or detached in a
 worktree sharing the repository). The step is best-effort: a git failure is
-logged and the handoff continues. Architect fan-out does not use it, because the
-worker missions it produces start on fresh branches.
+logged and the handoff continues. Plan fan-out does not use it, because the
+Build missions it produces start on fresh branches.
 
 The handoff context is appended to the mission description as a markdown section:
 
 ````markdown
 ---
 ## Prior Stage Output
-The previous pipeline stage (Worker) completed mission "[Worker] Add caching" (msn_abc123).
+Mission: msn_abc123 (Software Engineer)
 Branch: armada/captain-1/msn_abc123
-
-### Agent Output (from Worker stage)
+Commit: 4f2c9e1...
+Keep the original acceptance criteria and recheck every prior finding: resolved, superseded, or unresolved.
 ...
 
-### Diff from prior stage
-```diff
-+public class CacheService { ... }
-```
+### Prior evidence
+(the handoff artifact of msn_abc123, rendered into the mission instructions at launch)
 ````
 
 **Source:** `src/Armada.Core/Services/MissionHandoffService.cs`, method `TryHandoffToNextStageAsync`
 
 ---
 
-## 9. Architect Special Handling
+## 9. Plan Stage Fan-Out
 
-The Architect employee is special: instead of passing context to the next stage, its output can define multiple Worker missions.
+The Plan stage (Principal Architect by default) is special: instead of passing context to the next stage, its output can define multiple Build missions.
 
 ### Stage output contracts
 
-Every stage's output contract comes from one place, `StageOutputContract` (Armada.Core): the Worker's completion line,
-the sections the Test Engineer, Linter, Usability Engineer and Product Manager report, the Judge's sections and
-accepted verdict lines (generated from `JudgeVerdictEnum`, including `SPEC_CONFLICT`), and the Architect's contract
+Every stage's output contract comes from one place, `StageOutputContract` (Armada.Core): the Build stage's completion line,
+the sections the Test, Lint, ReviewUsability and Specify stages report, the Judge stage's sections and
+accepted verdict lines (generated from `JudgeVerdictEnum`, including `SPEC_CONFLICT`), and the Plan stage's contract
 version 5 plan with a complete JSON example and a field table generated from the plan models. The mission instructions
 state it once, under `## Output Contract`, at the end of the file. Employee templates (Current, Lean and Compact),
 captain instructions and the runtime signals list no longer repeat it, and markers are shown on their own lines rather
@@ -584,7 +583,7 @@ sentence states it twice; remove that sentence from the template to state it onc
 
 Every launch kind (a first run, a rework round, an output repair rerun and a rescue) builds its instructions file the
 same way (`InstructionsComposer`). The employee template is chosen first and its declared slots decide where the
-prior stage's handoff goes: a template that contains `{PreviousStageOutput}` (Judge, Test Engineer, Linter) carries the
+prior stage's handoff goes: a template that contains `{PreviousStageOutput}` (the Code Reviewer's, the QA Engineer's, the Code Quality Engineer's) carries the
 evidence, and the description's prior-stage section gets a note instead of a second copy; a template without the slot
 (for example an operator-edited one) gets the evidence in the description, or, when the description has no prior-stage
 section either, in a `## Prior Stage Output` section after the mission. The employee prompt is rendered once. Rework
@@ -607,15 +606,15 @@ Contract version 5 (2.0.0) adds who does each slice and how large it is (`duty`,
 `estimate`, `verifier`), and the fit check that runs before the plan is dispatched. See
 [WORK_BREAKDOWN.md](WORK_BREAKDOWN.md).
 
-Built-in Architect prompts request `contractVersion: 5` in the `armada-plan` JSON (version 4 added the hierarchy fields described under [Contract version 4](#contract-version-4-hierarchy-and-owned-paths); versions 2, 3 and 4 are still accepted). The top level contains `requirements` (stable objective IDs), `decisions` (resolved design choices), and `missions`. Each mission includes `title`, `description`, `kind` (`implementation`, `investigation`, or `integration`), `parent`, `waitForOtherMissions`, `validationCommands`, and `acceptanceCriteria`.
+Built-in Plan prompts request `contractVersion: 5` in the `armada-plan` JSON (version 4 added the hierarchy fields described under [Contract version 4](#contract-version-4-hierarchy-and-owned-paths); versions 2, 3 and 4 are still accepted). The top level contains `requirements` (stable objective IDs), `decisions` (resolved design choices), and `missions`. Each mission includes `title`, `description`, `kind` (`implementation`, `investigation`, or `integration`), `parent`, `waitForOtherMissions`, `validationCommands`, and `acceptanceCriteria`.
 
-Each criterion contains `id` (unique plan-wide), `requirementIds`, `decisionIndexes`, `scenario`, `expected`, `verification`, and `negativeCases`; use `negativeCasesNotApplicableReason` when no negative case applies. Every objective ID must be covered. With two or more missions, the last one must be `integration` with `waitForOtherMissions: true`; a change that fits one slice is a single `implementation` (or `investigation`) mission with no integration slice. Fan-out drops an integration slice that follows a single slice and owns no files (plans written to the older contract), because it would only rerun that slice's checks through a whole extra Worker, Test Engineer and Judge round. Invalid dependencies, duplicate IDs/titles, missing evidence fields or coverage, and missing integration barriers reject the plan before Worker fan-out. Mission details show the contract failure and remediation; dependents are cancelled. Criteria and commands are rendered into the persisted slice for all downstream stages. Optional mission-level `decisionIndexes` select the relevant top-level decisions by unique 1-based index; `[]` copies none, while omission preserves older plans by copying all decisions. Built-in prompts request scoped indexes. Out-of-range or duplicate indexes reject the plan. A full-plan mission/API reference remains in every slice, so omitted context is retrievable without copying the entire plan.
+Each criterion contains `id` (unique plan-wide), `requirementIds`, `decisionIndexes`, `scenario`, `expected`, `verification`, and `negativeCases`; use `negativeCasesNotApplicableReason` when no negative case applies. Every objective ID must be covered. With two or more missions, the last one must be `integration` with `waitForOtherMissions: true`; a change that fits one slice is a single `implementation` (or `investigation`) mission with no integration slice. Fan-out drops an integration slice that follows a single slice and owns no files (plans written to the older contract), because it would only rerun that slice's checks through a whole extra Build, Test and Judge round. Invalid dependencies, duplicate IDs/titles, missing evidence fields or coverage, and missing integration barriers reject the plan before Build fan-out. Mission details show the contract failure and remediation; dependents are cancelled. Criteria and commands are rendered into the persisted slice for all downstream stages. Optional mission-level `decisionIndexes` select the relevant top-level decisions by unique 1-based index; `[]` copies none, while omission preserves older plans by copying all decisions. Built-in prompts request scoped indexes. Out-of-range or duplicate indexes reject the plan. A full-plan mission/API reference remains in every slice, so omitted context is retrievable without copying the entire plan.
 
-Architects should split compound design decisions into separately verifiable rules, so one partial check cannot stand in for several requirements. Since version 3, each criterion explicitly lists the one-based plan decisions it verifies in `decisionIndexes` (`[]` for a general check). These links must be unique, valid and within the slice's decision scope. Every top-level decision must have at least one named acceptance check somewhere in the plan; an orphan is rejected with its decision number and remediation. Persisted slice descriptions number decisions as D1, D2, etc. and show the links beside each criterion for every downstream role. Version 2 remains supported without these new requirements. Untouched previous built-in employee briefs upgrade automatically; operator-edited briefs are preserved.
+Plans should split compound design decisions into separately verifiable rules, so one partial check cannot stand in for several requirements. Since version 3, each criterion explicitly lists the one-based plan decisions it verifies in `decisionIndexes` (`[]` for a general check). These links must be unique, valid and within the slice's decision scope. Every top-level decision must have at least one named acceptance check somewhere in the plan; an orphan is rejected with its decision number and remediation. Persisted slice descriptions number decisions as D1, D2, etc. and show the links beside each criterion for every downstream role. Version 2 remains supported without these new requirements. Untouched previous built-in employee briefs upgrade automatically; operator-edited briefs are preserved.
 
-This gate validates structure and declared traceability, not semantic correctness, completeness of the objective inventory, or whether an agent actually ran its tests. Independent review remains required. Legacy unversioned plans remain supported for customized templates. A malformed or rejected fenced plan does not fall back to loose prose or an older valid block; correct it before restarting the Architect.
+This gate validates structure and declared traceability, not semantic correctness, completeness of the objective inventory, or whether an agent actually ran its tests. Independent review remains required. Legacy unversioned plans remain supported for customized templates. A malformed or rejected fenced plan does not fall back to loose prose or an older valid block; correct it before restarting the Plan stage.
 
-FullPipeline rework repeats Worker -> Usability Engineer -> Test Engineer -> Linter -> Judge, retaining the actual original intervening stage sequence and routing/review settings. Recorder follows the replacement Judge. Judge routing looks at every captain that contributed to the slice, not only at the one before it: another captain is preferred, and with `ExcludeReviewAuthorsFromJudge` on the contributors are left out.
+FullPipeline rework repeats Build -> ReviewUsability -> Test -> Lint -> Judge, retaining the actual original intervening stage sequence and routing/review settings. Record follows the replacement Judge. Judge routing looks at every captain that contributed to the slice, not only at the one before it: another captain is preferred, and with `ExcludeReviewAuthorsFromJudge` on the contributors are left out.
 
 Dispatch offers **Wait for selected captain**. Its API field is `captainAssignments[].strictCaptain: true` with a `captainId`. Busy, unavailable, or deleted selected captains leave the mission pending; automatic tier-up cannot substitute a different captain. If bounded rework would require tier-up, the mission reports failure and remediation instead. Omitted/false preserves the existing preferred-captain fallback behavior. C# clients use the shared `CaptainAssignmentOverride.StrictCaptain`; dashboard and mobile use the same request shape.
 
@@ -630,7 +629,7 @@ Each mission in a plan of version 4 or later may also carry:
 
 Two missions that can run at the same time (neither is an ancestor of the other) must not own the same path: a plan with such an overlap is rejected with the two missions and the shared path, and the remedy is to make one the parent of the other, merge them, or split ownership. Version 3 plans only warn. `dependsOn` was removed (D-026): a plan of any version that sets it is rejected with an error asking for `parent`.
 
-After a Worker finishes, the files it changed outside its owned paths are recorded as an `OwnershipViolation` warning on the mission and in the scorecard. The mission does not fail for it.
+After a Build stage finishes, the files it changed outside its owned paths are recorded as an `OwnershipViolation` warning on the mission and in the scorecard. The mission does not fail for it.
 
 ### Legacy structured output format
 
@@ -645,30 +644,30 @@ Customized templates can still emit an unversioned fenced `armada-plan` JSON blo
 ```
 ````
 
-`parent` is the 1-based number of an earlier mission in the plan whose whole Worker chain must finish before this one starts (null when it can start immediately), and `waitForOtherMissions` defers the mission until the voyage's other workers settle. When the output has several plan blocks, the final block must be valid; missions without a title, with a placeholder title such as `<title>`, or with a repeated title are dropped.
+`parent` is the 1-based number of an earlier mission in the plan whose whole Build chain must finish before this one starts (null when it can start immediately), and `waitForOtherMissions` defers the mission until the voyage's other Build missions settle. When the output has several plan blocks, the final block must be valid; missions without a title, with a placeholder title such as `<title>`, or with a repeated title are dropped.
 
-**The final integration slice** (the mission with `waitForOtherMissions: true`) follows these rules against the voyage's other slices. A slice is a Worker that is not a rework, plus every stage and rework hanging off it.
+**The final integration slice** (the mission with `waitForOtherMissions: true`) follows these rules against the voyage's other slices. A slice is a Build mission that is not a rework, plus every stage and rework hanging off it.
 
 - **It waits** while any of their missions is still running, while a WorkProduced mission's handoff, rework or landing is still being decided, or while one has an unsettled merge-queue entry. A WorkProduced mission with no merge-queue entry counts as settled, so manual landing and landing mode `None` never hold it forever.
-- **It starts from their work.** Before the integration Worker launches, Armada merges each settled commit from the other slices into its branch (merge commits named after the slice). A merge that conflicts is aborted, so the dock is never left mid-merge, and the integration Worker is told which commit to merge and which files conflict. A commit that is not in the dock's repository, and cannot be fetched from the vessel's remote, refuses the stage with the reason instead of integrating without it.
+- **It starts from their work.** Before the integration Build mission launches, Armada merges each settled commit from the other slices into its branch (merge commits named after the slice). A merge that conflicts is aborted, so the dock is never left mid-merge, and the integration Build mission is told which commit to merge and which files conflict. A commit that is not in the dock's repository, and cannot be fetched from the vessel's remote, refuses the stage with the reason instead of integrating without it.
 - **It does not run when a slice failed.** A mission in another slice that ended Failed or LandingFailed cancels the integration and its stages (`DependencyFailed`, naming that mission), or marks them Blocked when `BlockDependentsOfFailedStages` is on. Restarting the failed mission brings the integration back; restarting the integration itself works once the slice is resolved.
-- **It leaves out a slice an operator cancelled.** That slice's commits are not merged, and the integration Worker is told the slice is out of scope. A stage cancelled because something it depended on failed is not a decision to drop it.
+- **It leaves out a slice an operator cancelled.** That slice's commits are not merged, and the integration Build mission is told the slice is out of scope. A stage cancelled because something it depended on failed is not a decision to drop it.
 
 A plan comes only from the submit tool or an `armada-plan` block. Output with
 neither has no plan, and gets the output repair turn. Numbered summary lines are never turned into missions.
 
 ### Parsing
 
-`ParseArchitectOutput` reads the plan the Architect submitted, or the `armada-plan` block in its `AgentOutput`. Nothing
+`ParseArchitectOutput` reads the plan the Plan stage submitted, or the `armada-plan` block in its `AgentOutput`. Nothing
 else is parsed into missions.
 
 **Source:** `src/Armada.Core/Services/ArchitectFanOutService.cs`, method `ParseArchitectOutput`
 
 ### Sizing the plan
 
-Before an Architect runs, a size probe measures the request in its dock with no model call (named files and symbols that
+Before a Plan stage runs, a size probe measures the request in its dock with no model call (named files and symbols that
 resolve, their lines, the repository's size, recent diff sizes on the vessel) and classes it Small, Medium or Large,
-with a slice cap of 1, 2 or 4 by default. The Architect's instructions carry a *Sizing* block with the numbers and the
+with a slice cap of 1, 2 or 4 by default. The Plan stage's instructions carry a *Sizing* block with the numbers and the
 cap; a plan over the cap goes back once through output repair, and a second over-cap plan is accepted with a
 `voyage.plan_over_cap` event (1.7.0). The pipeline's `MaxArchitectSlices` overrides the probe: 1 to 50 caps it, 0 is
 unlimited (1.6.0). Thresholds, settings and commands are in [OPERATIONS.md](OPERATIONS.md#sizing-the-plan).
@@ -677,33 +676,33 @@ unlimited (1.6.0). Thresholds, settings and commands are in [OPERATIONS.md](OPER
 
 ### Mission Fan-Out
 
-When an Architect stage completes with parseable mission definitions:
+When a Plan stage completes with parseable mission definitions:
 
 ```
 1. Parse the plan into N mission definitions
-2. Update the existing Worker mission (next stage) with the first definition
-   (title "{definition title} [Worker]") and retitle its downstream chain
-3. Create N-1 additional Worker missions for the remaining definitions
-4. For each additional Worker:
-   - Clone the whole post-Worker chain (in FullPipeline: Usability Engineer, Test Engineer,
-     Linter, Judge, Recorder) as new missions, copying each stage's review gate
-   - Chain dependencies: additional Worker depends on Architect,
-     cloned stages depend on their Worker
+2. Update the existing Build mission (next stage) with the first definition
+   (title "{definition title} [{employee}]") and retitle its downstream chain
+3. Create N-1 additional Build missions for the remaining definitions
+4. For each additional Build mission:
+   - Clone the whole chain after Build (in FullPipeline: ReviewUsability, Test,
+     Lint, Judge, Record) as new missions, copying each stage's review gate
+   - Chain dependencies: additional Build mission depends on the Plan stage,
+     cloned stages depend on their Build mission
 5. Apply the plan's parent / waitForOtherMissions sequencing
-6. Skip normal handoff (return early); the Workers are picked up by normal assignment
+6. Skip normal handoff (return early); the Build missions are picked up by normal assignment
 ```
 
-Result for an Architect that produces 2 mission definitions in a FullPipeline:
+Result for a Plan stage that produces 2 mission definitions in a FullPipeline:
 
 ```
-[Architect] (completed)
+[Plan] (completed)
   |
-  +-- [Worker 1] "Add CacheService" --> [Usability Engineer 1] --> [Test Engineer 1] --> [Linter 1] --> [Judge 1] --> [Recorder 1]
+  +-- [Build 1] "Add CacheService" --> [ReviewUsability 1] --> [Test 1] --> [Lint 1] --> [Judge 1] --> [Record 1]
   |
-  +-- [Worker 2] "Add middleware"    --> [Usability Engineer 2] --> [Test Engineer 2] --> [Linter 2] --> [Judge 2] --> [Recorder 2]
+  +-- [Build 2] "Add middleware"    --> [ReviewUsability 2] --> [Test 2] --> [Lint 2] --> [Judge 2] --> [Record 2]
 ```
 
-If the Architect produces no valid mission definitions, the Architect mission is marked `Failed` (failure kind `InvalidOutput`, reason "Architect produced no ```armada-plan plan block in output") rather than handing its raw output to the Worker.
+If the Plan stage produces no valid mission definitions, its mission is marked `Failed` (failure kind `InvalidOutput`, with a reason that says no `armada-plan` block was found) rather than handing its raw output to the Build stage.
 
 **Source:** `src/Armada.Core/Services/ArchitectFanOutService.cs`, called from `MissionHandoffService.TryHandoffToNextStageAsync`
 
@@ -736,9 +735,9 @@ may not be absolute, climb out with `..`, or name `.armada/`.
 
 ## Mission hierarchy
 
-A **logical mission** is one unit of work: its first stage and the later pipeline stages that `DependsOnMissionId` chains to it. A **child** is a logical mission whose root has `ParentMissionId` set to another logical mission's root. Stages describe how one change moves through roles; the hierarchy describes which changes build on which.
+A **logical mission** is one unit of work: its first stage and the later pipeline stages that `DependsOnMissionId` chains to it. A **child** is a logical mission whose root has `ParentMissionId` set to another logical mission's root. Stages describe how one change moves through duties; the hierarchy describes which changes build on which.
 
-- **Creating.** Dispatch accepts `Key` and `ParentKey` per mission (REST, MCP, Helm `--parent`), and architect plans set `parent`. A parent must be in the same voyage (or on the same vessel for a standalone mission); a stage parent is normalized to its root; cycles and chains deeper than `Concurrency.MaxHierarchyDepth` are rejected. An unknown or later `ParentKey` is a 400 and creates nothing.
+- **Creating.** Dispatch accepts `Key` and `ParentKey` per mission (REST, MCP, Helm `--parent`), and plans set `parent`. A parent must be in the same voyage (or on the same vessel for a standalone mission); a stage parent is normalized to its root; cycles and chains deeper than `Concurrency.MaxHierarchyDepth` are rejected. An unknown or later `ParentKey` is a 400 and creates nothing.
 - **Work that has not landed.** A mission in a later voyage builds on the branch of a finished mission when it names it as `StartFromMissionId`. A branch named only in the text of a mission is not used, and dispatch warns about it.
 - **Reviews.** A `Judge` given a `ParentKey` sends the work back like a Judge in a pipeline: a rework round builds on the same branch and is judged again.
 - **Starting.** A child waits with `ParentNotFinished` until its parent's last stage finishes. Siblings run in parallel within the vessel's per-voyage limit.
@@ -758,8 +757,9 @@ Each employee references a prompt template by name. When `GenerateClaudeMdAsync`
 2. Resolve employee prompt: the employee's PromptTemplateName (looked up by the
    mission's employee name, tenant first). When the employee is not found, or its
    template does not exist (logged as a warning), use the conventional name
-   "employee.{employee name in snake_case}" (Worker -> employee.worker,
-   Test Engineer -> employee.test_engineer, Security Auditor -> employee.security_auditor).
+   "employee.{employee name in snake_case}" (Security Auditor -> employee.security_auditor).
+   The built-in employees keep the template names of their 1.x names (Software Engineer
+   uses employee.worker, QA Engineer uses employee.test_engineer; see EMPLOYEES.md).
    A project profile's employee override can swap in a different template and
    append instructions; it wins over both.
    - IPromptTemplateService.RenderAsync checks DB first, then embedded defaults
@@ -987,9 +987,9 @@ Assign captains to specific roles:
    {
      "name": "SecureReview",
      "stages": [
-       { "employeeName": "Worker" },
+       { "employeeName": "Software Engineer" },
        { "employeeName": "Security Auditor" },
-       { "employeeName": "Judge" }
+       { "employeeName": "Code Reviewer" }
      ]
    }
    ```
@@ -1014,7 +1014,7 @@ Assign captains to specific roles:
 | `src/Armada.Core/Services/MissionAdmissionPipeline.cs` | Admission gates and the typed assignment blocker |
 | `src/Armada.Core/Services/MissionCaptainRouter.cs` | Captain routing: priorities, tier, context fit, Judge strength, ranking |
 | `src/Armada.Core/Services/MissionHandoffService.cs` | Stage handoff and dependent stages |
-| `src/Armada.Core/Services/ArchitectFanOutService.cs` | Architect plan parsing and fan-out |
+| `src/Armada.Core/Services/ArchitectFanOutService.cs` | Plan parsing and fan-out |
 | `src/Armada.Core/Services/MissionTierUpService.cs` | Tier-up choice along the employee's ladder |
 | `src/Armada.Core/Services/PromptTemplateService.cs` | Template resolution and the embedded defaults |
 | `src/Armada.Core/Services/MissionPromptBuilder.cs` | Employee template naming and prompt assembly |

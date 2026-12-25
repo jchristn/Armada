@@ -8,7 +8,7 @@ This document walks through concrete examples for testing Armada pipelines end-t
 
 Employees can define `captainPriorities`, an ordered list of runtime/model/endpoint/minimum-tier matchers. Every supplied field in an entry must match. `priorityAvailability` chooses `FallThrough` or `WaitForFirstPriority`; `priorityExhaustion` chooses `Wait` or `UseEligibleCaptain`. The first-priority wait policy never uses lower entries or general fallback. Empty lists retain legacy default-captain behavior.
 
-A nonempty hierarchy replaces the employee default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and Architect-generated mission, without binding an employee role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
+A nonempty hierarchy replaces the employee default captain; explicit dispatch/voyage captain choices retain precedence. Routing is evaluated for every stage and every mission a Plan stage generates, without binding an employee role to a provider. The hierarchy selects configured captains and does not change their model or endpoint. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md) for matching, precedence, configuration, and examples.
 
 
 ## Prerequisites
@@ -150,7 +150,7 @@ dispatch({
 **After the Principal Architect completes (with mission definitions):**
 
 The Principal Architect must submit its plan or output an `armada-plan` block (see
-[PIPELINES.md](PIPELINES.md#9-architect-special-handling)).
+[PIPELINES.md](PIPELINES.md#9-plan-stage-fan-out)).
 
 The current plan contract is version 5 (2 to 4 are still accepted). To test the hierarchy, have the plan make the middleware a child of the
 service, with disjoint owned paths:
@@ -163,7 +163,7 @@ service, with disjoint owned paths:
 ```
 
 (Other plan fields such as requirements and acceptance criteria are omitted here; see
-[PIPELINES.md](PIPELINES.md#9-architect-special-handling).) Then also verify: the second build mission has `parentMissionId`
+[PIPELINES.md](PIPELINES.md#9-plan-stage-fan-out).) Then also verify: the second build mission has `parentMissionId`
 set to the first slice's build mission, waits with `ParentNotFinished` until that slice finishes, continues its branch
 (`BranchStrategy` `ContinueParent`), and `GET /api/v1/voyages/{id}/tree` shows it under the first slice. Without
 `parent` the two slices are siblings and can run in parallel. A plan (version 4 or 5) whose parallel missions own the same path is
