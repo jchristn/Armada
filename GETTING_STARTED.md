@@ -430,7 +430,7 @@ armada battery  runs|cancel|report
 
 **REST API.** Full CRUD on port 7890 under `/api/v1/`. See [docs/REST_API.md](docs/REST_API.md).
 
-**MCP tools.** Tools for fleets, vessels, voyages, missions, employees, executives, authority, the merge queue, the backlog and the rest of Armada. Any MCP client can orchestrate Armada. See [docs/MCP_API.md](docs/MCP_API.md) and [docs/CLAUDE_CODE_HARNESS.md](docs/CLAUDE_CODE_HARNESS.md).
+**MCP tools.** Tools for fleets, vessels, voyages, missions, employees, executives, authority, the merge queue, the backlog and the rest of Armada. Any MCP client can drive Armada. See [docs/MCP_API.md](docs/MCP_API.md) and [docs/CLAUDE_CODE_HARNESS.md](docs/CLAUDE_CODE_HARNESS.md).
 
 **Open models in the same pipeline.** Run Qwen3.8 or another open model through an `ApiEndpoint` captain next to
 Opus and GPT-6.1. Give an employee a ladder so stuck work moves up to a stronger model, and keep the

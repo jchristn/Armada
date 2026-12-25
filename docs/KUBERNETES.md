@@ -45,7 +45,7 @@ flowchart LR
     ing --> prx["armada-proxy<br/>Deployment, 7893"]
     ing --> onb["armada-onboarding<br/>Deployment, 7895"]
     dash --> adm
-    onb -- "sysadmin token" --> adm
+    onb -- "provisioning token" --> adm
     onb --> odb[("onboarding database<br/>SQLite volume or PostgreSQL")]
     adm --> avol[("Admiral volume<br/>/app/data")]
     adm -- "RemoteControl tunnel" --> prx

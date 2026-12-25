@@ -241,7 +241,7 @@ Rate limits are kept in memory per replica, so with N replicas a client can make
 - Passwords are at least 8 characters and not `password`. Tokens in links are random, stored only as SHA-256 hashes,
   single use and short-lived. A password reset ends the user's portal sessions.
 - The pending sign-up password and the Admiral session tokens are encrypted at rest with AES-GCM.
-- The sysadmin token, SMTP password, Stripe keys and encryption key are never logged and never written to the
+- The provisioning token (`SysadminToken`), SMTP password, Stripe keys and encryption key are never logged and never written to the
   default settings file.
 - Every account change is written to the audit log with the actor.
 - Support attachments are stored in the database, limited in size, and served with `Content-Disposition:
