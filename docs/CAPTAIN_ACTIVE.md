@@ -6,7 +6,7 @@ prevents new work; it does not stop an existing process, cancel its mission, or
 release an existing reservation. Reactivation restores normal eligibility.
 
 REST POST accepts `Active`; PUT changes it only when supplied. MCP
-`create_captain` and `update_captain` accept optional `active`. Helm accepts
+`create_captain` and `update_captain` accept optional `active`. The CLI accepts
 `armada captain add NAME --active=false` and
 `armada captain update ID --active=true`; omission on update preserves it.
 The dashboard, mobile app and TUI display eligibility independently of
@@ -14,7 +14,7 @@ State and provide create/edit controls. The .NET client reuses the Core Captain
 model; mobile reuses the Dashboard model and form payload builder, so neither
 requires another serialization model or endpoint.
 
-Automatic, employee, tier, envelope and recovery selection excludes disabled
+Automatic routing, employee priorities, tier selection, tier-up, envelope checks and recovery exclude disabled
 captains. Explicit dispatch assignments are rejected before creating the voyage;
 a queued mission whose requested captain is later disabled waits instead of
 silently choosing another captain. Both database claim/reservation overloads
@@ -30,8 +30,9 @@ completion, recovery or heartbeat changes.
 
 ## Verification on the mission branch
 
-From here to the end, the page records the change as it was made in 1.2.0. The suites and databases it names
-are those of that release.
+From here to the end, the page records the change as it was made in 1.2.0. The suites, databases, role names and
+release steps it names are those of that release (MySQL and SQL Server support was removed later; 2.0 supports SQLite
+and PostgreSQL).
 
 .NET SDK 10.0.401 / net10.0 was used, the newest installed targeted framework.
 The full suite is left to Armada's post-stage integration gate.
