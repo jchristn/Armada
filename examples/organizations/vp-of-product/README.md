@@ -64,8 +64,8 @@ armada org apply examples/organizations/vp-of-product/manifest.yaml --grant-auth
    armada captain add local-1 --runtime Mux --mux-endpoint ENDPOINT
    armada captain add agy-1 --runtime Antigravity
    ```
-2. **A second login for the Judge.** It is called `reviews`, so that the one who judges does not use up the allowance of the ones who
-   build. Without it, the Judge runs on any captain.
+2. **A second login for the Quality Judge.** It is called `reviews`, so that the one who judges does not use up the allowance of the ones who
+   build. Without it, the Quality Judge runs on any captain.
 
    ```bash
    armada runtime-login add reviews --runtime ClaudeCode

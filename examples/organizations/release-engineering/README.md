@@ -58,7 +58,7 @@ armada org apply examples/organizations/release-engineering/manifest.yaml --reas
    armada release start my-library
    armada inbox
    ```
-6. **Who verifies.** The built-in Judge does. To name somebody else, edit the pipeline `Release`.
+6. **Who verifies.** The built-in Code Reviewer does, in the Judge stage. To name somebody else, edit the pipeline `Release`.
 7. **Replace the key before it ends.** The desk warns you two weeks ahead.
 
 ## The example run
