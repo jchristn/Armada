@@ -6429,11 +6429,15 @@ and so on, each on his word (D16). Armada's own Release employee does the publis
   `build-all.sh`; migrations 155 to 321 recorded as shipped (`af3bba8ef`). The owner folded small fixes into 2.0.0 the same day and the tag
   moved to `970217004`: `release.yml` run 51745134722 green (24 assets), images rebuilt with OCI labels. Published from the
   moved tag: `armada-ai-client` 2.0.0 on npm and on PyPI. NuGet refused `Armada.Helm` (409, the `Armada.` ID prefix is
-  reserved by another owner); on the owner's word the CLI tool is `ArmadaAI.Helm` (`47f451984`), published 2.0.0 to
-  nuget.org on 2026-12-25 from that commit (the tag stays on `970217004`; only the package id, docs and scripts differ).
+  reserved by another owner); on the owner's word the CLI tool is `ArmadaAI` (`a237dabd0`), published 2.0.0 to
+  nuget.org on 2026-12-25 from that commit (the tag stays on `970217004`; only the package id, docs and scripts differ);
+  `ArmadaAI.Helm` 2.0.0, pushed first, is unlisted.
   The owner asked nuget.org support about the prefix.
 - [ ] **AG-15.4** Extension, portals and descriptions. The Docker Hub description, the VS Code extension on its
   marketplaces, and the hosted proxy and onboarding portal. Evidence:
+  Evidence: 2026-12-25, `LatticeAI.armada-ai` 2.0.0 published on the VS Code Marketplace (VSIX built at `a237dabd0`);
+  Docker Hub descriptions, short descriptions and categories applied to all four repositories, and the images carry OCI
+  labels. Left: Open VSX (no token), the hosted proxy and onboarding portal deploy.
 - [ ] **AG-15.5** Post-release checks. A fresh install on Windows, macOS and Linux; an upgrade of a 1.7.0
   installation; a Harbor paired from each OS; the store build against the released Admiral; a first executive's
   answer from the published README, timed. Evidence:
