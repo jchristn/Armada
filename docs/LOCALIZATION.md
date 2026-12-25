@@ -123,6 +123,6 @@ fit.
 |---|---|
 | Dashboard | `localStorage.setItem('armada_locale', 'en-XA')` in the browser's console, then reload |
 | Mobile app | A development build lists it in the language picker |
-| TUI | Set `locale` to `en-XA` in the TUI's preferences file |
+| TUI | Set `Locale` to `en-XA` in the TUI's preferences file (`~/.armada/tui.json`, or the file `ARMADA_TUI_PREFERENCES` names) |
 
 Choose another language in the client's own picker to leave it.

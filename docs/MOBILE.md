@@ -188,9 +188,11 @@ on the dashboard.
 
 ## Getting the app
 
-Until the app is published in the App Store and Google Play, install a build from the person who builds it for
-your organization (TestFlight on iOS, an internal-testing link or an APK on Android), or build it yourself (see
-[Building and store submission](#building-and-store-submission)).
+- **iPhone and iPad:** [Armada AI on the App Store](https://apps.apple.com/us/app/armada-ai/id6840046585).
+- **Android:** the app is in Google Play review. Until it is published there, install a build from the person who
+  builds it for your organization (an internal-testing link or an APK).
+
+You can also build the app yourself (see [Building and store submission](#building-and-store-submission)).
 
 ## Connecting to an Admiral
 
@@ -583,6 +585,13 @@ A link to Insights, as in a report or the weekly digest, opens the screen above 
 
 ## Employee routing configuration
 
-The **Definition** tab of an employee exposes Captain priorities with ordered runtime, model, Mux endpoint, and minimum-tier matching fields. Add, remove, and reorder classes independently of the employee's duties. Configure whether busy classes allow lower priorities and whether an exhausted hierarchy waits or permits any eligible captain. A first-priority wait always waits. Saving an empty list restores legacy routing, and duplication preserves the hierarchy. See [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
+The **Definition** tab of an employee has its captain priorities: an ordered list of entries, each matching on runtime,
+model, Mux endpoint and minimum tier. Add, remove and reorder entries; they are separate from the employee's duties.
+Choose whether a busy entry lets work fall to a lower one, and whether work waits or takes any eligible captain when
+every entry is used up. A first entry set to wait always waits. Saving an empty list goes back to the routing an employee
+has without priorities, and duplicating an employee keeps its list. See
+[CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md).
 
-Activity → Token Usage and Harbor Charts include UTC token calendars alongside existing charts. Choose 31/90/365 days and total/input/output/cached, scroll horizontally, and tap a day for exact counts. Synthetic records are identified in the calendar summary.
+**Activity > Token Usage** and Harbor Charts also have a token calendar (in UTC). Choose 31, 90 or 365 days and total,
+input, output or cached tokens, scroll sideways, and tap a day for its exact counts. The calendar's summary marks
+synthetic records.

@@ -5,7 +5,11 @@ TypeScript strict, Hermes). It is a thin client over the Admiral's REST API and 
 and shares the dashboard's API client, models, i18n catalog, and pure logic instead of copying them. The plan,
 workstreams, and parity rules are in [`archive/MOBILE_APP_PLAN.md`](../../archive/MOBILE_APP_PLAN.md).
 
-Status: native screens cover operations, fleet actions, configuration, delivery, administration, and workspace workflows with adaptive phone/tablet layouts. Dashboard API types and pure logic are shared. Route and parity manifests track implementation coverage; passing those checks does not establish native device behavior. Run the tests and device checks below before release.
+Status: the iPhone and iPad app is [on the App Store](https://apps.apple.com/us/app/armada-ai/id6840046585); the
+Android app is in Google Play review. Native screens cover operations, fleet actions, configuration, delivery,
+administration and the vessel workspace, laid out for phones and tablets. The route and parity manifests track which
+dashboard routes have a screen; passing them does not prove the screens behave on a device, so run the tests and device
+checks below before a release. What the app does for its users is in [docs/MOBILE.md](../../docs/MOBILE.md).
 
 ## Toolchain
 
@@ -60,7 +64,8 @@ temp directory (never `~/.armada`), builds and installs a Release build of the a
 land on Executives, walk the tabs and a few routes, switch the theme, and sign out. Reports and
 screenshots go to the `--output` folder (printed at the end). It stops everything it started.
 
-For the tablet-specific suite, add `--flows src/Armada.Mobile/e2e/tablet` (and an iPad device or `--avd Armada_Tablet`). It retains list/detail and sheet checks and adds endpoint validation plus per-run approval controls. The default suite uses phone tab navigation.
+For the tablet flows, add `--flows src/Armada.Mobile/e2e/tablet` (and an iPad device or `--avd Armada_Tablet`): sign-in,
+a list with its detail beside it, and a sheet. The default flows use the phone's tabs.
 
 ## How the code is shared with the dashboard
 

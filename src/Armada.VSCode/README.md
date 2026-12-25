@@ -80,8 +80,8 @@ A third one, on a warning background, appears while work is frozen (click it for
   more. Registries and keys are set up on the dashboard's pages in Manage; a secret's value is
   never shown in the editor, only in the browser.
 - **Organization**: every employee under the manager it reports to, with its title and its duties. A duty is a kind of
-  work an employee may be given: Plan, Specify, Build, Test, Lint, Review Usability, Judge, Record or General; hover for
-  what each one means. Hover for who hired it and since when, and for the organization's advice about it (an idle
+  work an employee may be given, such as Plan, Specify, Build, Test, Judge or Record (the full list is in
+  [DUTIES.md](../../docs/DUTIES.md)); hover for what each one means. Hover for who hired it and since when, and for the organization's advice about it (an idle
   employee, a manager at its span limit); a row says its advice first. Click an employee to open its page in an editor
   tab; right-click to talk with it, send it a message, hire under it, move it, retune it, see its trials, edit it, retire it, or pick from
   **Employee Actions...** (its duties and revisions, rolling back to a revision, everyone below it, which captains its
@@ -268,7 +268,7 @@ records every connection attempt and live-update change (never a token).
 **Armada: Disconnect** drops the connection and removes the session or token kept for that Admiral; the extension then stays disconnected,
 also after a restart, until you run **Armada: Connect**.
 
-The extension does not start an Admiral yet; start Armada yourself (for example with `armada server start`).
+The extension does not start an Admiral; start Armada yourself (for example with `armada server start`).
 
 ## Live updates
 
@@ -362,6 +362,7 @@ Set `armada.findings.showInProblems` to `false` to keep the Problems panel for y
 | `armada.findings.showInProblems` | `true` | Show what reviewers found as problems on their file and line |
 | `armada.notifications.onCapture` | `true` | Notify when an entry is captured for the open repository's vessel |
 | `armada.notifications.needsYou` | `true` | Notify when something new needs you (a review, a failure, a CLI permission request, an alert) |
+| `armada.language` | `auto` | Language of Armada's labels, from the Admiral's translation catalog; `auto` follows VS Code's display language, or choose `en`, `es`, `fr`, `de`, `it`, `ja`, `zh-Hans`, `zh-Hant` or `yue-Hant` |
 
 ## Commands
 
