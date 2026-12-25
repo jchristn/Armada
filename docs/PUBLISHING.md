@@ -17,7 +17,7 @@ What a new vessel needs before its first release, in order. The example publishe
 
    ```bash
    armada secret add nuget-key --kind RegistryKey --expires 30d
-   armada registry add nuget --kind NuGet --secret nuget-key --vessel my-library --package My.Library --artifact '*.nupkg' --key-reach "push My.* only"
+   armada registry add nuget --kind NuGet --url https://api.nuget.org/v3/index.json --secret nuget-key --vessel my-library --package My.Library --artifact '*.nupkg' --key-reach "push My.* only"
    ```
 
 4. **Who publishes.** An employee with the `Release` duty that may publish there, and that may use the key. Every tenant has one, the
@@ -109,7 +109,7 @@ armada release cancel rel_...                  # end it; what was published stay
 | Verify | An employee who did not build it, with the `Judge` duty, checks the result. The one that the stage names, else one of the publisher's organization, else a shared one, else the built-in Code Reviewer |
 | Publish | One small stage for each registry, below |
 | Confirm | Armada asks each registry until it serves the version with the right digest, then installs it into an empty directory and runs the `SmokeCommand` |
-| Tag | The tag is pushed. For GitHub Releases and tag-driven workflows it is pushed first |
+| TagAndNotes | The tag is pushed and the release records are completed. For GitHub Releases and tag-driven workflows the tag is pushed first |
 | Propagate | Repositories that use the package get an update, see [Dependent updates](#dependent-updates) |
 
 Prepare, Verify and Publish are the stages of the built-in pipeline `Release`. Edit it like any pipeline to set, for every release, who

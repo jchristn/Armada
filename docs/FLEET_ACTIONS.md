@@ -20,6 +20,8 @@ On Linux and macOS Armada hands the command to the platform shell on standard in
 
 When a vessel has a preferred Harbor, its checkout lives on that Harbor's machine, so the command runs there. The Harbor link does not carry standard input, so a Harbor-routed command is passed as a single argument instead (`/bin/sh -c` on Linux and macOS, `powershell ... -Command` on a Windows Harbor). If the preferred Harbor is not connected, the target is skipped with `HarborUnavailable` rather than run against the wrong machine. Cancelling a run also stops its command on the Harbor, and a command that the Harbor has not started yet never starts.
 
+Actions that reach the network (Vulnerability audit, Outdated dependencies report, License compliance, and any action with `RequiresNetwork`) are skipped with `NetworkUnavailable` when `FleetActions.Offline` is on, or when the vessel's preferred Harbor is listed in `FleetActions.OfflineHarborIds`.
+
 Each target records its exit code, standard output, and standard error. Output is capped at `FleetActions.MaxOutputBytes` per stream, keeping the **end** of the stream, because that is where build and test failures land. When anything was dropped, `OutputTruncated` is set. A command that runs past the action's timeout is killed, together with any child processes, and the target becomes `TimedOut`.
 
 ### Mission actions
@@ -147,7 +149,9 @@ Two limits apply to Command runs. The run's own concurrency caps how many of its
 | `FleetActions.MaxOutputBytes` | 65536 | 1024-1048576 | Bytes kept per output stream per target |
 | `FleetActions.RunRetentionDays` | 30 | 1-3650 | Finished runs older than this are pruned (checked roughly every 100 health cycles) |
 
-All four are applied live and can be changed through `PUT /api/v1/settings` with a `FleetActions` object, which replaces the whole group.
+Two more settings mark hosts without network access: `FleetActions.Offline` (default `false`) for every host, and `FleetActions.OfflineHarborIds` (at most 256 Harbor IDs); see [Command actions](#command-actions).
+
+All of them are applied live and can be changed through `PUT /api/v1/settings` with a `FleetActions` object, which replaces the whole group.
 
 ## Permissions
 
@@ -157,7 +161,7 @@ Captured output can contain secrets that request-history redaction will not catc
 
 ## Using it
 
-In the dashboard, open **Fleet Actions** in the sidebar (`/fleet-actions`) to browse, create, edit, and run actions and to watch runs (each run has a detail page at `/fleet-actions/runs/:id`). The Vessels list and the Vessel Health page both offer a bulk **Run action...** button for the selected vessels. In the TUI, the same Fleet Actions hub has **Actions** and **Runs** tabs, and in a conversation the `/fleet-action` quick action runs a saved action across selected vessels.
+In the dashboard, open **Fleet Actions** under WORK in the sidebar (`/fleet-actions`) to browse, create, edit, and run actions and to watch runs (each run has a detail page at `/fleet-actions/runs/:id`). The Vessels list and the Vessel Health page both offer a bulk **Run action...** button for the selected vessels. In the TUI, the same Fleet Actions hub has **Actions** and **Runs** tabs, and in a conversation the `/fleet-action` quick action runs a saved action across selected vessels.
 
 From the API, `POST /api/v1/fleet-actions/{id}/run` with `{"VesselIds": [...], "Concurrency": 4, "InputValues": {...}}` (or `{"FromRunId": "far_..."}` for a follow-up) starts a run and returns 202 with the run ID; `GET /api/v1/fleet-action-runs/{id}` shows progress. [REST_API.md](REST_API.md#fleet-actions) has every route and shape.
 
@@ -176,7 +180,7 @@ armada action status far_...
 armada action cancel far_...
 ```
 
-`armada action run` accepts an action ID, name, or built-in key, and vessels by ID or name. `--input name=value` (repeatable) sets inputs. `--from-run <run-id>` starts a follow-up run on that run's vessels, selected by `--from-status` (repeatable; default Findings and Failed).
+`armada action run` accepts an action ID, name, or built-in key, and vessels by ID or name. `--input name=value` (repeatable) sets inputs. `--from-run <run-id>` starts a follow-up run on that run's vessels, selected by `--from-status` (repeatable; default Findings and Failed). `--approve-all` (admins only) approves the run's tool prompts and mission reviews, and `--approval-timeout <seconds>` (10 to 3600) with `--approval-default Deny|Approve` sets what happens when nobody answers in time (`Approve` needs an admin).
 
 ## Telemetry
 

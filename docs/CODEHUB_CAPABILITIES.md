@@ -43,7 +43,7 @@ each ecosystem and at the result of your last test run.
 
 ## Not built
 
-These were optional in the plan, and nobody has started them:
+These were optional in the plan and are not built:
 
 - Open GitHub issues, pull requests and Dependabot alerts in Vessel Health.
 - Outdated packages for Python, Go and Rust in Vessel Health.
