@@ -30,7 +30,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Agent runtime type.
         /// </summary>
-        [Description("Agent runtime (claude, codex, gemini, cursor, mux, opencode, pi, api, custom; unknown values are rejected)")]
+        [Description("Agent runtime (claude, codex, gemini, antigravity or agy, cursor, mux, opencode, pi, api, custom; unknown values are rejected)")]
         [CommandOption("--runtime|-r <RUNTIME>")]
         public string? Runtime { get; set; }
 

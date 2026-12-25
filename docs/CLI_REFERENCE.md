@@ -1307,7 +1307,7 @@ armada captain add <name> [options]
 | `--mux-system-prompt-path <PATH>` | Mux system prompt file path |
 | `--mux-temperature <VALUE>` | Mux temperature override |
 | `--overrun-action <ACTION>` | On overrun: reroute, warn or fail, or inherit to clear |
-| `-r, --runtime <RUNTIME>` | Agent runtime (claude, codex, gemini, cursor, mux, opencode, pi, api, custom; unknown values are rejected) |
+| `-r, --runtime <RUNTIME>` | Agent runtime (claude, codex, gemini, antigravity or agy, cursor, mux, opencode, pi, api, custom; unknown values are rejected) |
 | `--stage-budget <MINUTES>` | Minutes a stage may run across relaunches (1 to 1440), or inherit to clear |
 
 ### armada captain list
@@ -1376,7 +1376,7 @@ armada captain update <captain> [options]
 | `--mux-temperature <VALUE>` | Mux temperature override |
 | `-n, --name <NAME>` | Updated captain name |
 | `--overrun-action <ACTION>` | On overrun: reroute, warn or fail, or inherit to clear |
-| `-r, --runtime <RUNTIME>` | Updated runtime (claude, codex, gemini, cursor, mux, opencode, pi, api, custom; unknown values are rejected) |
+| `-r, --runtime <RUNTIME>` | Updated runtime (claude, codex, gemini, antigravity or agy, cursor, mux, opencode, pi, api, custom; unknown values are rejected) |
 | `--stage-budget <MINUTES>` | Minutes a stage may run across relaunches (1 to 1440), or inherit to clear |
 
 ## armada chat

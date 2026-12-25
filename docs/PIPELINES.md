@@ -131,8 +131,9 @@ Their managers are in [EMPLOYEES.md](EMPLOYEES.md#the-company-structure).
 
 Stages are listed by duty. A stage goes to the employee that holds its duty, so a Build stage is a mission of the Software
 Engineer unless the stage names another employee. The seeded stage rows still store the 1.x employee names (`Worker`,
-`Judge` and so on) in `EmployeeName`, and their stored descriptions still use those names ("Worker then Judge review.");
-each name resolves to the built-in employee that holds that duty today.
+`Judge` and so on) in `EmployeeName`; each name resolves to the built-in employee that holds that duty today. Their
+descriptions name the duties ("Build, then Judge."). On an upgraded server, a built-in pipeline whose description is still
+the exact text 1.x seeded ("Worker then Judge review.") gets the new text at startup; a description someone edited stays.
 
 | Name | Stages (duties) | Description |
 |------|--------|-------------|

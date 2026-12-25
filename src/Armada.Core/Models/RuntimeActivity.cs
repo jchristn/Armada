@@ -18,7 +18,7 @@ namespace Armada.Core.Models
         public RuntimeActivityKindEnum Kind { get; set; } = RuntimeActivityKindEnum.Text;
 
         /// <summary>
-        /// Tool name as the runtime reported it (for example "Bash" or "mcp__armada__armada_status"), for a tool call;
+        /// Tool name as the runtime reported it (for example "Bash" or "mcp__armada__armada_submit_result"), for a tool call;
         /// otherwise null.
         /// </summary>
         public string? ToolName { get; set; } = null;
@@ -36,7 +36,7 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// One line describing the activity, for example "Running tests: dotnet test src/App.sln" or
-        /// "Calling tool armada_status".
+        /// "Calling tool armada_submit_result".
         /// </summary>
         public string Summary { get; set; } = String.Empty;
 

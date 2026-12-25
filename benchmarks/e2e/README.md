@@ -7,11 +7,12 @@ result to GitHub with landing mode MergeAndPush.
 
 ## The matrix
 
-- **Staffings** say which model fills each of the four stages. The matrix files and the driver name the stages by the
-  employees of 1.x that did them: `Architect` (Plan), `Worker` (Build), `TestEngineer` (Test) and `Judge`. The driver
-  creates its pipeline with those employee names, so the Admiral needs employees of those names (an Admiral upgraded
-  from 1.x has them). Homogeneous staffings use one model everywhere; heterogeneous ones mix them. They are listed in
-  `matrix.example.json`.
+- **Staffings** say which model fills each of the four stages. The matrix files name the stages by duty: `Plan`,
+  `Build`, `Test` and `Judge` (a matrix that still uses the 1.x names `Architect`, `Worker` and `TestEngineer` works the
+  same). The driver asks the Admiral for the employee that holds each duty, by its 2.0 name (Principal Architect,
+  Software Engineer, QA Engineer, Code Reviewer) or else its 1.x name, and creates its pipeline with those employees
+  and their duties, so it runs on a fresh 2.0 Admiral and on one upgraded from 1.x. Homogeneous staffings use one model
+  everywhere; heterogeneous ones mix them. They are listed in `matrix.example.json`.
 - **Tasks** (`tasks/<id>/task.json`) start from one of two seeds (`seeds/`):
   - `fresh`: an empty project. `fresh-textkit` (a package and CLI) and `fresh-ttlcache` (a data structure).
   - `existing`: `tally`, a small order and inventory library with tests. `existing-discounts` (a feature across several
@@ -60,13 +61,13 @@ python3 benchmarks/e2e/run-e2e.py cleanup --state $S          # deletes the vess
 five staffings times the five tasks, 25 cells, with a 180-minute cap per cell.
 
 - H-Claude, H-DeepSeek, X-Cloud and X-ClaudeWorker must Pass every cell.
-- X-ClaudeJudge puts local Qwen on the Build (`Worker`) stage (marked `"rescue": true`). That stage runs once per slice and again
+- X-ClaudeJudge puts local Qwen on the `Build` stage (marked `"rescue": true`). That stage runs once per slice and again
   on every rework, so it gives Armada the most stages to rescue; in the 2026-12-02 matrix three of its five cells
   reached the cap. It must finish all five cells inside the cap with at least one recorded reroute or tier-up.
 - The matrix runs its own pipeline, `E2E-Release`, with a 20-minute budget and `RerouteThenTierUp` on every stage
   (the cloud models averaged 0.5 to 2.5 minutes a stage on 2026-12-02; Qwen 27 to 49). The driver applies the `pipeline.stages`
   settings on every run.
-- Roles are strict pins, except those a staffing lists under `preferred`: the X-ClaudeJudge `Worker` is a preference,
+- Roles are strict pins, except those a staffing lists under `preferred`: the X-ClaudeJudge `Build` stage is a preference,
   because a strict pin that runs over budget is held for a person, never rerouted.
 
 ```bash
@@ -82,9 +83,10 @@ python3 benchmarks/e2e/run-e2e.py cleanup --matrix $M --state $S
 Besides the grid, the report lists for every cell the time budget events (`mission.stage_over_budget`,
 `mission.stage_rerouted`, `mission.stage_tiered_up_for_time`), tier-ups, plans over the slice cap, recoveries by
 cause (model timeout, process exit, Admiral restart, host lost), and every blocker reason the voyage showed while it
-ran with the minute it was first seen. It gives the median estimated prompt tokens per employee and the Test stage's (employee `Test Engineer`)
-per task, and, when the matrix has a `gates` object, a *Release gate* section with a PASS or FAIL line for each G2 and
-G5 check. The state file keeps the raw evidence: each cell's event counts and key events, blockers and per-stage
+ran with the minute it was first seen. It gives the median estimated prompt tokens per employee and
+the Test stage's per task (by the mission's duty, or for a mission recorded without one, by the name QA Engineer or
+Test Engineer), and, when the matrix has a `gates` object, a *Release gate* section with a PASS or FAIL line for each
+G2 and G5 check. The state file keeps the raw evidence: each cell's event counts and key events, blockers and per-stage
 counters.
 
 ## Reports

@@ -106,6 +106,8 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("medium", args[args.IndexOf("--effort") + 1]);
                 AssertEqual("gemini-3.8-flash-low", args[args.IndexOf("--model") + 1]);
                 AssertTrue(AgentRuntimeParser.TryParse("agy", out AgentRuntimeEnum parsed) && parsed == AgentRuntimeEnum.Antigravity, "agy alias parses");
+                AssertContains("antigravity", AgentRuntimeParser.AcceptedValues, "help text names antigravity");
+                AssertContains("agy", AgentRuntimeParser.DescribeInvalid("gpt"), "the error names the agy alias");
                 AssertEqual("agy", Armada.Core.Harbor.HarborRuntimeDetector.CommandFor(AgentRuntimeEnum.Antigravity));
                 return Task.CompletedTask;
             }));

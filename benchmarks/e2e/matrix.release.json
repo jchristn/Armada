@@ -1,5 +1,5 @@
 {
-  "_comment": "Release gate (docs/RELEASING.md, G2): 5 staffings x 5 tasks. Copy to matrix.release.local.json (git-ignored) and set roles to the captain names on your Admiral. X-ClaudeJudge puts Qwen on the Worker stage, which runs once per slice and again on every rework; in the 2026-12-02 matrix three of its five cells reached the 180-minute cap (X-ClaudeArchitect, Qwen as Test Engineer: two). Its Worker is a preference, not a strict pin, so a stage over its budget can be rerouted; every other role is pinned strictly. Every stage has a 20-minute budget: the cloud models averaged 0.5 to 2.5 minutes a stage, Qwen 27 to 49.",
+  "_comment": "Release gate (docs/RELEASING.md, G2): 5 staffings x 5 tasks. Copy to matrix.release.local.json (git-ignored) and set roles to the captain names on your Admiral. Stages are named by duty (Plan, Build, Test, Judge). X-ClaudeJudge puts Qwen on the Build stage, which runs once per slice and again on every rework; in the 2026-12-02 matrix three of its five cells reached the 180-minute cap (X-ClaudeArchitect, Qwen on the Test stage: two). Its Build stage is a preference, not a strict pin, so a stage over its budget can be rerouted; every other role is pinned strictly. Every stage has a 20-minute budget: the cloud models averaged 0.5 to 2.5 minutes a stage, Qwen 27 to 49.",
   "roles": {
     "claude": "Claude Code",
     "deepseek": "gate-deepseek",
@@ -10,24 +10,24 @@
   "pipeline": {
     "name": "E2E-Release",
     "stages": {
-      "Architect": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenTierUp" },
-      "Worker": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenTierUp" },
-      "TestEngineer": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenTierUp" },
+      "Plan": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenTierUp" },
+      "Build": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenTierUp" },
+      "Test": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenTierUp" },
       "Judge": { "StageBudgetMinutes": 20, "OverrunAction": "RerouteThenTierUp" }
     }
   },
   "staffings": [
-    { "name": "H-Claude", "kind": "homogeneous", "roles": { "Architect": "claude", "Worker": "claude", "TestEngineer": "claude", "Judge": "claude" } },
-    { "name": "H-DeepSeek", "kind": "homogeneous", "roles": { "Architect": "deepseek", "Worker": "deepseek", "TestEngineer": "deepseek", "Judge": "deepseek" } },
-    { "name": "X-Cloud", "kind": "heterogeneous", "roles": { "Architect": "deepseek", "Worker": "glm", "TestEngineer": "kimi", "Judge": "deepseek" } },
-    { "name": "X-ClaudeWorker", "kind": "heterogeneous", "roles": { "Architect": "glm", "Worker": "claude", "TestEngineer": "kimi", "Judge": "deepseek" } },
-    { "name": "X-ClaudeJudge", "kind": "heterogeneous", "roles": { "Architect": "kimi", "Worker": "qwen", "TestEngineer": "glm", "Judge": "claude" }, "preferred": ["Worker"], "rescue": true }
+    { "name": "H-Claude", "kind": "homogeneous", "roles": { "Plan": "claude", "Build": "claude", "Test": "claude", "Judge": "claude" } },
+    { "name": "H-DeepSeek", "kind": "homogeneous", "roles": { "Plan": "deepseek", "Build": "deepseek", "Test": "deepseek", "Judge": "deepseek" } },
+    { "name": "X-Cloud", "kind": "heterogeneous", "roles": { "Plan": "deepseek", "Build": "glm", "Test": "kimi", "Judge": "deepseek" } },
+    { "name": "X-ClaudeWorker", "kind": "heterogeneous", "roles": { "Plan": "glm", "Build": "claude", "Test": "kimi", "Judge": "deepseek" } },
+    { "name": "X-ClaudeJudge", "kind": "heterogeneous", "roles": { "Plan": "kimi", "Build": "qwen", "Test": "glm", "Judge": "claude" }, "preferred": ["Build"], "rescue": true }
   ],
   "tasks": ["fresh-textkit", "fresh-ttlcache", "existing-discounts", "existing-cancel-bug", "existing-low-stock"],
   "runs": 1,
   "timeoutMinutes": 180,
   "gates": {
     "speed": { "task": "existing-discounts", "staffings": { "H-Claude": 10, "H-DeepSeek": 10 } },
-    "testEngineerPromptBaselineTokens": 20000
+    "testPromptBaselineTokens": 20000
   }
 }

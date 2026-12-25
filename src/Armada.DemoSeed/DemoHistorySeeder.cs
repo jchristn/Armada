@@ -87,7 +87,7 @@ namespace Armada.DemoSeed
             outcome.FailureKind = failureKind;
             outcome.RuntimeFailureKind = failureKind.HasValue ? RuntimeFailureKindEnum.TaskFailure : RuntimeFailureKindEnum.Clean;
             outcome.ContractRepairKind = repair;
-            outcome.JudgeVerdict = String.Equals(mission.EmployeeName, LegacyPersonaDuties.Judge, StringComparison.Ordinal) && disposition == StageDispositionEnum.Completed ? "PASS" : null;
+            outcome.JudgeVerdict = String.Equals(mission.EmployeeName, BuiltInEmployeeNames.CodeReviewer, StringComparison.Ordinal) && disposition == StageDispositionEnum.Completed ? "PASS" : null;
             outcome.FailureReason = failureKind == MissionFailureKindEnum.TestFail ? "2 tests failed in RefundValidatorTests" : null;
             outcome.StartedUtc = startedUtc;
             outcome.EndedUtc = endedUtc;
@@ -162,7 +162,7 @@ namespace Armada.DemoSeed
                     profile.Speed.TokensPerSecond = IsOpen(captain) ? 74.0 : 52.0;
                     profile.Speed.FirstOutputMs = IsOpen(captain) ? 900 : 1600;
                     profile.Speed.MeasuredUtc = _Now.AddDays(-2);
-                    profile.Notes = IsOpen(captain) ? "Self-hosted open model. Good Worker on scoped tasks; tiers up to GPT-6.1 on test failures." : null;
+                    profile.Notes = IsOpen(captain) ? "Self-hosted open model. Good at Build work on scoped tasks; tiers up to GPT-6.1 on test failures." : null;
                     profile = await _Db.ModelProfiles.CreateAsync(profile, ModelProfileRules.IdentityKey(_Tenant, profile.Identity)).ConfigureAwait(false);
                     await _Db.ModelProfiles.CreateRevisionAsync(EvaluatedRevision(profile, captain)).ConfigureAwait(false);
                     _Profiles[key] = profile;
@@ -191,8 +191,8 @@ namespace Armada.DemoSeed
         // The demo names each captain after the work it is meant for.
         private static string RoleOf(Captain captain)
         {
-            if (captain.Name.Contains("architect", StringComparison.OrdinalIgnoreCase)) return LegacyPersonaDuties.Architect;
-            return captain.Name.Contains("judge", StringComparison.OrdinalIgnoreCase) ? LegacyPersonaDuties.Judge : LegacyPersonaDuties.Worker;
+            if (captain.Name.Contains("architect", StringComparison.OrdinalIgnoreCase)) return BuiltInEmployeeNames.PrincipalArchitect;
+            return captain.Name.Contains("judge", StringComparison.OrdinalIgnoreCase) ? BuiltInEmployeeNames.CodeReviewer : BuiltInEmployeeNames.SoftwareEngineer;
         }
 
         private ModelProfileRevision EvaluatedRevision(ModelProfile profile, Captain captain)

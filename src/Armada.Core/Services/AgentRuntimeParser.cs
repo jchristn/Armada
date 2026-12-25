@@ -24,7 +24,7 @@ namespace Armada.Core.Services
         /// </summary>
         public static string AcceptedValues
         {
-            get => "claude, codex, gemini, cursor, mux, opencode, pi, api (ApiEndpoint), custom";
+            get => "claude, codex, gemini, antigravity (agy), cursor, mux, opencode, pi, api (ApiEndpoint), custom";
         }
 
         #endregion

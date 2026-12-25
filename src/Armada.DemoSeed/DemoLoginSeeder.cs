@@ -256,10 +256,10 @@ namespace Armada.DemoSeed
 
         private async Task<Employee> SeedEmployeeAsync()
         {
-            Employee employee = new Employee("Subscription Worker", "employee.worker");
+            Employee employee = new Employee("Subscription Engineer", "employee.worker");
             employee.TenantId = _Tenant;
             employee.UserId = _User;
-            employee.Description = "A Worker that prefers the foundation and personal Claude Code logins, then any Claude Code captain, by lowest usage.";
+            employee.Description = "A Build employee that prefers the foundation and personal Claude Code logins, then any Claude Code captain, by lowest usage.";
             employee.SelectionStrategy = CaptainSelectionStrategyEnum.MostRemainingAllowance;
             employee.CaptainPriorities = new List<EmployeeCaptainPriority>
             {
@@ -278,11 +278,11 @@ namespace Armada.DemoSeed
             Pipeline pipeline = new Pipeline("Spread across logins");
             pipeline.TenantId = _Tenant;
             pipeline.UserId = _User;
-            pipeline.Description = "Claude Code Workers chosen by login priority and lowest usage, reviewed by whichever Codex login has the most allowance left.";
+            pipeline.Description = "Build on Claude Code captains chosen by login priority and lowest usage, then Judge on whichever Codex login has the most allowance left.";
             pipeline.Stages = new List<PipelineStage>
             {
                 new PipelineStage(1, worker.Name) { EmployeeId = worker.Id, Duty = DutyEnum.Build, Description = "Implement on the preferred Claude Code logins" },
-                new PipelineStage(2, LegacyPersonaDuties.Judge)
+                new PipelineStage(2, BuiltInEmployeeNames.CodeReviewer)
                 {
                     Description = "Review on the lowest-usage Codex login",
                     RequiresReview = true,
@@ -304,22 +304,22 @@ namespace Armada.DemoSeed
             string[] claude = new string[] { "claude-personal", "claude-foundation", "claude-work" };
 
             // Lowest usage of a runtime, asked for by the mission: the personal login has the most allowance left.
-            await SeedDecisionAsync(voyage, vessel, "Rotate the API tokens in the payments client", LegacyPersonaDuties.Worker, 470,
+            await SeedDecisionAsync(voyage, vessel, "Rotate the API tokens in the payments client", BuiltInEmployeeNames.SoftwareEngineer, 470,
                 new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance },
                 CaptainTargetSourceEnum.Mission, CaptainSelectionStrategyEnum.MostRemainingAllowance, CaptainTargetSourceEnum.Mission, "RequestedTarget", claude, "claude-personal").ConfigureAwait(false);
 
             // First available of a runtime, strategy from the server setting.
-            await SeedDecisionAsync(voyage, vessel, "Fix the flaky inventory sync test", LegacyPersonaDuties.Worker, 420,
+            await SeedDecisionAsync(voyage, vessel, "Fix the flaky inventory sync test", BuiltInEmployeeNames.SoftwareEngineer, 420,
                 new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode },
                 CaptainTargetSourceEnum.Mission, CaptainSelectionStrategyEnum.FirstAvailable, CaptainTargetSourceEnum.Server, "RequestedTarget", claude, "claude-foundation").ConfigureAwait(false);
 
             // Drain: the voyage assignment uses up the login closest to its limit first.
-            await SeedDecisionAsync(voyage, vessel, "Tidy the logging configuration", LegacyPersonaDuties.Worker, 360,
+            await SeedDecisionAsync(voyage, vessel, "Tidy the logging configuration", BuiltInEmployeeNames.SoftwareEngineer, 360,
                 new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.ClaudeCode, Strategy = CaptainSelectionStrategyEnum.MostUsedAllowance },
                 CaptainTargetSourceEnum.Voyage, CaptainSelectionStrategyEnum.MostUsedAllowance, CaptainTargetSourceEnum.Voyage, "RequestedTarget", claude, "claude-work").ConfigureAwait(false);
 
             // A specific login, strict: wait for it rather than fall back.
-            await SeedDecisionAsync(voyage, vessel, "Update the foundation grant report export", LegacyPersonaDuties.Worker, 300,
+            await SeedDecisionAsync(voyage, vessel, "Update the foundation grant report export", BuiltInEmployeeNames.SoftwareEngineer, 300,
                 new CaptainTarget { Kind = CaptainTargetKindEnum.Login, LoginId = _Logins["foundation"].Id, Strict = true },
                 CaptainTargetSourceEnum.Mission, CaptainSelectionStrategyEnum.FirstAvailable, CaptainTargetSourceEnum.Server, "RequestedTarget", new string[] { "claude-foundation" }, "claude-foundation").ConfigureAwait(false);
 
@@ -328,7 +328,7 @@ namespace Armada.DemoSeed
                 null, null, CaptainSelectionStrategyEnum.MostRemainingAllowance, CaptainTargetSourceEnum.Employee, "EmployeePriority1", claude, "claude-foundation").ConfigureAwait(false);
 
             // The pipeline's Judge stage: lowest-usage Codex, the subscription login ranks ahead of the API key.
-            await SeedDecisionAsync(voyage, vessel, "Check the pagination of the refunds list", LegacyPersonaDuties.Judge, 180,
+            await SeedDecisionAsync(voyage, vessel, "Check the pagination of the refunds list", BuiltInEmployeeNames.CodeReviewer, 180,
                 new CaptainTarget { Kind = CaptainTargetKindEnum.Runtime, Runtime = AgentRuntimeEnum.Codex, Strategy = CaptainSelectionStrategyEnum.MostRemainingAllowance },
                 CaptainTargetSourceEnum.Stage, CaptainSelectionStrategyEnum.MostRemainingAllowance, CaptainTargetSourceEnum.Stage, "RequestedTarget",
                 new string[] { "codex-a-judge", "codex-key-judge" }, "codex-a-judge").ConfigureAwait(false);

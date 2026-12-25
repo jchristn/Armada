@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end matrix: real voyages that land on a temporary GitHub repository.
 
-Each cell is one task run by one staffing (which model fills Architect, Worker, Test Engineer and Judge). A cell gets its
+Each cell is one task run by one staffing (which model fills the Plan, Build, Test and Judge stages). A cell gets its
 own branch on the temporary repository, cut from the task's seed (an empty project or an existing codebase), and its own
 vessel on the Admiral whose default branch is that branch, with landing mode MergeAndPush. After the voyage ends the
 driver fetches the branch from GitHub and grades it: the repository's own tests must pass and the task's hidden
@@ -34,9 +34,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TERMINAL = {"Complete", "Failed", "Cancelled", "LandingFailed"}
 RUNNING = {"Assigned", "InProgress", "Verifying", "Testing", "PullRequestOpen"}
 PIPELINE = "E2E-Full"
-STAGES = ["Architect", "Worker", "TestEngineer", "Judge"]
-# Stage missions carry the employee display name ("Test Engineer"), not the stage name above.
-TE_EMPLOYEE = "Test Engineer"
+# The four stages, by duty. Matrix files name a stage by its duty; the 1.x names (Architect, Worker, TestEngineer) still
+# work and mean the same stage.
+STAGES = ["Plan", "Build", "Test", "Judge"]
+LEGACY_STAGE_NAMES = {"Architect": "Plan", "Worker": "Build", "TestEngineer": "Test", "Test Engineer": "Test"}
+# The employee that holds each duty: its 2.0 name first (a fresh Admiral), then its 1.x name (an Admiral upgraded from
+# 1.x that kept it). The driver asks the Admiral which one it has.
+STAGE_EMPLOYEES = {
+    "Plan": ["Principal Architect", "Architect"],
+    "Build": ["Software Engineer", "Worker"],
+    "Test": ["QA Engineer", "Test Engineer", "TestEngineer"],
+    "Judge": ["Code Reviewer", "Judge"],
+}
 TEST_COMMAND = "python3 -m unittest discover -s tests -t ."
 # 1.7.0 events the report counts per cell: time budgets, reroutes and tier-ups, plan sizing, landing conflicts,
 # speed routing, and the recovery owner's actions.
@@ -185,22 +194,64 @@ def pipeline_name(matrix):
     return (matrix.get("pipeline") or {}).get("name") or PIPELINE
 
 
-def pipeline_stages(matrix):
-    """The four stages, each with the matrix's stage time settings (StageBudgetMinutes, FirstResponseTimeoutMs,
-    OverrunAction) when it names any."""
+def stage_duty(key):
+    """The duty a matrix names a stage by: the duty itself, or the 1.x employee name that did it."""
+    return LEGACY_STAGE_NAMES.get(key, key)
+
+
+def normalize_matrix(matrix):
+    """Rewrite the stage keys of a matrix (staffing roles, preferred, pipeline stage settings) to duties, so a matrix
+    written with the 1.x names works the same."""
+    for staffing in matrix.get("staffings") or []:
+        staffing["roles"] = dict((stage_duty(k), v) for k, v in (staffing.get("roles") or {}).items())
+        if staffing.get("preferred"):
+            staffing["preferred"] = [stage_duty(k) for k in staffing["preferred"]]
+    pipeline = matrix.get("pipeline") or {}
+    if pipeline.get("stages"):
+        pipeline["stages"] = dict((stage_duty(k), v) for k, v in pipeline["stages"].items())
+    return matrix
+
+
+def is_test_stage(mission):
+    """A Test stage's mission: by its duty, or for a mission recorded without one, by the employee name."""
+    if mission.get("duty"):
+        return mission["duty"] == "Test"
+    return mission.get("employee") in STAGE_EMPLOYEES["Test"]
+
+
+def stage_employees(admiral):
+    """The employee of each duty on this Admiral: the first of its known names that the Admiral has."""
+    found = {}
+    for duty in STAGES:
+        for name in STAGE_EMPLOYEES[duty]:
+            try:
+                employee = admiral.call("GET", "/api/v1/employees/by-name/" + urllib.parse.quote(name, safe=""), retries=2)
+            except RuntimeError:
+                continue
+            if employee and employee.get("Name"):
+                found[duty] = employee["Name"]
+                break
+        if duty not in found:
+            raise SystemExit("the Admiral has no employee for the %s stage (looked for %s)" % (duty, ", ".join(STAGE_EMPLOYEES[duty])))
+    return found
+
+
+def pipeline_stages(matrix, employees):
+    """The four stages, each with its duty, the Admiral's employee for it, and the matrix's stage time settings
+    (StageBudgetMinutes, FirstResponseTimeoutMs, OverrunAction) when it names any."""
     settings = (matrix.get("pipeline") or {}).get("stages") or {}
     stages = []
-    for i, employee in enumerate(STAGES):
-        stage = {"Order": i + 1, "EmployeeName": employee}
-        stage.update(settings.get(employee) or {})
+    for i, duty in enumerate(STAGES):
+        stage = {"Order": i + 1, "EmployeeName": employees[duty], "Duty": duty}
+        stage.update(settings.get(duty) or {})
         stages.append(stage)
     return stages
 
 
-def ensure_pipeline(admiral, matrix):
+def ensure_pipeline(admiral, matrix, employees):
     """Create the matrix's pipeline, or bring an existing one's stage time settings in line with the matrix."""
     name = pipeline_name(matrix)
-    stages = pipeline_stages(matrix)
+    stages = pipeline_stages(matrix, employees)
     for pipeline in admiral.objects("/api/v1/pipelines"):
         if pipeline.get("Name") == name:
             if (matrix.get("pipeline") or {}).get("stages"):
@@ -209,14 +260,18 @@ def ensure_pipeline(admiral, matrix):
             return
     admiral.call("POST", "/api/v1/pipelines", {
         "Name": name,
-        "Description": "End-to-end matrix: Architect, Worker, Test Engineer, Judge",
+        "Description": "End-to-end matrix: Plan, then Build, then Test, then Judge.",
         "Stages": stages,
     })
     log("created pipeline " + name)
 
 
 def check_matrix(matrix):
+    normalize_matrix(matrix)
     for staffing in matrix["staffings"]:
+        unknown = set(staffing["roles"]) - set(STAGES)
+        if unknown:
+            raise SystemExit("staffing %s names stage(s) that are not %s: %s" % (staffing["name"], ", ".join(STAGES), ", ".join(sorted(unknown))))
         unknown = set(staffing.get("preferred") or []) - set(staffing["roles"])
         if unknown:
             raise SystemExit("staffing %s lists preferred role(s) it does not staff: %s" % (staffing["name"], ", ".join(sorted(unknown))))
@@ -258,12 +313,12 @@ def ensure_cell(admiral, state, cell, task):
     return state["vessels"][cell["id"]]
 
 
-def dispatch(admiral, cell, task, vessel, staffing, captains, pipeline):
+def dispatch(admiral, cell, task, vessel, staffing, captains, pipeline, employees):
     # A role is a strict pin unless the staffing lists it as preferred: a preferred captain can be rerouted away from
     # when its stage runs over budget; a strict pin is held for a person instead (R17-4.5).
     preferred = set(staffing.get("preferred") or [])
-    assignments = [{"EmployeeName": employee, "CaptainId": captains[role], "StrictCaptain": employee not in preferred}
-                   for employee, role in staffing["roles"].items()]
+    assignments = [{"EmployeeName": employees[duty], "CaptainId": captains[role], "StrictCaptain": duty not in preferred}
+                   for duty, role in staffing["roles"].items()]
     voyage = admiral.call("POST", "/api/v1/voyages", {
         "Title": "E2E %s" % cell["id"],
         "Description": task["title"],
@@ -405,7 +460,7 @@ def summarize_missions(missions):
     rows = []
     for m in sorted(missions, key=lambda x: x.get("CreatedUtc") or ""):
         rows.append({
-            "id": m["Id"], "employee": m.get("EmployeeName"), "status": m["Status"], "captain": m.get("CaptainId"),
+            "id": m["Id"], "employee": m.get("EmployeeName"), "duty": m.get("Duty"), "status": m["Status"], "captain": m.get("CaptainId"),
             "rework": m.get("ReworkRound") or 0, "tier_ups": m.get("TierUpCount") or 0,
             "redispatch": m.get("RedispatchAttempts") or 0, "failure_kind": m.get("FailureKind"),
             "failure": (m.get("FailureReason") or "")[:300],
@@ -437,7 +492,9 @@ def cmd_run(args):
     if not state or not state.get("repo"):
         raise SystemExit("run setup first")
     admiral = Admiral(args.url, os.environ.get("ARMADA_E2E_TOKEN", "default"))
-    ensure_pipeline(admiral, matrix)
+    employees = stage_employees(admiral)
+    log("stage employees: " + ", ".join("%s %s" % (d, employees[d]) for d in STAGES))
+    ensure_pipeline(admiral, matrix, employees)
     pipeline = pipeline_name(matrix)
     captains = captain_ids(admiral, matrix)
     tasks = {t["id"]: t for t in load_tasks(matrix)}
@@ -459,7 +516,7 @@ def cmd_run(args):
             task = tasks[cell["task"]]
             try:
                 vessel = ensure_cell(admiral, state, cell, task)
-                voyage_id = dispatch(admiral, cell, task, vessel, staffings[cell["staffing"]], captains, pipeline)
+                voyage_id = dispatch(admiral, cell, task, vessel, staffings[cell["staffing"]], captains, pipeline, employees)
                 inflight[cell["id"]] = dict(cell, voyage=voyage_id, dispatched_at=time.time())
                 log("dispatched %s as %s" % (cell["id"], voyage_id))
             except Exception as error:  # noqa: BLE001
@@ -623,7 +680,7 @@ def report_reliability(results):
 
 
 def report_prompts(results, tasks):
-    """Median estimated prompt tokens per employee, and the Test Engineer's per task (G5)."""
+    """Median estimated prompt tokens per employee, and the Test stage's per task (G5)."""
     lines = ["## Prompt sizes", "", "Estimated tokens of the instructions each stage was last launched with (`PromptTokens`).", "",
              "| Employee | Stages measured | Median tokens | Largest |", "|---|---|---|---|"]
     by_employee = {}
@@ -636,10 +693,10 @@ def report_prompts(results, tasks):
         lines.append("| %s | %d | %.0f | %d |" % (employee, len(values), median(values), max(values)))
     if not by_employee:
         lines.append("| - | 0 | - | - |")
-    lines += ["", "| Task | Test Engineer median tokens |", "|---|---|"]
+    lines += ["", "| Task | Test stage median tokens |", "|---|---|"]
     for t in tasks:
         values = [m["prompt_tokens"] for r in results.values() if r.get("task") == t for m in r.get("missions", [])
-                  if m.get("employee") == TE_EMPLOYEE and m.get("prompt_tokens")]
+                  if is_test_stage(m) and m.get("prompt_tokens")]
         lines.append("| %s | %s |" % (t, "%.0f" % median(values) if values else "-"))
     return lines + [""]
 
@@ -678,14 +735,14 @@ def report_gates(results, matrix):
         g5 = g5 and ok
         lines.append("- **G5, %s on %s:** %s minutes (limit %s). %s" % (staffing, speed.get("task"),
                      ", ".join("%.1f" % m for m in minutes) or "no Pass", limit, "PASS" if ok else "FAIL"))
-    baseline = gates.get("testEngineerPromptBaselineTokens")
+    baseline = gates.get("testPromptBaselineTokens") or gates.get("testEngineerPromptBaselineTokens")
     if baseline:
         values = [m["prompt_tokens"] for r in results.values() for m in r.get("missions", [])
-                  if m.get("employee") == TE_EMPLOYEE and m.get("prompt_tokens")]
+                  if is_test_stage(m) and m.get("prompt_tokens")]
         med = median(values)
         ok = med is not None and med <= float(baseline) / 2
         g5 = g5 and ok
-        lines.append("- **G5, Test Engineer prompt:** median %s estimated tokens over %d stages, baseline %s, target at most %.0f. %s" % (
+        lines.append("- **G5, Test stage prompt:** median %s estimated tokens over %d stages, baseline %s, target at most %.0f. %s" % (
             "%.0f" % med if med is not None else "-", len(values), baseline, float(baseline) / 2, "PASS" if ok else "FAIL"))
     lines += ["", "G2 %s. G5 %s." % ("PASS" if g2_normal and g2_rescue else "FAIL", "PASS" if g5 else "FAIL"), ""]
     return lines
