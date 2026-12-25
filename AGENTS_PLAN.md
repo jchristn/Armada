@@ -6090,7 +6090,7 @@ here.
   fixed in `27eb1f299`); `41035ac9e` one case on ubuntu (`E2E.UnlandedTree` read the stages before a voyage that now
   settles at once had marked the depended-on ones Complete; the test fixed in `4871fa185`); `4871fa185` three timing
   cases on macOS only, each passing 3 of 3 locally and on macOS in the run before; then green on `4871fa185` (run
-  51684286460, every job on ubuntu, windows and macos). On the release candidate `39ecc4ce9` (2026-12-24, after the documentation review): `full.yml` run 51716928662, `ci.yml` 51716919270 and `vscode-extension` all green; the tagged commit adds only the release date on the two changelog headings and this line.
+  51684286460, every job on ubuntu, windows and macos). On the release candidate `39ecc4ce9` (2026-12-24, after the documentation review): `full.yml` run 51716928662, `ci.yml` 51716919270 and `vscode-extension` all green; the tagged commit adds only the release date on the two changelog headings and this line. The owner then folded small fixes into 2.0.0 and the tag moved: `full.yml` run 51736166166 and `ci.yml` green on `cb646a08b`; the moved tag adds only this line.
 - [x] **AG-11.11** Simulated user testing. The six users of `SIMULATED_USER_TESTING.md` take the head of the branch
   through its whole range on every client, in the scenario format of [Iteration passes](#iteration-passes). The
   single-path scenarios are joined by a Monday with thirty items waiting across all three tiers, one decision
