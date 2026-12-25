@@ -332,6 +332,9 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **Harness guides.** Claude Code, Codex, Gemini CLI, Cursor, Mux, OpenCode, pi and Antigravity are called harnesses. Their guides
   are now `docs/<X>_HARNESS.md`, and the old `*_AS_ORCHESTRATOR.md` paths link to them. The guides list pipeline stages by
   duty (FullPipeline: Specify, Plan, Build, ReviewUsability, Test, Lint, Judge, Record).
+- **Every guide was checked against the 2.0.0 code before release.** The README, getting-started, organization, chat,
+  pipeline, captain, operations, Harbor, telemetry, client, testing and release guides were corrected where they disagreed with
+  the code. The mobile guide links the iPhone app on the App Store.
 
 ### Removed
 
