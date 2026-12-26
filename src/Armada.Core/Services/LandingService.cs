@@ -1,5 +1,6 @@
 namespace Armada.Core.Services
 {
+    using System.Collections.Concurrent;
     using SyslogLogging;
     using Armada.Core.BlackBox;
     using Armada.Core.Database;
@@ -20,6 +21,16 @@ namespace Armada.Core.Services
         /// Wired by ArmadaServer to route through the existing HandleMissionCompleteAsync logic.
         /// </summary>
         public Func<Mission, Dock, Task>? OnPerformLanding { get; set; }
+
+        /// <summary>
+        /// Whether the landing handler already lands a mission, also when nobody asked for a retry. Null when there is no handler.
+        /// </summary>
+        public Func<string, bool>? IsHandlerLanding { get; set; }
+
+        /// <summary>
+        /// What a caller is told that asks for a landing while one runs.
+        /// </summary>
+        public const string InProgressText = "This mission is already landing. Wait for that landing to finish.";
 
         /// <summary>
         /// Resolves the host a dock lives on, so retries can confirm that a Harbor-hosted worktree still exists.
@@ -52,6 +63,7 @@ namespace Armada.Core.Services
         private DatabaseDriver _Database;
         private ArmadaSettings _Settings;
         private IGitService _Git;
+        private readonly ConcurrentDictionary<string, bool> _Retrying = new ConcurrentDictionary<string, bool>();
 
         #endregion
 
@@ -85,7 +97,30 @@ namespace Armada.Core.Services
         public async Task<bool> RetryLandingAsync(string missionId, string? tenantId = null, CancellationToken token = default)
         {
             if (String.IsNullOrEmpty(missionId)) throw new ArgumentNullException(nameof(missionId));
+            if (IsHandlerLanding?.Invoke(missionId) == true || !_Retrying.TryAdd(missionId, true))
+            {
+                _Logging.Info(_Header + "mission " + missionId + " is already landing; not starting a second landing");
+                return false;
+            }
 
+            try
+            {
+                return await RetryAsync(missionId, tenantId, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                _Retrying.TryRemove(missionId, out _);
+            }
+        }
+
+        /// <inheritdoc />
+        public bool IsLanding(string missionId)
+        {
+            return !String.IsNullOrEmpty(missionId) && (_Retrying.ContainsKey(missionId) || IsHandlerLanding?.Invoke(missionId) == true);
+        }
+
+        private async Task<bool> RetryAsync(string missionId, string? tenantId, CancellationToken token)
+        {
             Mission? mission = !String.IsNullOrEmpty(tenantId)
                 ? await _Database.Missions.ReadAsync(tenantId, missionId, token).ConfigureAwait(false)
                 : await _Database.Missions.ReadAsync(missionId, token).ConfigureAwait(false);

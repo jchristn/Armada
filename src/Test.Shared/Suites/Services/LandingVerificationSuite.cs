@@ -90,6 +90,19 @@ namespace Test.Shared.Suites.Services
                 AssertFalse(LandingVerification.Commands(profile, new Vessel("Other", "https://github.com/example/Other")).Contains(LandingVerification.ArmadaCommand));
                 await Task.CompletedTask;
             }));
+            cases.Add(CaseAsync("armada_gate_once", "The smoke gate runs once however the profile spells it, and again when the profile runs less than all of it", async () =>
+            {
+                Vessel armada = new Vessel("Armada", "https://github.com/jchristn/Armada.git");
+                const string build = "dotnet build \"src/Armada.sln\" -c Release";
+                const string test = "dotnet test \"src/Test.Smoke/Test.Smoke.csproj\"";
+                foreach (string same in new[] { " -c Release -f net10.0", " -c Release --framework net10.0 --no-build", " --configuration Release" })
+                    AssertEqual(2, LandingVerification.Commands(new WorkflowProfile { BuildCommand = build, UnitTestCommand = test + same }, armada).Count, "once:" + same);
+                foreach (string less in new[] { " -f net10.0", " -c Debug", " -c Release --filter Fast", " -c Release || true", " -c Release --list-tests" })
+                    AssertEqual(3, LandingVerification.Commands(new WorkflowProfile { BuildCommand = build, UnitTestCommand = test + less }, armada).Count, "added:" + less);
+                AssertFalse(LandingVerification.RunsArmadaGate(new List<string> { test + " -c Release --no-build" }), "a build nobody made is not tested");
+                AssertFalse(LandingVerification.RunsArmadaGate(new List<string> { build + " || true", test + " -c Release --no-build" }), "nor one that may have failed");
+                await Task.CompletedTask;
+            }));
             cases.Add(CaseAsync("harbor_verification", "Final verification runs real git and commands across the Harbor link, then refuses a disconnected Harbor", async () =>
             {
                 using TestDatabase db = await TestDatabaseHelper.CreateDatabaseAsync();

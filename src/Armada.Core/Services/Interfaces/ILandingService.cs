@@ -14,5 +14,12 @@ namespace Armada.Core.Services.Interfaces
         /// <param name="token">Cancellation token.</param>
         /// <returns>True if the retry succeeded, false if it failed (conflicts, etc.).</returns>
         Task<bool> RetryLandingAsync(string missionId, string? tenantId = null, CancellationToken token = default);
+
+        /// <summary>
+        /// Whether a landing of the mission runs now or waits for its turn. A second one would discard the checks of the first.
+        /// </summary>
+        /// <param name="missionId">Mission identifier.</param>
+        /// <returns>True while it runs or waits.</returns>
+        bool IsLanding(string missionId);
     }
 }

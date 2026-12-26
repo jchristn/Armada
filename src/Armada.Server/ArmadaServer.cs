@@ -936,6 +936,7 @@ namespace Armada.Server
 
             _Components.Admiral.Missions.OnMissionComplete = _Components.MissionLanding.HandleMissionCompleteAsync;
             _Components.LandingService.OnPerformLanding = _Components.MissionLanding.HandleMissionCompleteAsync;
+            _Components.LandingService.IsHandlerLanding = _Components.MissionLanding.IsLanding;
 
             // Initialize REST API (Watson7)
             Web.CreateRecords();

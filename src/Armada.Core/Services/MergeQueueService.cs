@@ -928,7 +928,7 @@ namespace Armada.Core.Services
                 .ResolveForVesselAsync(new AuthContext { IsAuthenticated = true, IsAdmin = true, TenantId = vessel.TenantId }, vessel, null, token).ConfigureAwait(false);
             List<string> checks = !String.IsNullOrWhiteSpace(explicitCommand) ? new() { explicitCommand } : LandingVerification.Commands(profile, vessel);
             // The Armada integration gate also applies when an operator supplies a shorter command.
-            if (LandingVerification.Commands(null, vessel).Contains(LandingVerification.ArmadaCommand) && !checks.Contains(LandingVerification.ArmadaCommand))
+            if (LandingVerification.Commands(null, vessel).Contains(LandingVerification.ArmadaCommand) && !LandingVerification.RunsArmadaGate(checks))
                 checks.Add(LandingVerification.ArmadaCommand);
             return await LandingVerification.VerifyAsync(_Database, Hosts.HostGit(host),
                 host.Commands ?? LocalVerificationCommands ?? new LocalHostCommandExecutor(), integrationPath, host.IsWindows, checks,

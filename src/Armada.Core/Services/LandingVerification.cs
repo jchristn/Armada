@@ -21,8 +21,51 @@ namespace Armada.Core.Services
             if (repository.EndsWith(".git", StringComparison.OrdinalIgnoreCase)) repository = repository[..^4];
             if (repository.Equals("https://github.com/jchristn/Armada", StringComparison.OrdinalIgnoreCase)
                 || repository.Equals("git@github.com:jchristn/Armada", StringComparison.OrdinalIgnoreCase))
-                if (!commands.Contains(ArmadaCommand)) commands.Add(ArmadaCommand);
+                if (!RunsArmadaGate(commands)) commands.Add(ArmadaCommand);
             return commands;
+        }
+
+        /// <summary>
+        /// Whether the checks already run the whole smoke gate, in whatever spelling. A command that filters the tests, joins
+        /// other commands, or tests a build that no check before it made does not count.
+        /// </summary>
+        /// <param name="commands">Landing checks in the order they run.</param>
+        /// <returns>True when the gate must not be added again.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when commands is null.</exception>
+        public static bool RunsArmadaGate(IReadOnlyList<string> commands)
+        {
+            ArgumentNullException.ThrowIfNull(commands);
+            for (int i = 0; i < commands.Count; i++)
+                if (IsArmadaGate(commands[i], commands.Take(i).Any(BuildsRelease))) return true;
+            return false;
+        }
+
+        private static bool BuildsRelease(string command)
+        {
+            string[] words = Words(command);
+            if (words.Length < 5 || words[0] != "dotnet" || words[1] != "build" || words[2] != "src/Armada.sln") return false;
+            return words.Length == 5 && (words[3] == "-c" || words[3] == "--configuration") && words[4] == "Release";
+        }
+
+        private static bool IsArmadaGate(string command, bool built)
+        {
+            string[] words = Words(command);
+            if (words.Length < 3 || words[0] != "dotnet" || words[1] != "test" || words[2] != "src/Test.Smoke/Test.Smoke.csproj") return false;
+            bool release = false;
+            for (int i = 3; i < words.Length; i++)
+            {
+                string value = i + 1 < words.Length ? words[i + 1] : "";
+                if ((words[i] == "-c" || words[i] == "--configuration") && value == "Release") { release = true; i++; }
+                else if ((words[i] == "-f" || words[i] == "--framework") && value == "net10.0") i++;
+                else if (words[i] == "--no-build" && built) continue;
+                else return false;
+            }
+            return release;
+        }
+
+        private static string[] Words(string command)
+        {
+            return command.Replace("\"", "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
         }
 
         /// <summary>Verify exactly HEAD, refuse timeouts, failures or mutations, and persist every result before publishing.</summary>

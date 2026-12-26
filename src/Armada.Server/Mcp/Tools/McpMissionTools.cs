@@ -560,6 +560,7 @@ namespace Armada.Server.Mcp.Tools
                     if (landing == null) return (object)McpToolError.NotFound("Mission not found");
                     string? waits = await new HeldLandingTree(database).FindRefusalAsync(landing).ConfigureAwait(false);
                     if (waits != null) return (object)McpToolError.Conflict(waits);
+                    if (landingService.IsLanding(landing.Id)) return (object)McpToolError.Conflict(LandingService.InProgressText);
                     // Whoever may call this may land the work, so the call also allows a landing that is held.
                     if (landing.Status == MissionStatusEnum.WorkProduced || landing.Status == MissionStatusEnum.LandingFailed) await HeldLandings.ReleaseAsync(database, caller, landing).ConfigureAwait(false);
                     bool success = await landingService.RetryLandingAsync(request.MissionId).ConfigureAwait(false);

@@ -276,6 +276,12 @@ namespace Armada.Server
             string? sourceRepoPath = harborDock ? dock.RepositoryPath : vessel?.LocalPath;
             string? targetWorkDir = harborDock ? dock.CheckoutPath : vessel?.WorkingDirectory;
 
+            // Work that needs somebody's word asks for it now. Behind the lock it would first wait for the landings of others.
+            Mission? asking = await _Database.Missions.ReadAsync(mission.Id).ConfigureAwait(false);
+            if (asking != null && asking.Status == MissionStatusEnum.WorkProduced && asking.StartedUtc == mission.StartedUtc && asking.ProcessId == mission.ProcessId
+                && await HeldLandings.HoldAsync(asking).ConfigureAwait(false))
+                return;
+
             // Acquire the landing lock of the target: vessels sharing one clone and branch publish to the same ref, so a
             // per-vessel lock let the second of two concurrent landings be rejected as non-fast-forward (R17-3.6).
             string vesselLockKey = LandingLockKey(mission, dock, harborDock, sourceRepoPath, vessel?.DefaultBranch);

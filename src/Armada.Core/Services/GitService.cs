@@ -1175,7 +1175,20 @@ namespace Armada.Core.Services
         private async Task<string?> ResolveDiffRangeAsync(string worktreePath, string baseBranch, CancellationToken token)
         {
             GitProcessResult mergeBase = await Processes.ExecuteProcessAsync(worktreePath, "git", _NoMatch, token, "merge-base", baseBranch, "HEAD").ConfigureAwait(false);
-            if (mergeBase.ExitCode == 0) return baseBranch + "...HEAD";
+            if (mergeBase.ExitCode == 0)
+            {
+                // A local base branch that nobody pulled lags its remote, and the diff would then show everything that landed
+                // since. The remote's branch is the base when HEAD left it later than it left the local one.
+                string remote = "refs/remotes/origin/" + baseBranch;
+                GitProcessResult remoteBase = await Processes.ExecuteProcessAsync(worktreePath, "git", _NoMatch, token, "merge-base", remote, "HEAD").ConfigureAwait(false);
+                if (remoteBase.ExitCode == 0 && remoteBase.StandardOutput.Trim() != mergeBase.StandardOutput.Trim())
+                {
+                    GitProcessResult later = await Processes.ExecuteProcessAsync(worktreePath, "git", _NoMatch, token,
+                        "merge-base", "--is-ancestor", mergeBase.StandardOutput.Trim(), remoteBase.StandardOutput.Trim()).ConfigureAwait(false);
+                    if (later.ExitCode == 0) return remote + "...HEAD";
+                }
+                return baseBranch + "...HEAD";
+            }
             if (mergeBase.ExitCode == 1) return baseBranch + "..HEAD";
             return null;
         }

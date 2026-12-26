@@ -1230,6 +1230,12 @@ namespace Armada.Server.Routes
                     return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = waits };
                 }
 
+                if (_landingService.IsLanding(mission.Id))
+                {
+                    req.Http.Response.StatusCode = 409;
+                    return new ApiErrorResponse { Error = ApiResultEnum.Conflict, Message = LandingService.InProgressText };
+                }
+
                 // Whoever may call this may land the work, so the call also allows a landing that is held.
                 await HeldLandings.ReleaseAsync(_database, ctx, mission).ConfigureAwait(false);
                 bool success = await _landingService.RetryLandingAsync(id, ctx.TenantId).ConfigureAwait(false);

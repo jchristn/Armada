@@ -37,6 +37,7 @@ namespace Test.Shared.Suites.E2E
             cases.Add(Case("approved_proposal_lands", "The proposal carries the diff, is filed once, and its approval lands the work", ApprovedAsync));
             cases.Add(Case("moved_branch_is_stale", "An approval of work whose branch has moved lands nothing", MovedAsync));
             cases.Add(Case("release_is_for_one_run", "An allowance covers the run it was given for and no later one", OneRunAsync));
+            cases.Add(Case("asked_while_another_lands", "Held work asks for its approval while another landing runs, and a mission that lands is not landed twice", BusyAsync));
             cases.Add(Case("shown", "The preview and the voyage explain the hold and how to end it", ShownAsync));
             return new TestSuiteDescriptor(SuiteId, "Held landings", cases);
         }
@@ -164,6 +165,53 @@ namespace Test.Shared.Suites.E2E
             await LandAsync(s, id, token).ConfigureAwait(false);
             AssertEqual(before, await HeadAsync(s, token).ConfigureAwait(false), "nothing landed");
             AssertEqual(2, proposals.Filed.Count, "proposed again");
+        }
+
+        private static async Task BusyAsync(CancellationToken token)
+        {
+            using LandingScenario s = await LandingScenario.CreateAsync(LandingModeEnum.MergeAndPush, token: token).ConfigureAwait(false);
+            string held = await HoldAsync(s, token).ConfigureAwait(false);
+            LandingProposalRecorder proposals = new LandingProposalRecorder(null);
+            s.Landing.HeldLandings.Proposals = proposals;
+            Mission busy = s.Missions[1];
+            await s.Database.WorkflowProfiles.CreateAsync(new WorkflowProfile
+            {
+                TenantId = s.VesselList[1].TenantId, Name = "slow", Scope = WorkflowProfileScopeEnum.Vessel, VesselId = busy.VesselId, IsDefault = true, Active = true, BuildCommand = "slow check"
+            }, token).ConfigureAwait(false);
+            TaskCompletionSource checking = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using ManualResetEventSlim finish = new ManualResetEventSlim();
+            int checks = 0;
+            s.Landing.LocalVerificationCommands = new FakeHostCommandExecutor
+            {
+                Handler = _ =>
+                {
+                    Interlocked.Increment(ref checks);
+                    checking.TrySetResult();
+                    finish.Wait(TimeSpan.FromSeconds(60));
+                    return new HostCommandResult();
+                }
+            };
+            LandingService landing = new LandingService(BlackBoxTestKit.Logging(), s.Database, s.Settings, s.GitService)
+            {
+                OnPerformLanding = s.Landing.HandleMissionCompleteAsync, IsHandlerLanding = s.Landing.IsLanding
+            };
+            Task<bool> first = Task.Run(() => landing.RetryLandingAsync(busy.Id, null, token), token);
+            try
+            {
+                await checking.Task.WaitAsync(TimeSpan.FromSeconds(60), token).ConfigureAwait(false);
+                await LandAsync(s, held, token).WaitAsync(TimeSpan.FromSeconds(30), token).ConfigureAwait(false);
+                AssertEqual(held, proposals.Filed.Single().MissionId, "asked before the other landing ended");
+                AssertTrue(landing.IsLanding(busy.Id), "it lands");
+                AssertFalse(await landing.RetryLandingAsync(busy.Id, null, token).ConfigureAwait(false), "no second landing");
+            }
+            finally
+            {
+                finish.Set();
+            }
+
+            AssertTrue(await first.ConfigureAwait(false), "the first landing is not disturbed");
+            AssertEqual(1, checks, "checked once");
+            AssertFalse(landing.IsLanding(busy.Id), "and it is over");
         }
 
         private static async Task ShownAsync(CancellationToken token)

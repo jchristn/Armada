@@ -605,6 +605,14 @@ namespace Armada.Server.Ask
 
             try
             {
+                if (Landing!.IsLanding(mission.Id))
+                {
+                    // Somebody allowed it elsewhere. What the approver asked for is happening, so this is not a failure.
+                    outcome.Ok = true;
+                    outcome.ResultText = LandingService.InProgressText;
+                    return outcome;
+                }
+
                 await HeldLandings.ReleaseAsync(_Database, auth, mission, token).ConfigureAwait(false);
                 outcome.Ok = await Landing!.RetryLandingAsync(mission.Id, mission.TenantId, token).ConfigureAwait(false);
                 Mission? after = await _Database.Missions.ReadAsync(mission.Id, token).ConfigureAwait(false);

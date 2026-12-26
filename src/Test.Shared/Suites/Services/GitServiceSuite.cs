@@ -811,6 +811,48 @@ namespace Test.Shared.Suites.Services
                 }
             }));
 
+            cases.Add(CaseAsync("diff_async_stale_local_base_uses_remote", "DiffAsync leaves out what landed on the remote base that the local base lacks, and what only the local base has", TestTags.Positive, async () =>
+            {
+                GitService service = CreateService();
+                string rootDir = TestGitRepoHelper.CreateWorkingRepoCopy();
+
+                try
+                {
+                    async Task CommitAsync(string file)
+                    {
+                        await File.WriteAllTextAsync(Path.Combine(rootDir, file), file + "\n").ConfigureAwait(false);
+                        await RunGitAsync(rootDir, "add", file).ConfigureAwait(false);
+                        await RunGitAsync(rootDir, "commit", "-m", file).ConfigureAwait(false);
+                    }
+
+                    await RunGitAsync(rootDir, "checkout", "-b", "armada/stale").ConfigureAwait(false);
+                    await CommitAsync("landed.txt").ConfigureAwait(false);
+                    await RunGitAsync(rootDir, "update-ref", "refs/remotes/origin/main", "HEAD").ConfigureAwait(false);
+                    await CommitAsync("mine.txt").ConfigureAwait(false);
+                    string diff = await service.DiffAsync(rootDir, "main").ConfigureAwait(false);
+                    AssertTrue(diff.Contains("mine.txt", StringComparison.Ordinal), "the change itself");
+                    AssertFalse(diff.Contains("landed.txt", StringComparison.Ordinal), "not what landed before it");
+                    AssertEqual(1, (await service.GetBranchChangesAsync(rootDir, "main").ConfigureAwait(false)).Count, "changed files");
+
+                    await RunGitAsync(rootDir, "checkout", "main").ConfigureAwait(false);
+                    await RunGitAsync(rootDir, "update-ref", "refs/remotes/origin/main", "HEAD").ConfigureAwait(false);
+                    await CommitAsync("local.txt").ConfigureAwait(false);
+                    await RunGitAsync(rootDir, "checkout", "-b", "armada/ahead").ConfigureAwait(false);
+                    await CommitAsync("next.txt").ConfigureAwait(false);
+                    diff = await service.DiffAsync(rootDir, "main").ConfigureAwait(false);
+                    AssertTrue(diff.Contains("next.txt", StringComparison.Ordinal), "the change on a local base that is ahead");
+                    AssertFalse(diff.Contains("local.txt", StringComparison.Ordinal), "without the commits of that base");
+                }
+                finally
+                {
+                    if (Directory.Exists(rootDir))
+                    {
+                        try { Directory.Delete(rootDir, true); }
+                        catch { }
+                    }
+                }
+            }));
+
             cases.Add(CaseAsync("diff_async_no_merge_base_falls_back_to_two_dot_diff", "DiffAsync NoMergeBase FallsBackToTwoDotDiff", TestTags.Positive, async () =>
             {
                 GitService service = CreateService();

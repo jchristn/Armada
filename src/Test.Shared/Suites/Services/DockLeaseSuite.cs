@@ -420,6 +420,8 @@ namespace Test.Shared.Suites.Services
                 Retried.Add(missionId);
                 return Task.FromResult(false);
             }
+
+            public bool IsLanding(string missionId) => false;
         }
 
         #endregion
