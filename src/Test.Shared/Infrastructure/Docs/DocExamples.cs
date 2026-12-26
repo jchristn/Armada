@@ -18,7 +18,6 @@ namespace Test.Shared.Infrastructure.Docs
         internal static readonly IReadOnlyDictionary<string, string> SkippedPages = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["AGENTS_PLAN.md"] = "the plan of the release, not a guide",
-            ["SAAS_PLATFORM_PLAN.md"] = "a plan, not a guide",
             ["CHANGELOG.md"] = "history",
             ["docs/API_SURFACE_1.0.md"] = "the frozen surface of 1.0",
             ["docs/REMOVED_IN_2.0.md"] = "names that are gone",

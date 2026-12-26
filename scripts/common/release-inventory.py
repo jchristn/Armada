@@ -50,7 +50,7 @@ ENTRIES = [
     ("Root documents", "Building installers", r"BUILDING_INSTALLERS\.md$", "AG-12.9", ""),
     ("Root documents", "Instructions for coding agents", r"(CLAUDE|AGENTS)\.md$", "AG-12.11", ""),
     ("Root documents", "License", r"LICENSE\.md$", "", "The license does not change"),
-    ("Root documents", "Plans", r"(AGENTS_PLAN|SAAS_PLATFORM_PLAN)\.md$", "", "Working documents. They describe the change and do not ship"),
+    ("Root documents", "Plans", r"AGENTS_PLAN\.md$", "", "Working documents. They describe the change and do not ship"),
     ("Root documents", "Archived plans and reviews", r"archive/", "", HISTORY),
 
     ("API artifacts", "Postman collections, mocks and simulations", r"(Armada\.postman_collection\.json$|postman/)", "AG-1.23 AG-2.36", ""),
