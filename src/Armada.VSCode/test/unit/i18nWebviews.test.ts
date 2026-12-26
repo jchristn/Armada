@@ -2,7 +2,6 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as path from 'path';
 import { afterEach, describe, it } from 'node:test';
-import type { I18nCatalog } from '@dashboard/i18n/catalog';
 import { initialConversation } from '@dashboard/lib/askConversation';
 import { EXECUTIVE_RECORD_KEYS } from '@dashboard/lib/executiveRecords';
 import { useCatalog } from '../../src/i18n';

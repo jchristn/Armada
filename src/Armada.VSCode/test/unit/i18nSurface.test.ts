@@ -3,7 +3,6 @@ import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { afterEach, describe, it } from 'node:test';
-import type { I18nCatalog } from '@dashboard/i18n/catalog';
 import { describeStatus } from '../../src/connection/statusBar';
 import { loadCatalog, t, useCatalog, useOfflineWords } from '../../src/i18n';
 import { rawStrings, sourceFiles } from './surfaceStrings';

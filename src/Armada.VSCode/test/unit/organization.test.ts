@@ -1,8 +1,6 @@
 import * as assert from 'assert';
-import * as fs from 'fs';
 import * as path from 'path';
 import { beforeEach, describe, it } from 'node:test';
-import type { I18nCatalog } from '@dashboard/i18n/catalog';
 import { useCatalog } from '../../src/i18n';
 import { employeeSpec, employeeUpdateBody, outline } from '../../src/surfaces/organization/employeeSpec';
 import { dutyLine, dutyName, EMPLOYEE_TEXT, ORGANIZATION_KEYS } from '../../src/surfaces/organization/organizationText';
