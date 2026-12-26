@@ -22,9 +22,7 @@
         "es-ES",
         "es-MX",
         "es-419"
-      ],
-      "beta": true,
-      "betaLabel": "beta"
+      ]
     },
     {
       "code": "zh-Hans",
@@ -38,8 +36,6 @@
         "cmn-Hans",
         "cmn"
       ],
-      "beta": true,
-      "betaLabel": "测试版",
       "promptName": "Simplified Chinese"
     },
     {
@@ -51,8 +47,6 @@
         "zh-TW",
         "cmn-Hant"
       ],
-      "beta": true,
-      "betaLabel": "測試版",
       "promptName": "Traditional Chinese"
     },
     {
@@ -67,9 +61,7 @@
         "yue-HK",
         "zh-Hant-HK",
         "zh-Hant-MO"
-      ],
-      "beta": true,
-      "betaLabel": "測試版"
+      ]
     },
     {
       "code": "ja",
@@ -78,9 +70,7 @@
       "dir": "ltr",
       "aliases": [
         "ja-JP"
-      ],
-      "beta": true,
-      "betaLabel": "ベータ版"
+      ]
     },
     {
       "code": "de",
@@ -89,9 +79,7 @@
       "dir": "ltr",
       "aliases": [
         "de-DE"
-      ],
-      "beta": true,
-      "betaLabel": "Beta"
+      ]
     },
     {
       "code": "fr",
@@ -101,9 +89,7 @@
       "aliases": [
         "fr-FR",
         "fr-CA"
-      ],
-      "beta": true,
-      "betaLabel": "bêta"
+      ]
     },
     {
       "code": "it",
@@ -112,9 +98,7 @@
       "dir": "ltr",
       "aliases": [
         "it-IT"
-      ],
-      "beta": true,
-      "betaLabel": "beta"
+      ]
     },
     {
       "code": "pt-BR",
@@ -124,9 +108,7 @@
       "aliases": [
         "pt",
         "pt-PT"
-      ],
-      "beta": true,
-      "betaLabel": "beta"
+      ]
     },
     {
       "code": "ru",
@@ -135,9 +117,7 @@
       "dir": "ltr",
       "aliases": [
         "ru-RU"
-      ],
-      "beta": true,
-      "betaLabel": "бета"
+      ]
     },
     {
       "code": "ms",
@@ -148,9 +128,7 @@
         "ms-MY",
         "ms-SG",
         "ms-BN"
-      ],
-      "beta": true,
-      "betaLabel": "beta"
+      ]
     },
     {
       "code": "hi",
@@ -159,9 +137,7 @@
       "dir": "ltr",
       "aliases": [
         "hi-IN"
-      ],
-      "beta": true,
-      "betaLabel": "बीटा"
+      ]
     },
     {
       "code": "ar",
@@ -172,9 +148,7 @@
         "ar-EG",
         "ar-SA",
         "ar-AE"
-      ],
-      "beta": true,
-      "betaLabel": "تجريبي"
+      ]
     }
   ],
   "locales": {

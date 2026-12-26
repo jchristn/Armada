@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
-import { localeOptionLabel } from '../../i18n/runtime';
 import { ACCOUNT_LANGUAGE_HELP, ACCOUNT_LANGUAGE_LABEL, ACCOUNT_LANGUAGE_NONE, saveAccountLanguage } from '../../lib/accountLanguage';
 
 /** The signed-in person's language, stored on their account. Nothing is shown for a session without a user. */
@@ -32,7 +31,7 @@ export default function AccountLanguageField() {
         <label title={t(ACCOUNT_LANGUAGE_HELP)}>{t(ACCOUNT_LANGUAGE_LABEL)}</label>
         <select aria-label={t(ACCOUNT_LANGUAGE_LABEL)} title={t(ACCOUNT_LANGUAGE_HELP)} value={account.locale ?? ''} disabled={busy} onChange={(e) => void change(e.target.value)}>
           <option value="">{t(ACCOUNT_LANGUAGE_NONE)}</option>
-          {supportedLocales.map((item) => <option key={item.code} value={item.code}>{localeOptionLabel(item)}</option>)}
+          {supportedLocales.map((item) => <option key={item.code} value={item.code}>{item.nativeLabel}</option>)}
         </select>
         <small className="text-dim">{t(ACCOUNT_LANGUAGE_HELP)}</small>
         {error && <small className="text-danger" role="alert">{error}</small>}

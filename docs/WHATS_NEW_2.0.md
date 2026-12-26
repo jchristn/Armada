@@ -44,7 +44,7 @@ are in [GLOSSARY.md](GLOSSARY.md).
 | Chat services | None | Slack and Microsoft Teams |
 | First sign-in | Known password `password`, `X-Api-Key`, open localhost | A generated password in `first-sign-in.txt`, and a credential for every caller |
 | Setup wizard | Needed a repository | Can finish with No Repository Yet |
-| Languages | Dashboard, TUI and phone in English and eight beta languages | The same languages, now also in the Harbor app |
+| Languages | Dashboard, TUI and phone in English and eight more languages | English and thirteen more languages (no Arabic in the TUI), now also in the Harbor app |
 
 ## Talk to executives
 
@@ -268,7 +268,7 @@ More: [VAULT.md](VAULT.md), [UNTRUSTED_CONTENT.md](UNTRUSTED_CONTENT.md).
 - **Languages.** The dashboard, the phone, the TUI and the Harbor app are in English, Spanish (es), Simplified Chinese
   (zh-Hans), Traditional Chinese (zh-Hant), Cantonese (yue-Hant), Japanese (ja), German (de), French (fr), Italian (it),
   Brazilian Portuguese (pt-BR), Russian (ru), Malay (ms), Hindi (hi) and Arabic (ar, not in the TUI). English is reviewed;
-  the other thirteen are marked beta until a native speaker reviews them.
+  no native speaker has reviewed the other thirteen yet.
 
 Try it:
 
@@ -328,4 +328,4 @@ What is not done, not measured or limited in this release. [READINESS_2.0.md](RE
   ran as a web export; an iOS or Android build and a delivered push were not tested there. The VS Code extension 2.0 works only
   with a 2.x Admiral.
 - **Split mode with Harbors is experimental.**
-- **Languages other than English are beta.**
+- **No native speaker has reviewed the languages other than English.**

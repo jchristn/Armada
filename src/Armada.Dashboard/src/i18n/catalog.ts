@@ -16,10 +16,6 @@ export interface LocaleMeta {
   nativeLabel: string;
   dir: 'ltr' | 'rtl';
   aliases?: string[];
-  /** True while the translation has not been reviewed by a native speaker (decision D4); pickers label it. */
-  beta?: boolean;
-  /** The word "beta" in this locale's own language, shown next to its native name in pickers. */
-  betaLabel?: string;
 }
 
 export interface LocalePack {
@@ -724,15 +720,6 @@ export function formatRelativeFromUtc(locale: string, utc: string | null | undef
   if (Math.abs(diffHours) < 24) return formatRelative(locale, diffHours, 'hour');
   const diffDays = Math.round(diffHours / 24);
   return formatRelative(locale, diffDays, 'day');
-}
-
-/**
- * Text for a locale in a language picker: its native name, plus its localized "beta" label while the translation
- * has not been reviewed by a native speaker.
- */
-export function localeOptionLabel(meta: LocaleMeta): string {
-  if (!meta.beta) return meta.nativeLabel;
-  return `${meta.nativeLabel} (${meta.betaLabel || 'beta'})`;
 }
 
 export { DEFAULT_LOCALES };

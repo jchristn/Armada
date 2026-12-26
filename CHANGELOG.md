@@ -222,12 +222,13 @@ After the first sign-in, What Changed shows the upgrade report. It stays under S
 - **A client says when your sign-in ended**, offers to sign in again, and recovers by itself after an outage: it reads again what
   it missed. An answer that somebody gave on another device is shown with its name. Changes to authority, limits, registries,
   outward posts and the updates of dependent repositories appear without a reload.
-- **Five more languages:** Brazilian Portuguese, Russian, Malay, Hindi and Arabic, all beta, in the dashboard, the phone, VS Code
+- **Five more languages:** Brazilian Portuguese, Russian, Malay, Hindi and Arabic, in the dashboard, the phone, VS Code
   and the Harbor app, and all but Arabic in the TUI. Arabic is laid out from right to left. A client now loads only the
   language in use, so the first page needs about 2 to 3 MB of text before compression instead of the whole catalog, and a later visit asks
   the server whether it changed. `/dashboard/i18n/armada.json` still answers with every language for older clients.
-- **The Harbor app speaks fourteen languages**, those of the other clients, with numbers and dates to match. English is reviewed; the
-  other thirteen are beta. Choose one under Settings, General, or follow the system.
+- **The language pickers show the name of each language alone**, without "(beta)" after it.
+- **The Harbor app speaks fourteen languages**, those of the other clients, with numbers and dates to match. No native
+  speaker has reviewed those other than English yet. Choose one under Settings, General, or follow the system.
 - **The setup wizard ends with a first answer** of your executive about the repository you added. It can create captains on
   an API endpoint. In the dashboard, the TUI and the phone it can finish without a repository: choose No Repository Yet and add
   one later under Vessels.

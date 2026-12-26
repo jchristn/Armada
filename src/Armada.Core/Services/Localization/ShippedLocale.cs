@@ -34,16 +34,6 @@ namespace Armada.Core.Services.Localization
         public List<string> Aliases { get; set; } = new List<string>();
 
         /// <summary>
-        /// True while no native speaker has reviewed the translation.
-        /// </summary>
-        public bool Beta { get; set; } = false;
-
-        /// <summary>
-        /// The word "beta" in this language.
-        /// </summary>
-        public string? BetaLabel { get; set; } = null;
-
-        /// <summary>
         /// The English name a prompt uses, when it is not <see cref="Label"/>.
         /// </summary>
         public string? PromptName { get; set; } = null;

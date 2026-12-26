@@ -1,8 +1,8 @@
 # Localization
 
 Armada's clients ship in English and 13 other languages: Spanish, Simplified and Traditional Chinese, Cantonese, Japanese,
-German, French, Italian, Brazilian Portuguese, Russian, Malay, Hindi and Arabic. All but English are marked beta until a native
-speaker has reviewed them. This page says who writes a sentence, who translates it, and
+German, French, Italian, Brazilian Portuguese, Russian, Malay, Hindi and Arabic. No native speaker has
+reviewed the languages other than English yet. This page says who writes a sentence, who translates it, and
 how to check a screen. The catalog is the folder `src/Armada.Core/Resources/i18n`: `index.json` lists the languages, and
 `<code>.json` holds the translations of one. A client reads the list and the language it shows, and the dashboard, the mobile app, the
 VS Code extension, the TUI and the Harbor app all read it. It lives in Armada.Core because it belongs to no single client and not to the
@@ -119,7 +119,7 @@ files carry the same keys as `package.nls.json`.
 ## Add a language
 
 1. Add it to `index.json`: the code, its English name, its name in itself, `dir` (`rtl` when it is written from right to
-   left), other tags that mean it, and `beta` until a native speaker has reviewed it.
+   left), and other tags that mean it.
 2. Add `<code>.json` with every phrase, term and section of another language. A plural needs every form that
    the language has: `one` and `other` in Portuguese and Hindi, `other` alone in Malay, `one`, `few`, `many` and `other` in Russian, all six
    in Arabic. A form that `PluralRules` (.NET) and `pluralCategory` (`catalog.ts`) do not know yet is added to both.

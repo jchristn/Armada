@@ -58,7 +58,7 @@ Armada 1.7 was a tool you handed tasks to. Armada 2.0 is an organization you run
 - **Work that starts by itself.** Standing orders and triggers wake an employee to check and act. Employees escalate to their manager, consult colleagues and review each other's work, and a finding must be answered.
 - **Slack and Microsoft Teams.** Talk to an executive in a thread, watch employees talk to each other in a channel, and see what waits for you as cards. You create the Slack app or the Teams bot and enter its credentials yourself.
 - **Guard rails.** Loop guards, freezes (of an employee, a team, a lineage, the tenant or the server), a lineage that says which request caused which work, a token per run that acts as its employee and never as you, and secrets only for the processes granted them.
-- **An easier start.** No known password: the first one is in `first-sign-in.txt` in the data directory (`~/.armada` by default). The setup wizard can finish with **No Repository Yet**. The dashboard, the phone, the TUI and the Harbor app speak English and eight more languages (beta).
+- **An easier start.** No known password: the first one is in `first-sign-in.txt` in the data directory (`~/.armada` by default). The setup wizard can finish with **No Repository Yet**. The dashboard, the phone, the TUI and the Harbor app speak English and thirteen more languages (the TUI has all but Arabic).
 - **Closed by default.** Every caller needs a credential, MCP on your own machine included, and `X-Api-Key` is gone.
 - **Other agents and clients.** Employees take work over the open [A2A](docs/A2A_API.md) protocol, and there are [.NET, TypeScript and Python clients](docs/SDKS.md).
 
@@ -289,7 +289,7 @@ Armada does not replace your agent. It runs it. The comparison is with the work 
 - SQLite (default) or PostgreSQL, with automatic migrations and pre-migration backups.
 - Remote use: an Admiral on another machine ([docs/REMOTE_SERVER.md](docs/REMOTE_SERVER.md)), Armada.Proxy for remote browsers and phones, and Harbors for split mode (experimental).
 - OpenTelemetry export with a collector, Prometheus, Tempo, Loki, and Grafana stack ([docs/TELEMETRY.md](docs/TELEMETRY.md)).
-- [Internationalized](#internationalization) dashboard, TUI, mobile app and Harbor app (English plus eight beta locales).
+- [Internationalized](#internationalization) dashboard, TUI, mobile app and Harbor app (English plus thirteen languages).
 - [Self-rebuild](#rebuilding-armada-from-the-dashboard) from the dashboard when Armada's own source is a vessel.
 
 ---
@@ -997,7 +997,7 @@ See [docs/FLEET_ACTIONS.md](docs/FLEET_ACTIONS.md), [docs/VESSEL_HEALTH.md](docs
 The dashboard, TUI, mobile app and Harbor app support live language selection and locale-aware date, time, and number formatting.
 
 - Locales: English, Spanish, Mandarin (Simplified), Mandarin (Traditional), Cantonese, Japanese, German, French, Italian, Portuguese (Brazil), Russian, Malay, Hindi, and Arabic (right to left).
-- English is the reviewed locale. The other eight are labeled beta in the language pickers until a native speaker has reviewed them; untranslated text falls back to English.
+- English is the reviewed locale. No native speaker has reviewed the other thirteen yet; untranslated text falls back to English.
 - Language selection is available from login, setup, and the authenticated shell, and persists between sessions.
 
 ---

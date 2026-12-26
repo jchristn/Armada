@@ -27,7 +27,7 @@ const CATALOG: I18nCatalog = {
   defaultLocale: 'en',
   supportedLocales: [
     { code: 'en', label: 'English', nativeLabel: 'English', dir: 'ltr' },
-    { code: 'de', label: 'German', nativeLabel: 'Deutsch', dir: 'ltr', beta: true, betaLabel: 'Beta' },
+    { code: 'de', label: 'German', nativeLabel: 'Deutsch', dir: 'ltr' },
   ],
   locales: { de: { phrases: { 'Language': 'Sprache', 'Signing in as {{email}} to {{tenant}}': 'Anmeldung als {{email}} bei {{tenant}}' } } },
 };
@@ -113,12 +113,12 @@ describe('locale', () => {
     await waitFor(async () => expect(await AsyncStorage.getItem(PREF_KEYS.locale)).toBe(JSON.stringify('de')));
   });
 
-  it('the picker lists every supported locale with beta labels', async () => {
+  it('the picker lists every supported locale by its native name', async () => {
     const user = userEvent.setup();
     await render(<ThemeProvider><LocaleProvider serverUrl={null} bundledCatalog={() => CATALOG}><LocalePicker /><Probe /></LocaleProvider></ThemeProvider>);
     await act(async () => { locale!.setLocale('de'); });
     await user.press(screen.getByTestId('locale-picker'));
-    expect(within(await screen.findByTestId('locale-picker-sheet')).getByText('Deutsch (Beta)')).toBeTruthy();
+    expect(within(await screen.findByTestId('locale-picker-sheet')).getByText('Deutsch')).toBeTruthy();
     await user.press(screen.getByTestId('locale-picker-en'));
     expect(locale!.locale).toBe('en');
   });

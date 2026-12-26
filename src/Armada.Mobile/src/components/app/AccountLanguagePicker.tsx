@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { localeOptionLabel } from '@dashboard/i18n/catalog';
 import { ACCOUNT_LANGUAGE_HELP, ACCOUNT_LANGUAGE_LABEL, ACCOUNT_LANGUAGE_NONE, saveAccountLanguage } from '@dashboard/lib/accountLanguage';
 import { useAuth } from '../../auth/AuthContext';
 import { useLegacyServer } from '../../contract/legacy/server';
@@ -34,7 +33,7 @@ export function AccountLanguagePicker() {
         testID="account-language"
         icon="chatbubble-outline"
         title={t(ACCOUNT_LANGUAGE_LABEL)}
-        subtitle={current ? localeOptionLabel(current) : t(ACCOUNT_LANGUAGE_NONE)}
+        subtitle={current ? current.nativeLabel : t(ACCOUNT_LANGUAGE_NONE)}
         onPress={() => setOpen(true)}
       />
       <BottomSheet open={open} title={t(ACCOUNT_LANGUAGE_LABEL)} onClose={() => setOpen(false)} closeLabel={t('Close')} testID="account-language-sheet">
@@ -43,7 +42,7 @@ export function AccountLanguagePicker() {
           <ListRow
             key={item.code}
             testID={`account-language-${item.code}`}
-            title={localeOptionLabel(item)}
+            title={item.nativeLabel}
             subtitle={item.label}
             selected={item.code === account.locale}
             accessory={item.code === account.locale ? <Icon name="checkmark" color="primary" /> : null}

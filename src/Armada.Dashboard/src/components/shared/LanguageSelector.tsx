@@ -1,5 +1,4 @@
 import { useLocale } from '../../context/LocaleContext';
-import { localeOptionLabel } from '../../i18n/runtime';
 
 interface LanguageSelectorProps {
   className?: string;
@@ -32,7 +31,7 @@ export default function LanguageSelector({
       >
         {supportedLocales.map((item) => (
           <option key={item.code} value={item.code}>
-            {localeOptionLabel(item)}
+            {item.nativeLabel}
           </option>
         ))}
       </select>
