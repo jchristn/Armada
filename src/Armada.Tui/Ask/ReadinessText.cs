@@ -31,7 +31,7 @@ namespace Armada.Tui.Ask
                         ? loc.T("{{captain}} is paused until {{time}}. A message is answered after that.", LocalizationArgs.Of("captain", captain, "time", loc.FormatDateTime(readiness.UntilUtc.Value)))
                         : loc.T("{{captain}} is paused. A message is answered when it goes on.", LocalizationArgs.Of("captain", captain));
                 case TurnReadinessEnum.Busy:
-                    return loc.T("Every captain that can answer is busy. A message is answered when one is free.");
+                    return loc.T("Every captain that can answer is busy.  Messages will be held until a captain is available.");
                 default:
                     return "";
             }

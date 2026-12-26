@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useLocale } from '../../context/LocaleContext';
 import type { CaptainSelectionCandidateView, CaptainSelectionStrategy, CaptainTarget, CaptainTargetSource, RuntimeLogin } from 'armada-ai-client/types/models';
 import { describeCaptainTarget, STRATEGY_TEXT } from '../../lib/captainTarget';
-import { loginIdentity, LOGIN_STATUS_TEXT } from '../../lib/runtimeLogins';
+import { captainNameBesideLogin, loginIdentity, LOGIN_STATUS_TEXT } from '../../lib/runtimeLogins';
 import { routingBucketLabel, runsAsBandText, targetSourceText } from '../../lib/usageSelection';
 import './SelectionExplanation.css';
 import { percentOf } from '../../lib/numbers';
@@ -43,7 +43,8 @@ export default function SelectionExplanation({ fields, logins }: SelectionExplan
   const left = percent == null || !Number.isFinite(percent) ? null
     : percentOf(Math.max(0, Math.min(100, percent)) / 100, 0);
   const targetText = describeCaptainTarget(fields.target ?? null, t, {
-    captainName: (id) => (id === fields.selectedCaptainId ? fields.selectedCaptainName : null),
+    captainName: (id) => (id === fields.selectedCaptainId && fields.selectedCaptainName
+      ? captainNameBesideLogin(fields.selectedCaptainName, login ? loginIdentity(login) : null) : null),
     loginName: (id) => { const l = logins.get(id); return l ? loginIdentity(l) : null; },
   });
   // One plain sentence first, so "why this login" needs no reading of the facts below it.
