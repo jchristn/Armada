@@ -356,7 +356,7 @@ export default function Layout() {
           <div className="sidebar-footer">
             <span style={{ fontSize: '0.7em', color: 'var(--text-dim)', opacity: 0.5 }} title={t('Version of this dashboard build.')}>v{__APP_VERSION__}</span>
             {hostedMode && (
-              <span className="sidebar-hosted-badge" style={{ fontSize: '0.7em', color: 'var(--text-dim)', marginLeft: 8 }} title={t('This Admiral is hosted: it is shared by separate accounts, and captains, checks and commands run only on connected Harbors.')}>
+              <span className="sidebar-hosted-badge" style={{ fontSize: '0.7em', color: 'var(--text-dim)', marginInlineStart: 8 }} title={t('This Admiral is hosted: it is shared by separate accounts, and captains, checks and commands run only on connected Harbors.')}>
                 {t('Hosted')}
               </span>
             )}

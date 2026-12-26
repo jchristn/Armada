@@ -21,7 +21,7 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// English template with <c>{{name}}</c> placeholders. It is the phrase key of the shared i18n catalog
-        /// (<c>/i18n/armada.json</c>), so a client translates the template and fills in <see cref="Parameters"/>. Null
+        /// (<c>/dashboard/i18n</c>), so a client translates the template and fills in <see cref="Parameters"/>. Null
         /// when <see cref="Key"/> is null.
         /// </summary>
         public string? Template { get; set; } = null;

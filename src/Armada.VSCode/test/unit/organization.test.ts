@@ -10,8 +10,9 @@ import { OrganizationNode, OrganizationTreeProvider, registerOrganization } from
 import { resourcePage } from '../../src/surfaces/resources/resourceViews';
 import { MockFetch, page, useMock } from '../fakes/fetch';
 import { fake } from '../fakes/vscode';
+import { sharedCatalog } from './sharedCatalog';
 
-const CATALOG = path.resolve(__dirname, '..', '..', '..', '..', 'Armada.Core', 'Resources', 'i18n', 'armada.json');
+const RESOURCES = path.resolve(__dirname, '..', '..', '..', '..', 'Armada.Core', 'Resources');
 
 function employee(id: string, name: string, duties: string[], more: Record<string, unknown> = {}): Record<string, unknown> {
   return { Id: id, Name: name, Title: null, Description: '', Status: 'Active', Duties: duties, ParentEmployeeId: null, Shared: false, HasOffice: false, IsBuiltIn: false, ...more };
@@ -204,7 +205,7 @@ describe('employee records', () => {
 
 describe('organization translations', () => {
   it('has every string in every locale, with the same placeholders', () => {
-    const catalog = JSON.parse(fs.readFileSync(CATALOG, 'utf8')) as I18nCatalog;
+    const catalog = sharedCatalog(RESOURCES);
     const placeholders = (s: string): string[] => (s.match(/\{\{\w+\}\}/g) ?? []).sort();
     const problems: string[] = [];
     for (const { code } of catalog.supportedLocales) {

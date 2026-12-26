@@ -141,7 +141,12 @@
             "ja",
             "zh-Hans",
             "zh-Hant",
-            "yue-Hant"
+            "yue-Hant",
+            "pt-BR",
+            "ru",
+            "ms",
+            "hi",
+            "ar"
           ],
           "enumDescriptions": [
             "%setting.armada.language.auto%",
@@ -153,7 +158,12 @@
             "日本語",
             "简体中文",
             "繁體中文",
-            "粵語"
+            "粵語",
+            "Português (Brasil)",
+            "Русский",
+            "Bahasa Melayu",
+            "हिन्दी",
+            "العربية"
           ],
           "description": "%setting.armada.language%"
         },

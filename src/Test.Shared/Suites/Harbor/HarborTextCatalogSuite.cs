@@ -8,6 +8,7 @@ namespace Test.Shared.Suites.Harbor
     using System.Text.RegularExpressions;
     using Armada.Client.Localization;
     using Armada.Client.Models;
+    using Armada.Core.Services.Localization;
     using Armada.Core.Enums;
     using Armada.Core.Harbor;
     using Armada.Core.Hosting;
@@ -40,7 +41,7 @@ namespace Test.Shared.Suites.Harbor
             {
                 List<TuiTextLiteral> literals = Sources();
                 AssertTrue(literals.Count > 1000, "read " + literals.Count + " literals");
-                None(new TuiTextRules(Catalog(), TextAllowlist.Harbor).NotInCatalog(literals), "Add the text to every locale of src/Armada.Core/Resources/i18n/armada.json (docs/LOCALIZATION.md), or to HarborTextAllowlist with a reason if it is not prose");
+                None(new TuiTextRules(Catalog(), TextAllowlist.Harbor).NotInCatalog(literals), "Add the text to every locale of src/Armada.Core/Resources/i18n (docs/LOCALIZATION.md), or to HarborTextAllowlist with a reason if it is not prose");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "text_is_translated_where_drawn", "No text is joined to other text or has values written into it without HarborText.T", () =>
@@ -105,7 +106,7 @@ namespace Test.Shared.Suites.Harbor
                 AssertEqual("zh-Hant", LocaleChoice.Resolve("AUTO", "zh-TW", loc), "auto, Taiwan system");
                 AssertEqual("yue-Hant", LocaleChoice.Resolve("auto", "zh-HK", loc), "auto, Hong Kong system");
                 AssertEqual("en", LocaleChoice.Resolve("auto", "", loc), "auto, invariant system");
-                AssertEqual("en", LocaleChoice.Resolve("auto", "pt-BR", loc), "auto, a language Armada does not ship");
+                AssertEqual("en", LocaleChoice.Resolve("auto", "pl-PL", loc), "auto, a language Armada does not ship");
                 AssertEqual("ja", LocaleChoice.Resolve("ja", "de-DE", loc), "chosen Japanese on a German system");
                 AssertEqual("fr", LocaleChoice.Resolve(" fr ", "en-US", loc), "chosen French, with blanks");
                 AssertEqual("en", LocaleChoice.Resolve("xx", "de-DE", loc), "an unknown choice");
@@ -114,7 +115,7 @@ namespace Test.Shared.Suites.Harbor
             cases.Add(TuiCase.Sync(Suite, "language_setting_is_checked", "Only auto or the code of a shipped language may be saved", () =>
             {
                 IReadOnlyList<I18nLocaleMeta> locales = Catalog().SupportedLocales;
-                AssertEqual(9, locales.Count, "shipped languages");
+                AssertEqual(LocaleRegistry.Locales.Count, locales.Count, "shipped languages");
                 AssertTrue(LocaleChoice.IsValid("auto", locales) && LocaleChoice.IsValid("", locales) && LocaleChoice.IsValid(null, locales), "auto");
                 foreach (I18nLocaleMeta meta in locales) AssertTrue(LocaleChoice.IsValid(meta.Code, locales), meta.Code);
                 AssertFalse(LocaleChoice.IsValid("de-DE", locales), "an alias is resolved, not saved");
@@ -218,9 +219,9 @@ namespace Test.Shared.Suites.Harbor
             cases.Add(TuiCase.Sync(Suite, "app_ships_the_catalog", "The Harbor app embeds the shared catalog and passes its language to the Admiral", () =>
             {
                 string project = File.ReadAllText(Path.Combine(Folder(), "Armada.Harbor.csproj"));
-                AssertTrue(project.Contains("Resources\\i18n\\armada.json\" LogicalName=\"Armada.Harbor.i18n.armada.json\"", StringComparison.Ordinal), "embedded catalog");
+                AssertTrue(project.Contains("Resources\\i18n\\*.json\" WithCulture=\"false\" LogicalName=\"Armada.Harbor.i18n.%(Filename)%(Extension)\"", StringComparison.Ordinal), "embedded catalog");
                 string text = File.ReadAllText(Path.Combine(Folder(), "HarborText.cs"));
-                AssertTrue(text.Contains("\"Armada.Harbor.i18n.armada.json\"", StringComparison.Ordinal), "HarborText reads it");
+                AssertTrue(text.Contains("\"Armada.Harbor.i18n.\"", StringComparison.Ordinal), "HarborText reads it");
                 string session = File.ReadAllText(Path.Combine(Folder(), "HarborSession.cs"));
                 AssertTrue(session.Contains("options.AcceptLanguage = HarborText.Locale", StringComparison.Ordinal) && session.Contains("Person.AcceptLanguage = locale", StringComparison.Ordinal), "Accept-Language");
             }));
@@ -282,7 +283,7 @@ namespace Test.Shared.Suites.Harbor
 
         private static I18nCatalog Catalog()
         {
-            string json = File.ReadAllText(Path.Combine(DashboardSource.RepoRoot(), "src", "Armada.Core", "Resources", "i18n", "armada.json"));
+            string json = Test.Shared.Infrastructure.CatalogFiles.Text();
             I18nCatalog? catalog = JsonSerializer.Deserialize<I18nCatalog>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             AssertTrue(catalog != null && catalog.Locales.Count >= 8, "catalog locales");
             return catalog!;

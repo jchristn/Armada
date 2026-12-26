@@ -28,6 +28,8 @@ namespace Test.Shared.Suites.Client
         /// </summary>
         private static readonly Dictionary<string, string> _NonSurfaceRequests = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            ["GET /dashboard/i18n/index.json"] = "Languages served with the dashboard, not a REST route",
+            ["GET /dashboard/i18n/p_code.json"] = "Translations served with the dashboard, not a REST route",
             ["GET /dashboard/i18n/armada.json"] = "Static i18n catalog served with the dashboard, not a REST route",
             ["GET /proxy-api/v1/session/context"] = "Armada.Proxy route; against an Admiral the client reads 404 as not behind the proxy",
             ["POST /proxy-api/v1/session/logout-instance"] = "Armada.Proxy route (Switch Deployment)",

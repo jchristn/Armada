@@ -6,7 +6,10 @@ namespace Test.Shared.Suites.Services
     using System.Linq;
     using System.Net;
     using System.Net.Http;
+    using System.Text.RegularExpressions;
     using System.Threading.Tasks;
+    using Armada.Client.Localization;
+    using Armada.Client.Models;
     using Armada.Core;
     using Armada.Core.Models;
     using Armada.Core.Services.Localization;
@@ -44,12 +47,39 @@ namespace Test.Shared.Suites.Services
                 AssertEqual("zh-Hant", PersonLocale.Resolve("zh-TW"));
                 AssertEqual("yue-Hant", PersonLocale.Resolve("zh-HK"));
                 AssertEqual("zh-Hant", PersonLocale.Resolve("ZH-hant-TW"));
+                AssertEqual("yue-Hant", PersonLocale.Resolve("zh-Hant-HK"));
+                AssertEqual("pt-BR", PersonLocale.Resolve("pt-PT"));
+                AssertEqual("ar", PersonLocale.Resolve("ar-MA"));
                 AssertNull(PersonLocale.Resolve("tlh"));
                 AssertNull(PersonLocale.Resolve(""));
                 AssertEqual("fr", PersonLocale.FromAcceptLanguage("tlh, en;q=0.4, fr-CH;q=0.9"));
                 AssertNull(PersonLocale.FromAcceptLanguage("fr;q=0"));
                 AssertNull(PersonLocale.FromAcceptLanguage("*"));
                 AssertNull(PersonLocale.FromAcceptLanguage(null));
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("baseline", "Every language of the baseline is shipped, and only Arabic is written from right to left", () =>
+            {
+                string[] baseline = new string[] { "en", "es", "pt", "fr", "it", "de", "zh", "ar", "ru", "ms", "hi", "ja" };
+                AssertEqual("", String.Join(", ", baseline.Where(tag => LocaleRegistry.Find(tag) == null)), "languages of the baseline that Armada does not ship");
+                AssertEqual("ar", String.Join(", ", LocaleRegistry.Locales.Where(l => l.Dir == "rtl").Select(l => l.Code)), "right to left");
+                return Task.CompletedTask;
+            }));
+
+            cases.Add(Case("complete", "Every language has the messages of the others, with their placeholders and all its plural forms", () =>
+            {
+                I18nCatalog catalog = CatalogFiles.Load();
+                List<string> codes = LocaleRegistry.Locales.Select(l => l.Code).Where(c => c != PersonLocale.Default).ToList();
+                Dictionary<string, Dictionary<string, string>> words = codes.Where(catalog.Locales.ContainsKey).ToDictionary(c => c, c => Words(catalog.Locales[c]));
+                AssertEqual(String.Join(", ", codes), String.Join(", ", words.Keys), "languages with a file");
+                List<string> problems = new List<string>();
+                foreach (string key in words.Values.SelectMany(w => w.Keys).GroupBy(k => k).Where(g => g.Count() > codes.Count / 2).Select(g => g.Key))
+                    foreach (string code in codes)
+                        if (!words[code].TryGetValue(key, out string? text) || String.IsNullOrWhiteSpace(text)) problems.Add(code + " lacks: " + key);
+                        else if (Holes(key).Length > 0 && Holes(key) != Holes(text)) problems.Add(code + " placeholders: " + key);
+                        else if (key.Contains(", plural,", StringComparison.Ordinal)) problems.AddRange(MissingForms(code, text).Select(form => code + " lacks the form '" + form + "': " + key));
+                AssertEqual("", String.Join(Environment.NewLine, problems.Take(40)), problems.Count + " problems");
                 return Task.CompletedTask;
             }));
 
@@ -123,6 +153,25 @@ namespace Test.Shared.Suites.Services
             HttpResponseMessage response = await fx.AuthClient.PutAsync("/api/v1/users/" + userId, JsonHelper.ToJsonContent(body)).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.InternalServerError) AssertTrue(false, await response.Content.ReadAsStringAsync().ConfigureAwait(false));
             return response.StatusCode;
+        }
+
+        private static Dictionary<string, string> Words(I18nLocalePack pack)
+        {
+            Dictionary<string, string> words = new Dictionary<string, string>(pack.Terms ?? new Dictionary<string, string>());
+            foreach (Dictionary<string, string>? part in new Dictionary<string, string>?[] { pack.Sections, pack.Phrases })
+                foreach (KeyValuePair<string, string> entry in part ?? new Dictionary<string, string>()) words[entry.Key] = entry.Value;
+            return words;
+        }
+
+        private static string Holes(string text)
+        {
+            return String.Join(",", Regex.Matches(text, @"\{\{\s*(\w+)\s*\}\}|\{(\w+), plural,").Select(m => m.Value).Distinct().OrderBy(v => v, StringComparer.Ordinal));
+        }
+
+        private static IEnumerable<string> MissingForms(string code, string text)
+        {
+            long[] counts = new long[] { 0, 1, 2, 3, 5, 11, 21, 100 };
+            return counts.Select(n => PluralRules.Select(code, n)).Append("other").Distinct().Where(form => !Regex.IsMatch(text, "\\b" + form + "\\s*\\{"));
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, Func<Task> body)

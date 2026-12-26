@@ -489,7 +489,7 @@ export default function BlackBoxPanel({ missionId, voyageId, entryId, fallbackRe
             {improvements.map((imp, i) => (
               <li key={`${imp.ruleId ?? ''}-${i}`}>
                 {imp.area && <strong>{imp.area}: </strong>}{imp.hypothesis}
-                {imp.severity && imp.severity !== 'Unknown' && <span className="blackbox-chip" style={{ marginLeft: '0.3rem' }}>{t(imp.severity)}</span>}
+                {imp.severity && imp.severity !== 'Unknown' && <span className="blackbox-chip" style={{ marginInlineStart: '0.3rem' }}>{t(imp.severity)}</span>}
                 {imp.knownIssue && <span className="text-dim"> ({imp.knownIssue})</span>}
                 {imp.evidence && <div className="text-dim" style={{ fontSize: '0.82rem' }}>{imp.evidence}</div>}
                 {!!imp.sourcePointers?.length && <div className="mono text-dim" style={{ fontSize: '0.78rem' }}>{imp.sourcePointers.join(', ')}</div>}
@@ -506,8 +506,8 @@ export default function BlackBoxPanel({ missionId, voyageId, entryId, fallbackRe
               <div key={p.id} className="blackbox-path" data-path-id={p.id}>
                 <div className="blackbox-path-body">
                   <div><strong>{p.rank}. {p.title}</strong>
-                    {p.risk && p.risk !== 'Unknown' && <span className="blackbox-chip" style={{ marginLeft: '0.35rem' }}>{t('Risk: {{risk}}', { risk: t(p.risk) })}</span>}
-                    {p.dataLossRisk && <span className="blackbox-chip blackbox-chip-danger" style={{ marginLeft: '0.35rem' }}>{t('Data loss risk')}</span>}
+                    {p.risk && p.risk !== 'Unknown' && <span className="blackbox-chip" style={{ marginInlineStart: '0.35rem' }}>{t('Risk: {{risk}}', { risk: t(p.risk) })}</span>}
+                    {p.dataLossRisk && <span className="blackbox-chip blackbox-chip-danger" style={{ marginInlineStart: '0.35rem' }}>{t('Data loss risk')}</span>}
                   </div>
                   {p.notApplicableReason && <div className="blackbox-path-not-applicable" data-testid="blackbox-path-not-applicable">{p.notApplicableReason}</div>}
                   {p.expectedOutcome && <div className="text-dim">{p.expectedOutcome}</div>}

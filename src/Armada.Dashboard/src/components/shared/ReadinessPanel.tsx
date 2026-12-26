@@ -163,11 +163,11 @@ export default function ReadinessPanel(props: ReadinessPanelProps) {
             <div className="readiness-checklist">
               <div className="readiness-section-title">
                 Setup checklist
-                <span className="text-dim" style={{ marginLeft: '0.5rem', fontWeight: 400 }}>
+                <span className="text-dim" style={{ marginInlineStart: '0.5rem', fontWeight: 400 }}>
                   {readiness.setupChecklistSatisfiedCount}/{readiness.setupChecklistTotalCount} complete
                 </span>
                 {readiness.setupChecklistSatisfiedCount < readiness.setupChecklistTotalCount && (
-                  <Link to={`/vessels/${readiness.vesselId}/onboarding`} className="btn btn-sm" style={{ marginLeft: '0.75rem' }} title={t('Open this vessel\'s onboarding page to work through the remaining checklist items.')}>
+                  <Link to={`/vessels/${readiness.vesselId}/onboarding`} className="btn btn-sm" style={{ marginInlineStart: '0.75rem' }} title={t('Open this vessel\'s onboarding page to work through the remaining checklist items.')}>
                     Open Onboarding
                   </Link>
                 )}

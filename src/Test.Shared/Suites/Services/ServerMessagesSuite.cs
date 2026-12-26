@@ -268,8 +268,7 @@ namespace Test.Shared.Suites.Services
 
         private static ServerMessageCatalog Catalog()
         {
-            using FileStream stream = File.OpenRead(Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", "Armada.Core", "Resources", "i18n", "armada.json"));
-            return new ServerMessageCatalog(stream);
+            return new ServerMessageCatalog(Test.Shared.Infrastructure.CatalogFiles.Open);
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, Action body)

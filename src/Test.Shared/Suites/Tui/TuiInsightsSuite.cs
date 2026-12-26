@@ -52,7 +52,7 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "words_are_translated", "Names, titles and words of Insights are in every locale", () =>
             {
-                I18nCatalog catalog = System.Text.Json.JsonSerializer.Deserialize<I18nCatalog>(File.ReadAllText(Path.Combine(DashboardSource.RepoRoot(), "src", "Armada.Core", "Resources", "i18n", "armada.json")), new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+                I18nCatalog catalog = System.Text.Json.JsonSerializer.Deserialize<I18nCatalog>(Test.Shared.Infrastructure.CatalogFiles.Text(), new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
                 List<string> words = InsightWords.All.Concat(InsightsService.Definitions().Select(d => d.Name)).Concat(Enum.GetValues<InsightViewEnum>().SelectMany(v => TuiInsightsFixtures.Report(v).Tables.Select(t => t.Title)))
                     .Concat(InsightRange.All.Select(r => r.Value)).Concat(InsightRange.All.Select(r => InsightRange.Before(r.Key))).Distinct().ToList();
                 foreach (KeyValuePair<string, I18nLocalePack> locale in catalog.Locales)

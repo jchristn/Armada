@@ -8,6 +8,7 @@ import { browserPlatform } from './platform/browserPlatform';
 import './index.css';
 import './a11y.css';
 import './responsive.css';
+import './rtl.css';
 
 // The shared API client is host-agnostic; the dashboard supplies its server origin and browser services here.
 configureClient({ baseUrl: import.meta.env.VITE_ARMADA_SERVER_URL || '', platform: browserPlatform });

@@ -5,7 +5,7 @@
  */
 
 import offlineWords from './offlineWords.json';
-import { CATALOG_PATH, fetchCatalog, formatIcuPlurals, I18nCatalog, interpolate, normalizeLocale, translateText } from '@dashboard/i18n/catalog';
+import { formatIcuPlurals, getLocaleMeta, I18nCatalog, interpolate, loadLocale, normalizeLocale, translateText } from '@dashboard/i18n/catalog';
 import { setNumberLocale } from '@dashboard/lib/numbers';
 
 /** Values a template's {{placeholders}} and ICU plurals take. */
@@ -19,6 +19,11 @@ let _Locale = 'en';
 /** The active locale ("en" when untranslated). */
 export function activeLocale(): string {
   return _Catalog ? _Locale : 'en';
+}
+
+/** Which way the active language is written, for the dir attribute of a webview. */
+export function activeDirection(): 'ltr' | 'rtl' {
+  return getLocaleMeta(activeLocale(), _Catalog).dir;
 }
 
 /**
@@ -65,7 +70,7 @@ export async function loadCatalog(baseUrl: string, language: string): Promise<bo
     useCatalog(null, 'en');
     return false;
   }
-  const catalog = await fetchCatalog(`${baseUrl.replace(/\/+$/, '')}${CATALOG_PATH}`);
+  const catalog = await loadLocale(baseUrl.replace(/\/+$/, ''), language, null);
   if (catalog) useCatalog(catalog, language);
   else if (!_Catalog || _Locale !== normalizeLocale(language, OFFLINE)) useOfflineWords(language);
   return activeLocale() !== 'en';

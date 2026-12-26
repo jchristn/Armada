@@ -112,7 +112,7 @@ namespace Armada.Tui
             prefs.Load();
             ThemeService theme = new ThemeService();
             if (options.Utf8Probe != null) theme.Utf8Probe = options.Utf8Probe;
-            LocalizationService loc = new LocalizationService();
+            LocalizationService loc = new LocalizationService { LeftToRightOnly = true };
             ITerminalOutput terminal = new BackendTerminalOutput(backend);
             ICredentialStore creds = credentials ?? CredentialStoreFactory.Create();
             ServerProfile profile = ResolveProfile(prefs, options);
@@ -365,7 +365,7 @@ namespace Armada.Tui
                 _App.Theme = Context.Theme.TuiKitTheme;
                 Shell.ApplyTheme(t);
             };
-            Context.Loc.Changed += (s, e) => Shell.Login.RefreshPickers();
+            Context.Loc.Changed += (s, e) => Context.Dispatcher.Post(() => Shell.Login.RefreshPickers());
 
             Context.Events.Subscribe("*", message =>
             {

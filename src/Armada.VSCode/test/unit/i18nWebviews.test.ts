@@ -11,10 +11,11 @@ import { buildChatView } from '../../src/surfaces/ask/askViewModel';
 import { chatWords } from '../../src/surfaces/ask/chatWords';
 import { renderDetailHtml } from '../../src/surfaces/ops/detailHtml';
 import { displayStrings } from './webviewStrings';
+import { sharedCatalog } from './sharedCatalog';
 
 // out/test/unit -> the extension root, and the Admiral's shared catalog beside it.
 const ROOT = path.resolve(__dirname, '..', '..', '..');
-const CATALOG = path.resolve(ROOT, '..', 'Armada.Core', 'Resources', 'i18n', 'armada.json');
+const RESOURCES = path.resolve(ROOT, '..', 'Armada.Core', 'Resources');
 
 /** The chat and the webviews. `true`: the page translates the labels it is given. */
 const SOURCES: Array<[file: string, drawn: boolean]> = [
@@ -37,7 +38,7 @@ const FROM_DATA = ['Pending', 'Approved', 'Denied', 'Executed', 'Failed', 'Expir
 /** Product and file names that read the same in every language. */
 const SAME = new Set(['Weathertop URL', 'Markdown', 'JSON', '{{model}} / {{effort}}']);
 
-const catalog = JSON.parse(fs.readFileSync(CATALOG, 'utf8')) as I18nCatalog;
+const catalog = sharedCatalog(RESOURCES);
 const keys = [...new Set([...SOURCES.flatMap(([file, drawn]) => displayStrings(path.join(ROOT, file), drawn)), ...EXECUTIVE_RECORD_KEYS, ...FROM_DATA])].filter((key) => /[A-Za-z]/.test(key) && !SAME.has(key));
 const placeholders = (text: string): string => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).concat(/\{\s*count\s*,\s*plural/.test(text) ? ['count:plural'] : []).sort().join(',');
 
@@ -80,11 +81,11 @@ describe('chat and webview translations', () => {
   it('shows the chat and a detail page in the display language', () => {
     useCatalog(catalog, 'de');
     const html = chatHtml('n', true);
-    assert.ok(html.includes('<html lang="de">'));
+    assert.ok(html.includes('<html lang="de" dir="ltr">'));
     assert.ok(!html.includes('"Approve"') && !html.includes('Ask about your fleet'));
     const view = buildChatView(initialConversation(), true, null, { speaker: 'Ada', userId: null, employeeName: () => null });
     assert.ok(view.working.includes('Ada') && !view.working.includes('is working'), view.working);
     const page = renderDetailHtml({ title: 'M', actions: [], sections: [{ kind: 'progress', done: 1, failed: 0, running: 2, total: 4 }] }, 'n');
-    assert.ok(page.includes('<html lang="de">') && !page.includes('running'), page.slice(-400));
+    assert.ok(page.includes('<html lang="de" dir="ltr">') && !page.includes('running'), page.slice(-400));
   });
 });

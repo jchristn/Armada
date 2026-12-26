@@ -69,7 +69,7 @@ namespace Test.Shared.Suites.Tui
                 List<TuiTextLiteral> literals = Sources();
                 AssertTrue(literals.Count > 10000, "read " + literals.Count + " literals");
                 TuiTextRules rules = new TuiTextRules(Catalog());
-                None(rules.NotInCatalog(literals), "Add the text to every locale of src/Armada.Core/Resources/i18n/armada.json (docs/LOCALIZATION.md), or to TuiTextAllowlist with a reason if it is not prose");
+                None(rules.NotInCatalog(literals), "Add the text to every locale of src/Armada.Core/Resources/i18n (docs/LOCALIZATION.md), or to TuiTextAllowlist with a reason if it is not prose");
             }));
 
             cases.Add(TuiCase.Sync(Suite, "text_is_translated_where_drawn", "No text is joined to other text or has values written into it without asking the catalog", () =>
@@ -159,7 +159,7 @@ namespace Test.Shared.Suites.Tui
 
         private static I18nCatalog Catalog()
         {
-            string json = File.ReadAllText(Path.Combine(DashboardSource.RepoRoot(), "src", "Armada.Core", "Resources", "i18n", "armada.json"));
+            string json = Test.Shared.Infrastructure.CatalogFiles.Text();
             I18nCatalog? catalog = JsonSerializer.Deserialize<I18nCatalog>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             AssertTrue(catalog != null && catalog.Locales.Count >= 8, "catalog locales");
             return catalog!;

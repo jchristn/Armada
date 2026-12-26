@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import { translateTemplate, type I18nCatalog } from '../i18n/runtime';
 import type { InboxItem } from 'armada-ai-client/types/models';
 import { DEPLOYMENT_APPROVAL_TEMPLATES, deploymentApprovalLabel, inboxItemTitle } from './deploymentApprovalLabel';

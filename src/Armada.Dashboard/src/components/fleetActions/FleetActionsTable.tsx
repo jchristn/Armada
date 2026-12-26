@@ -121,7 +121,7 @@ export default function FleetActionsTable({ startRunOnMount, onRunFlowStarted }:
       render: (a) => (
         <>
           <strong>{a.name}</strong>
-          {!a.active && <span className="tag cancelled" style={{ marginLeft: '0.4rem' }} title={t('This action is inactive: it was deleted (built-ins are hidden rather than removed) and is not offered when starting a run.')}>{t('Hidden')}</span>}
+          {!a.active && <span className="tag cancelled" style={{ marginInlineStart: '0.4rem' }} title={t('This action is inactive: it was deleted (built-ins are hidden rather than removed) and is not offered when starting a run.')}>{t('Hidden')}</span>}
         </>
       ),
     },
@@ -141,7 +141,7 @@ export default function FleetActionsTable({ startRunOnMount, onRunFlowStarted }:
             title={t(KIND_DESCRIPTIONS[a.kind])}
           />
           {isReportOnly(a) && (
-            <span style={{ marginLeft: '0.35rem' }}>
+            <span style={{ marginInlineStart: '0.35rem' }}>
               <CodeStatusBadge label={t('Report-only')} tone="skipped" icon="info" title={t('Audit or Research mission: captains change nothing, and each vessel report is kept on the run.')} />
             </span>
           )}

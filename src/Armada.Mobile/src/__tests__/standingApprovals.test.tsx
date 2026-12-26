@@ -3,7 +3,7 @@ import { join } from 'path';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as client from 'armada-ai-client';
 import type { StandingApproval } from 'armada-ai-client/types/models';
-import catalog from '@armada-i18n/armada.json';
+import catalog from './support/catalog';
 import { STANDING_ACT_TEXT, STANDING_SCOPE_TEXT } from '@dashboard/lib/standingApprovals';
 import { StandingApprovalsTab } from '../screens/system/StandingApprovalsTab';
 import { renderW4, resetW4 } from '../test/w4';
@@ -36,6 +36,6 @@ it('has its words in every locale', () => {
   const keys = [...text.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1].replace(/\\'/g, "'"));
   keys.push(...Object.values(STANDING_ACT_TEXT), ...Object.values(STANDING_SCOPE_TEXT), 'Auto-approve');
   const locales = (catalog as unknown as { locales: Record<string, { terms?: Record<string, string>; phrases?: Record<string, string> }> }).locales;
-  const missing = ['es', 'zh-Hans', 'zh-Hant', 'yue-Hant', 'ja', 'de', 'fr', 'it'].flatMap((code) => keys.filter((key) => !(locales[code]?.phrases?.[key] ?? locales[code]?.terms?.[key])).map((key) => `${code}: ${key}`));
+  const missing = Object.keys(catalog.locales).flatMap((code) => keys.filter((key) => !(locales[code]?.phrases?.[key] ?? locales[code]?.terms?.[key])).map((key) => `${code}: ${key}`));
   expect(missing).toEqual([]);
 });

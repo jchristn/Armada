@@ -4,7 +4,7 @@
  * and links run extension commands through the host, which accepts only armada.* commands. Pure, for tests.
  */
 
-import { activeLocale, t, tf } from '../../i18n';
+import { activeDirection, activeLocale, t, tf } from '../../i18n';
 import { renderMarkdown } from '../ask/markdown';
 
 /** Tone of a status pill. */
@@ -160,7 +160,7 @@ ${page.sections.map(renderSection).join('\n')}`;
 /** The whole page. Updates arrive as {type:'update', html} messages and replace #content in place. */
 export function renderDetailHtml(page: DetailPage, nonce: string): string {
   return `<!DOCTYPE html>
-<html lang="${escapeHtml(activeLocale())}">
+<html lang="${escapeHtml(activeLocale())}" dir="${activeDirection()}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">

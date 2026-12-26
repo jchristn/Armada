@@ -180,7 +180,7 @@ called Translator.
    in this document, [EMPLOYEES.md](EMPLOYEES.md#built-in-employees), [REST_API.md](REST_API.md#employees) and
    [TELEMETRY.md](TELEMETRY.md#metrics). After that the compiler asks for the words of the dashboard
    (`src/Armada.Dashboard/src/lib/duties.ts`) and the extension (`organizationText.ts`), and their tests ask for a
-   translation of each new text in every locale of `src/Armada.Core/Resources/i18n/armada.json`. The MCP schemas and the
+   translation of each new text in every locale of `src/Armada.Core/Resources/i18n`. The MCP schemas and the
    OpenAPI document read the enum.
 
 6. Regenerate the Python SDK:

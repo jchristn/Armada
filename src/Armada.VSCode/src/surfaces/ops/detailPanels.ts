@@ -9,7 +9,7 @@ import * as vscode from 'vscode';
 import { ApiError, downloadArtifact, enumerateArtifacts, enumerateFindings, explainAssignment, getArtifact, getCaptain, getCaptainLog, getCaptainSelection, getMergeEntry, getMission, getMissionLog, getPlanFit, getReport, getStandingOrder, getVoyage, getWake, listMissionSummaries } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
 import type { Mission, MissionAssignmentExplanation, MissionSummary } from 'armada-ai-client/types/models';
-import { activeLocale, t } from '../../i18n';
+import { activeDirection, activeLocale, t } from '../../i18n';
 import { describeError } from '../../transport/errors';
 import { getMissionAttempts, getRuntimeLogin } from '../../transport/hostClient';
 import { openAsPage } from '../dashboard/pageRouting';
@@ -273,7 +273,7 @@ function titleFor(kind: DetailKind, id: string, store: OpsStore): string {
 }
 
 function shell(title: string, body: string): string {
-  return `<!DOCTYPE html><html lang="${escapeHtml(activeLocale())}"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+  return `<!DOCTYPE html><html lang="${escapeHtml(activeLocale())}" dir="${activeDirection()}"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <style>body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); padding: 16px 20px; } .muted { color: var(--vscode-descriptionForeground); } .error { color: var(--vscode-errorForeground); }</style>
 </head><body><h1 style="font-size:1.35em;font-weight:600">${escapeHtml(title)}</h1>${body}</body></html>`;
 }

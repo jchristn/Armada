@@ -5,7 +5,7 @@
    under the open sidebar at 900px. */
 @media (max-width: 1036px) {
     .top-bar { gap: 0.5rem; padding: 0 0.75rem; min-width: 0; }
-    .top-bar .top-bar-server-url { margin-left: -0.5rem; }
+    .top-bar .top-bar-server-url { margin-inline-start: -0.5rem; }
     .top-bar .auth-badge-tenant,
     .top-bar .auth-badge-user,
     .top-bar .discord-link,

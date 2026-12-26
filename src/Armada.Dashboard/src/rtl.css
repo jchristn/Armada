@@ -1,0 +1,23 @@
+/*
+ * Languages written from right to left (Arabic). The other style sheets use logical properties (margin-inline-start,
+ * inset-inline-end, text-align: start), which turn around with the dir attribute of the page. Here is what does not.
+ */
+[dir="rtl"] { --inline-dir: -1; }
+
+/* Time runs from left to right in charts, and their hover boxes and labels are placed by a distance from the left. */
+[dir="rtl"] :is(
+    .mission-history-chart-container, .request-chart-shell, .concurrency-chart, .harbor-metrics-chart, .insight-chart,
+    .interval-chart, .usage-chart-svg, .tok-heat-grid, .vhist-heatmap-scroll, .mflow-canvas-wrap, .org-canvas-wrap
+) { direction: ltr; }
+[dir="rtl"] :is(.mflow-node, .mflow-label, .org-card) { direction: rtl; }
+
+/* Code, identifiers, paths and logs read from left to right, each as one piece within a sentence. */
+[dir="rtl"] :is(code, kbd, samp, .mono, .org-card-toggle) { direction: ltr; unicode-bidi: isolate; }
+[dir="rtl"] pre { direction: ltr; text-align: left; }
+
+/* What a person typed or named keeps the direction of its own first letter. */
+[dir="rtl"] :is(input, textarea, [data-i18n-skip="true"], .approval-words, .ask-thread-name, .choice-help) { unicode-bidi: plaintext; }
+[dir="rtl"] .markdown :is(p, li, h1, h2, h3, h4) { unicode-bidi: plaintext; }
+
+/* Arrows that point along the line. */
+[dir="rtl"] .rtl-flip { display: inline-block; transform: scaleX(-1); }

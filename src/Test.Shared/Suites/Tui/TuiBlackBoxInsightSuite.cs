@@ -458,9 +458,8 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "text_is_translated", "Text put together from parts (overlap preview, recurrence) is in the person's language", () =>
             {
-                string path = System.IO.Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", "Armada.Core", "Resources", "i18n", "armada.json");
                 LocalizationService loc = new LocalizationService();
-                loc.SetCatalog(ArmadaJson.Deserialize<I18nCatalog>(System.IO.File.ReadAllText(path)));
+                loc.SetCatalog(ArmadaJson.Deserialize<I18nCatalog>(Test.Shared.Infrastructure.CatalogFiles.Text()));
                 loc.SetLocale("de");
                 MissionOverlapPreview preview = new MissionOverlapPreview { VesselId = "vsl_1", WarningCount = 1, LikelyFileCount = 2, ActiveMissionsCompared = 3 };
                 string text = BlackBoxInsightText.Preview(preview, null, loc);

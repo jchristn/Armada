@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import type { Employee } from 'armada-ai-client/types/models';
 import type { I18nCatalog } from '../i18n/runtime';
 import { DUTIES, DUTY_DESCRIPTIONS, DUTY_EXPLANATION, DUTY_LABELS, DUTY_NAME_PREFIX, dutyName, employeeAllowed, makeDefaultDuty, toggleDuty } from './duties';

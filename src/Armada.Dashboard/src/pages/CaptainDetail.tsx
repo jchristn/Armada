@@ -711,10 +711,10 @@ export default function CaptainDetail() {
               {logEntries.map((entry, i) => (
                 <div key={i} style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', padding: '1px 0' }}>
                   {entry.isToolCall && entry.toolName ? (
-                    <span className="tag" style={{ background: '#2a2a4a', color: '#9ad', marginRight: 6 }}>{t('tool')}: {entry.toolName}</span>
+                    <span className="tag" style={{ background: '#2a2a4a', color: '#9ad', marginInlineEnd: 6 }}>{t('tool')}: {entry.toolName}</span>
                   ) : null}
                   <span>{entry.text}</span>
-                  {entry.redacted ? <span className="tag stalled" style={{ marginLeft: 6 }}>{t('redacted')}</span> : null}
+                  {entry.redacted ? <span className="tag stalled" style={{ marginInlineStart: 6 }}>{t('redacted')}</span> : null}
                 </div>
               ))}
             </div>

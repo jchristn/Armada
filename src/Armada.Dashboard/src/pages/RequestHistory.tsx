@@ -400,7 +400,7 @@ export default function RequestHistory() {
             <span className="collapsible-caret" aria-hidden="true">{filtersExpanded ? '▾' : '▸'}</span>
             <span className="collapsible-title">{t('Filters')}</span>
             {hasActiveFilters && <span className="filter-active-pill" title={t('At least one filter besides the time range is narrowing the list.')}>{t('Active')}</span>}
-            <span className="text-dim" style={{ marginLeft: 'auto', fontWeight: 400 }}>
+            <span className="text-dim" style={{ marginInlineStart: 'auto', fontWeight: 400 }}>
               {t('Constrain the paginated request table without leaving the dashboard.')}
             </span>
           </button>
@@ -408,7 +408,7 @@ export default function RequestHistory() {
             <button
               className="btn btn-sm"
               onClick={() => { setFilters(defaultFilters); setPageNumber(1); }}
-              style={{ marginLeft: '0.75rem' }}
+              style={{ marginInlineStart: '0.75rem' }}
               title={t('Clear every filter and go back to the last 24 hours.')}
             >
               {t('Reset')}

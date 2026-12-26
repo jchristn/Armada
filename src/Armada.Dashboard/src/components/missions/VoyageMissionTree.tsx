@@ -52,7 +52,7 @@ export default function VoyageMissionTree({ voyageId, missionLimit }: VoyageMiss
             <span className="mission-tree-stages" aria-label={t('Pipeline stages')}>
               {[node.mission, ...node.stages].map((stage, index) => (
                 <span key={stage.id} className="mission-tree-stage-step">
-                  {index > 0 && <span className="text-dim" aria-hidden="true">&rarr;</span>}
+                  {index > 0 && <span className="text-dim rtl-flip" aria-hidden="true">&rarr;</span>}
                   <Link to={`/missions/${encodeURIComponent(stage.id)}`} className={`tag ${stage.status.toLowerCase()} mission-tree-stage`}
                     title={t('{{stage}} stage: {{status}}', { stage: stageLabel(stage), status: t(stage.status) })}>
                     {t(stageLabel(stage))}

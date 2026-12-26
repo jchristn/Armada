@@ -646,7 +646,7 @@ No state is shown by color alone. Statuses carry a symbol and their name (`+ Com
 
 At the 80x24 minimum the sidebar is hidden (`Ctrl+B` shows it over the screen), between 90 and 109 columns it shows icons, and from 110 columns it is full. The status bar always keeps the Help hint visible (`? Help`, or `F1 Help` while a text field has focus), and the header gives Needs You and the bell priority over your user and tenant name. Tables give their title or name column room first; ID columns shrink with the middle cut out (`msn_0...WXYZ4`) and are the first columns dropped when a table is narrow, so open a row or press `y` to copy a full ID.
 
-The language picker uses the dashboard's catalog (served at `/dashboard/i18n/armada.json`) and the same nine languages, including Simplified and Traditional Chinese, Cantonese, and Japanese; widths are measured in terminal cells, so CJK text lines up.
+The language picker uses the dashboard's catalog (served under `/dashboard/i18n/`) and the same languages except Arabic, which terminals do not lay out reliably, including Simplified and Traditional Chinese, Cantonese, and Japanese; widths are measured in terminal cells, so CJK text lines up.
 
 The screenshots on this page and in the README are rendered by `scripts/tui/capture-screenshots.sh`: it seeds the demo Admiral ([DEMO_ADMIRAL.md](DEMO_ADMIRAL.md)) into a temporary folder, starts it on port 39410 (`--port` chooses another), runs `armada tui` at 120x40 in a pseudo-terminal for each screen, and draws each frame to `assets/screenshot-tui-N.png` with one font and one dark palette. The shots, their routes and keys are listed in `scripts/tui/capture-screenshots.py` (`--list`); `--only screenshot-tui-2` retakes one.
 

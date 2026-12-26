@@ -184,7 +184,7 @@ export default function DockDetail() {
             {anchors.recentPathCommits && anchors.recentPathCommits.length > 0 && (
               <div style={{ marginTop: 8 }}>
                 <div className="text-muted" style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', marginBottom: 4 }} title={t('Recent commits that touched the files the mission names, as path: hash subject.')}>{t('Recent Commits On Relevant Paths')}</div>
-                <ul className="mono" style={{ margin: 0, paddingLeft: 18 }}>
+                <ul className="mono" style={{ margin: 0, paddingInlineStart: 18 }}>
                   {anchors.recentPathCommits.map((c, i) => <li key={i}>{c}</li>)}
                 </ul>
               </div>
@@ -192,7 +192,7 @@ export default function DockDetail() {
             {anchors.subjectTermsPresent && anchors.subjectTermsPresent.length > 0 && (
               <div style={{ marginTop: 8 }}>
                 <div className="text-muted" style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', marginBottom: 4 }} title={t('Words from the mission description that already appear in the repository, hinting that some of the work may exist.')}>{t('Subject Terms Already In Tree')}</div>
-                <div>{anchors.subjectTermsPresent.map((term, i) => <span key={i} className="tag" style={{ marginRight: 4 }}>{term}</span>)}</div>
+                <div>{anchors.subjectTermsPresent.map((term, i) => <span key={i} className="tag" style={{ marginInlineEnd: 4 }}>{term}</span>)}</div>
               </div>
             )}
           </div>

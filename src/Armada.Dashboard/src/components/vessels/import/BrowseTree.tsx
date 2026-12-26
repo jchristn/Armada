@@ -80,7 +80,7 @@ export default function BrowseTree({ selected, onToggle, allowWorktrees }: Brows
 
   function renderEntries(entries: VesselBrowseEntry[], depth: number) {
     if (entries.length === 0) {
-      return <li className="browse-tree-empty text-dim" style={{ paddingLeft: `${depth * 1.1 + 1.6}rem` }}>{t('No subdirectories')}</li>;
+      return <li className="browse-tree-empty text-dim" style={{ paddingInlineStart: `${depth * 1.1 + 1.6}rem` }}>{t('No subdirectories')}</li>;
     }
     return entries.map((entry) => {
       const node = nodes[entry.path];
@@ -88,7 +88,7 @@ export default function BrowseTree({ selected, onToggle, allowWorktrees }: Brows
       const checked = selected.includes(entry.path);
       return (
         <li key={entry.path} className="browse-tree-item">
-          <div className="browse-tree-row" style={{ paddingLeft: `${depth * 1.1}rem` }}>
+          <div className="browse-tree-row" style={{ paddingInlineStart: `${depth * 1.1}rem` }}>
             {entry.hasSubdirectories && !entry.isGitRepository ? (
               <button
                 type="button"
@@ -112,15 +112,15 @@ export default function BrowseTree({ selected, onToggle, allowWorktrees }: Brows
           </div>
           {node?.expanded && (
             <ul className="browse-tree-children">
-              {node.loading && <li className="text-dim browse-tree-empty" style={{ paddingLeft: `${(depth + 1) * 1.1 + 1.6}rem` }}><LoadingIndicator compact label={t('Loading...')} /></li>}
+              {node.loading && <li className="text-dim browse-tree-empty" style={{ paddingInlineStart: `${(depth + 1) * 1.1 + 1.6}rem` }}><LoadingIndicator compact label={t('Loading...')} /></li>}
               {node.error && (
-                <li className="field-error browse-tree-empty" style={{ paddingLeft: `${(depth + 1) * 1.1 + 1.6}rem` }}>
+                <li className="field-error browse-tree-empty" style={{ paddingInlineStart: `${(depth + 1) * 1.1 + 1.6}rem` }}>
                   {node.error}{' '}
                   <button type="button" className="btn btn-sm" onClick={() => void loadNode(entry)} title={t('Try listing this folder again.')}>{t('Retry')}</button>
                 </li>
               )}
               {node.entries && renderEntries(node.entries, depth + 1)}
-              {node.truncated && <li className="text-dim browse-tree-empty browse-tree-truncated" style={{ paddingLeft: `${(depth + 1) * 1.1 + 1.6}rem` }}>{t('This folder has more subdirectories than can be listed. Open a narrower folder to see the rest.')}</li>}
+              {node.truncated && <li className="text-dim browse-tree-empty browse-tree-truncated" style={{ paddingInlineStart: `${(depth + 1) * 1.1 + 1.6}rem` }}>{t('This folder has more subdirectories than can be listed. Open a narrower folder to see the rest.')}</li>}
             </ul>
           )}
         </li>

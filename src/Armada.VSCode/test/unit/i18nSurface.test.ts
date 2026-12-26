@@ -8,11 +8,12 @@ import { describeStatus } from '../../src/connection/statusBar';
 import { loadCatalog, t, useCatalog, useOfflineWords } from '../../src/i18n';
 import { rawStrings, sourceFiles } from './surfaceStrings';
 import { displayStrings } from './webviewStrings';
+import { sharedCatalog } from './sharedCatalog';
 
 // out/test/unit -> the extension root, and the Admiral's shared catalog beside it.
 const ROOT = path.resolve(__dirname, '..', '..', '..');
-const CATALOG = path.resolve(ROOT, '..', 'Armada.Core', 'Resources', 'i18n', 'armada.json');
-const catalog = JSON.parse(fs.readFileSync(CATALOG, 'utf8')) as I18nCatalog;
+const RESOURCES = path.resolve(ROOT, '..', 'Armada.Core', 'Resources');
+const catalog = sharedCatalog(RESOURCES);
 
 /** Not for a person, or the same in every language: a file that is all of it, or a file and the start of the string. */
 const TECHNICAL: Array<[file: string, start: string]> = [

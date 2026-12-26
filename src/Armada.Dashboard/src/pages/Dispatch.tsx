@@ -218,7 +218,7 @@ export default function Dispatch() {
             <div className="alert" style={{ marginBottom: '1rem' }}>
               {t(dispatchPrefillNotice(location.state as DispatchPrefillState | null) ?? '')}
               {objectiveId && (
-                <button type="button" className="btn btn-sm" style={{ marginLeft: '0.75rem' }} onClick={() => navigate(`/backlog/${objectiveId}`)} title={t('Open the backlog item this dispatch was started from. The voyage you create is linked to it.')}>
+                <button type="button" className="btn btn-sm" style={{ marginInlineStart: '0.75rem' }} onClick={() => navigate(`/backlog/${objectiveId}`)} title={t('Open the backlog item this dispatch was started from. The voyage you create is linked to it.')}>
                   {t('Open Backlog Item')}
                 </button>
               )}

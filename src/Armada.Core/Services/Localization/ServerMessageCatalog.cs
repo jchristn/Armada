@@ -30,21 +30,23 @@ namespace Armada.Core.Services.Localization
         #region Constructors-and-Factories
 
         /// <summary>
-        /// Read the shared catalog.
+        /// Read the shared catalog, one language at a time.
         /// </summary>
-        /// <param name="catalog">The catalog's JSON (<c>armada.json</c>). The caller disposes the stream.</param>
-        /// <exception cref="ArgumentNullException">Thrown when catalog is null.</exception>
-        /// <exception cref="JsonException">Thrown when the stream is not a catalog.</exception>
-        public ServerMessageCatalog(Stream catalog)
+        /// <param name="open">Opens a catalog file by its name, such as <c>de.json</c>; null when there is none.</param>
+        /// <exception cref="ArgumentNullException">Thrown when open is null.</exception>
+        /// <exception cref="JsonException">Thrown when a file is not a language of the catalog.</exception>
+        public ServerMessageCatalog(Func<string, Stream?> open)
         {
-            ArgumentNullException.ThrowIfNull(catalog);
-            I18nCatalogFile file = JsonSerializer.Deserialize<I18nCatalogFile>(catalog) ?? new I18nCatalogFile();
-            foreach (KeyValuePair<string, I18nCatalogLocale> locale in file.Locales)
+            ArgumentNullException.ThrowIfNull(open);
+            foreach (ShippedLocale locale in LocaleRegistry.Locales)
             {
+                using Stream? stream = open(locale.Code + ".json");
+                if (stream == null) continue;
+                I18nCatalogLocale pack = JsonSerializer.Deserialize<I18nCatalogLocale>(stream) ?? new I18nCatalogLocale();
                 Dictionary<string, string> kept = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (string key in ServerMessages.Templates.Keys)
-                    if (locale.Value.Phrases.TryGetValue(key, out string? phrase) && !String.IsNullOrEmpty(phrase)) kept[key] = phrase;
-                _Phrases[locale.Key] = kept;
+                    if (pack.Phrases.TryGetValue(key, out string? phrase) && !String.IsNullOrEmpty(phrase)) kept[key] = phrase;
+                _Phrases[locale.Code] = kept;
             }
         }
 

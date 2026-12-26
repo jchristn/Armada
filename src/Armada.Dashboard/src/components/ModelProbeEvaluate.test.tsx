@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import componentSource from './ModelProbeEvaluate.tsx?raw';
 import detailsSource from './evaluations/ModelProbeRunDetails.tsx?raw';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';

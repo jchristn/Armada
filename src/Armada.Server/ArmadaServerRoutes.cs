@@ -16,6 +16,7 @@ namespace Armada.Server
     using Armada.Core.Services;
     using Armada.Core.Services.Hosting;
     using Armada.Core.Services.Interfaces;
+    using Armada.Core.Services.Localization;
     using Armada.Core.Settings;
     using Armada.Core.Storage;
     using Armada.Runtimes;
@@ -803,6 +804,19 @@ namespace Armada.Server
                 if (Dashboard.StaticFileHandler.TryGetFile(canonical.Path, out byte[] content, out string contentType))
                 {
                     ctx.Response.ContentType = contentType;
+                    if (CatalogCaching.Applies(canonical.Path))
+                    {
+                        string tag = CatalogCaching.Tag(content);
+                        ctx.Response.Headers.Add("ETag", tag);
+                        ctx.Response.Headers.Add("Cache-Control", CatalogCaching.CacheControl);
+                        if (CatalogCaching.IsCurrent(ctx.Request.Headers.Get("If-None-Match"), tag))
+                        {
+                            ctx.Response.StatusCode = 304;
+                            await ctx.Response.Send(ctx.Token).ConfigureAwait(false);
+                            return;
+                        }
+                    }
+
                     await ctx.Response.Send(content).ConfigureAwait(false);
                     return;
                 }

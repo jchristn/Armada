@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import type { I18nCatalog } from '../i18n/runtime';
 
 /** Every screen, card and dialog of AG-7.25: findings, disputes, escalations, consults, messages, guards and budgets. */

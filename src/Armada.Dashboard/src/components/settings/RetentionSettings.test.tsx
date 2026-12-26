@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import catalogSource from '../../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../../test/catalogSource';
 import componentSource from './RetentionSettings.tsx?raw';
 import RetentionSettings, { RETENTION_DEFAULTS, validateRetentionDraft } from './RetentionSettings';
 import { updateSettings } from 'armada-ai-client';

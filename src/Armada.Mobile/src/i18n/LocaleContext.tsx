@@ -1,13 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { I18nManager } from 'react-native';
 import { getLocales } from 'expo-localization';
 import {
-  CATALOG_PATH,
   DEFAULT_LOCALES,
-  fetchCatalog,
   formatAbsoluteDateTime,
   formatDateOnly,
   formatRelativeFromUtc,
+  getLocaleMeta,
   getSupportedLocales,
+  hasLocale,
+  loadLocale,
   normalizeLocale,
   pickInitialLocale,
   translateTemplate,
@@ -15,6 +17,7 @@ import {
   type LocaleMeta,
 } from '@dashboard/i18n/catalog';
 import { setNumberLocale } from '@dashboard/lib/numbers';
+import { bundledLocale } from './bundledLocales';
 import { PREF_KEYS, readPref, writePref } from '../storage/prefs';
 
 /**
@@ -32,6 +35,8 @@ export interface LocaleState {
   catalog: I18nCatalog | null;
   /** Where the active catalog came from. */
   catalogSource: 'none' | 'bundled' | 'server';
+  /** True when the language is written the other way than the screens are laid out: that changes when the app starts again. */
+  needsRestart: boolean;
   t: Translate;
   formatDateTime: (utc: string | null | undefined) => string;
   formatDate: (utc: string | null | undefined) => string;
@@ -40,10 +45,9 @@ export interface LocaleState {
 
 const LocaleContext = createContext<LocaleState | null>(null);
 
-/** The catalog shipped inside the app (src/Armada.Core/Resources/i18n/armada.json at build time). */
-export function loadBundledCatalog(): I18nCatalog {
-  // Required lazily so English-only sessions never parse the 1 MB catalog at startup.
-  return require('@armada-i18n/armada.json') as I18nCatalog;
+/** The catalog shipped inside the app with one language's translations (src/Armada.Core/Resources/i18n at build time). */
+export function loadBundledCatalog(locale: string): I18nCatalog {
+  return bundledLocale(locale);
 }
 
 function deviceLocales(): string[] {
@@ -79,7 +83,7 @@ export interface LocaleProviderProps {
   /** Headers for the catalog request (the proxy session when the server is reached through Armada.Proxy). */
   requestHeaders?: Record<string, string> | null;
   /** Injectable for tests. */
-  bundledCatalog?: () => I18nCatalog;
+  bundledCatalog?: (locale: string) => I18nCatalog;
 }
 
 export function LocaleProvider({ children, serverUrl, requestHeaders = null, bundledCatalog = loadBundledCatalog }: LocaleProviderProps) {
@@ -93,6 +97,13 @@ export function LocaleProvider({ children, serverUrl, requestHeaders = null, bun
 
   useEffect(() => { catalogRef.current = catalog; }, [catalog]);
 
+  // React Native reads the direction when the app starts, so this is for the next start.
+  const rightToLeft = getLocaleMeta(locale, catalog).dir === 'rtl';
+  useEffect(() => {
+    I18nManager.allowRTL(rightToLeft);
+    I18nManager.forceRTL(rightToLeft);
+  }, [rightToLeft]);
+
   // Stored choice (async storage) wins over the device locale chosen synchronously above.
   useEffect(() => {
     let cancelled = false;
@@ -102,29 +113,31 @@ export function LocaleProvider({ children, serverUrl, requestHeaders = null, bun
     return () => { cancelled = true; };
   }, []);
 
-  // English needs no catalog; any other locale loads the bundled one the first time it is needed.
+  // English needs no translations; any other locale reads the bundled ones the first time it is needed.
   useEffect(() => {
-    if (locale === 'en' || catalogRef.current) return;
-    const bundled = bundledCatalog();
-    catalogRef.current = bundled;
-    setCatalog(bundled);
+    if (locale === 'en' || hasLocale(locale, catalogRef.current)) return;
+    const bundled = bundledCatalog(locale);
+    const have = catalogRef.current;
+    const merged = have ? { ...have, locales: { ...bundled.locales, ...have.locales } } : bundled;
+    catalogRef.current = merged;
+    setCatalog(merged);
     setCatalogSource('bundled');
   }, [locale, bundledCatalog]);
 
-  // After sign-in, prefer the connected server's catalog (same file the dashboard loads).
+  // After sign-in, prefer the connected server's translations of this language (the files the dashboard loads).
   const headersKey = requestHeaders ? JSON.stringify(requestHeaders) : '';
   useEffect(() => {
     if (!serverUrl) return undefined;
     let cancelled = false;
     const headers = headersKey ? (JSON.parse(headersKey) as Record<string, string>) : null;
-    void fetchCatalog(`${serverUrl}${CATALOG_PATH}`, headers ? { headers } : undefined).then((loaded) => {
+    void loadLocale(serverUrl, locale, null, headers ? { headers } : undefined).then((loaded) => {
       if (cancelled || !loaded || !Array.isArray(loaded.supportedLocales) || !loaded.locales) return;
       catalogRef.current = loaded;
       setCatalog(loaded);
       setCatalogSource('server');
     });
     return () => { cancelled = true; };
-  }, [serverUrl, headersKey]);
+  }, [serverUrl, headersKey, locale]);
 
   const setLocale = useCallback((next: string) => {
     const normalized = normalizeLocale(next, catalogRef.current);
@@ -140,6 +153,7 @@ export function LocaleProvider({ children, serverUrl, requestHeaders = null, bun
       supportedLocales: supported.length > 0 ? supported : DEFAULT_LOCALES,
       catalog,
       catalogSource,
+      needsRestart: rightToLeft !== I18nManager.isRTL,
       // A new function identity per locale/catalog so memoized consumers re-render with the new language.
       t: (text, params) => translateTemplate(locale, text, catalog, params),
       formatDateTime: (utc) => safeFormat(() => formatAbsoluteDateTime(locale, normalizeUtc(utc)), utc ?? ''),
@@ -150,7 +164,7 @@ export function LocaleProvider({ children, serverUrl, requestHeaders = null, bun
         safeFormat(() => formatAbsoluteDateTime(locale, normalizeUtc(utc)), utc ?? '-'),
       ),
     };
-  }, [catalog, catalogSource, locale, setLocale]);
+  }, [catalog, catalogSource, locale, rightToLeft, setLocale]);
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }

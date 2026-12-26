@@ -482,7 +482,7 @@ export default function VesselHealthDetailModal({
               />
               {depsToken && (
                 <div className="vh-deps-more" style={{ marginTop: '0.5rem' }}>
-                  <span className="text-dim" style={{ marginRight: '0.5rem' }}>{formatCount(locale, deps.length)} / {formatCount(locale, depsTotal)}</span>
+                  <span className="text-dim" style={{ marginInlineEnd: '0.5rem' }}>{formatCount(locale, deps.length)} / {formatCount(locale, depsTotal)}</span>
                   <button type="button" className="btn btn-sm" disabled={depsLoading} onClick={() => void loadDependencies(depsToken)}>{t('Load more')}</button>
                 </div>
               )}

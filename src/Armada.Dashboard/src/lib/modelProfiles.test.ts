@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import listSource from '../pages/ModelProfiles.tsx?raw';
 import detailSource from '../pages/ModelProfileDetail.tsx?raw';
 import judgeSource from '../components/pipelines/JudgeStrengthField.tsx?raw';

@@ -686,7 +686,7 @@ export default function RunbookDetail() {
                     <button
                       key={execution.id}
                       className={`card${selectedExecutionId === execution.id ? ' selected-card' : ''}`}
-                      style={{ padding: '0.85rem', textAlign: 'left', border: selectedExecutionId === execution.id ? '1px solid var(--accent)' : undefined }}
+                      style={{ padding: '0.85rem', textAlign: 'start', border: selectedExecutionId === execution.id ? '1px solid var(--accent)' : undefined }}
                       onClick={() => setSelectedExecutionId(execution.id)}
                       title={t('Select this execution to see and update its checklist below.')}
                     >

@@ -73,7 +73,7 @@ function TreeBranch(props: WorkspaceTreeProps & { directoryPath: string; depth: 
           <div key={entryPath}>
             <div
               className={`workspace-tree-row${activePath === entryPath ? ' active' : ''}${selected ? ' selected' : ''}`}
-              style={{ paddingLeft: `${0.55 + depth * 0.9}rem` }}
+              style={{ paddingInlineStart: `${0.55 + depth * 0.9}rem` }}
             >
               <div className="workspace-tree-row-main">
                 {entry.isDirectory ? (

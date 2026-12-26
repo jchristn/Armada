@@ -7,6 +7,7 @@ namespace Armada.Proxy
     using Armada.Core;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Localization;
     using Armada.Proxy.Enums;
     using Armada.Proxy.Models;
     using Armada.Proxy.Services;
@@ -1036,8 +1037,34 @@ namespace Armada.Proxy
                 ctx.Response.ContentType = GetContentType(fullPath);
                 byte[] bytes = await File.ReadAllBytesAsync(fullPath, ctx.Token).ConfigureAwait(false);
                 if (String.Equals(Path.GetFileName(fullPath), "index.html", StringComparison.OrdinalIgnoreCase)) bytes = DashboardIndexMark.Mark(bytes);
+                if (CatalogCaching.Applies(requestPath.Path))
+                {
+                    string tag = CatalogCaching.Tag(bytes);
+                    ctx.Response.Headers.Add("ETag", tag);
+                    ctx.Response.Headers.Add("Cache-Control", CatalogCaching.CacheControl);
+                    if (CatalogCaching.IsCurrent(ctx.Request.Headers.Get("If-None-Match"), tag))
+                    {
+                        ctx.Response.StatusCode = 304;
+                        await ctx.Response.Send(ctx.Token).ConfigureAwait(false);
+                        return;
+                    }
+                }
+
                 await ctx.Response.Send(bytes, ctx.Token).ConfigureAwait(false);
                 return;
+            }
+
+            string catalogDirectory = Path.Combine(_DashboardDirectory, "i18n");
+            if (fullPath != null && String.Equals(fullPath, Path.Combine(catalogDirectory, CombinedCatalog.FileName), StringComparison.OrdinalIgnoreCase))
+            {
+                byte[]? combined = CombinedCatalog.Build(name => File.Exists(Path.Combine(catalogDirectory, name)) ? File.OpenRead(Path.Combine(catalogDirectory, name)) : null);
+                if (combined != null)
+                {
+                    ctx.Response.StatusCode = 200;
+                    ctx.Response.ContentType = "application/json; charset=utf-8";
+                    await ctx.Response.Send(combined, ctx.Token).ConfigureAwait(false);
+                    return;
+                }
             }
 
             string spaIndexPath = Path.Combine(_DashboardDirectory, "index.html");

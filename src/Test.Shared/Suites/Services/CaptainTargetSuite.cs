@@ -209,7 +209,7 @@ namespace Test.Shared.Suites.Services
                 };
                 string generic = UsageSelectionText.ReasonKey("SomethingUnknown");
                 string root = ApiSurfaceFiles.FindRepositoryRoot();
-                I18nCatalog catalog = ArmadaJson.Deserialize<I18nCatalog>(File.ReadAllText(Path.Combine(root, "src", "Armada.Core", "Resources", "i18n", "armada.json")))
+                I18nCatalog catalog = ArmadaJson.Deserialize<I18nCatalog>(Test.Shared.Infrastructure.CatalogFiles.Text())
                     ?? throw new AssertionException("catalog");
                 AssertTrue(catalog.Locales.Count >= 8, "every maintained locale is present");
                 HashSet<string> keys = new HashSet<string>(StringComparer.Ordinal);

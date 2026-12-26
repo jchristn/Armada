@@ -1,10 +1,10 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import catalogSource from '../test/catalogSource';
 import { translateTemplate, type I18nCatalog } from '../i18n/catalog';
 import { buildEmployeeDuplicatePayload } from './duplicates';
 import type { Employee } from 'armada-ai-client/types/models';
 
-const catalog = JSON.parse(readFileSync('../Armada.Core/Resources/i18n/armada.json', 'utf8')) as I18nCatalog;
+const catalog = JSON.parse(catalogSource) as I18nCatalog;
 
 describe('Employee priorities across client surfaces', () => {
   it('duplicates routing without aliasing the source list', () => {

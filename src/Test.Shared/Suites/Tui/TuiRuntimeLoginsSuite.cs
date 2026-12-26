@@ -322,7 +322,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "strings_translated", "Every English string of the login screens, forms and the target selector is in the shared catalog for every locale", () =>
             {
                 string root = Test.Shared.Infrastructure.ApiSurface.ApiSurfaceFiles.FindRepositoryRoot();
-                Armada.Client.Models.I18nCatalog catalog = Armada.Client.ArmadaJson.Deserialize<Armada.Client.Models.I18nCatalog>(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "src", "Armada.Core", "Resources", "i18n", "armada.json")))
+                Armada.Client.Models.I18nCatalog catalog = Armada.Client.ArmadaJson.Deserialize<Armada.Client.Models.I18nCatalog>(Test.Shared.Infrastructure.CatalogFiles.Text())
                     ?? throw new AssertionException("catalog");
                 string[] files = new[]
                 {

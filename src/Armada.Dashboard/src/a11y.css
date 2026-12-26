@@ -48,7 +48,7 @@ dd > span > a:not(.btn):not([class]),
 /* Skip link: first Tab stop on every page, visible only while focused. */
 .skip-link {
     position: absolute;
-    left: 0.75rem;
+    inset-inline-start: 0.75rem;
     top: -3rem;
     z-index: 3000;
     padding: 0.5rem 0.9rem;

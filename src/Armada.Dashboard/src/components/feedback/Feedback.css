@@ -9,10 +9,10 @@
 .kind-mark.is-escalation { color: var(--kind-escalation); }
 .kind-mark.is-guard { color: var(--kind-guard); }
 
-.ask-confirm-card.kind-finding, .ask-confirm-card.kind-finding.is-pending { border-left: 4px solid var(--kind-finding); background: var(--bg-card); }
-.ask-confirm-card.kind-dispute, .ask-confirm-card.kind-dispute.is-pending { border-left: 4px double var(--kind-dispute); border-right: 4px double var(--kind-dispute); background: color-mix(in srgb, var(--kind-dispute) 5%, var(--bg-card)); }
-.ask-confirm-card.kind-escalation, .ask-confirm-card.kind-escalation.is-pending { border-left-width: 1px; border-top: 4px solid var(--kind-escalation); background: color-mix(in srgb, var(--kind-escalation) 6%, var(--bg-card)); }
-.ask-confirm-card.kind-guard, .ask-confirm-card.kind-guard.is-pending { border: 1px dashed var(--kind-guard); border-left: 4px solid var(--kind-guard); background: color-mix(in srgb, var(--kind-guard) 4%, var(--bg-card)); }
+.ask-confirm-card.kind-finding, .ask-confirm-card.kind-finding.is-pending { border-inline-start: 4px solid var(--kind-finding); background: var(--bg-card); }
+.ask-confirm-card.kind-dispute, .ask-confirm-card.kind-dispute.is-pending { border-inline-start: 4px double var(--kind-dispute); border-inline-end: 4px double var(--kind-dispute); background: color-mix(in srgb, var(--kind-dispute) 5%, var(--bg-card)); }
+.ask-confirm-card.kind-escalation, .ask-confirm-card.kind-escalation.is-pending { border-inline-start-width: 1px; border-top: 4px solid var(--kind-escalation); background: color-mix(in srgb, var(--kind-escalation) 6%, var(--bg-card)); }
+.ask-confirm-card.kind-guard, .ask-confirm-card.kind-guard.is-pending { border: 1px dashed var(--kind-guard); border-inline-start: 4px solid var(--kind-guard); background: color-mix(in srgb, var(--kind-guard) 4%, var(--bg-card)); }
 
 .card > h3.kind-heading { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; }
 .feedback-cell { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; min-width: 10rem; }
@@ -30,7 +30,7 @@
 .choice:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .choice input { width: auto; margin: 0.25rem 0 0; }
 .choice-name { font-weight: 600; overflow-wrap: anywhere; }
-.choice-name .tag { margin-left: 0.4rem; }
+.choice-name .tag { margin-inline-start: 0.4rem; }
 .choice-help { grid-column: 2; font-size: 0.85rem; color: var(--text-dim); overflow-wrap: anywhere; }
 
 .dispute-sides + .dispute-decision { margin-top: 0.75rem; }
@@ -88,7 +88,7 @@
     .dispute-sides { grid-template-columns: minmax(0, 1fr); }
     .guard-counter { max-width: none; }
 }
-.inbox-elsewhere { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.75rem 1rem; border-left: 3px solid var(--text-dim); }
+.inbox-elsewhere { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.75rem 1rem; border-inline-start: 3px solid var(--text-dim); }
 .inbox-elsewhere-text { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
 .inbox-elsewhere-text p { margin: 0.2rem 0 0; }
 .inbox-elsewhere-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }

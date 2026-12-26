@@ -312,7 +312,7 @@ export default function Harbors() {
                 {detail.harbor.capabilities.length === 0
                   ? '-'
                   : detail.harbor.capabilities.map((c) => (
-                      <span key={c.name} className="tag" style={{ marginRight: '0.35rem' }} title={c.available ? t('{{name}} is available on this Harbor.', { name: c.name }) : t('{{name}} was reported but is not usable right now, so work needing it is not sent here.', { name: c.name })}>{c.name}{c.available ? '' : t(' (unavailable)')}</span>
+                      <span key={c.name} className="tag" style={{ marginInlineEnd: '0.35rem' }} title={c.available ? t('{{name}} is available on this Harbor.', { name: c.name }) : t('{{name}} was reported but is not usable right now, so work needing it is not sent here.', { name: c.name })}>{c.name}{c.available ? '' : t(' (unavailable)')}</span>
                     ))}
               </dd>
             </dl>

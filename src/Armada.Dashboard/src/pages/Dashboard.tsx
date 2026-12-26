@@ -300,7 +300,7 @@ export default function Dashboard() {
         </div>
         <div className="ask-hero-actions">
           <button className="btn btn-primary" onClick={() => navigate('/executives')} title={t('Open Executives to ask questions about your fleet in plain language and dispatch work from the conversation.')}>
-            {t('Open Executives')} &rarr;
+            {t('Open Executives')} <span aria-hidden="true" className="rtl-flip">&rarr;</span>
           </button>
           <button className="btn btn-sm" onClick={() => navigate('/inbox')} title={t('Open Needs You: reviews, approvals, failed missions and stalled captains waiting on you.')}>
             {t('Needs You')}
@@ -565,7 +565,7 @@ export default function Dashboard() {
               onClick={() => navigate('/missions')}
               title={t('Open the Missions page with every mission, paging and bulk actions.')}
             >
-              {t('View All')} &rarr;
+              {t('View All')} <span aria-hidden="true" className="rtl-flip">&rarr;</span>
             </button>
           </div>
         </div>

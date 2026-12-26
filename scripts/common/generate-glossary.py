@@ -14,7 +14,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PAGE = ROOT / "docs" / "GLOSSARY.md"
-CATALOG = ROOT / "src" / "Armada.Core" / "Resources" / "i18n" / "armada.json"
+CATALOG = ROOT / "src" / "Armada.Core" / "Resources" / "i18n"
 PLANS = [ROOT / "AGENTS_PLAN.md", ROOT / "archive" / "AGENTS_PLAN.md"]
 
 # Terms that are about making the release, not about the product.
@@ -75,7 +75,7 @@ clients' catalog. `Docs.Glossary` fails when it is out of date.
 TRANSLATORS = """
 ## For translators
 
-How the clients say these words today, from `src/Armada.Core/Resources/i18n/armada.json`. Use the same word in a new sentence. A
+How the clients say these words today, from `src/Armada.Core/Resources/i18n`. Use the same word in a new sentence. A
 term that no client shows on its own is not listed. [LOCALIZATION.md](LOCALIZATION.md) says how to add a translation.
 """
 
@@ -130,7 +130,8 @@ def wrap(text, width=128):
 
 def labels(terms):
     """The words of the terms, as the catalog writes them."""
-    locales = json.loads(CATALOG.read_text(encoding="utf-8"))["locales"]
+    listed = json.loads((CATALOG / "index.json").read_text(encoding="utf-8"))["supportedLocales"]
+    locales = {meta["code"]: json.loads((CATALOG / (meta["code"] + ".json")).read_text(encoding="utf-8")) for meta in listed if meta["code"] != "en"}
     words = {name: {**catalog["phrases"], **catalog["terms"]} for name, catalog in locales.items()}
     names = list(words)
     known = {}

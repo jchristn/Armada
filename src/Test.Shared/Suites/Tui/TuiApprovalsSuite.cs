@@ -231,8 +231,7 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "deployment_label_localized", "The deployment approval label comes from the shared catalog in every locale, environment before title", () =>
             {
-                string path = Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", "Armada.Core", "Resources", "i18n", "armada.json");
-                I18nCatalog catalog = ArmadaJson.Deserialize<I18nCatalog>(File.ReadAllText(path)) ?? throw new AssertionException("catalog");
+                I18nCatalog catalog = ArmadaJson.Deserialize<I18nCatalog>(Test.Shared.Infrastructure.CatalogFiles.Text()) ?? throw new AssertionException("catalog");
                 AssertTrue(catalog.Locales.Count >= 8, "every maintained locale is present");
                 LocalizationService loc = new LocalizationService();
                 loc.SetCatalog(catalog);

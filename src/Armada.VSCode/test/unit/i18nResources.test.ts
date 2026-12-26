@@ -8,10 +8,11 @@ import { renderDetailContent } from '../../src/surfaces/ops/detailHtml';
 import { resourceCatalog } from '../../src/surfaces/resources/resourceCatalog';
 import { editFields, ResourceRecord, ResourceSpec } from '../../src/surfaces/resources/resourceSpec';
 import { createFormTitle, editFormTitle, resourcePage } from '../../src/surfaces/resources/resourceViews';
+import { sharedCatalog } from './sharedCatalog';
 
 // out/test/unit -> the extension root, and the Admiral's shared catalog beside it.
 const ROOT = path.resolve(__dirname, '..', '..', '..');
-const CATALOG = path.resolve(ROOT, '..', 'Armada.Core', 'Resources', 'i18n', 'armada.json');
+const RESOURCES = path.resolve(ROOT, '..', 'Armada.Core', 'Resources');
 
 /** Generic labels every native resource page and form uses. */
 const GENERIC = ['Open in Browser', 'Edit', 'Delete', 'Create', 'Save', 'Cancel', 'Copy', 'Yes', 'No', 'New {{kind}}', 'Edit {{kind}}: {{name}}'];
@@ -26,7 +27,7 @@ const LOGIN: ResourceRecord = {
 };
 
 function loadCatalog(): I18nCatalog {
-  return JSON.parse(fs.readFileSync(CATALOG, 'utf8')) as I18nCatalog;
+  return sharedCatalog(RESOURCES);
 }
 
 function loginSpec(): ResourceSpec {

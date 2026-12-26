@@ -1,4 +1,4 @@
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import attemptsSource from '../components/missions/MissionAttemptsCard.tsx?raw';
 import submissionsSource from '../components/missions/MissionSubmissionsCard.tsx?raw';
 import settingsSource from '../components/settings/ReliabilitySettings.tsx?raw';

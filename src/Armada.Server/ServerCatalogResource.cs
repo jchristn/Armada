@@ -12,7 +12,7 @@ namespace Armada.Server
     /// </summary>
     internal static class ServerCatalogResource
     {
-        private const string _Resource = "Armada.Server.DashboardShared.i18n.armada.json";
+        private const string _Prefix = "Armada.Server.DashboardShared.i18n.";
 
         internal static Lazy<ServerMessageCatalog?> Load(LoggingModule logging)
         {
@@ -20,8 +20,7 @@ namespace Armada.Server
             {
                 try
                 {
-                    using Stream? stream = typeof(ServerCatalogResource).Assembly.GetManifestResourceStream(_Resource);
-                    return stream == null ? null : new ServerMessageCatalog(stream);
+                    return new ServerMessageCatalog(name => typeof(ServerCatalogResource).Assembly.GetManifestResourceStream(_Prefix + name));
                 }
                 catch (JsonException ex)
                 {

@@ -357,7 +357,7 @@ Behavior when session state is missing:
 - a relay that times out (`requestTimeoutSeconds`) returns `504`; an instance that disconnected returns `503`
 - any other path returns `404` with `{ "error": "Not found" }`
 
-The dashboard bundle served from `/dashboard` is the same built output from `src/Armada.Dashboard/dist`, plus the shared `i18n/armada.json` catalog.
+The dashboard bundle served from `/dashboard` is the same built output from `src/Armada.Dashboard/dist`, plus the shared `i18n` catalog.
 
 ## Relayed A2A Routes
 

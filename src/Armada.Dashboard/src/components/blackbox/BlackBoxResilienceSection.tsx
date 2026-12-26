@@ -98,12 +98,12 @@ export default function BlackBoxResilienceSection({ entry, resilience, handoff }
       </div>
       <dl className="blackbox-kv">
         {resilience.selfHealingProposal && <><dt>{t('Armada could have')}</dt><dd>{resilience.selfHealingProposal}</dd></>}
-        {resilience.detectionGap && <><dt>{t('Detection gap')}</dt><dd>{resilience.detectionGapKind && resilience.detectionGapKind !== 'Unknown' ? <span className="blackbox-chip" style={{ marginRight: '0.3rem' }}>{t(resilience.detectionGapKind)}</span> : null}{resilience.detectionGap}</dd></>}
+        {resilience.detectionGap && <><dt>{t('Detection gap')}</dt><dd>{resilience.detectionGapKind && resilience.detectionGapKind !== 'Unknown' ? <span className="blackbox-chip" style={{ marginInlineEnd: '0.3rem' }}>{t(resilience.detectionGapKind)}</span> : null}{resilience.detectionGap}</dd></>}
         {resilience.invariant && <><dt>{t('Invariant that should hold')}</dt><dd>{resilience.invariant}</dd></>}
         {!!resilience.attemptedRecoveries?.length && <><dt>{t('Armada already attempted')}</dt><dd>{resilience.attemptedRecoveries.join('; ')}</dd></>}
         {!!resilience.codePointers?.length && <><dt>{t('Code pointers')}</dt><dd><span className="mono" style={{ fontSize: '0.8rem' }}>{resilience.codePointers.join(', ')}</span>{build ? <span className="text-dim"> ({t('Armada {{build}}', { build })})</span> : null}</dd></>}
         {resilience.regressionTest && <><dt>{t('Regression test')}</dt><dd><span className="mono">{resilience.regressionTest.suite}</span>: {resilience.regressionTest.description}</dd></>}
-        {!!resilience.ruleIds?.length && <><dt>{t('Rules')}</dt><dd>{resilience.ruleIds.map((r) => <span key={r} className="blackbox-rule" style={{ marginRight: '0.3rem' }}>{r}</span>)}</dd></>}
+        {!!resilience.ruleIds?.length && <><dt>{t('Rules')}</dt><dd>{resilience.ruleIds.map((r) => <span key={r} className="blackbox-rule" style={{ marginInlineEnd: '0.3rem' }}>{r}</span>)}</dd></>}
       </dl>
       {changes.length > 0 && (
         <>
@@ -112,7 +112,7 @@ export default function BlackBoxResilienceSection({ entry, resilience, handoff }
             {changes.map((c) => (
               <div key={`${c.rank}-${c.title}`} className="blackbox-path">
                 <div className="blackbox-path-body">
-                  <div><strong>{c.rank}. {c.title}</strong> <span className={severityChipClass(c.severity)}>{t(c.severity)}</span>{c.ruleId ? <span className="blackbox-rule" style={{ marginLeft: '0.3rem' }}>{c.ruleId}</span> : null}</div>
+                  <div><strong>{c.rank}. {c.title}</strong> <span className={severityChipClass(c.severity)}>{t(c.severity)}</span>{c.ruleId ? <span className="blackbox-rule" style={{ marginInlineStart: '0.3rem' }}>{c.ruleId}</span> : null}</div>
                   <div>{c.change}</div>
                   {c.acceptanceTest && <div className="text-dim" style={{ fontSize: '0.82rem' }}>{t('Acceptance test')}: {c.acceptanceTest}</div>}
                 </div>

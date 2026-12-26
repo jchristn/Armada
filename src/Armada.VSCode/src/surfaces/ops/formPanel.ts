@@ -6,7 +6,7 @@
 
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { activeLocale, t } from '../../i18n';
+import { activeDirection, activeLocale, t } from '../../i18n';
 import { escapeHtml } from './detailHtml';
 
 /** One form field. */
@@ -54,7 +54,7 @@ export function renderFormHtml(spec: FormSpec, nonce: string): string {
     return `<div class="field"${shown}><label for="${id}">${escapeHtml(t(f.label))}${f.required ? ' <span class="req" aria-hidden="true">*</span>' : ''}</label>${control}${f.hint ? `<div class="hint" id="${id}_hint">${escapeHtml(t(f.hint))}</div>` : ''}</div>`;
   }).join('\n');
   return `<!DOCTYPE html>
-<html lang="${escapeHtml(activeLocale())}">
+<html lang="${escapeHtml(activeLocale())}" dir="${activeDirection()}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">

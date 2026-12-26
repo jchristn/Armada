@@ -140,8 +140,7 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "spoken_translated", "What these screens say by value is in every catalog locale", () =>
             {
-                string path = System.IO.Path.Combine(Test.Shared.Infrastructure.ApiSurface.ApiSurfaceFiles.FindRepositoryRoot(), "src", "Armada.Core", "Resources", "i18n", "armada.json");
-                I18nCatalog catalog = ArmadaJson.Deserialize<I18nCatalog>(System.IO.File.ReadAllText(path)) ?? throw new AssertionException("catalog");
+                I18nCatalog catalog = ArmadaJson.Deserialize<I18nCatalog>(Test.Shared.Infrastructure.CatalogFiles.Text()) ?? throw new AssertionException("catalog");
                 List<string> missing = catalog.Locales.SelectMany(l => Spoken().Where(w => String.IsNullOrWhiteSpace(l.Value.Phrases?.GetValueOrDefault(w) ?? l.Value.Terms?.GetValueOrDefault(w))).Select(w => l.Key + ": " + w)).ToList();
                 if (missing.Count > 0) throw new AssertionException("untranslated: " + String.Join("; ", missing));
             }));

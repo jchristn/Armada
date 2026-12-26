@@ -5724,7 +5724,7 @@ and the Admiral runs in a desktop session; always false for an API-key login).
 ```
 
 Each `NoteDetails` entry is a `RuntimeLoginSignInNote`: `Key` (stable, `runtimeLogins.signIn.*`), `Template` (the
-English text with `{{name}}` placeholders, which is also the phrase key of the shared i18n catalog `/i18n/armada.json`,
+English text with `{{name}}` placeholders, which is also the phrase key of the shared i18n catalog (`/dashboard/i18n/`),
 translated in every locale), `Parameters` (placeholder values that are never translated: `platform`, `runtime`,
 `email`) and `Text` (the English text, the same as the matching `Notes` entry). A client localizes a note by
 translating `Template` and filling in `Parameters`, and falls back to `Text`. A Harbor that predates note keys sends
@@ -9309,7 +9309,7 @@ One page of the needs-you inbox items (`TotalRecords` is the exact count). Each 
 #### InboxItem fields
 
 `Title` and `Detail` are English. `TitleKey` and `MessageKey` are their keys in the shared catalog
-(`/dashboard/i18n/armada.json`), and `MessageParams` holds the values of both keys' `{{name}}` placeholders, so a client
+(`/dashboard/i18n/`), and `MessageParams` holds the values of both keys' `{{name}}` placeholders, so a client
 words them in its own language. `MessageKey` is null when `Detail` is stored text, such as the recorded reason of a failed
 mission. See `docs/LOCALIZATION.md`.
 

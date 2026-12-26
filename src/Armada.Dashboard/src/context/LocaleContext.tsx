@@ -52,11 +52,16 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   }, [locale]);
 
   useEffect(() => {
-    loadCatalog().then((loaded) => {
+    // The list of languages once, and each language's translations when it is first chosen.
+    let cancelled = false;
+    void loadCatalog(locale, catalogRef.current).then((loaded) => {
+      if (cancelled || !loaded || loaded === catalogRef.current) return;
+      catalogRef.current = loaded;
       setCatalog(loaded);
       setLocaleState((current) => normalizeLocale(current, loaded));
     });
-  }, []);
+    return () => { cancelled = true; };
+  }, [locale]);
 
   useEffect(() => {
     persistLocale(locale);

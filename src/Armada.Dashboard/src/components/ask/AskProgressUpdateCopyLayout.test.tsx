@@ -79,18 +79,18 @@ describe('Ask Progress Update copy control placement', () => {
   });
 
   it('pins the copy control to the card corner and reserves header space for it', () => {
-    expect(rule('.ask-msg-milestone')).toMatch(/border-left: 3px solid/);
+    expect(rule('.ask-msg-milestone')).toMatch(/border-inline-start: 3px solid/);
     expect(css).toMatch(/\n\.ask-msg-milestone \{ position: relative; \}/);
 
     const pinned = rule('.ask-msg-milestone .ask-msg-copy');
     expect(pinned).toMatch(/position: absolute;/);
     expect(pinned).toMatch(/top: 0\.5rem;/);
-    expect(pinned).toMatch(/right: 0\.5rem;/);
+    expect(pinned).toMatch(/inset-inline-end: 0\.5rem;/);
     expect(pinned).toMatch(/margin: 0;/);
 
     // The copy-btn is 20px square; the header reserves that width on the right and that height, and the control's
     // top matches the card's top padding so it sits on the header row instead of over the message body.
-    expect(css).toMatch(/\n\.ask-milestone-head \{ min-height: 20px; padding-right: calc\(20px \+ 0\.5rem\); \}/);
+    expect(css).toMatch(/\n\.ask-milestone-head \{ min-height: 20px; padding-inline-end: calc\(20px \+ 0\.5rem\); \}/);
     expect(rule('.ask-msg-milestone')).toMatch(/padding: 0\.5rem 0\.75rem;/);
     expect(css).toMatch(/\.copy-btn,\n\.btn-copy \{[^}]*width: 20px;/);
   });

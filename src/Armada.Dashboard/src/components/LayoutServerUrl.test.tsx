@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import { translateTemplate, type I18nCatalog } from '../i18n/runtime';
 
 const base = vi.hoisted(() => ({ url: '' }));
@@ -95,7 +95,7 @@ describe('Layout server URL', () => {
 
   it('has the copy label in every locale', () => {
     const locales = Object.entries((JSON.parse(catalogSource) as I18nCatalog).locales ?? {});
-    expect(locales).toHaveLength(8);
+    expect(locales).toHaveLength(13);
     expect(locales.filter(([, pack]) => !pack.phrases?.['Copy server URL']).map(([code]) => code)).toEqual([]);
   });
 });

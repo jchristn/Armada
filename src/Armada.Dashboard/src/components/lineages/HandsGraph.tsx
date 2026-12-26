@@ -69,7 +69,7 @@ export default function HandsGraph({ graph, nameOf, people, hopLimit }: HandsGra
         <summary>{t('The same as a list')}</summary>
         <ul className="blackbox-list" aria-label={t('Who handed what to whom')}>
           {graph.edges.map((edge) => (
-            <li key={`${edge.from}|${edge.to}|${edge.kind}`}><strong>{name(edge.from)}</strong> → <strong>{name(edge.to)}</strong>: {t(HAND_TEXT[edge.kind])}{edge.count > 1 && ` (${edge.count}×)`}{!!edge.hop && <span className="text-dim"> · {hopText(edge.hop)}</span>}</li>
+            <li key={`${edge.from}|${edge.to}|${edge.kind}`}><strong>{name(edge.from)}</strong> <span className="rtl-flip">→</span> <strong>{name(edge.to)}</strong>: {t(HAND_TEXT[edge.kind])}{edge.count > 1 && ` (${edge.count}×)`}{!!edge.hop && <span className="text-dim"> · {hopText(edge.hop)}</span>}</li>
           ))}
         </ul>
       </details>

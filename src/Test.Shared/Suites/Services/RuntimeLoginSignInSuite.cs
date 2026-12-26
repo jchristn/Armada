@@ -130,7 +130,7 @@ namespace Test.Shared.Suites.Services
             cases.Add(Case("notes_carry_keys_and_catalog_templates", "Every sign-in note has a stable key and an English template that the shared i18n catalog translates in every locale; Notes and NoteDetails agree, and an old host's English text is recognized (UX1-27)", TestTags.Positive, ct =>
             {
                 string root = ApiSurfaceFiles.FindRepositoryRoot();
-                Armada.Client.Models.I18nCatalog catalog = Armada.Client.ArmadaJson.Deserialize<Armada.Client.Models.I18nCatalog>(File.ReadAllText(Path.Combine(root, "src", "Armada.Core", "Resources", "i18n", "armada.json")))
+                Armada.Client.Models.I18nCatalog catalog = Armada.Client.ArmadaJson.Deserialize<Armada.Client.Models.I18nCatalog>(Test.Shared.Infrastructure.CatalogFiles.Text())
                     ?? throw new AssertionException("catalog");
                 AssertTrue(catalog.Locales.Count >= 8, "every maintained locale is present");
                 List<string> missing = new List<string>();

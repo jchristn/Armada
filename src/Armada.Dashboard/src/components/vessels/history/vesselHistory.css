@@ -70,8 +70,8 @@
 }
 .vhist-heatmap-total { color: var(--text); }
 .vhist-heatmap-legend { display: inline-flex; align-items: center; gap: var(--heat-gap); }
-.vhist-heatmap-legend > span:first-child { margin-right: 0.25rem; }
-.vhist-heatmap-legend > span:last-child { margin-left: 0.25rem; }
+.vhist-heatmap-legend > span:first-child { margin-inline-end: 0.25rem; }
+.vhist-heatmap-legend > span:last-child { margin-inline-start: 0.25rem; }
 
 /* Commit list */
 .vhist-list-top { scroll-margin-top: 1rem; }
@@ -83,7 +83,7 @@
     padding: 0.5rem 0.75rem;
     margin-bottom: 0.75rem;
     border: 1px solid var(--border);
-    border-left: 3px solid var(--accent);
+    border-inline-start: 3px solid var(--accent);
     border-radius: var(--radius);
     background: var(--bg-card);
     font-size: 0.85rem;
@@ -119,7 +119,7 @@
     padding: 0;
     color: var(--text);
     font: inherit;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
 }
 .vhist-commit-toggle:hover .vhist-commit-subject { color: var(--accent); }
@@ -132,12 +132,12 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.35rem;
-    margin: 0.25rem 0 0 1.2rem;
+    margin-block: 0.25rem 0; margin-inline: 1.2rem 0;
     font-size: 0.78rem;
 }
 .vhist-added { color: var(--green); font-family: var(--mono); }
 .vhist-deleted { color: var(--red); font-family: var(--mono); }
-.vhist-commit-detail { margin: 0.6rem 0 0.2rem 1.2rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.vhist-commit-detail { margin-block: 0.6rem 0.2rem; margin-inline: 1.2rem 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .vhist-commit-body {
     margin: 0;
     padding: 0.6rem 0.75rem;
@@ -162,5 +162,5 @@
 
 @media (max-width: 640px) {
     .vhist-commit-absolute { display: none; }
-    .vhist-commit-meta, .vhist-commit-detail { margin-left: 0; }
+    .vhist-commit-meta, .vhist-commit-detail { margin-inline-start: 0; }
 }

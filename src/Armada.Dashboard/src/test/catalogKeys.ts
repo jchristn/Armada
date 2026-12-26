@@ -1,4 +1,4 @@
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from './catalogSource';
 import type { I18nCatalog } from '../i18n/runtime';
 
 const S = "'((?:[^'\\\\\\n]|\\\\.)*)'";

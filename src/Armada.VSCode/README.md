@@ -493,7 +493,7 @@ npm run test:integration   # @vscode/test-electron; skipped when offline or with
 npm run package            # ../../vsix/armada-vscode-<version>.vsix
 ```
 
-Words live in `src/Armada.Core/Resources/i18n/armada.json`, with the English text as the key. Pass every shown string to
+Words live in `src/Armada.Core/Resources/i18n`, with the English text as the key. Pass every shown string to
 `t()` or `tf()` (`src/i18n.ts`). A new command, view or setting gets a `%key%` in `package.json` and its English text in
 `package.nls.json`. Add the translations to the catalog, then run `npm run words`, which writes `package.nls.<locale>.json`
 and `src/offlineWords.json`. `test/unit/i18nSurface.test.ts` fails on a string that skips this or lacks a translation.

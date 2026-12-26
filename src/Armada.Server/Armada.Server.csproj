@@ -12,7 +12,7 @@
   <!-- The i18n catalog and the logos belong to every client, so they live in Armada.Core/Resources. The Admiral serves
        them under /dashboard/i18n and /dashboard/img (and /img); they are not part of the React build. -->
   <ItemGroup>
-    <EmbeddedResource Include="..\Armada.Core\Resources\i18n\armada.json" LogicalName="Armada.Server.DashboardShared.i18n.armada.json" />
+    <EmbeddedResource Include="..\Armada.Core\Resources\i18n\*.json" WithCulture="false" LogicalName="Armada.Server.DashboardShared.i18n.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\Armada.Core\Resources\img\*" LogicalName="Armada.Server.DashboardShared.img.%(Filename)%(Extension)" />
   </ItemGroup>
 

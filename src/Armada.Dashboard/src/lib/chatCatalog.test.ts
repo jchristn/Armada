@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import type { I18nCatalog } from '../i18n/runtime';
 
 /** The Chat page, its dialogs and cards, and the reasons the server gives for a connection, a channel or a message (AG-16.16). */

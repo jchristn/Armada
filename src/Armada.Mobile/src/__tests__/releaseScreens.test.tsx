@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import catalog from '@armada-i18n/armada.json';
+import catalog from './support/catalog';
 import * as client from 'armada-ai-client';
 import type { InboxItem, PackageRegistry, Propagation, PublishIntent, ReleaseApproval, ReleaseRun } from 'armada-ai-client/types/models';
 import * as releases from '@dashboard/lib/releases';

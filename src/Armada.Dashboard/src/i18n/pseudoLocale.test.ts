@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import { getLocaleMeta, getSupportedLocales, normalizeLocale, PSEUDO_LOCALE, translateTemplate, translateText, type I18nCatalog } from './catalog';
 import { pseudoLocalize } from './pseudoLocale';
 

@@ -151,7 +151,7 @@ def generate(old):
     for pattern, (tab, name, note) in EXTENSION_ROUTES.items():
         add("route", pattern, "extension", "src/app/" + extension_file(pattern), "W0.4" if pattern in ("/sign-in", "/password-change", "/profiles") else "W0.5", note)
     add("api", "mobile:fetchCatalog", "extension", "LocaleContext", "W0.3",
-        "server i18n catalog (/dashboard/i18n/armada.json) fetched after sign-in; the dashboard loads it from its own origin")
+        "server i18n catalog (/dashboard/i18n) fetched after sign-in; the dashboard loads it from its own origin")
     add("api", "mobile:probeServer", "extension", "ProfileForm", "W0.4",
         "unauthenticated health probe for a server profile's Test connection button")
     add("api", "mobile:pushDevices", "extension", "src/push/pushApi.ts (PushContext, Preferences)", "W5.3",

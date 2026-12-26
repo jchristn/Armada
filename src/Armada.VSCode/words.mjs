@@ -1,5 +1,5 @@
 // Writes the extension's words that cannot come from the Admiral at run time, from the shared translation catalog
-// (src/Armada.Core/Resources/i18n/armada.json):
+// (src/Armada.Core/Resources/i18n):
 //
 //   package.nls.<locale>.json   the command titles, settings, views and welcome texts of package.json. VS Code reads
 //                               them in its own display language. package.nls.json is the English source: edit it.
@@ -14,10 +14,12 @@ import ts from 'typescript';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const check = process.argv.includes('--check');
-const catalog = JSON.parse(fs.readFileSync(path.resolve(root, '..', 'Armada.Core', 'Resources', 'i18n', 'armada.json'), 'utf8'));
+const readCatalog = (name) => JSON.parse(fs.readFileSync(path.resolve(root, '..', 'Armada.Core', 'Resources', 'i18n', `${name}.json`), 'utf8'));
+const catalog = readCatalog('index');
+catalog.locales = Object.fromEntries(catalog.supportedLocales.filter((meta) => meta.code !== 'en').map((meta) => [meta.code, readCatalog(meta.code)]));
 
 /** VS Code's names for the catalog's locales. */
-const VSCODE_LOCALES = { 'zh-Hans': 'zh-cn', 'zh-Hant': 'zh-tw', 'yue-Hant': 'zh-hk' };
+const VSCODE_LOCALES = { 'zh-Hans': 'zh-cn', 'zh-Hant': 'zh-tw', 'yue-Hant': 'zh-hk', 'pt-BR': 'pt-br' };
 
 /** The sources whose words are needed before an Admiral answers. */
 const OFFLINE_SOURCES = ['src/connection', 'src/transport', 'src/extension.ts', 'src/util/format.ts'];

@@ -28,7 +28,7 @@
 }
 .target-picker-compact .target-picker-preview { min-height: 4.2rem; }
 .target-picker-band {
-  display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600;
+  display: inline-block; margin-inline-start: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600;
   background: var(--tag-idle-bg); color: var(--tag-idle-fg);
 }
 .target-picker-band-comfortable { background: var(--tag-complete-bg); color: var(--tag-complete-fg); }

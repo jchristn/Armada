@@ -2,7 +2,7 @@
 
 .blackbox-panel {
   border: 1px solid var(--border);
-  border-left: 3px solid var(--red);
+  border-inline-start: 3px solid var(--red);
   border-radius: var(--radius);
   background: var(--bg-card);
   padding: 0.9rem 1rem;
@@ -12,8 +12,8 @@
   min-width: 0;
 }
 
-.blackbox-panel.blackbox-panel-resolved { border-left-color: var(--green); }
-.blackbox-panel.blackbox-panel-pending { border-left-color: var(--yellow); }
+.blackbox-panel.blackbox-panel-resolved { border-inline-start-color: var(--green); }
+.blackbox-panel.blackbox-panel-pending { border-inline-start-color: var(--yellow); }
 
 .blackbox-panel-head {
   display: flex;
@@ -61,7 +61,7 @@
 .blackbox-section > summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; margin-bottom: 0.4rem; }
 
 /* Armada resilience: the Armada angle of a handoff or landing failure, right after the Summary. */
-.blackbox-resilience[data-in-scope="true"] { border-left: 3px solid var(--tag-review-fg); padding-left: 0.6rem; }
+.blackbox-resilience[data-in-scope="true"] { border-inline-start: 3px solid var(--tag-review-fg); padding-inline-start: 0.6rem; }
 .blackbox-resilience details > summary { cursor: pointer; font-size: 0.85rem; }
 
 .blackbox-kv {
@@ -88,7 +88,7 @@
   overflow: auto;
 }
 
-.blackbox-list { margin: 0; padding-left: 1.2rem; font-size: 0.86rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.blackbox-list { margin: 0; padding-inline-start: 1.2rem; font-size: 0.86rem; display: flex; flex-direction: column; gap: 0.3rem; }
 .blackbox-list li { overflow-wrap: anywhere; }
 
 .blackbox-rule { font-family: var(--mono); font-size: 0.75rem; color: var(--text-dim); }
@@ -163,7 +163,7 @@
 /* Dispatch preview and warnings (overlap preview, brief lint, dispatch response warnings). */
 .dispatch-preview {
   border: 1px solid var(--border);
-  border-left: 3px solid var(--yellow);
+  border-inline-start: 3px solid var(--yellow);
   border-radius: var(--radius);
   background: var(--bg-card);
   padding: 0.6rem 0.8rem;
@@ -185,15 +185,15 @@
 .blackbox-timeline li { display: grid; grid-template-columns: minmax(9rem, auto) auto 1fr; gap: 0.5rem; align-items: baseline; font-size: 0.85rem; min-width: 0; }
 .blackbox-timeline li > span:last-child { overflow-wrap: anywhere; min-width: 0; }
 .blackbox-diff-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; table-layout: fixed; }
-.blackbox-diff-table th, .blackbox-diff-table td { border-bottom: 1px solid var(--border); padding: 0.3rem 0.4rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.blackbox-diff-table th, .blackbox-diff-table td { border-bottom: 1px solid var(--border); padding: 0.3rem 0.4rem; text-align: start; vertical-align: top; overflow-wrap: anywhere; }
 .blackbox-diff-table th { text-transform: none; letter-spacing: normal; font-weight: 600; }
-.blackbox-diff-table td.blackbox-diff-new { border-left: 3px solid var(--accent); }
-.blackbox-diff-table td.blackbox-diff-old { border-left: 3px solid var(--border); color: var(--text-dim); }
+.blackbox-diff-table td.blackbox-diff-new { border-inline-start: 3px solid var(--accent); }
+.blackbox-diff-table td.blackbox-diff-old { border-inline-start: 3px solid var(--border); color: var(--text-dim); }
 .blackbox-diff-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.6rem; margin-top: 0.5rem; }
 .blackbox-diff-picker { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: flex-end; margin-bottom: 0.5rem; }
 .blackbox-pager { display: flex; gap: 0.4rem; align-items: center; margin-top: 0.4rem; font-size: 0.82rem; }
 .blackbox-rate { display: inline-block; min-width: 3.2rem; }
-.blackbox-rate-bar { display: inline-block; height: 0.45rem; border-radius: 999px; background: var(--bg-hover); width: 5rem; vertical-align: middle; overflow: hidden; margin-left: 0.35rem; }
+.blackbox-rate-bar { display: inline-block; height: 0.45rem; border-radius: 999px; background: var(--bg-hover); width: 5rem; vertical-align: middle; overflow: hidden; margin-inline-start: 0.35rem; }
 .blackbox-rate-bar > span { display: block; height: 100%; background: var(--green); }
 
 /* Voyage cascade graph (SVG layered layout). */
@@ -212,4 +212,4 @@
 .cascade-edge-BlockedBy { stroke: var(--yellow); stroke-dasharray: 5 3; }
 .cascade-edge-Sibling { stroke: var(--accent); stroke-dasharray: 2 3; }
 .cascade-legend { display: flex; gap: 0.9rem; flex-wrap: wrap; font-size: 0.8rem; margin: 0.4rem 0; }
-.cascade-legend svg { vertical-align: middle; margin-right: 0.25rem; }
+.cascade-legend svg { vertical-align: middle; margin-inline-end: 0.25rem; }

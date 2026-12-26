@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import catalogSource from '../../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../../test/catalogSource';
 import componentSource from './ExecutiveSettings.tsx?raw';
 import ExecutiveSettings, { ASK_DEFAULTS } from './ExecutiveSettings';
 import { updateSettings } from 'armada-ai-client';

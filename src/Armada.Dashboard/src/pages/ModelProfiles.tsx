@@ -91,7 +91,7 @@ export default function ModelProfiles() {
         <span>
           {p.tiering.tier ? t(p.tiering.tier) : <span className="text-dim" title={t('No tier set: captains on this profile are classified from their model name.')}>{t('From model name')}</span>}
           {p.tiering.suggestedTier && p.tiering.suggestedTier !== p.tiering.tier && (
-            <span className="tag info" style={{ marginLeft: '0.35rem' }} title={p.tiering.suggestedReason || ''}>{t('Suggested: {{tier}}', { tier: t(p.tiering.suggestedTier) })}</span>
+            <span className="tag info" style={{ marginInlineStart: '0.35rem' }} title={p.tiering.suggestedReason || ''}>{t('Suggested: {{tier}}', { tier: t(p.tiering.suggestedTier) })}</span>
           )}
         </span>
       ),

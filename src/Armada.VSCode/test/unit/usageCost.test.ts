@@ -9,9 +9,10 @@ import { renderDetailContent } from '../../src/surfaces/ops/detailHtml';
 import { costText, costTotalField, pricingStatusRecord, testConnectionMessage, usageCostSections, weathertopFormFields, weathertopFromForm } from '../../src/surfaces/ops/usageCost';
 import { resourceCatalog } from '../../src/surfaces/resources/resourceCatalog';
 import { extendCatalog } from '../../src/surfaces/resources/resourceCatalogExtras';
+import { sharedCatalog } from './sharedCatalog';
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
-const CATALOG = path.resolve(ROOT, '..', 'Armada.Core', 'Resources', 'i18n', 'armada.json');
+const RESOURCES = path.resolve(ROOT, '..', 'Armada.Core', 'Resources');
 
 function cost(amount: number | null, partial = false, extra: Partial<UsageCost> = {}): UsageCost {
   return {
@@ -101,7 +102,7 @@ describe('usage cost (Weathertop)', () => {
   });
 
   it('has every Weathertop string in every locale of the shared catalog', () => {
-    const catalog = JSON.parse(fs.readFileSync(CATALOG, 'utf8')) as I18nCatalog;
+    const catalog = sharedCatalog(RESOURCES);
     const strings = ['API-equivalent cost', 'Prices from', 'refreshed {{time}}', 'Stale', 'Partial', 'Not priced', 'Cost by provider', 'Cost by model', 'Unknown provider', 'Other models',
       'Cost is not shown. An administrator can turn on Weathertop pricing in Server settings to show the API-equivalent cost of this usage.',
       'Waiting for Weathertop rates. Cost appears after the first refresh.', 'Partial: {{percent}}% of tokens could be priced. The total leaves out the rest rather than guessing.', 'Not priced: {{models}}',
@@ -118,7 +119,7 @@ describe('usage cost (Weathertop)', () => {
   });
 
   it('renders the cost card in German', () => {
-    useCatalog(JSON.parse(fs.readFileSync(CATALOG, 'utf8')) as I18nCatalog, 'de');
+    useCatalog(sharedCatalog(RESOURCES), 'de');
     try {
       const html = renderDetailContent({ title: 'x', actions: [], sections: usageCostSections(summary(), () => 'heute') });
       for (const english of ['Cost by provider', 'Cost by model', 'Unknown provider', 'Other models']) assert.ok(!html.includes(english), `${english} is translated`);

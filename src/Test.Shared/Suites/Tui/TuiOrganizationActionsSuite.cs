@@ -368,8 +368,7 @@ namespace Test.Shared.Suites.Tui
 
             cases.Add(TuiCase.Sync(Suite, "words_translated", "Every phrase of the tree actions, the Directory and the trials is in every catalog locale", () =>
             {
-                string path = Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", "Armada.Core", "Resources", "i18n", "armada.json");
-                I18nCatalog? catalog = ArmadaJson.Deserialize<I18nCatalog>(File.ReadAllText(path));
+                I18nCatalog? catalog = ArmadaJson.Deserialize<I18nCatalog>(Test.Shared.Infrastructure.CatalogFiles.Text());
                 AssertNotNull(catalog, "catalog");
                 List<string> missing = new List<string>();
                 foreach (KeyValuePair<string, I18nLocalePack> locale in catalog!.Locales)

@@ -7,7 +7,8 @@ let _Locale: string | undefined;
 
 /** Says which language numbers are written in. Undefined is the runtime's own. */
 export function setNumberLocale(locale: string | undefined): void {
-  _Locale = locale;
+  // Arabic keeps the digits 0 to 9, as formatLocale of the i18n catalog does.
+  _Locale = locale && /^ar(-|$)/i.test(locale) ? `${locale}-u-nu-latn` : locale;
 }
 
 function write(value: number, minimum: number, maximum: number): string {

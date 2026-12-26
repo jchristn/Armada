@@ -210,7 +210,7 @@ export default function VesselCleanupModal({ vesselId, vesselName, open, onClose
           <div className="vessel-cleanup-results" aria-label={t('Cleanup results')} style={{ marginBottom: '1rem' }}>
             <h4 style={{ margin: '0 0 0.4rem' }}>{t('Cleanup results')}</h4>
             <p className="text-dim" style={{ margin: '0 0 0.4rem' }}>{resultsSummary}</p>
-            <ul style={{ margin: 0, paddingLeft: '1.2rem' }}>
+            <ul style={{ margin: 0, paddingInlineStart: '1.2rem' }}>
               {results.map(r => (
                 <li key={r.key} data-status={r.status}>
                   <strong style={{ color: r.status === 'Failed' ? 'var(--red)' : r.status === 'Deleted' ? 'var(--green)' : undefined }}>{t(r.status)}</strong>

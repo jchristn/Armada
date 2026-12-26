@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import browseTreeSource from '../components/vessels/import/BrowseTree.tsx?raw';
 import importHistorySource from '../components/vessels/import/ImportHistory.tsx?raw';
 import importResultsSource from '../components/vessels/import/ImportResultsStep.tsx?raw';
@@ -133,12 +133,12 @@ function extractKeys(): string[] {
 }
 
 function placeholders(text: string): string {
-  return (text.match(/\{\{[\w.]+\}\}/g) ?? []).sort().join(',');
+  return [...new Set(text.match(/\{\{[\w.]+\}\}/g) ?? [])].sort().join(',');
 }
 
-/** Plural selectors and `#` count for each ICU block, so a translation cannot drop a branch. */
+/** The plural blocks, their exact selectors and their `other` branches. A language has its own other forms (Services.PersonLocale checks them). */
 function icuShape(text: string): string {
-  const selectors = (text.match(/(?:=\d+|\bzero|\bone|\btwo|\bfew|\bmany|\bother)\s*\{/g) ?? []).map((s) => s.replace(/\s+/g, ''));
+  const selectors = (text.match(/(?:=\d+|\bother)\s*\{/g) ?? []).map((s) => s.replace(/\s+/g, ''));
   const heads = text.match(/\{\s*\w+\s*,\s*plural\s*,/g) ?? [];
   return `${heads.length}|${selectors.join(',')}`;
 }

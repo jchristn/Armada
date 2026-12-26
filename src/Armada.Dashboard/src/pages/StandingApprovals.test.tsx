@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StandingApproval } from 'armada-ai-client/types/models';
 import { createStandingApproval, enumerateStandingApprovals, revokeStandingApproval } from 'armada-ai-client';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import pageSource from './StandingApprovals.tsx?raw';
 import dialogSource from '../components/standingApprovals/StandingApprovalDialog.tsx?raw';
 import tableSource from '../lib/standingApprovals.ts?raw';

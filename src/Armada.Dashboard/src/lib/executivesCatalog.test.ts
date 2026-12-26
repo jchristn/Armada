@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import type { I18nCatalog } from '../i18n/runtime';
 
 /** Every screen of the executives, the approval cards, freezes, lineages, agent acts and access (AG-2.39). */

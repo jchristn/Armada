@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import listSource from './Evaluations.tsx?raw';
 import detailSource from './EvaluationDetail.tsx?raw';
 import Evaluations, { EVALUATIONS_PAGE_SIZE } from './Evaluations';

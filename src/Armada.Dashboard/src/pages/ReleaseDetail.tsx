@@ -387,7 +387,7 @@ export default function ReleaseDetail() {
             {kind === 'voyage' && <Link to={`/voyages/${item}`}>{voyageMap.get(item) || item}</Link>}
             {kind === 'mission' && <Link to={`/missions/${item}`}>{item}</Link>}
             {kind === 'check' && <Link to={`/checks/${item}`}>{checkRunMap.get(item) || item}</Link>}
-            <span className="mono text-dim" style={{ marginLeft: '0.45rem', fontSize: '0.78rem' }}>{item}</span>
+            <span className="mono text-dim" style={{ marginInlineStart: '0.45rem', fontSize: '0.78rem' }}>{item}</span>
           </div>
         ))}
       </div>

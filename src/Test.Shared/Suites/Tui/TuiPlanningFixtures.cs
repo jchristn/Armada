@@ -203,8 +203,7 @@ namespace Test.Shared.Suites.Tui
         // The whole catalog, as the server sends it, in a language whose words are longer than the English ones.
         internal static void InGerman(TuiTestHost host)
         {
-            string path = System.IO.Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", "Armada.Core", "Resources", "i18n", "armada.json");
-            host.Tui.Context.Loc.SetCatalog(ArmadaJson.Deserialize<I18nCatalog>(System.IO.File.ReadAllText(path)));
+            host.Tui.Context.Loc.SetCatalog(ArmadaJson.Deserialize<I18nCatalog>(Test.Shared.Infrastructure.CatalogFiles.Text()));
             host.Tui.Context.Loc.SetLocale("de");
         }
 

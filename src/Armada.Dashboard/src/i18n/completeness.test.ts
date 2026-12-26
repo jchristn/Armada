@@ -1,4 +1,4 @@
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import type { I18nCatalog } from './runtime';
 import { storageMessages } from './storageMessages';
 import { usageSelectionMessages } from './usageSelectionMessages';

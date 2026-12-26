@@ -6077,7 +6077,7 @@
       "status": "extension",
       "mobile": "LocaleContext",
       "workstream": "W0.3",
-      "notes": "server i18n catalog (/dashboard/i18n/armada.json) fetched after sign-in; the dashboard loads it from its own origin"
+      "notes": "server i18n catalog (/dashboard/i18n) fetched after sign-in; the dashboard loads it from its own origin"
     },
     {
       "kind": "api",

@@ -1,6 +1,7 @@
 import { usageSelectionMessages } from './usageSelectionMessages';
 import { storageMessages } from './storageMessages';
 import { PSEUDO_LOCALE, pseudoLocalize } from './pseudoLocale';
+import index from '../../../Armada.Core/Resources/i18n/index.json';
 
 export { PSEUDO_LOCALE };
 
@@ -27,6 +28,7 @@ export interface LocalePack {
   sections?: Record<string, string>;
 }
 
+/** The languages, and the translations of those read so far (loadLocale). */
 export interface I18nCatalog {
   defaultLocale: string;
   supportedLocales: LocaleMeta[];
@@ -35,17 +37,8 @@ export interface I18nCatalog {
 
 const PSEUDO_META: LocaleMeta = { code: PSEUDO_LOCALE, label: 'Pseudo-locale', nativeLabel: pseudoLocalize('Pseudo-locale'), dir: 'ltr' };
 
-const DEFAULT_LOCALES: LocaleMeta[] = [
-  { code: 'en', label: 'English', nativeLabel: 'English', dir: 'ltr', aliases: ['en-US', 'en-GB', 'en-CA', 'en-AU'] },
-  { code: 'es', label: 'Spanish', nativeLabel: 'Espa\u00f1ol', dir: 'ltr', aliases: ['es-ES', 'es-MX', 'es-419'], beta: true, betaLabel: 'beta' },
-  { code: 'zh-Hans', label: 'Mandarin (Simplified)', nativeLabel: '\u7b80\u4f53\u4e2d\u6587', dir: 'ltr', aliases: ['zh', 'zh-CN', 'zh-SG', 'cmn-Hans'], beta: true, betaLabel: '\u6d4b\u8bd5\u7248' },
-  { code: 'zh-Hant', label: 'Mandarin (Traditional)', nativeLabel: '\u7e41\u9ad4\u4e2d\u6587', dir: 'ltr', aliases: ['zh-TW', 'cmn-Hant'], beta: true, betaLabel: '\u6e2c\u8a66\u7248' },
-  { code: 'yue-Hant', label: 'Cantonese', nativeLabel: '\u7cb5\u8a9e', dir: 'ltr', aliases: ['zh-HK', 'zh-MO', 'yue', 'yue-HK'], beta: true, betaLabel: '\u6e2c\u8a66\u7248' },
-  { code: 'ja', label: 'Japanese', nativeLabel: '\u65e5\u672c\u8a9e', dir: 'ltr', aliases: ['ja-JP'], beta: true, betaLabel: '\u30d9\u30fc\u30bf\u7248' },
-  { code: 'de', label: 'German', nativeLabel: 'Deutsch', dir: 'ltr', aliases: ['de-DE'], beta: true, betaLabel: 'Beta' },
-  { code: 'fr', label: 'French', nativeLabel: 'Fran\u00e7ais', dir: 'ltr', aliases: ['fr-FR', 'fr-CA'], beta: true, betaLabel: 'b\u00eata' },
-  { code: 'it', label: 'Italian', nativeLabel: 'Italiano', dir: 'ltr', aliases: ['it-IT'], beta: true, betaLabel: 'beta' },
-];
+/** The languages this build ships, from the catalog's own list: a language is added there and nowhere in code. */
+const DEFAULT_LOCALES = index.supportedLocales as LocaleMeta[];
 
 function getFallbackCatalog(): I18nCatalog {
   return {
@@ -125,7 +118,7 @@ function translateTemplateKey(locale: string, key: string, catalog: I18nCatalog 
 }
 
 function formatNumber(locale: string, value: number): string {
-  return new Intl.NumberFormat(locale).format(value);
+  return new Intl.NumberFormat(formatLocale(locale)).format(value);
 }
 
 /**
@@ -134,7 +127,7 @@ function formatNumber(locale: string, value: number): string {
  */
 function formatRelative(locale: string, value: number, unit: Intl.RelativeTimeFormatUnit): string {
   if (typeof Intl !== 'undefined' && typeof Intl.RelativeTimeFormat === 'function') {
-    return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(value, unit);
+    return new Intl.RelativeTimeFormat(formatLocale(locale), { numeric: 'auto' }).format(value, unit);
   }
   const count = Math.abs(value);
   if (count === 0 && unit === 'second') return 'now';
@@ -539,6 +532,29 @@ function parsePluralBranches(text: string, start: number): { branches: Record<st
   return null;
 }
 
+/** The CLDR plural category of a count. Hermes (React Native) has no Intl.PluralRules, so the whole numbers of the shipped languages are here. */
+export function pluralCategory(locale: string, count: number): string {
+  try {
+    return new Intl.PluralRules(locale).select(count);
+  } catch {
+    // Fall through to the rules below.
+  }
+  const last = count % 10;
+  const lastTwo = count % 100;
+  switch (locale.split('-')[0]) {
+    case 'ja': case 'zh': case 'yue': case 'ms': return 'other';
+    case 'fr': case 'pt': case 'hi': return count >= 0 && count <= 1 ? 'one' : 'other';
+    case 'ru':
+      if (last === 1 && lastTwo !== 11) return 'one';
+      return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'few' : 'many';
+    case 'ar':
+      if (count <= 2) return ['zero', 'one', 'two'][count] ?? 'other';
+      if (lastTwo >= 3 && lastTwo <= 10) return 'few';
+      return lastTwo >= 11 ? 'many' : 'other';
+    default: return count === 1 ? 'one' : 'other';
+  }
+}
+
 /**
  * Format ICU-style plural messages, e.g. `{count, plural, one {# repository} other {# repositories}}`, using
  * `Intl.PluralRules` for the active locale so languages with other plural categories (few, many) work when
@@ -560,16 +576,11 @@ export function formatIcuPlurals(
     if (!parsed) break;
     const raw = params?.[match[1]];
     const count = typeof raw === 'number' ? raw : Number(raw ?? 0);
-    let category = 'other';
-    try {
-      category = new Intl.PluralRules(locale).select(count);
-    } catch {
-      category = count === 1 ? 'one' : 'other';
-    }
+    const category = pluralCategory(locale, count);
     const branch = parsed.branches[`=${count}`] ?? parsed.branches[category] ?? parsed.branches.other ?? '';
     let formatted = String(count);
     try {
-      formatted = new Intl.NumberFormat(locale).format(count);
+      formatted = new Intl.NumberFormat(formatLocale(locale)).format(count);
     } catch {
       // keep the plain number
     }
@@ -594,21 +605,12 @@ export function normalizeLocale(locale: string | null | undefined, catalog: I18n
   const normalizedSource = source || getCatalogOrFallback(catalog).defaultLocale;
   if (normalizedSource.toLowerCase() === PSEUDO_LOCALE.toLowerCase()) return PSEUDO_LOCALE;
   const supported = getSupportedLocales(catalog);
-  const exact = supported.find((item) => item.code.toLowerCase() === normalizedSource.toLowerCase());
-  if (exact) return exact.code;
-
-  const alias = supported.find((item) => item.aliases?.some((value) => value.toLowerCase() === normalizedSource.toLowerCase()));
-  if (alias) return alias.code;
-
-  const lower = normalizedSource.toLowerCase();
-  if (lower.startsWith('zh-hk') || lower.startsWith('zh-mo') || lower.startsWith('yue')) return 'yue-Hant';
-  if (lower.startsWith('zh-tw') || lower.startsWith('zh-hant')) return 'zh-Hant';
-  if (lower.startsWith('zh')) return 'zh-Hans';
-  if (lower.startsWith('ja')) return 'ja';
-  if (lower.startsWith('de')) return 'de';
-  if (lower.startsWith('fr')) return 'fr';
-  if (lower.startsWith('it')) return 'it';
-  if (lower.startsWith('es')) return 'es';
+  const same = (value: string, tag: string) => value.toLowerCase() === tag;
+  // The tag itself, then without its region, then without its script: "de-AT" is "de", "zh-Hant-HK" an alias of Cantonese.
+  for (let tag = normalizedSource.toLowerCase().replace(/_/g, '-'); tag; tag = tag.slice(0, Math.max(0, tag.lastIndexOf('-')))) {
+    const found = supported.find((item) => same(item.code, tag)) ?? supported.find((item) => item.aliases?.some((value) => same(value, tag)));
+    if (found) return found.code;
+  }
   return getCatalogOrFallback(catalog).defaultLocale;
 }
 
@@ -639,29 +641,73 @@ export function pickInitialLocale(
   return getCatalogOrFallback(catalog).defaultLocale;
 }
 
-/** Path of the catalog on every Admiral (and on the dashboard's own origin). */
-export const CATALOG_PATH = '/dashboard/i18n/armada.json';
+/** Folder of the catalog on every Admiral (and on the dashboard's own origin): index.json and one file per language. */
+export const CATALOG_FOLDER = '/dashboard/i18n';
 
-/** Fetch a catalog; resolves null instead of rejecting so a missing catalog leaves the UI in English. */
-export async function fetchCatalog(url: string, init?: RequestInit): Promise<I18nCatalog | null> {
+/** Every language in one file, as an Admiral from before the split catalog serves it. */
+export const COMBINED_CATALOG_PATH = `${CATALOG_FOLDER}/armada.json`;
+
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T | null> {
   try {
     const response = await fetch(url, init);
-    if (!response.ok) throw new Error(`Failed to load i18n catalog (${response.status})`);
-    return await response.json() as I18nCatalog;
+    if (!response.ok) return null;
+    return await response.json() as T;
   } catch {
     return null;
   }
 }
 
+function isCatalog(value: I18nCatalog | null): value is I18nCatalog {
+  return !!value && Array.isArray(value.supportedLocales) && value.supportedLocales.length > 0;
+}
+
+/** The language file a locale reads, or null when it needs none. The pseudo-locale marks what any language translates. */
+export function packOf(locale: string, catalog: I18nCatalog | null | undefined): string | null {
+  const code = locale === PSEUDO_LOCALE ? 'es' : normalizeLocale(locale, catalog);
+  return code === getCatalogOrFallback(catalog).defaultLocale ? null : code;
+}
+
+/** Whether the translations a locale needs are in the catalog. */
+export function hasLocale(locale: string, catalog: I18nCatalog | null | undefined): boolean {
+  const code = packOf(locale, catalog);
+  return !code || !!catalog?.locales[code];
+}
+
+/**
+ * The catalog with the translations of one language added: the list of languages the first time, then that language's
+ * file. Resolves what is there already instead of rejecting, so missing translations leave the UI in English; null when
+ * the server has no catalog at all.
+ */
+export async function loadLocale(base: string, locale: string, catalog: I18nCatalog | null, init?: RequestInit): Promise<I18nCatalog | null> {
+  let current = catalog;
+  if (!current) {
+    const listed = await fetchJson<I18nCatalog>(`${base}${CATALOG_FOLDER}/index.json`, init);
+    if (isCatalog(listed)) current = { ...listed, locales: listed.locales ?? {} };
+    else {
+      const combined = await fetchJson<I18nCatalog>(`${base}${COMBINED_CATALOG_PATH}`, init);
+      return isCatalog(combined) && combined.locales ? combined : null;
+    }
+  }
+  const code = packOf(locale, current);
+  if (!code || current.locales[code]) return current;
+  const pack = await fetchJson<LocalePack>(`${base}${CATALOG_FOLDER}/${encodeURIComponent(code)}.json`, init);
+  return pack ? { ...current, locales: { ...current.locales, [code]: pack } } : current;
+}
+
+/** The tag Intl formats with. Arabic keeps the digits 0 to 9, as every id, version and command around a number does. */
+export function formatLocale(locale: string): string {
+  return /^ar(-|$)/i.test(locale) && !locale.includes('-u-') ? `${locale}-u-nu-latn` : locale;
+}
+
 export function formatAbsoluteDateTime(locale: string, utc: string | null | undefined): string {
   if (!utc) return '';
   // Times are shown in the viewer's zone, so the zone is named (for example "PST"); other clients print UTC.
-  return new Date(parseUtcMs(utc)).toLocaleString(locale, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
+  return new Date(parseUtcMs(utc)).toLocaleString(formatLocale(locale), { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
 }
 
 export function formatDateOnly(locale: string, utc: string | null | undefined): string {
   if (!utc) return '';
-  return new Date(parseUtcMs(utc)).toLocaleDateString(locale);
+  return new Date(parseUtcMs(utc)).toLocaleDateString(formatLocale(locale));
 }
 
 export function formatRelativeFromUtc(locale: string, utc: string | null | undefined): string {

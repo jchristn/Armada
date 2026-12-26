@@ -95,7 +95,7 @@ namespace Test.Shared.Suites.Tui
         private static void Frames(int width, int height, string locale, string name)
         {
             using TuiTestHost host = TuiCase.SignedIn(width, height, Path, Server());
-            host.Tui.Context.Loc.SetCatalog(ArmadaJson.Deserialize<I18nCatalog>(File.ReadAllText(System.IO.Path.Combine(ApiSurfaceFiles.FindRepositoryRoot(), "src", "Armada.Core", "Resources", "i18n", "armada.json"))));
+            host.Tui.Context.Loc.SetCatalog(ArmadaJson.Deserialize<I18nCatalog>(Test.Shared.Infrastructure.CatalogFiles.Text()));
             host.Tui.Context.Loc.SetLocale(locale);
             host.Tui.Context.Navigate("/server?tab=guards");
             host.SettleRequests();

@@ -25,29 +25,8 @@ namespace Armada.Core.Services.Localization
         /// <summary>
         /// The shipped locales with the English name a prompt uses.
         /// </summary>
-        public static IReadOnlyDictionary<string, string> EnglishNames { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["en"] = "English",
-            ["es"] = "Spanish",
-            ["zh-Hans"] = "Simplified Chinese",
-            ["zh-Hant"] = "Traditional Chinese",
-            ["yue-Hant"] = "Cantonese",
-            ["ja"] = "Japanese",
-            ["de"] = "German",
-            ["fr"] = "French",
-            ["it"] = "Italian"
-        };
-
-        #endregion
-
-        #region Private-Members
-
-        private static readonly Dictionary<string, string> _Aliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["zh-TW"] = "zh-Hant", ["cmn-Hant"] = "zh-Hant",
-            ["zh-HK"] = "yue-Hant", ["zh-MO"] = "yue-Hant", ["yue"] = "yue-Hant", ["zh-Hant-HK"] = "yue-Hant", ["zh-Hant-MO"] = "yue-Hant",
-            ["zh"] = "zh-Hans", ["cmn"] = "zh-Hans"
-        };
+        public static IReadOnlyDictionary<string, string> EnglishNames { get; } =
+            LocaleRegistry.Locales.ToDictionary(l => l.Code, l => l.PromptName ?? l.Label, StringComparer.OrdinalIgnoreCase);
 
         #endregion
 
@@ -60,17 +39,7 @@ namespace Armada.Core.Services.Localization
         /// <returns>The shipped code, or null when Armada does not ship the language.</returns>
         public static string? Resolve(string? locale)
         {
-            string tag = (locale ?? String.Empty).Trim().Replace('_', '-');
-            while (tag.Length > 0)
-            {
-                string? shipped = EnglishNames.Keys.FirstOrDefault(k => String.Equals(k, tag, StringComparison.OrdinalIgnoreCase));
-                if (shipped != null) return shipped;
-                if (_Aliases.TryGetValue(tag, out string? alias)) return alias;
-                int dash = tag.LastIndexOf('-');
-                tag = dash < 0 ? String.Empty : tag.Substring(0, dash);
-            }
-
-            return null;
+            return LocaleRegistry.Find(locale)?.Code;
         }
 
         /// <summary>

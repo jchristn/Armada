@@ -107,8 +107,8 @@ export default function VoyageBlockerBanner({ report, captains, onChanged, onErr
         <div>
           <strong>{t(BLOCKER_REASON_LABEL[blocker.reason] ?? 'Unknown')}</strong>
           {blocker.missionTitle && <> {'·'} {blocker.missionTitle}</>}
-          <span className="text-muted" style={{ fontSize: 12, marginLeft: 8 }}>{t('since {{time}}', { time: formatRelativeTime(blocker.sinceUtc) })}</span>
-          {blocker.estimatedClearUtc && <span className="text-muted" style={{ fontSize: 12, marginLeft: 8 }}>{t('expected to clear {{time}}', { time: formatRelativeTime(blocker.estimatedClearUtc) })}</span>}
+          <span className="text-muted" style={{ fontSize: 12, marginInlineStart: 8 }}>{t('since {{time}}', { time: formatRelativeTime(blocker.sinceUtc) })}</span>
+          {blocker.estimatedClearUtc && <span className="text-muted" style={{ fontSize: 12, marginInlineStart: 8 }}>{t('expected to clear {{time}}', { time: formatRelativeTime(blocker.estimatedClearUtc) })}</span>}
         </div>
         <div style={{ fontSize: 13 }}>{blockerSummary(t, blocker)}{blocker.reason === 'Frozen' && <> <Link to={FREEZES_PATH}>{t('See freezes')}</Link></>}</div>
         {renderActions(blocker)}

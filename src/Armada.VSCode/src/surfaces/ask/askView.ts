@@ -43,7 +43,7 @@ import { ConnectionManager } from '../../connection/connectionManager';
 import { discoverHarbor } from '../../connection/endpoints';
 import { describeError } from '../../transport/errors';
 import { ArmadaEventBus } from '../../transport/eventBus';
-import { activeLocale, t, tf } from '../../i18n';
+import { activeDirection, activeLocale, t, tf } from '../../i18n';
 import { READINESS_POLL_MS, readinessNote, type ReadinessNote } from '@dashboard/lib/turnReadiness';
 import { formatAge } from '../../util/format';
 import { nativeCommandForRoute } from '../blackbox/entryView';
@@ -850,7 +850,7 @@ function isCliPolicy(value: unknown): value is CliPermissionPolicy {
 /** The chat page: header, messages, composer. Renders the ChatView the host posts. */
 export function chatHtml(nonce: string, inEditor: boolean): string {
   return `<!DOCTYPE html>
-<html lang="${escapeHtml(activeLocale())}">
+<html lang="${escapeHtml(activeLocale())}" dir="${activeDirection()}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">

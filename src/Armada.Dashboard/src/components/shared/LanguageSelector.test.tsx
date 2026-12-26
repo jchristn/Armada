@@ -4,14 +4,14 @@ import LanguageSelector from './LanguageSelector';
 import { LocaleProvider } from '../../context/LocaleContext';
 import { DEFAULT_LOCALES, localeOptionLabel } from '../../i18n/runtime';
 import type { I18nCatalog } from '../../i18n/runtime';
-import catalogSource from '../../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../../test/catalogSource';
 
 describe('LanguageSelector beta labels (decision D4)', () => {
   it('labels every non-English locale beta in its own language and leaves English unlabeled', () => {
     const labels = DEFAULT_LOCALES.map(localeOptionLabel);
     expect(labels[0]).toBe('English');
     const nonEnglish = DEFAULT_LOCALES.filter((l) => l.code !== 'en');
-    expect(nonEnglish).toHaveLength(8);
+    expect(nonEnglish).toHaveLength(DEFAULT_LOCALES.length - 1);
     for (const meta of nonEnglish) {
       expect(meta.beta).toBe(true);
       expect(localeOptionLabel(meta)).toBe(`${meta.nativeLabel} (${meta.betaLabel})`);
@@ -29,10 +29,10 @@ describe('LanguageSelector beta labels (decision D4)', () => {
     const options = screen.getAllByRole('option').map((o) => o.textContent);
     expect(options).toContain('English');
     expect(options).toContain('Français (bêta)');
-    expect(options.filter((o) => o?.includes('('))).toHaveLength(8);
+    for (const meta of DEFAULT_LOCALES) expect(options).toContain(localeOptionLabel(meta));
   });
 
-  it('marks the same eight locales beta in the shipped catalog', () => {
+  it('marks every locale but English beta in the shipped catalog', () => {
     const catalog = JSON.parse(catalogSource) as I18nCatalog;
     for (const meta of catalog.supportedLocales) {
       const fallback = DEFAULT_LOCALES.find((l) => l.code === meta.code)!;

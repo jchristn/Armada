@@ -4,6 +4,7 @@ import type { I18nCatalog } from '@dashboard/i18n/catalog';
 import { LocalePicker } from '../components/app/LocalePicker';
 import { ThemePicker } from '../components/app/ThemePicker';
 import { LocaleProvider, loadBundledCatalog, useLocale, type LocaleState } from '../i18n/LocaleContext';
+import { BUNDLED } from '@/i18n/bundledLocales';
 import { PREF_KEYS } from '../storage/prefs';
 import { ThemeProvider, useTheme, type ThemeState } from '../theme/ThemeContext';
 import { palettes, resolveTheme, type ThemeName } from '../theme/palette';
@@ -92,9 +93,10 @@ describe('themes', () => {
 });
 
 describe('locale', () => {
-  it('the bundled catalog ships all nine dashboard languages', () => {
-    const bundled = loadBundledCatalog();
-    expect(bundled.supportedLocales.map((l) => l.code).sort()).toEqual(['de', 'en', 'es', 'fr', 'it', 'ja', 'yue-Hant', 'zh-Hans', 'zh-Hant']);
+  it('the app bundles every language of the shared list, and reads only the one in use', () => {
+    const bundled = loadBundledCatalog('de');
+    expect(['en', ...Object.keys(BUNDLED)].sort()).toEqual(bundled.supportedLocales.map((l) => l.code).sort());
+    expect(Object.keys(bundled.locales)).toEqual(['de']);
   });
 
   it('English needs no catalog; choosing another language loads the bundled one and translates', async () => {
@@ -123,12 +125,13 @@ describe('locale', () => {
 
   it('after sign-in the server catalog replaces the bundled one', async () => {
     const server: I18nCatalog = { ...CATALOG, locales: { de: { phrases: { 'Language': 'Sprache (Server)' } } } };
-    const fetchMock = jest.fn(async () => ({ ok: true, status: 200, json: async () => server }));
+    const files: Record<string, unknown> = { 'index.json': { ...server, locales: undefined }, 'de.json': server.locales.de };
+    const fetchMock = jest.fn(async (url: string) => ({ ok: true, status: 200, json: async () => files[url.split('/').pop()!] }));
     globalThis.fetch = fetchMock as unknown as typeof fetch;
     await AsyncStorage.setItem(PREF_KEYS.locale, JSON.stringify('de'));
     await render(<ThemeProvider><LocaleProvider serverUrl="http://10.0.2.2:44010" bundledCatalog={() => CATALOG}><Probe /></LocaleProvider></ThemeProvider>);
     await waitFor(() => expect(locale!.catalogSource).toBe('server'));
-    expect(fetchMock).toHaveBeenCalledWith('http://10.0.2.2:44010/dashboard/i18n/armada.json', undefined);
+    expect(fetchMock).toHaveBeenCalledWith('http://10.0.2.2:44010/dashboard/i18n/de.json', undefined);
     expect(locale!.t('Language')).toBe('Sprache (Server)');
   });
 

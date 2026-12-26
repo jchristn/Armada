@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Resources\i18n\index.json" LogicalName="Armada.Core.i18n.index.json" />
     <EmbeddedResource Include="Resources\UsageSelectionMessages.json" LogicalName="Armada.Core.UsageSelectionMessages.json" />
     <EmbeddedResource Include="..\..\examples\employee-templates\*.md" LogicalName="Armada.Core.EmployeeTemplates.%(Filename).md" />
     <EmbeddedResource Include="..\..\examples\organizations\**\manifest.yaml" LogicalName="Armada.Core.Organizations/%(RecursiveDir)manifest.yaml" />

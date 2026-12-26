@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import type { I18nCatalog } from './runtime';
 import { interpolate } from './catalog';
 import {
@@ -51,7 +51,7 @@ function libKeys(): string[] {
 }
 
 function placeholders(text: string): string {
-  return (text.match(/\{\{[\w.]+\}\}/g) ?? []).sort().join(',');
+  return [...new Set(text.match(/\{\{[\w.]+\}\}/g) ?? [])].sort().join(',');
 }
 
 /** Pseudo-locale: accents every letter and pads by about 40% so clipping shows up, keeping placeholders intact. */

@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
-import catalog from '@armada-i18n/armada.json';
+import catalog from './support/catalog';
 import { SLICE_FIT_KEYS } from '@dashboard/lib/sliceFitWords';
 import { LINEAGE_WORDS } from '@dashboard/lib/lineageSummaryWords';
 import { WORKSPACE_KIND_TEXT } from '@dashboard/lib/workspaceKinds';
@@ -16,7 +16,7 @@ import { EXECUTIVE_RECORD_KEYS } from '@dashboard/lib/executiveRecords';
 import { NOTE_SCOPE_TEXT } from '../screens/organization/PinnedNotes';
 import { DUTIES, DUTY_DESCRIPTIONS, DUTY_EXPLANATION, GENERAL_NOTICE } from '../lib/duties';
 
-const LOCALES = ['es', 'zh-Hans', 'zh-Hant', 'yue-Hant', 'ja', 'de', 'fr', 'it'];
+const LOCALES = Object.keys(catalog.locales);
 const locales = (catalog as unknown as { locales: Record<string, { terms: Record<string, string>; phrases: Record<string, string> }> }).locales;
 
 /** Every literal of t() in one file of the app. */

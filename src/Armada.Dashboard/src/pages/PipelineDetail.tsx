@@ -46,7 +46,7 @@ function PipelineFlow({ stages, label }: { stages: PipelineStage[]; label: (key:
         <div key={stage.id || i} style={{ display: 'flex', alignItems: 'center' }}>
           <div
             className="card"
-            style={{ padding: '0.6rem 0.8rem', minWidth: '140px', borderLeft: stage.requiresReview ? '3px solid var(--warning, #d98a00)' : undefined }}
+            style={{ padding: '0.6rem 0.8rem', minWidth: '140px', borderInlineStart: stage.requiresReview ? '3px solid var(--warning, #d98a00)' : undefined }}
             title={stage.description || ''}
           >
             <div className="text-dim" style={{ fontSize: '0.7rem' }}>{label('Stage')} {i + 1}</div>
@@ -57,7 +57,7 @@ function PipelineFlow({ stages, label }: { stages: PipelineStage[]; label: (key:
               {stage.requiresReview && <span className="tag warning" title={label('Review gate: the pipeline pauses after this stage until a person approves its work.')}>{label('Review')}</span>}
             </div>
           </div>
-          {i < ordered.length - 1 && <span style={{ padding: '0 0.4rem', color: 'var(--text-dim)' }}>{'→'}</span>}
+          {i < ordered.length - 1 && <span style={{ padding: '0 0.4rem', color: 'var(--text-dim)' }} className="rtl-flip">{'→'}</span>}
         </div>
       ))}
     </div>

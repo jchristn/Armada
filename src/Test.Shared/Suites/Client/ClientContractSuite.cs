@@ -251,6 +251,19 @@ namespace Test.Shared.Suites.Client
                 AssertTrue(catalog.Locales.ContainsKey("zh-Hans"), "chinese pack");
             }));
 
+            cases.Add(Case("i18n_pack", "The list of languages is served without their texts, and each language by itself", async c =>
+            {
+                I18nCatalog? index = await c.Support.GetI18nIndexAsync();
+                AssertNotNull(index, "index");
+                AssertEqual("rtl", index!.SupportedLocales.Single(l => l.Code == "ar").Dir, "Arabic is written from right to left");
+                AssertEqual(0, index.Locales.Count, "no texts in the index");
+                foreach (string code in index.SupportedLocales.Select(l => l.Code).Where(code => code != index.DefaultLocale))
+                {
+                    I18nLocalePack? pack = await c.Support.GetI18nPackAsync(code);
+                    AssertTrue(pack?.Phrases?.Count > 10000, code + " has its texts");
+                }
+            }));
+
             cases.Add(TuiCaseAsync("socket_live", "ArmadaSocket connects with the token as a subprotocol, subscribes, and receives status.snapshot", async () =>
             {
                 E2EServerFixture fx = await E2EServerFixture.AcquireAsync(this);

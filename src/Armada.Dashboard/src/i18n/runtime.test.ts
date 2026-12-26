@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import catalogSource from '../test/catalogSource';
 import { translateSubtree, translateText, type I18nCatalog } from './runtime';
 
 const catalog: I18nCatalog = {
@@ -126,7 +126,7 @@ describe('a word with two uses', () => {
   });
 
   it('is in every language of the shipped catalog', () => {
-    const shipped = JSON.parse(readFileSync('../Armada.Core/Resources/i18n/armada.json', 'utf8')) as I18nCatalog;
+    const shipped = JSON.parse(catalogSource) as I18nCatalog;
     const uses = (locale: string) => [...Object.keys(shipped.locales![locale].phrases ?? {}), ...Object.keys(shipped.locales![locale].terms ?? {})].filter((key) => /\|(verb|noun|work|tab)$/.test(key)).sort();
     expect(uses('de')).toContain('Open|verb');
     expect(uses('de')).toContain('Needs You|tab');

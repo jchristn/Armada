@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import backfillSource from './tooltipBackfill.ts?raw';
 import { translateSubtree, type I18nCatalog } from './runtime';
 import {

@@ -117,8 +117,7 @@ namespace Test.Shared.Suites.Tui
             cases.Add(TuiCase.Sync(Suite, "titles_translated", "Every delete progress title and the message are translated in every locale", () =>
             {
                 string root = ApiSurfaceFiles.FindRepositoryRoot();
-                string path = Path.Combine(root, "src", "Armada.Core", "Resources", "i18n", "armada.json");
-                I18nCatalog catalog = ArmadaJson.Deserialize<I18nCatalog>(File.ReadAllText(path)) ?? throw new AssertionException("catalog");
+                I18nCatalog catalog = ArmadaJson.Deserialize<I18nCatalog>(Test.Shared.Infrastructure.CatalogFiles.Text()) ?? throw new AssertionException("catalog");
                 AssertTrue(catalog.Locales.Count >= 8, "every maintained locale is present");
                 HashSet<string> titles = new HashSet<string>(StringComparer.Ordinal);
                 foreach (string file in Directory.GetFiles(Path.Combine(root, "src", "Armada.Tui"), "*.cs", SearchOption.AllDirectories))
@@ -149,8 +148,8 @@ namespace Test.Shared.Suites.Tui
                     {
                         if (phrase.StartsWith("{count, plural,", StringComparison.Ordinal))
                         {
-                            string rendered = loc.T(phrase, LocalizationArgs.Of("count", 2));
-                            if (rendered.Contains("plural") || !rendered.Contains("2") || rendered == english.T(phrase, LocalizationArgs.Of("count", 2))) missing.Add(locale + ": " + phrase);
+                            string rendered = loc.T(phrase, LocalizationArgs.Of("count", 7));
+                            if (rendered.Contains("plural") || !rendered.Contains("7") || rendered == english.T(phrase, LocalizationArgs.Of("count", 7))) missing.Add(locale + ": " + phrase);
                         }
                         else if (loc.T(phrase) == phrase)
                         {

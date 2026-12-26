@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import actionSource from '../components/shared/LandingModeAction.tsx?raw';
-import catalogSource from '../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../test/catalogSource';
 import { getLandingModes, getVoyageLandingModes } from './vesselForm';
 import { SETUP_LANDING_MODES, SETUP_LANDING_MODE_HINTS, setupLandingWorkingDirectoryError } from './setupLanding';
 import type { I18nCatalog } from '../i18n/runtime';

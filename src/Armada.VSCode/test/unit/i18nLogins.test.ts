@@ -9,15 +9,16 @@ import '../../src/surfaces/ops/loginCommands';
 import '../../src/surfaces/ops/opsTrees';
 import '../../src/surfaces/ops/detailPages';
 import '../../src/surfaces/resources/resourceCatalog';
+import { sharedCatalog } from './sharedCatalog';
 
 // out/test/unit -> the extension root, and the Admiral's shared catalog beside it.
 const ROOT = path.resolve(__dirname, '..', '..', '..');
-const CATALOG = path.resolve(ROOT, '..', 'Armada.Core', 'Resources', 'i18n', 'armada.json');
+const RESOURCES = path.resolve(ROOT, '..', 'Armada.Core', 'Resources');
 /** Files whose literal t('...') arguments are runtime login strings. */
 const SOURCES = ['src/surfaces/ops/captainTargets.ts', 'src/surfaces/ops/loginCommands.ts'];
 
 function loadCatalog(): I18nCatalog {
-  return JSON.parse(fs.readFileSync(CATALOG, 'utf8')) as I18nCatalog;
+  return sharedCatalog(RESOURCES);
 }
 
 function runtimeLoginKeys(): string[] {

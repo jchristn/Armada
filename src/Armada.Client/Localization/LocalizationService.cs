@@ -10,9 +10,10 @@ namespace Armada.Client.Localization
     using System.Threading.Tasks;
     using Armada.Client;
     using Armada.Client.Models;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
-    /// The TUI's i18n runtime over the dashboard's shared catalog (<c>/dashboard/i18n/armada.json</c>): exact phrases,
+    /// The TUI's i18n runtime over the dashboard's shared catalog (<c>/dashboard/i18n</c>): exact phrases,
     /// section labels, single-word terms, ICU plural blocks with locale plural rules, <c>{{name}}</c> interpolation,
     /// and locale formatting. Dynamic text is translated as a keyed template plus arguments (for example
     /// <c>T("{{count}}s ago", args)</c>); rendered text is never re-parsed with patterns, and argument values (user
@@ -50,8 +51,18 @@ namespace Armada.Client.Localization
         /// </summary>
         public IReadOnlyList<I18nLocaleMeta> SupportedLocales
         {
-            get { return _Catalog != null && _Catalog.SupportedLocales.Count > 0 ? _Catalog.SupportedLocales : DefaultLocales; }
+            get
+            {
+                I18nCatalog? catalog = _Catalog;
+                IReadOnlyList<I18nLocaleMeta> all = catalog != null && catalog.SupportedLocales.Count > 0 ? catalog.SupportedLocales : DefaultLocales;
+                return LeftToRightOnly ? all.Where(l => l.Dir != "rtl").ToList() : all;
+            }
         }
+
+        /// <summary>
+        /// Leave out languages written from right to left. Set by the TUI: terminals do not agree on who orders such text.
+        /// </summary>
+        public bool LeftToRightOnly { get; set; } = false;
 
         /// <summary>
         /// Raised after the locale or catalog changes.
@@ -59,7 +70,7 @@ namespace Armada.Client.Localization
         public event EventHandler? Changed;
 
         /// <summary>
-        /// The dashboard's built-in locale list, used until the catalog loads.
+        /// The languages this build ships, used until the catalog loads.
         /// </summary>
         public static IReadOnlyList<I18nLocaleMeta> DefaultLocales { get; } = BuildDefaultLocales();
 
@@ -71,6 +82,7 @@ namespace Armada.Client.Localization
         private static readonly Regex _WordWithUse = new Regex(@"^(\s*[A-Z][a-z]+(?: [A-Z][a-z]+)?)\|(?:verb|noun|work|tab)(\s*)$", RegexOptions.Compiled);
         private volatile I18nCatalog? _Catalog = null;
         private volatile string _Locale = "en";
+        private volatile ArmadaClient? _Client = null;
 
         #endregion
 
@@ -88,7 +100,8 @@ namespace Armada.Client.Localization
         #region Public-Methods
 
         /// <summary>
-        /// Fetch the catalog from the server. Failures leave the service in English and return false.
+        /// Fetch the list of languages and the active one's translations from the server; <see cref="SetLocale"/> fetches
+        /// another language when it is chosen. A server older than the split catalog sends all at once. Failures leave the service in English and return false.
         /// </summary>
         /// <param name="client">Client.</param>
         /// <param name="token">Cancellation token.</param>
@@ -98,8 +111,11 @@ namespace Armada.Client.Localization
             if (client == null) throw new ArgumentNullException(nameof(client));
             try
             {
-                I18nCatalog? catalog = await client.Support.GetI18nCatalogAsync(token).ConfigureAwait(false);
+                I18nCatalog? catalog = await IndexAsync(client, token).ConfigureAwait(false)
+                    ?? await client.Support.GetI18nCatalogAsync(token).ConfigureAwait(false);
                 if (catalog == null) return false;
+                _Client = client;
+                await AddPackAsync(client, catalog, _Locale, token).ConfigureAwait(false);
                 _Catalog = catalog;
                 return true;
             }
@@ -121,7 +137,8 @@ namespace Armada.Client.Localization
 
         /// <summary>
         /// Select a locale (aliases such as <c>zh-CN</c> and <c>ja-JP</c> are normalized; unknown codes fall back to the
-        /// catalog default) and raise <see cref="Changed"/>.
+        /// catalog default) and raise <see cref="Changed"/>. When its translations are not here yet they are fetched, and
+        /// <see cref="Changed"/> is raised again, from another thread, once they are.
         /// </summary>
         /// <param name="locale">Locale code or alias.</param>
         /// <returns>The normalized locale code.</returns>
@@ -131,6 +148,9 @@ namespace Armada.Client.Localization
             Culture = ResolveCulture(_Locale);
             EventHandler? handler = Changed;
             if (handler != null) handler(this, EventArgs.Empty);
+            ArmadaClient? client = _Client;
+            I18nCatalog? catalog = _Catalog;
+            if (client != null && catalog != null && NeedsPack(catalog, _Locale)) _ = FetchAsync(client, catalog, _Locale);
             return _Locale;
         }
 
@@ -238,6 +258,55 @@ namespace Armada.Client.Localization
         #endregion
 
         #region Private-Methods
+
+        private static async Task<I18nCatalog?> IndexAsync(ArmadaClient client, CancellationToken token)
+        {
+            try
+            {
+                I18nCatalog? index = await client.Support.GetI18nIndexAsync(token).ConfigureAwait(false);
+                return index != null && index.SupportedLocales.Count > 0 ? index : null;
+            }
+            catch (ArmadaApiException)
+            {
+                return null;
+            }
+        }
+
+        // The pseudo-locale marks what any language translates, so it reads one of them.
+        private static string PackOf(string locale)
+        {
+            return locale == PseudoLocale.Code ? "es" : locale;
+        }
+
+        private static bool NeedsPack(I18nCatalog catalog, string locale)
+        {
+            string code = PackOf(locale);
+            return code != "en" && !catalog.Locales.ContainsKey(code) && catalog.SupportedLocales.Any(l => l.Code == code);
+        }
+
+        private static async Task<bool> AddPackAsync(ArmadaClient client, I18nCatalog catalog, string locale, CancellationToken token)
+        {
+            if (!NeedsPack(catalog, locale)) return false;
+            I18nLocalePack? pack = await client.Support.GetI18nPackAsync(PackOf(locale), token).ConfigureAwait(false);
+            if (pack == null) return false;
+            Dictionary<string, I18nLocalePack> locales = new Dictionary<string, I18nLocalePack>(catalog.Locales) { [PackOf(locale)] = pack };
+            catalog.Locales = locales;
+            return true;
+        }
+
+        private async Task FetchAsync(ArmadaClient client, I18nCatalog catalog, string locale)
+        {
+            try
+            {
+                if (!await AddPackAsync(client, catalog, locale, CancellationToken.None).ConfigureAwait(false) || _Locale != locale) return;
+                EventHandler? handler = Changed;
+                if (handler != null) handler(this, EventArgs.Empty);
+            }
+            catch (ArmadaApiException)
+            {
+                // The words stay in English; choosing the language again tries again.
+            }
+        }
 
         private string Translate(string text)
         {
@@ -355,28 +424,9 @@ namespace Armada.Client.Localization
 
         private static IReadOnlyList<I18nLocaleMeta> BuildDefaultLocales()
         {
-            List<I18nLocaleMeta> list = new List<I18nLocaleMeta>();
-            list.Add(Meta("en", "English", "English", "en-US", "en-GB", "en-CA", "en-AU"));
-            list.Add(Meta("es", "Spanish", "Espa\u00f1ol", "es-ES", "es-MX", "es-419"));
-            list.Add(Meta("zh-Hans", "Mandarin (Simplified)", "\u7b80\u4f53\u4e2d\u6587", "zh", "zh-CN", "zh-SG", "cmn-Hans"));
-            list.Add(Meta("zh-Hant", "Mandarin (Traditional)", "\u7e41\u9ad4\u4e2d\u6587", "zh-TW", "cmn-Hant"));
-            list.Add(Meta("yue-Hant", "Cantonese", "\u7cb5\u8a9e", "zh-HK", "zh-MO", "yue", "yue-HK"));
-            list.Add(Meta("ja", "Japanese", "\u65e5\u672c\u8a9e", "ja-JP"));
-            list.Add(Meta("de", "German", "Deutsch", "de-DE"));
-            list.Add(Meta("fr", "French", "Fran\u00e7ais", "fr-FR", "fr-CA"));
-            list.Add(Meta("it", "Italian", "Italiano", "it-IT"));
-            return list.AsReadOnly();
-        }
-
-        private static I18nLocaleMeta Meta(string code, string label, string native, params string[] aliases)
-        {
-            I18nLocaleMeta meta = new I18nLocaleMeta();
-            meta.Code = code;
-            meta.Label = label;
-            meta.NativeLabel = native;
-            meta.Dir = "ltr";
-            meta.Aliases = new List<string>(aliases);
-            return meta;
+            return LocaleRegistry.Locales
+                .Select(l => new I18nLocaleMeta { Code = l.Code, Label = l.Label, NativeLabel = l.NativeLabel, Dir = l.Dir, Aliases = l.Aliases.ToList() })
+                .ToList().AsReadOnly();
         }
 
         #endregion

@@ -11,7 +11,7 @@ export default function VoyageBlockerChip({ blocker }: VoyageBlockerChipProps) {
   const { t } = useLocale();
   if (!blocker) return null;
   return (
-    <span className={blockerTagClass(blocker.reason)} style={{ marginLeft: 6 }} title={blockerSummary(t, blocker)} data-testid="voyage-blocker-chip">
+    <span className={blockerTagClass(blocker.reason)} style={{ marginInlineStart: 6 }} title={blockerSummary(t, blocker)} data-testid="voyage-blocker-chip">
       {t(BLOCKER_REASON_LABEL[blocker.reason] ?? 'Unknown')}
     </span>
   );

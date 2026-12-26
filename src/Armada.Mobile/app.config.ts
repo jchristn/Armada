@@ -108,7 +108,7 @@ const buildConfig = ({ config }: ConfigContext): ExpoConfig => ({
     // NSFaceIDUsageDescription), an auth-bound Keystore key on Android (USE_BIOMETRIC above). Android Auto Backup
     // excludes the secure store, so nothing protected is restored onto another device.
     ['expo-secure-store', { faceIDPermission: FACE_ID_USAGE }],
-    'expo-localization',
+    ['expo-localization', { supportsRTL: true }],
     ['expo-local-authentication', { faceIDPermission: FACE_ID_USAGE }],
     // Push entitlement (aps-environment) and the Android notification setup. Expo push tokens need the EAS project
     // id above; without it the app runs normally and Preferences explains that push is not configured.

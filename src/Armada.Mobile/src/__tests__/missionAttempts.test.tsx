@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import * as client from 'armada-ai-client';
 import type { MissionAttempt, MissionAttemptHistory, ModelProfile, StageSubmission } from 'armada-ai-client/types/models';
-import catalog from '../../../Armada.Core/Resources/i18n/armada.json';
+import catalog from './support/catalog';
 import { CaptainsHubScreen } from '../screens/captains/CaptainsHubScreen';
 import { ModelProfileDetailScreen, recoveryValue, timeoutValue } from '../screens/captains/ModelProfileDetailScreen';
 import { modelProfileName } from '../screens/captains/ModelProfilesTab';

@@ -219,7 +219,7 @@ export default function Inbox() {
         key={inboxItemKey(item, i)}
         id={isWanted(item) ? `item-${wanted}` : undefined}
         className="card clickable"
-        style={{ padding: '0.75rem 1rem', borderLeft: `3px solid ${severityColor(item.severity)}`, cursor: 'pointer' }}
+        style={{ padding: '0.75rem 1rem', borderInlineStart: `3px solid ${severityColor(item.severity)}`, cursor: 'pointer' }}
         onClick={() => navigate(item.href)}
         title={t('Click to open the page where you can act on this item.')}
       >

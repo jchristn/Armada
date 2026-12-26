@@ -157,7 +157,7 @@ export default function BlackBoxActionDialog({ open, entryId, target, onClose, o
             <ol className="blackbox-list" aria-label={t('Steps')}>
               {plan.steps.map((step) => (
                 <li key={step.order} data-data-loss={step.dataLossRisk ? 'true' : undefined}>
-                  <div>{step.description}{step.dataLossRisk && <span className="blackbox-chip blackbox-chip-danger" style={{ marginLeft: '0.4rem' }}>{t('Data loss risk')}</span>}</div>
+                  <div>{step.description}{step.dataLossRisk && <span className="blackbox-chip blackbox-chip-danger" style={{ marginInlineStart: '0.4rem' }}>{t('Data loss risk')}</span>}</div>
                   {step.action && <code className="mono">{step.action.tool} {JSON.stringify(step.action.arguments ?? {})}</code>}
                   {!step.action && (step.mcpCommand || step.cliCommand || step.restCommand) && <code className="mono">{step.mcpCommand || step.cliCommand || step.restCommand}</code>}
                   {!step.action && !step.mcpCommand && !step.cliCommand && !step.restCommand && <span className="text-dim"> ({t('manual step, not run')})</span>}

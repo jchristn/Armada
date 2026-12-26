@@ -4,7 +4,7 @@ namespace Armada.Client.Models
     using System.Collections.Generic;
 
     /// <summary>
-    /// The shared i18n catalog served at /dashboard/i18n/armada.json.
+    /// The shared i18n catalog served under /dashboard/i18n: the languages, and the translations of those read so far.
     /// </summary>
     public class I18nCatalog
     {

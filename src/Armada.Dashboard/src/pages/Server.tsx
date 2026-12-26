@@ -627,7 +627,7 @@ export default function Server() {
           <div className="card-value" style={{ fontSize: '1.2rem' }}>
             <span
               className={`status-dot ${connected ? 'connected' : 'disconnected'}`}
-              style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: '0.5rem' }}
+              style={{ display: 'inline-block', verticalAlign: 'middle', marginInlineEnd: '0.5rem' }}
             />
             <span>{t(connected ? 'Live (WebSocket)' : 'Online (HTTP)')}</span>
           </div>

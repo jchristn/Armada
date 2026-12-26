@@ -2,9 +2,9 @@ const LOCALE_STORAGE_KEY = 'armada_locale';
 const TITLE_DATA_KEY = 'data-armada-i18n-title';
 
 import {
-  CATALOG_PATH,
-  fetchCatalog,
+  formatLocale,
   getLocaleMeta,
+  loadLocale,
   pickInitialLocale,
   translateText,
   type I18nCatalog,
@@ -17,7 +17,6 @@ export * from './catalog';
 
 const ATTRIBUTE_NAMES = ['title', 'placeholder', 'aria-label', 'aria-description', 'alt'] as const;
 
-let catalogPromise: Promise<I18nCatalog | null> | null = null;
 let dialogsPatched = false;
 let builtinsPatched = false;
 
@@ -83,11 +82,9 @@ export function persistLocale(locale: string) {
   }
 }
 
-export async function loadCatalog(): Promise<I18nCatalog | null> {
-  if (!catalogPromise) {
-    catalogPromise = fetchCatalog(CATALOG_PATH, { cache: 'force-cache' });
-  }
-  return await catalogPromise;
+/** The catalog with a locale's translations, from the dashboard's own origin. The browser asks whether its copy is still current. */
+export async function loadCatalog(locale: string, catalog: I18nCatalog | null): Promise<I18nCatalog | null> {
+  return await loadLocale('', locale, catalog, { cache: 'no-cache' });
 }
 
 function shouldSkipElement(element: Element | null): boolean {
@@ -247,22 +244,22 @@ export function installLocaleSensitiveBuiltins(getLocale: () => string) {
   const originalNumber = Number.prototype.toLocaleString;
 
   Date.prototype.toLocaleString = function armadaDateTime(locales?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions) {
-    const nextLocales = hasExplicitLocale(locales) ? locales : getLocale();
+    const nextLocales = hasExplicitLocale(locales) ? locales : formatLocale(getLocale());
     return originalDateTime.call(this, nextLocales, options);
   };
 
   Date.prototype.toLocaleDateString = function armadaDateOnly(locales?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions) {
-    const nextLocales = hasExplicitLocale(locales) ? locales : getLocale();
+    const nextLocales = hasExplicitLocale(locales) ? locales : formatLocale(getLocale());
     return originalDateOnly.call(this, nextLocales, options);
   };
 
   Date.prototype.toLocaleTimeString = function armadaTimeOnly(locales?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions) {
-    const nextLocales = hasExplicitLocale(locales) ? locales : getLocale();
+    const nextLocales = hasExplicitLocale(locales) ? locales : formatLocale(getLocale());
     return originalTimeOnly.call(this, nextLocales, options);
   };
 
   Number.prototype.toLocaleString = function armadaNumber(locales?: Intl.LocalesArgument, options?: Intl.NumberFormatOptions) {
-    const nextLocales = hasExplicitLocale(locales) ? locales : getLocale();
+    const nextLocales = hasExplicitLocale(locales) ? locales : formatLocale(getLocale());
     return originalNumber.call(this, nextLocales, options);
   };
 }

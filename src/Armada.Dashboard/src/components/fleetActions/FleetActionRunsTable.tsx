@@ -108,7 +108,7 @@ export default function FleetActionRunsTable() {
       render: (r) => (
         <>
           <strong>{r.actionName}</strong>
-          {!r.actionId && <span className="tag idle" style={{ marginLeft: '0.4rem' }} title={t('Started with a one-off inline definition instead of a saved action.')}>{t('Ad hoc')}</span>}
+          {!r.actionId && <span className="tag idle" style={{ marginInlineStart: '0.4rem' }} title={t('Started with a one-off inline definition instead of a saved action.')}>{t('Ad hoc')}</span>}
         </>
       ),
     },

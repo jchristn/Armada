@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import catalogSource from '../../../../Armada.Core/Resources/i18n/armada.json?raw';
+import catalogSource from '../../test/catalogSource';
 import panelSource from './UsageCostPanel.tsx?raw';
 import settingsSource from '../settings/WeathertopSettings.tsx?raw';
 import drilldownSource from './UsageMissionDrilldown.tsx?raw';

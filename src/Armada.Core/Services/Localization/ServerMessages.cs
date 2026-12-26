@@ -8,7 +8,7 @@ namespace Armada.Core.Services.Localization
 
     /// <summary>
     /// Every sentence the server writes for a person on a push, an inbox item or a push test. Each template is a phrase key
-    /// of the shared catalog (<c>src/Armada.Core/Resources/i18n/armada.json</c>), translated in every locale, so a client
+    /// of the shared catalog (<c>src/Armada.Core/Resources/i18n</c>), translated in every locale, so a client
     /// words the sentence in its own language. A push or an inbox item can only be built from this list. A new sentence is
     /// a constant here plus its translations; <c>Services.ServerMessages</c> fails without them. Thread safe.
     /// </summary>

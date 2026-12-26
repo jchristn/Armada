@@ -207,8 +207,8 @@ connection too, with the Harbor's version and the link status at the top, so not
 ### Language
 
 The Harbor app speaks the languages of the other clients (English, Spanish, Mandarin in Simplified and Traditional
-characters, Cantonese, Japanese, German, French and Italian), from the same catalog
-(`src/Armada.Core/Resources/i18n/armada.json`). Choose it under **Settings > General > Appearance > Language**:
+characters, Cantonese, Japanese, German, French, Italian, Brazilian Portuguese, Russian, Malay, Hindi and Arabic), from the same catalog
+(`src/Armada.Core/Resources/i18n`). Choose it under **Settings > General > Appearance > Language**:
 **Follow the system** (the default, saved as `"Language": "auto"` in `~/.armada-harbor/settings.json`) uses the
 operating system's language when Armada ships it and English otherwise. Any other choice is saved as its code, such as
 `"de"`. **Save** applies it at once, without a restart: the open windows, the menus and the tray change language, and

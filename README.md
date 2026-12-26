@@ -996,7 +996,7 @@ See [docs/FLEET_ACTIONS.md](docs/FLEET_ACTIONS.md), [docs/VESSEL_HEALTH.md](docs
 
 The dashboard, TUI, mobile app and Harbor app support live language selection and locale-aware date, time, and number formatting.
 
-- Locales: English, Spanish, Mandarin (Simplified), Mandarin (Traditional), Cantonese, Japanese, German, French, and Italian.
+- Locales: English, Spanish, Mandarin (Simplified), Mandarin (Traditional), Cantonese, Japanese, German, French, Italian, Portuguese (Brazil), Russian, Malay, Hindi, and Arabic (right to left).
 - English is the reviewed locale. The other eight are labeled beta in the language pickers until a native speaker has reviewed them; untranslated text falls back to English.
 - Language selection is available from login, setup, and the authenticated shell, and persists between sessions.
 

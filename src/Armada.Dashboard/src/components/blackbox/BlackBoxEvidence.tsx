@@ -107,7 +107,7 @@ export default function BlackBoxEvidence({ entryId }: { entryId: string }) {
             <tbody>
               {objects.map((o) => (
                 <tr key={o.name} data-missing={o.isMissing ? 'true' : undefined}>
-                  <td className="mono">{o.name}{o.isMissing && <span className="blackbox-chip blackbox-chip-danger" style={{ marginLeft: '0.4rem' }} title={t('The store lost this object; only its record remains.')}>{t('Missing')}</span>}</td>
+                  <td className="mono">{o.name}{o.isMissing && <span className="blackbox-chip blackbox-chip-danger" style={{ marginInlineStart: '0.4rem' }} title={t('The store lost this object; only its record remains.')}>{t('Missing')}</span>}</td>
                   <td className="text-dim">{o.contentType}</td>
                   <td>{formatBlackBoxBytes(o.uncompressedBytes)}</td>
                   <td className="text-dim">{formatDateTime(o.createdUtc)}</td>

@@ -1,0 +1,180 @@
+{
+  "defaultLocale": "en",
+  "supportedLocales": [
+    {
+      "code": "en",
+      "label": "English",
+      "nativeLabel": "English",
+      "dir": "ltr",
+      "aliases": [
+        "en-US",
+        "en-GB",
+        "en-CA",
+        "en-AU"
+      ]
+    },
+    {
+      "code": "es",
+      "label": "Spanish",
+      "nativeLabel": "Español",
+      "dir": "ltr",
+      "aliases": [
+        "es-ES",
+        "es-MX",
+        "es-419"
+      ],
+      "beta": true,
+      "betaLabel": "beta"
+    },
+    {
+      "code": "zh-Hans",
+      "label": "Mandarin (Simplified)",
+      "nativeLabel": "简体中文",
+      "dir": "ltr",
+      "aliases": [
+        "zh",
+        "zh-CN",
+        "zh-SG",
+        "cmn-Hans",
+        "cmn"
+      ],
+      "beta": true,
+      "betaLabel": "测试版",
+      "promptName": "Simplified Chinese"
+    },
+    {
+      "code": "zh-Hant",
+      "label": "Mandarin (Traditional)",
+      "nativeLabel": "繁體中文",
+      "dir": "ltr",
+      "aliases": [
+        "zh-TW",
+        "cmn-Hant"
+      ],
+      "beta": true,
+      "betaLabel": "測試版",
+      "promptName": "Traditional Chinese"
+    },
+    {
+      "code": "yue-Hant",
+      "label": "Cantonese",
+      "nativeLabel": "粵語",
+      "dir": "ltr",
+      "aliases": [
+        "zh-HK",
+        "zh-MO",
+        "yue",
+        "yue-HK",
+        "zh-Hant-HK",
+        "zh-Hant-MO"
+      ],
+      "beta": true,
+      "betaLabel": "測試版"
+    },
+    {
+      "code": "ja",
+      "label": "Japanese",
+      "nativeLabel": "日本語",
+      "dir": "ltr",
+      "aliases": [
+        "ja-JP"
+      ],
+      "beta": true,
+      "betaLabel": "ベータ版"
+    },
+    {
+      "code": "de",
+      "label": "German",
+      "nativeLabel": "Deutsch",
+      "dir": "ltr",
+      "aliases": [
+        "de-DE"
+      ],
+      "beta": true,
+      "betaLabel": "Beta"
+    },
+    {
+      "code": "fr",
+      "label": "French",
+      "nativeLabel": "Français",
+      "dir": "ltr",
+      "aliases": [
+        "fr-FR",
+        "fr-CA"
+      ],
+      "beta": true,
+      "betaLabel": "bêta"
+    },
+    {
+      "code": "it",
+      "label": "Italian",
+      "nativeLabel": "Italiano",
+      "dir": "ltr",
+      "aliases": [
+        "it-IT"
+      ],
+      "beta": true,
+      "betaLabel": "beta"
+    },
+    {
+      "code": "pt-BR",
+      "label": "Portuguese (Brazil)",
+      "nativeLabel": "Português (Brasil)",
+      "dir": "ltr",
+      "aliases": [
+        "pt",
+        "pt-PT"
+      ],
+      "beta": true,
+      "betaLabel": "beta"
+    },
+    {
+      "code": "ru",
+      "label": "Russian",
+      "nativeLabel": "Русский",
+      "dir": "ltr",
+      "aliases": [
+        "ru-RU"
+      ],
+      "beta": true,
+      "betaLabel": "бета"
+    },
+    {
+      "code": "ms",
+      "label": "Malay",
+      "nativeLabel": "Bahasa Melayu",
+      "dir": "ltr",
+      "aliases": [
+        "ms-MY",
+        "ms-SG",
+        "ms-BN"
+      ],
+      "beta": true,
+      "betaLabel": "beta"
+    },
+    {
+      "code": "hi",
+      "label": "Hindi",
+      "nativeLabel": "हिन्दी",
+      "dir": "ltr",
+      "aliases": [
+        "hi-IN"
+      ],
+      "beta": true,
+      "betaLabel": "बीटा"
+    },
+    {
+      "code": "ar",
+      "label": "Arabic",
+      "nativeLabel": "العربية",
+      "dir": "rtl",
+      "aliases": [
+        "ar-EG",
+        "ar-SA",
+        "ar-AE"
+      ],
+      "beta": true,
+      "betaLabel": "تجريبي"
+    }
+  ]
+}

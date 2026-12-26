@@ -5,6 +5,7 @@ namespace Armada.Server.Dashboard
     using System.IO;
     using System.Reflection;
     using Armada.Core;
+    using Armada.Core.Services.Localization;
 
     /// <summary>
     /// Serves static files for the web dashboard.
@@ -210,6 +211,15 @@ namespace Armada.Server.Dashboard
         {
             content = Array.Empty<byte>();
             contentType = "application/octet-stream";
+
+            if (String.Equals(relativePath, "i18n/" + CombinedCatalog.FileName, StringComparison.OrdinalIgnoreCase))
+            {
+                byte[]? combined = CombinedCatalog.Build(name => _Assembly.GetManifestResourceStream(_Prefix + "i18n." + name));
+                if (combined == null) return false;
+                content = combined;
+                contentType = _ContentTypes[".json"];
+                return true;
+            }
 
             // Convert URL path to resource name (replace / with .)
             string resourceName = _Prefix + relativePath.Replace('/', '.').Replace('\\', '.');

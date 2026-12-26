@@ -98,7 +98,7 @@ export default function EscalationDetail() {
               <div>
                 <strong>{t(ESCALATION_STEP_TEXT[step.step] ?? step.step)}</strong>
                 {(step.byEmployeeId || step.byUserId) && <Actor employeeId={step.byEmployeeId} userId={step.byUserId} names={names} />}
-                {step.toEmployeeId && <><span aria-hidden="true">→</span><span className="sr-only">{t('to')}</span><Actor employeeId={step.toEmployeeId} names={names} /></>}
+                {step.toEmployeeId && <><span aria-hidden="true" className="rtl-flip">→</span><span className="sr-only">{t('to')}</span><Actor employeeId={step.toEmployeeId} names={names} /></>}
                 {step.text && <p className="feedback-text" style={{ flexBasis: '100%' }}>{step.text}</p>}
               </div>
             </li>

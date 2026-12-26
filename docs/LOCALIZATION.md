@@ -1,9 +1,13 @@
 # Localization
 
-Armada's clients ship in English and eight other languages. This page says who writes a sentence, who translates it, and
-how to check a screen. The catalog is `src/Armada.Core/Resources/i18n/armada.json`, and the dashboard, the mobile app, the
+Armada's clients ship in English and 13 other languages: Spanish, Simplified and Traditional Chinese, Cantonese, Japanese,
+German, French, Italian, Brazilian Portuguese, Russian, Malay, Hindi and Arabic. All but English are marked beta until a native
+speaker has reviewed them. This page says who writes a sentence, who translates it, and
+how to check a screen. The catalog is the folder `src/Armada.Core/Resources/i18n`: `index.json` lists the languages, and
+`<code>.json` holds the translations of one. A client reads the list and the language it shows, and the dashboard, the mobile app, the
 VS Code extension, the TUI and the Harbor app all read it. It lives in Armada.Core because it belongs to no single client and not to the
-server. The Admiral embeds it and serves it at `/dashboard/i18n/armada.json`, and the proxy ships a copy. English text is its own key.
+server. The Admiral embeds it and serves it under `/dashboard/i18n/`, and the proxy ships a copy. Both still answer
+`/dashboard/i18n/armada.json`, every language in one file, for clients from before the catalog was split. English text is its own key.
 
 ## Who writes the words
 
@@ -41,7 +45,7 @@ Every sentence on a push, an inbox item or a push test is declared in `ServerMes
 
 1. Add the constant, such as `"Mission \"{{mission}}\" failed."`. Write a whole sentence. If part of it can be missing,
    declare a second sentence.
-2. Add its translation to every locale of `armada.json`, with the same placeholders.
+2. Add its translation to every `<code>.json` of the catalog, with the same placeholders.
 3. Build it with `new ServerMessage(ServerMessages.MissionFailedBody, "mission", title)`. A missing or extra value throws.
 
 `Services.ServerMessages` fails when a locale lacks a sentence, when an inbox kind or push kind has no key, or when a file
@@ -62,7 +66,7 @@ that builds them assigns plain text. Clients word a sentence with `serverWords` 
 ## Add text to the TUI
 
 Pass the English text to `T(...)`, as a whole sentence with `{{name}}` placeholders, and add it to every locale of
-`armada.json`. Draw an enum value with `StatusBadge.Label(status, loc)` or `T(value.ToString())`, and add the value too.
+the catalog. Draw an enum value with `StatusBadge.Label(status, loc)` or `T(value.ToString())`, and add the value too.
 
 `Tui.TextCatalog` reads the TUI sources and fails when
 
@@ -105,12 +109,36 @@ build those sentences join English instead of building a message.
 ## Add text to the dashboard and the mobile app
 
 Pass the English text to `t(...)` as a literal, a whole sentence with `{{name}}` placeholders, and add it to every
-locale of `armada.json`. A one-word text may be a term of the locale; text with a space must be a phrase. The test
+language of the catalog. A one-word text may be a term of the locale; text with a space must be a phrase. The test
 `src/i18n/completeness.test.ts` of the dashboard reads the dashboard's and the mobile app's sources and fails on a literal
 passed to `t(...)` (also both arms of `t(cond ? 'a' : 'b')`), a literal `title`, `aria-label` or `placeholder` that reads
 as words, or a keyed storage or usage message, that some locale lacks. A text built in a variable is not seen: check it
 with a catalog test of its own, as `src/lib/missionFlowCatalog.test.ts` does. The VS Code extension's `package.nls.*.json`
 files carry the same keys as `package.nls.json`.
+
+## Add a language
+
+1. Add it to `index.json`: the code, its English name, its name in itself, `dir` (`rtl` when it is written from right to
+   left), other tags that mean it, and `beta` until a native speaker has reviewed it.
+2. Add `<code>.json` with every phrase, term and section of another language. A plural needs every form that
+   the language has: `one` and `other` in Portuguese and Hindi, `other` alone in Malay, `one`, `few`, `many` and `other` in Russian, all six
+   in Arabic. A form that `PluralRules` (.NET) and `pluralCategory` (`catalog.ts`) do not know yet is added to both.
+3. Add its line to `bundledLocales.ts` of the mobile app, and its code to `armada.language` in the VS Code extension's `package.json`.
+4. Run `npm run words` in `src/Armada.VSCode` and `scripts/common/generate-glossary.py`.
+
+`Services.PersonLocale` fails when a language of the baseline is not shipped, when a file lacks a message that the other languages
+have, or when a translation loses a placeholder or a plural form.
+
+## Languages written from right to left
+
+Arabic turns the dashboard, the VS Code pages, the Harbor app and the mobile app around. The mobile app turns when it next starts, and its
+language picker says so. The TUI does not offer Arabic: terminals do not agree on who puts such text in order, and many show
+it backwards.
+
+In the dashboard's style sheets write `margin-inline-start`, `inset-inline-end` and `text-align: start`, never `margin-left`, `right` or
+`text-align: left`. A test fails on the physical forms. `rtl.css` holds what does not follow from that: charts, code, identifiers
+and paths keep running from left to right. Give an arrow that points along the line the class `rtl-flip`. Digits stay 0 to 9
+(`formatLocale`), as in the ids and versions around them.
 
 ## Check a screen in the pseudo-locale
 

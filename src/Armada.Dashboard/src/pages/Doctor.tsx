@@ -56,7 +56,7 @@ export default function Doctor() {
             {hasResults && (
               <span
                 className={`doctor-badge ${hasFailures ? 'doctor-fail' : allPassing ? 'doctor-pass' : 'doctor-warn'}`}
-                style={{ marginRight: '0.5rem' }}
+                style={{ marginInlineEnd: '0.5rem' }}
                 title={hasFailures ? t('At least one check failed. See the Message column for what to fix.') : allPassing ? t('Every check passed.') : t('No check failed, but some returned warnings worth reviewing.')}
               >
                 {hasFailures ? t('Unhealthy') : allPassing ? t('Healthy') : t('Warnings')}

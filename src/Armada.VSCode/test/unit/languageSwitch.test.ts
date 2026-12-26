@@ -77,7 +77,7 @@ describe('a change of armada.language reaches what is already open (AG-13.2)', (
     pages.relabel();
     assert.strictEqual(init().locale, 'de');
     assert.strictEqual(init().path, '/organization');
-    assert.match(panels[0].webview.html, /<html lang="de">/);
+    assert.match(panels[0].webview.html, /<html lang="de" dir="ltr">/);
     pages.dispose();
   });
 

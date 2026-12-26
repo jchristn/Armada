@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import catalog from '../../../Armada.Core/Resources/i18n/armada.json';
+import catalog from './support/catalog';
 import {
   HOST_PLATFORM_LABELS, LOGIN_ATTENTION_TEXT, LOGIN_MODE_HINT, LOGIN_MODE_TEXT, LOGIN_STATUS_TEXT, runtimeLoginErrorText, signInHints,
 } from '@dashboard/lib/runtimeLogins';

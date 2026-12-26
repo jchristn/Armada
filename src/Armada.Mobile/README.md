@@ -77,7 +77,7 @@ sdk/typescript/src/                the API client, a dependency imported as arma
 src/Armada.Dashboard/src/          shared, imported as @dashboard/...
   lib/**                           pure logic (navModel, notificationEvents, inboxSummary, ...)
   i18n/catalog.ts                  catalog types, translation, locale normalization, formatting
-src/Armada.Core/Resources/i18n/    armada.json, bundled at build time as @armada-i18n/armada.json
+src/Armada.Core/Resources/i18n/    one file per language, bundled at build time as @armada-i18n/<code>.json
 ```
 
 - [`sharing.config.js`](sharing.config.js) is the single list of shared folders and the few dashboard-only `lib`

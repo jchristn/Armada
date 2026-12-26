@@ -14,8 +14,10 @@ namespace Armada.Harbor
     using Avalonia;
     using Avalonia.Automation;
     using Avalonia.Controls;
+    using Avalonia.Controls.ApplicationLifetimes;
     using Avalonia.Controls.Primitives;
     using Avalonia.Data;
+    using Avalonia.Media;
     using Avalonia.Reactive;
 
     /// <summary>
@@ -76,7 +78,7 @@ namespace Armada.Harbor
 
         #region Private-Members
 
-        private const string _Resource = "Armada.Harbor.i18n.armada.json";
+        private const string _Resources = "Armada.Harbor.i18n.";
         private static readonly LocalizationService _Loc = new LocalizationService();
         private static readonly ConditionalWeakTable<AvaloniaObject, Dictionary<AvaloniaProperty, HarborTextSource>> _Sources = new ConditionalWeakTable<AvaloniaObject, Dictionary<AvaloniaProperty, HarborTextSource>>();
         private static readonly HashSet<string> _Phrases = FixedPhrases();
@@ -95,6 +97,7 @@ namespace Armada.Harbor
         {
             if (_Installed) return;
             _Installed = true;
+            Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) => Turn(window));
             Watch(TextBlock.TextProperty);
             Watch(Avalonia.Controls.Documents.Run.TextProperty);
             Watch(TextBox.PlaceholderTextProperty);
@@ -286,8 +289,17 @@ namespace Armada.Harbor
             if (!String.Equals(shown, value, StringComparison.Ordinal)) Write(sender, property, shown);
         }
 
+        // The controls of a window inherit its direction.
+        private static void Turn(Window window)
+        {
+            bool rightToLeft = _Loc.SupportedLocales.Any(l => l.Code == _Loc.Locale && l.Dir == "rtl");
+            window.FlowDirection = rightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        }
+
         private static void Retranslate()
         {
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+                foreach (Window window in desktop.Windows) Turn(window);
             foreach (KeyValuePair<AvaloniaObject, Dictionary<AvaloniaProperty, HarborTextSource>> entry in _Sources)
             {
                 foreach (KeyValuePair<AvaloniaProperty, HarborTextSource> source in entry.Value.ToList())
@@ -324,17 +336,17 @@ namespace Armada.Harbor
 
         private static I18nCatalog? Load(string locale)
         {
-            Assembly assembly = typeof(HarborText).Assembly;
-            using (Stream? stream = assembly.GetManifestResourceStream(_Resource))
-            {
-                if (stream == null) return null;
-                I18nCatalog? full = JsonSerializer.Deserialize<I18nCatalog>(stream, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                if (full == null) return null;
-                // Keep the chosen language only: the catalog holds every client's text in nine languages.
-                I18nCatalog kept = new I18nCatalog { DefaultLocale = full.DefaultLocale, SupportedLocales = full.SupportedLocales };
-                if (full.Locales.TryGetValue(locale, out I18nLocalePack? pack)) kept.Locales[locale] = pack;
-                return kept;
-            }
+            I18nCatalog? catalog = Read<I18nCatalog>("index.json");
+            if (catalog == null) return null;
+            I18nLocalePack? pack = Read<I18nLocalePack>(locale + ".json");
+            if (pack != null) catalog.Locales[locale] = pack;
+            return catalog;
+        }
+
+        private static T? Read<T>(string name) where T : class
+        {
+            using (Stream? stream = typeof(HarborText).Assembly.GetManifestResourceStream(_Resources + name))
+                return stream == null ? null : JsonSerializer.Deserialize<T>(stream, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         }
 
         #endregion

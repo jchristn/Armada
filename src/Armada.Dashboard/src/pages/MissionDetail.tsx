@@ -1038,7 +1038,7 @@ export default function MissionDetail() {
                 {linkedCheckRuns.map((checkRun) => (
                   <div key={checkRun.id}>
                     <Link to={`/checks/${checkRun.id}`}>{checkRun.label || checkRun.type}</Link>
-                    <span className="mono text-dim" style={{ marginLeft: '0.45rem', fontSize: '0.78rem' }}>{checkRun.id}</span>
+                    <span className="mono text-dim" style={{ marginInlineStart: '0.45rem', fontSize: '0.78rem' }}>{checkRun.id}</span>
                   </div>
                 ))}
               </div>

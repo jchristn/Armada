@@ -266,8 +266,9 @@ More: [VAULT.md](VAULT.md), [UNTRUSTED_CONTENT.md](UNTRUSTED_CONTENT.md).
   Each tab holds its sections one under the other, with links at the top. A bookmark to an old tab opens its section
   ([DASHBOARD_NAVIGATION.md](DASHBOARD_NAVIGATION.md#settings-moved)).
 - **Languages.** The dashboard, the phone, the TUI and the Harbor app are in English, Spanish (es), Simplified Chinese
-  (zh-Hans), Traditional Chinese (zh-Hant), Cantonese (yue-Hant), Japanese (ja), German (de), French (fr) and Italian (it).
-  English is reviewed; the other eight are marked beta until a native speaker reviews them.
+  (zh-Hans), Traditional Chinese (zh-Hant), Cantonese (yue-Hant), Japanese (ja), German (de), French (fr), Italian (it),
+  Brazilian Portuguese (pt-BR), Russian (ru), Malay (ms), Hindi (hi) and Arabic (ar, not in the TUI). English is reviewed;
+  the other thirteen are marked beta until a native speaker reviews them.
 
 Try it:
 

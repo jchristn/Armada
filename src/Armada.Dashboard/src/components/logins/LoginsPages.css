@@ -59,7 +59,7 @@
 .signin-command code { flex: 1 1 auto; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; font-size: 0.82rem; }
 .signin-dir { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; font-size: 0.82rem; }
 .signin-dir code { overflow-wrap: anywhere; }
-.signin-hints { margin: 0; padding-left: 1.2rem; font-size: 0.85rem; display: grid; gap: 0.25rem; }
+.signin-hints { margin: 0; padding-inline-start: 1.2rem; font-size: 0.85rem; display: grid; gap: 0.25rem; }
 .signin-terminal { font-size: 0.8rem; margin: 0.25rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .signin-terminal .alert { flex-basis: 100%; margin: 0; }
 .login-usage-retry { margin-top: 0.4rem; }
@@ -96,7 +96,7 @@
 /* Delete */
 .delete-login { display: grid; gap: 0.6rem; }
 .delete-login p { margin: 0; }
-.delete-login-captains { margin: 0; padding-left: 1.2rem; max-height: 12rem; overflow-y: auto; }
+.delete-login-captains { margin: 0; padding-inline-start: 1.2rem; max-height: 12rem; overflow-y: auto; }
 .delete-login-choice { border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.8rem; display: grid; gap: 0.4rem; }
 
 /* Detail page */
@@ -119,7 +119,7 @@ th.cell-nowrap { white-space: nowrap; }
   display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem 0.9rem; min-width: 0;
   background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
 }
-.logins-summary-attention { border-left: 3px solid var(--red); }
+.logins-summary-attention { border-inline-start: 3px solid var(--red); }
 .logins-summary-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-dim); }
 .logins-summary-value { font-size: 1.05rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
 .logins-summary-value.is-name { font-size: 0.95rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -162,7 +162,7 @@ th.cell-nowrap { white-space: nowrap; }
   }
   .logins-table-wrap tbody td { display: block; padding: 0; border: 0; min-width: 0; grid-column: 1 / -1; white-space: normal; }
   .logins-table-wrap tbody td[data-col='account'] { grid-column: 1; grid-row: 1; }
-  .logins-table-wrap tbody td[data-col='actions'] { grid-column: 2; grid-row: 1; text-align: right; }
+  .logins-table-wrap tbody td[data-col='actions'] { grid-column: 2; grid-row: 1; text-align: end; }
   .logins-table-wrap tbody td[data-col='runtime'], .logins-table-wrap tbody td[data-col='host'],
   .logins-table-wrap tbody td[data-col='captains'], .logins-table-wrap tbody td[data-col='expiry'] { grid-column: auto; font-size: 0.82rem; }
   .logins-table-wrap tbody td[data-label]:not([data-col='account']):not([data-col='actions']):not([data-col='status']):not([data-col='usage'])::before {

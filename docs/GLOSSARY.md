@@ -209,57 +209,57 @@ directories as well. See [WORKSPACES.md](WORKSPACES.md).
 
 ## For translators
 
-How the clients say these words today, from `src/Armada.Core/Resources/i18n/armada.json`. Use the same word in a new sentence. A
+How the clients say these words today, from `src/Armada.Core/Resources/i18n`. Use the same word in a new sentence. A
 term that no client shows on its own is not listed. [LOCALIZATION.md](LOCALIZATION.md) says how to add a translation.
 
-| English | es | zh-Hans | zh-Hant | yue-Hant | ja | de | fr | it |
-|---|---|---|---|---|---|---|---|---|
-| Agent Card | Agent Card | Agent Card | Agent Card | Agent Card | Agent Card | Agent Card | Agent Card | Agent Card |
-| Artifact | Artefacto | 产物 | 產物 | 產物 | 成果物 | Artefakt | Artefact | Artefatto |
-| Authority | Autoridad | 权限 | 權限 | 權限 | 権限 | Befugnisse | Autorité | Autorità |
-| Captain | Capitán | 队长 | 船長 | 船長 | キャプテン | Captain | Capitaine | Capitano |
-| Consult | Consulta | 咨询 | 諮詢 | 諮詢 | 相談 | Rückfrage | Consultation | Consulto |
-| Conversation | Conversación | 对话 | 對話 | 對話 | 会話 | Unterhaltung | Conversation | Conversazione |
-| Direct reports | Subordinados directos | 直接下属 | 直接下屬 | 直接下屬 | 直属の部下 | Direkt Unterstellte | Subordonnés directs | Subordinati diretti |
-| Directory | Directorio | 目录 | 目錄 | 目錄 | ディレクトリ | Verzeichnis | Répertoire | Directory |
-| Dispute | Disputa | 争议 | 爭議 | 爭議 | 争点 | Streitfall | Litige | Disputa |
-| Duty | Función | 职责 | 職責 | 職責 | 職務 | Aufgabe | Fonction | Mansione |
-| Employee | Empleado | 员工 | 員工 | 員工 | 従業員 | Mitarbeiter | Employé | Dipendente |
-| Escalation | Escalado | 上报 | 上報 | 上報 | エスカレーション | Eskalation | Escalade | Escalation |
-| Executive | Ejecutivo | 高管 | 高階主管 | 高階主管 | エグゼクティブ | Führungskraft | Dirigeant | Dirigente |
-| Exposure | Exposición | 公开范围 | 公開範圍 | 公開範圍 | 公開範囲 | Freigabe | Exposition | Esposizione |
-| Finding | Hallazgo | 发现 | 發現 | 發現 | 指摘 | Befund | Constat | Rilievo |
-| Freeze | Congelar | 冻结 | 凍結 | 凍結 | 凍結 | Einfrieren | Geler | Congela |
-| Grant | Permiso | 授权 | 授權 | 授權 | 許可 | Berechtigung | Autorisation | Autorizzazione |
-| Guard | Protección | 防护 | 防護 | 防護 | ガード | Schutzregel | Garde-fou | Protezione |
-| Harbor token | Token de Harbor | Harbor 令牌 | Harbor 權杖 | Harbor 權杖 | Harbor トークン | Harbor-Token | Jeton Harbor | Token Harbor |
-| Inbox | Bandeja de entrada | 收件箱 | 收件箱 | 收件匣 | 受信箱 | Eingang | Boîte de réception | In arrivo |
-| Insights | Insights | Insights | Insights | Insights | Insights | Insights | Insights | Insights |
-| Lineage | Linaje | 谱系 | 譜系 | 譜系 | 系譜 | Abstammung | Lignée | Discendenza |
-| Manager | Responsable | 上级 | 主管 | 主管 | 上司 | Vorgesetzter | Responsable | Responsabile |
-| Message | Mensaje | 消息 | 訊息 | 訊息 | メッセージ | Nachricht | Message | Messaggio |
-| Mission | Misión | 任务 | 任務 | 任務 | ミッション | Mission | Mission | Missione |
-| Needs You | Requiere tu atención | 待你处理 | 待你處理 | 等你處理 | 要対応 | Braucht Sie | À votre attention | Richiede la tua attenzione |
-| Organization | Organización | 组织 | 組織 | 組織 | 組織 | Organisation | Organisation | Organizzazione |
-| Peer | Socio | 合作方 | 合作方 | 合作方 | 連携先 | Partner | Partenaire | Partner |
-| Proposal | Propuesta | 提案 | 提案 | 提案 | 提案 | Vorschlag | Proposition | Proposta |
-| Registry | Registro | 注册表 | 登錄庫 | 登錄庫 | レジストリ | Registry | Registre | Registro |
-| Remote employee | Empleado remoto | 远程员工 | 遠端員工 | 遠端員工 | リモート従業員 | Externer Mitarbeiter | Employé distant | Dipendente remoto |
-| Retune | Reajustar | 调整 | 調整 | 調整 | 再調整 | Nachjustieren | Réajuster | Riadatta |
-| Reveal | Mostrar | 显示 | 顯示 | 顯示 | 表示 | Anzeigen | Révéler | Mostra |
-| Revision | Revisión | 修订 | 修訂 | 修訂 | リビジョン | Revision | Révision | Revisione |
-| Secret | Secreto | 密钥 | 密鑰 | 密鑰 | シークレット | Geheimnis | Secret | Segreto |
-| Shadow run | Ejecución en sombra | 影子运行 | 影子執行 | 影子執行 | シャドー実行 | Schattenlauf | Exécution fantôme | Esecuzione ombra |
-| Skill | Habilidad | 技能 | 技能 | 技能 | スキル | Fähigkeit | Compétence | Competenza |
-| Standing order | Orden permanente | 常设指令 | 常設指令 | 常設指令 | 継続指示 | Dauerauftrag | Consigne permanente | Ordine permanente |
-| Task | Tarea | 任务 | 任務 | 任務 | タスク | Aufgabe | Tâche | Attività |
-| Team | Equipo | 团队 | 團隊 | 團隊 | チーム | Team | Équipe | Team |
-| Template | Plantilla | 模板 | 範本 | 範本 | テンプレート | Vorlage | Modèle | Template |
-| Tier-up | Subida de nivel | 层级升级 | 層級提升 | 層級提升 | ティアアップ | Hochstufung | Montée de niveau | Aumento di livello |
-| Tool Server | Servidor de herramientas | 工具服务器 | 工具伺服器 | 工具伺服器 | ツールサーバー | Werkzeugserver | Serveur d'outils | Server di strumenti |
-| Trial | Prueba | 试用 | 試用 | 試用 | 試用 | Erprobung | Essai | Prova |
-| Trigger | Disparador | 触发器 | 觸發器 | 觸發器 | トリガー | Auslöser | Déclencheur | Trigger |
-| Turns | Turnos | 轮次 | 輪次 | 輪次 | ターン | Züge | Tours | Turni |
-| Vault | Bóveda | 保险库 | 保險庫 | 保險庫 | 保管庫 | Tresor | Coffre | Cassaforte |
-| Wake | Activación | 唤醒 | 喚醒 | 喚醒 | 起動 | Weckvorgang | Réveil | Risveglio |
-| Workspace | Espacio de trabajo | 工作区 | 工作區 | 工作區 | ワークスペース | Arbeitsbereich | Espace de travail | Area di lavoro |
+| English | es | zh-Hans | zh-Hant | yue-Hant | ja | de | fr | it | pt-BR | ru | ms | hi | ar |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Agent Card | Agent Card | Agent Card | Agent Card | Agent Card | Agent Card | Agent Card | Agent Card | Agent Card | Agent Card | Agent Card | Agent Card | Agent Card | Agent Card |
+| Artifact | Artefacto | 产物 | 產物 | 產物 | 成果物 | Artefakt | Artefact | Artefatto | Artefato | Артефакт | Artifak | आर्टिफ़ैक्ट | أثر |
+| Authority | Autoridad | 权限 | 權限 | 權限 | 権限 | Befugnisse | Autorité | Autorità | Autoridade | Полномочия | Kuasa | अधिकार | الصلاحية |
+| Captain | Capitán | 队长 | 船長 | 船長 | キャプテン | Captain | Capitaine | Capitano | Capitão | Капитан | Kapten | कैप्टन | القبطان |
+| Consult | Consulta | 咨询 | 諮詢 | 諮詢 | 相談 | Rückfrage | Consultation | Consulto | Consulta | Консультация | Rundingan | परामर्श | استشارة |
+| Conversation | Conversación | 对话 | 對話 | 對話 | 会話 | Unterhaltung | Conversation | Conversazione | Conversa | Беседа | Perbualan | बातचीत | المحادثة |
+| Direct reports | Subordinados directos | 直接下属 | 直接下屬 | 直接下屬 | 直属の部下 | Direkt Unterstellte | Subordonnés directs | Subordinati diretti | Subordinados diretos | Прямые подчиненные | Bawahan langsung | प्रत्यक्ष अधीनस्थ | المرؤوسون المباشرون |
+| Directory | Directorio | 目录 | 目錄 | 目錄 | ディレクトリ | Verzeichnis | Répertoire | Directory | Diretório | Каталог | Direktori | डायरेक्टरी | الدليل |
+| Dispute | Disputa | 争议 | 爭議 | 爭議 | 争点 | Streitfall | Litige | Disputa | Disputa | Спор | Pertikaian | विवाद | خلاف |
+| Duty | Función | 职责 | 職責 | 職責 | 職務 | Aufgabe | Fonction | Mansione | Função | Обязанность | Tugas jawatan | दायित्व | الواجب |
+| Employee | Empleado | 员工 | 員工 | 員工 | 従業員 | Mitarbeiter | Employé | Dipendente | Funcionário | Сотрудник | Pekerja | कर्मचारी | الموظف |
+| Escalation | Escalado | 上报 | 上報 | 上報 | エスカレーション | Eskalation | Escalade | Escalation | Escalonamento | Эскалация | Eskalasi | एस्केलेशन | التصعيد |
+| Executive | Ejecutivo | 高管 | 高階主管 | 高階主管 | エグゼクティブ | Führungskraft | Dirigeant | Dirigente | Executivo | Руководитель | Eksekutif | एग्ज़ीक्यूटिव | المدير التنفيذي |
+| Exposure | Exposición | 公开范围 | 公開範圍 | 公開範圍 | 公開範囲 | Freigabe | Exposition | Esposizione | Exposição | Доступность | Pendedahan | एक्सपोज़र | نطاق الإتاحة |
+| Finding | Hallazgo | 发现 | 發現 | 發現 | 指摘 | Befund | Constat | Rilievo | Constatação | Замечание | Penemuan | निष्कर्ष | ملاحظة |
+| Freeze | Congelar | 冻结 | 凍結 | 凍結 | 凍結 | Einfrieren | Geler | Congela | Congelar | Заморозить | Bekukan | फ़्रीज़ करें | تجميد |
+| Grant | Permiso | 授权 | 授權 | 授權 | 許可 | Berechtigung | Autorisation | Autorizzazione | Concessão | Разрешение | Beri kebenaran | अनुमति | منح |
+| Guard | Protección | 防护 | 防護 | 防護 | ガード | Schutzregel | Garde-fou | Protezione | Proteção | Защита | Pengawal | सुरक्षा नियम | الحماية |
+| Harbor token | Token de Harbor | Harbor 令牌 | Harbor 權杖 | Harbor 權杖 | Harbor トークン | Harbor-Token | Jeton Harbor | Token Harbor | Token do Harbor | Токен Harbor | Token Harbor | Harbor टोकन | رمز Harbor |
+| Inbox | Bandeja de entrada | 收件箱 | 收件箱 | 收件匣 | 受信箱 | Eingang | Boîte de réception | In arrivo | Caixa de entrada | Входящие | Peti masuk | इनबॉक्स | البريد الوارد |
+| Insights | Insights | Insights | Insights | Insights | Insights | Insights | Insights | Insights | Insights | Аналитика | Cerapan | इनसाइट्स | الرؤى |
+| Lineage | Linaje | 谱系 | 譜系 | 譜系 | 系譜 | Abstammung | Lignée | Discendenza | Linhagem | Происхождение | Salasilah | वंशक्रम | السلسلة |
+| Manager | Responsable | 上级 | 主管 | 主管 | 上司 | Vorgesetzter | Responsable | Responsabile | Gerente | Менеджер | Pengurus | मैनेजर | المدير |
+| Message | Mensaje | 消息 | 訊息 | 訊息 | メッセージ | Nachricht | Message | Messaggio | Mensagem | Сообщение | Mesej | संदेश | رسالة |
+| Mission | Misión | 任务 | 任務 | 任務 | ミッション | Mission | Mission | Missione | Missão | Миссия | Misi | मिशन | المهمة |
+| Needs You | Requiere tu atención | 待你处理 | 待你處理 | 等你處理 | 要対応 | Braucht Sie | À votre attention | Richiede la tua attenzione | Precisa de você | Требует внимания | Perlukan Anda | आपकी ज़रूरत | بحاجة إليك |
+| Organization | Organización | 组织 | 組織 | 組織 | 組織 | Organisation | Organisation | Organizzazione | Organização | Организация | Organisasi | संगठन | المؤسسة |
+| Peer | Socio | 合作方 | 合作方 | 合作方 | 連携先 | Partner | Partenaire | Partner | Parceiro | Партнер | Rakan | सहयोगी | النظير |
+| Proposal | Propuesta | 提案 | 提案 | 提案 | 提案 | Vorschlag | Proposition | Proposta | Proposta | Предложение | Cadangan | प्रस्ताव | اقتراح |
+| Registry | Registro | 注册表 | 登錄庫 | 登錄庫 | レジストリ | Registry | Registre | Registro | Registro | Реестр | Registri | रजिस्ट्री | السجل |
+| Remote employee | Empleado remoto | 远程员工 | 遠端員工 | 遠端員工 | リモート従業員 | Externer Mitarbeiter | Employé distant | Dipendente remoto | Funcionário remoto | Удаленный сотрудник | Pekerja jauh | रिमोट कर्मचारी | موظف بعيد |
+| Retune | Reajustar | 调整 | 調整 | 調整 | 再調整 | Nachjustieren | Réajuster | Riadatta | Reajustar | Перенастроить | Tala semula | रीट्यून करें | إعادة الضبط |
+| Reveal | Mostrar | 显示 | 顯示 | 顯示 | 表示 | Anzeigen | Révéler | Mostra | Revelar | Показать | Dedahkan | दिखाएँ | إظهار |
+| Revision | Revisión | 修订 | 修訂 | 修訂 | リビジョン | Revision | Révision | Revisione | Revisão | Редакция | Semakan versi | संशोधन | النسخة المعدلة |
+| Secret | Secreto | 密钥 | 密鑰 | 密鑰 | シークレット | Geheimnis | Secret | Segreto | Segredo | Секрет | Rahsia | सीक्रेट | السر |
+| Shadow run | Ejecución en sombra | 影子运行 | 影子執行 | 影子執行 | シャドー実行 | Schattenlauf | Exécution fantôme | Esecuzione ombra | Execução sombra | Теневой запуск | Larian bayangan | शैडो रन | تشغيل ظلي |
+| Skill | Habilidad | 技能 | 技能 | 技能 | スキル | Fähigkeit | Compétence | Competenza | Habilidade | Навык | Kemahiran | कौशल | المهارة |
+| Standing order | Orden permanente | 常设指令 | 常設指令 | 常設指令 | 継続指示 | Dauerauftrag | Consigne permanente | Ordine permanente | Ordem permanente | Постоянное поручение | Arahan tetap | स्थायी आदेश | أمر دائم |
+| Task | Tarea | 任务 | 任務 | 任務 | タスク | Aufgabe | Tâche | Attività | Tarefa | Задача | Tugasan | कार्य | العمل |
+| Team | Equipo | 团队 | 團隊 | 團隊 | チーム | Team | Équipe | Team | Equipe | Команда | Pasukan | टीम | الفريق |
+| Template | Plantilla | 模板 | 範本 | 範本 | テンプレート | Vorlage | Modèle | Template | Modelo | Шаблон | Templat | टेम्पलेट | القالب |
+| Tier-up | Subida de nivel | 层级升级 | 層級提升 | 層級提升 | ティアアップ | Hochstufung | Montée de niveau | Aumento di livello | Subida de nível | Повышение уровня | Naik tahap | टियर-अप | ترقية المستوى |
+| Tool Server | Servidor de herramientas | 工具服务器 | 工具伺服器 | 工具伺服器 | ツールサーバー | Werkzeugserver | Serveur d'outils | Server di strumenti | Servidor de ferramentas | Сервер инструментов | Pelayan Alat | टूल सर्वर | خادم الأدوات |
+| Trial | Prueba | 试用 | 試用 | 試用 | 試用 | Erprobung | Essai | Prova | Teste | Испытание | Percubaan | ट्रायल | التجربة |
+| Trigger | Disparador | 触发器 | 觸發器 | 觸發器 | トリガー | Auslöser | Déclencheur | Trigger | Gatilho | Триггер | Pencetus | ट्रिगर | مشغّل |
+| Turns | Turnos | 轮次 | 輪次 | 輪次 | ターン | Züge | Tours | Turni | Turnos | Ходы | Giliran | टर्न | الأدوار |
+| Vault | Bóveda | 保险库 | 保險庫 | 保險庫 | 保管庫 | Tresor | Coffre | Cassaforte | Cofre | Хранилище | Peti besi | वॉल्ट | الخزنة |
+| Wake | Activación | 唤醒 | 喚醒 | 喚醒 | 起動 | Weckvorgang | Réveil | Risveglio | Ativação | Пробуждение | Pembangunan | वेक | إيقاظ |
+| Workspace | Espacio de trabajo | 工作区 | 工作區 | 工作區 | ワークスペース | Arbeitsbereich | Espace de travail | Area di lavoro | Espaço de trabalho | Рабочая область | Ruang Kerja | कार्यक्षेत्र | مساحة العمل |

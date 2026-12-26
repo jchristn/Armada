@@ -43,7 +43,7 @@ export default function FreezeBanner() {
       <span className="freeze-banner-text">
         <strong>{t('Work is frozen.')}</strong>{' '}
         {only
-          ? <>{t(FREEZE_SCOPE_TEXT[only.scope])}{href && <> (<Link to={href} title={t('See what is held back.')}>{employee ?? only.subjectTitle ?? t('Open|verb')}</Link>)</>}: {only.reason}{total > 1 && ` ${t('{{count}} freezes hold work back.', { count: total })}`}</>
+          ? <>{t(FREEZE_SCOPE_TEXT[only.scope])}{href && <> (<Link to={href} title={t('See what is held back.')}>{employee ?? only.subjectTitle ?? t('Open|verb')}</Link>)</>}: <bdi>{only.reason}</bdi>{total > 1 && ` ${t('{{count}} freezes hold work back.', { count: total })}`}</>
           : t('{{count}} freezes hold work back.', { count: total })}
       </span>
       <Link className="btn btn-sm" to={FREEZES_PATH} title={t('See what waits, who froze it and why.')}>{t('See freezes')}</Link>

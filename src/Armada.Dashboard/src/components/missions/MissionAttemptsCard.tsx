@@ -84,8 +84,8 @@ export default function MissionAttemptsCard({ missionId, revision }: MissionAtte
                 <td className="cell-nowrap" title={[a.runtime, a.modelProvider].filter(Boolean).join(' / ') || undefined}>{a.model || '-'}</td>
                 <td className="cell-nowrap">
                   <span className={`tag ${dispositionClass(a.disposition)}`}>{t(a.disposition)}</span>
-                  {a.judgeVerdict && <span className="text-dim" style={{ marginLeft: '0.35rem' }} title={t('Judge verdict for this attempt.')}>{a.judgeVerdict}</span>}
-                  {a.isEvaluation && <span className="tag info" style={{ marginLeft: '0.35rem' }}>{t('Evaluation')}</span>}
+                  {a.judgeVerdict && <span className="text-dim" style={{ marginInlineStart: '0.35rem' }} title={t('Judge verdict for this attempt.')}>{a.judgeVerdict}</span>}
+                  {a.isEvaluation && <span className="tag info" style={{ marginInlineStart: '0.35rem' }}>{t('Evaluation')}</span>}
                 </td>
                 <td title={[a.failureReason, a.suspectedCause].filter(Boolean).join(' ') || undefined}>
                   {a.failureKind || a.runtimeFailureKind || '-'}

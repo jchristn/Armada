@@ -13,7 +13,7 @@
 .tag.vh-badge-compact { padding: 0.1rem 0.4rem; font-size: 0.72rem; }
 .tag.vh-badge.notapplicable { background: var(--tag-cancelled-bg); color: var(--tag-cancelled-fg); }
 .tag.vh-badge.notevaluated { background: var(--tag-idle-bg); color: var(--tag-idle-fg); }
-.vh-override-mark { font-weight: 700; margin-left: 0.05rem; }
+.vh-override-mark { font-weight: 700; margin-inline-start: 0.05rem; }
 
 .vh-nowrap { white-space: nowrap; }
 .vh-cell-stack { display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: nowrap; white-space: nowrap; }
@@ -39,7 +39,7 @@
     cursor: pointer;
     color: var(--text);
     font: inherit;
-    text-align: left;
+    text-align: start;
 }
 .vh-summary-tile:hover { border-color: var(--accent); }
 .vh-summary-tile.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
@@ -50,7 +50,7 @@
     flex-direction: column;
     justify-content: center;
     gap: 0.3rem;
-    margin-left: auto;
+    margin-inline-start: auto;
     font-size: 0.8rem;
     min-width: 12rem;
 }
@@ -71,7 +71,7 @@
     padding: 0.75rem 1rem;
     margin-bottom: 0.75rem;
     border: 1px solid var(--border);
-    border-left: 4px solid var(--accent);
+    border-inline-start: 4px solid var(--accent);
     border-radius: var(--radius);
     background: var(--bg-card);
     font-size: 0.875rem;
@@ -130,7 +130,7 @@
 .vh-checklist-popover {
     position: absolute;
     top: calc(100% + 4px);
-    left: 0;
+    inset-inline-start: 0;
     z-index: 400;
     min-width: 12rem;
     max-width: min(18rem, calc(100vw - 2rem));
@@ -140,7 +140,7 @@
     border-radius: var(--radius);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
-.vh-checklist-popover.vh-align-right { left: auto; right: 0; }
+.vh-checklist-popover.vh-align-right { inset-inline-start: auto; inset-inline-end: 0; }
 .vh-checklist-item {
     display: flex;
     align-items: center;
@@ -170,7 +170,7 @@
     background: color-mix(in srgb, var(--accent) 8%, var(--bg-card));
     font-size: 0.85rem;
 }
-.vh-bulk-count { font-weight: 600; margin-right: 0.25rem; }
+.vh-bulk-count { font-weight: 600; margin-inline-end: 0.25rem; }
 
 /* Table */
 .vh-table-wrap { position: relative; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); }
@@ -178,7 +178,7 @@
 /* Fits the content area on desktop (headers wrap, the vessel name and branch truncate); below 900px the
    table keeps a readable minimum width and scrolls inside .vh-table-wrap instead of squeezing. */
 .vh-table th { white-space: normal; vertical-align: bottom; }
-.vh-table th, .vh-table td { padding-left: 0.5rem; padding-right: 0.5rem; }
+.vh-table th, .vh-table td { padding-inline-start: 0.5rem; padding-inline-end: 0.5rem; }
 .vh-table th { letter-spacing: 0.01em; }
 .vh-table .vh-sort-btn { gap: 0.2rem; }
 @media (max-width: 900px) { .vh-table { min-width: 900px; } }
@@ -193,7 +193,7 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
-    text-align: left;
+    text-align: start;
     text-transform: inherit;
     letter-spacing: inherit;
 }
@@ -220,7 +220,7 @@
    type, narrow the name columns, and keep the Actions header for screen readers only, so the full set of columns
    fits without a horizontal scrollbar. */
 @container vh-table (max-width: 75rem) {
-    .vh-table th, .vh-table td { padding-left: 0.3rem; padding-right: 0.3rem; }
+    .vh-table th, .vh-table td { padding-inline-start: 0.3rem; padding-inline-end: 0.3rem; }
     .vh-table th { font-size: 0.72rem; letter-spacing: 0; }
     .vh-table .vh-sort-btn { gap: 0.1rem; }
     .vh-col-vessel { min-width: 8rem; }
@@ -320,7 +320,7 @@
 .vh-detail-body .record-detail-value.mono { font-size: 0.8rem; overflow-wrap: anywhere; }
 .vh-section-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
 .vh-findings-table td, .vh-deps-table td { vertical-align: top; }
-.vh-override-chip { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.4rem; font-size: 0.75rem; white-space: nowrap; }
+.vh-override-chip { display: inline-flex; align-items: center; gap: 0.25rem; margin-inline-start: 0.4rem; font-size: 0.75rem; white-space: nowrap; }
 .vh-note { font-size: 0.8rem; margin-top: 0.2rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .vh-path { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; }
 .vh-override-list { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
@@ -344,7 +344,7 @@
     overflow: auto;
     white-space: pre;
 }
-.vh-json-copy { position: absolute; top: 0.4rem; right: 0.4rem; }
+.vh-json-copy { position: absolute; top: 0.4rem; inset-inline-end: 0.4rem; }
 
 /* Home KPI tiles */
 .vh-kpi-cards { margin-top: -0.5rem; }
@@ -360,11 +360,11 @@
 .vh-settings h4 { margin: 0.5rem 0 0.5rem; font-size: 0.9rem; }
 
 @media (max-width: 640px) {
-    .vh-summary-meta { margin-left: 0; width: 100%; }
+    .vh-summary-meta { margin-inline-start: 0; width: 100%; }
     .vh-summary-tile { min-width: 5.25rem; flex: 1 1 5.25rem; }
     .vh-filters .vh-filter-name { max-width: none; flex-basis: 100%; }
     .vh-filters-spacer { display: none; }
     .modal.vh-detail-modal { max-height: 94vh; max-width: 100vw; border-radius: 0; }
-    .vh-detail-header, .vh-detail-body { padding-left: 0.85rem; padding-right: 0.85rem; }
+    .vh-detail-header, .vh-detail-body { padding-inline-start: 0.85rem; padding-inline-end: 0.85rem; }
     .vh-detail-tabs { padding: 0 0.85rem; }
 }

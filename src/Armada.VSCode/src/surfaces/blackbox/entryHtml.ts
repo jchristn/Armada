@@ -1,5 +1,5 @@
 import type { BlackBoxDoctorPage, BlackBoxEntry, BlackBoxNote, BlackBoxProposedChange, BlackBoxRecord, BlackBoxRecoveryPath, BlackBoxResilience } from 'armada-ai-client/types/blackbox';
-import { activeLocale, t, tf } from '../../i18n';
+import { activeDirection, activeLocale, t, tf } from '../../i18n';
 import { dashboardPageUrl } from '../../transport/hostClient';
 import { directoryPath, entryKind, entryLabel, filePath, formatDate, isOpen } from '../../util/format';
 
@@ -150,7 +150,7 @@ export function renderEntryHtml(entry: BlackBoxEntry, notes: BlackBoxNote[], non
 
   const open = isOpen(entry);
   return `<!DOCTYPE html>
-<html lang="${escapeHtml(activeLocale())}">
+<html lang="${escapeHtml(activeLocale())}" dir="${activeDirection()}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
@@ -215,7 +215,7 @@ document.addEventListener('click', (event) => {
 /** The page shown when an entry cannot be loaded: the entry label, the error and a Retry button. */
 export function renderEntryErrorHtml(label: string, message: string, nonce: string): string {
   return `<!DOCTYPE html>
-<html lang="${escapeHtml(activeLocale())}">
+<html lang="${escapeHtml(activeLocale())}" dir="${activeDirection()}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">

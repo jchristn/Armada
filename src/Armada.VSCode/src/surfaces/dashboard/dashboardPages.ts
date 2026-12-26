@@ -9,7 +9,7 @@
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
 import { sendElevated } from 'armada-ai-client';
-import { activeLocale, t, tf } from '../../i18n';
+import { activeDirection, activeLocale, t, tf } from '../../i18n';
 import { ConnectionManager } from '../../connection/connectionManager';
 import { CONTRACT_HEADERS, credentialHeaders, dashboardPageUrl, normalizeBaseUrl } from '../../transport/hostClient';
 import { ArmadaEventBus } from '../../transport/eventBus';
@@ -231,7 +231,7 @@ export class DashboardPages implements vscode.Disposable {
     ].join('; ');
     const initJson = JSON.stringify(init).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
     webview.html = `<!DOCTYPE html>
-<html lang="${activeLocale()}">
+<html lang="${activeLocale()}" dir="${activeDirection()}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
