@@ -1,7 +1,7 @@
 # Hosted Platform Contract (v2.0.0)
 
 The interfaces between the Admiral, `Armada.Onboarding` (service and portal), and the Kubernetes artifacts, as
-built for 2.0.0 from [SAAS_PLATFORM_PLAN.md](../SAAS_PLATFORM_PLAN.md). JSON property names are PascalCase, like the
+built for 2.0.0 from [SAAS_PLATFORM_PLAN.md](../archive/SAAS_PLATFORM_PLAN.md). JSON property names are PascalCase, like the
 rest of the Admiral API. Timestamps are UTC ISO 8601. Errors use the Admiral's `ApiErrorResponse`
 (`{ "Error": "BadRequest", "Message": "..." }`) on both services.
 
