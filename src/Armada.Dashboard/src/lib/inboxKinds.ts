@@ -57,8 +57,29 @@ export const APPROVAL_KINDS: ReadonlySet<string> = new Set([
 /** Kinds that need no answer: something to know, which a person may dismiss. */
 export const NOTICE_KINDS: ReadonlySet<string> = new Set([INBOX_KINDS.budgetWarning, INBOX_KINDS.orgAlert]);
 
-/** Kinds a person may take off their own list for good: the notices, and a failed background task, which is still a problem. */
-export const DISMISSIBLE_KINDS: ReadonlySet<string> = new Set([...NOTICE_KINDS, INBOX_KINDS.backgroundJobFailed]);
+/** Failures a person may hide from their own list when they are named: the item stays as it is, and comes back if it fails again. */
+export const DISMISSIBLE_FAILURE_KINDS: ReadonlySet<string> = new Set([
+  INBOX_KINDS.backgroundJobFailed, INBOX_KINDS.mergeFailed, INBOX_KINDS.landingFailed, INBOX_KINDS.failed, INBOX_KINDS.deploymentFailed,
+]);
+
+/** Kinds a person may take off their own list: the notices, and the failures, which are still problems. */
+export const DISMISSIBLE_KINDS: ReadonlySet<string> = new Set([...NOTICE_KINDS, ...DISMISSIBLE_FAILURE_KINDS]);
+
+/**
+ * Whether the server dismisses this item. A merge_failed item is also a merge that waits for an unreachable remote (a
+ * warning) or a release tag held back (a release): live conditions, which stay until they end. Only a failed merge entry
+ * (critical) goes.
+ */
+export function isDismissible(item: InboxItem): boolean {
+  if (!item.id || !DISMISSIBLE_KINDS.has(item.kind)) return false;
+  if (item.kind === INBOX_KINDS.mergeFailed) return item.entityType === 'merge_entry' && item.severity === 'Critical';
+  return true;
+}
+
+/** Whether the item is a failure that is dismissed only when named, as opposed to a notice. */
+export function isDismissibleFailure(item: InboxItem): boolean {
+  return isDismissible(item) && DISMISSIBLE_FAILURE_KINDS.has(item.kind);
+}
 
 export function isApprovalKind(kind: string | null | undefined): boolean {
   return !!kind && APPROVAL_KINDS.has(kind);

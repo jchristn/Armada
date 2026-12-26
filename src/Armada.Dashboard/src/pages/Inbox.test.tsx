@@ -198,44 +198,97 @@ describe('Needs You background failures', () => {
   });
 });
 
-describe('Needs You failed background tasks that are dismissed', () => {
+describe('Needs You failures that are dismissed', () => {
   const task = (id: string, title: string) => ({ ...item('background_job_failed', title, '/activity'), id, entityId: id, tier: 'Problem' } as InboxItem);
   const mission = { ...item('failed', 'Failed: Append line', '/missions/msn_1'), id: 'msn_1', entityId: 'msn_1', tier: 'Problem' } as InboxItem;
+  const merge = (id: string, title: string) => ({ ...item('merge_failed', title, `/merge-queue/${id}`, 'Critical'), id, entityId: id, entityType: 'merge_entry', tier: 'Problem' } as InboxItem);
+  const outage = { ...item('merge_failed', 'Cannot reach the remote of gateway', '/merge-queue/mrg_9'), id: 'mrg_9', entityId: 'mrg_9', entityType: 'merge_entry', tier: 'Problem' } as InboxItem;
+  const heldTag = { ...item('merge_failed', 'Release of gateway held', '/releases/rel_1', 'Critical'), id: 'rel_1', entityId: 'rel_1', entityType: 'release', tier: 'Problem' } as InboxItem;
+  const review = { ...item('review', 'Review: Fix login', '/missions/msn_r'), id: 'msn_r', entityId: 'msn_r', tier: 'Decision' } as InboxItem;
+  const stalled = { ...item('stalled_captain', 'Captain claude-1 stalled', '/captains/cpt_1'), id: 'cpt_1', entityId: 'cpt_1', tier: 'Problem' } as InboxItem;
+  const blocked = { ...item('selection_blocked', 'No captain may take Fix login', '/missions/msn_b'), id: 'msn_b', entityId: 'msn_b', tier: 'Problem' } as InboxItem;
 
   it('takes one off the list by its id, and moves the focus on', async () => {
     vi.mocked(getInbox).mockResolvedValueOnce([task('job_1', 'Codex capture failed')]).mockResolvedValue([]);
     vi.mocked(dismissInboxNotices).mockResolvedValueOnce({ dismissed: ['job_1'], kept: [] });
     render(<MemoryRouter><Inbox /></MemoryRouter>);
     const button = await screen.findByRole('button', { name: 'Dismiss' });
-    expect(button).toHaveAttribute('title', expect.stringContaining('The task stays in Activity'));
+    expect(button).toHaveAttribute('title', expect.stringContaining('Nothing is deleted, cancelled or retried'));
     expect(screen.getByRole('button', { name: 'Open|verb' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Dismiss failed background tasks' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Dismiss all failures' })).toBeNull();
     await userEvent.click(button);
     expect(dismissInboxNotices).toHaveBeenLastCalledWith({ ids: ['job_1'] });
     await waitFor(() => expect(screen.getByText('You are all caught up.')).toHaveFocus());
   });
 
-  it('takes all of them by their ids, and never a failed mission', async () => {
-    vi.mocked(getInbox).mockResolvedValue([task('job_1', 'Codex capture failed'), mission, task('job_2', 'Claude capture failed')]);
+  it('offers Dismiss beside Snooze on a failed merge, and says that it only hides the item', async () => {
+    vi.mocked(getInbox).mockResolvedValueOnce([merge('mrg_1', 'Merge failed: Fix login')]).mockResolvedValue([]);
+    vi.mocked(dismissInboxNotices).mockResolvedValueOnce({ dismissed: ['mrg_1'], kept: [] });
     render(<MemoryRouter><Inbox /></MemoryRouter>);
-    await userEvent.click(await screen.findByRole('button', { name: 'Dismiss failed background tasks' }));
-    expect(dismissInboxNotices).toHaveBeenLastCalledWith({ ids: ['job_1', 'job_2'] });
-    expect(screen.getAllByRole('button', { name: 'Dismiss' })).toHaveLength(2);
+    const button = await screen.findByRole('button', { name: 'Dismiss' });
+    expect(button.title).toContain('Hide this failure from your own list');
+    expect(button.title).toContain('it comes back if it fails again');
+    expect(screen.getByRole('button', { name: 'Snooze' })).toBeInTheDocument();
+    await userEvent.click(button);
+    expect(dismissInboxNotices).toHaveBeenLastCalledWith({ ids: ['mrg_1'] });
+    await waitFor(() => expect(screen.queryByText('Merge failed: Fix login')).toBeNull());
   });
 
-  it('has no Dismiss for a failed mission', async () => {
-    vi.mocked(getInbox).mockResolvedValue([mission]);
+  it('offers Dismiss on a failed mission, landing and deployment', async () => {
+    vi.mocked(getInbox).mockResolvedValue([
+      mission,
+      { ...item('landing_failed', 'Landing failed: Add tests', '/missions/msn_2'), id: 'msn_2', entityId: 'msn_2', tier: 'Problem' } as InboxItem,
+      { ...item('deployment_failed', 'Deployment failed: Production', '/deployments/dpl_1'), id: 'dpl_1', entityId: 'dpl_1', tier: 'Problem' } as InboxItem,
+    ]);
     render(<MemoryRouter><Inbox /></MemoryRouter>);
-    expect(await screen.findByText('Failed: Append line')).toBeInTheDocument();
+    await screen.findByText('Failed: Append line');
+    expect(screen.getAllByRole('button', { name: 'Dismiss' })).toHaveLength(3);
+  });
+
+  it('has no Dismiss on decisions, live conditions, a remote outage or a held release tag', async () => {
+    vi.mocked(getInbox).mockResolvedValue([review, stalled, blocked, outage, heldTag]);
+    render(<MemoryRouter><Inbox /></MemoryRouter>);
+    expect(await screen.findByText('Release of gateway held')).toBeInTheDocument();
+    expect(screen.getByText('Cannot reach the remote of gateway')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Dismiss/ })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Snooze' }).length).toBeGreaterThan(0);
+  });
+
+  it('dismisses every failure of Needs intervention by its id after a confirmation, and never a decision or a live condition', async () => {
+    vi.mocked(getInbox).mockResolvedValue([task('job_1', 'Codex capture failed'), mission, merge('mrg_1', 'Merge failed: Fix login'), outage, heldTag, review, stalled]);
+    vi.mocked(dismissInboxNotices).mockClear();
+    render(<MemoryRouter><Inbox /></MemoryRouter>);
+    const bulk = await screen.findByRole('button', { name: 'Dismiss all failures' });
+    expect(bulk.title).toContain('Nothing is deleted, cancelled or retried');
+    await userEvent.click(bulk);
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Hide 3 failures from your own list? Some may not have been read yet.');
+    expect(dismissInboxNotices).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(dismissInboxNotices).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss all failures' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Dismiss' }));
+    expect(dismissInboxNotices).toHaveBeenCalledTimes(1);
+    const ids = vi.mocked(dismissInboxNotices).mock.calls[0][0]?.ids ?? [];
+    expect([...ids].sort()).toEqual(['job_1', 'mrg_1', 'msn_1']);
   });
 
   it('says which item the server kept', async () => {
-    vi.mocked(getInbox).mockResolvedValue([task('job_1', 'Codex capture failed')]);
-    vi.mocked(dismissInboxNotices).mockResolvedValueOnce({ dismissed: [], kept: ['job_1'] });
+    vi.mocked(getInbox).mockResolvedValue([merge('mrg_1', 'Merge failed: Fix login')]);
+    vi.mocked(dismissInboxNotices).mockResolvedValueOnce({ dismissed: [], kept: ['mrg_1'] });
     render(<MemoryRouter><Inbox /></MemoryRouter>);
     await userEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
-    expect(await screen.findByText('The server did not dismiss: Codex capture failed')).toBeInTheDocument();
+    expect(await screen.findByText('The server did not dismiss: Merge failed: Fix login')).toBeInTheDocument();
+  });
+
+  it('says which items the server kept after a bulk dismissal', async () => {
+    vi.mocked(getInbox).mockResolvedValue([merge('mrg_1', 'Merge failed: Fix login'), task('job_1', 'Codex capture failed')]);
+    vi.mocked(dismissInboxNotices).mockResolvedValueOnce({ dismissed: ['job_1'], kept: ['mrg_1'] });
+    render(<MemoryRouter><Inbox /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Dismiss all failures' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Dismiss' }));
+    expect(await screen.findByText('The server did not dismiss: Merge failed: Fix login')).toBeInTheDocument();
   });
 });
 

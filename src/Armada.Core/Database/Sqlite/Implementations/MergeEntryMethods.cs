@@ -297,6 +297,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 }
                 string? excluded = ExcludedIds.Condition("id", query.ExcludeIds, (name, value) => parameters.Add(new SqliteParameter(name, value)));
                 if (excluded != null) conditions.Add(excluded);
+                if (query.ExcludeCompleteMissions) conditions.Add(SettledMergeEntries.Condition);
                 if (!string.IsNullOrEmpty(query.VesselId))
                 {
                     conditions.Add("vessel_id = @vessel_id");
@@ -478,6 +479,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 }
                 string? excluded = ExcludedIds.Condition("id", query.ExcludeIds, (name, value) => parameters.Add(new SqliteParameter(name, value)));
                 if (excluded != null) conditions.Add(excluded);
+                if (query.ExcludeCompleteMissions) conditions.Add(SettledMergeEntries.Condition);
                 if (!string.IsNullOrEmpty(query.VesselId))
                 {
                     conditions.Add("vessel_id = @vessel_id");
@@ -659,6 +661,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 }
                 string? excluded = ExcludedIds.Condition("id", query.ExcludeIds, (name, value) => parameters.Add(new SqliteParameter(name, value)));
                 if (excluded != null) conditions.Add(excluded);
+                if (query.ExcludeCompleteMissions) conditions.Add(SettledMergeEntries.Condition);
                 if (!string.IsNullOrEmpty(query.VesselId))
                 {
                     conditions.Add("vessel_id = @vessel_id");

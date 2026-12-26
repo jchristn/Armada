@@ -492,6 +492,13 @@ Nothing. What 1.x had deprecated is removed.
   7 approvals beside 16 decisions. A failed mission's card names its vessel and employee and opens the mission. A question or
   dispute answered elsewhere leaves its card, and the CLI says so before asking for a password. A late review answer is a
   note, not an error. A page of 25 cards no longer makes about 50 reads.
+- **Needs You: dismiss failures.** A failed merge, landing, mission or deployment now has Dismiss beside Snooze, and Needs
+  intervention has one Dismiss all failures button, after a confirmation. Dismiss only hides the item from your own list:
+  nothing is deleted, cancelled or retried, and others still see it. It covers the failure you saw, so an item that is retried
+  and fails again comes back, and an unrelated update does not bring it back. Decisions, a merge that waits for an unreachable
+  remote, a held release tag and other live conditions can still only be snoozed. A failed merge entry whose mission is
+  Complete, for example after a rescue landed, no longer appears in Needs You or its counts; it stays in the merge queue
+  history. A dismissal goes when its merge entry, mission or deployment is deleted.
 - **VS Code:** Needs You shows every tier with its count, pages each tier on its own, and reloads every 20 seconds, so an item
   that comes due by time alone shows up. Moving the black box storage ignored the target you named, moved the records into
   the database and deleted the source. Purges, fleet action runs, vessel health, import batches, battery packs and Mux

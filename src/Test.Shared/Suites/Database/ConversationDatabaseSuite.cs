@@ -498,6 +498,42 @@ namespace Test.Shared.Suites.Database
                 AssertEqual(job.Id, (await db.InboxSnoozes.ReadActiveIdsAsync("usr_a", tasks, now.AddYears(10)).ConfigureAwait(false)).Single(), "it holds");
                 await db.Jobs.DeleteAsync(job.Id).ConfigureAwait(false);
                 AssertEqual(1, await db.InboxSnoozes.DeletePastAsync(now).ConfigureAwait(false), "it goes with its job");
+
+                // A dismissed merge entry, landing, mission or deployment goes with what it dismissed, and only then.
+                MergeEntry entry = await db.MergeEntries.CreateAsync(new MergeEntry("feature/dismissed") { TenantId = Constants.DefaultTenantId, Status = MergeStatusEnum.Failed }).ConfigureAwait(false);
+                Mission landing = await db.Missions.CreateAsync(new Mission("landing dismissed") { TenantId = Constants.DefaultTenantId, Status = MissionStatusEnum.LandingFailed }).ConfigureAwait(false);
+                Mission failed = await db.Missions.CreateAsync(new Mission("failure dismissed") { TenantId = Constants.DefaultTenantId, Status = MissionStatusEnum.Failed }).ConfigureAwait(false);
+                Deployment deployment = await db.Deployments.CreateAsync(new Deployment { TenantId = Constants.DefaultTenantId, Title = "dismissed", Status = DeploymentStatusEnum.Failed }).ConfigureAwait(false);
+                DateTime dismissedUtc = now.AddMinutes(-1);
+                foreach (InboxSnooze dismissal in new[]
+                {
+                    new InboxSnooze { EntityId = entry.Id, Kind = InboxItemKinds.MergeFailed },
+                    new InboxSnooze { EntityId = landing.Id, Kind = InboxItemKinds.LandingFailed },
+                    new InboxSnooze { EntityId = failed.Id, Kind = InboxItemKinds.Failed },
+                    new InboxSnooze { EntityId = deployment.Id, Kind = InboxItemKinds.DeploymentFailed },
+                })
+                {
+                    foreach (string user in new[] { "usr_a", "usr_b" })
+                        await db.InboxSnoozes.SetAsync(new InboxSnooze { UserId = user, TenantId = Constants.DefaultTenantId, EntityId = dismissal.EntityId, Kind = dismissal.Kind, UntilUtc = InboxSnooze.Never, CreatedUtc = dismissedUtc }).ConfigureAwait(false);
+                }
+
+                await db.InboxSnoozes.SetAsync(new InboxSnooze { UserId = "usr_a", TenantId = Constants.DefaultTenantId, EntityId = "mrg_snoozed", Kind = InboxItemKinds.MergeFailed, UntilUtc = now.AddHours(1) }).ConfigureAwait(false);
+                InboxSnooze read = (await db.InboxSnoozes.ReadDismissalsAsync("usr_a", InboxItemKinds.MergeFailed).ConfigureAwait(false)).Single();
+                AssertEqual(entry.Id, read.EntityId, "a dismissal, and not the snooze");
+                AssertTrue(Math.Abs((read.CreatedUtc - dismissedUtc).TotalSeconds) < 1, "with the time it was made");
+                AssertEqual(0, (await db.InboxSnoozes.ReadDismissalsAsync("usr_c", InboxItemKinds.MergeFailed).ConfigureAwait(false)).Count, "of its person only");
+                AssertEqual(0, await db.InboxSnoozes.DeletePastAsync(now).ConfigureAwait(false), "while they exist, the dismissals hold");
+
+                AssertEqual(2, await db.InboxSnoozes.DeleteDismissalsAsync(failed.Id, InboxItemKinds.Failed).ConfigureAwait(false), "every person's dismissal of an item that left its failure");
+                AssertEqual(0, await db.InboxSnoozes.DeleteDismissalsAsync("mrg_snoozed", InboxItemKinds.MergeFailed).ConfigureAwait(false), "a snooze is no dismissal");
+                await db.InboxSnoozes.SetAsync(new InboxSnooze { UserId = "usr_a", TenantId = Constants.DefaultTenantId, EntityId = failed.Id, Kind = InboxItemKinds.Failed, UntilUtc = InboxSnooze.Never }).ConfigureAwait(false);
+
+                await db.MergeEntries.DeleteAsync(entry.Id).ConfigureAwait(false);
+                await db.Missions.DeleteAsync(landing.Id).ConfigureAwait(false);
+                await db.Missions.DeleteAsync(failed.Id).ConfigureAwait(false);
+                await db.Deployments.DeleteAsync(deployment.Id).ConfigureAwait(false);
+                AssertEqual(7, await db.InboxSnoozes.DeletePastAsync(now).ConfigureAwait(false), "they go with the merge entry, the missions and the deployment");
+                AssertEqual("mrg_snoozed", (await db.InboxSnoozes.ReadActiveIdsAsync("usr_a", InboxItemKinds.MergeFailed, now).ConfigureAwait(false)).Single(), "a snooze waits for its own time");
             }));
 
             cases.Add(CaseAsync("proposal_roundtrip_and_cas", "Proposals round-trip and transitions are compare-and-set", TestTags.Positive, async () =>

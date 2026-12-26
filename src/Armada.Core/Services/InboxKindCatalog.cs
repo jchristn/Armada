@@ -151,15 +151,15 @@ namespace Armada.Core.Services
                 },
                 new InboxKind
                 {
-                    Name = InboxItemKinds.LandingFailed, GroupAnswer = true, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
+                    Name = InboxItemKinds.LandingFailed, GroupAnswer = true, Dismissible = true, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
                     Options = new[]
                     {
                         new InboxOption { Name = "retry_landing", Tool = "retry_landing", ItemArgument = _Mission },
                         new InboxOption { Name = "cancel", Tool = "cancel_mission", ItemArgument = _Mission }
                     }
                 },
-                new InboxKind { Name = InboxItemKinds.MergeFailed, IdPrefix = Constants.MergeEntryIdPrefix },
-                new InboxKind { Name = InboxItemKinds.DeploymentFailed, IdPrefix = Constants.DeploymentIdPrefix },
+                new InboxKind { Name = InboxItemKinds.MergeFailed, Dismissible = true, IdPrefix = Constants.MergeEntryIdPrefix },
+                new InboxKind { Name = InboxItemKinds.DeploymentFailed, Dismissible = true, IdPrefix = Constants.DeploymentIdPrefix },
                 new InboxKind
                 {
                     Name = InboxItemKinds.DeploymentApproval, Tier = InboxTierEnum.Decision, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.DeploymentIdPrefix, AnsweredIn = everywhere,
@@ -237,7 +237,7 @@ namespace Armada.Core.Services
                 },
                 new InboxKind
                 {
-                    Name = InboxItemKinds.Failed, GroupAnswer = true, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
+                    Name = InboxItemKinds.Failed, GroupAnswer = true, Dismissible = true, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.MissionIdPrefix, AnsweredIn = everywhere,
                     Options = new[] { new InboxOption { Name = "restart", Tool = "restart_mission", ItemArgument = _Mission } }
                 },
                 new InboxKind { Name = InboxItemKinds.StalledCaptain, Delivery = InboxDeliveryEnum.Push, IdPrefix = Constants.CaptainIdPrefix },

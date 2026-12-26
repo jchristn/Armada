@@ -220,6 +220,9 @@ namespace Armada.Core.Services
             {
                 if (kinds != null && !kinds.Contains(kind)) continue;
                 HashSet<string> snoozed = !away.Contains(kind) ? new HashSet<string>() : await _Database.InboxSnoozes.ReadActiveIdsAsync(auth.UserId!, kind, DateTime.UtcNow, token).ConfigureAwait(false);
+                // A dismissed merge entry or deployment that failed again comes back.
+                if (kind == InboxItemKinds.MergeFailed || kind == InboxItemKinds.DeploymentFailed)
+                    snoozed = await new InboxDismissals(_Database).LeaveOutAsync(auth.UserId!, kind, snoozed, token).ConfigureAwait(false);
                 switch (kind)
                 {
                     case InboxItemKinds.Review:
@@ -404,7 +407,9 @@ namespace Armada.Core.Services
         {
             return Guarded(InboxItemKinds.MergeFailed, async (window, token) =>
             {
-                EnumerationQuery query = new EnumerationQuery { Status = MergeStatusEnum.Failed.ToString(), ExcludeIds = snoozed };
+                // A failed entry whose mission is Complete asks nothing of anybody; it stays in the merge queue history. Left out
+                // in the data source, so that the count stays exact.
+                EnumerationQuery query = new EnumerationQuery { Status = MergeStatusEnum.Failed.ToString(), ExcludeIds = snoozed, ExcludeCompleteMissions = true };
                 query.CopyPagingFrom(window);
                 EnumerationResult<MergeEntry> page = await EnumerationScope.EnumerateScopedAsync(auth, query,
                     q => _Database.MergeEntries.EnumerateAsync(q, token),

@@ -64,8 +64,8 @@ namespace Armada.Server.Routes
             },
             api => api
                 .WithTag("Inbox")
-                .WithSummary("Dismiss notices and failed background tasks")
-                .WithDescription("Dismisses the items named in Ids, or every notice the caller has (Tier Notice) when Ids is empty. A model alert is ignored as its own answer does; any other notice is hidden from the caller for 30 days. A failed background task (background_job_failed) goes only when it is named, and is hidden from the caller for good: the task and what others see do not change, and a later failure of the same task is a new item. Every other item is never dismissed and comes back in Kept, as does an ID the caller may not see.")
+                .WithSummary("Dismiss notices and named failures")
+                .WithDescription("Dismisses the items named in Ids, or every notice the caller has (Tier Notice) when Ids is empty. A model alert is ignored as its own answer does; any other notice is hidden from the caller for 30 days. A failure (background_job_failed, merge_failed, landing_failed, failed or deployment_failed) goes only when it is named, and is hidden from the caller only: the task, merge entry, mission or deployment and what others see do not change, and when the same item fails again it comes back. A merge that waits for an unreachable remote and a held release tag are live conditions and stay. Every other item is never dismissed and comes back in Kept, as does an ID the caller may not see.")
                 .WithRequestBody(OpenApiJson.BodyFor<InboxDismissRequest>("Which items", false))
                 .WithResponse(200, OpenApiJson.For<InboxDismissResult>("What was dismissed and what stays"))
                 .WithResponse(400, OpenApiResponseMetadata.BadRequest()));

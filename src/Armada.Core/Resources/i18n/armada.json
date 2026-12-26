@@ -281,6 +281,11 @@
         "Recent Events": "Eventos recientes"
       },
       "phrases": {
+        "Hide this failure from your own list. Nothing is deleted, cancelled or retried, others still see it, and it comes back if it fails again.": "Ocultar este fallo de su propia lista. No se elimina, cancela ni reintenta nada, los demás lo siguen viendo y vuelve si falla de nuevo.",
+        "Dismiss all failures": "Descartar todos los fallos",
+        "Hide every failure in this section from your own list, after you confirm. Nothing is deleted, cancelled or retried, others still see them, and one that fails again comes back.": "Ocultar todos los fallos de esta sección de su propia lista, tras confirmar. No se elimina, cancela ni reintenta nada, los demás los siguen viendo y el que vuelva a fallar regresa.",
+        "Dismiss failures": "Descartar fallos",
+        "Hide {{count}} failures from your own list? Some may not have been read yet. Nothing is deleted, cancelled or retried, and others still see them.": "¿Ocultar {{count}} fallos de su propia lista? Puede que algunos aún no se hayan leído. No se elimina, cancela ni reintenta nada, y los demás los siguen viendo.",
         "Set landing mode": "Establecer modo de integración",
         "Failed to save landing mode.": "No se pudo guardar el modo de integración.",
         "Landing preview is not available. Reload the page and try again.": "La vista previa de integración no está disponible. Recarga la página e inténtalo de nuevo.",
@@ -21280,6 +21285,11 @@
         "Recent Events": "最近事件"
       },
       "phrases": {
+        "Hide this failure from your own list. Nothing is deleted, cancelled or retried, others still see it, and it comes back if it fails again.": "从你自己的列表中隐藏此失败。不会删除、取消或重试任何内容，其他人仍能看到它，如果再次失败它会重新出现。",
+        "Dismiss all failures": "忽略所有失败",
+        "Hide every failure in this section from your own list, after you confirm. Nothing is deleted, cancelled or retried, others still see them, and one that fails again comes back.": "确认后，从你自己的列表中隐藏此部分的所有失败。不会删除、取消或重试任何内容，其他人仍能看到它们，再次失败的项目会重新出现。",
+        "Dismiss failures": "忽略失败",
+        "Hide {{count}} failures from your own list? Some may not have been read yet. Nothing is deleted, cancelled or retried, and others still see them.": "从你自己的列表中隐藏 {{count}} 个失败？其中一些可能尚未阅读。不会删除、取消或重试任何内容，其他人仍能看到它们。",
         "Set landing mode": "设置合并模式",
         "Failed to save landing mode.": "无法保存合并模式。",
         "Landing preview is not available. Reload the page and try again.": "合并预览不可用。请重新加载页面后重试。",
@@ -41985,6 +41995,11 @@
         "Recent Events": "最近事件"
       },
       "phrases": {
+        "Hide this failure from your own list. Nothing is deleted, cancelled or retried, others still see it, and it comes back if it fails again.": "從你自己的清單中隱藏此失敗。不會刪除、取消或重試任何內容，其他人仍能看到它，如果再次失敗它會重新出現。",
+        "Dismiss all failures": "略過所有失敗",
+        "Hide every failure in this section from your own list, after you confirm. Nothing is deleted, cancelled or retried, others still see them, and one that fails again comes back.": "確認後，從你自己的清單中隱藏此部分的所有失敗。不會刪除、取消或重試任何內容，其他人仍能看到它們，再次失敗的項目會重新出現。",
+        "Dismiss failures": "略過失敗",
+        "Hide {{count}} failures from your own list? Some may not have been read yet. Nothing is deleted, cancelled or retried, and others still see them.": "從你自己的清單中隱藏 {{count}} 個失敗？其中一些可能尚未閱讀。不會刪除、取消或重試任何內容，其他人仍能看到它們。",
         "Set landing mode": "設定合併模式",
         "Failed to save landing mode.": "無法儲存合併模式。",
         "Landing preview is not available. Reload the page and try again.": "合併預覽無法使用。請重新載入頁面後再試。",
@@ -62632,6 +62647,11 @@
         "Recent Events": "最近事件"
       },
       "phrases": {
+        "Hide this failure from your own list. Nothing is deleted, cancelled or retried, others still see it, and it comes back if it fails again.": "喺你自己嘅清單入面隱藏呢個失敗。唔會刪除、取消或者重試任何嘢，其他人仍然睇到，如果再失敗會再出現。",
+        "Dismiss all failures": "略過所有失敗",
+        "Hide every failure in this section from your own list, after you confirm. Nothing is deleted, cancelled or retried, others still see them, and one that fails again comes back.": "確認之後，喺你自己嘅清單入面隱藏呢部分所有失敗。唔會刪除、取消或者重試任何嘢，其他人仍然睇到，再失敗嘅項目會再出現。",
+        "Dismiss failures": "略過失敗",
+        "Hide {{count}} failures from your own list? Some may not have been read yet. Nothing is deleted, cancelled or retried, and others still see them.": "喺你自己嘅清單入面隱藏 {{count}} 個失敗？當中有啲可能未讀。唔會刪除、取消或者重試任何嘢，其他人仍然睇到。",
         "Set landing mode": "設定合併模式",
         "Failed to save landing mode.": "儲存唔到合併模式。",
         "Landing preview is not available. Reload the page and try again.": "合併預覽用唔到。請重新載入頁面再試。",
@@ -83319,6 +83339,11 @@
         "Recent Events": "最近のイベント"
       },
       "phrases": {
+        "Hide this failure from your own list. Nothing is deleted, cancelled or retried, others still see it, and it comes back if it fails again.": "この失敗を自分のリストから非表示にします。削除、キャンセル、再試行は行われず、他の人には引き続き表示されます。再び失敗すると再表示されます。",
+        "Dismiss all failures": "すべての失敗を閉じる",
+        "Hide every failure in this section from your own list, after you confirm. Nothing is deleted, cancelled or retried, others still see them, and one that fails again comes back.": "確認後、このセクションのすべての失敗を自分のリストから非表示にします。削除、キャンセル、再試行は行われず、他の人には引き続き表示されます。再び失敗したものは再表示されます。",
+        "Dismiss failures": "失敗を閉じる",
+        "Hide {{count}} failures from your own list? Some may not have been read yet. Nothing is deleted, cancelled or retried, and others still see them.": "{{count}} 件の失敗を自分のリストから非表示にしますか？まだ読まれていないものがあるかもしれません。削除、キャンセル、再試行は行われず、他の人には引き続き表示されます。",
         "Set landing mode": "ランディングモードを設定",
         "Failed to save landing mode.": "ランディングモードを保存できませんでした。",
         "Landing preview is not available. Reload the page and try again.": "ランディングのプレビューを利用できません。ページを再読み込みしてやり直してください。",
@@ -103983,6 +104008,11 @@
         "Recent Events": "Letzte Ereignisse"
       },
       "phrases": {
+        "Hide this failure from your own list. Nothing is deleted, cancelled or retried, others still see it, and it comes back if it fails again.": "Diesen Fehler aus Ihrer eigenen Liste ausblenden. Nichts wird gelöscht, abgebrochen oder wiederholt, andere sehen ihn weiterhin, und er kommt zurück, wenn er erneut fehlschlägt.",
+        "Dismiss all failures": "Alle Fehler verwerfen",
+        "Hide every failure in this section from your own list, after you confirm. Nothing is deleted, cancelled or retried, others still see them, and one that fails again comes back.": "Nach Ihrer Bestätigung jeden Fehler dieses Abschnitts aus Ihrer eigenen Liste ausblenden. Nichts wird gelöscht, abgebrochen oder wiederholt, andere sehen sie weiterhin, und einer, der erneut fehlschlägt, kommt zurück.",
+        "Dismiss failures": "Fehler verwerfen",
+        "Hide {{count}} failures from your own list? Some may not have been read yet. Nothing is deleted, cancelled or retried, and others still see them.": "{{count}} Fehler aus Ihrer eigenen Liste ausblenden? Manche wurden vielleicht noch nicht gelesen. Nichts wird gelöscht, abgebrochen oder wiederholt, und andere sehen sie weiterhin.",
         "Set landing mode": "Landing-Modus festlegen",
         "Failed to save landing mode.": "Der Landing-Modus konnte nicht gespeichert werden.",
         "Landing preview is not available. Reload the page and try again.": "Die Landing-Vorschau ist nicht verfügbar. Laden Sie die Seite neu und versuchen Sie es erneut.",
@@ -124655,6 +124685,11 @@
         "Recent Events": "Événements récents"
       },
       "phrases": {
+        "Hide this failure from your own list. Nothing is deleted, cancelled or retried, others still see it, and it comes back if it fails again.": "Masquer cet échec de votre propre liste. Rien n'est supprimé, annulé ni relancé, les autres le voient toujours, et il revient s'il échoue de nouveau.",
+        "Dismiss all failures": "Ignorer tous les échecs",
+        "Hide every failure in this section from your own list, after you confirm. Nothing is deleted, cancelled or retried, others still see them, and one that fails again comes back.": "Masquer tous les échecs de cette section de votre propre liste, après confirmation. Rien n'est supprimé, annulé ni relancé, les autres les voient toujours, et celui qui échoue de nouveau revient.",
+        "Dismiss failures": "Ignorer les échecs",
+        "Hide {{count}} failures from your own list? Some may not have been read yet. Nothing is deleted, cancelled or retried, and others still see them.": "Masquer {{count}} échecs de votre propre liste ? Certains n'ont peut-être pas encore été lus. Rien n'est supprimé, annulé ni relancé, et les autres les voient toujours.",
         "Set landing mode": "Définir le mode d'intégration",
         "Failed to save landing mode.": "Impossible d'enregistrer le mode d'intégration.",
         "Landing preview is not available. Reload the page and try again.": "L'aperçu d'intégration est indisponible. Rechargez la page et réessayez.",
@@ -145325,6 +145360,11 @@
         "Recent Events": "Eventi recenti"
       },
       "phrases": {
+        "Hide this failure from your own list. Nothing is deleted, cancelled or retried, others still see it, and it comes back if it fails again.": "Nascondi questo errore dal tuo elenco. Nulla viene eliminato, annullato o riprovato, gli altri lo vedono ancora e torna se fallisce di nuovo.",
+        "Dismiss all failures": "Ignora tutti gli errori",
+        "Hide every failure in this section from your own list, after you confirm. Nothing is deleted, cancelled or retried, others still see them, and one that fails again comes back.": "Nascondi ogni errore di questa sezione dal tuo elenco, dopo la conferma. Nulla viene eliminato, annullato o riprovato, gli altri li vedono ancora e quello che fallisce di nuovo torna.",
+        "Dismiss failures": "Ignora errori",
+        "Hide {{count}} failures from your own list? Some may not have been read yet. Nothing is deleted, cancelled or retried, and others still see them.": "Nascondere {{count}} errori dal tuo elenco? Alcuni potrebbero non essere ancora stati letti. Nulla viene eliminato, annullato o riprovato, e gli altri li vedono ancora.",
         "Set landing mode": "Imposta modalità di landing",
         "Failed to save landing mode.": "Impossibile salvare la modalità di landing.",
         "Landing preview is not available. Reload the page and try again.": "L'anteprima landing non è disponibile. Ricarica la pagina e riprova.",

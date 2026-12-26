@@ -113,7 +113,8 @@ These kinds join the ones in [REST_API.md](REST_API.md#inbox):
 
 An item says who asks (`AskedBy`), what they recommend (`Recommendation`) and what waits (`Waits`). Items of one kind from one
 lineage share a `GroupKey`, so a client shows them together; `GroupAnswer` says whether one answer may go to all of them.
-`POST /api/v1/inbox/dismiss` takes away the notices it names, or all of them, and the failed background tasks it
-names. Work and requests that wait stay.
+`POST /api/v1/inbox/dismiss` takes away the notices it names, or all of them, and the failures it names (background
+tasks, merges, landings, missions and deployments), for the caller only and until they fail again. Decisions, live
+conditions and work and requests that wait stay.
 
 Kinds of the tier `Decision` are sent to phones (category Proposals) and write an attention event when they are answered.

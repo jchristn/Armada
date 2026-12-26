@@ -71,14 +71,53 @@ namespace Armada.Core.Database
         }
 
         /// <inheritdoc />
+        public async Task<List<InboxSnooze>> ReadDismissalsAsync(string userId, string kind, CancellationToken token = default)
+        {
+            return await _Sql.QueryAsync("SELECT user_id, entity_id, kind, tenant_id, until_utc, created_utc FROM inbox_snoozes WHERE user_id = @user_id AND kind = @kind AND until_utc >= @never"
+                + " ORDER BY created_utc, entity_id" + _Sql.Page(0, _MaxIds) + ";", cmd =>
+            {
+                _Sql.Add(cmd, "@user_id", userId);
+                _Sql.Add(cmd, "@kind", kind);
+                _Sql.AddDate(cmd, "@never", InboxSnooze.Never);
+            }, reader => new InboxSnooze
+            {
+                UserId = reader.GetString(0),
+                EntityId = reader.GetString(1),
+                Kind = reader.GetString(2),
+                TenantId = reader.IsDBNull(3) ? "" : reader.GetString(3),
+                UntilUtc = _Sql.ReadDate(reader.GetValue(4)) ?? InboxSnooze.Never,
+                CreatedUtc = _Sql.ReadDate(reader.GetValue(5)) ?? DateTime.MinValue
+            }, token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public Task<int> DeleteDismissalsAsync(string entityId, string kind, CancellationToken token = default)
+        {
+            return ExecuteAsync("DELETE FROM inbox_snoozes WHERE entity_id = @entity_id AND kind = @kind AND until_utc >= @never;", cmd =>
+            {
+                _Sql.Add(cmd, "@entity_id", entityId);
+                _Sql.Add(cmd, "@kind", kind);
+                _Sql.AddDate(cmd, "@never", InboxSnooze.Never);
+            }, token);
+        }
+
+        /// <inheritdoc />
         public Task<int> DeletePastAsync(DateTime nowUtc, CancellationToken token = default)
         {
-            // A dismissal has no time of its own to pass, so it goes with its job.
-            return ExecuteAsync("DELETE FROM inbox_snoozes WHERE until_utc <= @now OR (kind = @kind AND until_utc >= @never AND entity_id NOT IN (SELECT id FROM jobs));", cmd =>
+            // A dismissal has no time of its own to pass, so it goes with what it dismissed.
+            return ExecuteAsync("DELETE FROM inbox_snoozes WHERE until_utc <= @now OR (until_utc >= @never AND ("
+                + "(kind = @job AND entity_id NOT IN (SELECT id FROM jobs))"
+                + " OR (kind = @merge AND entity_id NOT IN (SELECT id FROM merge_entries))"
+                + " OR (kind IN (@landing, @failed) AND entity_id NOT IN (SELECT id FROM missions))"
+                + " OR (kind = @deployment AND entity_id NOT IN (SELECT id FROM deployments))));", cmd =>
             {
                 _Sql.AddDate(cmd, "@now", nowUtc);
                 _Sql.AddDate(cmd, "@never", InboxSnooze.Never);
-                _Sql.Add(cmd, "@kind", InboxItemKinds.BackgroundJobFailed);
+                _Sql.Add(cmd, "@job", InboxItemKinds.BackgroundJobFailed);
+                _Sql.Add(cmd, "@merge", InboxItemKinds.MergeFailed);
+                _Sql.Add(cmd, "@landing", InboxItemKinds.LandingFailed);
+                _Sql.Add(cmd, "@failed", InboxItemKinds.Failed);
+                _Sql.Add(cmd, "@deployment", InboxItemKinds.DeploymentFailed);
             }, token);
         }
 

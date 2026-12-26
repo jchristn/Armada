@@ -41,7 +41,7 @@ namespace Armada.Core.Models
 
         /// <summary>
         /// Whether a person may take its items off their own list without settling them. Always so for a notice. A kind that is no
-        /// notice is dismissed for good, and only by naming the item.
+        /// notice is dismissed only by naming the item, and only the failure that was seen: a later failure of the same item comes back.
         /// </summary>
         public bool Dismissible { get => _Dismissible || Tier == InboxTierEnum.Notice; init => _Dismissible = value; }
 

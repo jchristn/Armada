@@ -9254,7 +9254,7 @@ and newest first within a kind. Every item is returned (no category is capped); 
 | `turn_waiting` | `Warning` | `turn` | Another person's message to an executive that has waited at least 5 minutes because no captain may answer that person, or the login of the captain that would is signed out or turned off. For the tenant's admins (not the person who wrote it, who reads the same in the conversation). `EntityName` is the person, `EmployeeName` the executive, and `Href` is `/captains`. It goes when the message is answered |
 | `card_changed` | `Warning` | `employee` | A [remote employee](REMOTE_EMPLOYEES.md) whose changed Agent Card waits for a person to accept it; the employee takes no work until then. Listed for its owner and administrators, and gone once the card is accepted |
 | `stalled_captain` | `Warning` | `captain` | Captain in `Stalled` |
-| `merge_failed` | `Critical` | `merge_entry` | Merge queue entry in `Failed` |
+| `merge_failed` | `Critical` | `merge_entry` | Merge queue entry in `Failed` whose mission is not `Complete` (an entry without a mission is listed); the entry stays in the merge queue history |
 | `deployment_approval` | `Warning` | `deployment` | Deployment pending approval |
 | `deployment_failed` | `Critical` | `deployment` | Deployment `Failed` or `VerificationFailed` |
 | `release_approval` | `Warning` | `release_approval` | [Version or withdrawal](PUBLISHING.md#the-release-pipeline) that waits for a person |
@@ -9367,14 +9367,22 @@ Hides an item from the caller's own inbox. Body: `{ "Minutes": 1440 }`, 0 to 432
 
 #### POST /api/v1/inbox/dismiss
 
-Takes notices (tier `Notice`) and failed background tasks (`background_job_failed`) out of the caller's inbox. Body:
-`InboxDismissRequest` with `Ids`; leave it empty for all notices. A failed background task goes only when it is named.
+Takes notices (tier `Notice`) and failures (`background_job_failed`, `merge_failed`, `landing_failed`, `failed`,
+`deployment_failed`) out of the caller's inbox. Body: `InboxDismissRequest` with `Ids` (at most 1000); leave it empty for all
+notices. A failure goes only when it is named.
 
 - A model alert is ignored, and any other notice is hidden from the caller for 30 days.
-- A failed background task is hidden from the caller for good. The task and what others see do not change, and it is not
-  listed with `Status` `Snoozed`. A later failure of the same task is a new item.
+- A failure is hidden from the caller only. Nothing is deleted, cancelled or retried: the task, merge entry, mission,
+  deployment, branch and dock and what others see do not change, and it is not listed with `Status` `Snoozed`.
+- A dismissal covers the failure that was seen. A later failure of the same task is a new item; a mission that leaves
+  `Failed` or `LandingFailed` loses its dismissals; a merge entry or deployment that is completed again later than the
+  dismissal comes back. An unrelated update of the row brings nothing back.
+- A `merge_failed` item that stands for a merge waiting for an unreachable remote, or for a release tag held back, is a live
+  condition and stays in `Kept`. A failed merge held because a commit holds a secret value can be dismissed; the hold stays.
+- A dismissal goes when its task, merge entry, mission or deployment is deleted.
 
-No other item is ever dismissed.
+No other item is ever dismissed: decisions and live conditions (`stalled_captain`, `selection_blocked`, `turn_waiting`,
+`card_changed`, `propagation_left`) can only be snoozed.
 **Response:** `200` `InboxDismissResult`: `Dismissed[]`, and `Kept[]` with the ids that cannot be dismissed, are gone, or are
 not the caller's to see.
 
@@ -15088,7 +15096,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | POST | `/api/v1/hire-requests/{id}/deny` | Deny a hire request | `HireRequestAnswer` | Authenticated |
 | GET | `/api/v1/history` | List historical timeline entries |  | Authenticated |
 | POST | `/api/v1/history/enumerate` | Enumerate historical timeline entries | `HistoricalTimelineQuery` | Authenticated |
-| POST | `/api/v1/inbox/dismiss` | Dismiss notices and failed background tasks | `InboxDismissRequest` | Authenticated |
+| POST | `/api/v1/inbox/dismiss` | Dismiss notices and named failures | `InboxDismissRequest` | Authenticated |
 | POST | `/api/v1/inbox/enumerate` | Enumerate the needs-you inbox | `EnumerationQuery` | Authenticated |
 | GET | `/api/v1/inbox/preferences` | Get your delivery preferences |  | Authenticated |
 | PUT | `/api/v1/inbox/preferences` | Set your delivery preferences | `DeliveryPreferences` | Authenticated |

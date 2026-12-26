@@ -38,6 +38,9 @@ namespace Test.Shared.Suites.Services
                 Case("groups", "Items of one kind from one lineage share a group", TestTags.Positive, GroupsAsync),
                 Case("notices_dismissed_together", "Notices go together and nothing that needs an answer goes with them", TestTags.Positive, DismissAsync),
                 Case("failed_task_dismissed_for_good", "A failed background task is dismissed by its id, for one person, for good, and only that failure", TestTags.Positive, DismissTaskAsync),
+                Case("failures_dismissed_by_id", "A failed merge, landing, mission and deployment are dismissed by id, for one person, and nothing changes on them", TestTags.Positive, DismissFailuresAsync),
+                Case("dismissal_covers_the_failure_seen", "A dismissed failure comes back when it fails again after a retry, and not after an unrelated update", TestTags.Positive, FailsAgainAsync),
+                Case("merge_of_complete_mission_hidden", "A failed merge entry whose mission is Complete leaves the list and the count for everyone; others stay", TestTags.Positive, SettledMergeAsync),
                 Case("turn_waiting_item", "A member's message that no captain may answer reaches the tenant's admins after 5 minutes, and nobody else", TestTags.Positive, TurnWaitingAsync),
                 Case("other_problems_kept", "No other problem and no item of somebody else can be dismissed", TestTags.Negative, KeptAsync)
             });
@@ -296,18 +299,24 @@ namespace Test.Shared.Suites.Services
 
         private static async Task KeptAsync(EscalationRig rig)
         {
-            AssertEqual(InboxItemKinds.BackgroundJobFailed, InboxKindCatalog.All.Single(k => k.Dismissible && k.Tier != InboxTierEnum.Notice).Name, "the only one that is no notice");
+            AssertEqual(String.Join(",", new[] { InboxItemKinds.BackgroundJobFailed, InboxItemKinds.DeploymentFailed, InboxItemKinds.Failed, InboxItemKinds.LandingFailed, InboxItemKinds.MergeFailed }),
+                String.Join(",", InboxKindCatalog.All.Where(k => k.Dismissible && k.Tier != InboxTierEnum.Notice).Select(k => k.Name).OrderBy(n => n, StringComparer.Ordinal)), "the failures, and no other kind that is no notice");
             AssertTrue(InboxKindCatalog.All.Where(k => k.Tier == InboxTierEnum.Notice).All(k => k.Dismissible), "every notice");
+            AssertTrue(InboxKindCatalog.All.Where(k => k.Tier == InboxTierEnum.Decision).All(k => !k.Dismissible), "no decision");
+            foreach (string condition in new[] { InboxItemKinds.StalledCaptain, InboxItemKinds.SelectionBlocked, InboxItemKinds.TurnWaiting, InboxItemKinds.CardChanged, InboxItemKinds.PropagationLeft })
+                AssertFalse(InboxKindCatalog.Find(condition)!.Dismissible, condition + " is a live condition, snoozed only");
+            foreach (string decision in new[] { InboxItemKinds.Review, InboxItemKinds.Proposal, InboxItemKinds.CliPermission, InboxItemKinds.Escalation, InboxItemKinds.Dispute, InboxItemKinds.GuardFreeze, InboxItemKinds.ReleaseApproval, InboxItemKinds.DeploymentApproval })
+                AssertFalse(InboxKindCatalog.Find(decision)!.Dismissible, decision + " is a decision");
             AuthContext owner = AuthorityFixture.AsPerson(rig.Fx.Employees.UserA);
             AuthContext other = AuthorityFixture.AsPerson(rig.Fx.Employees.OtherA);
             InboxService inbox = new InboxService(rig.Db, rig.Logging, rig.Settings);
-            Mission mission = await rig.Db.Missions.CreateAsync(new Mission("Broken") { TenantId = owner.TenantId, UserId = owner.UserId, Status = MissionStatusEnum.Failed });
+            Mission mission = await rig.Db.Missions.CreateAsync(new Mission("Look at it") { TenantId = owner.TenantId, UserId = owner.UserId, Status = MissionStatusEnum.Review });
             Job failed = await FailAsync(rig, owner);
             Job running = await new JobService(rig.Db, rig.Logging).EnqueueAsync("still going", JobKindEnum.Sync, owner.TenantId, owner.UserId);
             AttentionSignals signals = AttentionSignals.Read(_ => null, null);
             InboxDismissResult own = (await Answers(rig).DismissAsync(owner, inbox, new InboxDismissRequest { Ids = new List<string> { mission.Id, running.Id } }, signals)).Value!;
             AssertEqual(0, own.Dismissed.Count);
-            AssertEqual(2, own.Kept.Count, "a failed mission and a task that did not fail");
+            AssertEqual(2, own.Kept.Count, "a review and a task that did not fail");
             foreach (AuthContext stranger in new[] { other, AuthorityFixture.AsPerson(rig.Fx.Employees.AdminB) })
             {
                 InboxDismissResult refused = (await Answers(rig).DismissAsync(stranger, inbox, new InboxDismissRequest { Ids = new List<string> { failed.Id } }, signals)).Value!;
@@ -316,6 +325,161 @@ namespace Test.Shared.Suites.Services
             }
 
             AssertEqual(2, (await ItemsAsync(rig, owner)).Count, "both still wait");
+
+            // A merge entry that is not failed (a merge that waits for its remote, or one that is queued) is a live condition.
+            MergeEntry queued = await rig.Db.MergeEntries.CreateAsync(new MergeEntry("feature/wait") { TenantId = owner.TenantId, UserId = owner.UserId, Status = MergeStatusEnum.Queued });
+            InboxDismissResult live = (await Answers(rig).DismissAsync(owner, inbox, new InboxDismissRequest { Ids = new List<string> { queued.Id, "rel_held" } }, signals)).Value!;
+            AssertEqual(0, live.Dismissed.Count, "a merge that is not failed and a release are not dismissed");
+            AssertEqual(0, (await rig.Db.InboxSnoozes.ReadActiveIdsAsync(owner.UserId!, InboxItemKinds.MergeFailed, DateTime.UtcNow)).Count, "nothing was stored for them");
+        }
+
+        private static async Task DismissFailuresAsync(EscalationRig rig)
+        {
+            AuthContext owner = AuthorityFixture.AsPerson(rig.Fx.Employees.UserA);
+            InboxService inbox = new InboxService(rig.Db, rig.Logging, rig.Settings);
+            InboxAnswers answers = Answers(rig);
+            AttentionSignals signals = AttentionSignals.Read(_ => null, null);
+            string[] kinds = new[] { InboxItemKinds.MergeFailed, InboxItemKinds.LandingFailed, InboxItemKinds.Failed, InboxItemKinds.DeploymentFailed };
+            Mission landing = await rig.Db.Missions.CreateAsync(new Mission("Land it") { TenantId = owner.TenantId, UserId = owner.UserId, Status = MissionStatusEnum.LandingFailed });
+            Mission broken = await rig.Db.Missions.CreateAsync(new Mission("Broken") { TenantId = owner.TenantId, UserId = owner.UserId, Status = MissionStatusEnum.Failed });
+            MergeEntry merge = await FailedMergeAsync(rig, owner, landing.Id);
+            Deployment deployment = await FailedDeploymentAsync(rig, owner);
+            List<string> ids = new List<string> { merge.Id, landing.Id, broken.Id, deployment.Id };
+            AssertEqual(4L, await inbox.CountAsync(owner, kinds), "all four wait");
+
+            AssertEqual(403, (await answers.DismissAsync(rig.Fx.RunOf(rig.Fx.Vp), inbox, new InboxDismissRequest { Ids = ids }, signals)).StatusCode, "a run is refused");
+            AssertEqual(0, (await answers.DismissAsync(owner, inbox, new InboxDismissRequest(), signals)).Value!.Dismissed.Count, "no ids means notices only");
+            AssertEqual(4L, await inbox.CountAsync(owner, kinds), "the failures stay");
+            foreach (AuthContext stranger in new[] { AuthorityFixture.AsPerson(rig.Fx.Employees.OtherA), AuthorityFixture.AsPerson(rig.Fx.Employees.AdminB) })
+            {
+                InboxDismissResult refused = (await answers.DismissAsync(stranger, inbox, new InboxDismissRequest { Ids = ids }, signals)).Value!;
+                AssertEqual(4, refused.Kept.Count, "not theirs to see");
+                foreach (string kind in kinds)
+                    AssertEqual(0, (await rig.Db.InboxSnoozes.ReadActiveIdsAsync(stranger.UserId!, kind, DateTime.UtcNow)).Count, "nothing was stored for " + kind);
+            }
+
+            DateTime mergeUpdated = (await rig.Db.MergeEntries.ReadAsync(merge.Id))!.LastUpdateUtc;
+            DateTime missionUpdated = (await rig.Db.Missions.ReadAsync(broken.Id))!.LastUpdateUtc;
+            InboxDismissResult result = (await answers.DismissAsync(owner, inbox, new InboxDismissRequest { Ids = ids }, signals)).Value!;
+            AssertEqual(String.Join(",", ids), String.Join(",", result.Dismissed), "each kind is dismissed");
+            AssertEqual(0, result.Kept.Count);
+            AssertEqual(0L, await inbox.CountAsync(owner, kinds), "they left the list and the count");
+            AssertEqual(0, (await ItemsAsync(rig, owner)).Count(i => ids.Contains(i.EntityId!)), "and the page");
+            AssertEqual(0, (await AsideAsync(inbox, owner)).Count, "and they are not put aside");
+            AssertEqual(4L, await inbox.CountAsync(rig.Fx.Admin, kinds), "somebody else still sees them");
+
+            MergeEntry mergeAfter = (await rig.Db.MergeEntries.ReadAsync(merge.Id))!;
+            AssertEqual(MergeStatusEnum.Failed, mergeAfter.Status, "the merge entry did not change");
+            AssertEqual(mergeUpdated, mergeAfter.LastUpdateUtc, "nor was it written");
+            AssertEqual(MissionStatusEnum.LandingFailed, (await rig.Db.Missions.ReadAsync(landing.Id))!.Status, "the landing did not change");
+            Mission missionAfter = (await rig.Db.Missions.ReadAsync(broken.Id))!;
+            AssertEqual(MissionStatusEnum.Failed, missionAfter.Status, "the mission did not change");
+            AssertEqual(missionUpdated, missionAfter.LastUpdateUtc, "nor was it written");
+            AssertEqual(DeploymentStatusEnum.Failed, (await rig.Db.Deployments.ReadAsync(deployment.Id))!.Status, "the deployment did not change");
+        }
+
+        private static async Task FailsAgainAsync(EscalationRig rig)
+        {
+            AuthContext owner = AuthorityFixture.AsPerson(rig.Fx.Employees.UserA);
+            InboxService inbox = new InboxService(rig.Db, rig.Logging, rig.Settings);
+            InboxAnswers answers = Answers(rig);
+            AttentionSignals signals = AttentionSignals.Read(_ => null, null);
+            Mission broken = await rig.Db.Missions.CreateAsync(new Mission("Broken") { TenantId = owner.TenantId, UserId = owner.UserId, Status = MissionStatusEnum.Failed });
+            Mission landing = await rig.Db.Missions.CreateAsync(new Mission("Land it") { TenantId = owner.TenantId, UserId = owner.UserId, Status = MissionStatusEnum.LandingFailed });
+            MergeEntry merge = await FailedMergeAsync(rig, owner, null);
+            Deployment deployment = await FailedDeploymentAsync(rig, owner);
+            string[] kinds = new[] { InboxItemKinds.MergeFailed, InboxItemKinds.LandingFailed, InboxItemKinds.Failed, InboxItemKinds.DeploymentFailed };
+            InboxDismissResult result = (await answers.DismissAsync(owner, inbox, new InboxDismissRequest { Ids = new List<string> { broken.Id, landing.Id, merge.Id, deployment.Id } }, signals)).Value!;
+            AssertEqual(4, result.Dismissed.Count);
+            AssertEqual(0L, await inbox.CountAsync(owner, kinds));
+
+            // Unrelated updates of the rows: the same failure, still dismissed.
+            Mission renamed = (await rig.Db.Missions.ReadAsync(broken.Id))!;
+            renamed.Title = "Broken, renamed";
+            renamed.LastUpdateUtc = DateTime.UtcNow.AddSeconds(5);
+            await rig.Db.Missions.UpdateAsync(renamed);
+            MergeEntry touched = (await rig.Db.MergeEntries.ReadAsync(merge.Id))!;
+            touched.Priority = 7;
+            touched.LastUpdateUtc = DateTime.UtcNow.AddSeconds(5);
+            await rig.Db.MergeEntries.UpdateAsync(touched);
+            Deployment noted = (await rig.Db.Deployments.ReadAsync(deployment.Id))!;
+            noted.Title = "Release 2.3, noted";
+            noted.LastUpdateUtc = DateTime.UtcNow.AddSeconds(5);
+            await rig.Db.Deployments.UpdateAsync(noted);
+            AssertEqual(0L, await inbox.CountAsync(owner, kinds), "an unrelated update brings nothing back");
+
+            // Retried, and failed again: each comes back.
+            MissionTransitions transitions = new MissionTransitions(rig.Db, rig.Logging);
+            Mission retried = (await rig.Db.Missions.ReadAsync(broken.Id))!;
+            AssertTrue(await transitions.TryTransitionAsync(retried, new[] { MissionStatusEnum.Failed }, MissionStatusEnum.Pending, null), "restarted");
+            AssertEqual(0, (await rig.Db.InboxSnoozes.ReadDismissalsAsync(owner.UserId!, InboxItemKinds.Failed)).Count, "leaving its failure clears the dismissal");
+            AssertTrue(await transitions.TryTransitionAsync(retried, new[] { MissionStatusEnum.Pending }, MissionStatusEnum.Failed, null), "failed again");
+            AssertEqual(broken.Id, (await inbox.EnumerateAsync(owner, new EnumerationQuery { MaxResults = 100 }, new[] { InboxItemKinds.Failed })).Objects.Single().EntityId, "a mission that failed again shows");
+
+            Mission relanded = (await rig.Db.Missions.ReadAsync(landing.Id))!;
+            AssertTrue(await transitions.TryTransitionAsync(relanded, new[] { MissionStatusEnum.LandingFailed }, MissionStatusEnum.Pending, null), "landing retried");
+            AssertTrue(await transitions.TryTransitionAsync(relanded, new[] { MissionStatusEnum.Pending }, MissionStatusEnum.Failed, null), "and failed");
+            AssertEqual(2L, await inbox.CountAsync(owner, new[] { InboxItemKinds.Failed }), "the retried landing shows as the failure it is now");
+            AssertEqual(0L, await inbox.CountAsync(owner, new[] { InboxItemKinds.LandingFailed }));
+
+            MergeEntry again = (await rig.Db.MergeEntries.ReadAsync(merge.Id))!;
+            again.Status = MergeStatusEnum.Queued;
+            again.CompletedUtc = null;
+            await rig.Db.MergeEntries.UpdateAsync(again);
+            again.Status = MergeStatusEnum.Failed;
+            again.CompletedUtc = DateTime.UtcNow.AddSeconds(10);
+            again.LastUpdateUtc = DateTime.UtcNow.AddSeconds(10);
+            await rig.Db.MergeEntries.UpdateAsync(again);
+            AssertEqual(merge.Id, (await inbox.EnumerateAsync(owner, new EnumerationQuery { MaxResults = 100 }, new[] { InboxItemKinds.MergeFailed })).Objects.Single().EntityId, "a merge that failed again shows");
+
+            Deployment redeployed = (await rig.Db.Deployments.ReadAsync(deployment.Id))!;
+            redeployed.Status = DeploymentStatusEnum.VerificationFailed;
+            redeployed.CompletedUtc = DateTime.UtcNow.AddSeconds(10);
+            await rig.Db.Deployments.UpdateAsync(redeployed);
+            AssertEqual(deployment.Id, (await inbox.EnumerateAsync(owner, new EnumerationQuery { MaxResults = 100 }, new[] { InboxItemKinds.DeploymentFailed })).Objects.Single().EntityId, "a deployment that failed again shows");
+            AssertEqual(4L, await inbox.CountAsync(owner, kinds), "counted again");
+        }
+
+        private static async Task SettledMergeAsync(EscalationRig rig)
+        {
+            AuthContext owner = AuthorityFixture.AsPerson(rig.Fx.Employees.UserA);
+            InboxService inbox = new InboxService(rig.Db, rig.Logging, rig.Settings);
+            string[] kind = new[] { InboxItemKinds.MergeFailed };
+            Mission done = await rig.Db.Missions.CreateAsync(new Mission("Rescued") { TenantId = owner.TenantId, UserId = owner.UserId, Status = MissionStatusEnum.Complete });
+            Mission open = await rig.Db.Missions.CreateAsync(new Mission("Still landing") { TenantId = owner.TenantId, UserId = owner.UserId, Status = MissionStatusEnum.LandingFailed });
+            MergeEntry settled = await FailedMergeAsync(rig, owner, done.Id);
+            MergeEntry unsettled = await FailedMergeAsync(rig, owner, open.Id);
+            MergeEntry alone = await FailedMergeAsync(rig, owner, null);
+            foreach (AuthContext reader in new[] { owner, rig.Fx.Admin })
+            {
+                List<string> listed = (await inbox.EnumerateAsync(reader, new EnumerationQuery { MaxResults = 100 }, kind)).Objects.Select(i => i.EntityId!).OrderBy(i => i, StringComparer.Ordinal).ToList();
+                AssertEqual(String.Join(",", new[] { unsettled.Id, alone.Id }.OrderBy(i => i, StringComparer.Ordinal)), String.Join(",", listed), "the entry of a Complete mission is left out, one of an incomplete mission or none stays");
+                AssertEqual(2L, await inbox.CountAsync(reader, kind), "and the count is exact");
+            }
+
+            EnumerationResult<MergeEntry> history = await rig.Db.MergeEntries.EnumerateAsync(new EnumerationQuery { Status = MergeStatusEnum.Failed.ToString(), MaxResults = 100 });
+            AssertTrue(history.Objects.Any(e => e.Id == settled.Id), "it stays in the merge queue history");
+            AssertEqual(MergeStatusEnum.Failed, (await rig.Db.MergeEntries.ReadAsync(settled.Id))!.Status, "and is not changed");
+        }
+
+        private static async Task<MergeEntry> FailedMergeAsync(EscalationRig rig, AuthContext owner, string? missionId)
+        {
+            DateTime failedUtc = DateTime.UtcNow.AddMinutes(-5);
+            return await rig.Db.MergeEntries.CreateAsync(new MergeEntry("feature/" + Guid.NewGuid().ToString("N").Substring(0, 8))
+            {
+                TenantId = owner.TenantId, UserId = owner.UserId, MissionId = missionId, Status = MergeStatusEnum.Failed, TestOutput = "landing verification timed out",
+                CompletedUtc = failedUtc, LastUpdateUtc = failedUtc
+            });
+        }
+
+        private static async Task<Deployment> FailedDeploymentAsync(EscalationRig rig, AuthContext owner)
+        {
+            DateTime failedUtc = DateTime.UtcNow.AddMinutes(-5);
+            return await rig.Db.Deployments.CreateAsync(new Deployment
+            {
+                TenantId = owner.TenantId, UserId = owner.UserId, Title = "Release 2.3", EnvironmentName = "production", Status = DeploymentStatusEnum.Failed,
+                CompletedUtc = failedUtc, LastUpdateUtc = failedUtc
+            });
         }
 
         private static async Task<Job> FailAsync(EscalationRig rig, AuthContext owner)

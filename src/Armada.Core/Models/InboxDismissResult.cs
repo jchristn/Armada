@@ -15,7 +15,7 @@ namespace Armada.Core.Models
         public List<string> Dismissed { get; set; } = new List<string>();
 
         /// <summary>
-        /// Ids that stay: items that cannot be dismissed, and items that are gone or that the caller may not see.
+        /// Ids that stay: decisions and live conditions, which cannot be dismissed, and items that are gone or that the caller may not see.
         /// </summary>
         [CollectionBound(CollectionLimits.MaxPageSize, Reason = "One page of the inbox")]
         public List<string> Kept { get; set; } = new List<string>();

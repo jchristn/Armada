@@ -160,8 +160,10 @@ namespace Armada.Server.Ask
 
         /// <summary>
         /// Dismiss items together. A notice that takes "ignore" is ignored, any other is hidden from the caller for the longest
-        /// snooze. An item of another dismissible kind goes only when it is named, and is hidden from the caller for good.
-        /// Nothing that needs an answer can be dismissed.
+        /// snooze. A failure of another dismissible kind (a background task, merge entry, landing, mission or deployment) goes
+        /// only when it is named, and is hidden from the caller until it fails again. Nothing changes on the entity itself.
+        /// Nothing that needs an answer can be dismissed, and neither can a live condition such as a merge that waits for an
+        /// unreachable remote or a release tag held back.
         /// </summary>
         /// <param name="auth">Caller.</param>
         /// <param name="inbox">Reads the notices when none is named.</param>
@@ -191,7 +193,7 @@ namespace Armada.Server.Ask
             {
                 InboxAnswerResult<InboxKind> found = await FindKindAsync(auth, id, token).ConfigureAwait(false);
                 bool dismissed = false;
-                if (found.Value?.Dismissible == true && found.Value.Tier != InboxTierEnum.Notice)
+                if (found.Value?.Dismissible == true && found.Value.Tier != InboxTierEnum.Notice && await IsFailureAsync(found.Value.Name, id, token).ConfigureAwait(false))
                 {
                     await _Database.InboxSnoozes.SetAsync(new InboxSnooze { TenantId = auth.TenantId, UserId = auth.UserId, EntityId = id, Kind = found.Value.Name, UntilUtc = InboxSnooze.Never }, token).ConfigureAwait(false);
                     dismissed = true;
@@ -232,6 +234,14 @@ namespace Armada.Server.Ask
             if (outcome.Ok) return new InboxAnswerResult<InboxAnswer> { Value = new InboxAnswer { Proposal = outcome.Result as Proposal } };
             McpToolError? error = outcome.Result as McpToolError;
             return Refuse<InboxAnswer>(StatusOf(outcome.ErrorCode), outcome.ErrorText ?? "Request failed", error?.Code);
+        }
+
+        // A merge_failed item is also a merge that waits for an unreachable remote: a live condition, not a failure to dismiss.
+        private async Task<bool> IsFailureAsync(string kind, string itemId, CancellationToken token)
+        {
+            if (kind != InboxItemKinds.MergeFailed) return true;
+            MergeEntry? entry = await _Database.MergeEntries.ReadAsync(itemId, token).ConfigureAwait(false);
+            return entry?.Status == MergeStatusEnum.Failed;
         }
 
         private async Task<InboxAnswerResult<InboxKind>> FindKindAsync(AuthContext auth, string itemId, CancellationToken token)

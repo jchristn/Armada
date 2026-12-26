@@ -131,6 +131,13 @@ namespace Armada.Core.Models
         internal IReadOnlyCollection<string>? ExcludeIds { get; set; } = null;
 
         /// <summary>
+        /// Server-set merge entry filter: leave out entries whose mission is Complete. Applied in the data source before
+        /// counting. Never read from a request.
+        /// </summary>
+        [JsonIgnore]
+        internal bool ExcludeCompleteMissions { get; set; } = false;
+
+        /// <summary>
         /// Server-set mission filter: leave out missions with this failure kind (missions without a failure kind are
         /// kept). Applied in the data source before counting. Never read from a request body or querystring.
         /// </summary>

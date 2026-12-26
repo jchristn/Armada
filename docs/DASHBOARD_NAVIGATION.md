@@ -248,8 +248,11 @@ Limits (`&view=limits`, for the tenant or for any employee), Limits reached (`&v
 
 Needs You has three sections: Waiting for your approval, Needs intervention, and Good to know, which needs no answer and can
 be dismissed. Each item stands in the tier the server gives it, so the counts match the briefs and the phone: a registry key
-that stops a release is a decision, one that only expires soon is good to know. A failed background task can be dismissed too: it leaves your list for good, the task stays in Activity, and a
-later failure appears again. A failed mission's card names its vessel and the employee whose work it is, and Open Mission
+that stops a release is a decision, one that only expires soon is good to know. A failure (a background task, merge, landing, mission or deployment)
+can be dismissed too: it leaves your own list, nothing is deleted, cancelled or retried, others still see it, and it comes
+back if it fails again. Dismiss all failures, in Needs intervention, takes every one of them after a confirmation.
+Decisions, a merge that waits for its remote, a held release tag and other live conditions can only be snoozed. A failed
+merge whose mission is Complete does not appear. A failed mission's card names its vessel and the employee whose work it is, and Open Mission
 opens it. Questions, disputes and stops by a limit are answered on their cards, and items of one kind from one piece
 of work stand under one line. When another device or person answered a question or decided a dispute first, its card
 says so in place of its form, and the item moves to Answered elsewhere. A review answered after its stage ran again is

@@ -156,6 +156,12 @@ namespace Armada.Core.Services
                 return false;
             }
 
+            // A dismissal in Needs You covers the failure that was seen: a mission that leaves it and fails again shows again.
+            if (request.To != MissionStatusEnum.Failed && legalFrom.Contains(MissionStatusEnum.Failed))
+                await ForgetDismissalsAsync(mission.Id, InboxItemKinds.Failed, token).ConfigureAwait(false);
+            if (request.To != MissionStatusEnum.LandingFailed && legalFrom.Contains(MissionStatusEnum.LandingFailed))
+                await ForgetDismissalsAsync(mission.Id, InboxItemKinds.LandingFailed, token).ConfigureAwait(false);
+
             if (previous != request.To && request.To != MissionStatusEnum.Assigned && request.To != MissionStatusEnum.InProgress && DispatchWake != null)
             {
                 try { DispatchWake(); }
@@ -183,6 +189,20 @@ namespace Armada.Core.Services
         #endregion
 
         #region Private-Methods
+
+        private async Task ForgetDismissalsAsync(string missionId, string kind, CancellationToken token)
+        {
+            if (_Database.InboxSnoozes == null) return;
+            try
+            {
+                await _Database.InboxSnoozes.DeleteDismissalsAsync(missionId, kind, token).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                // The transition is written. A dismissal left behind would hide a later failure from the person who dismissed it.
+                _Logging?.Warn(_Header + "could not forget the dismissals of " + missionId + ": " + e.Message);
+            }
+        }
 
         private async Task EmitStatusChangedAsync(Mission mission, MissionStatusEnum previous, string message)
         {

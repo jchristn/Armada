@@ -33,8 +33,9 @@ import InboxAside from '../components/inbox/InboxAside';
 import InboxGroup, { AnswerAllButton, sharedAnswer } from '../components/inbox/InboxGroup';
 import RefusedAnswers, { type Refusal } from '../components/inbox/RefusedAnswers';
 import SnoozeButton from '../components/approvals/SnoozeButton';
+import ConfirmDialog from '../components/shared/ConfirmDialog';
 import { FEEDBACK_EVENT_PREFIXES } from '../lib/feedback';
-import { APPROVAL_KINDS, DISMISSIBLE_KINDS, INBOX_KINDS, inboxActionLabel, groupInbox, inboxItemKey, isNotice, splitInboxTiers } from '../lib/inboxKinds';
+import { APPROVAL_KINDS, INBOX_KINDS, inboxActionLabel, groupInbox, inboxItemKey, isDismissible, isDismissibleFailure, isNotice, splitInboxTiers } from '../lib/inboxKinds';
 
 
 function severityColor(severity: InboxSeverity): string {
@@ -50,6 +51,8 @@ const RETRY = ['retry_landing'];
 const RECENT_ALERT_LIMIT = 8;
 /** Decisions shown at first. Each card reads its own request, so a long list opens in steps. */
 const DECISION_STEP = 10;
+// The most ids the server dismisses in one request (CollectionLimits.MaxPageSize).
+const DISMISS_LIMIT = 1000;
 
 export default function Inbox() {
   const navigate = useNavigate();
@@ -115,7 +118,9 @@ export default function Inbox() {
   }
   const { decisions: approvals, problems: interventions, notices } = useMemo(() => splitInboxTiers(listed), [listed]);
   const entries = useMemo(() => groupInbox(approvals), [approvals]);
-  const failedTasks = useMemo(() => interventions.filter((item) => item.kind === INBOX_KINDS.backgroundJobFailed && item.id), [interventions]);
+  // Every failure of Needs intervention that the server dismisses when it is named.
+  const failures = useMemo(() => interventions.filter(isDismissibleFailure), [interventions]);
+  const [confirmFailures, setConfirmFailures] = useState(false);
   const pickedItems = useMemo(() => listed.filter((item) => item.id && picked?.includes(item.id)), [listed, picked]);
 
   // A link from a notification or another page points at one item: bring it into view once, and mark it.
@@ -140,13 +145,18 @@ export default function Inbox() {
     }, 0);
   }
 
-  // Without items the server takes every notice, and nothing else.
+  // Without items the server takes every notice, and nothing else. Named items go in parts of at most the server's limit.
   async function dismiss(chosen?: InboxItem[]) {
     let gone: InboxItem[] = [];
     try {
-      const result = await dismissInboxNotices({ ids: chosen?.map((item) => item.id as string) });
-      const kept = new Set(result?.kept ?? []);
-      gone = (chosen ?? notices).filter((item) => !kept.has(item.id as string));
+      const kept = new Set<string>();
+      const parts = chosen ? Array.from({ length: Math.ceil(chosen.length / DISMISS_LIMIT) }, (_, i) => chosen.slice(i * DISMISS_LIMIT, (i + 1) * DISMISS_LIMIT)) : [undefined];
+      for (const part of parts) {
+        const result = await dismissInboxNotices({ ids: part?.map((item) => item.id as string) });
+        const keptHere = new Set(result?.kept ?? []);
+        keptHere.forEach((id) => kept.add(id));
+        gone = gone.concat((part ?? notices).filter((item) => !keptHere.has(item.id as string)));
+      }
       if (kept.size > 0) {
         const titles = items.filter((item) => item.id && kept.has(item.id)).map((item) => inboxItemTitle(t, item));
         setError(t('The server did not dismiss: {{titles}}', { titles: (titles.length > 0 ? titles : [...kept]).join(', ') }));
@@ -300,12 +310,12 @@ export default function Inbox() {
                 {inboxActionLabel(t, item)}
               </button>
             )}
-            {DISMISSIBLE_KINDS.has(item.kind) && item.id && (
+            {isDismissible(item) && (
               <button
                 type="button"
                 className="btn btn-sm"
                 onClick={(e) => { e.stopPropagation(); void dismiss([item]); }}
-                title={item.kind === INBOX_KINDS.backgroundJobFailed ? t('Take this item off your list for good. The task stays in Activity, and a later failure appears here again.') : t('Take this notice off your list. Nothing else changes.')}
+                title={isDismissibleFailure(item) ? t('Hide this failure from your own list. Nothing is deleted, cancelled or retried, others still see it, and it comes back if it fails again.') : t('Take this notice off your list. Nothing else changes.')}
               >
                 {t('Dismiss')}
               </button>
@@ -449,7 +459,7 @@ export default function Inbox() {
             <section aria-label={t('Needs intervention')}>
               <div className="inbox-section-head">
                 <h2 tabIndex={-1} data-inbox-heading title={t('Problems Armada could not resolve on its own, such as failed missions, failed landings or merges, and stalled captains.')}>{t('Needs intervention')} ({interventions.length})</h2>
-                {failedTasks.length > 1 && <button type="button" className="btn btn-sm" onClick={() => void dismiss(failedTasks)} title={t('Take every failed background task off your list for good. The tasks stay in Activity, and a later failure appears here again.')}>{t('Dismiss failed background tasks')}</button>}
+                {failures.length > 1 && <button type="button" className="btn btn-sm" onClick={() => setConfirmFailures(true)} title={t('Hide every failure in this section from your own list, after you confirm. Nothing is deleted, cancelled or retried, others still see them, and one that fails again comes back.')}>{t('Dismiss all failures')}</button>}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 {renderList(groupInbox(interventions), renderItem)}
@@ -470,6 +480,15 @@ export default function Inbox() {
         </>
       )}
       </div>
+
+      <ConfirmDialog
+        open={confirmFailures}
+        title="Dismiss failures"
+        confirmLabel="Dismiss"
+        message={t('Hide {{count}} failures from your own list? Some may not have been read yet. Nothing is deleted, cancelled or retried, and others still see them.', { count: failures.length })}
+        onConfirm={() => { setConfirmFailures(false); void dismiss(failures); }}
+        onCancel={() => setConfirmFailures(false)}
+      />
 
       <InboxAside items={aside} onChanged={() => { void load(); }} />
 
