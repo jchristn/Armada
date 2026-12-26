@@ -25,7 +25,8 @@ namespace Test.Shared.Suites.Services
             return new TestSuiteDescriptor(_SuiteId, "Test Run Selection", new List<TestCaseDescriptor>
             {
                 new TestCaseDescriptor(_SuiteId, "parts", "The parts of a run hold every suite once; a part that is not a number of a count is refused", _ => Parts()),
-                new TestCaseDescriptor(_SuiteId, "reasons", "A failure prints its reason at once and still fails; a pass prints nothing", _ => ReasonsAsync())
+                new TestCaseDescriptor(_SuiteId, "reasons", "A failure prints its reason at once and still fails; a pass prints nothing", _ => ReasonsAsync()),
+                new TestCaseDescriptor(_SuiteId, "units", "The units of several processes hold every case once, slow suites first", _ => Units())
             });
         }
 
@@ -43,6 +44,21 @@ namespace Test.Shared.Suites.Services
                 AssertTrue(refused, "refused: " + bad);
             }
 
+            return Task.CompletedTask;
+        }
+
+        private static Task Units()
+        {
+            List<TestSuiteDescriptor> suites = Enumerable.Range(0, 5).Select(s => new TestSuiteDescriptor("S" + s, "S" + s,
+                Enumerable.Range(0, 7).Select(c => new TestCaseDescriptor("S" + s, "c" + c, "c" + c, _ => Task.CompletedTask)).ToList())).ToList();
+            List<TestUnit> units = TestUnitPlan.Build(suites, new List<KeyValuePair<string, int>>
+            {
+                new KeyValuePair<string, int>("S3", 3), new KeyValuePair<string, int>("Gone", 2), new KeyValuePair<string, int>("S1", 1), new KeyValuePair<string, int>("S3", 3)
+            });
+            AssertEqual("S3 (part 1 of 3),S3 (part 2 of 3),S3 (part 3 of 3),S1,S0,S2,S4", String.Join(",", units), "the order");
+            List<string> seen = units.SelectMany(unit => TestUnitPlan.Resolve(suites, unit).Cases).Select(test => test.SuiteId + "." + test.CaseId).ToList();
+            AssertEqual(35, seen.Count, "every case once");
+            AssertEqual(35, seen.Distinct().Count(), "no case twice");
             return Task.CompletedTask;
         }
 

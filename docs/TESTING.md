@@ -161,6 +161,10 @@ expected.
 
 The xUnit and NUnit adapters take no arguments; set the `ARMADA_TEST_*` environment variables instead.
 
+`Test.Smoke` is the gate before a landing. It runs its suites in up to six worker processes, half as many as the machine has
+processors; `ARMADA_SMOKE_WORKERS` sets another number, and 1 runs one suite after another. A worker that ends early or a case
+that did not run fails the run.
+
 The real pi smoke cases (`Runtimes.PiSmoke`, "pi Runtime Smoke (real pi)") call a model provider and spend its tokens,
 so they are skipped unless `ARMADA_TEST_REAL_PI=1` is set. When it is set they also need the `pi` CLI on `PATH`, a
 working login for `ARMADA_TEST_PI_PROVIDER` (default `anthropic`), and, for the bad-key case, `ARMADA_TEST_PI_MODEL`.

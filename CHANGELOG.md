@@ -365,6 +365,13 @@ Nothing. What 1.x had deprecated is removed.
 
 ### Fixed
 
+- **Landings.** A finished mission that needs an approval to land asks for it at once; it used to wait for other landings
+  first. A second request to land a mission that is already landing is refused (409) and no longer discards the checks of the
+  first. Armada's own smoke gate runs once per landing instead of twice when the workflow profile spells it differently, and
+  in several processes at once, which takes it from about ten minutes to about two on an 18-core Mac.
+- **Mission diffs.** A change is compared with the remote's branch when the local one is behind it. An approval could say
+  "973 files" for a change of five.
+
 #### Landing and the merge queue
 
 - **Changing the landing mode no longer lands work that was left for you.** Work that finished under `None` was taken for a lost

@@ -3,13 +3,16 @@
   <!-- Fast smoke subset of Test.Shared. Targets net10.0 (src/Directory.Build.props); builds in Debug and Release; see SmokeSuites.cs for the suite list. -->
   <PropertyGroup>
     <Configurations>Debug;Release</Configurations>
+    <OutputType>Exe</OutputType>
+    <!-- Program.cs is the worker process that SmokeRun starts. -->
+    <GenerateProgramFile>false</GenerateProgramFile>
     <IsPackable>false</IsPackable>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591;CS1998;CS8604;CS8632</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Touchstone.XunitAdapter" Version="0.2.1" />
+    <PackageReference Include="Touchstone.Cli" Version="0.2.1" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />

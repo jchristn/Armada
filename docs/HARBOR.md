@@ -616,8 +616,8 @@ capture, landing, and dock cleanup. Landing integrates the current target **befo
 unit-test and integration commands from the workflow profile run against that resulting commit, with one bounded
 execution budget. Failure, timeout, an unavailable command, or a check that changes HEAD or the working tree refuses
 publication and preserves the mission branch. A profile with no checks produces an explicit `Skipped` receipt.
-Armada's own repository additionally runs the focused handoff, landing, merge-queue, review, stall and WebSocket suites,
-even when its configured unit-test command only runs Test.Smoke.
+Armada's own repository always runs all of Test.Smoke before a landing: once when the profile's own command already runs it,
+in whatever spelling, and in addition when the profile runs something else or only part of it.
 
 **MergeAndPush** pushes the exact verified commit from the isolated dock to the remote target, without merging into
 the developer checkout. It never force-pushes: a concurrently advanced, divergent target refuses the push and requires
