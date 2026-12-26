@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from 'armada-ai-client';
 import type { RuntimeLogin, UsageSnapshotView, UsageWindow } from 'armada-ai-client/types/models';
 import {
-  addLoginFormError, bindingUsedPercent, buildAdoptRequest, buildCreateLoginRequest, candidateSuggestedName, captainLoginText,
+  addLoginFormError, bindingUsedPercent, buildAdoptRequest, buildCreateLoginRequest, candidateSuggestedName, captainLoginText, captainNameBesideLogin,
   emptyAddLoginForm, installedRuntimes, isHarnessRuntime, loginAttention, loginBlocksCaptains, loginHostLabel, loginIdentity,
   loginSecondary, loginStatusTone, loginsForCaptain, loginUsageHeadline, orderSignInCommands, remainingPercent, runtimeLabel,
   runtimeLoginErrorDetail, runtimeLoginErrorText,
@@ -65,6 +65,22 @@ describe('runtime login labels and status', () => {
     expect(loginSecondary(login({ name: 'personal@example.com' }))).toBeNull();
     expect(loginIdentity(login({ accountEmail: null }))).toBe('Personal');
     expect(loginSecondary(login({ accountEmail: null }))).toBeNull();
+  });
+
+  it('drops the account from a captain name only beside a shown login', () => {
+    const email = 'personal@example.com';
+    expect(captainNameBesideLogin('Claude Code (personal@example.com)', email)).toBe('Claude Code');
+    expect(captainNameBesideLogin('Claude Code (Personal@Example.com) ', email)).toBe('Claude Code');
+    expect(captainNameBesideLogin('Claude Code (personal@example.com)', 'Personal')).toBe('Claude Code');
+    expect(captainNameBesideLogin('Claude Code (Personal)', 'Personal')).toBe('Claude Code');
+    expect(captainNameBesideLogin('Claude Code (Team (EU))', 'Team (EU)')).toBe('Claude Code');
+    expect(captainNameBesideLogin('Claude Code (fast) (personal@example.com)', email)).toBe('Claude Code (fast)');
+    for (const kept of ['Claude Code (fast)', 'Claude Code', 'Claude (personal@example.com) two', '(personal@example.com)', '']) {
+      expect(captainNameBesideLogin(kept, email)).toBe(kept);
+    }
+    for (const none of [null, undefined, '', ' ']) {
+      expect(captainNameBesideLogin('Claude Code (personal@example.com)', none)).toBe('Claude Code (personal@example.com)');
+    }
   });
 
   it('labels hosts', () => {

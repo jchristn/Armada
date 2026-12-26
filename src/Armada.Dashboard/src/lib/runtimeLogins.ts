@@ -136,6 +136,23 @@ export function loginSecondary(login: Pick<RuntimeLogin, 'accountEmail' | 'name'
   return email.toLowerCase() === login.name.trim().toLowerCase() ? null : login.name;
 }
 
+/**
+ * A captain name for display next to the login it runs as: drops a trailing "(...)" that is an email address or
+ * repeats that login's identity. Pass the identity shown beside the name; without one (no login shown, or only its id)
+ * the full name stays, so captains can still be told apart. Never returns an empty name for a non-empty one.
+ */
+export function captainNameBesideLogin(name: string, shownIdentity: string | null | undefined): string {
+  const identity = shownIdentity?.trim();
+  if (!identity) return name;
+  const full = name.trim();
+  const repeated = `(${identity})`;
+  const suffix = full.slice(-repeated.length).toLowerCase() === repeated.toLowerCase()
+    ? repeated
+    : /\([^\s()@]+@[^\s()@]+\.[^\s()@]+\)$/.exec(full)?.[0];
+  if (!suffix) return name;
+  return full.slice(0, -suffix.length).trim() || name;
+}
+
 /** English catalog keys for the login modes. */
 export const LOGIN_MODE_TEXT: Record<RuntimeLoginMode, string> = {
   HostDefault: 'Host default',

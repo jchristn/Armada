@@ -128,4 +128,68 @@ describe('captain selection explanation (1.6.0)', () => {
     expect(await screen.findByText('Any captain on foundation@example.org')).toBeInTheDocument();
     expect(screen.getByText('from the server setting')).toBeInTheDocument();
   });
+
+  describe('account in the captain name', () => {
+    const named = 'Claude Code (personal@example.com)';
+    const decision: CaptainSelectionDecisionView = { ...explained, selectedCaptainName: named, selectedLoginId: 'rlg_personal' };
+
+    it.each([true, false])('drops the email when Runs as shows the login (captain available: %s)', async (available) => {
+      vi.mocked(getCaptainSelection).mockResolvedValue(summaryOf({ ...decision, selectedCaptainAvailable: available, target: { kind: 'Captain', captainId: 'cpt_one' } }));
+      mount();
+      const name = await screen.findByText('Claude Code');
+      expect(name).toHaveAttribute('title', named);
+      if (available) expect(name).toHaveAttribute('href', '/captains/cpt_one');
+      expect(screen.getByRole('link', { name: 'personal@example.com' })).toHaveAttribute('href', '/captains/logins/rlg_personal');
+      expect(screen.getByText('Captain Claude Code')).toBeInTheDocument();
+      expect(screen.queryByText(named)).toBeNull();
+    });
+
+    it('keeps the full name when the login is not shown', async () => {
+      vi.mocked(getCaptainSelection).mockResolvedValue(summaryOf({ ...base, selectedCaptainName: named }));
+      const { unmount } = mount();
+      expect(await screen.findByRole('link', { name: named })).toBeInTheDocument();
+      expect(screen.queryByText('Runs as')).toBeNull();
+      unmount();
+      // An unreadable login shows only its id, so the email in the name is still the only account on the card.
+      vi.mocked(getCaptainSelection).mockResolvedValue(summaryOf({ ...decision, selectedLoginId: 'rlg_gone' }));
+      mount();
+      expect(await screen.findByRole('link', { name: 'rlg_gone' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: named })).toBeInTheDocument();
+    });
+
+    it('keeps a suffix that is not an account', async () => {
+      vi.mocked(getCaptainSelection).mockResolvedValue(summaryOf({ ...decision, selectedCaptainName: 'Claude Code (fast)' }));
+      mount();
+      expect(await screen.findByRole('link', { name: 'personal@example.com' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Claude Code (fast)' })).toBeInTheDocument();
+    });
+
+    it('applies the same rule to each comparison row', async () => {
+      const row = { captainAvailable: true, rank: 1, band: 'Comfortable', reasonCode: 'SufficientHeadroom', canSelect: true, actualSelection: false, hypotheticalSelection: false } as const;
+      vi.mocked(getCaptainSelection).mockResolvedValue(summaryOf(base));
+      vi.mocked(getCaptainSelectionDecision).mockResolvedValue({
+        decision: base,
+        policy: { reservePercent: 10, perAttemptReservationPercent: 2 } as CaptainSelectionDecisionDetail['policy'],
+        candidates: page([
+          { ...row, captainId: 'cpt_a', captainName: named, loginId: 'rlg_personal' },
+          { ...row, captainId: 'cpt_b', captainName: 'Gone (personal@example.com)', captainAvailable: false, loginId: 'rlg_personal' },
+          { ...row, captainId: 'cpt_c', captainName: 'Codex (old@example.com)' },
+          { ...row, captainId: 'cpt_d', captainName: 'Codex (host@example.com)', loginId: null },
+          { ...row, captainId: 'cpt_e', captainName: 'Claude Code (fast)', loginId: 'rlg_personal' },
+        ]),
+        executionEvents: page([]),
+      });
+      mount();
+      fireEvent.click(await screen.findByRole('button', { name: /Compare/ }));
+      const table = await screen.findByRole('table', { name: /comparison/i });
+      const link = await within(table).findByRole('link', { name: 'Claude Code' });
+      expect(link).toHaveAttribute('href', '/captains/cpt_a');
+      expect(link).toHaveAttribute('title', named);
+      expect(within(table).getByText('Gone')).toBeInTheDocument();
+      expect(within(table).getAllByText('Runs as personal@example.com')).toHaveLength(3);
+      for (const kept of ['Codex (old@example.com)', 'Codex (host@example.com)', 'Claude Code (fast)']) {
+        expect(within(table).getByRole('link', { name: kept })).toBeInTheDocument();
+      }
+    });
+  });
 });

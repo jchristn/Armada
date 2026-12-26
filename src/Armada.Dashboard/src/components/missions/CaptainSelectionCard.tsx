@@ -14,7 +14,7 @@ import LoadingIndicator from '../shared/LoadingIndicator';
 import SelectionRecoveryDialog from './SelectionRecoveryDialog';
 import SelectionExplanation, { hasExplanation } from './SelectionExplanation';
 import { useLoginLookup } from './useLoginLookup';
-import { loginIdentity } from '../../lib/runtimeLogins';
+import { captainNameBesideLogin, loginIdentity } from '../../lib/runtimeLogins';
 import { formatStageDuration } from '../../lib/stageSpeed';
 import { percentOf } from '../../lib/numbers';
 
@@ -97,11 +97,16 @@ export default function CaptainSelectionCard({ missionId, status, revision }: Ca
   const comparisonRows = (view === 'preview' ? preview?.candidates : detail?.candidates)?.objects ?? [];
   const logins = useLoginLookup([latest?.selectedLoginId, preview?.selectedLoginId, ...comparisonRows.map((row) => row.loginId)]);
   const loginText = (id?: string | null) => { if (!id) return t('Host default login'); const l = logins.get(id); return l ? loginIdentity(l) : id; };
+  // The account is dropped from a captain name only when "Runs as" beside it shows that login's identity.
+  const captainText = (name: string | null | undefined, captainId: string, loginId?: string | null) => {
+    const login = loginId ? logins.get(loginId) : null;
+    return name ? captainNameBesideLogin(name, login ? loginIdentity(login) : null) : captainId;
+  };
   const openView = (next: View) => { setView(next); setExpanded(true); setCandidatePage(1); };
   const candidateColumns: DataTableColumn<CaptainSelectionCandidateView>[] = [
     { key: 'captain', label: t('Captain'), required: true, className: 'selection-captain-column', render: row => <div className="selection-captain-cell">
-      {row.captainAvailable ? <Link to={`/captains/${encodeURIComponent(row.captainId)}`} title={row.captainName}>{row.captainName || row.captainId}</Link>
-        : <strong title={row.captainName}>{row.captainName || row.captainId}</strong>}
+      {row.captainAvailable ? <Link to={`/captains/${encodeURIComponent(row.captainId)}`} title={row.captainName}>{captainText(row.captainName, row.captainId, row.loginId)}</Link>
+        : <strong title={row.captainName}>{captainText(row.captainName, row.captainId, row.loginId)}</strong>}
       <span className="text-dim" title={row.model ?? undefined}>{row.model || t('Unknown')}</span>
       {row.loginId !== undefined && <span className="text-dim selection-candidate-login" title={row.loginId ?? undefined}>{t('Runs as {{account}}', { account: loginText(row.loginId) })}</span>}
     </div> },
@@ -152,8 +157,8 @@ export default function CaptainSelectionCard({ missionId, status, revision }: Ca
       {!summary?.currentAttempt && <p className="text-dim selection-summary">{t('usageSelection.latestRetained')}</p>}
       <dl className="selection-facts"><div><dt>{t('usageSelection.selectedCaptain')}</dt><dd>
         {latest.selectedCaptainId ? <>{latest.selectedCaptainAvailable
-          ? <Link to={`/captains/${encodeURIComponent(latest.selectedCaptainId)}`}>{latest.selectedCaptainName || latest.selectedCaptainId}</Link>
-          : <span>{latest.selectedCaptainName || latest.selectedCaptainId}</span>} <CopyButton text={latest.selectedCaptainId} /></> : t('usageSelection.notSelected')}
+          ? <Link to={`/captains/${encodeURIComponent(latest.selectedCaptainId)}`} title={latest.selectedCaptainName ?? undefined}>{captainText(latest.selectedCaptainName, latest.selectedCaptainId, latest.selectedLoginId)}</Link>
+          : <span title={latest.selectedCaptainName ?? undefined}>{captainText(latest.selectedCaptainName, latest.selectedCaptainId, latest.selectedLoginId)}</span>} <CopyButton text={latest.selectedCaptainId} /></> : t('usageSelection.notSelected')}
       </dd></div><div><dt>{t('usageSelection.intendedModel')}</dt><dd title={latest.intendedModel ?? undefined}><span>{latest.intendedModel || t('Unknown')}</span></dd></div>
         <div><dt>{t('usageSelection.reportedModel')}</dt><dd title={latest.reportedModel ?? undefined}><span>{latest.reportedModel || t('Unknown')}</span></dd></div></dl>
       {hasExplanation(latest) && <SelectionExplanation fields={latest} logins={logins} />}
