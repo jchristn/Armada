@@ -36,7 +36,7 @@ export function readinessNote(t: Translate, readiness: TurnReadiness | null | un
         ? t('{{captain}} is paused until {{time}}. A message is answered after that.', { captain, time: formatTime(readiness.untilUtc) })
         : t('{{captain}} is paused. A message is answered when it goes on.', { captain }));
     case 'Busy':
-      return wait(t('Every captain that can answer is busy. A message is answered when one is free.'));
+      return wait(t('Every captain that can answer is busy.  Messages will be held until a captain is available.'));
     default:
       return null;
   }

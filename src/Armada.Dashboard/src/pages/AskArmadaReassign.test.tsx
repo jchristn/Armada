@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, getDefaultNormalizer, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import AskArmada from './AskArmada';
 import { FREEZES_PATH } from '../lib/freezes';
@@ -183,7 +183,9 @@ describe('moving a waiting reply to another captain', () => {
 });
 
 describe('the notice above the message box', () => {
-  const ALL_BUSY = 'Every captain that can answer is busy. A message is answered when one is free.';
+  const ALL_BUSY = 'Every captain that can answer is busy.  Messages will be held until a captain is available.';
+  // The text has two spaces after its first sentence; match them as written.
+  const EXACT = { normalizer: getDefaultNormalizer({ collapseWhitespace: false }) };
   const readiness = (value: unknown) => vi.mocked(api.getExecutiveReadiness).mockImplementation(async (_id, _captain, opts) => (opts?.includeCaptains ? { state: 'Busy', captains: [{ captainId: 'cpt_3', captainName: 'Cy', state: 'Ready' }] } : value) as never);
   const bubble = () => screen.getByTestId('ask-readiness');
   const transcript = () => screen.getByLabelText('Conversation messages');
@@ -193,7 +195,7 @@ describe('the notice above the message box', () => {
     readiness({ state: 'Busy' });
     vi.mocked(api.getConversation).mockResolvedValue({ conversation: { ...thread, activeTurnId: null }, queue: [] } as never);
     await open();
-    expect(await screen.findByText(ALL_BUSY)).toBe(within(bubble()).getByRole('status'));
+    expect(await screen.findByText(ALL_BUSY, EXACT)).toBe(within(bubble()).getByRole('status'));
     expect(screen.queryByTestId('ask-reassign')).toBeNull();
     const before = bubble();
 
@@ -202,7 +204,7 @@ describe('the notice above the message box', () => {
     expect(thinking()).not.toBeNull();
     expect(screen.queryByTestId('ask-readiness')).toBeNull();
     emit('employee.inbox.changed', { conversationId: 'ath_1', queuedMessageIds: [], waitReason: 'CaptainConcurrencyLimit', waitDetail: BUSY });
-    expect(screen.getAllByText(ALL_BUSY)).toEqual([within(bubble()).getByRole('status')]);
+    expect(screen.getAllByText(ALL_BUSY, EXACT)).toEqual([within(bubble()).getByRole('status')]);
     expect(bubble().className).toBe(before.className);
     expect(bubble()).toHaveClass('alert-info');
     expect(bubble().nextElementSibling).toHaveClass('ask-composer');
@@ -247,6 +249,6 @@ describe('the notice above the message box', () => {
     expect(thinking()).not.toBeNull();
     expect(screen.queryByTestId('ask-readiness')).toBeNull();
     emit('turn.changed', { conversationId: 'ath_1', turnId: 'turn_1', state: 'completed' });
-    expect(within(bubble()).getByRole('status')).toHaveTextContent(ALL_BUSY);
+    expect(within(bubble()).getByRole('status')).toHaveTextContent(ALL_BUSY, { normalizeWhitespace: false });
   });
 });
