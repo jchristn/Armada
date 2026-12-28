@@ -1,6 +1,6 @@
 # Armada.Client
 
-The .NET client for the REST API and the WebSocket of an [Armada](https://github.com/jchristn/Armada) server. It needs .NET 10.
+The .NET client for the REST API and the WebSocket of an [Armada](https://armadago.ai) server. It needs .NET 10.
 
 ```bash
 dotnet add package Armada.Client

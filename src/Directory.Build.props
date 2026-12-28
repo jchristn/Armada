@@ -9,7 +9,7 @@
     <Authors>jchristn</Authors>
     <Copyright>Copyright (c) 2026 Joel Christner</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/jchristn/Armada</PackageProjectUrl>
+    <PackageProjectUrl>https://armadago.ai</PackageProjectUrl>
     <RepositoryUrl>https://github.com/jchristn/Armada</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>armada;ai;agents;orchestration;claude-code;codex;gemini;mcp</PackageTags>
