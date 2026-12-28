@@ -3,11 +3,13 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <Description>CLI interface for Armada multi-agent orchestration</Description>
+    <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+    <PackageIcon>logo-256.png</PackageIcon>
     <PackAsTool>true</PackAsTool>
     <!-- Battery fixtures require their .gitignore and .gitattributes files. Pack the publish payload intact. -->
     <NoDefaultExcludes>true</NoDefaultExcludes>
     <ToolCommandName>armada</ToolCommandName>
-    <PackageId>ArmadaAI</PackageId>
+    <PackageId>Armada</PackageId>
     <Version>2.0.0</Version>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
@@ -28,6 +30,11 @@
     <ProjectReference Include="..\Armada.Core\Armada.Core.csproj" />
     <ProjectReference Include="..\Armada.Server\Armada.Server.csproj" />
     <ProjectReference Include="..\Armada.Tui\Armada.Tui.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="PACKAGE.md" Pack="true" PackagePath="\" />
+    <None Include="..\Armada.Harbor\Assets\logo-256.png" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
 
 </Project>

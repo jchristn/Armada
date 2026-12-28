@@ -10918,7 +10918,7 @@
     "Harbor stopped.": "Harbor 已停止。",
     "Restart Armada Harbor on this machine? It drops and re-establishes its link to the Admiral.": "重启此计算机上的 Armada Harbor？它会断开并重新建立与上将的连接。",
     "Restart Harbor": "重启 Harbor",
-    "The armada CLI is not installed (\"dotnet tool install -g ArmadaAI\", or an Armada installer).": "未安装 armada CLI（\"dotnet tool install -g ArmadaAI\"，或使用 Armada 安装程序）。",
+    "The armada CLI is not installed (\"dotnet tool install -g Armada\", or an Armada installer).": "未安装 armada CLI（\"dotnet tool install -g Armada\"，或使用 Armada 安装程序）。",
     "Armada MCP Install": "Armada MCP 安装",
     "Armada for VS Code {{extensionVersion}}": "Armada for VS Code {{extensionVersion}}",
     "Admiral: Armada {{version}} (contract {{contract}}) at {{baseUrl}}": "上将：Armada {{version}}（契约 {{contract}}），地址 {{baseUrl}}",

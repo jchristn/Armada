@@ -11313,7 +11313,7 @@
     "Harbor stopped.": "Harbor dihentikan.",
     "Restart Armada Harbor on this machine? It drops and re-establishes its link to the Admiral.": "Mulakan semula Armada Harbor pada mesin ini? Ia memutuskan dan mewujudkan semula pautannya ke Admiral.",
     "Restart Harbor": "Mulakan Semula Harbor",
-    "The armada CLI is not installed (\"dotnet tool install -g ArmadaAI\", or an Armada installer).": "CLI armada tidak dipasang (\"dotnet tool install -g ArmadaAI\", atau pemasang Armada).",
+    "The armada CLI is not installed (\"dotnet tool install -g Armada\", or an Armada installer).": "CLI armada tidak dipasang (\"dotnet tool install -g Armada\", atau pemasang Armada).",
     "Armada MCP Install": "Pemasangan MCP Armada",
     "Armada for VS Code {{extensionVersion}}": "Armada untuk VS Code {{extensionVersion}}",
     "Admiral: Armada {{version}} (contract {{contract}}) at {{baseUrl}}": "Admiral: Armada {{version}} (kontrak {{contract}}) di {{baseUrl}}",

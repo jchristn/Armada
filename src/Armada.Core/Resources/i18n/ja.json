@@ -10873,7 +10873,7 @@
     "Harbor stopped.": "Harbor を停止しました。",
     "Restart Armada Harbor on this machine? It drops and re-establishes its link to the Admiral.": "このマシンの Armada Harbor を再起動しますか? 提督との接続をいったん切り、つなぎ直します。",
     "Restart Harbor": "Harbor を再起動",
-    "The armada CLI is not installed (\"dotnet tool install -g ArmadaAI\", or an Armada installer).": "armada CLI がインストールされていません (「dotnet tool install -g ArmadaAI」または Armada のインストーラーを使ってください)。",
+    "The armada CLI is not installed (\"dotnet tool install -g Armada\", or an Armada installer).": "armada CLI がインストールされていません (「dotnet tool install -g Armada」または Armada のインストーラーを使ってください)。",
     "Armada MCP Install": "Armada MCP のインストール",
     "Armada for VS Code {{extensionVersion}}": "Armada for VS Code {{extensionVersion}}",
     "Admiral: Armada {{version}} (contract {{contract}}) at {{baseUrl}}": "提督: Armada {{version}} (コントラクト {{contract}})、{{baseUrl}}",

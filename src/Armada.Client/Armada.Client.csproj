@@ -2,6 +2,10 @@
 
   <PropertyGroup>
     <Description>Typed .NET client for the Armada REST API and WebSocket, mirroring the web dashboard's API surface</Description>
+    <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+    <PackageIcon>logo-256.png</PackageIcon>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
 
@@ -11,6 +15,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Armada.Core\Armada.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="PACKAGE.md" Pack="true" PackagePath="\" />
+    <None Include="..\Armada.Harbor\Assets\logo-256.png" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
 
 </Project>

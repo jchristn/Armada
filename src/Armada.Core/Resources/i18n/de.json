@@ -10862,7 +10862,7 @@
     "Harbor stopped.": "Harbor gestoppt.",
     "Restart Armada Harbor on this machine? It drops and re-establishes its link to the Admiral.": "Armada Harbor auf diesem Rechner neu starten? Er trennt seine Verbindung zum Admiral und stellt sie wieder her.",
     "Restart Harbor": "Harbor neu starten",
-    "The armada CLI is not installed (\"dotnet tool install -g ArmadaAI\", or an Armada installer).": "Die armada-CLI ist nicht installiert (\"dotnet tool install -g ArmadaAI\" oder ein Armada-Installer).",
+    "The armada CLI is not installed (\"dotnet tool install -g Armada\", or an Armada installer).": "Die armada-CLI ist nicht installiert (\"dotnet tool install -g Armada\" oder ein Armada-Installer).",
     "Armada MCP Install": "Armada-MCP-Installation",
     "Armada for VS Code {{extensionVersion}}": "Armada für VS Code {{extensionVersion}}",
     "Admiral: Armada {{version}} (contract {{contract}}) at {{baseUrl}}": "Admiral: Armada {{version}} (Vertrag {{contract}}) unter {{baseUrl}}",

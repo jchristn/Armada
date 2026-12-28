@@ -6,7 +6,7 @@ use [MCP](MCP_API.md).
 
 | | .NET | TypeScript | Python |
 |---|---|---|---|
-| Package | None: reference the project | `armada-ai-client` on npm | `armada-ai-client` on PyPI, imported as `armada_client` |
+| Package | `Armada.Client` on NuGet | `armada-ai-client` on npm | `armada-ai-client` on PyPI, imported as `armada_client` |
 | In the repository | `src/Armada.Client` | `sdk/typescript` | `sdk/python` |
 | Runs on | .NET 10 | Node 22, browsers, React Native | Python 3.11 |
 | How a call looks | `client.Vessels.ListAsync(query)` | `listVessels(page)` | `get_vessels.sync(client=client)` |
@@ -18,7 +18,7 @@ use [MCP](MCP_API.md).
 | Asks for the password when an act needs it | `AskPassword` | `askPassword` | Call `client.elevate(password)` yourself |
 | Guide | This page, and the comments of the code | [README](../sdk/typescript/README.md) | [README](../sdk/python/README.md) |
 
-The TypeScript and Python packages are published with the 2.0.0 release. Coming from 1.x, read
+All three packages are published for 2.0.0. Coming from 1.x, read
 [SDK_MIGRATION_2.0.md](SDK_MIGRATION_2.0.md).
 
 ## Before you start
@@ -40,7 +40,7 @@ one first: `armada vessel add`.
 
 ### .NET
 
-Reference the project `src/Armada.Client`. Then:
+`dotnet add package Armada.Client`. Then:
 
 ```csharp
 using Armada.Client;

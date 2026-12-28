@@ -7,6 +7,12 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Version>2.0.0</Version>
     <Authors>jchristn</Authors>
+    <Copyright>Copyright (c) 2026 Joel Christner</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/jchristn/Armada</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/jchristn/Armada</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>armada;ai;agents;orchestration;claude-code;codex;gemini;mcp</PackageTags>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">

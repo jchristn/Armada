@@ -11313,7 +11313,7 @@
     "Harbor stopped.": "Harbor रुक गया।",
     "Restart Armada Harbor on this machine? It drops and re-establishes its link to the Admiral.": "इस मशीन पर Armada Harbor रीस्टार्ट करें? यह Admiral से अपना लिंक तोड़कर फिर जोड़ता है।",
     "Restart Harbor": "Harbor रीस्टार्ट करें",
-    "The armada CLI is not installed (\"dotnet tool install -g ArmadaAI\", or an Armada installer).": "armada CLI इंस्टॉल नहीं (\"dotnet tool install -g ArmadaAI\", या कोई Armada इंस्टॉलर)।",
+    "The armada CLI is not installed (\"dotnet tool install -g Armada\", or an Armada installer).": "armada CLI इंस्टॉल नहीं (\"dotnet tool install -g Armada\", या कोई Armada इंस्टॉलर)।",
     "Armada MCP Install": "Armada MCP इंस्टॉल",
     "Armada for VS Code {{extensionVersion}}": "VS Code के लिए Armada {{extensionVersion}}",
     "Admiral: Armada {{version}} (contract {{contract}}) at {{baseUrl}}": "Admiral: {{baseUrl}} पर Armada {{version}} (contract {{contract}})",

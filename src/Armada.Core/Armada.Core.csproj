@@ -2,6 +2,10 @@
 
   <PropertyGroup>
     <Description>Core models, database, and services for Armada multi-agent orchestration</Description>
+    <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+    <PackageIcon>logo-256.png</PackageIcon>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
 
   <ItemGroup>
@@ -49,6 +53,11 @@
     <PackageReference Include="SyslogLogging" Version="2.4.1" />
     <PackageReference Include="Voltaic" Version="2.7.0" />
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="PACKAGE.md" Pack="true" PackagePath="\" />
+    <None Include="..\Armada.Harbor\Assets\logo-256.png" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
 
 </Project>
