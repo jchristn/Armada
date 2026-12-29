@@ -35,7 +35,7 @@ namespace Armada.Helm.Commands
 
             // The totals are those of the folder with everything below it, as the other clients show them.
             Table table = TableRenderer.CreateTable("Folders of " + executive.Name + " (" + folders.Count + ")", null);
-            foreach (string column in new[] { "Folder", "Talks", "Unread", "ID" }) table.AddColumn(column);
+            foreach (string column in new[] { "Folder", "Conversations", "Unread", "ID" }) table.AddColumn(column);
             table.Columns[3].NoWrap();
             foreach (ConversationFolder folder in folders)
                 table.AddRow(new Padder(new Text(folder.Name)).Padding((folder.Depth - 1) * 2, 0, 0, 0), new Text(folder.TotalConversations.ToString()), new Text(folder.TotalUnread > 0 ? folder.TotalUnread.ToString() : "-"), new Text(folder.Id));
