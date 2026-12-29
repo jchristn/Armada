@@ -15,7 +15,7 @@ was `v2.0.0`, and 2.1.0 has none either.
 
 `Services.ReleaseVersion` compares the places below with `ProductVersion`, except where the table says that no test reads
 them, and fails when one differs. All of them say 2.1.0 since
-2026-12-29, on the branch `feature/v2.1.0`. For a patch release, change them together, on the maintainer's word, and run the suite.
+2026-12-29. For a patch release, change them together, on the maintainer's word, and run the suite.
 
 | Place | What holds the version | 2.1.0 |
 |---|---|---|

@@ -4,7 +4,7 @@ All notable changes to Armada are documented in this file.
 
 ---
 
-## v2.1.0 (unreleased)
+## v2.1.0 (2026-12-29)
 
 ### Folders for conversations
 
@@ -16,6 +16,18 @@ All notable changes to Armada are documented in this file.
 - Deleting a folder deletes its subfolders and conversations, after a confirmation that counts them. You can keep the
   contents instead; they move up one level.
 - Conversations outside folders stay in the order they had: pinned first, then the latest message.
+
+### Also new since the 2.0.0 installers
+
+These came to `main` after the 2.0.0 installers and store apps were built, so 2.1.0 is the first release with all of them. The
+2.0.0 notes below describe them in full.
+
+- **Five more languages:** Brazilian Portuguese, Russian, Malay, Hindi and Arabic, with a right-to-left layout for Arabic. The TUI has
+  all but Arabic.
+- **Needs You: dismiss failures.** Hide a failed merge, landing, mission or deployment from your own list, one at a time or all at once.
+- **Landings** ask for their approval at once, refuse a second landing of the same mission, and compare a change with the remote's
+  branch when the local one is behind.
+- **NuGet:** the CLI tool is `Armada`, no longer `ArmadaAI`. Remove the old one before you install the new one.
 
 ### Before you upgrade
 

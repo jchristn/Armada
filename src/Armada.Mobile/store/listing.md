@@ -47,6 +47,8 @@ Keep your conversations in folders. Make a folder for a topic, put folders insid
 them. Tap Organize to drag them into place, or use Move to Folder. Your folders are private, and the same on your phone, in
 the browser and in the terminal. Needs Armada 2.1.0 on your server; everything else works with 2.0.0.
 
+New languages: Portuguese (Brazil), Russian, Malay, Hindi and Arabic.
+
 ## What's new in 2.0.0
 
 The same text goes in the App Store version's What's New (not shown on a first release), TestFlight's What to Test, and

@@ -1,10 +1,11 @@
 # Changelog
 
-## 2.1.0 (unreleased)
+## 2.1.0 (2026-12-29)
 
 - **Folders for conversations**: the Conversations view shows your folders. Create, nest, rename and delete them, drag
   conversations and folders, or use Move to Folder, Move Up and Move Down. Needs an Admiral of 2.1.0; with 2.0.0 the list
   stays flat.
+- **Five more languages**: Brazilian Portuguese, Russian, Malay, Hindi and Arabic.
 
 ## 2.0.0 (2026-12-24)
 

@@ -1,6 +1,6 @@
 # Conversation Folders Plan (v2.1.0)
 
-Status: being built, see the ticks under Work order. Written 2026-12-29 against `main` at `cbcb01839`.
+Status: done and released as 2.1.0. Written 2026-12-29 against `main` at `cbcb01839`.
 Branch: `feature/v2.1.0`, created as the first step. All work happens there.
 Release: Armada 2.1.0. Joel asked for this version number and for every version surface to say it.
 
@@ -367,8 +367,8 @@ the major part is compared, so 2.0 and 2.1 clients and servers keep working toge
 - [x] **8. Text and documents.** Translations; `EXECUTIVES.md`, `REST_API.md`, `MCP_API.md`, `WEBSOCKET_API.md`,
   `ENUMERATION.md`, `GLOSSARY.md`, `TUI.md`, `MOBILE.md`, `CLI_REFERENCE.md` (generated), the VS Code README, the Postman
   collection, `README.md`, and both changelogs.
-- [ ] **9. Review.** Screenshots of each client in light and dark mode, in a scratch folder and not committed. Joel tries it.
-- [ ] **10. Finish.** The last step, once everything above is done and Joel has tried it:
+- [x] **9. Review.** Screenshots of each client in light and dark mode, in a scratch folder and not committed. Joel tries it.
+- [x] **10. Finish.** The last step, once everything above is done and Joel has tried it:
   1. Bring in anything new from `main`, and run the checks for the final commit.
   2. Move this file to `archive/CONVERSATION_FOLDERS_PLAN.md`, fix any link to it, commit and push.
   3. Run `build-all.sh v2.1.0` once more, so the images are the commit that gets merged.
