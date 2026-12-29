@@ -47,7 +47,9 @@ def sync(
 
      Returns the caller's conversations, pinned first, then by most recent activity. SharedWithMe returns
     the ones other people shared in the offices the caller owns or is a member of instead. EmployeeId,
-    VesselId and ObjectiveId narrow the list. Archived conversations are excluded unless IncludeArchived
+    VesselId and ObjectiveId narrow the list. FolderId returns only the conversations directly in that
+    folder, in the order of the folder; Unfiled returns only those outside folders; both together are
+    400, and a folder of another user is 404. Archived conversations are excluded unless IncludeArchived
     is true.
 
     Args:
@@ -72,7 +74,9 @@ async def asyncio(
 
      Returns the caller's conversations, pinned first, then by most recent activity. SharedWithMe returns
     the ones other people shared in the offices the caller owns or is a member of instead. EmployeeId,
-    VesselId and ObjectiveId narrow the list. Archived conversations are excluded unless IncludeArchived
+    VesselId and ObjectiveId narrow the list. FolderId returns only the conversations directly in that
+    folder, in the order of the folder; Unfiled returns only those outside folders; both together are
+    400, and a folder of another user is 404. Archived conversations are excluded unless IncludeArchived
     is true.
 
     Args:

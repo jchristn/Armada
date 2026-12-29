@@ -361,7 +361,7 @@ the major part is compared, so 2.0 and 2.1 clients and servers keep working toge
   event, the payload copy for office members.
 - [x] **4. REST, MCP, WebSocket.** Routes, tools, registries, `generate-api-surface.sh`. Done when a nested tree can be built,
   filled, rearranged and deleted with curl and with an MCP client.
-- [ ] **5. SDKs** and the shared TypeScript module with its tests.
+- [x] **5. SDKs** and the shared TypeScript module with its tests.
 - [ ] **6. Dashboard.** First everything without dragging, then dragging.
 - [ ] **7. Mobile, VS Code, TUI and CLI.** Independent of each other once step 5 is done, so they can run in parallel.
 - [ ] **8. Text and documents.** Translations; `EXECUTIVES.md`, `REST_API.md`, `MCP_API.md`, `WEBSOCKET_API.md`,

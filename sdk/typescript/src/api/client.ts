@@ -1,3 +1,4 @@
+import type { ConversationFolder, ConversationFolderCreateRequest, ConversationFolderDeleteResult, ConversationFolderQuery, ConversationFolderUpdateRequest, ConversationMoveRequest, ConversationMoveResult } from '../types/models.ts';
 import type { A2ASigningKey, AgentMessage, AgentMessageQuery, AgentTask, AgentTaskCreateRequest, AgentTaskDetail, AgentTaskQuery, Consult, ConsultQuery, Dispute, DisputeDecisionRequest, DisputeQuery, EmployeeTemplate, EmployeeTemplateImportRequest, EmployeeTemplateLibraryEntry, EmployeeTemplateQuery, EmployeeTemplateRequest, Escalation, EscalationAnswerRequest, EscalationDetail, EscalationPassUpRequest, EscalationQuery, Finding, FindingDetail, FindingDisposeRequest, FindingQuery, FindingVerifyRequest, Freeze, FreezeDetail, FreezePreview, FreezeQuery, FreezeReleaseRequest, FreezeRequest, GuardEvent, GuardEventQuery, GuardLimit, GuardLimitInForce, GuardSetRequest, GuardSubject, GuardTable, GuardsInForce, HirePreview, HireRequest, HireRequestAnswer, HireRequestQuery, HireRequestRecord, HireResult, InboxDismissRequest, InboxDismissResult, Lineage, LineageDetail, LineageQuery, MessageSendRequest, MessageThread, MessageThreadDetail, MessageThreadQuery } from '../types/models.ts';
 import type { AgentAct, AgentActQuery, AuthorityGrantRequest, AuthorityItem, AuthorityItemQuery, AuthorityPreview, AuthorityPreviewRequest, ExecutiveCreateRequest, ExecutivePreview, ExecutiveTemplateList, StandingApproval, StandingApprovalRequest, TurnReadiness } from '../types/models.ts';
 import type { InsightDefinition, InsightView, InsightsQuery, InsightsReport, InsightsRollupResult, InsightsRollupStatus, LineageSummary, LineageTimelineEntry, RevisionEffect } from '../types/models.ts';
@@ -2633,12 +2634,15 @@ export const enumerateConversations = (query?: ConversationQuery) =>
     ...(query?.employeeId ? { EmployeeId: query.employeeId } : {}),
     ...(query?.vesselId ? { VesselId: query.vesselId } : {}),
     ...(query?.objectiveId ? { ObjectiveId: query.objectiveId } : {}),
+    ...(query?.folderId ? { FolderId: query.folderId } : {}),
+    ...(query?.unfiled ? { Unfiled: true } : {}),
   });
 
 export const createConversation = (data?: ConversationCreateRequest) =>
   post<Conversation>(`${CONVERSATIONS}`, {
     ...(data?.title ? { Title: data.title } : {}),
     ...(data?.employeeId ? { EmployeeId: data.employeeId } : {}),
+    ...(data?.folderId ? { FolderId: data.folderId } : {}),
     ...(data?.vesselId ? { VesselId: data.vesselId } : {}),
     ...(data?.objectiveId ? { ObjectiveId: data.objectiveId } : {}),
     ...(data?.shared !== undefined ? { Shared: data.shared } : {}),
@@ -2669,6 +2673,49 @@ export const deleteConversation = (id: string) => del<void>(conversationPath(id)
 /** Bulk delete the caller's conversations; returns the deleted IDs and the skipped IDs with reasons. */
 export const deleteConversations = (ids: string[]) =>
   post<ConversationDeleteMultipleResult>('/api/v1/conversations/delete/multiple', { Ids: ids });
+
+/** Put conversations in a folder, change their order in it, or take them out. All of them move, or none. */
+export const moveConversations = (data: ConversationMoveRequest) =>
+  post<ConversationMoveResult>(`${CONVERSATIONS}/move`, {
+    ConversationIds: data.conversationIds,
+    FolderId: data.folderId,
+    ...(data.beforeConversationId !== undefined ? { BeforeConversationId: data.beforeConversationId } : {}),
+  });
+
+const CONVERSATION_FOLDERS = '/api/v1/conversation-folders';
+const conversationFolderPath = (id: string) => `${CONVERSATION_FOLDERS}/${encodeURIComponent(id)}`;
+
+/** The caller's folders in tree order; one page holds every folder of an executive. */
+export const enumerateConversationFolders = (query?: ConversationFolderQuery) =>
+  post<EnumerationResult<ConversationFolder>>(`${CONVERSATION_FOLDERS}/enumerate`, {
+    ...pageBody(query, 200),
+    ...(query?.employeeId ? { EmployeeId: query.employeeId } : {}),
+  });
+
+export const getConversationFolder = (id: string) => get<ConversationFolder>(conversationFolderPath(id));
+
+export const createConversationFolder = (data: ConversationFolderCreateRequest) =>
+  post<ConversationFolder>(`${CONVERSATION_FOLDERS}`, {
+    Name: data.name,
+    ...(data.employeeId ? { EmployeeId: data.employeeId } : {}),
+    ...(data.parentFolderId ? { ParentFolderId: data.parentFolderId } : {}),
+  });
+
+export const updateConversationFolder = (id: string, data: ConversationFolderUpdateRequest) => {
+  const body: Record<string, unknown> = {};
+  if (data.name !== undefined) body.Name = data.name;
+  if (data.collapsed !== undefined) body.Collapsed = data.collapsed;
+  if (data.parentFolderId !== undefined) body.ParentFolderId = data.parentFolderId ?? '';
+  if (data.beforeFolderId !== undefined) body.BeforeFolderId = data.beforeFolderId;
+  return put<ConversationFolder>(conversationFolderPath(id), body);
+};
+
+/**
+ * Delete a folder with its subfolders and conversations, or with `keepConversations` only the folder. One call deletes at
+ * most 1000 conversations: call it again until `complete`, or until it deletes nothing more.
+ */
+export const deleteConversationFolder = (id: string, keepConversations?: boolean) =>
+  del<ConversationFolderDeleteResult>(`${conversationFolderPath(id)}${keepConversations ? '?keepConversations=true' : ''}`);
 
 /** One page of messages, newest page when `beforeSequence` is omitted. */
 export const enumerateConversationMessages = (id: string, query?: PageParams & { beforeSequence?: number | null }) =>

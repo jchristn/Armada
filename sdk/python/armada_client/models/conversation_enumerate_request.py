@@ -18,6 +18,8 @@ _WIRE_NAMES = camel_names(
     "EmployeeId",
     "VesselId",
     "ObjectiveId",
+    "FolderId",
+    "Unfiled",
     "MaxResults",
     "Skip",
     "ContinuationToken",
@@ -34,6 +36,8 @@ class ConversationEnumerateRequest:
         employee_id (None | str | Unset):
         vessel_id (None | str | Unset):
         objective_id (None | str | Unset):
+        folder_id (None | str | Unset):
+        unfiled (bool | Unset):
         max_results (int | None | Unset):
         skip (int | None | Unset):
         continuation_token (None | str | Unset):
@@ -45,6 +49,8 @@ class ConversationEnumerateRequest:
     employee_id: None | str | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     objective_id: None | str | Unset = UNSET
+    folder_id: None | str | Unset = UNSET
+    unfiled: bool | Unset = UNSET
     max_results: int | None | Unset = UNSET
     skip: int | None | Unset = UNSET
     continuation_token: None | str | Unset = UNSET
@@ -79,6 +85,14 @@ class ConversationEnumerateRequest:
         else:
             objective_id = self.objective_id
 
+        folder_id: None | str | Unset
+        if isinstance(self.folder_id, Unset):
+            folder_id = UNSET
+        else:
+            folder_id = self.folder_id
+
+        unfiled = self.unfiled
+
         max_results: int | None | Unset
         if isinstance(self.max_results, Unset):
             max_results = UNSET
@@ -112,6 +126,10 @@ class ConversationEnumerateRequest:
             field_dict["VesselId"] = vessel_id
         if objective_id is not UNSET:
             field_dict["ObjectiveId"] = objective_id
+        if folder_id is not UNSET:
+            field_dict["FolderId"] = folder_id
+        if unfiled is not UNSET:
+            field_dict["Unfiled"] = unfiled
         if max_results is not UNSET:
             field_dict["MaxResults"] = max_results
         if skip is not UNSET:
@@ -165,6 +183,17 @@ class ConversationEnumerateRequest:
 
         objective_id = _parse_objective_id(d.pop("ObjectiveId", UNSET))
 
+        def _parse_folder_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        folder_id = _parse_folder_id(d.pop("FolderId", UNSET))
+
+        unfiled = d.pop("Unfiled", UNSET)
+
         def _parse_max_results(data: object) -> int | None | Unset:
             if data is None:
                 return data
@@ -199,6 +228,8 @@ class ConversationEnumerateRequest:
             employee_id=employee_id,
             vessel_id=vessel_id,
             objective_id=objective_id,
+            folder_id=folder_id,
+            unfiled=unfiled,
             max_results=max_results,
             skip=skip,
             continuation_token=continuation_token,

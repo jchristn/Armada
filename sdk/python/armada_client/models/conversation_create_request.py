@@ -18,6 +18,7 @@ T = TypeVar("T", bound="ConversationCreateRequest")
 _WIRE_NAMES = camel_names(
     "Title",
     "EmployeeId",
+    "FolderId",
     "VesselId",
     "ObjectiveId",
     "SelectedPlaybooks",
@@ -34,6 +35,7 @@ class ConversationCreateRequest:
     Attributes:
         title (None | str | Unset):
         employee_id (None | str | Unset):
+        folder_id (None | str | Unset):
         vessel_id (None | str | Unset):
         objective_id (None | str | Unset):
         selected_playbooks (list[SelectedPlaybookInput] | None | Unset):
@@ -45,6 +47,7 @@ class ConversationCreateRequest:
 
     title: None | str | Unset = UNSET
     employee_id: None | str | Unset = UNSET
+    folder_id: None | str | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     objective_id: None | str | Unset = UNSET
     selected_playbooks: list[SelectedPlaybookInput] | None | Unset = UNSET
@@ -66,6 +69,12 @@ class ConversationCreateRequest:
             employee_id = UNSET
         else:
             employee_id = self.employee_id
+
+        folder_id: None | str | Unset
+        if isinstance(self.folder_id, Unset):
+            folder_id = UNSET
+        else:
+            folder_id = self.folder_id
 
         vessel_id: None | str | Unset
         if isinstance(self.vessel_id, Unset):
@@ -122,6 +131,8 @@ class ConversationCreateRequest:
             field_dict["Title"] = title
         if employee_id is not UNSET:
             field_dict["EmployeeId"] = employee_id
+        if folder_id is not UNSET:
+            field_dict["FolderId"] = folder_id
         if vessel_id is not UNSET:
             field_dict["VesselId"] = vessel_id
         if objective_id is not UNSET:
@@ -162,6 +173,15 @@ class ConversationCreateRequest:
             return cast(None | str | Unset, data)
 
         employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
+
+        def _parse_folder_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        folder_id = _parse_folder_id(d.pop("FolderId", UNSET))
 
         def _parse_vessel_id(data: object) -> None | str | Unset:
             if data is None:
@@ -244,6 +264,7 @@ class ConversationCreateRequest:
         conversation_create_request = cls(
             title=title,
             employee_id=employee_id,
+            folder_id=folder_id,
             vessel_id=vessel_id,
             objective_id=objective_id,
             selected_playbooks=selected_playbooks,

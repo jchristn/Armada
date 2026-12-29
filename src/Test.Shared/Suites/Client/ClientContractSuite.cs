@@ -212,6 +212,24 @@ namespace Test.Shared.Suites.Client
                 AssertTrue(deleted!.Skipped.Any(s => s.Id == "ath_missing"), "bulk delete skips an unknown id");
             }));
 
+            cases.Add(Case("conversation_folders", "conversation folders create, read, enumerate, update, fill, unfile and delete", async c =>
+            {
+                ConversationFolder folder = (await c.ConversationFolders.CreateAsync(new ConversationFolderCreateRequest { Name = "Client contract" }))!;
+                ConversationFolder inner = (await c.ConversationFolders.CreateAsync(new ConversationFolderCreateRequest { Name = "Inner", ParentFolderId = folder.Id }))!;
+                EnumerationResult<ConversationFolder>? listed = await c.ConversationFolders.EnumerateAsync(new ConversationFolderEnumerateRequest { EmployeeId = folder.EmployeeId });
+                AssertTrue(listed != null && listed.Objects.Any(f => f.Id == inner.Id && f.Depth == 2), "enumerate gives the subfolder its level");
+                AssertEqual("Renamed", (await c.ConversationFolders.UpdateAsync(inner.Id, new ConversationFolderUpdateRequest { Name = "Renamed" }))?.Name, "renamed");
+
+                Conversation thread = (await c.Conversations.CreateAsync(new ConversationCreateRequest { Title = "Client contract filed" }))!;
+                AssertEqual(1, (await c.Conversations.MoveAsync(new List<string> { thread.Id }, inner.Id))?.Moved, "filed");
+                AssertEqual(1, (await c.ConversationFolders.GetAsync(folder.Id))?.TotalConversations, "the parent counts it");
+                await c.Conversations.MoveAsync(new List<string> { thread.Id }, null);
+                AssertNull((await c.Conversations.GetAsync(thread.Id))?.Conversation?.FolderId, "null takes it out");
+
+                AssertTrue((await c.ConversationFolders.DeleteAsync(folder.Id))?.Complete == true, "deleted");
+                await c.Conversations.DeleteAsync(thread.Id);
+            }));
+
             cases.Add(Case("activity_and_health", "History, request history (with our request id), token usage, vessel health, fleet actions, import", async c =>
             {
                 AssertNotNull(await c.History.EnumerateTimelineAsync(new HistoricalTimelineQuery { MaxResults = 5 }), "history");

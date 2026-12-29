@@ -5528,6 +5528,10 @@ export interface Conversation {
   title: string;
   /** Executive (emp_) the conversation is with. */
   employeeId?: string | null;
+  /** Folder (cfl_) its owner keeps it in, or null. Nobody else gets it. */
+  folderId?: string | null;
+  /** Order in the folder, lowest first. Only its owner gets it. */
+  folderPosition?: number;
   /** Vessel the conversation is about. */
   vesselId?: string | null;
   /** Objective the conversation is focused on. */
@@ -5560,6 +5564,85 @@ export interface Conversation {
   selectedPlaybooks?: SelectedPlaybook[];
   createdUtc?: string;
   lastUpdateUtc?: string;
+}
+
+/** A folder in which one person keeps conversations with one executive. Only that person sees it. */
+export interface ConversationFolder {
+  id: string;
+  tenantId?: string | null;
+  userId?: string | null;
+  /** Executive (emp_) whose conversations it holds. */
+  employeeId: string;
+  /** Folder it is in, or null at the top level. */
+  parentFolderId: string | null;
+  name: string;
+  /** Order among the folders with the same parent, lowest first. */
+  position: number;
+  /** Shown closed. */
+  collapsed: boolean;
+  /** Level in the tree: 1 at the top, 5 at most. */
+  depth: number;
+  /** Conversations directly in it, without archived ones. */
+  conversationCount: number;
+  /** Folders below it, at every level. */
+  totalFolders: number;
+  /** Conversations in it and below it, without archived ones. */
+  totalConversations: number;
+  /** Unread messages in those conversations. */
+  totalUnread: number;
+  /** Archived conversations in it and below it. A delete takes these too. */
+  totalArchived: number;
+  /** Pinned conversations in it and below it, archived ones included. */
+  totalPinned: number;
+  createdUtc?: string;
+  lastUpdateUtc?: string;
+}
+
+export interface ConversationFolderQuery extends PageParams {
+  /** Only the folders for this executive. */
+  employeeId?: string | null;
+}
+
+export interface ConversationFolderCreateRequest {
+  /** 1 to 100 characters after trimming; may repeat. */
+  name: string;
+  /** Executive; that of the parent folder, or the built-in one, when left out. */
+  employeeId?: string | null;
+  parentFolderId?: string | null;
+}
+
+/** Fields that are left out stay as they are. */
+export interface ConversationFolderUpdateRequest {
+  name?: string;
+  collapsed?: boolean;
+  /** Folder to move it into; empty or null for the top level. */
+  parentFolderId?: string | null;
+  /** Folder with the same parent to put it in front of; empty for the last place. */
+  beforeFolderId?: string;
+}
+
+/** What one delete request did. Send it again until `complete`, or until it deletes nothing more. */
+export interface ConversationFolderDeleteResult {
+  complete: boolean;
+  deletedFolders: number;
+  deletedConversations: number;
+  /** Conversations still in the folder and below it. */
+  remainingConversations: number;
+  skipped: { id: string; reason: string }[];
+}
+
+export interface ConversationMoveRequest {
+  /** At most 1000, in the order they get. */
+  conversationIds: string[];
+  /** Folder to put them in; null takes them out of theirs. */
+  folderId: string | null;
+  /** Conversation in the folder to put them in front of; left out for the top, empty for the end. */
+  beforeConversationId?: string;
+}
+
+export interface ConversationMoveResult {
+  folderId: string | null;
+  moved: number;
 }
 
 export interface ConversationToolCall {
@@ -5995,6 +6078,10 @@ export interface ConversationMessageSendResult {
 }
 
 export interface ConversationQuery extends PageParams {
+  /** Only the conversations directly in this folder, in its order. */
+  folderId?: string | null;
+  /** Only the conversations outside folders. */
+  unfiled?: boolean;
   search?: string;
   includeArchived?: boolean;
   /** The conversations other people shared in the offices the caller owns or is a member of, instead of the caller's own. */
@@ -6014,6 +6101,8 @@ export interface ConversationCreateRequest {
   title?: string;
   /** Employee to talk to, any the caller can see; the built-in executive when left out. */
   employeeId?: string | null;
+  /** Folder (cfl_) of the caller to start it in, at the top. Without employeeId it is with the executive of the folder. */
+  folderId?: string | null;
   vesselId?: string | null;
   objectiveId?: string | null;
   /** Playbooks for the conversation's turns (needs a vessel). */

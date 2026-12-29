@@ -20,6 +20,7 @@ T = TypeVar("T", bound="Conversation")
 
 _WIRE_NAMES = camel_names(
     "Id",
+    "FolderPosition",
     "SelectedPlaybooks",
     "Shared",
     "Title",
@@ -34,6 +35,7 @@ _WIRE_NAMES = camel_names(
     "UserId",
     "UserName",
     "EmployeeId",
+    "FolderId",
     "VesselId",
     "DockId",
     "ObjectiveId",
@@ -54,6 +56,7 @@ class Conversation:
     """
     Attributes:
         id (str):
+        folder_position (int):
         selected_playbooks (list[SelectedPlaybook]):
         shared (bool):
         title (str):
@@ -68,6 +71,7 @@ class Conversation:
         user_id (None | str | Unset):
         user_name (None | str | Unset):
         employee_id (None | str | Unset):
+        folder_id (None | str | Unset):
         vessel_id (None | str | Unset):
         dock_id (None | str | Unset):
         objective_id (None | str | Unset):
@@ -83,6 +87,7 @@ class Conversation:
     """
 
     id: str
+    folder_position: int
     selected_playbooks: list[SelectedPlaybook]
     shared: bool
     title: str
@@ -97,6 +102,7 @@ class Conversation:
     user_id: None | str | Unset = UNSET
     user_name: None | str | Unset = UNSET
     employee_id: None | str | Unset = UNSET
+    folder_id: None | str | Unset = UNSET
     vessel_id: None | str | Unset = UNSET
     dock_id: None | str | Unset = UNSET
     objective_id: None | str | Unset = UNSET
@@ -115,6 +121,8 @@ class Conversation:
         from ..models.cli_permission_resolution import CliPermissionResolution  # noqa: PLC0415
 
         id = self.id
+
+        folder_position = self.folder_position
 
         selected_playbooks = []
         for selected_playbooks_item_data in self.selected_playbooks:
@@ -162,6 +170,12 @@ class Conversation:
             employee_id = UNSET
         else:
             employee_id = self.employee_id
+
+        folder_id: None | str | Unset
+        if isinstance(self.folder_id, Unset):
+            folder_id = UNSET
+        else:
+            folder_id = self.folder_id
 
         vessel_id: None | str | Unset
         if isinstance(self.vessel_id, Unset):
@@ -248,6 +262,7 @@ class Conversation:
         field_dict.update(
             {
                 "Id": id,
+                "FolderPosition": folder_position,
                 "SelectedPlaybooks": selected_playbooks,
                 "Shared": shared,
                 "Title": title,
@@ -268,6 +283,8 @@ class Conversation:
             field_dict["UserName"] = user_name
         if employee_id is not UNSET:
             field_dict["EmployeeId"] = employee_id
+        if folder_id is not UNSET:
+            field_dict["FolderId"] = folder_id
         if vessel_id is not UNSET:
             field_dict["VesselId"] = vessel_id
         if dock_id is not UNSET:
@@ -302,6 +319,8 @@ class Conversation:
 
         d = {_WIRE_NAMES.get(key, key): value for key, value in src_dict.items()}
         id = d.pop("Id")
+
+        folder_position = d.pop("FolderPosition")
 
         selected_playbooks = []
         _selected_playbooks = d.pop("SelectedPlaybooks")
@@ -363,6 +382,15 @@ class Conversation:
             return cast(None | str | Unset, data)
 
         employee_id = _parse_employee_id(d.pop("EmployeeId", UNSET))
+
+        def _parse_folder_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        folder_id = _parse_folder_id(d.pop("FolderId", UNSET))
 
         def _parse_vessel_id(data: object) -> None | str | Unset:
             if data is None:
@@ -506,6 +534,7 @@ class Conversation:
 
         conversation = cls(
             id=id,
+            folder_position=folder_position,
             selected_playbooks=selected_playbooks,
             shared=shared,
             title=title,
@@ -520,6 +549,7 @@ class Conversation:
             user_id=user_id,
             user_name=user_name,
             employee_id=employee_id,
+            folder_id=folder_id,
             vessel_id=vessel_id,
             dock_id=dock_id,
             objective_id=objective_id,

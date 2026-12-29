@@ -49,11 +49,11 @@ namespace Test.Shared.Suites.E2E
             Conversation a = (await client.Conversations.CreateAsync(new ConversationCreateRequest { Title = "a" }).ConfigureAwait(false))!;
             Conversation b = (await client.Conversations.CreateAsync(new ConversationCreateRequest { Title = "b" }).ConfigureAwait(false))!;
             AssertEqual(docs.Id, inDocs.FolderId);
-            AssertEqual(2, (await client.Conversations.MoveAsync(new[] { a.Id, b.Id }, docs.Id).ConfigureAwait(false))!.Moved);
-            await client.Conversations.MoveAsync(new[] { inDocs.Id }, docs.Id, b.Id).ConfigureAwait(false);
+            AssertEqual(2, (await client.Conversations.MoveAsync(new List<string> { a.Id, b.Id }, docs.Id).ConfigureAwait(false))!.Moved);
+            await client.Conversations.MoveAsync(new List<string> { inDocs.Id }, docs.Id, b.Id).ConfigureAwait(false);
             AssertEqual(String.Join(" ", a.Id, inDocs.Id, b.Id), await IdsAsync(client, new ConversationEnumerateQuery { FolderId = docs.Id }).ConfigureAwait(false));
             AssertEqual(String.Empty, await IdsAsync(client, new ConversationEnumerateQuery { Unfiled = true }).ConfigureAwait(false), "none outside folders");
-            await client.Conversations.MoveAsync(new[] { b.Id }, null).ConfigureAwait(false);
+            await client.Conversations.MoveAsync(new List<string> { b.Id }, null).ConfigureAwait(false);
             AssertEqual(b.Id, await IdsAsync(client, new ConversationEnumerateQuery { Unfiled = true }).ConfigureAwait(false));
 
             ConversationFolder nested = (await client.ConversationFolders.UpdateAsync(release.Id, new ConversationFolderUpdateRequest { ParentFolderId = hiring.Id, Collapsed = true }).ConfigureAwait(false))!;

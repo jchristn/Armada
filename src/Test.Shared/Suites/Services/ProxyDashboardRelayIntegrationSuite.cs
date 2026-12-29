@@ -161,6 +161,13 @@ namespace Test.Shared.Suites.Services
                     AssertEqual(HttpStatusCode.BadGateway, upstreamError.StatusCode, "Upstream relay errors should preserve status codes");
                     AssertContains("upstream failed", await upstreamError.Content.ReadAsStringAsync().ConfigureAwait(false), "Upstream relay errors should preserve body text");
 
+                    (await harness.PostJsonAsync("/api/v1/conversation-folders", new { Name = "Docs" }).ConfigureAwait(false)).Dispose();
+                    (await harness.PostJsonAsync("/api/v1/conversation-folders/enumerate", new { }).ConfigureAwait(false)).Dispose();
+                    (await harness.PutJsonAsync("/api/v1/conversation-folders/cfl_1", new { Name = "Docs" }).ConfigureAwait(false)).Dispose();
+                    (await harness.PostJsonAsync("/api/v1/conversations/move", new { ConversationIds = new[] { "ath_1" }, FolderId = "cfl_1" }).ConfigureAwait(false)).Dispose();
+                    foreach (string folderPath in new[] { "/api/v1/conversation-folders", "/api/v1/conversation-folders/enumerate", "/api/v1/conversation-folders/cfl_1", "/api/v1/conversations/move" })
+                        AssertEqual(1, harness.Tunnel.GetRequestCount(folderPath), folderPath + " reaches the Admiral through the proxy");
+
                     HttpResponseMessage blockedRestore = await harness.PostJsonAsync("/api/v1/restore", new { path = "backup.zip" }).ConfigureAwait(false);
                     AssertEqual(HttpStatusCode.Forbidden, blockedRestore.StatusCode, "Blocked admin routes should fail at the proxy");
                     AssertEqual(0, harness.Tunnel.GetRequestCount("/api/v1/restore"), "Blocked routes should not be forwarded to the tunneled instance");

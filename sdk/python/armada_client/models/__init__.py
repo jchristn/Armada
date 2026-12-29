@@ -408,6 +408,11 @@ if TYPE_CHECKING:
     from .conversation_delete_multiple_result import ConversationDeleteMultipleResult
     from .conversation_detail import ConversationDetail
     from .conversation_enumerate_request import ConversationEnumerateRequest
+    from .conversation_folder import ConversationFolder
+    from .conversation_folder_create_request import ConversationFolderCreateRequest
+    from .conversation_folder_delete_result import ConversationFolderDeleteResult
+    from .conversation_folder_enumerate_request import ConversationFolderEnumerateRequest
+    from .conversation_folder_update_request import ConversationFolderUpdateRequest
     from .conversation_message import ConversationMessage
     from .conversation_message_enumerate_request import ConversationMessageEnumerateRequest
     from .conversation_message_kind_enum import ConversationMessageKindEnum
@@ -415,6 +420,8 @@ if TYPE_CHECKING:
     from .conversation_message_role_enum import ConversationMessageRoleEnum
     from .conversation_message_send_request import ConversationMessageSendRequest
     from .conversation_message_send_response import ConversationMessageSendResponse
+    from .conversation_move_request import ConversationMoveRequest
+    from .conversation_move_result import ConversationMoveResult
     from .conversation_settings import ConversationSettings
     from .conversation_settings_input import ConversationSettingsInput
     from .conversation_tool_call import ConversationToolCall
@@ -565,6 +572,7 @@ if TYPE_CHECKING:
     from .enumeration_result_of_cli_permission_rule import EnumerationResultOfCliPermissionRule
     from .enumeration_result_of_consult import EnumerationResultOfConsult
     from .enumeration_result_of_conversation import EnumerationResultOfConversation
+    from .enumeration_result_of_conversation_folder import EnumerationResultOfConversationFolder
     from .enumeration_result_of_conversation_tool_call import EnumerationResultOfConversationToolCall
     from .enumeration_result_of_credential import EnumerationResultOfCredential
     from .enumeration_result_of_deployment import EnumerationResultOfDeployment
@@ -2360,6 +2368,11 @@ _MODULES = {
     "ConversationDeleteMultipleResult": ".conversation_delete_multiple_result",
     "ConversationDetail": ".conversation_detail",
     "ConversationEnumerateRequest": ".conversation_enumerate_request",
+    "ConversationFolder": ".conversation_folder",
+    "ConversationFolderCreateRequest": ".conversation_folder_create_request",
+    "ConversationFolderDeleteResult": ".conversation_folder_delete_result",
+    "ConversationFolderEnumerateRequest": ".conversation_folder_enumerate_request",
+    "ConversationFolderUpdateRequest": ".conversation_folder_update_request",
     "ConversationMessage": ".conversation_message",
     "ConversationMessageEnumerateRequest": ".conversation_message_enumerate_request",
     "ConversationMessageKindEnum": ".conversation_message_kind_enum",
@@ -2367,6 +2380,8 @@ _MODULES = {
     "ConversationMessageRoleEnum": ".conversation_message_role_enum",
     "ConversationMessageSendRequest": ".conversation_message_send_request",
     "ConversationMessageSendResponse": ".conversation_message_send_response",
+    "ConversationMoveRequest": ".conversation_move_request",
+    "ConversationMoveResult": ".conversation_move_result",
     "ConversationSettings": ".conversation_settings",
     "ConversationSettingsInput": ".conversation_settings_input",
     "ConversationToolCall": ".conversation_tool_call",
@@ -2515,6 +2530,7 @@ _MODULES = {
     "EnumerationResultOfCliPermissionRule": ".enumeration_result_of_cli_permission_rule",
     "EnumerationResultOfConsult": ".enumeration_result_of_consult",
     "EnumerationResultOfConversation": ".enumeration_result_of_conversation",
+    "EnumerationResultOfConversationFolder": ".enumeration_result_of_conversation_folder",
     "EnumerationResultOfConversationToolCall": ".enumeration_result_of_conversation_tool_call",
     "EnumerationResultOfCredential": ".enumeration_result_of_credential",
     "EnumerationResultOfDeployment": ".enumeration_result_of_deployment",
@@ -4299,6 +4315,11 @@ __all__ = (
     "ConversationDeleteMultipleResult",
     "ConversationDetail",
     "ConversationEnumerateRequest",
+    "ConversationFolder",
+    "ConversationFolderCreateRequest",
+    "ConversationFolderDeleteResult",
+    "ConversationFolderEnumerateRequest",
+    "ConversationFolderUpdateRequest",
     "ConversationMessage",
     "ConversationMessageEnumerateRequest",
     "ConversationMessageKindEnum",
@@ -4306,6 +4327,8 @@ __all__ = (
     "ConversationMessageRoleEnum",
     "ConversationMessageSendRequest",
     "ConversationMessageSendResponse",
+    "ConversationMoveRequest",
+    "ConversationMoveResult",
     "ConversationSettings",
     "ConversationSettingsInput",
     "ConversationToolCall",
@@ -4454,6 +4477,7 @@ __all__ = (
     "EnumerationResultOfCliPermissionRule",
     "EnumerationResultOfConsult",
     "EnumerationResultOfConversation",
+    "EnumerationResultOfConversationFolder",
     "EnumerationResultOfConversationToolCall",
     "EnumerationResultOfCredential",
     "EnumerationResultOfDeployment",

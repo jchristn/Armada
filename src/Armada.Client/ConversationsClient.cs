@@ -149,11 +149,11 @@ namespace Armada.Client
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="conversationIds"/> is null.</exception>
         /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
         [DashboardExport("moveConversations")]
-        public Task<ConversationMoveResult?> MoveAsync(IEnumerable<string> conversationIds, string? folderId, string? beforeConversationId = null, CancellationToken token = default)
+        public Task<ConversationMoveResult?> MoveAsync(List<string> conversationIds, string? folderId, string? beforeConversationId = null, CancellationToken token = default)
         {
             if (conversationIds == null) throw new ArgumentNullException(nameof(conversationIds));
             Dictionary<string, object?> body = new Dictionary<string, object?>();
-            body["ConversationIds"] = new List<string>(conversationIds);
+            body["ConversationIds"] = conversationIds;
             body["FolderId"] = folderId;
             if (beforeConversationId != null) body["BeforeConversationId"] = beforeConversationId;
             return _Transport.PostAsync<ConversationMoveResult>("/api/v1/conversations/move", body, null, token);
