@@ -30,6 +30,13 @@ namespace Armada.Helm.Commands
         public bool Shared { get; set; } = false;
 
         /// <summary>
+        /// Folder the new conversation goes into.
+        /// </summary>
+        [Description("Put the new conversation into this folder, by id or path")]
+        [CommandOption("--folder <FOLDER>")]
+        public string? Folder { get; set; }
+
+        /// <summary>
         /// Whether to wait for the answer and print it.
         /// </summary>
         [Description("Wait until the executive has answered, and print what it says")]

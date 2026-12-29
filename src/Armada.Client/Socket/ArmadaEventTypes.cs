@@ -200,6 +200,7 @@ namespace Armada.Client.Socket
             map[ProposalChanged] = typeof(ProposalEvent);
             map[ConversationWork] = typeof(TrackedWorkEvent);
             map[ConversationChanged] = typeof(ConversationChangedEvent);
+            map[ConversationFoldersChanged] = typeof(ConversationFoldersChangedEvent);
             map[EmployeeInboxChanged] = typeof(EmployeeInboxEvent);
             map[StatusSnapshot] = typeof(Armada.Core.Models.ArmadaStatus);
             map[MissionStatusChanged] = typeof(MissionStatusChangedEvent);

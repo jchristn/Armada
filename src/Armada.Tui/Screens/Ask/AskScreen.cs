@@ -8,6 +8,7 @@ namespace Armada.Tui.Screens.Ask
     using Armada.Core.Models;
     using Armada.Tui.Approvals;
     using Armada.Tui.Ask;
+    using Armada.Tui.Ask.Folders;
     using Armada.Tui.Input;
     using Armada.Tui.Modals;
     using Armada.Tui.Routing;
@@ -25,7 +26,7 @@ namespace Armada.Tui.Screens.Ask
     /// lives in <see cref="AskController"/>, so leaving and returning keeps the conversation, its live turn, and the
     /// draft. Below 100 columns the list becomes an overlay toggled with <c>Ctrl+T</c>. <c>Esc</c> in the composer moves
     /// to the transcript (focusing the newest pending card); pressed twice while a turn runs it stops the turn.
-    /// <c>Alt+Down</c> from anywhere on the screen focuses the oldest pending card. While a proposal or a CLI tool
+    /// <c>Alt+Down</c> from anywhere on the screen focuses the oldest pending card, except on a row of the conversation list that it moves. While a proposal or a CLI tool
     /// permission request in the open conversation awaits a decision, a strip above the composer says how many and how
     /// to decide (one line per kind), worded for where focus is, and the status bar hints follow the focused control
     /// (<see cref="ComposeHints"/>). The header's CLI tools line shows the conversation's CLI tool permission policy and
@@ -154,6 +155,11 @@ namespace Armada.Tui.Screens.Ask
             Composer.Sent += (s, e) => Transcript.ReturnToTail();
             Composer.LocalCommandHandler = RunLocalCommand;
             ThreadList.CloseRequested += (s, e) => CloseOverlay();
+            ThreadList.NewRequested += (s, folderId) =>
+            {
+                CloseOverlay();
+                StartNewConversation(false, folderId.Length > 0 ? folderId : null);
+            };
             Ask.DraftChanged += OnDraftChanged;
             RebuildScope(Composer);
         }
@@ -233,10 +239,11 @@ namespace Armada.Tui.Screens.Ask
         /// Start a new conversation with an empty, focused composer (New, <c>n</c>, <c>/new</c>, <c>/clear</c>).
         /// </summary>
         /// <param name="keepCaptain">Keep the open conversation's captain.</param>
-        public void StartNewConversation(bool keepCaptain)
+        /// <param name="folderId">Folder it goes into, or null for none.</param>
+        public void StartNewConversation(bool keepCaptain, string? folderId = null)
         {
             CloseForm();
-            Ask.NewConversation(keepCaptain);
+            Ask.NewConversation(keepCaptain, folderId);
             Scope.Focus(Composer);
         }
 
@@ -402,7 +409,7 @@ namespace Armada.Tui.Screens.Ask
             {
                 if (ThreadList.RenamingId != null) return HintList.Of("Esc", "Cancel rename").Add("Enter", "Save");
                 if (ThreadList.SearchFocused) return HintList.Of("Esc", "Back to the list").Add("Enter", "Search");
-                return HintList.Of("Enter", "Open|verb").Add("n", "New").Add("/", "Search").Add(".", "Actions");
+                return ThreadList.RowHints();
             }
 
             if (Form != null && ReferenceEquals(focused, Form))
@@ -461,6 +468,8 @@ namespace Armada.Tui.Screens.Ask
                 bool selectedRequest = selected.Any(d => d.Kind == AskPendingDecisionKindEnum.CliPermission);
                 if (ReferenceEquals(Scope.Focused, Composer) && !EditingTitle && !both)
                     lines.Add(Context.Loc.T("{count, plural, one {# CLI tool request waiting for permission: Esc, then a to allow once, A to allow and remember, or d to deny (Ctrl+A for all)} other {# CLI tool requests waiting for permission: Esc, then a to allow once, A to allow and remember, or d to deny (Ctrl+A for all)}}", args));
+                else if (ListMovesRow())
+                    lines.Add(Context.Loc.T("{count, plural, one {# CLI tool request waiting for permission (Ctrl+A for all)} other {# CLI tool requests waiting for permission (Ctrl+A for all)}}", args));
                 else if (selectedRequest)
                     lines.Add(Context.Loc.T("{count, plural, one {# CLI tool request waiting for permission: a to allow once, A to allow and remember, or d to deny (Ctrl+A for all)} other {# CLI tool requests waiting for permission: a to allow once, A to allow and remember, or d to deny (Ctrl+A for all)}}", args));
                 else
@@ -479,12 +488,19 @@ namespace Armada.Tui.Screens.Ask
                 return Context.Loc.T("{count, plural, one {# action waiting for approval: Esc, then a to approve or r to deny (Ctrl+A for all)} other {# actions waiting for approval: Esc, then a to approve or r to deny (Ctrl+A for all)}}", args);
             }
 
+            if (ListMovesRow()) return Context.Loc.T("{count, plural, one {# action waiting for approval (Ctrl+A for all)} other {# actions waiting for approval (Ctrl+A for all)}}", args);
             if (selectedProposal)
             {
                 return Context.Loc.T("{count, plural, one {# action waiting for approval: a to approve or r to deny (Ctrl+A for all)} other {# actions waiting for approval: a to approve or r to deny (Ctrl+A for all)}}", args);
             }
 
             return Context.Loc.T("{count, plural, one {# action waiting for approval: Alt+Down to review it (Ctrl+A for all)} other {# actions waiting for approval: Alt+Down to review the oldest (Ctrl+A for all)}}", args);
+        }
+
+        // Alt+Down moves the row at the list's cursor there, so the strip does not offer it for the oldest approval.
+        private bool ListMovesRow()
+        {
+            return ReferenceEquals(Scope.Focused, ThreadList) && !ThreadList.AcceptsText && ThreadList.MovesRow;
         }
 
         /// <summary>
@@ -757,6 +773,7 @@ namespace Armada.Tui.Screens.Ask
             else
             {
                 string title = thread != null ? (String.IsNullOrEmpty(thread.Title) ? T("New conversation") : thread.Title) : T("New conversation");
+                if (Ask.DraftFolder != null) title += "  (" + ConversationFolderLogic.FolderPath(Ask.Folders.List.Folders, Ask.DraftFolder.Id) + ")";
                 if (thread != null && thread.Pinned) title = "^ " + title;
                 int tx = SurfaceText.Draw(surface, x0 + 1, y, title, Theme.HeaderAccent, titleWidth);
                 if (thread != null && tx + 4 < titleWidth) SurfaceText.Draw(surface, x0 + 1 + tx + 1, y, "[e]", Theme.Header.WithForeground(Theme.Muted.Foreground), 3);

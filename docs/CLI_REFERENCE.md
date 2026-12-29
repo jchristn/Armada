@@ -2437,6 +2437,7 @@ armada employee say <name> <message> [options]
 | `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `message` | The message |
 | `--conversation <ID>` | Go on with this conversation (ath_ prefix). Without it a new one starts |
+| `--folder <FOLDER>` | Put the new conversation into this folder, by id or path |
 | `--follow` | Wait until the executive has answered, and print what it says |
 | `--shared` | Share the new conversation with the owner and the members of the office. Only then may the employee keep notes of what you say, for its later wakes |
 | `--vessel <VESSEL>` | Give a new conversation this vessel (id or name) to read, in a reading dock that lands nothing |
@@ -2596,8 +2597,10 @@ Takes the paging options `--max-results`, `--skip` and `--continuation-token`.
 |---|---|
 | `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `--archived` | List archived conversations too |
+| `--folder <FOLDER>` | List only the conversations directly in this folder, by id or path, in their order |
 | `--search <TEXT>` | Text the title must hold |
 | `--shared` | List the conversations others shared with the office |
+| `--unfiled` | List only the conversations that are in no folder |
 
 ### armada executive create
 
@@ -2628,6 +2631,100 @@ armada executive create <NAME> [options]
 ```bash
 armada executive create "Product" --template VpOfProduct
 armada executive create "Product" --start dispatch --vessel my-app --dry-run
+```
+
+### armada executive folders
+
+Folders for your conversations with an executive. Nobody else sees them
+
+#### armada executive folders create
+
+Make a folder
+
+```
+armada executive folders create <name> <folder-name> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
+| `folder-name` | Name of the folder, 1 to 100 characters |
+| `--parent <FOLDER>` | Folder it goes into, by id or path. Without it the folder is at the top level |
+
+```bash
+armada executive folders create Product "Docs" --parent "Release 2.1"
+```
+
+#### armada executive folders delete
+
+Delete a folder with its subfolders and conversations; --keep-conversations moves them up one level
+
+```
+armada executive folders delete <name> <folder> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
+| `folder` | Folder id (cfl_ prefix) or path, such as "Release 2.1/Docs" |
+| `--keep-conversations` | Delete only this folder. Its conversations and subfolders move up one level |
+| `-y, --yes` | Go ahead without asking first |
+
+#### armada executive folders list
+
+List your folders as a tree, with counts and IDs
+
+```
+armada executive folders list <name>
+```
+
+| Argument or option | What it does |
+|---|---|
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
+
+#### armada executive folders move
+
+Move conversations into a folder, within it, or out of it
+
+```
+armada executive folders move <name> <conversation> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
+| `conversation` | One or more conversation ids (ath_ prefix), in the order they get |
+| `--before <CONVERSATION>` | Put them in front of this conversation of the folder |
+| `--last` | Put them at the end of the folder |
+| `--out` | Take them out of their folder |
+| `--to <FOLDER>` | Folder they go into, by id or path. They go to its top unless --before or --last is given |
+
+```bash
+armada executive folders move Product ath_example --to "Release 2.1/Docs" --last
+```
+
+#### armada executive folders update
+
+Rename a folder, move it, or show it open or closed
+
+```
+armada executive folders update <name> <folder> [options]
+```
+
+| Argument or option | What it does |
+|---|---|
+| `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
+| `folder` | Folder id (cfl_ prefix) or path, such as "Release 2.1/Docs" |
+| `--before <FOLDER>` | Put it in front of this folder, by id or path. Without --parent or --top it moves to where that folder is |
+| `--collapse` | Show it closed in every client |
+| `--expand` | Show it open in every client |
+| `--last` | Put it behind the other folders of its level |
+| `--name <TEXT>` | New name, 1 to 100 characters |
+| `--parent <FOLDER>` | Move it into this folder, by id or path, with everything in it |
+| `--top` | Move it to the top level |
+
+```bash
+armada executive folders update Product "Release 2.1/Docs" --top --last
 ```
 
 ### armada executive list
@@ -2717,6 +2814,7 @@ armada executive say <name> <message> [options]
 | `name` | Employee ID or name (for example Software Engineer or Code Reviewer) |
 | `message` | The message |
 | `--conversation <ID>` | Go on with this conversation (ath_ prefix). Without it a new one starts |
+| `--folder <FOLDER>` | Put the new conversation into this folder, by id or path |
 | `--follow` | Wait until the executive has answered, and print what it says |
 | `--shared` | Share the new conversation with the owner and the members of the office. Only then may the employee keep notes of what you say, for its later wakes |
 

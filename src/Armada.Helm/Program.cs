@@ -247,8 +247,13 @@ namespace Armada.Helm
             HelpRow("employee memory show|update|pin|unpin|remove <name> <id>", "Read, change, pin, unpin or delete a note");
             HelpRow("executive create <name>", "Create an executive (--start, --vessel, --fleet, --captain, --dry-run)");
             HelpRow("executive list | show | retire <name>", "The executives, one of them, or retire one (--successor)");
-            HelpRow("executive say <name> <message>", "Talk to an executive (--conversation, --follow)");
-            HelpRow("executive conversations <name>", "Its conversations (--search, --archived, --shared)");
+            HelpRow("executive say <name> <message>", "Talk to an executive (--conversation, --folder, --follow)");
+            HelpRow("executive conversations <name>", "Its conversations (--search, --archived, --shared, --folder, --unfiled)");
+            HelpRow("executive folders list <name>", "Your conversation folders, as a tree with their IDs");
+            HelpRow("executive folders create <name> <folder-name>", "Make a folder (--parent)");
+            HelpRow("executive folders update <name> <folder>", "Rename, move, open or close one (--name, --parent, --top, --before, --last, --collapse, --expand)");
+            HelpRow("executive folders delete <name> <folder>", "Delete a folder and what is in it (--keep-conversations, --yes)");
+            HelpRow("executive folders move <name> <conversation>...", "Move conversations (--to, --out, --before, --last)");
             HelpRow("executive members list|add|remove <name>", "The people of its office (--can-approve)");
             HelpRow("authority show <employee>", "What an employee may do without asking");
             HelpRow("authority grant <employee> <kind>", "Grant authority (--scope, --delegable, --days, --dry-run)");
@@ -598,6 +603,23 @@ namespace Armada.Helm
                 executive.AddCommand<ExecutiveSayCommand>("say")
                     .WithDescription("Say something to an executive")
                     .WithExample("executive", "say", "Product", "\"What is left for the release?\"", "--follow");
+                executive.AddBranch("folders", folders =>
+                {
+                    folders.SetDescription("Folders for your conversations with an executive. Nobody else sees them");
+                    folders.AddCommand<ExecutiveFoldersListCommand>("list")
+                        .WithDescription("List your folders as a tree, with counts and IDs");
+                    folders.AddCommand<ExecutiveFolderCreateCommand>("create")
+                        .WithDescription("Make a folder")
+                        .WithExample("executive", "folders", "create", "Product", "\"Docs\"", "--parent", "\"Release 2.1\"");
+                    folders.AddCommand<ExecutiveFolderUpdateCommand>("update")
+                        .WithDescription("Rename a folder, move it, or show it open or closed")
+                        .WithExample("executive", "folders", "update", "Product", "\"Release 2.1/Docs\"", "--top", "--last");
+                    folders.AddCommand<ExecutiveFolderDeleteCommand>("delete")
+                        .WithDescription("Delete a folder with its subfolders and conversations; --keep-conversations moves them up one level");
+                    folders.AddCommand<ExecutiveFolderMoveCommand>("move")
+                        .WithDescription("Move conversations into a folder, within it, or out of it")
+                        .WithExample("executive", "folders", "move", "Product", "ath_example", "--to", "\"Release 2.1/Docs\"", "--last");
+                });
                 executive.AddBranch("members", members =>
                 {
                     members.SetDescription("The people who may talk to an executive");

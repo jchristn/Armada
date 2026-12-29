@@ -12,6 +12,7 @@ namespace Armada.Tui.Ask
     using Armada.Client.Socket;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Tui.Ask.Folders;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Admin;
     using Armada.Tui.Screens.Kit;
@@ -82,17 +83,39 @@ namespace Armada.Tui.Ask
         /// <summary>
         /// Visible threads (pinned first, then most recent). Never null.
         /// </summary>
-        public List<Conversation> Threads { get; private set; } = new List<Conversation>();
+        public List<Conversation> Threads
+        {
+            get { return Folders.List.Unfiled.Items.ToList(); }
+        }
+
+        /// <summary>
+        /// The conversation list with its folders.
+        /// </summary>
+        public ConversationListStore Folders { get; }
+
+        /// <summary>
+        /// The folder the new conversation goes into when its first message is sent, or null.
+        /// </summary>
+        public ConversationFolder? DraftFolder
+        {
+            get { return Conversation.ConversationId == null ? ConversationFolderLogic.FindFolder(Folders.List.Folders, _DraftFolderId) : null; }
+        }
 
         /// <summary>
         /// The thread list is loading.
         /// </summary>
-        public bool ListLoading { get; private set; } = false;
+        public bool ListLoading
+        {
+            get { return Folders.Loading; }
+        }
 
         /// <summary>
         /// Thread list error, or null.
         /// </summary>
-        public string? ListError { get; private set; } = null;
+        public string? ListError
+        {
+            get { return Folders.Error; }
+        }
 
         /// <summary>
         /// Search text as typed.
@@ -110,14 +133,12 @@ namespace Armada.Tui.Ask
         public bool IncludeArchived { get; private set; } = false;
 
         /// <summary>
-        /// Last loaded thread page.
-        /// </summary>
-        public int ListPage { get; private set; } = 1;
-
-        /// <summary>
         /// More thread pages exist.
         /// </summary>
-        public bool ListHasMore { get; private set; } = false;
+        public bool ListHasMore
+        {
+            get { return Folders.List.Unfiled.More; }
+        }
 
         /// <summary>
         /// Live per-thread activity. Never null.
@@ -318,6 +339,7 @@ namespace Armada.Tui.Ask
         private bool _Started = false;
         private readonly Dictionary<string, string> _Drafts = new Dictionary<string, string>(StringComparer.Ordinal);
         private string? _NewDraftSeed = null;
+        private string? _DraftFolderId = null;
 
         #endregion
 
@@ -333,7 +355,12 @@ namespace Armada.Tui.Ask
             Context = context ?? throw new ArgumentNullException(nameof(context));
             DraftCaptainId = context.Prefs.Current.AskDraftCaptainId ?? "";
             Executives = new ExecutiveSwitcher(context);
-            Executives.Switched += (s, e) => LoadThreads(1);
+            Folders = new ConversationListStore(context, this);
+            Executives.Switched += (s, e) =>
+            {
+                _DraftFolderId = null;
+                Folders.Load();
+            };
             context.Events.Subscribe("conversation.", OnConversationEvent);
             context.Events.Subscribe(ArmadaEventTypes.TurnChanged, OnConversationEvent);
             context.Events.Subscribe(ArmadaEventTypes.EmployeeInboxChanged, OnConversationEvent);
@@ -384,7 +411,7 @@ namespace Armada.Tui.Ask
             Executives.Load();
             LoadCaptains();
             LoadQuickActions();
-            LoadThreads(1);
+            Folders.Load();
         }
 
         /// <summary>
@@ -396,7 +423,7 @@ namespace Armada.Tui.Ask
             Executives.Load();
             LoadCaptains();
             LoadQuickActions();
-            LoadThreads(1);
+            Folders.Load();
             if (Conversation.ConversationId != null) LoadConversation(Conversation.ConversationId, true);
         }
 
@@ -407,13 +434,13 @@ namespace Armada.Tui.Ask
         {
             _Started = false;
             Conversation.Reset(null);
-            Threads = new List<Conversation>();
+            Folders.Clear();
+            _DraftFolderId = null;
             Activity.Clear();
             Captains = new List<Captain>();
             Tools = null;
             _ToolsCache.Clear();
             _ToolsRequestedFor = null;
-            ListError = null;
             ConvError = null;
             _Drafts.Clear();
             _NewDraftSeed = null;
@@ -441,6 +468,7 @@ namespace Armada.Tui.Ask
             _NewDraftSeed = null;
             if (conversationId != null)
             {
+                _DraftFolderId = null;
                 Context.Prefs.Current.LastAskThreadId = conversationId;
                 LoadConversation(conversationId, same && Conversation.Thread != null);
             }
@@ -457,7 +485,8 @@ namespace Armada.Tui.Ask
         /// The open conversation keeps its draft and stays in the list.
         /// </summary>
         /// <param name="keepCaptain">Use the open conversation's captain for the new one (<c>/new</c> keeps it).</param>
-        public void NewConversation(bool keepCaptain = false)
+        /// <param name="folderId">Folder the conversation goes into, or null for none.</param>
+        public void NewConversation(bool keepCaptain = false, string? folderId = null)
         {
             string? captainId = Conversation.Thread?.CaptainId;
             if (keepCaptain && !String.IsNullOrEmpty(captainId))
@@ -474,6 +503,7 @@ namespace Armada.Tui.Ask
                 DraftChanged?.Invoke(this, "");
             }
 
+            _DraftFolderId = folderId;
             Context.Navigate(Executives.Route);
             EnsureTools();
         }
@@ -560,7 +590,7 @@ namespace Armada.Tui.Ask
                 string q = Search.Trim();
                 if (q == Query) return;
                 Query = q;
-                LoadThreads(1);
+                Folders.Load();
             }), TaskScheduler.Default);
         }
 
@@ -572,62 +602,7 @@ namespace Armada.Tui.Ask
         {
             if (IncludeArchived == value) return;
             IncludeArchived = value;
-            LoadThreads(1);
-        }
-
-        /// <summary>
-        /// Load a page of threads (page 1 replaces the list; later pages merge).
-        /// </summary>
-        /// <param name="page">Page number.</param>
-        public void LoadThreads(int page)
-        {
-            ListLoading = true;
-            ListError = null;
-            ConversationEnumerateQuery query = new ConversationEnumerateQuery();
-            query.Skip = (Math.Max(1, page) - 1) * ThreadPageSize;
-            query.MaxResults = ThreadPageSize;
-            query.Search = Query.Length > 0 ? Query : null;
-            query.IncludeArchived = IncludeArchived;
-            query.EmployeeId = Executives.ActiveId;
-            ArmadaClient client = Context.Client;
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    EnumerationResult<Conversation>? result = await client.Conversations.EnumerateAsync(query).ConfigureAwait(false);
-                    Context.Dispatcher.Post(() =>
-                    {
-                        ListLoading = false;
-                        string? openId = Conversation.ConversationId;
-                        List<Conversation> incoming = result?.Objects ?? new List<Conversation>();
-                        foreach (Conversation t in incoming)
-                        {
-                            if (t.Id == openId) t.UnreadCount = 0;
-                        }
-
-                        if (page <= 1) Threads = incoming;
-                        else Threads = AskThreadListLogic.Sort(Threads.Where(p => !incoming.Any(i => i.Id == p.Id)).Concat(incoming));
-                        ListPage = Math.Max(1, page);
-                        ListHasMore = !String.IsNullOrEmpty(result?.ContinuationToken);
-                    });
-                }
-                catch (ArmadaApiException ex)
-                {
-                    Context.Dispatcher.Post(() =>
-                    {
-                        ListLoading = false;
-                        ListError = String.IsNullOrEmpty(ex.Message) ? "Failed to load conversations." : ex.Message;
-                    });
-                }
-            });
-        }
-
-        /// <summary>
-        /// Load the next thread page.
-        /// </summary>
-        public void LoadMore()
-        {
-            if (ListHasMore && !ListLoading) LoadThreads(ListPage + 1);
+            Folders.Load();
         }
 
         /// <summary>
@@ -755,12 +730,13 @@ namespace Armada.Tui.Ask
             if (existing != null) AddOptimistic(existing, localId, trimmed);
             ArmadaClient client = Context.Client;
             string draftCaptain = DraftCaptainId;
+            ConversationFolder? draftFolder = DraftFolder;
             _ = Task.Run(async () =>
             {
                 string id;
                 try
                 {
-                    id = existing ?? await CreateConversationAsync(client, draftCaptain).ConfigureAwait(false);
+                    id = existing ?? await CreateConversationAsync(client, draftCaptain, draftFolder).ConfigureAwait(false);
                 }
                 catch (ArmadaApiException ex)
                 {
@@ -855,6 +831,7 @@ namespace Armada.Tui.Ask
             ActionBusy = true;
             string? existing = Conversation.ConversationId;
             string draftCaptain = DraftCaptainId;
+            ConversationFolder? draftFolder = DraftFolder;
             string tool = action.ToolName;
             string command = AskQuickActions.CommandOf(action);
             string json = (args ?? new JsonObject()).ToJsonString();
@@ -863,7 +840,7 @@ namespace Armada.Tui.Ask
             {
                 try
                 {
-                    string id = existing ?? await CreateConversationAsync(client, draftCaptain).ConfigureAwait(false);
+                    string id = existing ?? await CreateConversationAsync(client, draftCaptain, draftFolder).ConfigureAwait(false);
                     Proposal? proposal = await client.Conversations.RunActionAsync(id, tool, new ArmadaRawJson(json)).ConfigureAwait(false);
                     await OnUiAsync(() =>
                     {
@@ -1214,21 +1191,31 @@ namespace Armada.Tui.Ask
             ArmadaClient client = Context.Client;
             DeleteProgress.RunVoid(Context, "Deleting conversation", ct => client.Conversations.DeleteAsync(target.Id, ct), () =>
             {
-                Threads = Threads.Where(t => t.Id != target.Id).ToList();
-                foreach (ApprovalItem item in Context.Approvals.Items.Where(i => i.Kind == ApprovalKindEnum.Proposal && i.ParentId == target.Id).ToList())
-                    Context.Approvals.Remove(ApprovalKindEnum.Proposal, item.EntityId);
+                Folders.Remove(target.Id);
                 Context.Notifications.Toast(NotificationSeverityEnum.Success, Context.Loc.T("Conversation deleted."));
-                if (target.Id == Conversation.ConversationId)
-                {
-                    // Navigate first: the screen saves its draft under the deleted thread, and the new
-                    // conversation starts empty.
-                    if (Viewing) Context.Navigate(Executives.Route);
-                    Conversation.Reset(null);
-                    _Drafts[""] = "";
-                }
-
-                _Drafts.Remove(target.Id);
+                LeaveDeleted(target.Id);
             }, "The conversation could not be deleted.");
+        }
+
+        /// <summary>
+        /// A conversation is gone: forget its draft and what it waits for, and when it is open start a new one.
+        /// </summary>
+        /// <param name="conversationId">Conversation id.</param>
+        /// <exception cref="ArgumentNullException">Thrown when the id is null.</exception>
+        public void LeaveDeleted(string conversationId)
+        {
+            ArgumentNullException.ThrowIfNull(conversationId);
+            foreach (ApprovalItem item in Context.Approvals.Items.Where(i => i.Kind == ApprovalKindEnum.Proposal && i.ParentId == conversationId).ToList())
+                Context.Approvals.Remove(ApprovalKindEnum.Proposal, item.EntityId);
+            if (conversationId == Conversation.ConversationId)
+            {
+                // Navigate first: the screen saves its draft under the deleted thread, and the new conversation starts empty.
+                if (Viewing) Context.Navigate(Executives.Route);
+                Conversation.Reset(null);
+                _Drafts[""] = "";
+            }
+
+            _Drafts.Remove(conversationId);
         }
 
         /// <summary>
@@ -1278,15 +1265,16 @@ namespace Armada.Tui.Ask
         public bool MarkRead(string conversationId)
         {
             if (!Viewing || !Context.Notifications.TerminalFocused) return false;
-            foreach (Conversation t in Threads)
-            {
-                if (t.Id == conversationId) t.UnreadCount = 0;
-            }
+            bool counted = Folders.MarkedRead(conversationId);
 
             ArmadaClient client = Context.Client;
             _ = Task.Run(async () =>
             {
-                try { await client.Conversations.MarkReadAsync(conversationId).ConfigureAwait(false); }
+                try
+                {
+                    await client.Conversations.MarkReadAsync(conversationId).ConfigureAwait(false);
+                    if (counted) Context.Dispatcher.Post(() => Folders.ScheduleReload(false));
+                }
                 catch (ArmadaApiException) { }
             });
             return true;
@@ -1351,6 +1339,7 @@ namespace Armada.Tui.Ask
             }
 
             _NewDraftSeed = prompt;
+            _DraftFolderId = null;
             Context.Navigate(Executives.Route);
         }
 
@@ -1359,7 +1348,7 @@ namespace Armada.Tui.Ask
         /// </summary>
         public string? ConversationExecutiveId
         {
-            get { return Conversation.Thread?.EmployeeId ?? Executives.ActiveId; }
+            get { return Conversation.Thread?.EmployeeId ?? DraftFolder?.EmployeeId ?? Executives.ActiveId; }
         }
 
         /// <summary>
@@ -1414,6 +1403,7 @@ namespace Armada.Tui.Ask
             string? id = route.Param("id");
             string kind = EntityKind(route.Route.Pattern);
             _NewDraftSeed = ContextPrefix(route, null);
+            _DraftFolderId = null;
             Context.Navigate(Executives.Route);
             if (id == null || kind.Length == 0) return;
             ArmadaClient client = Context.Client;
@@ -1495,7 +1485,7 @@ namespace Armada.Tui.Ask
         public void HandleReconnect()
         {
             if (!Context.Session.IsSignedIn) return;
-            LoadThreads(1);
+            Folders.Load();
             string? id = Conversation.ConversationId;
             if (id != null) LoadConversation(id, true);
         }
@@ -1565,6 +1555,12 @@ namespace Armada.Tui.Ask
 
         private void OnConversationEvent(ArmadaSocketMessage message)
         {
+            if (message.Type == ArmadaEventTypes.ConversationFoldersChanged)
+            {
+                Folders.FoldersChanged(message.GetData<ConversationFoldersChangedEvent>()?.EmployeeId);
+                return;
+            }
+
             AskEvent? e = AskEventParser.Parse(message);
             if (e != null) HandleEvent(e);
         }
@@ -1586,8 +1582,7 @@ namespace Armada.Tui.Ask
 
         private void FoldThread(Conversation thread, string? openId)
         {
-            bool listed = Executives.ActiveId == null || thread.EmployeeId == Executives.ActiveId || Threads.Any(t => t.Id == thread.Id);
-            if (listed) Threads = AskThreadListLogic.ApplyUpdate(Threads, thread, Query, IncludeArchived, openId);
+            Folders.Apply(thread, openId);
         }
 
         private void RereadProposal(string conversationId, string proposalId)
@@ -1619,7 +1614,7 @@ namespace Armada.Tui.Ask
                 return;
             }
 
-            string threadTitle = Threads.FirstOrDefault(t => t.Id == proposal.ConversationId)?.Title
+            string threadTitle = ConversationFolderLogic.FindConversation(Folders.List, proposal.ConversationId)?.Title
                 ?? (Conversation.Thread != null && Conversation.Thread.Id == proposal.ConversationId ? Conversation.Thread.Title : Context.Loc.T("a conversation"));
             ApprovalItem item = new ApprovalItem();
             item.Kind = ApprovalKindEnum.Proposal;
@@ -1834,17 +1829,19 @@ namespace Armada.Tui.Ask
             });
         }
 
-        private async Task<string> CreateConversationAsync(ArmadaClient client, string draftCaptain)
+        private async Task<string> CreateConversationAsync(ArmadaClient client, string draftCaptain, ConversationFolder? draftFolder)
         {
             ConversationCreateRequest req = new ConversationCreateRequest();
             req.CaptainId = String.IsNullOrEmpty(draftCaptain) ? null : draftCaptain;
-            req.EmployeeId = Executives.ActiveId;
+            req.EmployeeId = draftFolder?.EmployeeId ?? Executives.ActiveId;
+            req.FolderId = draftFolder?.Id;
             Conversation? created = await client.Conversations.CreateAsync(req).ConfigureAwait(false);
             if (created == null) throw new ArmadaApiException("The server returned no conversation.", 500, null, null, null, "POST", "/api/v1/conversations", null, null);
             await OnUiAsync(() =>
             {
                 // The new conversation's draft (typed while it was being created) carries over to the saved thread.
                 string carried = Conversation.ConversationId == null ? ComposerDraft : "";
+                _DraftFolderId = null;
                 _Drafts.Remove("");
                 _Drafts[created.Id] = carried;
                 Conversation.Reset(created.Id);

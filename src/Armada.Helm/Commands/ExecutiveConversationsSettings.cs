@@ -28,5 +28,19 @@ namespace Armada.Helm.Commands
         [Description("List the conversations others shared with the office")]
         [CommandOption("--shared")]
         public bool Shared { get; set; } = false;
+
+        /// <summary>
+        /// Folder whose conversations are listed.
+        /// </summary>
+        [Description("List only the conversations directly in this folder, by id or path, in their order")]
+        [CommandOption("--folder <FOLDER>")]
+        public string? Folder { get; set; }
+
+        /// <summary>
+        /// Whether to list only conversations outside folders.
+        /// </summary>
+        [Description("List only the conversations that are in no folder")]
+        [CommandOption("--unfiled")]
+        public bool Unfiled { get; set; } = false;
     }
 }

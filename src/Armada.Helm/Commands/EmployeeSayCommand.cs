@@ -28,8 +28,8 @@ namespace Armada.Helm.Commands
             ArgumentNullException.ThrowIfNull(settings);
             Employee employee = await ReadSpeakerAsync(settings).ConfigureAwait(false);
             if (employee.RuntimeKind != EmployeeRuntimeKindEnum.Remote) return await base.ExecuteAsync(context, settings, cancellationToken).ConfigureAwait(false);
-            if (!String.IsNullOrWhiteSpace(settings.Conversation) || !String.IsNullOrWhiteSpace(settings.Vessel))
-                throw new ArgumentException(employee.Name + " is a remote employee: it takes a task, not a conversation, and reads no vessel. Leave out --conversation and --vessel.");
+            if (!String.IsNullOrWhiteSpace(settings.Conversation) || !String.IsNullOrWhiteSpace(settings.Vessel) || !String.IsNullOrWhiteSpace(settings.Folder))
+                throw new ArgumentException(employee.Name + " is a remote employee: it takes a task, not a conversation, and reads no vessel. Leave out --conversation, --vessel and --folder.");
             if (String.IsNullOrWhiteSpace(settings.Message)) throw new ArgumentException("The message is empty.");
             return await SendTaskAsync(employee, settings, cancellationToken).ConfigureAwait(false);
         }

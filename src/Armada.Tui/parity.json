@@ -1879,6 +1879,14 @@
     },
     {
       "kind": "api",
+      "key": "createConversationFolder",
+      "status": "implemented",
+      "tui": "ArmadaClient.ConversationFolders.CreateAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
+    },
+    {
+      "kind": "api",
       "key": "createCredential",
       "status": "implemented",
       "tui": "ArmadaClient.Credentials.CreateAsync",
@@ -2314,6 +2322,14 @@
       "key": "deleteConversation",
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.DeleteAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
+    },
+    {
+      "kind": "api",
+      "key": "deleteConversationFolder",
+      "status": "implemented",
+      "tui": "ArmadaClient.ConversationFolders.DeleteAsync",
       "workstream": "W0.2",
       "notes": "Conversations (docs/EXECUTIVES.md)"
     },
@@ -2964,6 +2980,14 @@
       "tui": "ArmadaClient.Consults.EnumerateAsync",
       "workstream": "W0.2",
       "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateConversationFolders",
+      "status": "implemented",
+      "tui": "ArmadaClient.ConversationFolders.EnumerateAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -3866,6 +3890,14 @@
       "key": "getConversationActions",
       "status": "implemented",
       "tui": "ArmadaClient.Conversations.ListActionsAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
+    },
+    {
+      "kind": "api",
+      "key": "getConversationFolder",
+      "status": "implemented",
+      "tui": "ArmadaClient.ConversationFolders.GetAsync",
       "workstream": "W0.2",
       "notes": "Conversations (docs/EXECUTIVES.md)"
     },
@@ -6159,6 +6191,14 @@
     },
     {
       "kind": "api",
+      "key": "moveConversations",
+      "status": "implemented",
+      "tui": "ArmadaClient.Conversations.MoveAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
+    },
+    {
+      "kind": "api",
       "key": "moveEmployee",
       "status": "implemented",
       "tui": "ArmadaClient.Employees.MoveAsync",
@@ -7463,6 +7503,14 @@
     },
     {
       "kind": "api",
+      "key": "updateConversationFolder",
+      "status": "implemented",
+      "tui": "ArmadaClient.ConversationFolders.UpdateAsync",
+      "workstream": "W0.2",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
+    },
+    {
+      "kind": "api",
       "key": "updateCredential",
       "status": "implemented",
       "tui": "ArmadaClient.Credentials.UpdateAsync",
@@ -7932,6 +7980,14 @@
       "tui": "AskController",
       "workstream": "W2.8",
       "notes": "Ask screen, dock, thread list badges, approvals queue"
+    },
+    {
+      "kind": "event",
+      "key": "conversation.folders.changed",
+      "status": "implemented",
+      "tui": "AskScreen",
+      "workstream": "W2.8",
+      "notes": ""
     },
     {
       "kind": "event",

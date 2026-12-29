@@ -28,12 +28,14 @@ namespace Armada.Helm.Commands
             ArgumentNullException.ThrowIfNull(settings);
             if (String.IsNullOrWhiteSpace(settings.Message)) throw new ArgumentException("The message is empty.");
             if (settings.Shared && !String.IsNullOrWhiteSpace(settings.Conversation)) throw new ArgumentException("--shared is for a new conversation. Leave out --conversation, or share that one in the dashboard.");
+            if (!String.IsNullOrWhiteSpace(settings.Folder) && !String.IsNullOrWhiteSpace(settings.Conversation)) throw new ArgumentException("--folder is for a new conversation. Leave out --conversation, or move that one with: armada executive folders move");
             Employee executive = await ReadSpeakerAsync(settings).ConfigureAwait(false);
             string conversationId;
             if (String.IsNullOrWhiteSpace(settings.Conversation))
             {
                 string? vesselId = await ReadVesselIdAsync(settings).ConfigureAwait(false);
-                Conversation? created = await PostAsync<Conversation>("/api/v1/conversations", new ConversationCreateRequest { EmployeeId = executive.Id, VesselId = vesselId, Shared = settings.Shared ? true : null }).ConfigureAwait(false);
+                string? folderId = String.IsNullOrWhiteSpace(settings.Folder) ? null : ConversationFolderFinder.Find(await ReadFoldersAsync(executive).ConfigureAwait(false), settings.Folder, executive).Id;
+                Conversation? created = await PostAsync<Conversation>("/api/v1/conversations", new ConversationCreateRequest { EmployeeId = executive.Id, VesselId = vesselId, FolderId = folderId, Shared = settings.Shared ? true : null }).ConfigureAwait(false);
                 if (created == null) return 1;
                 conversationId = created.Id;
             }

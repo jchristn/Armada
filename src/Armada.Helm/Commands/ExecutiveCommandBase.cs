@@ -1,6 +1,7 @@
 namespace Armada.Helm.Commands
 {
     using System;
+    using System.Collections.Generic;
     using System.Threading.Tasks;
     using Armada.Core.Models;
 
@@ -34,6 +35,30 @@ namespace Armada.Helm.Commands
         {
             ArgumentNullException.ThrowIfNull(executive);
             return "/api/v1/executives/" + Uri.EscapeDataString(executive.Id);
+        }
+
+        /// <summary>
+        /// Read the caller's conversation folders of an executive, in tree order.
+        /// </summary>
+        /// <param name="executive">Executive.</param>
+        /// <returns>Folders.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the executive is null.</exception>
+        protected async Task<List<ConversationFolder>> ReadFoldersAsync(Employee executive)
+        {
+            ArgumentNullException.ThrowIfNull(executive);
+            return await EnumerateAllAsync<ConversationFolder>("/api/v1/conversation-folders/enumerate", new ConversationFolderEnumerateRequest { EmployeeId = executive.Id }).ConfigureAwait(false) ?? new List<ConversationFolder>();
+        }
+
+        /// <summary>
+        /// Path of a conversation folder.
+        /// </summary>
+        /// <param name="folder">Folder.</param>
+        /// <returns>Path.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the folder is null.</exception>
+        protected static string PathOfFolder(ConversationFolder folder)
+        {
+            ArgumentNullException.ThrowIfNull(folder);
+            return "/api/v1/conversation-folders/" + Uri.EscapeDataString(folder.Id);
         }
     }
 }

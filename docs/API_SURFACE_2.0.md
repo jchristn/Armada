@@ -33,7 +33,7 @@ Client contract version: `2.1` (reported as `ContractVersion` by
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 745 | 0 |
 | WebSocket event types | 117 | 0 |
-| CLI commands | 345 | 0 |
+| CLI commands | 350 | 0 |
 | Settings keys | 566 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
@@ -1625,7 +1625,7 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada employee retune` | `<name>*` | `--dry-run`, `--duty`, `--evidence`, `--fleet`, `--instructions`, `--instructions-file`, `--json`, `--profile`, `--reason`, `--server`, `--shadow`, `--template`, `--token`, `--trial`, `--verbose`, `--vessel` |
 | `armada employee revisions` | `<name>*` | `--against`, `--continuation-token`, `--diff`, `--effect`, `--json`, `--max-results`, `--number`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada employee rollback` | `<name>*` `<number>*` | `--evidence`, `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
-| `armada employee say` | `<message>*` `<name>*` | `--conversation`, `--follow`, `--json`, `--profile`, `--server`, `--shared`, `--token`, `--verbose`, `--vessel` |
+| `armada employee say` | `<message>*` `<name>*` | `--conversation`, `--folder`, `--follow`, `--json`, `--profile`, `--server`, `--shared`, `--token`, `--verbose`, `--vessel` |
 | `armada employee show` | `<name>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada employee stage-time` | `<name>*` | `--first-response-timeout`, `--json`, `--overrun-action`, `--profile`, `--server`, `--stage-budget`, `--token`, `--verbose` |
 | `armada employee unlock` | `<name>*` | `--field`, `--json`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
@@ -1635,14 +1635,19 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada employee-template show` | `<template>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada escalation answer` | `<answer>` `<id>*` | `--json`, `--option`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada escalation list` | `<id>` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose` |
-| `armada executive conversations` | `<name>*` | `--archived`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--search`, `--server`, `--shared`, `--skip`, `--token`, `--verbose` |
+| `armada executive conversations` | `<name>*` | `--archived`, `--continuation-token`, `--folder`, `--json`, `--max-results`, `--profile`, `--search`, `--server`, `--shared`, `--skip`, `--token`, `--unfiled`, `--verbose` |
 | `armada executive create` | `<NAME>*` | `--anywhere`, `--captain`, `--description`, `--dry-run`, `--fleet`, `--headcount`, `--json`, `--owner`, `--profile`, `--reason`, `--server`, `--ship-by`, `--start`, `--start-order`, `--template`, `--title`, `--token`, `--verbose`, `--vessel` |
+| `armada executive folders create` | `<folder-name>*` `<name>*` | `--json`, `--parent`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada executive folders delete` | `<folder>*` `<name>*` | `--json`, `--keep-conversations`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
+| `armada executive folders list` | `<name>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
+| `armada executive folders move` | `<conversation>*` `<name>*` | `--before`, `--json`, `--last`, `--out`, `--profile`, `--server`, `--to`, `--token`, `--verbose` |
+| `armada executive folders update` | `<folder>*` `<name>*` | `--before`, `--collapse`, `--expand`, `--json`, `--last`, `--name`, `--parent`, `--profile`, `--server`, `--token`, `--top`, `--verbose` |
 | `armada executive list` |  | `--all`, `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada executive members add` | `<name>*` `<user>*` | `--can-approve`, `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada executive members list` | `<name>*` | `--continuation-token`, `--json`, `--max-results`, `--profile`, `--server`, `--skip`, `--token`, `--verbose` |
 | `armada executive members remove` | `<name>*` `<user>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose`, `--yes\|-y` |
 | `armada executive retire` | `<name>*` | `--json`, `--profile`, `--server`, `--successor`, `--token`, `--verbose`, `--yes\|-y` |
-| `armada executive say` | `<message>*` `<name>*` | `--conversation`, `--follow`, `--json`, `--profile`, `--server`, `--shared`, `--token`, `--verbose` |
+| `armada executive say` | `<message>*` `<name>*` | `--conversation`, `--folder`, `--follow`, `--json`, `--profile`, `--server`, `--shared`, `--token`, `--verbose` |
 | `armada executive show` | `<name>*` | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada finding dispose` | `<disposition>*` `<finding>*` | `--commit`, `--duplicate-of`, `--json`, `--objective`, `--profile`, `--reason`, `--server`, `--token`, `--verbose` |
 | `armada finding list` |  | `--all`, `--continuation-token`, `--employee`, `--json`, `--max-results`, `--mission`, `--profile`, `--server`, `--skip`, `--status`, `--token`, `--verbose`, `--voyage` |
