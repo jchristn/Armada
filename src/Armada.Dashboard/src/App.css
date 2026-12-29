@@ -1487,7 +1487,9 @@ table.table-dense td { padding-inline-start: 0.45rem; padding-inline-end: 0.45re
     display: inline-block;
 }
 
-.workspace-tree-folder-icon {
+/* A folder, of files or of conversations. */
+.folder-icon {
+    display: inline-block;
     width: 0.98rem;
     height: 0.8rem;
     flex-shrink: 0;
@@ -8342,6 +8344,10 @@ tr.row-muted td { opacity: 0.72; }
 .ask-folder-row[aria-expanded="true"] .ask-folder-chevron { transform: rotate(45deg); }
 [dir="rtl"] .ask-folder-row[aria-expanded="true"] .ask-folder-chevron { transform: rotate(-45deg); }
 .ask-folder-count { flex-shrink: 0; font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+.ask-thread-path .folder-icon, .ask-empty-sub .folder-icon { width: 0.86rem; height: 0.7rem; margin-inline-end: 0.3rem; vertical-align: -0.06rem; }
+.ask-folder-row .folder-icon, .ask-folder-naming .folder-icon, .ask-folder-choice .folder-icon { width: 1.2rem; height: 1rem; }
+.ask-folder-naming { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; padding-inline-start: 1.25rem; }
+.ask-folder-choice.is-disabled .folder-icon { color: var(--text-dim); }
 .ask-thread-path { font-size: 0.7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ask-thread-note { padding: 0.3rem 0.75rem; font-size: 0.76rem; }
 .ask-thread-note .ask-threads-more { margin: 0; }

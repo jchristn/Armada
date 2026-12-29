@@ -39,7 +39,7 @@ export function FolderRow({ folder, depth, expanded, selected, onToggle, onMenu,
         style={({ pressed }) => [styles.row, { paddingStart: spacing.sm + levelIndent(depth), opacity: pressed ? 0.7 : 1 }]}
       >
         <Icon name={expanded ? 'chevron-down' : 'chevron-forward'} size={18} color="textMuted" />
-        <Icon name={expanded ? 'folder-open-outline' : 'folder-outline'} size={18} color="primary" />
+        <Icon name="folder" size={18} color="folder" />
         <AppText variant="label" numberOfLines={1} style={[styles.name, unread > 0 ? styles.bold : null]}>{name}</AppText>
         <AppText variant="caption" muted>{count}</AppText>
         {unread > 0 ? (

@@ -126,7 +126,7 @@ function TreeBranch(props: WorkspaceTreeProps & { directoryPath: string; depth: 
                   }}
                   title={entry.isDirectory ? t('{{path}}: click to expand or collapse.', { path: entry.relativePath }) : t('{{path}}: click to open in an editor tab.', { path: entry.relativePath })}
                 >
-                  {entry.isDirectory && <span className="workspace-tree-folder-icon" aria-hidden="true" />}
+                  {entry.isDirectory && <span className="folder-icon" aria-hidden="true" />}
                   <span className="workspace-tree-entry-name">{entry.name}</span>
                   {!entry.isDirectory && !entry.isEditable && (
                     <span className="workspace-tree-chip" title={t('Read-only: this file is binary or too large to edit in Workspace. It can still be viewed.')}>RO</span>

@@ -209,6 +209,8 @@ describe('AskThreadList folders', () => {
     expect(names).toEqual(['Release', 'Docs', 'Alpha', 'Beta', 'Hiring', 'Loose']);
     expect(release()).toHaveAttribute('aria-expanded', 'true');
     expect(release()).toHaveAccessibleName('Folder Release, 3 conversations, 2 unread');
+    expect(document.querySelectorAll('[data-folder-row] .folder-icon')).toHaveLength(3);
+    expect(row(/^Alpha/).querySelector('.folder-icon')).toBeNull();
   });
 
   it('keeps names as they were written, in every language', () => {

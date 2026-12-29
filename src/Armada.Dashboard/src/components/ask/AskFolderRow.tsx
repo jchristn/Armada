@@ -36,13 +36,16 @@ export default function AskFolderRow({ folder, depth, expanded, holdsSelected, r
       style={depth > 1 ? { paddingInlineStart: `${(depth - 1) * 0.9}rem` } : undefined}
     >
       {renaming ? (
-        <AskNameForm
-          initial={name}
-          maxLength={MAX_FOLDER_NAME}
-          label={t('Folder name')}
-          title={t('Type a name and press Enter to save, or Escape to cancel. Up to 100 characters.')}
-          onDone={onNamed}
-        />
+        <div className="ask-folder-naming">
+          <span className="folder-icon" aria-hidden="true" />
+          <AskNameForm
+            initial={name}
+            maxLength={MAX_FOLDER_NAME}
+            label={t('Folder name')}
+            title={t('Type a name and press Enter to save, or Escape to cancel. Up to 100 characters.')}
+            onDone={onNamed}
+          />
+        </div>
       ) : folder && (
         <button
           type="button"
@@ -55,6 +58,7 @@ export default function AskFolderRow({ folder, depth, expanded, holdsSelected, r
           title={name}
         >
           <span className="ask-folder-chevron" aria-hidden="true" />
+          <span className="folder-icon" aria-hidden="true" />
           <span className="ask-thread-name">{name}</span>
           {unread > 0 && <span className="ask-unread-badge" aria-hidden="true" title={t('{{count}} unread', { count: unread })}>{unread > 99 ? '99+' : unread}</span>}
           <span className="ask-folder-count text-dim" aria-hidden="true">{count}</span>

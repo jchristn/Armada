@@ -70,7 +70,7 @@ export default function AskThreadRow({
               </span>
             )}
           </span>
-          {path && <span className="ask-thread-path text-dim">{path}</span>}
+          {path && <span className="ask-thread-path text-dim"><span className="folder-icon" aria-hidden="true" />{path}</span>}
           <span className="ask-thread-row-bottom text-dim">
             {working && (
               <span className="ask-thread-working" title={t('Work started from this conversation, such as a voyage or fleet action run, is still running.')}>

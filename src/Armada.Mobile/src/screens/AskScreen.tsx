@@ -339,7 +339,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
       </AppText>
       {draftFolderId ? (
         <View style={styles.draftFolder} testID="ask-draft-folder">
-          <Icon name="folder-outline" size={18} color="textMuted" />
+          <Icon name="folder" size={18} color="folder" />
           <AppText muted style={styles.draftPath}>{folderPath(folders?.list.folders ?? [], draftFolderId)}</AppText>
         </View>
       ) : null}

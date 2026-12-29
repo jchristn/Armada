@@ -929,7 +929,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
           ? t('{{name}} answers questions about your fleet. Type one, or start work with a quick action.', { name: executiveName ?? activeCaptain?.name ?? '' })
           : t('Ask anything about your fleet, or start work with a quick action.')}
       </p>
-      {draftFolder && <p className="ask-empty-sub">{t('This conversation starts in the folder {{path}}.', { path: folderPath(folders.list.folders, draftFolder.id) })}</p>}
+      {draftFolder && <p className="ask-empty-sub"><span className="folder-icon" aria-hidden="true" />{t('This conversation starts in the folder {{path}}.', { path: folderPath(folders.list.folders, draftFolder.id) })}</p>}
       <div className="ask-empty-actions">
         {quickActions.map((action) => (
           <button key={action.name} type="button" className="btn btn-sm" onClick={() => composerRef.current?.choose(action)} title={action.description ? t(action.description) : t('Put this quick action in the message box so you can fill it in and send it.')}>

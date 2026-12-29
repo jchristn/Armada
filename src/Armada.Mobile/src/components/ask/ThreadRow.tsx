@@ -74,7 +74,7 @@ export function ThreadRow({ thread, selected, activity, sharedList, actions, onS
         </View>
         {path ? (
           <View style={styles.line} testID={`ask-thread-path-${thread.id}`}>
-            <Icon name="folder-outline" size={14} color="textMuted" />
+            <Icon name="folder" size={14} color="folder" />
             <AppText variant="caption" muted numberOfLines={1} ellipsizeMode="head" style={styles.flex}>{path}</AppText>
           </View>
         ) : null}

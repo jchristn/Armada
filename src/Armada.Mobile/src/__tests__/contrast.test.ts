@@ -42,6 +42,7 @@ function pairs(name: ThemeName): Pair[] {
     out.push({ fg: 'dispute', bg, min: aa, use: 'the name of a dispute' });
     out.push({ fg: 'control', bg, min: 3, use: 'form control boundary, switch off track' });
     out.push({ fg: 'focus', bg, min: 3, use: 'focused field ring' });
+    out.push({ fg: 'folder', bg, min: 3, use: 'folder icon' });
   }
   for (const fg of ['text', 'textMuted', 'primary', 'danger', 'warning'] as Token[]) {
     out.push({ fg, bg: 'warningSurface', min: fg === 'text' ? 7 : aa, use: 'banner and alert text' });

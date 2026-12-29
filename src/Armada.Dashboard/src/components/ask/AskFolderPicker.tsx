@@ -52,6 +52,7 @@ export default function AskFolderPicker({ item, list, onMove, onCreate, onClose 
               return (
                 <label key={folder.id} data-i18n-skip="true" className={`ask-folder-choice${why ? ' is-disabled' : ''}`} style={{ paddingInlineStart: `${folder.depth * 1.1}rem` }} title={why ?? path}>
                   <input type="radio" name={groupId} checked={chosen === folder.id} disabled={!!why} aria-label={path} onChange={() => setChosen(folder.id)} />
+                  <span className="folder-icon" aria-hidden="true" />
                   <span className="ask-thread-name">{folder.name}</span>
                 </label>
               );

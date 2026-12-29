@@ -57,7 +57,7 @@ export function OrganizeRowView({ row, height, dragged, mark, refused, moves, re
           style={styles.folder}
         >
           <Icon name={expanded ? 'chevron-down' : 'chevron-forward'} size={18} color="textMuted" />
-          <Icon name={expanded ? 'folder-open-outline' : 'folder-outline'} size={18} color="primary" />
+          <Icon name="folder" size={18} color="folder" />
           <AppText variant="label" numberOfLines={1} style={styles.text}>{name}</AppText>
           <AppText variant="caption" muted>{count}</AppText>
         </Pressable>

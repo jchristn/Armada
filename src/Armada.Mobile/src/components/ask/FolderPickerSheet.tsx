@@ -58,7 +58,7 @@ export function FolderPickerSheet({ item, currentId, folders, onClose }: FolderP
               name={folder.name}
               path={path}
               depth={folder.depth}
-              icon="folder-outline"
+              icon="folder"
               selected={folder.id === findFolder(list.folders, currentId)?.id}
               disabled={!!refused}
               reason={refused && folderRefusal(t, refused)}
@@ -99,7 +99,7 @@ function PickerRow({ name, icon, onPress, testID, path = name, depth = 1, select
       testID={testID}
       style={({ pressed }) => [styles.row, { paddingStart: levelIndent(depth), borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 }]}
     >
-      <Icon name={icon} size={20} color={disabled ? 'textMuted' : 'primary'} />
+      <Icon name={icon} size={20} color={disabled ? 'textMuted' : icon === 'folder' ? 'folder' : 'primary'} />
       <View style={styles.text}>
         <AppText variant="label" muted={disabled}>{name}</AppText>
         {below.map((line) => <AppText key={line} variant="caption" muted>{line}</AppText>)}

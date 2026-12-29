@@ -25,6 +25,8 @@ export interface Palette {
   info: string;
   /** Two employees that do not agree: the dashboard's purple, so that a dispute is never taken for a warning. */
   dispute: string;
+  /** The icon of a folder: the dashboard's amber, a little deeper on light surfaces. */
+  folder: string;
   focus: string;
   overlay: string;
   badge: string;
@@ -62,6 +64,7 @@ export const palettes: Record<ThemeName, Palette> = {
     success: '#15803d',
     info: '#1d4ed8',
     dispute: '#7e22ce',
+    folder: '#c86c04',
     focus: '#1d4ed8',
     overlay: 'rgba(17,24,39,0.45)',
     badge: '#b91c1c',
@@ -86,6 +89,7 @@ export const palettes: Record<ThemeName, Palette> = {
     success: '#4ade80',
     info: '#60a5fa',
     dispute: '#c084fc',
+    folder: '#d97706',
     focus: '#93c5fd',
     overlay: 'rgba(0,0,0,0.6)',
     badge: '#dc2626',
@@ -110,6 +114,7 @@ export const palettes: Record<ThemeName, Palette> = {
     success: '#7CFC00',
     info: '#7dd3fc',
     dispute: '#d8b4fe',
+    folder: '#ffb000',
     focus: '#ffd60a',
     overlay: 'rgba(0,0,0,0.85)',
     badge: '#ffd60a',
