@@ -49,6 +49,16 @@ namespace Armada.Core.Models
         public string? EmployeeId { get; set; } = null;
 
         /// <summary>
+        /// Folder (cfl_ prefix) the person who started the conversation keeps it in, or null. Only that person gets it.
+        /// </summary>
+        public string? FolderId { get; set; } = null;
+
+        /// <summary>
+        /// Order in the folder, lowest first; 0 outside folders. Only the person who started the conversation gets it.
+        /// </summary>
+        public int FolderPosition { get; set; } = 0;
+
+        /// <summary>
         /// Vessel (vsl_ prefix) the conversation is about, or null. A conversation on a vessel runs its turns in a reading
         /// dock: a checkout of the vessel the turn can read and search, whose changes are never landed.
         /// </summary>
@@ -225,6 +235,22 @@ namespace Armada.Core.Models
         /// </summary>
         public Conversation()
         {
+        }
+
+        #endregion
+
+        #region Internal-Methods
+
+        /// <summary>
+        /// The conversation as other people may see it: without the folder its owner keeps it in.
+        /// </summary>
+        /// <returns>A copy.</returns>
+        internal Conversation ForReaders()
+        {
+            Conversation copy = (Conversation)MemberwiseClone();
+            copy.FolderId = null;
+            copy.FolderPosition = 0;
+            return copy;
         }
 
         #endregion

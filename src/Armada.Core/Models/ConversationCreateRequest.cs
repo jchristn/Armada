@@ -23,6 +23,12 @@ namespace Armada.Core.Models
         public string? EmployeeId { get; set; } = null;
 
         /// <summary>
+        /// Folder (cfl_ prefix) of the caller to start the conversation in, at the top, or null for none. It must be for the
+        /// same executive; without EmployeeId the conversation is with the executive of the folder.
+        /// </summary>
+        public string? FolderId { get; set; } = null;
+
+        /// <summary>
         /// Vessel (vsl_ prefix) the conversation is about, or null.
         /// </summary>
         public string? VesselId { get; set; } = null;

@@ -50,6 +50,11 @@ namespace Armada.Client
         public ConversationsClient Conversations { get; }
 
         /// <summary>
+        /// The caller's folders for conversations.
+        /// </summary>
+        public ConversationFoldersClient ConversationFolders { get; }
+
+        /// <summary>
         /// Auth API calls.
         /// </summary>
         public AuthClient Auth { get; }
@@ -578,6 +583,7 @@ namespace Armada.Client
             Options = options ?? throw new ArgumentNullException(nameof(options));
             _Transport = new ArmadaTransport(this, options, handler);
             Conversations = new ConversationsClient(_Transport);
+            ConversationFolders = new ConversationFoldersClient(_Transport);
             Executives = new ExecutivesClient(_Transport);
             Auth = new AuthClient(_Transport);
             Battery = new BatteryClient(_Transport);

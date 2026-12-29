@@ -90,6 +90,9 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | `FactoryResetSqliteOnly` | Factory reset works on a SQLite database only. Nothing was deleted. | Drop and create the database with its own tools while Armada is stopped, then start Armada. |
 | `FactoryResetWorkRunning` | A captain is working, so the factory reset deleted nothing. | Stop all captains, then reset again. |
 | `FilterValueInvalid` | A filter of a list query has a value the list cannot read. | Send one of the values the message names. |
+| `FolderCycle` | The move would put a folder of conversations into itself or its own branch. | Choose a folder outside its branch. |
+| `FolderFull` | The folder would hold more than 1000 conversations. | Choose another folder, or take conversations out of it. |
+| `FolderTooDeep` | Folders of conversations would be nested more than 5 levels deep. | Choose a folder nearer the top. |
 | `Frozen` | A freeze holds the scope. Work that waits for the same reason carries this code too. | Wait for the release, and do not retry. |
 | `GuardTripped` | A guard refused the act. The guard field names it, with the limit and how much is used. | Follow the row of that guard: wait, escalate or stop. |
 | `HarborNotSupported` | Discovery on a Harbor is not supported. | Import on the Admiral host. |
@@ -165,6 +168,7 @@ The exact reason an act was refused. A program that can act on the reason reads 
 | `TenantLimitExceeded` | The tenant is at a limit of its entitlements. | Remove something, or ask for a higher limit. |
 | `ThreadClosed` | The message thread is closed. | Start a new thread. |
 | `TooDeep` | The organization tree would pass its depth limit. | Choose a manager nearer the root. |
+| `TooManyFolders` | The person has 200 folders with the executive. | Delete a folder, or use one that exists. |
 | `TooManyReports` | The manager has as many direct reports as one may have. | Choose another manager. |
 | `TrialRequired` | The authority the retune rests on requires a trial. | Send the retune again with a trial or a shadow run. |
 | `TrialRunning` | The employee already has a trial or a shadow run. | Wait for it to end, or stop it. |

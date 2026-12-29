@@ -1,7 +1,7 @@
 {
   "surfaceVersion": "2.0",
   "generator": "scripts/common/generate-api-surface.sh",
-  "contractVersion": "2.0",
+  "contractVersion": "2.1",
   "rest": [
     {
       "method": "POST",
@@ -2810,6 +2810,97 @@
     },
     {
       "method": "POST",
+      "route": "/api/v1/conversation-folders",
+      "auth": "Authenticated",
+      "resource": "Conversation:Create",
+      "requestType": "ConversationFolderCreateRequest",
+      "requestRequired": true,
+      "responses": {
+        "201": "ConversationFolder",
+        "400": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Conversation folders"
+      ],
+      "summary": "Create a conversation folder",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/conversation-folders/enumerate",
+      "auth": "Authenticated",
+      "resource": "Conversation:Read",
+      "requestType": "ConversationFolderEnumerateRequest",
+      "requestRequired": false,
+      "responses": {
+        "200": "EnumerationResult<ConversationFolder>",
+        "400": ""
+      },
+      "tags": [
+        "Conversation folders"
+      ],
+      "summary": "Enumerate conversation folders",
+      "experimental": false
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/v1/conversation-folders/{id}",
+      "auth": "Authenticated",
+      "resource": "Conversation:Delete",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ConversationFolderDeleteResult",
+        "400": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Conversation folders"
+      ],
+      "summary": "Delete a conversation folder",
+      "experimental": false
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/conversation-folders/{id}",
+      "auth": "Authenticated",
+      "resource": "Conversation:Read",
+      "requestType": null,
+      "requestRequired": false,
+      "responses": {
+        "200": "ConversationFolder",
+        "404": ""
+      },
+      "tags": [
+        "Conversation folders"
+      ],
+      "summary": "Read a conversation folder",
+      "experimental": false
+    },
+    {
+      "method": "PUT",
+      "route": "/api/v1/conversation-folders/{id}",
+      "auth": "Authenticated",
+      "resource": "Conversation:Update",
+      "requestType": "ConversationFolderUpdateRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "ConversationFolder",
+        "400": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Conversation folders"
+      ],
+      "summary": "Update a conversation folder",
+      "experimental": false
+    },
+    {
+      "method": "POST",
       "route": "/api/v1/conversations",
       "auth": "Authenticated",
       "resource": "Conversation:Create",
@@ -2817,7 +2908,8 @@
       "requestRequired": false,
       "responses": {
         "201": "Conversation",
-        "400": ""
+        "400": "",
+        "409": "ApiErrorResponse"
       },
       "tags": [
         "Conversations"
@@ -2866,12 +2958,33 @@
       "requestType": "ConversationEnumerateRequest",
       "requestRequired": false,
       "responses": {
-        "200": "EnumerationResult<Conversation>"
+        "200": "EnumerationResult<Conversation>",
+        "400": "",
+        "404": ""
       },
       "tags": [
         "Conversations"
       ],
       "summary": "Enumerate conversations",
+      "experimental": false
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/conversations/move",
+      "auth": "Authenticated",
+      "resource": "Conversation:Update",
+      "requestType": "ConversationMoveRequest",
+      "requestRequired": true,
+      "responses": {
+        "200": "ConversationMoveResult",
+        "400": "",
+        "404": "",
+        "409": "ApiErrorResponse"
+      },
+      "tags": [
+        "Conversation folders"
+      ],
+      "summary": "Move conversations",
       "experimental": false
     },
     {
@@ -18078,6 +18191,11 @@
           "required": false
         },
         {
+          "name": "folderId",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "harborId",
           "type": "string",
           "required": false
@@ -18114,6 +18232,35 @@
         }
       ],
       "description": "Start a conversation with an executive: the built-in one, or the one employeeId names (enumerate executives lists them). Only you read it unless shared is true. Optionally say what it is about (vesselId, objectiveId), give it a title, choose the captain that answers, and choose where its turns run (harborId, workingDirectory).",
+      "experimental": false
+    },
+    {
+      "name": "create_conversation_folder",
+      "auth": "Authenticated",
+      "resource": "Conversation:Create",
+      "arguments": [
+        {
+          "name": "employeeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "parentFolderId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Create a folder for your conversations with one executive, at the top of its parent. Only you see your folders. They nest at most 5 levels deep.",
       "experimental": false
     },
     {
@@ -19888,6 +20035,25 @@
       "experimental": false
     },
     {
+      "name": "delete_conversation_folder",
+      "auth": "Authenticated",
+      "resource": "Conversation:Delete",
+      "arguments": [
+        {
+          "name": "folderId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "keepConversations",
+          "type": "boolean",
+          "required": false
+        }
+      ],
+      "description": "Delete a conversation folder with all of its subfolders and every conversation in them, pinned and archived ones too. With keepConversations true only the folder goes, and what it holds moves up one level. One call deletes at most 1000 conversations: call again until Complete is true, or until it deletes nothing more. Read the folder's totals first with enumerate conversation_folders.",
+      "experimental": false
+    },
+    {
       "name": "delete_dock",
       "auth": "TenantAdmin",
       "resource": "Dock:Delete",
@@ -20711,6 +20877,11 @@
           "required": false
         },
         {
+          "name": "folderId",
+          "type": "string",
+          "required": false
+        },
+        {
           "name": "guard",
           "type": "string",
           "required": false
@@ -20938,6 +21109,11 @@
         {
           "name": "turnId",
           "type": "string",
+          "required": false
+        },
+        {
+          "name": "unfiled",
+          "type": "boolean",
           "required": false
         },
         {
@@ -24469,6 +24645,30 @@
         }
       ],
       "description": "Get status of a specific mission. LastBlackBoxEntryId names its current black box entry when it failed (read it with get_blackbox). A Pending mission carries AssignmentBlocker; includeWaits adds its scheduling waits.",
+      "experimental": false
+    },
+    {
+      "name": "move_conversations",
+      "auth": "Authenticated",
+      "resource": "Conversation:Update",
+      "arguments": [
+        {
+          "name": "beforeConversationId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "conversationIds",
+          "type": "array<string>",
+          "required": true
+        },
+        {
+          "name": "folderId",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Put your conversations in a folder, change their order in it, or take them out of their folder. They go to the top in the order given, unless beforeConversationId names a place. All of them move, or none.",
       "experimental": false
     },
     {
@@ -28277,6 +28477,40 @@
       "experimental": false
     },
     {
+      "name": "update_conversation_folder",
+      "auth": "Authenticated",
+      "resource": "Conversation:Update",
+      "arguments": [
+        {
+          "name": "beforeFolderId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "collapsed",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "folderId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "parentFolderId",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "description": "Rename one of your conversation folders, collapse or expand it, or move it with everything in it. Only supplied fields change. A folder cannot move into itself or a folder below it.",
+      "experimental": false
+    },
+    {
       "name": "update_employee",
       "auth": "Authenticated",
       "resource": "Employee:Update",
@@ -30577,6 +30811,7 @@
       "create_chat_link_code",
       "create_cli_permission_rule",
       "create_conversation",
+      "create_conversation_folder",
       "create_credential",
       "create_deployment",
       "create_employee",
@@ -30633,6 +30868,7 @@
       "delete_check_run",
       "delete_cli_permission_rule",
       "delete_conversation",
+      "delete_conversation_folder",
       "delete_conversations",
       "delete_credential",
       "delete_deployment",
@@ -30742,6 +30978,7 @@
       "get_concurrency_metrics",
       "get_consult",
       "get_conversation",
+      "get_conversation_folder",
       "get_conversation_work",
       "get_credential",
       "get_credential_approvals",
@@ -30939,6 +31176,7 @@
       "list_chat_posts",
       "list_cli_permission_requests",
       "list_conversation_actions",
+      "list_conversation_folders",
       "list_conversation_messages",
       "list_conversation_tool_calls",
       "list_conversation_work",
@@ -31029,6 +31267,7 @@
       "mark_upgrade_report_seen",
       "merge_vessel_branches",
       "migrate_blackbox_storage",
+      "move_conversations",
       "move_employee",
       "offer_employee_mcp_tool",
       "open_dependent_updates",
@@ -31194,6 +31433,7 @@
       "update_chat_link",
       "update_cli_permission_rule",
       "update_conversation",
+      "update_conversation_folder",
       "update_credential",
       "update_credential_approvals",
       "update_credential_reveal_scope",
@@ -31317,6 +31557,7 @@
       "create_chat_link_code": "POST /api/v1/chat/connections/{id}/link-code",
       "create_cli_permission_rule": "POST /api/v1/cli-permissions/rules",
       "create_conversation": "POST /api/v1/conversations",
+      "create_conversation_folder": "POST /api/v1/conversation-folders",
       "create_credential": "POST /api/v1/credentials",
       "create_deployment": "POST /api/v1/deployments",
       "create_employee": "POST /api/v1/employees",
@@ -31373,6 +31614,7 @@
       "delete_check_run": "DELETE /api/v1/check-runs/{id}",
       "delete_cli_permission_rule": "DELETE /api/v1/cli-permissions/rules/{id}",
       "delete_conversation": "DELETE /api/v1/conversations/{id}",
+      "delete_conversation_folder": "DELETE /api/v1/conversation-folders/{id}",
       "delete_conversations": "POST /api/v1/conversations/delete/multiple",
       "delete_credential": "DELETE /api/v1/credentials/{id}",
       "delete_deployment": "DELETE /api/v1/deployments/{id}",
@@ -31481,6 +31723,7 @@
       "get_concurrency_metrics": "GET /api/v1/metrics/concurrency",
       "get_consult": "GET /api/v1/consults/{id}",
       "get_conversation": "GET /api/v1/conversations/{id}",
+      "get_conversation_folder": "GET /api/v1/conversation-folders/{id}",
       "get_conversation_work": "GET /api/v1/conversations/{id}/work/{workId}",
       "get_credential": "GET /api/v1/credentials/{id}",
       "get_credential_approvals": "GET /api/v1/credentials/{id}/approvals",
@@ -31678,6 +31921,7 @@
       "list_chat_posts": "POST /api/v1/chat/posts/enumerate",
       "list_cli_permission_requests": "POST /api/v1/cli-permissions/requests/enumerate",
       "list_conversation_actions": "GET /api/v1/conversations/actions",
+      "list_conversation_folders": "POST /api/v1/conversation-folders/enumerate",
       "list_conversation_messages": "POST /api/v1/conversations/{id}/messages/enumerate",
       "list_conversation_tool_calls": "POST /api/v1/conversations/{id}/tool-calls/enumerate",
       "list_conversation_work": "POST /api/v1/conversations/{id}/work/enumerate",
@@ -31768,6 +32012,7 @@
       "mark_upgrade_report_seen": "POST /api/v1/upgrade-report/seen",
       "merge_vessel_branches": "POST /api/v1/vessels/{id}/branches/merge",
       "migrate_blackbox_storage": "POST /api/v1/blackbox/storage/migrate",
+      "move_conversations": "POST /api/v1/conversations/move",
       "move_employee": "POST /api/v1/employees/{id}/move",
       "offer_employee_mcp_tool": "PUT /api/v1/employees/{id}/mcp-tool",
       "open_dependent_updates": "POST /api/v1/propagations",
@@ -31932,6 +32177,7 @@
       "update_chat_link": "PUT /api/v1/chat/links/{id}",
       "update_cli_permission_rule": "PUT /api/v1/cli-permissions/rules/{id}",
       "update_conversation": "PUT /api/v1/conversations/{id}",
+      "update_conversation_folder": "PUT /api/v1/conversation-folders/{id}",
       "update_credential": "PUT /api/v1/credentials/{id}",
       "update_credential_approvals": "PUT /api/v1/credentials/{id}/approvals",
       "update_credential_reveal_scope": "PUT /api/v1/credentials/{id}/reveal-scope",
@@ -32319,6 +32565,16 @@
           "conversationId",
           "turnId",
           "delta"
+        ],
+        "generic": false
+      },
+      {
+        "type": "conversation.folders.changed",
+        "scope": "user",
+        "hasMessage": false,
+        "payloadType": null,
+        "fields": [
+          "employeeId"
         ],
         "generic": false
       },

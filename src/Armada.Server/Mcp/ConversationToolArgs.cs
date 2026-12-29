@@ -25,6 +25,11 @@ namespace Armada.Server.Mcp
         /// <summary>Executive (emp_ prefix) to talk to, or null for the built-in one.</summary>
         public string? EmployeeId { get; set; } = null;
 
+        /// <summary>
+        /// Folder (cfl_ prefix) to start a conversation in.
+        /// </summary>
+        public string? FolderId { get; set; } = null;
+
         /// <summary>Vessel the conversation is about; empty clears it on update.</summary>
         public string? VesselId { get; set; } = null;
 

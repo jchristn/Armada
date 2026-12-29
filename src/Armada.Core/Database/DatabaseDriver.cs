@@ -980,6 +980,15 @@ namespace Armada.Core.Database
         }
 
         /// <summary>
+        /// Methods for the folders of conversations, and for the folder and place of a conversation.
+        /// </summary>
+        public IConversationFolderMethods ConversationFolders
+        {
+            get => _ConversationFolders;
+            protected set => _ConversationFolders = DuplicateEntityTranslationProxy.Wrap(value);
+        }
+
+        /// <summary>
         /// Conversation message methods.
         /// </summary>
         public IConversationMessageMethods ConversationMessages
@@ -1424,6 +1433,7 @@ namespace Armada.Core.Database
         private IVesselImportItemMethods _VesselImportItems = null!;
         private IVesselImportFleetRecommendationMethods _VesselImportFleetRecommendations = null!;
         private IConversationMethods _Conversations = null!;
+        private IConversationFolderMethods _ConversationFolders = null!;
         private IConversationMessageMethods _ConversationMessages = null!;
         private IConversationToolCallMethods _ConversationToolCalls = null!;
         private IProposalMethods _Proposals = null!;

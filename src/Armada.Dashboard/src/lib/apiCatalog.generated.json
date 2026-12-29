@@ -1,5 +1,5 @@
 {
- "contractVersion": "2.0",
+ "contractVersion": "2.1",
  "routes": [
   {
    "method": "get",
@@ -1343,6 +1343,54 @@
    "summary": "Get a consult",
    "tag": "Consults",
    "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversation-folders",
+   "summary": "Create a conversation folder",
+   "tag": "Conversation folders",
+   "requestType": "ConversationFolderCreateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversation-folders/enumerate",
+   "summary": "Enumerate conversation folders",
+   "tag": "Conversation folders",
+   "requestType": "ConversationFolderEnumerateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "delete",
+   "path": "/api/v1/conversation-folders/{id}",
+   "summary": "Delete a conversation folder",
+   "tag": "Conversation folders",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "get",
+   "path": "/api/v1/conversation-folders/{id}",
+   "summary": "Read a conversation folder",
+   "tag": "Conversation folders",
+   "requestType": "",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "put",
+   "path": "/api/v1/conversation-folders/{id}",
+   "summary": "Update a conversation folder",
+   "tag": "Conversation folders",
+   "requestType": "ConversationFolderUpdateRequest",
+   "auth": "Authenticated"
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/conversations/move",
+   "summary": "Move conversations",
+   "tag": "Conversation folders",
+   "requestType": "ConversationMoveRequest",
    "auth": "Authenticated"
   },
   {

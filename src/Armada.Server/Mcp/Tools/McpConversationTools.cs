@@ -88,6 +88,7 @@ namespace Armada.Server.Mcp.Tools
                     properties = new
                     {
                         employeeId = new { type = "string", description = "Executive (emp_ prefix) to talk to (optional; the built-in executive otherwise)" },
+                        folderId = new { type = "string", description = "Folder (cfl_ prefix) of yours to start it in, for the same executive (optional; enumerate conversation_folders lists them)" },
                         vesselId = new { type = "string", description = "Vessel the conversation is about (optional)" },
                         objectiveId = new { type = "string", description = "Objective the conversation is focused on (optional)" },
                         shared = new { type = "boolean", description = "Let the executive's owner and the members of its office read the conversation (default false)" },
@@ -102,12 +103,16 @@ namespace Armada.Server.Mcp.Tools
                     ConversationToolArgs a = Parse(args);
                     try
                     {
-                        ConversationCreateRequest request = new ConversationCreateRequest { EmployeeId = a.EmployeeId, VesselId = a.VesselId, ObjectiveId = a.ObjectiveId, Shared = a.Shared, Title = a.Title, CaptainId = a.CaptainId, HarborId = a.HarborId, WorkingDirectory = a.WorkingDirectory };
+                        ConversationCreateRequest request = new ConversationCreateRequest { EmployeeId = a.EmployeeId, FolderId = a.FolderId, VesselId = a.VesselId, ObjectiveId = a.ObjectiveId, Shared = a.Shared, Title = a.Title, CaptainId = a.CaptainId, HarborId = a.HarborId, WorkingDirectory = a.WorkingDirectory };
                         return (object)await conversations.CreateConversationAsync(McpToolHelpers.ResolveCallerContext(), request).ConfigureAwait(false);
                     }
                     catch (ArgumentException ex) when (!(ex is PagingException))
                     {
                         return (object)FromArgumentException(ex);
+                    }
+                    catch (ConversationFolderRefusedException ex)
+                    {
+                        return (object)McpToolError.FromException(ex);
                     }
                 });
 
@@ -193,7 +198,7 @@ namespace Armada.Server.Mcp.Tools
                 {
                     ConversationToolArgs a = Parse(args);
                     if (String.IsNullOrWhiteSpace(a.ConversationId)) return (object)McpToolError.InvalidArgument("conversationId is required.");
-                    bool deleted = await DeleteAsync(conversations, turns, a.ConversationId).ConfigureAwait(false);
+                    bool deleted = await new ConversationDeletion(conversations, turns).RemoveAsync(McpToolHelpers.ResolveCallerContext(), a.ConversationId).ConfigureAwait(false);
                     return deleted ? (object)new { status = "Deleted", conversationId = a.ConversationId } : McpToolError.NotFound("conversation not found");
                 });
 
@@ -328,7 +333,7 @@ namespace Armada.Server.Mcp.Tools
 
         }
 
-        private static McpToolError FromArgumentException(ArgumentException ex)
+        internal static McpToolError FromArgumentException(ArgumentException ex)
         {
             // A captain the caller cannot see is reported the same way as one that does not exist.
             if (ex is Armada.Core.Services.Ask.AskReferenceNotFoundException)
@@ -345,13 +350,6 @@ namespace Armada.Server.Mcp.Tools
         {
             if (!args.HasValue) return new ConversationToolArgs();
             return JsonSerializer.Deserialize<ConversationToolArgs>(args.Value, _JsonOptions) ?? new ConversationToolArgs();
-        }
-
-        private static async Task<bool> DeleteAsync(ConversationService conversations, AskTurnCoordinator turns, string conversationId)
-        {
-            AuthContext caller = McpToolHelpers.ResolveCallerContext();
-            if (turns.ActiveTurnId(conversationId) != null) await turns.CancelAsync(caller, conversationId).ConfigureAwait(false);
-            return await conversations.DeleteConversationAsync(caller, conversationId).ConfigureAwait(false);
         }
 
         private static async Task<bool> PendingAsync(AskTurnCoordinator turns, ConversationService conversations, AuthContext caller, string conversationId)

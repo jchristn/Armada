@@ -85,6 +85,10 @@ namespace Armada.Core.Authorization
             Add("create_conversation", "Conversation", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);
             Add("update_conversation", "Conversation", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);
             Add("delete_conversation", "Conversation", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);
+            Add("create_conversation_folder", "Conversation", ResourceOperationEnum.Create, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);
+            Add("update_conversation_folder", "Conversation", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);
+            Add("delete_conversation_folder", "Conversation", ResourceOperationEnum.Delete, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);
+            Add("move_conversations", "Conversation", ResourceOperationEnum.Update, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);
             Add("send_conversation_message", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);
             Add("cancel_turn", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);
             Add("summarize_conversation", "Conversation", ResourceOperationEnum.Execute, PermissionLevel.Authenticated, ToolActionClassEnum.Act, ToolAudienceEnum.PeopleOnly);

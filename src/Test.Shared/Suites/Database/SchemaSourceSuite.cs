@@ -169,7 +169,8 @@ namespace Test.Shared.Suites.Database
             ChatPostsSchema.Definition,
             ChatListeningSchema.Definition,
             StandingApprovalsSchema.Definition,
-            StandingOrderConversationSchema.Definition
+            StandingOrderConversationSchema.Definition,
+            ConversationFoldersSchema.Definition
         };
 
         /// <summary>

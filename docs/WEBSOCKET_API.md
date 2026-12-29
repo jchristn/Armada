@@ -1557,7 +1557,7 @@ event is about.
 
 <!-- BEGIN GENERATED: events (scripts/common/generate-api-surface.sh) -->
 
-116 events.
+117 events.
 
 | Event | Fields of `data` |
 |---|---|
@@ -1586,6 +1586,7 @@ event is about.
 | `consult.changed` | `id`, `state`, `askerEmployeeId`, `employeeId`, `lineageId` |
 | `conversation.changed` | `conversationId`, `conversation` |
 | `conversation.chunk` | `conversationId`, `turnId`, `delta` |
+| `conversation.folders.changed` | `employeeId` |
 | `conversation.message` | `conversationId`, `message` |
 | `conversation.thinking` | `conversationId`, `turnId`, `delta` |
 | `conversation.tool` | `conversationId`, `turnId`, `phase`, `id`, `name`, `arguments`, `ok`, `elapsedMs`, `result`, `permissionDenied` |
@@ -1738,7 +1739,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 
 <!-- BEGIN GENERATED: commands (scripts/common/generate-api-surface.sh) -->
 
-739 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
+745 commands. **Fields** names what fills the path; **Body** is the type of `data`, or of `query` for a command that lists. **Who** is the lowest role the route accepts.
 
 ### Collections
 
@@ -2214,6 +2215,12 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `update_conversation` | `PUT /api/v1/conversations/{id}` | `id` | `ConversationUpdateRequest` | Authenticated |
 | `delete_conversation` | `DELETE /api/v1/conversations/{id}` | `id` |  | Authenticated |
 | `delete_conversations` | `POST /api/v1/conversations/delete/multiple` |  | `DeleteMultipleRequest` | Authenticated |
+| `move_conversations` | `POST /api/v1/conversations/move` |  | `ConversationMoveRequest` | Authenticated |
+| `list_conversation_folders` | `POST /api/v1/conversation-folders/enumerate` |  | `ConversationFolderEnumerateRequest` | Authenticated |
+| `get_conversation_folder` | `GET /api/v1/conversation-folders/{id}` | `id` |  | Authenticated |
+| `create_conversation_folder` | `POST /api/v1/conversation-folders` |  | `ConversationFolderCreateRequest` | Authenticated |
+| `update_conversation_folder` | `PUT /api/v1/conversation-folders/{id}` | `id` | `ConversationFolderUpdateRequest` | Authenticated |
+| `delete_conversation_folder` | `DELETE /api/v1/conversation-folders/{id}` | `id` |  | Authenticated |
 | `list_conversation_messages` | `POST /api/v1/conversations/{id}/messages/enumerate` | `id` | `ConversationMessageEnumerateRequest` | Authenticated |
 | `send_conversation_message` | `POST /api/v1/conversations/{id}/messages` | `id` | `ConversationMessageSendRequest` | Authenticated |
 | `list_conversation_tool_calls` | `POST /api/v1/conversations/{id}/tool-calls/enumerate` | `id` | `ConversationToolCallQuery` | Authenticated |
@@ -2800,6 +2807,7 @@ Generated from `WebSocketSurface`. Do not edit between the markers.
 | `employee_revisions` | `employee_revision` | `POST /api/v1/employees/{id}/revisions/enumerate` | `id` |
 | `executives` | `executive` | `POST /api/v1/executives/enumerate` |  |
 | `conversations` | `conversation` | `POST /api/v1/conversations/enumerate` |  |
+| `conversation_folders` | `conversation_folder` | `POST /api/v1/conversation-folders/enumerate` |  |
 | `conversation_messages` | `conversation_message` | `POST /api/v1/conversations/{id}/messages/enumerate` | `id` |
 | `conversation_tool_calls` | `conversation_tool_call` | `POST /api/v1/conversations/{id}/tool-calls/enumerate` | `id` |
 | `proposals` | `proposal` | `POST /api/v1/conversations/{id}/proposals/enumerate` | `id` |

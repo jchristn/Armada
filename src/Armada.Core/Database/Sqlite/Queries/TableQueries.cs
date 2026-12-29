@@ -2994,7 +2994,8 @@ namespace Armada.Core.Database.Sqlite.Queries
                 Armada.Core.Database.ChatPostsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
                 Armada.Core.Database.ChatListeningSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
                 Armada.Core.Database.StandingApprovalsSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
-                Armada.Core.Database.StandingOrderConversationSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite)
+                Armada.Core.Database.StandingOrderConversationSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite),
+                Armada.Core.Database.ConversationFoldersSchema.Migration(Armada.Core.Enums.DatabaseTypeEnum.Sqlite)
             };
         }
 

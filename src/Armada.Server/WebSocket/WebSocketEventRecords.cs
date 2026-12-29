@@ -43,6 +43,7 @@ namespace Armada.Server.WebSocket
             { "employee.inbox.changed", "conversationId" },
             { "turn.changed", "turnId" },
             { "conversation.changed", "conversationId" },
+            { "conversation.folders.changed", "employeeId" },
             { "conversation.message", "message.id" },
             { "conversation.work", "trackedWorkId" },
             { "proposal.changed", "proposal.id" }

@@ -25,6 +25,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
             VALUES
             (@id, @tenant_id, @user_id, @employee_id, @vessel_id, @objective_id, @shared, @title, @captain_id, @cli_permission_policy, @harbor_id, @working_directory, @dock_id, @selected_playbooks_json, @summary_text, @summary_utc, @pinned, @archived, @last_message_utc, @message_count, @unread_count, @created_utc, @last_update_utc);";
 
+        // Leaves the folder and the place out: the row was read earlier, and a move made in between must stand.
         private static readonly string _Update = @"UPDATE conversations SET
             title = @title, vessel_id = @vessel_id, objective_id = @objective_id, shared = @shared, captain_id = @captain_id, harbor_id = @harbor_id, working_directory = @working_directory, dock_id = @dock_id, selected_playbooks_json = @selected_playbooks_json,
             summary_text = @summary_text, summary_utc = @summary_utc,
@@ -229,6 +230,10 @@ namespace Armada.Core.Database.Sqlite.Implementations
             if (!String.IsNullOrEmpty(request.VesselId)) conditions.Add("vessel_id = @vessel_id");
             if (!String.IsNullOrEmpty(request.ObjectiveId)) conditions.Add("objective_id = @objective_id");
             if (!request.IncludeArchived) conditions.Add("archived = @archived");
+            // A conversation whose folder no longer exists counts as outside folders, so that it is never lost from the list.
+            if (request.Unfiled) conditions.Add("(folder_id IS NULL OR NOT EXISTS (SELECT 1 FROM conversation_folders f WHERE f.id = conversations.folder_id))");
+            bool inFolder = !String.IsNullOrEmpty(request.FolderId);
+            if (inFolder) conditions.Add("folder_id = @folder_id");
             string? search = String.IsNullOrWhiteSpace(request.Search) ? null : "%" + request.Search.Trim().ToLowerInvariant() + "%";
             if (search != null) conditions.Add("LOWER(title) LIKE @search");
 
@@ -240,6 +245,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 if (!String.IsNullOrEmpty(request.VesselId)) SqliteCommandHelper.Add(cmd, "@vessel_id", request.VesselId);
                 if (!String.IsNullOrEmpty(request.ObjectiveId)) SqliteCommandHelper.Add(cmd, "@objective_id", request.ObjectiveId);
                 if (!request.IncludeArchived) SqliteCommandHelper.Add(cmd, "@archived", false);
+                if (inFolder) SqliteCommandHelper.Add(cmd, "@folder_id", request.FolderId);
                 if (search != null) SqliteCommandHelper.Add(cmd, "@search", search);
             };
 
@@ -250,7 +256,7 @@ namespace Armada.Core.Database.Sqlite.Implementations
                 await conn.OpenAsync(token).ConfigureAwait(false);
                 long total = await SqliteCommandHelper.CountAsync(conn, "SELECT COUNT(*) FROM conversations" + where + ";", bind, token).ConfigureAwait(false);
                 List<Conversation> rows = await SqliteCommandHelper.QueryAsync(conn,
-                    "SELECT * FROM conversations" + where + " ORDER BY pinned DESC, COALESCE(last_message_utc, created_utc) DESC, id DESC" + SqliteCommandHelper.Page(request.Offset, request.Limit) + ";",
+                    "SELECT * FROM conversations" + where + " ORDER BY " + (inFolder ? "folder_position, id DESC" : "pinned DESC, COALESCE(last_message_utc, created_utc) DESC, id DESC") + SqliteCommandHelper.Page(request.Offset, request.Limit) + ";",
                     bind, FromReader, token).ConfigureAwait(false);
 
                 return EnumerationResult<Conversation>.Create(request, rows, total);
@@ -417,6 +423,8 @@ namespace Armada.Core.Database.Sqlite.Implementations
             conversation.TenantId = SqliteCommandHelper.ReadString(reader["tenant_id"]);
             conversation.UserId = SqliteCommandHelper.ReadString(reader["user_id"]);
             conversation.EmployeeId = SqliteCommandHelper.ReadString(reader["employee_id"]);
+            conversation.FolderId = SqliteCommandHelper.ReadString(reader["folder_id"]);
+            conversation.FolderPosition = Convert.ToInt32(reader["folder_position"]);
             conversation.VesselId = SqliteCommandHelper.ReadString(reader["vessel_id"]);
             conversation.ObjectiveId = SqliteCommandHelper.ReadString(reader["objective_id"]);
             conversation.Shared = SqliteCommandHelper.ReadInt(reader["shared"], 0) != 0;

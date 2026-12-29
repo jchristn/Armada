@@ -14723,7 +14723,7 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 
 <!-- BEGIN GENERATED: routes (scripts/common/generate-api-surface.sh) -->
 
-894 routes.
+900 routes.
 
 | Method | Route | What it does | Body | Auth |
 |---|---|---|---|---|
@@ -14879,10 +14879,16 @@ and the section of each route say. `/openapi.json` and `/swagger` have the schem
 | PUT | `/api/v1/cli-permissions/rules/{id}` | Update a CLI permission rule | `CliPermissionRule` | TenantAdmin |
 | POST | `/api/v1/consults/enumerate` | Enumerate consults | `ConsultEnumerateRequest` | Authenticated |
 | GET | `/api/v1/consults/{id}` | Get a consult |  | Authenticated |
+| POST | `/api/v1/conversation-folders` | Create a conversation folder | `ConversationFolderCreateRequest` | Authenticated |
+| POST | `/api/v1/conversation-folders/enumerate` | Enumerate conversation folders | `ConversationFolderEnumerateRequest` | Authenticated |
+| DELETE | `/api/v1/conversation-folders/{id}` | Delete a conversation folder |  | Authenticated |
+| GET | `/api/v1/conversation-folders/{id}` | Read a conversation folder |  | Authenticated |
+| PUT | `/api/v1/conversation-folders/{id}` | Update a conversation folder | `ConversationFolderUpdateRequest` | Authenticated |
 | POST | `/api/v1/conversations` | Create a conversation | `ConversationCreateRequest` | Authenticated |
 | GET | `/api/v1/conversations/actions` | List actions |  | Authenticated |
 | POST | `/api/v1/conversations/delete/multiple` | Delete multiple conversations | `DeleteMultipleRequest` | Authenticated |
 | POST | `/api/v1/conversations/enumerate` | Enumerate conversations | `ConversationEnumerateRequest` | Authenticated |
+| POST | `/api/v1/conversations/move` | Move conversations | `ConversationMoveRequest` | Authenticated |
 | DELETE | `/api/v1/conversations/{id}` | Delete a conversation |  | Authenticated |
 | GET | `/api/v1/conversations/{id}` | Read a conversation |  | Authenticated |
 | PUT | `/api/v1/conversations/{id}` | Update a conversation | `ConversationUpdateRequest` | Authenticated |

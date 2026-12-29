@@ -26,6 +26,8 @@ namespace Armada.Core.Authorization
             // Routes
             Stores("POST /api/v1/captains/{id}/chat");
             Stores("POST /api/v1/conversations");
+            Stores("POST /api/v1/conversations/move");
+            Stores("POST /api/v1/conversation-folders");
             Stores("POST /api/v1/conversations/{id}/messages");
             Stores("POST /api/v1/conversations/{id}/cancel");
             Stores("POST /api/v1/conversations/{id}/captain-reassign");
@@ -254,6 +256,7 @@ namespace Armada.Core.Authorization
 
             // Tools
             Stores("create_conversation");
+            Stores("create_conversation_folder");
             Stores("send_conversation_message");
             Stores("cancel_turn");
             Stores("summarize_conversation");

@@ -166,7 +166,15 @@ namespace Armada.Core.Services.Ask
             conversation.UserId = auth.UserId;
             conversation.Title = String.IsNullOrWhiteSpace(request.Title) ? DefaultTitle : request.Title!;
             conversation.Shared = request.Shared == true;
-            Employee? executive = await RequireExecutiveAsync(auth, request.EmployeeId, token).ConfigureAwait(false);
+            ConversationFolder? folder = null;
+            if (!String.IsNullOrWhiteSpace(request.FolderId))
+            {
+                folder = await _Database.ConversationFolders.ReadAsync(auth.TenantId!, auth.UserId!, request.FolderId.Trim(), token).ConfigureAwait(false)
+                    ?? throw new AskReferenceNotFoundException("Folder not found: " + request.FolderId);
+            }
+
+            Employee? executive = await RequireExecutiveAsync(auth, String.IsNullOrWhiteSpace(request.EmployeeId) ? folder?.EmployeeId : request.EmployeeId, token).ConfigureAwait(false);
+            if (folder != null && !String.Equals(executive?.Id, folder.EmployeeId, StringComparison.Ordinal)) throw new ArgumentException("The folder is for another executive.");
             if (executive?.Status == EmployeeStatusEnum.Retired) throw new ArgumentException(executive.Name + " is retired. Name another employee.");
             if (executive?.RuntimeKind == EmployeeRuntimeKindEnum.Remote) throw new ArgumentException(executive.Name + " is a remote employee: an agent outside Armada, which holds no conversation here. Send it a task instead.");
             conversation.EmployeeId = executive?.Id;
@@ -182,10 +190,14 @@ namespace Armada.Core.Services.Ask
             conversation.WorkingDirectory = ValidateWorkingDirectory(request.WorkingDirectory);
             conversation.SelectedPlaybooks = ValidatePlaybooks(request.SelectedPlaybooks, conversation.VesselId);
 
+            if (folder != null && (await _Database.ConversationFolders.EnumerateConversationIdsAsync(auth.TenantId!, auth.UserId!, folder.Id, token).ConfigureAwait(false)).Count >= ConversationFolder.MaxConversations)
+                throw new ConversationFolderRefusedException(ConversationFolderRefusedException.FullCode, "A folder can hold " + ConversationFolder.MaxConversations + " conversations.");
+
             conversation = await _Database.Conversations.CreateAsync(conversation, token).ConfigureAwait(false);
+            if (folder != null) conversation = await FileNewAsync(auth, conversation, folder, token).ConfigureAwait(false);
             if (conversation.ObjectiveId != null) await LinkObjectiveAsync(auth, conversation, token).ConfigureAwait(false);
             await DecorateAsync(conversation, token).ConfigureAwait(false);
-            Emit(conversation, "conversation.changed", new { conversationId = conversation.Id, conversation });
+            EmitChanged(conversation);
             return conversation;
         }
 
@@ -381,12 +393,19 @@ namespace Armada.Core.Services.Ask
         /// <param name="request">Paging, search, and archive filter.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>A page of conversations with ActiveWorkCount and ActiveTurnId.</returns>
+        /// <exception cref="ArgumentException">Thrown when the folder filters exclude each other.</exception>
+        /// <exception cref="KeyNotFoundException">Thrown when the caller has no such folder.</exception>
         public async Task<EnumerationResult<Conversation>> EnumerateConversationsAsync(AuthContext auth, ConversationEnumerateRequest? request, CancellationToken token = default)
         {
             RequireOwner(auth);
+            bool inFolder = !String.IsNullOrWhiteSpace(request?.FolderId);
+            if (inFolder && request!.Unfiled) throw new ArgumentException("Send FolderId or Unfiled, not both.");
+            if ((inFolder || request?.Unfiled == true) && request!.SharedWithMe) throw new ArgumentException("Conversations that other people shared have no folders. Leave out FolderId and Unfiled, or SharedWithMe.");
+            if (inFolder && await _Database.ConversationFolders.ReadAsync(auth.TenantId!, auth.UserId!, request!.FolderId!, token).ConfigureAwait(false) == null) throw new KeyNotFoundException("Folder not found: " + request.FolderId);
             EnumerationResult<Conversation> result = await _Database.Conversations.EnumerateAsync(auth.TenantId!, auth.UserId!, request ?? new ConversationEnumerateRequest(), token).ConfigureAwait(false);
             Dictionary<string, int> active = await _Database.TrackedWork.CountByConversationsAsync(auth.TenantId!, result.Objects.Select(c => c.Id).ToList(), TrackedWorkStateEnum.Active, token).ConfigureAwait(false);
             foreach (Conversation conversation in result.Objects) await DecorateAsync(conversation, active.GetValueOrDefault(conversation.Id), token).ConfigureAwait(false);
+            if (request?.SharedWithMe == true) result.Objects = result.Objects.Select(c => c.ForReaders()).ToList();
             return result;
         }
 
@@ -453,7 +472,7 @@ namespace Armada.Core.Services.Ask
             if (conversation.Archived && conversation.DockId != null && ReadingDocks != null)
                 await ReadingDocks.ReleaseAsync(conversation, "archived", token).ConfigureAwait(false);
             await DecorateAsync(conversation, token).ConfigureAwait(false);
-            Emit(conversation, "conversation.changed", new { conversationId = conversation.Id, conversation });
+            EmitChanged(conversation);
             return conversation;
         }
 
@@ -513,7 +532,7 @@ namespace Armada.Core.Services.Ask
             bool updated = await _Database.Conversations.MarkReadAsync(auth.TenantId!, auth.UserId!, conversationId, token).ConfigureAwait(false);
             if (!updated) return null;
             Conversation? conversation = await GetConversationAsync(auth, conversationId, token).ConfigureAwait(false);
-            if (conversation != null) Emit(conversation, "conversation.changed", new { conversationId = conversation.Id, conversation });
+            if (conversation != null) EmitChanged(conversation);
             return conversation;
         }
 
@@ -531,7 +550,7 @@ namespace Armada.Core.Services.Ask
             bool updated = await _Database.Conversations.MarkUnreadAsync(auth.TenantId!, auth.UserId!, conversationId, token).ConfigureAwait(false);
             if (!updated) return null;
             Conversation? conversation = await GetConversationAsync(auth, conversationId, token).ConfigureAwait(false);
-            if (conversation != null) Emit(conversation, "conversation.changed", new { conversationId = conversation.Id, conversation });
+            if (conversation != null) EmitChanged(conversation);
             return conversation;
         }
 
@@ -962,7 +981,33 @@ namespace Armada.Core.Services.Ask
             Conversation? conversation = await _Database.Conversations.ReadByIdAsync(conversationId, token).ConfigureAwait(false);
             if (conversation == null) return;
             await DecorateAsync(conversation, token).ConfigureAwait(false);
-            Emit(conversation, "conversation.changed", new { conversationId = conversation.Id, conversation });
+            EmitChanged(conversation);
+        }
+
+        /// <summary>
+        /// Announce a conversation as it is now (conversation.changed). The other people of a shared one get it without the
+        /// folder its owner keeps it in.
+        /// </summary>
+        /// <param name="conversation">Conversation with its computed fields.</param>
+        public void EmitChanged(Conversation conversation)
+        {
+            if (conversation == null || String.IsNullOrEmpty(conversation.TenantId) || String.IsNullOrEmpty(conversation.UserId)) return;
+            Send(conversation.TenantId, conversation.UserId, "conversation.changed", new { conversationId = conversation.Id, conversation });
+            if (!_Readers.TryGetValue(conversation.Id, out ConversationReaders? readers)) return;
+            Conversation shown = conversation.ForReaders();
+            foreach (string reader in readers.UserIds) Send(conversation.TenantId, reader, "conversation.changed", new { conversationId = shown.Id, conversation = shown });
+        }
+
+        /// <summary>
+        /// Send an event to one person's sockets, and to nobody else's.
+        /// </summary>
+        /// <param name="tenantId">Tenant.</param>
+        /// <param name="userId">Person.</param>
+        /// <param name="eventType">Event type.</param>
+        /// <param name="payload">Payload.</param>
+        internal void EmitToOwner(string tenantId, string userId, string eventType, object payload)
+        {
+            Send(tenantId, userId, eventType, payload);
         }
 
         /// <summary>
@@ -1010,11 +1055,28 @@ namespace Armada.Core.Services.Ask
 
         #region Private-Methods
 
-        private static void RequireOwner(AuthContext auth)
+        internal static void RequireOwner(AuthContext auth)
         {
             if (auth == null) throw new ArgumentNullException(nameof(auth));
             if (String.IsNullOrEmpty(auth.TenantId) || String.IsNullOrEmpty(auth.UserId))
                 throw new UnauthorizedAccessException("Conversations require an authenticated user.");
+        }
+
+        // The conversation exists already, so one that lost its folder meanwhile starts outside folders instead of failing.
+        private async Task<Conversation> FileNewAsync(AuthContext auth, Conversation conversation, ConversationFolder folder, CancellationToken token)
+        {
+            try
+            {
+                await _Database.ConversationFolders.MoveConversationsAsync(auth.TenantId!, auth.UserId!, new[] { conversation.Id }, folder.Id, null, token).ConfigureAwait(false);
+                conversation.FolderId = folder.Id;
+                EmitToOwner(auth.TenantId!, auth.UserId!, ConversationFolderService.ChangedEvent, new { employeeId = folder.EmployeeId });
+            }
+            catch (Exception ex) when (ex is KeyNotFoundException || ex is ConversationFolderRefusedException)
+            {
+                _Logging.Info(_Header + "conversation " + conversation.Id + " starts outside folder " + folder.Id + ": " + ex.Message);
+            }
+
+            return conversation;
         }
 
         private async Task<Conversation?> ReadOwnedAsync(AuthContext auth, string conversationId, CancellationToken token)
@@ -1032,7 +1094,7 @@ namespace Armada.Core.Services.Ask
             conversation = await _Database.Conversations.ReadByIdAsync(conversationId, token).ConfigureAwait(false);
             bool readable = conversation != null && String.Equals(conversation.TenantId, auth.TenantId, StringComparison.Ordinal)
                 && await _Offices.CanReadSharedAsync(auth.UserId, conversation, token).ConfigureAwait(false);
-            return readable ? conversation : null;
+            return readable ? conversation!.ForReaders() : null;
         }
 
         private async Task<string?> RequireVesselAsync(AuthContext auth, string vesselId, CancellationToken token)
@@ -1076,7 +1138,7 @@ namespace Armada.Core.Services.Ask
             return playbooks.GroupBy(p => p.PlaybookId.Trim(), StringComparer.Ordinal).Select(g => g.First()).ToList();
         }
 
-        private async Task<Employee?> RequireExecutiveAsync(AuthContext auth, string? employeeId, CancellationToken token)
+        internal async Task<Employee?> RequireExecutiveAsync(AuthContext auth, string? employeeId, CancellationToken token)
         {
             if (String.IsNullOrWhiteSpace(employeeId)) return await _Offices.ReadBuiltInAsync(auth.TenantId, token).ConfigureAwait(false);
             // Any employee the caller can see (AG-3.13); only an executive's own rules decide who may talk to it.

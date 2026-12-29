@@ -36,6 +36,16 @@ namespace Armada.Client.Models
         public string? ObjectiveId { get; set; } = null;
 
         /// <summary>
+        /// Only the conversations directly in this folder, in its order, or null.
+        /// </summary>
+        public string? FolderId { get; set; } = null;
+
+        /// <summary>
+        /// Only the conversations outside folders.
+        /// </summary>
+        public bool Unfiled { get; set; } = false;
+
+        /// <summary>
         /// True for the conversations shared in the offices the caller owns or is a member of, instead of the caller's own.
         /// </summary>
         public bool SharedWithMe { get; set; } = false;

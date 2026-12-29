@@ -433,6 +433,12 @@ namespace Armada.Server.WebSocket
             list.Add(Call("Executives and conversations", "update_conversation", "PUT", "/conversations/{id}"));
             list.Add(Call("Executives and conversations", "delete_conversation", "DELETE", "/conversations/{id}"));
             list.Add(Call("Executives and conversations", "delete_conversations", "POST", "/conversations/delete/multiple"));
+            list.Add(Call("Executives and conversations", "move_conversations", "POST", "/conversations/move"));
+            list.Add(List("Executives and conversations", "list_conversation_folders", "/conversation-folders/enumerate"));
+            list.Add(Call("Executives and conversations", "get_conversation_folder", "GET", "/conversation-folders/{id}"));
+            list.Add(Call("Executives and conversations", "create_conversation_folder", "POST", "/conversation-folders"));
+            list.Add(Call("Executives and conversations", "update_conversation_folder", "PUT", "/conversation-folders/{id}"));
+            list.Add(Call("Executives and conversations", "delete_conversation_folder", "DELETE", "/conversation-folders/{id}"));
             list.Add(List("Executives and conversations", "list_conversation_messages", "/conversations/{id}/messages/enumerate"));
             list.Add(Call("Executives and conversations", "send_conversation_message", "POST", "/conversations/{id}/messages"));
             list.Add(List("Executives and conversations", "list_conversation_tool_calls", "/conversations/{id}/tool-calls/enumerate"));
@@ -920,6 +926,7 @@ namespace Armada.Server.WebSocket
                 Type("employee_revisions", "/employees/{id}/revisions/enumerate", "employee_revision"),
                 Type("executives", "/executives/enumerate", "executive"),
                 Type("conversations", "/conversations/enumerate", "conversation"),
+                Type("conversation_folders", "/conversation-folders/enumerate", "conversation_folder"),
                 Type("conversation_messages", "/conversations/{id}/messages/enumerate", "conversation_message"),
                 Type("conversation_tool_calls", "/conversations/{id}/tool-calls/enumerate", "conversation_tool_call"),
                 Type("proposals", "/conversations/{id}/proposals/enumerate", "proposal"),

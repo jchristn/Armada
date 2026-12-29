@@ -251,6 +251,16 @@ namespace Armada.Server.Mcp
         public string? ObjectiveId { get; set; }
 
         /// <summary>
+        /// Folder of the conversations.
+        /// </summary>
+        public string? FolderId { get; set; }
+
+        /// <summary>
+        /// True for the conversations outside folders.
+        /// </summary>
+        public bool? Unfiled { get; set; }
+
+        /// <summary>
         /// True for the conversations shared in the caller's offices.
         /// </summary>
         public bool? SharedWithMe { get; set; }

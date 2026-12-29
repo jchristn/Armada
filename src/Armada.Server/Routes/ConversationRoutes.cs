@@ -100,20 +100,30 @@ namespace Armada.Server.Routes
 
         private void RegisterConversationRoutes(Webserver app, Func<HttpContextBase, Task<AuthContext>> authenticate, IAuthorizationService authz, ConversationService conversations, AskTurnCoordinator turns, AskActionService actions)
         {
+            ConversationDeletion deletion = new ConversationDeletion(conversations, turns);
             app.Post("/api/v1/conversations/enumerate", async (ApiRequest req) =>
             {
                 AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
                 ApiErrorResponse? denied = Deny(req, ctx, authz);
                 if (denied != null) return denied;
                 ConversationEnumerateRequest request = Body<ConversationEnumerateRequest>(req) ?? new ConversationEnumerateRequest();
-                return await conversations.EnumerateConversationsAsync(ctx, request).ConfigureAwait(false);
+                try
+                {
+                    return await conversations.EnumerateConversationsAsync(ctx, request).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (RouteErrorMapper.IsMapped(ex))
+                {
+                    return RouteErrorMapper.ToResponse(req, ex);
+                }
             },
             api => api
                 .WithTag("Conversations")
                 .WithSummary("Enumerate conversations")
-                .WithDescription("Returns the caller's conversations, pinned first, then by most recent activity. SharedWithMe returns the ones other people shared in the offices the caller owns or is a member of instead. EmployeeId, VesselId and ObjectiveId narrow the list. Archived conversations are excluded unless IncludeArchived is true.")
+                .WithDescription("Returns the caller's conversations, pinned first, then by most recent activity. SharedWithMe returns the ones other people shared in the offices the caller owns or is a member of instead. EmployeeId, VesselId and ObjectiveId narrow the list. FolderId returns only the conversations directly in that folder, in the order of the folder; Unfiled returns only those outside folders; both together are 400, and a folder of another user is 404. Archived conversations are excluded unless IncludeArchived is true.")
                 .WithRequestBody(OpenApiJson.BodyFor<ConversationEnumerateRequest>("Paging, search and filters", false))
-                .WithResponse(200, OpenApiJson.For<EnumerationResult<Conversation>>("A page of conversations")));
+                .WithResponse(200, OpenApiJson.For<EnumerationResult<Conversation>>("A page of conversations"))
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
+                .WithResponse(404, OpenApiResponseMetadata.NotFound()));
 
             app.Post("/api/v1/conversations", async (ApiRequest req) =>
             {
@@ -132,15 +142,20 @@ namespace Armada.Server.Routes
                 {
                     return Error(req, 400, ApiResultEnum.BadRequest, UserFacingExceptionMessage.For(ex));
                 }
+                catch (ConversationFolderRefusedException ex)
+                {
+                    return RouteErrorMapper.ToResponse(req, ex);
+                }
             },
             api => api
                 .WithTag("Conversations")
                 .WithSummary("Create a conversation")
-                .WithDescription("Creates a conversation with an executive: EmployeeId, or the built-in executive without one. Only the caller reads it unless Shared is true, which lets the owner and the members of the office read it and write in it too. VesselId and ObjectiveId say what it is about. The title defaults to \"New conversation\" and is replaced by the first message. "
-                    + "HarborId (a Harbor in the caller's tenant) runs every turn on that Harbor's machine; WorkingDirectory (at most 1024 characters, a leading ~ is that machine's home directory) is the folder the captain runs in. Returns 400 for an unknown executive, vessel, objective, captain or Harbor, or a directory that is too long.")
+                .WithDescription("Creates a conversation with an executive: EmployeeId, or the built-in executive without one. Only the caller reads it unless Shared is true, which lets the owner and the members of the office read it and write in it too. VesselId and ObjectiveId say what it is about. FolderId starts it at the top of one of the caller's folders, with the executive of the folder. The title defaults to \"New conversation\" and is replaced by the first message. "
+                    + "HarborId (a Harbor in the caller's tenant) runs every turn on that Harbor's machine; WorkingDirectory (at most 1024 characters, a leading ~ is that machine's home directory) is the folder the captain runs in. Returns 400 for an unknown executive, folder, vessel, objective, captain or Harbor, a folder of another executive, or a directory that is too long, and 409 for a full folder.")
                 .WithRequestBody(OpenApiJson.BodyFor<ConversationCreateRequest>("Optional executive, focus, title, sharing, captain, Harbor and working directory", false))
                 .WithResponse(201, OpenApiJson.For<Conversation>("The created conversation"))
-                .WithResponse(400, OpenApiResponseMetadata.BadRequest()));
+                .WithResponse(400, OpenApiResponseMetadata.BadRequest())
+                .WithResponse(409, OpenApiJson.For<ApiErrorResponse>("The folder is full")));
 
             // Before the route with an id, which would take it.
             app.Get("/api/v1/conversations/actions", async (ApiRequest req) =>
@@ -212,9 +227,7 @@ namespace Armada.Server.Routes
                 AuthContext ctx = await authenticate(req.Http).ConfigureAwait(false);
                 ApiErrorResponse? denied = Deny(req, ctx, authz);
                 if (denied != null) return denied;
-                string id = req.Parameters["id"];
-                if (turns.ActiveTurnId(id) != null) await turns.CancelAsync(ctx, id).ConfigureAwait(false);
-                bool deleted = await conversations.DeleteConversationAsync(ctx, id).ConfigureAwait(false);
+                bool deleted = await deletion.RemoveAsync(ctx, req.Parameters["id"]).ConfigureAwait(false);
                 if (!deleted) return Error(req, 404, ApiResultEnum.NotFound, "Conversation not found");
                 req.Http.Response.StatusCode = 204;
                 return null;
@@ -253,8 +266,7 @@ namespace Armada.Server.Routes
                         continue;
                     }
 
-                    if (turns.ActiveTurnId(id) != null) await turns.CancelAsync(ctx, id).ConfigureAwait(false);
-                    bool deleted = await conversations.DeleteConversationAsync(ctx, id).ConfigureAwait(false);
+                    bool deleted = await deletion.RemoveAsync(ctx, id).ConfigureAwait(false);
                     if (!deleted)
                     {
                         result.Skipped.Add(new DeleteMultipleSkipped(id, "Not found"));

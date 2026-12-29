@@ -318,6 +318,10 @@ namespace Armada.Server.Mcp
             if (vesselHealthService != null) McpVesselHealthTools.Register(register, vesselHealthService);
             McpCliPermissionTools.Register(register, database, cliPermissionService);
             McpConversationTools.Register(register, askThreads, askTurns, askActions);
+            bool converses = askThreads != null && askTurns != null;
+            McpConversationFolderTools.Register(register,
+                converses ? new Armada.Core.Services.Ask.ConversationFolderService(database, askThreads!, logging ?? new SyslogLogging.LoggingModule()) : null,
+                converses ? new ConversationDeletion(askThreads!, askTurns!) : null);
             McpInboxTools.Register(register, askActions == null ? null : new InboxAnswers(database, askActions, logging ?? new SyslogLogging.LoggingModule()), askActions?.Decisions);
             McpMissionReviewTools.Register(register, database, missionService);
             McpStageOutcomeTools.Register(register, stageOutcomes);
@@ -442,6 +446,7 @@ namespace Armada.Server.Mcp
             if (vesselHealthService != null) RegisterCatalogGroup("Armada MCP / Vessel Health", register => McpVesselHealthTools.Register(register, vesselHealthService));
             RegisterCatalogGroup("Armada MCP / CLI Permissions", register => McpCliPermissionTools.Register(register, database, cliPermissionService));
             RegisterCatalogGroup("Armada MCP / Conversations", register => McpConversationTools.Register(register, null, null, null));
+            RegisterCatalogGroup("Armada MCP / Conversation Folders", register => McpConversationFolderTools.Register(register, null, null));
             RegisterCatalogGroup("Armada MCP / Inbox", register => McpInboxTools.Register(register, null, null));
             RegisterCatalogGroup("Armada MCP / Review Gates", register => McpMissionReviewTools.Register(register, database, null));
             RegisterCatalogGroup("Armada MCP / Stage Outcomes", register => McpStageOutcomeTools.Register(register, null));

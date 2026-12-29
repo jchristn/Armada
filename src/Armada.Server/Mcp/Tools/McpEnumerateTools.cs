@@ -32,7 +32,7 @@ namespace Armada.Server.Mcp.Tools
         public const string EntityTypes = "What to list. Work: voyages, missions, jobs, docks, merge_queue, check_runs, releases, deployments, incidents, objectives, events, artifacts (files that are not commits), scratch_workspaces. "
             + "Places: fleets, vessels, vessel_health, vessel_import_batch. Captains: captains, harbors, runtime_logins, model_endpoints, captain_selection_decision (needs missionId), captain_selection_candidate (needs decisionId). "
             + "Organization: memories, executives, employees, employee_revisions (needs employeeId), employee_templates, employee_template_library, hire_requests, team_connections, peers, trials, standing_orders, wakes, freezes, budgets, reports. "
-            + "Talk: inbox (what needs you, most urgent first), conversations, conversation_messages, conversation_tool_calls and proposals (each needs conversationId), agent_tasks, consults, messages, message_threads, escalations, disputes, findings. "
+            + "Talk: inbox (what needs you, most urgent first), conversations, conversation_folders (yours, as a tree), conversation_messages, conversation_tool_calls and proposals (each needs conversationId), agent_tasks, consults, messages, message_threads, escalations, disputes, findings. "
             + "History: lineages, guard_events, agent_audit (what runs did), reveals, secret_uses, blackbox (failures). Publishing: registries, publish_intents, propagations, outward_posts. "
             + "Configuration: prompt_templates, pipelines, playbooks, workflow_profiles, project_profiles, skills, runbooks, runbook_executions, fleet_action, fleet_action_run, fleet_action_run_target (needs runId), triggers, trigger_fires (needs triggerId), tool_servers, notification_endpoints, cli_permission_rules, cli_permission_requests, secrets (never a value), secret_grants, chat_connections, chat_links, chat_people, chat_posts (Slack and Teams)";
 
@@ -101,7 +101,7 @@ namespace Armada.Server.Mcp.Tools
                         missionId = new { type = "string" },
                         releaseId = new { type = "string", description = "Of publish_intents, propagations, outward_posts" },
                         decisionId = new { type = "string" },
-                        employeeId = new { type = "string", description = "Employee the rows belong to, or the executive of conversations" },
+                        employeeId = new { type = "string", description = "Employee the rows belong to, or the executive of conversations and conversation_folders" },
                         parentEmployeeId = new { type = "string", description = "Only the direct reports of this one" },
                         duty = new { type = "string", @enum = Enum.GetNames<DutyEnum>() },
                         rootKind = new { type = "string", @enum = Enum.GetNames<LineageRootKindEnum>(), description = "What started the lineage" },
@@ -145,6 +145,8 @@ namespace Armada.Server.Mcp.Tools
                         turnId = new { type = "string", description = "Running turn whose tool calls to list" },
                         beforeSequence = new { type = "integer", description = "Conversation messages before this sequence number" },
                         objectiveId = new { type = "string" },
+                        folderId = new { type = "string", description = "Conversations directly in this folder, in its order" },
+                        unfiled = new { type = "boolean", description = "Only conversations outside folders" },
                         sharedWithMe = new { type = "boolean", description = "Conversations that others shared in your offices, instead of yours" },
                         includeArchived = new { type = "boolean", description = "Archived conversations too" },
                         includeOutput = new { type = "boolean", description = "Output texts of fleet_action_run_target; otherwise their lengths" },
@@ -253,6 +255,11 @@ namespace Armada.Server.Mcp.Tools
                         case "conversations":
                         case "conversation":
                             return await McpConversationLists.EnumerateAsync(conversations, callerCtx, "conversations", request, query).ConfigureAwait(false);
+                        case "conversation_folders":
+                        case "conversation_folder":
+                            if (conversations == null) return (object)McpToolError.Unavailable(McpConversationTools.UnavailableMessage);
+                            return (object)await new Armada.Core.Services.Ask.ConversationFolderService(database, conversations, new SyslogLogging.LoggingModule())
+                                .EnumerateAsync(callerCtx, request.ApplyTo(new ConversationFolderEnumerateRequest { EmployeeId = request.EmployeeId })).ConfigureAwait(false);
                         case "conversation_messages":
                         case "conversation_message":
                             return await McpConversationLists.EnumerateAsync(conversations, callerCtx, "conversation_messages", request, query).ConfigureAwait(false);

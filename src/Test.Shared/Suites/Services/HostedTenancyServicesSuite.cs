@@ -332,8 +332,9 @@ namespace Test.Shared.Suites.Services
                     UserMaster person = await testDb.Driver.Users.CreateAsync(new UserMaster(gone.Id, "person@gone.example", "password")).ConfigureAwait(false);
                     await testDb.Driver.Missions.CreateAsync(new Mission("done") { TenantId = gone.Id, UserId = person.Id, Status = MissionStatusEnum.Complete }).ConfigureAwait(false);
                     await testDb.Driver.Pipelines.CreateAsync(new Pipeline("own-pipeline") { TenantId = gone.Id }).ConfigureAwait(false);
+                    await testDb.Driver.ConversationFolders.CreateAsync(new ConversationFolder { TenantId = gone.Id, UserId = person.Id, EmployeeId = "emp_gone", Name = "Private" }).ConfigureAwait(false);
                     TenantPurgeReceipt receipt = (await new TenantPurgeService(testDb.Driver, null, Logging()).PurgeAsync(gone.Id).ConfigureAwait(false))!;
-                    foreach (string table in new[] { "budgets", "lineage_retrospectives", "lineage_retrospective_employees" })
+                    foreach (string table in new[] { "conversation_folders", "budgets", "lineage_retrospectives", "lineage_retrospective_employees" })
                         AssertEqual(1L, receipt.Tables.Where(t => t.Table == table).Sum(t => t.Rows), table);
                 }
             }));

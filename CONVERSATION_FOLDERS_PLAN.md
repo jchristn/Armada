@@ -1,6 +1,6 @@
 # Conversation Folders Plan (v2.1.0)
 
-Status: decisions made, nothing built. Written 2026-12-29 against `main` at `cbcb01839`.
+Status: being built, see the ticks under Work order. Written 2026-12-29 against `main` at `cbcb01839`.
 Branch: `feature/v2.1.0`, created as the first step. All work happens there.
 Release: Armada 2.1.0. Joel asked for this version number and for every version surface to say it.
 
@@ -351,15 +351,15 @@ the major part is compared, so 2.0 and 2.1 clients and servers keep working toge
 
 ## Work order
 
-- [ ] **0. Branch.** From an up-to-date `main`: `git switch -c feature/v2.1.0`, commit this plan, push the branch. Work in
+- [x] **0. Branch.** From an up-to-date `main`: `git switch -c feature/v2.1.0`, commit this plan, push the branch. Work in
   `~/Code/Armada`. Any extra worktree goes in the session scratchpad, never in `~/Code`.
-- [ ] **1. Version.** Everything in the section above. Done when `Services.ReleaseVersion` passes, a build
+- [x] **1. Version.** Everything in the section above. Done when `Services.ReleaseVersion` passes, a build
   reports 2.1.0, and the remaining mentions of 2.0.0 have each been looked at.
-- [ ] **2. Storage.** Migration 322 in both `TableQueries.cs` lists and in `Database.SchemaSource`, models, prefix, folder
+- [x] **2. Storage.** Migration 322 in both `TableQueries.cs` lists and in `Database.SchemaSource`, models, prefix, folder
   methods, conversation columns. Done when the suites pass on SQLite and PostgreSQL.
-- [ ] **3. Services.** Tree rules, `ConversationFolderService`, `ConversationDeletion` with its three existing callers, the
+- [x] **3. Services.** Tree rules, `ConversationFolderService`, `ConversationDeletion` with its three existing callers, the
   event, the payload copy for office members.
-- [ ] **4. REST, MCP, WebSocket.** Routes, tools, registries, `generate-api-surface.sh`. Done when a nested tree can be built,
+- [x] **4. REST, MCP, WebSocket.** Routes, tools, registries, `generate-api-surface.sh`. Done when a nested tree can be built,
   filled, rearranged and deleted with curl and with an MCP client.
 - [ ] **5. SDKs** and the shared TypeScript module with its tests.
 - [ ] **6. Dashboard.** First everything without dragging, then dragging.

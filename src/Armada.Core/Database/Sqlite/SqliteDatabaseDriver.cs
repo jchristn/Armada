@@ -140,6 +140,7 @@ namespace Armada.Core.Database.Sqlite
             VesselImportItems = new VesselImportItemMethods(this, _Settings, _Logging);
             VesselImportFleetRecommendations = new VesselImportFleetRecommendationMethods(this, _Settings, _Logging);
             Conversations = new ConversationMethods(this, _Settings, _Logging);
+            ConversationFolders = new ConversationFolderMethods(new SqliteBlackBoxSqlDialect(this));
             ConversationMessages = new ConversationMessageMethods(this, _Settings, _Logging);
             ConversationToolCalls = new ConversationToolCallMethods(this, _Settings, _Logging);
             Proposals = new ProposalMethods(this);
@@ -317,6 +318,7 @@ namespace Armada.Core.Database.Sqlite
             VesselImportItems = new VesselImportItemMethods(this, _Settings, _Logging);
             VesselImportFleetRecommendations = new VesselImportFleetRecommendationMethods(this, _Settings, _Logging);
             Conversations = new ConversationMethods(this, _Settings, _Logging);
+            ConversationFolders = new ConversationFolderMethods(new SqliteBlackBoxSqlDialect(this));
             ConversationMessages = new ConversationMessageMethods(this, _Settings, _Logging);
             ConversationToolCalls = new ConversationToolCallMethods(this, _Settings, _Logging);
             Proposals = new ProposalMethods(this);

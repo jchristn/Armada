@@ -312,6 +312,11 @@ namespace Armada.Core
         public static readonly string ConversationIdPrefix = "ath_";
 
         /// <summary>
+        /// ID prefix for folders of conversations.
+        /// </summary>
+        public static readonly string ConversationFolderIdPrefix = "cfl_";
+
+        /// <summary>
         /// ID prefix for CLI permission requests (a CLI captain's permission prompt routed to Armada).
         /// </summary>
         public static readonly string CliPermissionRequestIdPrefix = "cpr_";

@@ -183,6 +183,10 @@ namespace Armada.Server
             new SkillRoutes(_Components.Database, ArmadaServer.JsonOptions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);
 
+            // Folders of conversations
+            new ConversationFolderRoutes(new Armada.Core.Services.Ask.ConversationFolderService(_Components.Database, _Components.Conversations, _Components.Logging), new Armada.Server.Ask.ConversationDeletion(_Components.Conversations, _Components.AskTurns))
+                .Register(_Components.App, authenticate, _Components.AuthorizationService);
+
             // Ask Armada assistant
             new ConversationRoutes(_Components.CaptainChat, ArmadaServer.JsonOptions, _Components.Conversations, _Components.AskTurns, _Components.AskActions)
                 .Register(_Components.App, authenticate, _Components.AuthorizationService);

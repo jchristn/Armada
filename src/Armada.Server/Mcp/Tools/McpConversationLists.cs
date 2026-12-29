@@ -29,6 +29,8 @@ namespace Armada.Server.Mcp.Tools
                 list.EmployeeId = request.EmployeeId;
                 list.VesselId = request.VesselId;
                 list.ObjectiveId = request.ObjectiveId;
+                list.FolderId = request.FolderId;
+                list.Unfiled = request.Unfiled == true;
                 list.SharedWithMe = request.SharedWithMe == true;
                 list.IncludeArchived = request.IncludeArchived == true;
                 return await conversations.EnumerateConversationsAsync(caller, list).ConfigureAwait(false);

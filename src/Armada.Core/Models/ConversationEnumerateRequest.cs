@@ -40,6 +40,17 @@ namespace Armada.Core.Models
         /// </summary>
         public string? ObjectiveId { get; set; } = null;
 
+        /// <summary>
+        /// Folder (cfl_ prefix) whose conversations to return, in the order of the folder, or null. Conversations in its
+        /// subfolders are not included.
+        /// </summary>
+        public string? FolderId { get; set; } = null;
+
+        /// <summary>
+        /// True for only the conversations outside folders. Default false, which returns all of them whether in a folder or not.
+        /// </summary>
+        public bool Unfiled { get; set; } = false;
+
         #endregion
 
         #region Constructors-and-Factories

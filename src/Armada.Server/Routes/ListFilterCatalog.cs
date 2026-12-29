@@ -149,6 +149,7 @@ namespace Armada.Server.Routes
                 Post("/executives/enumerate", typeof(EmployeeEnumerateRequest), With(new string[] { "*", "-hasOffice", "status" }, _Dates)),
                 Post("/executives/{id}/members/enumerate", query),
                 Post("/conversations/enumerate", typeof(ConversationEnumerateRequest), "*").PostReads(ListPostQuerystringEnum.Nothing),
+                Post("/conversation-folders/enumerate", typeof(ConversationFolderEnumerateRequest), "*").PostReads(ListPostQuerystringEnum.Nothing),
                 Post("/conversations/{id}/messages/enumerate", typeof(ConversationMessageEnumerateRequest), "*").PostReads(ListPostQuerystringEnum.Nothing),
                 Post("/conversations/{id}/tool-calls/enumerate", typeof(ConversationToolCallQuery), "*", "order"),
                 Post("/conversations/{id}/proposals/enumerate", query, "status", "order"),

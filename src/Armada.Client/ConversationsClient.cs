@@ -53,6 +53,8 @@ namespace Armada.Client
             if (!String.IsNullOrEmpty(q.EmployeeId)) body["EmployeeId"] = q.EmployeeId;
             if (!String.IsNullOrEmpty(q.VesselId)) body["VesselId"] = q.VesselId;
             if (!String.IsNullOrEmpty(q.ObjectiveId)) body["ObjectiveId"] = q.ObjectiveId;
+            if (!String.IsNullOrEmpty(q.FolderId)) body["FolderId"] = q.FolderId;
+            if (q.Unfiled) body["Unfiled"] = true;
             if (q.SharedWithMe) body["SharedWithMe"] = true;
             return _Transport.PostAsync<EnumerationResult<Conversation>>("/api/v1/conversations/enumerate", body, null, token);
         }
@@ -71,6 +73,7 @@ namespace Armada.Client
             if (data != null && !String.IsNullOrEmpty(data.Title)) body["Title"] = data.Title;
             if (data != null && !String.IsNullOrEmpty(data.CaptainId)) body["CaptainId"] = data.CaptainId;
             if (data != null && !String.IsNullOrEmpty(data.EmployeeId)) body["EmployeeId"] = data.EmployeeId;
+            if (data != null && !String.IsNullOrEmpty(data.FolderId)) body["FolderId"] = data.FolderId;
             if (data != null && !String.IsNullOrEmpty(data.VesselId)) body["VesselId"] = data.VesselId;
             if (data != null && !String.IsNullOrEmpty(data.ObjectiveId)) body["ObjectiveId"] = data.ObjectiveId;
             if (data != null && data.Shared.HasValue) body["Shared"] = data.Shared.Value;
@@ -132,6 +135,28 @@ namespace Armada.Client
         public Task<Conversation?> SetCommandPolicyAsync(string id, CliPermissionPolicyEnum? policy, CancellationToken token = default)
         {
             return UpdateAsync(id, new ConversationUpdateRequest { CliPermissionPolicy = policy, CliPermissionPolicySpecified = true }, token);
+        }
+
+        /// <summary>
+        /// Dashboard <c>moveConversations</c>: POST /api/v1/conversations/move. Puts conversations in a folder, changes their
+        /// order in it, or takes them out.
+        /// </summary>
+        /// <param name="conversationIds">Conversations, in the order they get.</param>
+        /// <param name="folderId">Folder, or null to take them out of theirs.</param>
+        /// <param name="beforeConversationId">Conversation in the folder to put them in front of; null for the top, empty for the end.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>What moved.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="conversationIds"/> is null.</exception>
+        /// <exception cref="ArmadaApiException">Thrown for a non-success response, timeout, or transport failure.</exception>
+        [DashboardExport("moveConversations")]
+        public Task<ConversationMoveResult?> MoveAsync(IEnumerable<string> conversationIds, string? folderId, string? beforeConversationId = null, CancellationToken token = default)
+        {
+            if (conversationIds == null) throw new ArgumentNullException(nameof(conversationIds));
+            Dictionary<string, object?> body = new Dictionary<string, object?>();
+            body["ConversationIds"] = new List<string>(conversationIds);
+            body["FolderId"] = folderId;
+            if (beforeConversationId != null) body["BeforeConversationId"] = beforeConversationId;
+            return _Transport.PostAsync<ConversationMoveResult>("/api/v1/conversations/move", body, null, token);
         }
 
         /// <summary>

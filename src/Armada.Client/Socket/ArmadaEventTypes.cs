@@ -132,6 +132,9 @@ namespace Armada.Client.Socket
         /// <summary>conversation.changed: a conversation changed (<see cref="ConversationChangedEvent"/>).</summary>
         public const string ConversationChanged = "conversation.changed";
 
+        /// <summary>conversation.folders.changed: the caller's folders for an executive changed (<see cref="ConversationFoldersChangedEvent"/>).</summary>
+        public const string ConversationFoldersChanged = "conversation.folders.changed";
+
         /// <summary>mission.status_changed: a mission's status changed, with typed <c>status</c> and <c>previousStatus</c> (<see cref="MissionStatusChangedEvent"/>).</summary>
         public const string MissionStatusChanged = "mission.status_changed";
 

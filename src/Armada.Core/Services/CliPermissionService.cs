@@ -822,7 +822,7 @@ namespace Armada.Core.Services
                 Conversation? decorated = await Conversations.GetConversationAsync(caller, thread.Id, token).ConfigureAwait(false);
                 if (decorated != null)
                 {
-                    Conversations.Emit(decorated, "conversation.changed", new { conversationId = decorated.Id, conversation = decorated });
+                    Conversations.EmitChanged(decorated);
                     return decorated;
                 }
             }

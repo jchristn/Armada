@@ -253,6 +253,10 @@ namespace Test.Shared.Infrastructure.OpenApi
             Step("POST", "conversations", "{\"Title\":\"Tour\",\"CaptainId\":\"{{captains}}\"}", "conversations"),
             Step("PUT", "conversations/{id}", "{\"Title\":\"Tour two\",\"CliPermissionPolicy\":\"Refuse\"}"),
             Step("POST", "conversations/{id}/read"),
+            Step("POST", "conversation-folders", "{\"Name\":\"Tour\"}", "conversation-folders"),
+            Step("GET", "conversation-folders/{id}"),
+            Step("PUT", "conversation-folders/{id}", "{\"Collapsed\":true}"),
+            Step("POST", "conversations/move", "{\"ConversationIds\":[\"{{conversations}}\"],\"FolderId\":\"{{conversation-folders}}\"}"),
             Step("POST", "conversations/{id}/unread"),
 
             Step("POST", "captain-selection/preview", "{\"Employee\":\"Worker\",\"VesselId\":\"{{vessels}}\"}"),
@@ -297,6 +301,7 @@ namespace Test.Shared.Infrastructure.OpenApi
         public static IReadOnlyList<OpenApiRouteStep> Removals { get; } = new List<OpenApiRouteStep>
         {
             Step("POST", "captains", "{\"Name\":\"tour-planner\",\"Runtime\":\"ClaudeCode\"}", "planner"),
+            Step("DELETE", "conversation-folders/{id}?keepConversations=true"),
             Step("DELETE", "conversations/{id}"),
             Step("POST", "conversations/delete/multiple", "{\"Ids\":[\"none\"]}"),
             Step("DELETE", "fleet-actions/{id}"),
