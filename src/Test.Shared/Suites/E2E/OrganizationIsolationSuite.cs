@@ -37,7 +37,8 @@ namespace Test.Shared.Suites.E2E
         private static readonly Dictionary<string, string> _Records = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["/audit/agents/"] = "act", ["/agent-tasks/"] = "task", ["/message-threads/"] = "thread", ["/artifacts/"] = "artifact",
-            ["/budgets/"] = "budget", ["/consults/"] = "consult", ["/conversations/"] = "conversation", ["/disputes/"] = "dispute",
+            ["/budgets/"] = "budget", ["/consults/"] = "consult", ["/conversations/"] = "conversation",
+            ["/conversation-folders/"] = "conversationfolder", ["/disputes/"] = "dispute",
             ["/employees/"] = "employee", ["/employees/by-name/"] = "employeename", ["/executives/"] = "otheremployee", ["/organization/tree/"] = "employee",
             ["/organization/manifest/applies/"] = "apply", ["/employee-templates/"] = "template", ["/escalations/"] = "escalation",
             ["/findings/"] = "finding", ["/freezes/"] = "freeze", ["/inbox/"] = "escalation", ["/lineages/"] = "lineage", ["/memories/"] = "memory",
@@ -84,13 +85,14 @@ namespace Test.Shared.Suites.E2E
             ["disputeId"] = "dispute", ["employeeId"] = "employee", ["reportId"] = "report", ["standingOrderId"] = "order", ["triggerId"] = "trigger", ["findingId"] = "finding",
             ["itemId"] = "authorityitem", ["registryId"] = "registry", ["secretId"] = "secret", ["grantId"] = "grant", ["toolServerId"] = "toolserver", ["artifactId"] = "artifact",
             ["scratchWorkspaceId"] = "scratch", ["releaseId"] = "release", ["memoryId"] = "memory", ["wakeId"] = "wake", ["vesselId"] = "vessel", ["missionId"] = "mission",
-            ["voyageId"] = "voyage", ["objectiveId"] = "objective", ["conversationId"] = "conversation", ["approvalId"] = "approval", ["intentId"] = "intent", ["planId"] = "mission"
+            ["voyageId"] = "voyage", ["objectiveId"] = "objective", ["conversationId"] = "conversation", ["folderId"] = "conversationfolder", ["approvalId"] = "approval", ["intentId"] = "intent", ["planId"] = "mission"
         };
 
         // Bodies of the routes that check the request before they look for the record.
         private static readonly Dictionary<string, object> _Bodies = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["POST /conversations/{id}/messages"] = new { Content = "isolation" }, ["POST /employees/{id}/memory"] = new { Content = "isolation" },
+            ["PUT /conversation-folders/{id}"] = new { Name = "isolation" },
             ["POST /findings/{id}/reopen"] = new { Evidence = "isolation" }, ["PUT /employees/{id}/exposure"] = new { Exposure = "Public" },
             ["PUT /plans/{id}/slices/{n}/target"] = new { Employee = "isolation" }, ["POST /artifacts/{id}/attachments"] = new { Kind = "Mission", TargetId = "msn_nothing_here0000" },
             ["POST /conversations/{id}/tool-calls/enumerate"] = new { TurnId = "trn_nothing_here0000" },

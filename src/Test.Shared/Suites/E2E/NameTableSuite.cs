@@ -406,6 +406,22 @@ namespace Test.Shared.Suites.E2E
                 Client = "ConversationsClient",
                 Events = new List<string> { "conversation.changed", "turn.changed" }
             },
+            new NameTableRow("Conversation folder")
+            {
+                Word = "conversation-folder",
+                Routes = new List<string>
+                {
+                    "POST /api/v1/conversation-folders", "POST /api/v1/conversation-folders/enumerate", "GET /api/v1/conversation-folders/{id}",
+                    "PUT /api/v1/conversation-folders/{id}", "DELETE /api/v1/conversation-folders/{id}"
+                },
+                Tools = new List<string> { "create_conversation_folder", "update_conversation_folder", "delete_conversation_folder", "move_conversations" },
+                SocketCommands = new List<string> { "list_conversation_folders", "get_conversation_folder" },
+                EntityTypes = new List<string> { "conversation_folders" },
+                Commands = new List<string> { "executive folders list", "executive folders create", "executive folders update", "executive folders move", "executive folders delete" },
+                Client = "ConversationFoldersClient",
+                Events = new List<string> { "conversation.folders.changed" },
+                IdPrefix = "cfl_"
+            },
             new NameTableRow("Organization tree")
             {
                 Word = "organization",
