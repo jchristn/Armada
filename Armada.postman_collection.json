@@ -283,6 +283,12 @@
             "description": "Conversation ID (ath_ prefix), captured by Create Conversation."
         },
         {
+            "key": "conversationFolderId",
+            "value": "",
+            "type": "string",
+            "description": "Conversation ID (ath_ prefix), captured by Create Conversation."
+        },
+        {
             "key": "inboxItemId",
             "value": "",
             "type": "string",
@@ -10190,6 +10196,181 @@
                             ]
                         },
                         "description": "Sets the unread count to one when it is zero."
+                    }
+                },
+                {
+                    "name": "Create Conversation Folder",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/conversation-folders",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "conversation-folders"
+                            ]
+                        },
+                        "description": "Creates a folder for your conversations with one executive, at the top of its parent. Without EmployeeId it is for the built-in executive. Captures conversationFolderId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"Checkout\",\n  \"ParentFolderId\": null\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 201 || pm.response.code === 200) {",
+                                    "  var json = pm.response.json();",
+                                    "  if (json && json.Id) { pm.collectionVariables.set('conversationFolderId', json.Id); }",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Enumerate Conversation Folders",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/conversation-folders/enumerate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "conversation-folders",
+                                "enumerate"
+                            ]
+                        },
+                        "description": "Your folders in tree order, each followed by its subfolders, with counts for the whole branch.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"MaxResults\": 200\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Conversation Folder",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/conversation-folders/{{conversationFolderId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "conversation-folders",
+                                "{{conversationFolderId}}"
+                            ]
+                        },
+                        "description": "One folder with its counts. Another person's folder is 404."
+                    }
+                },
+                {
+                    "name": "Update Conversation Folder",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/conversation-folders/{{conversationFolderId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "conversation-folders",
+                                "{{conversationFolderId}}"
+                            ]
+                        },
+                        "description": "Renames, collapses or moves a folder. Absent fields stay as they are; an empty ParentFolderId means the top level and an empty BeforeFolderId the last place.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"Name\": \"Checkout and refunds\",\n  \"Collapsed\": false\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Move Conversations",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/conversations/move",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "conversations",
+                                "move"
+                            ]
+                        },
+                        "description": "Moves up to 1000 conversations into a folder, all or nothing. FolderId is required; null takes them out of their folder. BeforeConversationId puts them in front of a conversation in that folder.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"ConversationIds\": [\n    \"{{conversationId}}\"\n  ],\n  \"FolderId\": \"{{conversationFolderId}}\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Delete Conversation Folder",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/conversation-folders/{{conversationFolderId}}?keepConversations=true",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "conversation-folders",
+                                "{{conversationFolderId}}"
+                            ],
+                            "query": [
+                                {
+                                    "key": "keepConversations",
+                                    "value": "true"
+                                }
+                            ]
+                        },
+                        "description": "Deletes the folder, its subfolders and every conversation in them, at most 1000 a request: repeat it until Complete is true. keepConversations=true deletes only the folder and moves what is in it up one level."
                     }
                 }
             ],

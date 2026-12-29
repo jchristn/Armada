@@ -46,7 +46,7 @@ MORE = {
     "Employee": "EMPLOYEES.md", "Executive": "EXECUTIVES.md", "Office": "EXECUTIVES.md",
     "Manager, direct report, team": "EMPLOYEES.md", "Organization": "ORGANIZATIONS.md", "Duty": "DUTIES.md",
     "Captain": "CAPTAINS.md", "Authority": "AUTHORITY.md", "Grant": "AUTHORITY.md", "Turn": "EXECUTIVES.md",
-    "Conversation": "EXECUTIVES.md", "Proposal": "AUTHORITY.md", "Needs You": "ESCALATIONS.md", "Run token": "MCP_API.md",
+    "Conversation": "EXECUTIVES.md", "Folder": "EXECUTIVES.md", "Proposal": "AUTHORITY.md", "Needs You": "ESCALATIONS.md", "Run token": "MCP_API.md",
     "Personal token, harness token": "REST_API.md", "Harbor token": "HARBOR.md", "Elevation": "AUTHORITY.md", "Mission": "PIPELINES.md",
     "Workspace": "WORKSPACES.md", "Standing order": "STANDING_ORDERS.md", "Trigger": "TRIGGERS.md", "Wake": "STANDING_ORDERS.md",
     "Lineage": "LINEAGE.md", "Task": "AGENT_TASKS.md", "Finding": "FEEDBACK.md", "Dispute": "ESCALATIONS.md",

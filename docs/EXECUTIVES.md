@@ -109,6 +109,32 @@ delete it or stop sharing it, and stopping closes it to the others at once. An e
 ([EMPLOYEE_MEMORY.md](EMPLOYEE_MEMORY.md#private-conversations)), so share one in which you tell it what to look after:
 `armada executive say "Watcher" "Watch this page." --shared`.
 
+### Folders
+
+Keep the conversations with an executive in folders, nested up to five levels. A folder belongs to you and one executive.
+Nobody else sees it, also when a conversation in it is shared, and every client shows the same folders in the same order.
+
+- **The list.** Folders stand above the conversations outside them. Those stay in the order they always had: pinned first,
+  then the latest message. Inside a folder you choose the order, and a new message moves nothing. A closed folder shows how
+  many conversations and unread messages are in it and in its subfolders.
+- **New folder.** In the dashboard, **+ Folder** above the list, or **New folder here** in a folder's menu. A name has 1 to
+  100 characters, and two folders may have the same one. One executive's list holds up to 200 folders, and a folder up to
+  1000 conversations.
+- **Moving.** Drag a conversation or a folder onto a folder to put it in, or between two rows to choose its place. Without
+  dragging, use **Move to folder...**, **Move up**, **Move down** and **Take out of folder** in the row's menu, or `Alt+Up`
+  and `Alt+Down`. Select several conversations to move them together.
+- **New conversation here** in a folder's menu starts a conversation in that folder.
+- **Search** looks through every folder and shows one flat list, with the folder's path under each result.
+- **Deleting** a folder deletes its subfolders and all conversations in them, pinned and archived ones too. The question
+  counts them, and there is no undo. **Keep the conversations** deletes only the folder and moves what is in it up one level.
+  Work that a conversation started keeps running either way.
+
+An archived conversation keeps its folder. Conversations that others share with you stand under **Shared with me**, outside
+your folders.
+
+`armada executive folders` lists the folders with their ids and creates, moves and deletes them; see
+[CLI_REFERENCE.md](CLI_REFERENCE.md). Folders need an Admiral of 2.1.0. With an older one, clients show the flat list.
+
 ## Talking to one from a program
 
 Give the program a token (`armada login`, then `armada token create --name my-program`). It acts as you and talks to the

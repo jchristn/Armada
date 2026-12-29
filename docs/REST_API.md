@@ -6052,8 +6052,8 @@ Retention: see `ConversationArchiveAfterDays` and `ConversationDeleteAfterDays`.
 
 | Method | Path | Body | Response |
 |---|---|---|---|
-| POST | `/api/v1/conversations/enumerate` | `ConversationEnumerateRequest` | `200` `EnumerationResult<Conversation>`, pinned first, then most recent activity |
-| POST | `/api/v1/conversations` | `ConversationCreateRequest` | `201` `Conversation`; `400` for a Harbor outside the caller's tenant or a `WorkingDirectory` over 1024 characters |
+| POST | `/api/v1/conversations/enumerate` | `ConversationEnumerateRequest` | `200` `EnumerationResult<Conversation>`, pinned first, then most recent activity. `FolderId` lists one [folder](#conversation-folders) in its own order and `Unfiled: true` only what is outside folders; `400` with both, or with either and `SharedWithMe` |
+| POST | `/api/v1/conversations` | `ConversationCreateRequest` | `201` `Conversation`. `FolderId` starts it at the top of that folder; `400` for a Harbor outside the caller's tenant or a `WorkingDirectory` over 1024 characters |
 | GET | `/api/v1/conversations/{id}` | | `200` `ConversationDetail` |
 | PUT | `/api/v1/conversations/{id}` | `ConversationUpdateRequest` | `200` `Conversation`; `400` as for create. `HarborId` and `WorkingDirectory` are unchanged when null or absent and cleared when empty |
 | DELETE | `/api/v1/conversations/{id}` | | `204` (stops a running turn; deletes messages, tool calls, proposals, tracked-work rows; the work itself is untouched) |
@@ -6123,6 +6123,52 @@ conversation has a captain and `Executives.ReportResultsOnCompletion` is on, a s
 `WorkReport` message linked to the work (`TrackedWorkId`): once per tracked item, after any running turn ends, and not
 when the user posted after the final milestone or the conversation was archived or deleted. It is a normal turn (`turn.changed`
 events, CLI permission policy, telemetry). Captain and Armada messages increment `UnreadCount`; `POST .../read` resets it.
+
+#### Conversation folders
+
+Folders sort one person's conversations with one executive. Every route needs a signed-in caller and sees only that caller's
+folders; anyone else's is `404`, for an admin too.
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| POST | `/api/v1/conversation-folders/enumerate` | `ConversationFolderEnumerateRequest` (`EmployeeId`, paging) | `200` `EnumerationResult<ConversationFolder>` in tree order: each folder is followed by its subfolders |
+| POST | `/api/v1/conversation-folders` | `ConversationFolderCreateRequest`: `Name`, and optional `EmployeeId` (the built-in executive otherwise) and `ParentFolderId` | `201` `ConversationFolder`, the first in its parent; `409` `FolderTooDeep` or `TooManyFolders` |
+| GET | `/api/v1/conversation-folders/{id}` | | `200` `ConversationFolder` |
+| PUT | `/api/v1/conversation-folders/{id}` | `ConversationFolderUpdateRequest`: `Name`, `Collapsed`, `ParentFolderId`, `BeforeFolderId` | `200` `ConversationFolder`; `409` `FolderCycle` or `FolderTooDeep` |
+| DELETE | `/api/v1/conversation-folders/{id}?keepConversations=false` | | `200` `ConversationFolderDeleteResult`; `409` `FolderFull` when kept conversations do not fit in the parent |
+| POST | `/api/v1/conversations/move` | `ConversationMoveRequest`: `ConversationIds`, `FolderId`, optional `BeforeConversationId` | `200` `ConversationMoveResult` (`Moved`); `409` `FolderFull` |
+
+**Limits.** A name has 1 to 100 characters after trimming and may repeat. Folders nest five levels deep, one person has at most
+200 with one executive, and a folder holds at most 1000 conversations directly.
+
+**Fields.** `ConversationFolder` has `Id` (`cfl_`), `EmployeeId`, `ParentFolderId`, `Name`, `Position`, `Collapsed`, `Depth` (1 at
+the top level) and `ConversationCount` (directly in it). `TotalFolders`, `TotalConversations`, `TotalUnread`, `TotalArchived`
+and `TotalPinned` count its whole branch. Archived conversations count only in `TotalArchived`. A `Conversation` has `FolderId` and
+`FolderPosition`, which only its owner receives.
+
+**Changing a folder.** Absent fields stay as they are. An empty `ParentFolderId` means the top level. `BeforeFolderId` is a folder
+with the same parent, and an empty one puts the folder last. A new parent without a place puts it first.
+
+**Moving conversations.** `FolderId` must be present: `null` or an empty string takes the conversations out of their folder, and a
+request without the field is `400`. They go to the top of the folder in the order given, in front of `BeforeConversationId`
+when it names one in that folder, or to the end when it is empty. A move takes at most 1000 conversations and is all or nothing: an unknown
+conversation is `404`, and one with another executive is `400`.
+
+```json
+{ "ConversationIds": ["ath_1", "ath_2"], "FolderId": "cfl_9", "BeforeConversationId": "ath_7" }
+```
+
+**Deleting.** The folder goes with every folder below it and all their conversations, archived and pinned ones too. One
+request deletes at most 1000 conversations. Repeat it until `Complete` is `true`:
+
+```json
+{ "Complete": false, "DeletedFolders": 0, "DeletedConversations": 1000, "RemainingConversations": 240, "Skipped": [] }
+```
+
+`Skipped` names what could not be deleted, with the reason; stop repeating when a request deletes nothing. With
+`keepConversations=true` only the folder goes, and what is in it moves up one level.
+
+After every change the owner's sockets get [`conversation.folders.changed`](WEBSOCKET_API.md#conversation-events).
 
 **Where turns run.** A conversation's `HarborId` pins every turn to that Harbor (it must be a Harbor in the owner's tenant or a
 shared one): the captain runs on that Harbor's machine, and while the Harbor is not connected the turn fails with an

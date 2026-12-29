@@ -14,7 +14,7 @@ stand-in agents that answer ([REVIEW_2.0.md](REVIEW_2.0.md)). This page is about
 - The [company structure](EMPLOYEES.md#the-company-structure) that every tenant starts with: the CEO and the built-in employees
   below it.
 - The organization of [examples/organizations/vp-of-product](../examples/organizations/vp-of-product) with six weeks of
-  history: the VP of Product with its conversations, proposals, briefs and standing orders; the 15 employees of its
+  history: the VP of Product with its conversations (sorted into folders), proposals, briefs and standing orders; the 15 employees of its
   manifest with revisions, a trial and a track record; triggers and wakes; a request with findings, a dispute and a question that went up; a freeze; a
   release that waits for approval and a finished one; a package feed; artifacts, notes, Vault secrets and their uses; a peer
   and a remote employee; a budget; and the figures of Insights. The executives belong to the owner of the history (see

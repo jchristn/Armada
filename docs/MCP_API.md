@@ -247,6 +247,10 @@ itself; see [REMOTE_SERVER.md](REMOTE_SERVER.md).
     - [cancel_turn](#cancel_turn)
     - [summarize_conversation](#summarize_conversation)
     - [mark_conversation_read](#mark_conversation_read)
+    - [move_conversations](#move_conversations)
+    - [create_conversation_folder](#create_conversation_folder)
+    - [update_conversation_folder](#update_conversation_folder)
+    - [delete_conversation_folder](#delete_conversation_folder)
     - [run_conversation_action](#run_conversation_action)
     - [approve_proposal](#approve_proposal)
     - [deny_proposal](#deny_proposal)
@@ -1019,7 +1023,9 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
     "beforeSequence": { "type": "integer", "description": "Only messages before this sequence (conversation_messages)" },
     "sharedWithMe": { "type": "boolean", "description": "The conversations others share in your offices, instead of your own (conversations)" },
     "eventType": { "type": "string", "description": "Filter by event type (events only)" },
-    "employeeId": { "type": "string", "description": "Employee the rows belong to, or the executive of conversations" },
+    "employeeId": { "type": "string", "description": "Employee the rows belong to, or the executive of conversations and conversation_folders" },
+    "folderId": { "type": "string", "description": "Conversations directly in this folder, in its order" },
+    "unfiled": { "type": "boolean", "description": "Only conversations outside folders" },
     "parentEmployeeId": { "type": "string", "description": "Only the direct reports of this one" },
     "duty": { "type": "string", "description": "A duty, such as Build (employees, employee_templates)" },
     "employee": { "type": "string", "description": "Employee ID or name: the missions it does" },
@@ -1072,7 +1078,8 @@ Paginated enumeration of any entity type with filtering and sorting. This is the
 |---|---|
 | `inbox` | Paging only; decisions first (see [Inbox items](#inbox-items-entitytype-inbox)) |
 | `executives` (alias `executive`) | The filters of `employees`; only employees with an office |
-| `conversations` (alias `conversation`) | `search` (titles), `employeeId`, `vesselId`, `objectiveId`, `sharedWithMe` (the conversations others share in your offices, instead of your own), `includeArchived`; pinned first, then most recent activity |
+| `conversations` (alias `conversation`) | `search` (titles), `employeeId`, `vesselId`, `objectiveId`, `sharedWithMe` (the conversations others share in your offices, instead of your own), `includeArchived`, and `folderId` (one folder, in its own order) or `unfiled` (only those outside folders); pinned first, then most recent activity |
+| `conversation_folders` (alias `conversation_folder`) | `employeeId`; your folders in tree order, with counts |
 | `conversation_messages` (alias `conversation_message`) | `conversationId` (required), `beforeSequence`; the newest page first, in order within the page |
 | `conversation_tool_calls` (alias `conversation_tool_call`) | `conversationId` (required) and one of `messageId` (the calls of a stored message) and `turnId` (the calls the running turn has made so far), `order`; `InvalidArgument` with neither or both |
 | `proposals` (alias `proposal`) | `conversationId` (required), `status` (Pending/Approved/Rejected/Expired/Executed/Failed/Stale), `order` |
@@ -3699,6 +3706,7 @@ collections: read them with [enumerate](#enumerate) (`conversation_messages`, `c
 |---|---|---|---|
 | `title` | string | No | Title; Armada names the conversation from its first message otherwise |
 | `employeeId` | string | No | Executive (`emp_`) to talk to; the built-in one otherwise |
+| `folderId` | string | No | Folder (`cfl_`) of yours, for the same executive, to start it in |
 | `vesselId` | string | No | Vessel the conversation is about |
 | `objectiveId` | string | No | Objective the conversation is focused on |
 | `shared` | boolean | No | Let the executive's owner and the members of its office read it (default `false`) |
@@ -3780,6 +3788,59 @@ Asks the captain to summarize the conversation so far, as a background turn. **R
 | `conversationId` | string | Yes | Conversation ID |
 
 **Response:** the `Conversation` with `UnreadCount` 0.
+
+### move_conversations
+
+Puts conversations of yours into a folder, takes them out, or changes their order in one. All of them move, or none.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `conversationIds` | string[] | Yes | Conversations (`ath_`), at most 1000 |
+| `folderId` | string | Yes | Folder (`cfl_`) for the same executive; an empty string takes them out of their folder |
+| `beforeConversationId` | string | No | Conversation in that folder to put them in front of; an empty string puts them last. Without it they go to the top |
+
+**Response:** `{ "Moved": 2 }`. `NotFound` for a conversation or folder that is not yours, `InvalidArgument` for one with another
+executive, `Conflict` with `FolderFull` past 1000 conversations in one folder.
+
+### create_conversation_folder
+
+Creates a folder for your conversations with one executive, at the top of its parent. Only you see your folders. `enumerate`
+with `entityType: "conversation_folders"` lists them.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | string | Yes | 1 to 100 characters |
+| `employeeId` | string | No | Executive (`emp_`) whose conversations it holds; the parent's, or the built-in one |
+| `parentFolderId` | string | No | Folder to create it in; the top level otherwise |
+
+**Response:** the new `ConversationFolder`. `Conflict` with `FolderTooDeep` below five levels, or `TooManyFolders` past 200 with one
+executive.
+
+### update_conversation_folder
+
+Renames, opens, closes or moves a folder. Only the fields supplied change.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `folderId` | string | Yes | Folder ID (`cfl_`) |
+| `name` | string | No | New name |
+| `collapsed` | boolean | No | Whether clients show it closed |
+| `parentFolderId` | string | No | Folder to move it into; an empty string moves it to the top level |
+| `beforeFolderId` | string | No | Folder with the same parent to put it in front of; an empty string puts it last |
+
+**Response:** the updated `ConversationFolder`. `Conflict` with `FolderCycle` when it would go into itself or a folder below it.
+
+### delete_conversation_folder
+
+Permanently deletes the folder, its subfolders and all conversations in them, archived ones too. This cannot be undone.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `folderId` | string | Yes | Folder ID (`cfl_`) |
+| `keepConversations` | boolean | No | `true` to delete only the folder and move what is in it up one level (default `false`) |
+
+**Response:** `Complete`, `DeletedFolders`, `DeletedConversations`, `RemainingConversations` and `Skipped`. One call deletes at
+most 1000 conversations; call again while `Complete` is `false`.
 
 ### run_conversation_action
 

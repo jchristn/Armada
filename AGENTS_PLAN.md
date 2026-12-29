@@ -289,6 +289,8 @@ meaning in the TUI, the CLI, the APIs and the docs.
 - **Conversation.** A live exchange between a person and an employee, with a turn answering while the person waits.
   It can be attached to a vessel or focused on an objective. It replaces the Ask thread, the planning session and
   the refinement session.
+- **Folder** (`cfl_`). A place in one person's list of conversations with one executive, nested up to five levels. Only that
+  person sees it. Added in 2.1.0.
 - **Proposal.** An act an employee wanted to take and may not, sent to the people who can approve it.
 - **Needs You.** The one queue of everything that waits for a person, in three tiers.
 - **Run token.** The credential one turn or mission holds. It names its run and stops working when the run ends.

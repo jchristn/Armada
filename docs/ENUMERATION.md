@@ -71,6 +71,8 @@ How the next page is found depends on the list:
 |---|---|---|
 | Events, request history, token usage, usage snapshots, Harbor jobs, stage outcomes, captain selection history, tool calls of conversations, black box entries, model probe runs, history (the merged timeline) | Keyset: rows after the last `(time, id)`, read from an index (`KeysetPage`; the history is merged and cut in memory) | No row repeats and none is missed |
 | Messages of a conversation | Keyset on the message's sequence. No `Skip` | The same |
+| Folders of conversations | Offset inside the token, over the tree in display order. At most 200 for one person and one executive | A row can repeat or be missed |
+| Conversations in one folder (`FolderId`) | Offset inside the token, in the folder's own order | The same |
 | Every other list | Offset inside the token | A row can repeat or be missed, as with any offset. These lists hold configuration and work items, or are cut from files, git, GitHub or a Harbor. Also the lists ordered by update time |
 
 A keyset page does not get slower further into the list, while an offset reads every row before it. `TotalRecords` is
@@ -163,6 +165,7 @@ errors) and `E2E.CollectionSurface` pass.
 | Bulk delete of workflow profiles | Limited (1000) | `E2E.ConfigCatalogBounds/workflow_profile_bulk_delete_limited` |
 | Bulk delete of request history | Limited (1000) | `E2E.DeliveryBounds` |
 | Conversations bulk delete (`DeletedIds`, `Skipped`) | Limited (1000) | `E2E.BoundedAskPlanning/ask_bulk_delete_limit` |
+| Conversation folder delete (`Skipped`) and conversation move | Limited (1000 conversations a request); a delete is repeated until `Complete` | `E2E.ConversationFolders` |
 | Merge queue purge (`Skipped`; MCP `purge_merge_entries`) | Limited (1000) in `MergeQueueService.DeleteMultipleAsync` | `E2E.MergeQueue/purge_over_request_limit_rejected` |
 | Objective and backlog reorder (REST and MCP, 4 items) | Limited (1000 items); response is `ObjectiveReorderResult` (counts and applied ranks), not the objectives | `E2E.BoundedAskPlanning/objective_and_memory_list_limits` |
 

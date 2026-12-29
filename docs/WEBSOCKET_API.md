@@ -1214,7 +1214,7 @@ Broadcast when a mission enters review and awaits an explicit approve or deny de
 
 ### Conversation events
 
-Sent to the sockets of the person who started the conversation, and of the people who may read it while it is shared. Every payload carries `conversationId`. Field names are camelCase.
+Sent to the sockets of the person who started the conversation, and of the people who may read it while it is shared. Every payload except `conversation.folders.changed` carries `conversationId`. Field names are camelCase.
 
 | Type | Payload | When |
 |---|---|---|
@@ -1226,7 +1226,8 @@ Sent to the sockets of the person who started the conversation, and of the peopl
 | `conversation.message` | `{ conversationId, message }` | Any persisted message (user, reply, proposal card, action result, work update, summary, error, CLI permission card) with `toolCallCount` (read the calls with `POST /api/v1/conversations/{id}/tool-calls/enumerate`), and `proposal`, `trackedWork`, and `cliPermissionRequest` embedded, and a captain reply's turn telemetry in `metrics` (see `ConversationMessage` in REST_API.md); also re-sent for a confirm card when its proposal is decided and for a CLI permission card when its request is decided, expires, or is cancelled. The captain's reply is sent twice: empty when the turn starts, and whole when it ends, with the same `id` |
 | `proposal.changed` | `{ conversationId, proposal }` | A proposal was created or changed status (`expiresUtc` set while pending) |
 | `conversation.work` | `{ conversationId, trackedWorkId, snapshot, trackedWork }` | The snapshot of tracked work changed: counts with `missionCount` and `targetCount`, no rows (see `TrackedWorkSnapshot` in REST_API.md; rows are paged with `.../work/{workId}/missions/enumerate` and `.../targets/enumerate`) |
-| `conversation.changed` | `{ conversationId, conversation }` | Title, counters (`messageCount`, `unreadCount`), `activeWorkCount`, or `activeTurnId` changed |
+| `conversation.changed` | `{ conversationId, conversation }` | Title, counters (`messageCount`, `unreadCount`), `activeWorkCount`, or `activeTurnId` changed. `folderId` and `folderPosition` are filled only for the person who started it |
+| `conversation.folders.changed` | `{ employeeId }` | A [conversation folder](REST_API.md#conversation-folders) with this executive was created, changed or deleted, or conversations were moved. Sent only to the folders' owner. Read the folders again, because one move shifts others |
 
 The direct captain chat endpoint (`POST /api/v1/captains/{id}/chat` with a `TurnId`) also streams `conversation.chunk`,
 `conversation.thinking`, and `conversation.tool` (without `conversationId`) to the caller's own sockets only.

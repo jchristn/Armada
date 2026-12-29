@@ -66,6 +66,9 @@ still finds it. See [EXECUTIVES.md](EXECUTIVES.md).
 **Finding** (`fnd_`). An addressed, typed report about someone's work product that its addressee must answer. See
 [FEEDBACK.md](FEEDBACK.md).
 
+**Folder** (`cfl_`). A place in one person's list of conversations with one executive, nested up to five levels. Only that
+person sees it. Added in 2.1.0. See [EXECUTIVES.md](EXECUTIVES.md).
+
 **Freeze**. A stop that holds until someone releases it, on an employee, a subtree, a lineage, the whole tenant or the whole
 server. While something is frozen it starts no new work. See [FREEZES.md](FREEZES.md).
 
@@ -229,6 +232,7 @@ term that no client shows on its own is not listed. [LOCALIZATION.md](LOCALIZATI
 | Executive | Ejecutivo | 高管 | 高階主管 | 高階主管 | エグゼクティブ | Führungskraft | Dirigeant | Dirigente | Executivo | Руководитель | Eksekutif | एग्ज़ीक्यूटिव | المدير التنفيذي |
 | Exposure | Exposición | 公开范围 | 公開範圍 | 公開範圍 | 公開範囲 | Freigabe | Exposition | Esposizione | Exposição | Доступность | Pendedahan | एक्सपोज़र | نطاق الإتاحة |
 | Finding | Hallazgo | 发现 | 發現 | 發現 | 指摘 | Befund | Constat | Rilievo | Constatação | Замечание | Penemuan | निष्कर्ष | ملاحظة |
+| Folder | Carpeta | 文件夹 | 資料夾 | 資料夾 | フォルダー | Ordner | Dossier | Cartella | Pasta | Папка | Folder | फ़ोल्डर | مجلد |
 | Freeze | Congelar | 冻结 | 凍結 | 凍結 | 凍結 | Einfrieren | Geler | Congela | Congelar | Заморозить | Bekukan | फ़्रीज़ करें | تجميد |
 | Grant | Permiso | 授权 | 授權 | 授權 | 許可 | Berechtigung | Autorisation | Autorizzazione | Concessão | Разрешение | Beri kebenaran | अनुमति | منح |
 | Guard | Protección | 防护 | 防護 | 防護 | ガード | Schutzregel | Garde-fou | Protezione | Proteção | Защита | Pengawal | सुरक्षा नियम | الحماية |
