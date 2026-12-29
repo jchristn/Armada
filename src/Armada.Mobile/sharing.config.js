@@ -27,6 +27,8 @@ const dashboardOnly = [
   'lib/useTablePrefs.ts', // table preferences persisted in localStorage
   'lib/useColumnVisibility.ts', // table column choice persisted in localStorage
   'lib/askListResize.ts', // HTML element sizing and localStorage; native layouts do not use the web sidebar
+  'lib/useConversationFolders.ts', // folder state with window timers; native keeps it in ask/useConversationList
+  'lib/useFolderDrag.ts', // HTML drag events and document listeners; native drags in Organize
   'lib/useAskUnreadCount.ts', // dashboard WebSocketContext and window timers; native uses its own unread state
   'lib/useInboxCount.ts', // bound to the dashboard WebSocketContext; mobile uses lib/inboxSummary.ts
   'lib/observability.ts', // links to the Grafana, Prometheus and Tempo of the page's host, set at the web build
