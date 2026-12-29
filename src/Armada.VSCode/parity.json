@@ -1721,6 +1721,14 @@
     },
     {
       "kind": "api",
+      "key": "createConversationFolder",
+      "status": "implemented",
+      "surface": "command:armada.conversations.newFolder",
+      "milestone": "",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
+    },
+    {
+      "kind": "api",
       "key": "createCredential",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -2156,6 +2164,14 @@
       "key": "deleteConversation",
       "status": "implemented",
       "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
+    },
+    {
+      "kind": "api",
+      "key": "deleteConversationFolder",
+      "status": "implemented",
+      "surface": "command:armada.conversations.deleteFolder",
       "milestone": "",
       "notes": "Conversations (docs/EXECUTIVES.md)"
     },
@@ -2806,6 +2822,14 @@
       "surface": "view:armadaNav",
       "milestone": "V5",
       "notes": "Consults and messages"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateConversationFolders",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
     },
     {
       "kind": "api",
@@ -3708,6 +3732,14 @@
       "key": "getConversationActions",
       "status": "implemented",
       "surface": "view:armadaConversations",
+      "milestone": "",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
+    },
+    {
+      "kind": "api",
+      "key": "getConversationFolder",
+      "status": "implemented",
+      "surface": "command:armada.conversations.deleteFolder",
       "milestone": "",
       "notes": "Conversations (docs/EXECUTIVES.md)"
     },
@@ -6001,6 +6033,14 @@
     },
     {
       "kind": "api",
+      "key": "moveConversations",
+      "status": "implemented",
+      "surface": "command:armada.conversations.moveToFolder",
+      "milestone": "",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
+    },
+    {
+      "kind": "api",
       "key": "moveEmployee",
       "status": "implemented",
       "surface": "command:armada.employee.move",
@@ -7281,6 +7321,14 @@
     },
     {
       "kind": "api",
+      "key": "updateConversationFolder",
+      "status": "implemented",
+      "surface": "command:armada.conversations.renameFolder",
+      "milestone": "",
+      "notes": "Conversations (docs/EXECUTIVES.md)"
+    },
+    {
+      "kind": "api",
       "key": "updateCredential",
       "status": "implemented",
       "surface": "view:armadaNav",
@@ -7748,6 +7796,14 @@
       "key": "conversation.chunk",
       "status": "implemented",
       "surface": "view:armadaAsk",
+      "milestone": "V2",
+      "notes": ""
+    },
+    {
+      "kind": "event",
+      "key": "conversation.folders.changed",
+      "status": "implemented",
+      "surface": "view:armadaConversations",
       "milestone": "V2",
       "notes": ""
     },

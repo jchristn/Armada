@@ -1216,6 +1216,66 @@
         "icon": "$(trash)"
       },
       {
+        "command": "armada.conversations.newFolder",
+        "title": "%command.armada.conversations.newFolder%",
+        "category": "Armada",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "armada.conversations.newFolderHere",
+        "title": "%command.armada.conversations.newFolderHere%",
+        "category": "Armada",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "armada.conversations.newHere",
+        "title": "%command.armada.conversations.newHere%",
+        "category": "Armada",
+        "icon": "$(add)"
+      },
+      {
+        "command": "armada.conversations.renameFolder",
+        "title": "%command.armada.conversations.renameFolder%",
+        "category": "Armada",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "armada.conversations.moveToFolder",
+        "title": "%command.armada.conversations.moveToFolder%",
+        "category": "Armada",
+        "icon": "$(folder)"
+      },
+      {
+        "command": "armada.conversations.moveUp",
+        "title": "%command.armada.conversations.moveUp%",
+        "category": "Armada",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "armada.conversations.moveDown",
+        "title": "%command.armada.conversations.moveDown%",
+        "category": "Armada",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "armada.conversations.takeOut",
+        "title": "%command.armada.conversations.takeOut%",
+        "category": "Armada",
+        "icon": "$(close)"
+      },
+      {
+        "command": "armada.conversations.deleteFolder",
+        "title": "%command.armada.conversations.deleteFolder%",
+        "category": "Armada",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "armada.conversations.loadMore",
+        "title": "%command.armada.conversations.loadMore%",
+        "category": "Armada",
+        "icon": "$(ellipsis)"
+      },
+      {
         "command": "armada.page.pick",
         "title": "%command.armada.page.pick%",
         "category": "Armada",
@@ -2012,6 +2072,46 @@
           "when": "false"
         },
         {
+          "command": "armada.conversations.newFolder",
+          "when": "armada.connected && armada.conversations.folders"
+        },
+        {
+          "command": "armada.conversations.newFolderHere",
+          "when": "false"
+        },
+        {
+          "command": "armada.conversations.newHere",
+          "when": "false"
+        },
+        {
+          "command": "armada.conversations.renameFolder",
+          "when": "false"
+        },
+        {
+          "command": "armada.conversations.moveToFolder",
+          "when": "false"
+        },
+        {
+          "command": "armada.conversations.moveUp",
+          "when": "false"
+        },
+        {
+          "command": "armada.conversations.moveDown",
+          "when": "false"
+        },
+        {
+          "command": "armada.conversations.takeOut",
+          "when": "false"
+        },
+        {
+          "command": "armada.conversations.deleteFolder",
+          "when": "false"
+        },
+        {
+          "command": "armada.conversations.loadMore",
+          "when": "false"
+        },
+        {
           "command": "armada.conversations.clearSearch",
           "when": "false"
         },
@@ -2469,29 +2569,34 @@
           "group": "navigation@1"
         },
         {
+          "command": "armada.conversations.newFolder",
+          "when": "view == armadaConversations && armada.connected && armada.conversations.folders && !armada.conversations.filtered",
+          "group": "navigation@2"
+        },
+        {
           "command": "armada.conversations.search",
           "when": "view == armadaConversations && armada.connected",
-          "group": "navigation@2"
+          "group": "navigation@3"
         },
         {
           "command": "armada.conversations.clearSearch",
           "when": "view == armadaConversations && armada.conversations.filtered",
-          "group": "navigation@3"
+          "group": "navigation@4"
         },
         {
           "command": "armada.conversations.showArchived",
           "when": "view == armadaConversations && armada.connected && !armada.conversations.archived",
-          "group": "navigation@4"
+          "group": "navigation@5"
         },
         {
           "command": "armada.conversations.hideArchived",
           "when": "view == armadaConversations && armada.connected && armada.conversations.archived",
-          "group": "navigation@4"
+          "group": "navigation@5"
         },
         {
           "command": "armada.conversations.refresh",
           "when": "view == armadaConversations && armada.connected",
-          "group": "navigation@5"
+          "group": "navigation@6"
         },
         {
           "command": "armada.reports.show",
@@ -3026,8 +3131,78 @@
           "group": "3_state@3"
         },
         {
+          "command": "armada.conversations.moveToFolder",
+          "when": "view == armadaConversations && armada.conversations.folders && viewItem =~ /armadaConversation\\b/",
+          "group": "4_folder@1"
+        },
+        {
+          "command": "armada.conversations.moveUp",
+          "when": "view == armadaConversations && armada.conversations.folders && viewItem =~ /armadaConversation\\.filed\\b/ && !armada.conversations.filtered",
+          "group": "4_folder@2"
+        },
+        {
+          "command": "armada.conversations.moveDown",
+          "when": "view == armadaConversations && armada.conversations.folders && viewItem =~ /armadaConversation\\.filed\\b/ && !armada.conversations.filtered",
+          "group": "4_folder@3"
+        },
+        {
+          "command": "armada.conversations.takeOut",
+          "when": "view == armadaConversations && armada.conversations.folders && viewItem =~ /armadaConversation\\.filed\\b/",
+          "group": "4_folder@4"
+        },
+        {
           "command": "armada.conversations.delete",
           "when": "view == armadaConversations && viewItem =~ /armadaConversation\\b/",
+          "group": "9_delete@1"
+        },
+        {
+          "command": "armada.conversations.newFolder",
+          "when": "view == armadaConversations && armada.conversations.folders && viewItem == armadaConversationExecutive",
+          "group": "1_new@1"
+        },
+        {
+          "command": "armada.conversations.newHere",
+          "when": "view == armadaConversations && armada.conversations.folders && viewItem =~ /armadaFolder\\b/",
+          "group": "inline@1"
+        },
+        {
+          "command": "armada.conversations.newHere",
+          "when": "view == armadaConversations && armada.conversations.folders && viewItem =~ /armadaFolder\\b/",
+          "group": "1_new@1"
+        },
+        {
+          "command": "armada.conversations.newFolderHere",
+          "when": "view == armadaConversations && armada.conversations.folders && viewItem =~ /armadaFolder\\.nestable\\b/",
+          "group": "1_new@2"
+        },
+        {
+          "command": "armada.conversations.renameFolder",
+          "when": "view == armadaConversations && armada.conversations.folders && viewItem =~ /armadaFolder\\b/",
+          "group": "2_edit@1"
+        },
+        {
+          "command": "armada.conversations.moveToFolder",
+          "when": "view == armadaConversations && armada.conversations.folders && viewItem =~ /armadaFolder\\b/",
+          "group": "4_folder@1"
+        },
+        {
+          "command": "armada.conversations.moveUp",
+          "when": "view == armadaConversations && armada.conversations.folders && viewItem =~ /armadaFolder\\b/",
+          "group": "4_folder@2"
+        },
+        {
+          "command": "armada.conversations.moveDown",
+          "when": "view == armadaConversations && armada.conversations.folders && viewItem =~ /armadaFolder\\b/",
+          "group": "4_folder@3"
+        },
+        {
+          "command": "armada.conversations.takeOut",
+          "when": "view == armadaConversations && armada.conversations.folders && viewItem =~ /armadaFolder\\.nested\\b/",
+          "group": "4_folder@4"
+        },
+        {
+          "command": "armada.conversations.deleteFolder",
+          "when": "view == armadaConversations && armada.conversations.folders && viewItem =~ /armadaFolder\\b/",
           "group": "9_delete@1"
         },
         {

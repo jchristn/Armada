@@ -63,7 +63,12 @@ A third one, on a warning background, appears while work is frozen (click it for
   age; hover for the summary. Click one to open it in the chat (the open one is marked). The pin button pins or unpins;
   right-click to rename, summarize, mark read or unread, archive or unarchive, or delete (select several to act on
   them together). The title bar starts a new conversation, searches titles, summaries and messages, shows or hides
-  archived conversations, and refreshes.
+  archived conversations, and refreshes. **Folders** (Admiral 2.1.0 and later) stand above the conversations, with the
+  number of conversations and unread messages in them: New Folder is in the title bar, and a folder's menu starts a
+  conversation or a folder in it, renames, moves and deletes it. Drag one or several rows onto a folder to put them in
+  it, onto a conversation in a folder to put them in front of it, or onto the empty area to take them out; Move to
+  Folder, Move Up, Move Down and Take Out of Folder do the same from the menu. With conversations of several executives,
+  each executive has a row of its own.
 - **Briefs and Reports**: what your executives and their teams filed, newest first; a row says at once when an area is at
   risk or unhealthy. Click one to read it as a page: what its author says, open problems, decisions, then the figures. A
   figure says whether Armada counted it, and opens the list it was counted from; a brief links the wake that wrote it. The

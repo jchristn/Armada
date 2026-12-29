@@ -52,6 +52,7 @@ import { registerOrgChanges } from './surfaces/organization/orgChanges';
 import { EMPLOYEE_EVENT, OrganizationTreeProvider, registerOrganization } from './surfaces/organization/organizationTree';
 import { registerConversations } from './surfaces/ask/conversationsTree';
 import { parseAskEvent } from '@dashboard/lib/askEvents';
+import { parseFoldersChanged } from '@dashboard/lib/conversationFolders';
 import type { InboxItem, WebSocketMessage } from 'armada-ai-client/types/models';
 import { ArmadaEventBus, LiveMode } from './transport/eventBus';
 import { dashboardPageUrl } from './transport/hostClient';
@@ -344,6 +345,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Armada
     const parsed = parseAskEvent(event as unknown as WebSocketMessage);
     if (parsed?.type === 'conversation.changed') listener(parsed.thread, parsed.conversationId);
     else if (parsed?.type === 'turn.changed' && parsed.state !== 'started') listener(null, parsed.conversationId);
+    else if (parseFoldersChanged(event as unknown as WebSocketMessage) !== null) listener(null, '');
   }), (listener) => bus.onPoll(listener)));
 
   // The black box tree, in the Armada container, and in the Explorer when armada.failures.showInExplorer is on (the

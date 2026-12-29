@@ -35,6 +35,10 @@ export const fake = {
   /** Editor tabs made, with what was posted to each. */
   webviewPanels: [] as any[],
   logLines: [] as string[],
+  /** What was said for a moment in the status bar. */
+  statusMessages: [] as string[],
+  /** What each progress notification reported. */
+  progress: [] as any[],
   treeViews: [] as string[],
   /** The last tree view made, as the extension left it. */
   treeView: undefined as any,
@@ -70,6 +74,8 @@ export const fake = {
     this.statusBarItems = [];
     this.webviewPanels = [];
     this.logLines = [];
+    this.statusMessages = [];
+    this.progress = [];
     this.treeView = undefined;
     this.activeTextEditor = undefined;
     this.treeViews = [];
@@ -210,8 +216,24 @@ export class MarkdownString {
   }
 }
 
+export class DataTransferItem {
+  public constructor(public readonly value: any) {}
+}
+
+/** What a drag carries. */
+export class DataTransfer {
+  private readonly _Items = new Map<string, DataTransferItem>();
+  public get(mime: string): DataTransferItem | undefined {
+    return this._Items.get(mime);
+  }
+  public set(mime: string, item: DataTransferItem): void {
+    this._Items.set(mime, item);
+  }
+}
+
 export class TreeItem {
   public id?: string;
+  public accessibilityInformation?: { label: string };
   public description?: string;
   public tooltip?: string | MarkdownString;
   public iconPath?: ThemeIcon;
@@ -248,8 +270,12 @@ export const window = {
   showWarningMessage: (text: string, ...rest: any[]) => message('warning', fake.warning, text, ...rest),
   showErrorMessage: (text: string, ...rest: any[]) => message('error', fake.error, text, ...rest),
   showQuickPick: (items: any, options?: any) => Promise.resolve(items).then((resolved) => respond(fake.quickPick, resolved, options)),
-  withProgress: (_options: any, task: (progress: any, token: any) => Promise<unknown>) => task({ report: () => undefined }, { isCancellationRequested: fake.progressCancelled }),
+  withProgress: (_options: any, task: (progress: any, token: any) => Promise<unknown>) => task({ report: (value: any) => fake.progress.push(value) }, { isCancellationRequested: fake.progressCancelled }),
   showInputBox: (options?: any) => Promise.resolve(respond(fake.inputBox, options)),
+  setStatusBarMessage: (text: string) => {
+    fake.statusMessages.push(text);
+    return new Disposable(() => undefined);
+  },
   showTextDocument: (doc: any) => Promise.resolve({ document: doc }),
   createOutputChannel: () => {
     const log = (level: string) => (line: string) => fake.logLines.push(`${level} ${line}`);
@@ -260,9 +286,14 @@ export const window = {
     fake.statusBarItems.push(item);
     return item;
   },
-  createTreeView: (id: string) => {
+  createTreeView: (id: string, options?: any) => {
     fake.treeViews.push(id);
-    fake.treeView = { badge: undefined, description: undefined, message: undefined, dispose: () => undefined };
+    const expanded = new EventEmitter<{ element: any }>();
+    const collapsed = new EventEmitter<{ element: any }>();
+    fake.treeView = {
+      badge: undefined, description: undefined, message: undefined, selection: [], options, dispose: () => undefined,
+      onDidExpandElement: expanded.event, onDidCollapseElement: collapsed.event, expand: (element: any) => expanded.fire({ element }), collapse: (element: any) => collapsed.fire({ element }),
+    };
     return fake.treeView;
   },
   registerFileDecorationProvider: () => new Disposable(() => undefined),

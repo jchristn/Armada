@@ -5,7 +5,7 @@ import { beforeEach, describe, it } from 'node:test';
 import { INSIGHTS_TABS } from '@dashboard/lib/insights';
 import { navModelSections, needsYouModelItem } from '@dashboard/lib/navModel';
 import type { Conversation } from 'armada-ai-client/types/models';
-import { conversationItem } from '../../src/surfaces/ask/conversationsTree';
+import { conversationItem } from '../../src/surfaces/ask/conversationNodes';
 import { dashboardHubs, LEGACY_TAB_TARGETS } from '../../src/surfaces/nav/navLayout';
 import { NavNode, navPages, NavTreeProvider } from '../../src/surfaces/nav/navTree';
 import { resourceCatalog } from '../../src/surfaces/resources/resourceCatalog';
