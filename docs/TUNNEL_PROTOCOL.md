@@ -76,7 +76,7 @@ Representative request payload:
 ```json
 {
   "protocolVersion": "2026-04-04",
-  "armadaVersion": "2.0.0",
+  "armadaVersion": "2.1.0",
   "instanceId": "armada-1f2e3d4c5b6a",
   "enrollmentToken": "optional-token",
   "passwordTimestampUtc": "2026-05-16T18:30:00Z",
@@ -120,7 +120,7 @@ Representative successful response:
   "message": "Handshake accepted.",
   "payload": {
     "accepted": true,
-    "proxyVersion": "2.0.0",
+    "proxyVersion": "2.1.0",
     "protocolVersion": "2026-04-04",
     "instanceId": "armada-1f2e3d4c5b6a",
     "message": "Handshake accepted.",

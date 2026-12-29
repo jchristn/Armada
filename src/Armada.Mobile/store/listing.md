@@ -38,6 +38,15 @@ ai,coding,agents,developer,llm,devops,automation,orchestration,git,pipeline,mcp,
 - App Store: Developer Tools
 - Google Play: Tools
 
+## What's new in 2.1.0
+
+The same text goes in the App Store version's What's New, TestFlight's What to Test, and the Google Play release notes
+(500 characters max; this is under 500).
+
+Keep your conversations in folders. Make a folder for a topic, put folders inside folders, and move conversations between
+them. Tap Organize to drag them into place, or use Move to Folder. Your folders are private, and the same on your phone, in
+the browser and in the terminal. Needs Armada 2.1.0 on your server; everything else works with 2.0.0.
+
 ## What's new in 2.0.0
 
 The same text goes in the App Store version's What's New (not shown on a first release), TestFlight's What to Test, and

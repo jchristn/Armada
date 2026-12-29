@@ -314,7 +314,7 @@ docker compose logs -f armada-dashboard
 ```
 
 To pick up a new version, `git pull` and run `docker/update.sh` (or `docker\update.bat`). It pulls the images the compose
-file names (the release tags, for example `jchristn77/armada-server:v2.0.0`) and recreates the stack; `db/`, `logs/`, and the named
+file names (the release tags, for example `jchristn77/armada-server:v2.1.0`) and recreates the stack; `db/`, `logs/`, and the named
 volumes are kept. Pass a compose file relative to `docker/` to update another stack, for example
 `docker/update.sh armada/compose.split.yaml` or `docker/update.sh proxy/compose.yaml`. When `git pull` refuses because `armada.json`
 changed, do as in step 3 of the next section.
@@ -464,10 +464,10 @@ Build scripts are split by platform under `scripts/windows/`, `scripts/linux/`, 
 
 ### Build latest + versioned tag
 
-Give the same scripts the tag, for example `./scripts/linux/build-server.sh v2.0.0` or
-`scripts\windows\build-dashboard.bat v2.0.0`.
+Give the same scripts the tag, for example `./scripts/linux/build-server.sh v2.1.0` or
+`scripts\windows\build-dashboard.bat v2.1.0`.
 
-This produces both `jchristn77/armada-server:latest` and `jchristn77/armada-server:v2.0.0` (and the same for the dashboard). After the push completes, each script pulls those tags back into the local registry so they are also available for local `docker run` / compose use.
+This produces both `jchristn77/armada-server:latest` and `jchristn77/armada-server:v2.1.0` (and the same for the dashboard). After the push completes, each script pulls those tags back into the local registry so they are also available for local `docker run` / compose use.
 
 ### Build everything at once
 
@@ -475,9 +475,9 @@ To build, push, and locally pull the server, dashboard, and proxy images in one 
 
 | | Command |
 |---|---|
-| Linux | `./scripts/linux/build-all.sh v2.0.0` |
-| macOS | `./scripts/macos/build-all.sh v2.0.0` |
-| Windows | `scripts\windows\build-all.bat v2.0.0` |
+| Linux | `./scripts/linux/build-all.sh v2.1.0` |
+| macOS | `./scripts/macos/build-all.sh v2.1.0` |
+| Windows | `scripts\windows\build-all.bat v2.1.0` |
 
 `build-all` covers the server, dashboard, and proxy images on every platform. Omit the tag argument to build and push `:latest` only.
 
@@ -486,11 +486,11 @@ To build, push, and locally pull the server, dashboard, and proxy images in one 
 The repository root also carries `build-all`, `build-admiral`, `build-dashboard`, `build-proxy`, and `build-onboarding` scripts, as `.bat` for Windows and `.sh` for Linux/macOS. Each requires an image tag and builds both that tag and `latest` on the `cloud-jchristn77-jchristn77` cloud builder for `linux/amd64` and `linux/arm64/v8`, pushes to Docker Hub, then pulls both tags back to refresh the local copy:
 
 ```bat
-build-all.bat v2.0.0
+build-all.bat v2.1.0
 ```
 
 ```bash
-./build-all.sh v2.0.0
+./build-all.sh v2.1.0
 ```
 
 `build-all` calls `build-admiral` (`jchristn77/armada-server`), `build-dashboard` (`jchristn77/armada-dashboard`), `build-proxy` (`jchristn77/armada-proxy`), and then `build-onboarding` (`jchristn77/armada-onboarding`, see [ONBOARDING.md](ONBOARDING.md)), and packages the VS Code extension with `build-vscode`. It stops at the first failure.
@@ -511,7 +511,7 @@ docker build -f src/Armada.Proxy/Dockerfile -t armada-proxy:local .
 ```
 
 Run these from the repository root. The compose files run the published release tags (`image:
-jchristn77/armada-server:v2.0.0` and so on); to run a local build, change the service's `image:` to your tag, for
+jchristn77/armada-server:v2.1.0` and so on); to run a local build, change the service's `image:` to your tag, for
 example `armada-server:local`.
 
 ---

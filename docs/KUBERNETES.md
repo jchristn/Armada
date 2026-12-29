@@ -53,10 +53,10 @@ flowchart LR
 
 | Workload | Kind | Replicas | Image | Port | Health |
 |---|---|---|---|---|---|
-| Admiral | StatefulSet `armada-admiral` | exactly 1 | `jchristn77/armada-server:v2.0.0` | 7890, 7891 | `GET /api/v1/status/health` |
-| Dashboard | Deployment `armada-dashboard` | 2 (1 on minikube) | `jchristn77/armada-dashboard:v2.0.0` | 8080 | `GET /dashboard/` |
-| Proxy | Deployment `armada-proxy` | 1 | `jchristn77/armada-proxy:v2.0.0` | 7893 | `GET /proxy-api/v1/status/health` |
-| Onboarding | Deployment `armada-onboarding` | 1 on SQLite, 2 to 5 on PostgreSQL | `jchristn77/armada-onboarding:v2.0.0` | 7895 | `GET /api/v1/health` |
+| Admiral | StatefulSet `armada-admiral` | exactly 1 | `jchristn77/armada-server:v2.1.0` | 7890, 7891 | `GET /api/v1/status/health` |
+| Dashboard | Deployment `armada-dashboard` | 2 (1 on minikube) | `jchristn77/armada-dashboard:v2.1.0` | 8080 | `GET /dashboard/` |
+| Proxy | Deployment `armada-proxy` | 1 | `jchristn77/armada-proxy:v2.1.0` | 7893 | `GET /proxy-api/v1/status/health` |
+| Onboarding | Deployment `armada-onboarding` | 1 on SQLite, 2 to 5 on PostgreSQL | `jchristn77/armada-onboarding:v2.1.0` | 7895 | `GET /api/v1/health` |
 | Onboarding database | StatefulSet `armada-onboarding-db` (component `postgres`) | 1 | `postgres:17.6-alpine` | 5432 | `pg_isready` |
 | Admiral database | StatefulSet `armada-admiral-db` (component `admiral-postgres`) | 1 | `postgres:17.6-alpine` | 5432 | `pg_isready` |
 

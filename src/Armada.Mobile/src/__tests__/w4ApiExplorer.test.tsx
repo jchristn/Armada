@@ -50,10 +50,10 @@ describe('API explorer logic', () => {
     expect(get.parameters.map((p) => p.name)).toEqual(['id', 'verbose']);
     const preview = buildExplorerRequest(get, { path: { id: 'flt 1' }, query: { verbose: 'true', empty: '' }, header: { 'X-Token': 'x', 'X-Other': 'y' }, body: '' }, 'http://h:1', 'tok');
     expect(preview.url).toBe('http://h:1/api/v1/fleets/flt%201?verbose=true');
-    expect(preview.headers).toEqual({ 'X-Armada-Contract': '2.0', 'X-Token': 'tok', 'X-Other': 'y' });
+    expect(preview.headers).toEqual({ 'X-Armada-Contract': '2.1', 'X-Token': 'tok', 'X-Other': 'y' });
     const post = ops.find((o) => o.id === 'post:/api/v1/fleets')!;
-    expect(buildExplorerRequest(post, { path: {}, query: {}, header: {}, body: '{"name":"A"}' }, '', null).headers).toEqual({ 'X-Armada-Contract': '2.0', 'Content-Type': 'application/json' });
-    expect(explorerAuthHeaders('tok', { 'X-Armada-Proxy-Session': 'p' })).toEqual({ 'X-Armada-Contract': '2.0', 'X-Armada-Proxy-Session': 'p', 'X-Token': 'tok' });
+    expect(buildExplorerRequest(post, { path: {}, query: {}, header: {}, body: '{"name":"A"}' }, '', null).headers).toEqual({ 'X-Armada-Contract': '2.1', 'Content-Type': 'application/json' });
+    expect(explorerAuthHeaders('tok', { 'X-Armada-Proxy-Session': 'p' })).toEqual({ 'X-Armada-Contract': '2.1', 'X-Armada-Proxy-Session': 'p', 'X-Token': 'tok' });
   });
 });
 
@@ -61,7 +61,7 @@ describe('API Explorer screens', () => {
   it('lists operations from the live OpenAPI document, filters them, and opens one', async () => {
     const h = await renderW4Routes(ROUTES, '/api-explorer');
     await waitFor(() => expect(screen.getByTestId('api-operation-get:/api/v1/fleets/{id}')).toBeTruthy());
-    expect(fetchMock).toHaveBeenCalledWith('/openapi.json', { headers: { 'X-Armada-Contract': '2.0', 'X-Token': 'tok' } });
+    expect(fetchMock).toHaveBeenCalledWith('/openapi.json', { headers: { 'X-Armada-Contract': '2.1', 'X-Token': 'tok' } });
     await fireEvent.changeText(screen.getByTestId('api-explorer-search'), 'status');
     await waitFor(() => expect(screen.queryByTestId('api-operation-get:/api/v1/fleets/{id}')).toBeNull());
     await fireEvent.press(screen.getByTestId('api-operation-get:/api/v1/status'));
@@ -83,7 +83,7 @@ describe('API Explorer screens', () => {
     await fireEvent.changeText(screen.getByTestId('api-path-id'), 'flt_1');
     await act(async () => { await fireEvent.press(screen.getByTestId('api-send')); });
     await waitFor(() => expect(screen.getByTestId('api-response-text')).toHaveTextContent(/"name": "Main"/));
-    expect(fetchMock).toHaveBeenLastCalledWith('/api/v1/fleets/flt_1?verbose=false', expect.objectContaining({ method: 'GET', headers: { 'X-Armada-Contract': '2.0', 'X-Token': 'tok' } }));
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/v1/fleets/flt_1?verbose=false', expect.objectContaining({ method: 'GET', headers: { 'X-Armada-Contract': '2.1', 'X-Token': 'tok' } }));
     await fireEvent.press(screen.getByTestId('api-response-tab-code'));
     await waitFor(() => expect(screen.getByTestId('api-response-text')).toHaveTextContent(/curl -X GET/));
   });

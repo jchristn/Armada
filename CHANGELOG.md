@@ -4,6 +4,26 @@ All notable changes to Armada are documented in this file.
 
 ---
 
+## v2.1.0 (unreleased)
+
+### Folders for conversations
+
+- Conversations with an executive can be kept in folders, nested up to five levels. A folder belongs to one person and one
+  executive, and nobody else sees it, also when a conversation in it is shared with the office.
+- Create, rename, nest, collapse, reorder and delete folders, and move conversations into, out of and between them, in the
+  dashboard, the mobile app, VS Code, the TUI and the CLI (`armada executive folders`), and over REST, MCP, WebSocket and
+  the three client packages.
+- Deleting a folder deletes its subfolders and conversations, after a confirmation that counts them. You can keep the
+  contents instead; they move up one level.
+- Conversations outside folders stay in the order they had: pinned first, then the latest message.
+
+### Before you upgrade
+
+Migration 322 adds a table and two columns. Going back to 2.0.0 means restoring a backup. Clients of 2.0.0 keep working. See
+[UPGRADING.md](docs/UPGRADING.md#coming-from-200-to-210).
+
+---
+
 ## v2.0.0 (2026-12-24)
 
 Armada 2.0.0 turns personas into employees of an organization. You talk to executives, they plan and hand work to the

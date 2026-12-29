@@ -8,7 +8,7 @@ captains are chosen for each stage is in [CAPTAIN_ROUTING.md](CAPTAIN_ROUTING.md
 
 ## Prerequisites
 
-- Armada server running (v2.0.0)
+- Armada server running (v2.1.0)
 - At least one vessel registered with a valid git repository
 - At least one captain running (idle state)
 - Built-in employees and pipelines are seeded automatically on startup

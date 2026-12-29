@@ -34,7 +34,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: onboarding
-          image: jchristn77/armada-onboarding:v2.0.0
+          image: jchristn77/armada-onboarding:v2.1.0
           ports:
             - name: http
               containerPort: 7895

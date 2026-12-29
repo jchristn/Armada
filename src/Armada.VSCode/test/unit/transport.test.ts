@@ -50,7 +50,7 @@ describe('host client', () => {
     await enumerateBlackBox({});
     await listAllRuntimeLogins();
     await probeHealth(BASE);
-    assert.deepStrictEqual(mock.requests.map((r) => r.headers['X-Armada-Contract']), ['2.0', '2.0', '2.0']);
+    assert.deepStrictEqual(mock.requests.map((r) => r.headers['X-Armada-Contract']), ['2.1', '2.1', '2.1']);
   });
 
   it('sends a token as a bearer, or a session as X-Token, with every shared-client request', async () => {

@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, TypeGuard
 
-CONTRACT_VERSION = "2.0"
+CONTRACT_VERSION = "2.1"
 """The contract version (major.minor) of this package. Equal to Constants.ContractVersion of the Admiral it ships with."""
 
 CONTRACT_MAJOR = int(CONTRACT_VERSION.split(".")[0])

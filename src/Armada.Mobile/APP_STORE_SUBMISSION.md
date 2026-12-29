@@ -14,7 +14,7 @@ iPad). The Android build is in Google Play review.
 | --- | --- |
 | Bundle id and Android package | `ai.latticetech.armada` (permanent once a store record exists) |
 | Store name | Armada AI in App Store Connect and Google Play; the app's own name (`name` in `app.config.ts`) is Armada |
-| Version | `2.0.0` in `app.config.ts`, the same as the Armada release; `extra.releaseVersion` is shown in Preferences |
+| Version | `2.1.0` in `app.config.ts`, the same as the Armada release; `extra.releaseVersion` is shown in Preferences |
 | Build numbers | EAS remote versioning, `autoIncrement` on the `preview` and `production` profiles |
 | Export compliance | `usesNonExemptEncryption: false` (HTTPS and platform crypto only) |
 | Support contact | the support address from the private store notes (`store-private.local.md`), not committed |

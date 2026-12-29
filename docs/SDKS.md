@@ -18,7 +18,7 @@ use [MCP](MCP_API.md).
 | Asks for the password when an act needs it | `AskPassword` | `askPassword` | Call `client.elevate(password)` yourself |
 | Guide | This page, and the comments of the code | [README](../sdk/typescript/README.md) | [README](../sdk/python/README.md) |
 
-All three packages are published for 2.0.0. Coming from 1.x, read
+All three packages are published with each release from 2.0.0 on. Coming from 1.x, read
 [SDK_MIGRATION_2.0.md](SDK_MIGRATION_2.0.md).
 
 ## Before you start

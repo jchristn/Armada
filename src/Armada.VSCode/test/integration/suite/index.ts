@@ -90,7 +90,7 @@ export async function run(): Promise<void> {
   if (process.env.ARMADA_VSCODE_EXPECT_ADMIRAL === '1') {
     assert.strictEqual(state.phase, 'connected', `connected to the throwaway Admiral (${state.failure?.message ?? ''})`);
     assert.strictEqual(state.target?.kind, 'local', 'found through ARMADA_DATA_DIR/settings.json with no prompt');
-    assert.strictEqual(state.contractVersion, '2.0');
+    assert.strictEqual(state.contractVersion, '2.1');
     assert.ok(state.identity, 'whoami returned an identity');
     assert.strictEqual(state.identity.globalAdmin, true, 'the local API key is a global admin (armada.role.globalAdmin)');
     assert.strictEqual(state.identity.tenantAdmin, true, 'armada.role.tenantAdmin');

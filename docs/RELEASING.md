@@ -9,29 +9,29 @@ agent preparing a release does not bump `Version` in `src/Directory.Build.props`
 `ProductVersion` in `src/Armada.Core/Constants.cs`, the dashboard's and `sdk/typescript`'s `package.json` and `package-lock.json`, `sdk/python/pyproject.toml`, the build
 scripts, the image tags in the `docker/` compose files and in the Kubernetes folders (`k8s/`, `minikube/`, `k3s/`), the Postman collection, or the CHANGELOG heading on its own. It may propose a bump and explain why, then wait
 for approval. A pre-release label is applied only on the maintainer's instruction. 2.0.0 has no release candidate: the first tag
-is `v2.0.0`, and fixes follow as `v2.0.1` and so on.
+was `v2.0.0`, and 2.1.0 has none either.
 
 ## Version locations
 
 `Services.ReleaseVersion` compares the places below with `ProductVersion`, except where the table says that no test reads
-them, and fails when one differs. All of them said 2.0.0 on
-2026-12-23, on commit `d50220713`. For a patch release, change them together, on the maintainer's word, and run the suite.
+them, and fails when one differs. All of them say 2.1.0 since
+2026-12-29, on the branch `feature/v2.1.0`. For a patch release, change them together, on the maintainer's word, and run the suite.
 
-| Place | What holds the version | 2.0.0 |
+| Place | What holds the version | 2.1.0 |
 |---|---|---|
 | `src/Armada.Core/Constants.cs` | `ProductVersion` | yes |
 | `src/Directory.Build.props`, `src/Armada.Helm/Armada.Helm.csproj` | `<Version>` | yes |
 | `src/Armada.Dashboard`, `src/Armada.VSCode`, `src/Armada.Mobile`, `src/Armada.Onboarding/portal`, `sdk/typescript` | `package.json`, and `package-lock.json` in two places | yes |
 | `src/Armada.Mobile/app.config.ts` | `RELEASE_VERSION` and `STORE_VERSION`. The stores count build numbers themselves | yes |
 | `sdk/python/pyproject.toml` | `version` | yes |
-| `docker/armada/compose.yaml`, `docker/armada/compose.split.yaml`, `docker/proxy/compose.yaml` | Image tags | yes, `v2.0.0` |
-| `k8s/` (every `image:` line), `k3s/kustomization.yaml` (`newTag`, four times) | Image tags | yes, `v2.0.0` |
+| `docker/armada/compose.yaml`, `docker/armada/compose.split.yaml`, `docker/proxy/compose.yaml` | Image tags | yes, `v2.1.0` |
+| `k8s/` (every `image:` line), `k3s/kustomization.yaml` (`newTag`, four times) | Image tags | yes, `v2.1.0` |
 | `docs/REST_API.md`, `docs/MCP_API.md`, `docs/PROXY_API.md`, `Armada.postman_collection.json` | The version line and the health examples | yes |
 | `README.md` | The line under the title, which no test reads | yes |
-| `DOCKERHUB_README.md` (two places), `docker/demo/compose.yaml` (the default image) | Image tags, which no test reads | yes, `v2.0.0` |
+| `DOCKERHUB_README.md` (two places), `docker/demo/compose.yaml` (the default image) | Image tags, which no test reads | yes, `v2.1.0` |
 
-The client contract has a number of its own, `ContractVersion` `2.0` in `Constants.cs`, `sdk/typescript/src/contract.ts` and
-`sdk/python/armada_client/contract.py`. A patch release does not change it.
+The client contract has a number of its own, `ContractVersion` `2.1` in `Constants.cs`, `sdk/typescript/src/contract.ts` and
+`sdk/python/armada_client/contract.py`. A patch release does not change it, and a minor release raises its minor part when it adds to the API.
 
 ## What a person does for 2.0.0
 

@@ -298,7 +298,7 @@ again, which Harbors to update, and what the upgrade could not settle by itself,
 
 1. With the 2.0 CLI and 1.7 still installed, see what the upgrade would do. It changes nothing:
    `armada doctor --upgrade-check`.
-2. Follow the runbook for your kind of installation in [UPGRADING.md](UPGRADING.md#runbooks-for-200).
+2. Follow the runbook for your kind of installation in [UPGRADING.md](UPGRADING.md#runbooks-for-coming-from-1x).
 3. Change your scripts and SDK calls with [SDK_MIGRATION_2.0.md](SDK_MIGRATION_2.0.md). Every removed name and its replacement
    is in [REMOVED_IN_2.0.md](REMOVED_IN_2.0.md).
 

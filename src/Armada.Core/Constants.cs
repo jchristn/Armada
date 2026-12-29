@@ -22,7 +22,7 @@ namespace Armada.Core
         /// <summary>
         /// Product version.
         /// </summary>
-        public static readonly string ProductVersion = "2.0.0";
+        public static readonly string ProductVersion = "2.1.0";
 
         /// <summary>
         /// Version (major.minor) of the client contract reported by GET /api/v1/status/health as ContractVersion. Clients
@@ -30,7 +30,7 @@ namespace Armada.Core
         /// major means one side is too old. The minor part grows with compatible additions; the major part changes only
         /// with a breaking change in a major release (docs/COMPATIBILITY.md).
         /// </summary>
-        public const string ContractVersion = "2.0";
+        public const string ContractVersion = "2.1";
 
         /// <summary>
         /// Request header that carries a client's contract version (major.minor). The Admiral reads it on every REST request

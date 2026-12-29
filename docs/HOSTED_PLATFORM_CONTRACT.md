@@ -236,7 +236,7 @@ the subscription, payment method, billing details and invoice routes, the `/data
 
 | Method and path | Role | Request | Response |
 |---|---|---|---|
-| `GET /health` | public | | `{ "Status": "Healthy", "Version": "2.0.0" }` |
+| `GET /health` | public | | `{ "Status": "Healthy", "Version": "2.1.0" }` |
 | `GET /config` | public | | `PortalConfig`: `SignupMode` (`Closed`, `CodeRequired`, `Open`), `BillingEnabled`, `PaymentPublishableKey`, `AppStoreUrl`, `PlayStoreUrl`, `SupportEmail`, `DefaultAdmiralUrl`, `ReleasesUrl`, `DeletionGraceDays` |
 | `POST /codes/check` | public | `{ Code }` | `{ Valid, PlanName }` |
 | `POST /signup` | public | `{ Email, FirstName, LastName, Password, TenantName, Code }` | `202 { Message }`; sends a verification email. `Code` may be null or missing in `Open` mode; `403` in `Closed` mode. An email that already owns an account gets a different email and the same answer |
@@ -323,7 +323,7 @@ staff all; another user's case is `404`. A staff reply sets `WaitingOnCustomer` 
 
 | | Admiral | Dashboard | Proxy | Onboarding |
 |---|---|---|---|---|
-| Image | `jchristn77/armada-server:v2.0.0` | `jchristn77/armada-dashboard:v2.0.0` | `jchristn77/armada-proxy:v2.0.0` | `jchristn77/armada-onboarding:v2.0.0` |
+| Image | `jchristn77/armada-server:v2.1.0` | `jchristn77/armada-dashboard:v2.1.0` | `jchristn77/armada-proxy:v2.1.0` | `jchristn77/armada-onboarding:v2.1.0` |
 | Ports | 7890 (REST, WebSocket, Harbor link), 7891 (MCP) | 8080 | 7893 | 7895 (API and portal) |
 | Health | `GET /api/v1/status/health` | `GET /dashboard/` | `GET /proxy-api/v1/status/health` | `GET /api/v1/health` |
 | Settings | `/app/data/settings.json` | env `ARMADA_SERVER_URL` | `/config/proxysettings.json`, named by env `ARMADA_PROXY_SETTINGS_FILE` | `/app/data/onboarding.json`, or env `ARMADA_ONBOARDING_SETTINGS` |

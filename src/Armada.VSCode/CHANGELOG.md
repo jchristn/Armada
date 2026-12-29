@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0 (unreleased)
+
+- **Folders for conversations**: the Conversations view shows your folders. Create, nest, rename and delete them, drag
+  conversations and folders, or use Move to Folder, Move Up and Move Down. Needs an Admiral of 2.1.0; with 2.0.0 the list
+  stays flat.
+
 ## 2.0.0 (2026-12-24)
 
 - **Contract 2.0**: this version connects to a 2.x Admiral only. It refuses a 1.x Admiral, including one that reports no

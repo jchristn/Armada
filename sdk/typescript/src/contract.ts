@@ -6,7 +6,7 @@
  */
 
 /** The contract version (major.minor) of this client. Equal to Constants.ContractVersion of the Admiral it ships with. */
-export const CONTRACT_VERSION = '2.0';
+export const CONTRACT_VERSION = '2.1';
 
 /** The contract major an Admiral has to report. */
 export const CONTRACT_MAJOR = Number.parseInt(CONTRACT_VERSION, 10);

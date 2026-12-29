@@ -1196,7 +1196,7 @@ An abbreviated `record.json` (`"...": "..."` marks omitted fields):
     "method": "LandAsync",
     "sourceFile": "src/Armada.Server/MissionLandingHandler.cs",
     "sourceLine": 285,
-    "armadaVersion": "2.0.0+abc1234",
+    "armadaVersion": "2.1.0+abc1234",
     "armadaCommit": "abc1234"
   },
   "classification": {

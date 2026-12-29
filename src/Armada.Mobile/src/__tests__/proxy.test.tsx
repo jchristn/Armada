@@ -180,7 +180,7 @@ describe('proxy WebSocket factory', () => {
     expect(socket.url).toBe('wss://proxy.example/ws?token=A1');
     expect(socket.protocols).toEqual(['armada', proxySubprotocol('P1')]);
     expect(proxySubprotocol('P1')).toBe(`armada-proxy-session.${Buffer.from('P1').toString('base64url')}`);
-    expect(socket.options).toEqual({ headers: { 'X-Armada-Contract': '2.0' } });
+    expect(socket.options).toEqual({ headers: { 'X-Armada-Contract': '2.1' } });
     expect(mode()).toBe('subprotocol');
   });
 
@@ -193,7 +193,7 @@ describe('proxy WebSocket factory', () => {
     factory('wss://p/ws');
     const second = FakeNativeSocket.created[1];
     expect(second.protocols).toBeNull();
-    expect(second.options).toEqual({ headers: { 'X-Armada-Contract': '2.0', 'X-Armada-Proxy-Session': 'P1' } });
+    expect(second.options).toEqual({ headers: { 'X-Armada-Contract': '2.1', 'X-Armada-Proxy-Session': 'P1' } });
     second.open();
     second.fail();
     expect(mode()).toBe('header');

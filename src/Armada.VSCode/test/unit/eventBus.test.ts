@@ -199,7 +199,7 @@ describe('ArmadaEventBus', () => {
     const b = new ArmadaEventBus({ useWebSocket: true, pollIntervalMs: 60000 });
     b.start({ baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, token: 't' });
     try {
-      assert.strictEqual((await headers)['x-armada-contract'], '2.0');
+      assert.strictEqual((await headers)['x-armada-contract'], '2.1');
     } finally {
       b.stop();
       server.close();

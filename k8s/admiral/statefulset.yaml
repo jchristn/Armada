@@ -41,7 +41,7 @@ spec:
         # ARMADA_SETTINGS_SEED_MODE: Always (default) rewrites the file on every start, so the ConfigMap is the source
         # of truth and settings changed in the dashboard last until the next restart; IfMissing writes it only once.
         - name: seed-settings
-          image: jchristn77/armada-server:v2.0.0
+          image: jchristn77/armada-server:v2.1.0
           command:
             - /bin/sh
             - -c
@@ -91,7 +91,7 @@ spec:
               readOnly: true
       containers:
         - name: admiral
-          image: jchristn77/armada-server:v2.0.0
+          image: jchristn77/armada-server:v2.1.0
           ports:
             - name: rest
               containerPort: 7890

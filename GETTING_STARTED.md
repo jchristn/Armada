@@ -34,7 +34,7 @@ Verify:
 armada doctor
 ```
 
-Once v2.0.0 is on the [Releases page](https://github.com/jchristn/armada/releases), you can install without a checkout instead: with
+You can also install without a checkout, from the [Releases page](https://github.com/jchristn/armada/releases): with
 `dotnet tool install -g Armada`, or with a package for Windows, macOS or Linux
 ([list](README.md#prebuilt-installers-and-docker-images)).
 
@@ -181,7 +181,7 @@ two. The apply prints the command that undoes all of it, `armada org revert <id>
 
 ## Upgrading from 1.7.0
 
-Only 1.7.0 and later upgrade to 2.0.0. From an older release, install 1.7.0 and start it once first.
+Only 1.7.0 and later upgrade to 2.1.0. From an older release, install 1.7.0 and start it once first.
 
 Let running missions finish. Stop the old Admiral first, because the update replaces the files it runs from:
 
@@ -192,7 +192,7 @@ git pull                               # in your checkout of Armada
 armada doctor --upgrade-check          # changes nothing; says what moves and what would stop the upgrade
 ```
 
-If you installed a package instead, install the 2.0.0 package once it is on the
+If you installed a package instead, install the 2.1.0 package once it is on the
 [Releases page](https://github.com/jchristn/armada/releases).
 
 The first start backs up a SQLite database and upgrades it; on PostgreSQL take a `pg_dump` first.
@@ -210,7 +210,7 @@ start. A large database takes longer ([timing](docs/UPGRADING.md#one-machine)).
 
 Settings > What Changed in the dashboard lists what the upgrade did to your data. Personas are now employees, Ask threads are
 conversations, the CEO (Ask Armada before) is an executive, and it holds no authority, so it asks you before it starts work. The whole procedure, with Docker, Kubernetes and
-Harbors, is in [docs/UPGRADING.md](docs/UPGRADING.md#runbooks-for-200).
+Harbors, is in [docs/UPGRADING.md](docs/UPGRADING.md#runbooks-for-coming-from-1x).
 
 ---
 

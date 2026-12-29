@@ -8,11 +8,11 @@ without bound.
 
 ## Supported upgrade paths
 
-Upgrade 1.7.0 or any later 1.x release directly to 2.0.0. The Admiral applies every pending schema migration, in order,
+Upgrade 1.7.0, any later 1.x release or 2.0.0 directly to 2.1.0. The Admiral applies every pending schema migration, in order,
 the first time the new version starts.
 
 An installation older than 1.7.0 must go through 1.7.0: install it, start it once so it migrates the database and rewrites
-the settings file, and then install 2.0.0. A 2.0.0 Admiral refuses to start on an older database. It checks before the
+the settings file, and then install 2.1.0. An Admiral of 2.0.0 or later refuses to start on an older database. It checks before the
 backup and the migrations, so nothing is changed, logs a message that says to install 1.7.0 first, and exits with code 3.
 Restoring a backup ZIP taken before 1.7.0 is refused before the live database
 is touched. Releases before 1.7.0 upgrade to 1.7.0 as their own notes below say.
@@ -28,13 +28,24 @@ then replace the binaries the way you installed them. The new Admiral migrates t
 |--------------|----------------|
 | Source checkout with the `armada` global tool | `git pull`, then `scripts/linux/update.sh`, `scripts/macos/update.sh`, or `scripts\windows\update.bat`. The script stops repo-backed MCP stdio hosts and the server, reinstalls the `Armada.Helm` tool, redeploys the dashboard, and starts the server again. |
 | Startup scripts ([RUN_ON_STARTUP.md](RUN_ON_STARTUP.md)) | `git pull`, then `scripts/<os>/update-startup.sh` or `scripts\windows\update-startup.bat`. These republish `~/.armada/bin` and restart the registered server. |
-| Docker ([DOCKER.md](DOCKER.md)) | `git pull`, then `docker/update.sh` (or `docker\update.bat`), optionally with the compose file, for example `docker/update.sh armada/compose.split.yaml`. The compose files name release tags (`jchristn77/armada-server:v2.0.0` and so on), so the script pulls the tags the pulled checkout names, recreates the stack, and keeps `db/`, `logs/`, and the named volumes. |
+| Docker ([DOCKER.md](DOCKER.md)) | `git pull`, then `docker/update.sh` (or `docker\update.bat`), optionally with the compose file, for example `docker/update.sh armada/compose.split.yaml`. The compose files name release tags (`jchristn77/armada-server:v2.1.0` and so on), so the script pulls the tags the pulled checkout names, recreates the stack, and keeps `db/`, `logs/`, and the named volumes. |
 | Packages (`.msi`, Inno, `.pkg`, Deb/Rpm) | Install the new package over the old one. The package re-registers the service (see "Service and startup registration" in [OPERATIONS.md](OPERATIONS.md)). |
 
 Use the update script that matches how you installed; they are not interchangeable (for example `update.bat`
 updates the global-tool install and does not touch the `ArmadaAdmiral` startup entry).
 
-### Runbooks for 2.0.0
+### Coming from 2.0.0 to 2.1.0
+
+2.1.0 adds folders for conversations and removes nothing. There is nothing to change in scripts, clients or settings: clients
+and Harbors of 2.0.0 keep working with a 2.1.0 Admiral, and clients of 2.1.0 work with a 2.0.0 Admiral, without the folders.
+
+- **Back up first.** Migration 322 adds the table `conversation_folders` and two columns to `conversations`. A SQLite
+  database is backed up by the Admiral itself. On PostgreSQL take a dump and confirm it for the schema version that the
+  startup message names ([The database upgrade](#the-database-upgrade-to-20)). Going back to 2.0.0 means restoring that backup.
+- Every conversation starts outside folders, in the order it had.
+- With Docker Compose or Kubernetes, use the files of this release, or change the image tags in yours to `v2.1.0`.
+
+### Runbooks for coming from 1.x
 
 Each runbook is the whole order of steps for one kind of installation. The sections after it explain each step. In all of them,
 let running missions finish first, and keep the backup until you are sure that you will not go back.

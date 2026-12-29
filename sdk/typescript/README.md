@@ -5,13 +5,13 @@ paged lists, and a WebSocket connection that reconnects. It has no dependencies 
 runs in a browser, in Node 22 or later and in React Native. The Armada dashboard, the mobile app and the VS Code extension
 are built on it.
 
-The package is `armada-ai-client` on npm, published with the 2.0.0 release:
+The package is `armada-ai-client` on npm, published with each release from 2.0.0 on:
 
 ```bash
 npm install armada-ai-client
 ```
 
-Until 2.0.0 is on npm, use it from a checkout of the repository:
+To use a version that is not on npm yet, install it from a checkout of the repository:
 
 ```bash
 cd sdk/typescript && npm ci && npm run build

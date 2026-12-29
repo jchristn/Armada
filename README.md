@@ -7,7 +7,7 @@
 <p align="center">
   <strong>Run an organization of AI agents, on top of an orchestrator for coding agents: you talk to an executive, its employees do the work, and every act is bounded and on the record.</strong>
   <br />
-  <em>v2.0.0</em>
+  <em>v2.1.0</em>
 </p>
 
 <p align="center">
@@ -46,6 +46,12 @@ Armada is two things in one self-hosted server.
 - **Orchestration for coding agents.** It coordinates the agents you already use: Claude Code, Codex, Gemini CLI, Antigravity, Cursor, Mux, OpenCode, pi, and any model behind an API endpoint.
 
 Start with either. You can dispatch work yourself and never create an employee, or give one executive a repository and let it run the work.
+
+## What's new in 2.1
+
+- **Folders for conversations.** Keep the conversations with an executive in folders, nested up to five levels. Drag them into, out of and between folders, or move them by menu, by key or with `armada executive folders`. Folders are yours alone, and the same in every client. See [Folders](docs/EXECUTIVES.md#folders).
+
+2.1.0 adds to 2.0.0 and takes nothing away, so 2.0 clients keep working. Upgrade as usual ([docs/UPGRADING.md](docs/UPGRADING.md)).
 
 ## What's new in 2.0
 
@@ -1027,7 +1033,7 @@ flowchart LR
 
 ### Prebuilt installers and Docker images
 
-Installing from source (above) is the path the project uses day to day. Each release also comes with these packages. Those of 2.0.0 appear on the [Releases page](https://github.com/jchristn/armada/releases), and the CLI on NuGet, when v2.0.0 is released. Until you see them there, install from source:
+Installing from source (above) is the path the project uses day to day. Each release also comes with these packages. The installers are on the [Releases page](https://github.com/jchristn/armada/releases), and the CLI is on NuGet:
 
 | Platform | What you get |
 |----------|--------------|
@@ -1035,7 +1041,7 @@ Installing from source (above) is the path the project uses day to day. Each rel
 | Windows | Harbor `.exe` (Inno Setup), the CLI `.msi` (`armada`, `armada tui`, and the embedded Admiral; adds `armada` to PATH), and the Admiral server `.msi` (WiX) |
 | macOS | `Armada Harbor.app` in a `.dmg`, the CLI `.pkg` (`/usr/local/bin/armada`, with `armada tui`), and the Admiral server `.pkg` |
 | Linux | `.deb` and `.rpm` packages for the CLI, Harbor, and the server |
-| Docker | Admiral, dashboard, and proxy images on Docker Hub (`jchristn77/armada-server`, `jchristn77/armada-dashboard`, `jchristn77/armada-proxy`; tags `v2.0.0` and `latest`). `docker/update.sh` or `docker/update.bat` pulls them and recreates the stack without touching its data |
+| Docker | Admiral, dashboard, and proxy images on Docker Hub (`jchristn77/armada-server`, `jchristn77/armada-dashboard`, `jchristn77/armada-proxy`; tags `v2.1.0` and `latest`). `docker/update.sh` or `docker/update.bat` pulls them and recreates the stack without touching its data |
 
 Each release carries a `SHA256SUMS` file. Installers are code-signed only when the release was built with signing credentials; an unsigned Windows installer shows a SmartScreen prompt ("More info", then "Run anyway"), and an unsigned macOS app or package must be allowed once in **System Settings > Privacy & Security** ("Open Anyway"), or cleared with `xattr -dr com.apple.quarantine "/Applications/Armada Harbor.app"`. See [BUILDING_INSTALLERS.md](BUILDING_INSTALLERS.md).
 
@@ -1083,7 +1089,7 @@ Sign in as `admin@armada` with the password you set. The compose file requires t
 | `armada-dashboard` | 3000 | `http://localhost:3000/dashboard/` | Standalone React dashboard (nginx, proxies the API to `armada-server`) |
 | `prometheus` / `loki` / `grafana` / `tempo` | loopback 9090 / 3100 / 3001 / 3200 | `http://localhost:3001` | Observability stack (Grafana login `admin` / configured password) |
 
-Data persists under `docker/armada/` (`db/`, `logs/`) and in the volume `admiral-data`, and configuration is `docker/armada/armada.json` (restart `armada-server` after editing). `docker/armada/factory/reset.sh` (or `reset.bat`) deletes the local database and logs while keeping configuration. The compose files run the published `v2.0.0` images; to build images from source (`src/Armada.Server/Dockerfile`, `src/Armada.Dashboard/Dockerfile`, `src/Armada.Proxy/Dockerfile`) and for the volume layout, split mode, and the proxy stack, see [docs/DOCKER.md](docs/DOCKER.md).
+Data persists under `docker/armada/` (`db/`, `logs/`) and in the volume `admiral-data`, and configuration is `docker/armada/armada.json` (restart `armada-server` after editing). `docker/armada/factory/reset.sh` (or `reset.bat`) deletes the local database and logs while keeping configuration. The compose files run the published `v2.1.0` images; to build images from source (`src/Armada.Server/Dockerfile`, `src/Armada.Dashboard/Dockerfile`, `src/Armada.Proxy/Dockerfile`) and for the volume layout, split mode, and the proxy stack, see [docs/DOCKER.md](docs/DOCKER.md).
 
 ### Deploy on Kubernetes
 
@@ -1155,7 +1161,7 @@ When Armada's own source is one of its vessels, set **Self Vessel ID** under **S
 
 ### Upgrading / Migration
 
-Schema migrations run automatically at startup, and SQLite is backed up first. Upgrade 1.7.0 or later directly to 2.0.0; install 1.7.0 first, and start it once, if you are on anything older, because 2.0.0 refuses to start on an older database. Update each Harbor along with the Admiral. Downgrades are not supported. Backups, restores, supported paths, and the upgrade test are in [docs/UPGRADING.md](docs/UPGRADING.md), and the release-by-release notes (v0.1.0 through v1.7.0) are in [Version-by-version upgrade notes](docs/UPGRADING.md#version-by-version-upgrade-notes). Every change is in [CHANGELOG.md](CHANGELOG.md).
+Schema migrations run automatically at startup, and SQLite is backed up first. Upgrade 1.7.0 or later directly to 2.1.0; install 1.7.0 first, and start it once, if you are on anything older, because 2.0.0 and later refuse to start on an older database. Update each Harbor along with the Admiral. Downgrades are not supported. Backups, restores, supported paths, and the upgrade test are in [docs/UPGRADING.md](docs/UPGRADING.md), and the release-by-release notes (v0.1.0 through v2.1.0) are in [Version-by-version upgrade notes](docs/UPGRADING.md#version-by-version-upgrade-notes). Every change is in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 

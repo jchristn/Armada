@@ -18,13 +18,13 @@ The examples use these names. Change them to yours.
 
 ## 1. Before you start
 
-- **Admiral.** Version 2.0.0, from the commit you are testing. Write down what it reports:
+- **Admiral.** Version 2.1.0, from the commit you are testing. Write down what it reports:
 
   ```bash
   armada status
   ```
 
-  The line `Admiral 2.0.0, commit ...` under the banner goes into your evidence. `armada server status` prints it as `Version:`,
+  The line `Admiral 2.1.0, commit ...` under the banner goes into your evidence. `armada server status` prints it as `Version:`,
   and `curl -s http://127.0.0.1:7890/api/v1/status/health` gives `Version` and the whole `CommitHash`.
 - **Sign in as a tenant admin.** Connecting a chat service, linking a channel and granting authority are acts of a signed-in
   person, never of a token or an MCP tool. Some of them ask for your password again, so run them in a terminal, not through a

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 # The name the owner approved on 2026-12-24.
 name = "armada-ai-client"
-version = "2.0.0"
+version = "2.1.0"
 description = "Python client for an Armada Admiral: typed REST calls, paging, errors and the event socket."
 readme = "README.md"
 license = "MIT"
