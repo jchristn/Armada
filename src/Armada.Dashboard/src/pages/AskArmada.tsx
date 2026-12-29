@@ -8,7 +8,6 @@ import {
   deleteConversation,
   deleteConversations,
   enumerateConversationMessages,
-  enumerateConversations,
   getConversationActions,
   getTrackedWork,
   getCaptainTools,
@@ -24,7 +23,7 @@ import {
   updateConversation,
 } from 'armada-ai-client';
 import { listAll } from 'armada-ai-client/paging';
-import type { Proposal, ConversationMessage, ConversationAction, Conversation, ConversationUpdateRequest, TrackedWork, Captain, CaptainToolAccessResult, CliPermissionPolicy, CliPermissionRequest, Harbor, WebSocketMessage } from 'armada-ai-client/types/models';
+import type { Proposal, ConversationMessage, ConversationAction, Conversation, ConversationFolder, ConversationUpdateRequest, TrackedWork, Captain, CaptainToolAccessResult, CliPermissionPolicy, CliPermissionRequest, Harbor, WebSocketMessage } from 'armada-ai-client/types/models';
 import { useLocale } from '../context/LocaleContext';
 import { useWebSocket } from '../context/WebSocketContext';
 import { useAuth } from '../context/AuthContext';
@@ -34,7 +33,9 @@ import ConfirmDialog from '../components/shared/ConfirmDialog';
 import { useDeleteProgress } from '../lib/useDeleteProgress';
 import { ErrorState, LoadingState } from '../components/shared/StateBlocks';
 import ImportWizard from '../components/vessels/import/ImportWizard';
-import AskThreadList from '../components/ask/AskThreadList';
+import AskThreadList, { type AskFolderActions } from '../components/ask/AskThreadList';
+import AskFolderPicker from '../components/ask/AskFolderPicker';
+import AskFolderDeleteDialog from '../components/ask/AskFolderDeleteDialog';
 import AskConversationHeader, { CAPTAIN_SELECT_ID } from '../components/ask/AskConversationHeader';
 import ArtifactsCard from '../components/artifacts/ArtifactsCard';
 import AskWorkStrip from '../components/ask/AskWorkStrip';
@@ -46,7 +47,9 @@ import { randomGreeting } from '../lib/askGreetings';
 import { parseAskEvent } from '../lib/askEvents';
 import { loadAskThreadView, loadToolCalls, withToolCalls, withWorkRows } from '../lib/askPaging';
 import { awaitsReply, conversationReducer, initialConversation, isLocalMessage } from '../lib/askConversation';
-import { applyActivityEvent, applyThreadUpdate, sortThreads, type ThreadActivityMap, type ThreadListFilter } from '../lib/askThreads';
+import { applyActivityEvent, type ThreadActivityMap } from '../lib/askThreads';
+import { findFolder, folderPath, isWithinFolder, parseFoldersChanged, planDrop, type DragItem, type FolderMove } from '../lib/conversationFolders';
+import { useConversationFolders } from '../lib/useConversationFolders';
 import { DEFAULT_QUICK_ACTIONS, mergeQuickActions, quickActionForm } from '../lib/askQuickActions';
 import { AskBlackBoxActionsContext, type AskBlackBoxActionsValue } from '../components/ask/AskBlackBoxActions';
 import { runLocalCommand, type AskCommandOutcome, type AskLocalCommand } from '../lib/askCommands';
@@ -68,7 +71,6 @@ const THINKING_STORAGE_KEY = 'armada_ask_show_thinking';
 const LAST_THREAD_STORAGE_KEY = 'armada_ask_last_thread';
 // Unsent drafts of saved conversations, a JSON map of thread id to text, kept across visits. Suffixed with the user id.
 const DRAFTS_STORAGE_KEY = 'armada_ask_drafts';
-const THREAD_PAGE_SIZE = 50;
 const MESSAGE_PAGE_SIZE = 30;
 const SNAPSHOT_FETCH_LIMIT = 20;
 
@@ -153,19 +155,19 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
   const toolsCache = useRef<Record<string, CaptainToolAccessResult>>({});
 
   // Thread list.
-  const [threads, setThreads] = useState<Conversation[]>([]);
-  const [listLoading, setListLoading] = useState(true);
-  const [listError, setListError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [includeArchived, setIncludeArchived] = useState(false);
-  const [listToken, setListToken] = useState<string | null>(null);
   const [activity, setActivity] = useState<ThreadActivityMap>({});
   const [drawerOpen, setDrawerOpen] = useState(false);
   // The conversations that other people shared in this office, instead of the person's own.
   const [sharedList, setSharedList] = useState(false);
-  const filterRef = useRef<ThreadListFilter>({ search: '', includeArchived: false });
-  filterRef.current = { search: query, includeArchived, employeeId: executiveId, sharedWith: sharedList ? userId : null };
+  const includeArchivedRef = useRef(includeArchived);
+  includeArchivedRef.current = includeArchived;
+  // Folders: the folder a new conversation starts in, what the picker moves, and the folder to delete.
+  const [draftFolderId, setDraftFolderId] = useState<string | null>(null);
+  const [moveItem, setMoveItem] = useState<DragItem | null>(null);
+  const [folderToDelete, setFolderToDelete] = useState<ConversationFolder | null>(null);
 
   // Open conversation.
   const [conv, dispatch] = useReducer(conversationReducer, routeConversationId, initialConversation);
@@ -178,6 +180,11 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
     const id = convRef.current.conversationId;
     return id && !markedUnreadRef.current.has(id) ? id : null;
   }, []);
+  const folders = useConversationFolders({
+    executiveId, search: query, includeArchived, sharedList, reconnectCount, userId, openConversationId,
+    errorText: (err) => errorText(err, t('Failed to load conversations.')),
+  });
+  const { visible: threads, reload: loadThreads, upsert: upsertThread, patch: patchThread, remove: removeThreads, onSocket: onFolderEvent } = folders;
   const [convLoading, setConvLoading] = useState(false);
   const [convError, setConvError] = useState<string | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -262,27 +269,6 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
     return () => window.clearTimeout(handle);
   }, [search]);
 
-  const loadThreads = useCallback(async (continuationToken?: string) => {
-    if (!executiveId) return;
-    setListLoading(true);
-    setListError(null);
-    try {
-      const result = await enumerateConversations({ maxResults: THREAD_PAGE_SIZE, continuationToken, search: filterRef.current.search, includeArchived: filterRef.current.includeArchived, employeeId: executiveId, sharedWithMe: sharedList });
-      const openId = openConversationId();
-      const incoming = (result.objects || []).map((th) => (th.id === openId ? { ...th, unreadCount: 0 } : th));
-      setThreads((prev) => (!continuationToken ? incoming : sortThreads([...prev.filter((p) => !incoming.some((i) => i.id === p.id)), ...incoming])));
-      setListToken(result.continuationToken ?? null);
-    } catch (err: unknown) {
-      setListError(errorText(err, t('Failed to load conversations.')));
-    } finally {
-      setListLoading(false);
-    }
-  }, [executiveId, sharedList, openConversationId, t]);
-
-  // Another office: its rows replace the ones on screen.
-  useEffect(() => { setThreads([]); }, [executiveId, sharedList]);
-  useEffect(() => { void loadThreads(); }, [query, includeArchived, reconnectCount, loadThreads]);
-
   // The selection is a view of the rows that are still listed: drop ids a search, filter, refresh, or delete removed.
   useEffect(() => {
     setSelectedThreadIds((prev) => {
@@ -294,9 +280,9 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
   const markRead = useCallback((id: string) => {
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     if (markedUnreadRef.current.has(id)) return;
-    setThreads((prev) => prev.map((th) => (th.id === id && th.unreadCount ? { ...th, unreadCount: 0 } : th)));
+    patchThread(id, { unreadCount: 0 });
     markConversationRead(id).catch(() => { /* best effort; the badge resyncs on the next ask.thread */ });
-  }, []);
+  }, [patchThread]);
 
   const fetchSnapshots = useCallback((id: string, work: TrackedWork[]) => {
     // Snapshots carry counts only: each card reads the first page of its rows (with the total) from the row routes.
@@ -325,11 +311,11 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
       if (openConversationId() !== id) return;
       if (restoringThreadIdRef.current === id) restoringThreadIdRef.current = null;
       const office = detail?.conversation?.employeeId ?? officeRef.current.executiveId;
-      if (detail?.conversation?.archived && !filterRef.current.includeArchived) forgetLastThread([id]);
+      if (detail?.conversation?.archived && !includeArchivedRef.current) forgetLastThread([id]);
       else if (office) writeStored(`${LAST_THREAD_STORAGE_KEY}:${officeRef.current.userId ?? ''}:${office}`, id);
       if (office) officeRef.current.onExecutive(office);
       dispatch({ type: 'loaded', conversationId: id, detail, messages: page?.messages ?? [], hasMore: !!page?.hasMore });
-      if (detail?.conversation) setThreads((prev) => applyThreadUpdate(prev, detail.conversation, filterRef.current, id));
+      if (detail?.conversation) upsertThread(detail.conversation);
       markRead(id);
       fetchSnapshots(id, detail?.trackedWork ?? []);
     } catch (err: unknown) {
@@ -347,7 +333,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
     } finally {
       if (convRef.current.conversationId === id) setConvLoading(false);
     }
-  }, [fetchSnapshots, markRead, navigate, openConversationId, t]);
+  }, [fetchSnapshots, markRead, navigate, openConversationId, t, upsertThread]);
 
   const refreshLatest = useCallback(async (id: string) => {
     try {
@@ -450,6 +436,9 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
 
   useEffect(() => {
     return subscribe((msg: WebSocketMessage) => {
+      onFolderEvent(msg);
+      // The open conversation can have changed folders too.
+      if (parseFoldersChanged(msg) && convRef.current.conversationId) { void refreshDetail(convRef.current.conversationId); return; }
       const cli = parseCliPermissionEvent(msg);
       if (cli) {
         if (!cli.request.conversationId || cli.request.conversationId !== convRef.current.conversationId) return;
@@ -465,7 +454,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
       const openId = openConversationId();
 
       if (event.type === 'conversation.changed') {
-        setThreads((prev) => applyThreadUpdate(prev, event.thread, filterRef.current, openId));
+        upsertThread(event.thread);
         if (event.conversationId === openId && (event.thread.unreadCount ?? 0) > 0) markRead(event.conversationId);
       }
       if (event.conversationId !== openId) return;
@@ -513,21 +502,24 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
         if (!prior) void refreshDetail(event.conversationId);
       }
     });
-  }, [subscribe, markRead, openConversationId, refreshLatest, refreshDetail, t]);
+  }, [subscribe, markRead, onFolderEvent, openConversationId, refreshLatest, refreshDetail, t, upsertThread]);
 
   // ---------------------------------------------------------------- actions
 
+  // The folder can be deleted, here or elsewhere, before the first message is sent.
+  const draftFolder = findFolder(folders.list.folders, draftFolderId);
   const ensureThread = useCallback(async (): Promise<string> => {
     const current = convRef.current.conversationId;
     if (current) return current;
-    const created = await createConversation({ employeeId: executiveId, captainId: draftCaptainId || null });
+    const created = await createConversation({ employeeId: executiveId, captainId: draftCaptainId || null, ...(draftFolder ? { folderId: draftFolder.id } : {}) });
+    setDraftFolderId(null);
     dispatch({ type: 'reset', conversationId: created.id });
     dispatch({ type: 'thread', thread: created });
     convRef.current = { ...initialConversation(created.id), thread: created };
-    setThreads((prev) => applyThreadUpdate(prev, created, filterRef.current, created.id));
+    upsertThread(created);
     navigate(conversationPath(created.id));
     return created.id;
-  }, [draftCaptainId, executiveId, navigate]);
+  }, [draftCaptainId, draftFolder, executiveId, navigate, upsertThread]);
 
   async function send(text: string) {
     let id: string;
@@ -627,9 +619,9 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
     try {
       const updated = await updateConversation(target.id, patch);
       const merged = { ...target, ...patch, ...updated } as Conversation;
-      setThreads((prev) => applyThreadUpdate(prev, merged, filterRef.current, convRef.current.conversationId));
+      upsertThread(merged);
       if (merged.id === convRef.current.conversationId) dispatch({ type: 'thread', thread: merged });
-      if (merged.archived && !filterRef.current.includeArchived) forgetLastThread([merged.id]);
+      if (merged.archived && !includeArchivedRef.current) forgetLastThread([merged.id]);
       return merged;
     } catch (err: unknown) {
       setError(errorText(err, t('The conversation could not be updated.')));
@@ -638,7 +630,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
   }
 
   async function markThreadRead(target: Conversation) {
-    setThreads((prev) => prev.map((th) => (th.id === target.id ? { ...th, unreadCount: 0 } : th)));
+    patchThread(target.id, { unreadCount: 0 });
     try { await markConversationRead(target.id); }
     catch (err: unknown) { setError(errorText(err, t('The conversation could not be marked read.'))); void loadThreads(); }
   }
@@ -650,10 +642,10 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
       forgetLastThread([target.id]);
       navigate(homePath, { state: NEW_CONVERSATION_STATE });
     }
-    setThreads((prev) => prev.map((th) => (th.id === target.id ? { ...th, unreadCount: Math.max(1, th.unreadCount ?? 0) } : th)));
+    patchThread(target.id, { unreadCount: Math.max(1, target.unreadCount ?? 0) });
     try {
       const updated = await markConversationUnread(target.id);
-      if (updated?.id) setThreads((prev) => prev.map((th) => (th.id === updated.id ? { ...th, unreadCount: updated.unreadCount } : th)));
+      if (updated?.id) patchThread(updated.id, { unreadCount: updated.unreadCount });
     } catch (err: unknown) {
       setError(errorText(err, t('The conversation could not be marked unread.')));
       void loadThreads();
@@ -666,7 +658,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
     try {
       const updated = await reassignConversationCaptain(target.id, captainId);
       const merged = { ...target, ...updated, captainId: updated?.captainId ?? null } as Conversation;
-      setThreads((prev) => applyThreadUpdate(prev, merged, filterRef.current, convRef.current.conversationId));
+      upsertThread(merged);
       if (!open()) return;
       dispatch({ type: 'thread', thread: merged });
       setAnnouncement(captainId ? t('The reply moved to {{name}}.', { name: captainNames[captainId] ?? captainId }) : t('The reply goes to any free captain.'));
@@ -680,7 +672,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
     try {
       const updated = await setConversationCommandPolicy(target.id, policy);
       const merged = { ...target, ...updated, cliPermissionPolicy: updated?.cliPermissionPolicy ?? policy } as Conversation;
-      setThreads((prev) => applyThreadUpdate(prev, merged, filterRef.current, convRef.current.conversationId));
+      upsertThread(merged);
       if (merged.id === convRef.current.conversationId) dispatch({ type: 'thread', thread: merged });
       if (policy === 'Bypass') pushToast('warning', t('CLI tools bypass is on: the captain runs any command in this conversation without asking.'));
     } catch (err: unknown) {
@@ -702,8 +694,9 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
   }
 
   /** Start a new conversation (the New button, /new, /clear): the composer is cleared and focused. */
-  function newConversation(keepCaptain: boolean) {
+  function newConversation(keepCaptain: boolean, folderId: string | null = null) {
     setDrawerOpen(false);
+    setDraftFolderId(folderId);
     if (keepCaptain && thread?.captainId) { setDraftCaptainId(thread.captainId); writeStored(CAPTAIN_STORAGE_KEY, thread.captainId); }
     removeStored(lastThreadKeyRef.current);
     if (convRef.current.conversationId) navigate(homePath, { state: NEW_CONVERSATION_STATE });
@@ -771,7 +764,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
       errorMessage: (err) => errorText(err, t('The conversation could not be deleted.')),
     });
     if (!done) return;
-    setThreads((prev) => prev.filter((th) => th.id !== target.id));
+    removeThreads([target.id]);
     pushToast('success', t('Conversation deleted.'));
     forgetLastThread([target.id]);
     saveDraft(target.id, '');
@@ -796,7 +789,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
     const deleted = result?.deletedIds && result.deletedIds.length > 0
       ? result.deletedIds
       : ids.filter((id) => !skipped.some((entry) => entry.id === id));
-    setThreads((prev) => prev.filter((th) => !deleted.includes(th.id)));
+    removeThreads(deleted);
     if (skipped.length > 0) pushToast('warning', t('{{count}} conversations were not deleted.', { count: skipped.length }));
     else pushToast('success', t('Conversations deleted.'));
     forgetLastThread(deleted);
@@ -804,6 +797,74 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
     if (convRef.current.conversationId && deleted.includes(convRef.current.conversationId)) navigate(homePath, { state: NEW_CONVERSATION_STATE });
     void loadThreads();
   }
+
+  // ---------------------------------------------------------------- folders
+
+  async function changeFolders(work: Promise<unknown>, failure: string, done?: string) {
+    try {
+      await work;
+      if (done) setAnnouncement(done);
+    } catch (err: unknown) {
+      setError(errorText(err, failure));
+    }
+  }
+
+  function moveInFolders(move: FolderMove, step?: 'up' | 'down') {
+    const target = move.kind === 'folder' ? move.request.parentFolderId : move.request.folderId;
+    const done = step ? t(step === 'up' ? 'Moved up.' : 'Moved down.')
+      : target ? t('Moved to {{path}}.', { path: folderPath(folders.list.folders, target) })
+        : move.kind === 'folder' ? t('Moved to the top level.') : t('Taken out of the folder.');
+    if (move.kind === 'conversations' && !step) setSelectedThreadIds([]);
+    void changeFolders(folders.move(move), t(move.kind === 'folder' ? 'The folder could not be saved.' : 'The conversations could not be moved.'), done);
+  }
+
+  function moveTo(item: DragItem, folderId: string | null) {
+    setMoveItem(null);
+    const plan = planDrop(folders.list, item, folderId ? { kind: 'into', folderId } : { kind: 'unfiled' });
+    if (plan.move) moveInFolders(plan.move);
+  }
+
+  async function createAndMove(item: DragItem, name: string, parentId: string | null) {
+    setMoveItem(null);
+    if (item.kind !== 'conversations') return;
+    try {
+      const created = await folders.create(name, parentId);
+      moveInFolders({ kind: 'conversations', request: { conversationIds: item.ids, folderId: created.id } });
+    } catch (err: unknown) {
+      setError(errorText(err, t('The folder could not be saved.')));
+    }
+  }
+
+  async function deleteFolder(folder: ConversationFolder, keepConversations: boolean) {
+    setFolderToDelete(null);
+    const holdsOpen = !keepConversations && !!thread?.folderId && isWithinFolder(folders.list.folders, thread.folderId, folder.id);
+    const done = await deletion.run({
+      kind: 'conversation',
+      title: t('Delete folder'),
+      action: async (report) => {
+        const result = await folders.destroy(folder.id, keepConversations, (deleted, remaining) => report(t('Deleted {{deleted}} conversations, {{remaining}} left.', { deleted, remaining })));
+        if (!result.complete) throw new Error(t('Not everything went: {{count}} conversations could not be deleted, so the folder is still there.', { count: result.remainingConversations }));
+      },
+      errorMessage: (err) => errorText(err, t('The folder could not be deleted.')),
+    });
+    if (!done) return;
+    pushToast('success', t('Folder deleted.'));
+    if (!holdsOpen || !thread) return;
+    forgetLastThread([thread.id]);
+    saveDraft(thread.id, '');
+    if (thread.id === convRef.current.conversationId) navigate(homePath, { state: NEW_CONVERSATION_STATE });
+  }
+
+  const folderActions: AskFolderActions | undefined = folders.withFolders ? {
+    onToggle: (folder, collapsed) => void changeFolders(folders.setCollapsed(folder.id, collapsed), t('The folder could not be saved.')),
+    onCreate: (name, parentId) => void changeFolders(folders.create(name, parentId), t('The folder could not be saved.')),
+    onRename: (folder, name) => void changeFolders(folders.rename(folder.id, name), t('The folder could not be saved.')),
+    onDelete: (folder) => { if (!deletion.isBusy()) setFolderToDelete(folder); },
+    onNewConversation: (folder) => newConversation(false, folder.id),
+    onMoveTo: setMoveItem,
+    onMove: moveInFolders,
+    onOpenForDrag: folders.openForDrag,
+  } : undefined;
 
   function toggleSelected(target: Conversation, selected: boolean) {
     setSelectedThreadIds((prev) => (selected
@@ -868,6 +929,7 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
           ? t('{{name}} answers questions about your fleet. Type one, or start work with a quick action.', { name: executiveName ?? activeCaptain?.name ?? '' })
           : t('Ask anything about your fleet, or start work with a quick action.')}
       </p>
+      {draftFolder && <p className="ask-empty-sub">{t('This conversation starts in the folder {{path}}.', { path: folderPath(folders.list.folders, draftFolder.id) })}</p>}
       <div className="ask-empty-actions">
         {quickActions.map((action) => (
           <button key={action.name} type="button" className="btn btn-sm" onClick={() => composerRef.current?.choose(action)} title={action.description ? t(action.description) : t('Put this quick action in the message box so you can fill it in and send it.')}>
@@ -886,22 +948,25 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
     >
       <div className="ask-home-list" id="ask-thread-drawer" ref={drawerRef} role={drawerOpen ? 'dialog' : undefined} aria-modal={drawerOpen || undefined} aria-label={drawerOpen ? t('Conversations') : undefined}>
         <AskThreadList
-          threads={threads}
+          rows={folders.rows}
+          list={folders.list}
+          folders={folderActions}
+          flat={folders.flat}
+          selectedFolderId={thread?.id === routeConversationId ? thread?.folderId : null}
           selectedId={routeConversationId}
           activity={activity}
-          loading={listLoading && (!!executiveId || !convError)}
-          error={listError}
+          loading={folders.loading && (!!executiveId || !convError)}
+          error={folders.error}
           search={search}
           onSearchChange={setSearch}
           includeArchived={includeArchived}
           onIncludeArchivedChange={setIncludeArchived}
           sharedList={sharedList}
           onSharedListChange={setSharedList}
-          hasMore={!!listToken}
-          onLoadMore={() => void loadThreads(listToken ?? undefined)}
+          onLoadMore={(folderId) => void folders.loadMore(folderId)}
           onRetry={() => void loadThreads()}
-          onRefresh={() => { if (!listLoading) void loadThreads(); }}
-          onSelect={(th) => { setDrawerOpen(false); navigate(conversationPath(th.id)); }}
+          onRefresh={() => { if (!folders.loading) void loadThreads(); }}
+          onSelect={(th) => { setDrawerOpen(false); setDraftFolderId(null); navigate(conversationPath(th.id)); }}
           onNew={() => newConversation(false)}
           onRename={(th, title) => void updateThread(th, { title })}
           onTogglePin={(th) => void updateThread(th, { pinned: !th.pinned })}
@@ -1079,6 +1144,8 @@ export default function AskArmada({ executiveId, executiveName, onExecutive, onU
         onConfirm={() => void confirmDeleteMany()}
         onCancel={() => setDeleteManyOpen(false)}
       />
+      <AskFolderPicker item={moveItem} list={folders.list} onMove={(folderId) => { if (moveItem) moveTo(moveItem, folderId); }} onCreate={(name, parentId) => { if (moveItem) void createAndMove(moveItem, name, parentId); }} onClose={() => setMoveItem(null)} />
+      <AskFolderDeleteDialog folder={folderToDelete} onDelete={(keep) => { if (folderToDelete) void deleteFolder(folderToDelete, keep); }} onClose={() => setFolderToDelete(null)} />
       {deletion.dialog}
       <ImportWizard open={importOpen} onClose={() => setImportOpen(false)} tenantId={user?.user?.tenantId ?? null} />
     </div>

@@ -22,6 +22,8 @@ vi.mock('armada-ai-client', async (importOriginal) => {
   return {
     ...actual,
     enumerateConversations: vi.fn(),
+    // An Admiral that is older than folders: the list is as it was before them.
+    enumerateConversationFolders: vi.fn(async () => { throw new actual.ApiError('Not found', 404, null); }),
     createConversation: vi.fn(),
     getConversation: vi.fn(),
     updateConversation: vi.fn(),

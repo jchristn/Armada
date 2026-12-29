@@ -116,7 +116,7 @@ export default function AskConversationHeader(props: AskConversationHeaderProps)
                   onClick={() => { setValue(thread.title || ''); setEditing(true); }}
                   title={t('Click to rename this conversation. The title shows in the conversation list.')}
                 >
-                  <span className="ask-conv-title-text">{thread.title || t('New conversation')}</span>
+                  <span className="ask-conv-title-text" data-i18n-skip="true">{thread.title || t('New conversation')}</span>
                   <span className="ask-conv-title-edit" aria-hidden="true">&#9998;</span>
                 </button>
               ) : t('New conversation')}

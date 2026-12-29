@@ -13,8 +13,11 @@ export interface DeleteProgressOptions {
   title?: string;
   /** Already-localized progress message that replaces the default "This may take some time..." text. */
   message?: string;
-  /** The delete itself. A rejection turns the modal into an error with Dismiss and Retry; Retry calls it again. */
-  action: () => Promise<unknown>;
+  /**
+   * The delete itself. A rejection turns the modal into an error with Dismiss and Retry; Retry calls it again. A delete
+   * in several requests can report how far it is: the text replaces the progress message.
+   */
+  action: (report: (message: string) => void) => Promise<unknown>;
   /** Localized failure text for an error; defaults to the server's message, else "Delete failed." */
   errorMessage?: (err: unknown) => string;
 }
@@ -71,7 +74,7 @@ export function useDeleteProgress(): DeleteProgress {
     const message = options.message ?? deleteProgressMessage(translate);
     setActive({ title, message, error: '' });
     try {
-      await options.action();
+      await options.action((text) => setActive({ title, message: text, error: '' }));
       runningRef.current = false;
       activeRef.current = false;
       optionsRef.current = null;

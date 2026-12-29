@@ -97,6 +97,7 @@ describe('dropping conversations', () => {
     expect(planDrop(sample(), talks('x'), { kind: 'before-conversation', folderId: 'a', conversationId: 'x' }).refused).toBe('nothing');
     expect(planDrop(sample(), talks('u'), { kind: 'unfiled' }).refused).toBe('nothing');
     expect(planDrop(sample(), talks('u'), { kind: 'before-folder', folderId: 'a' }).refused).toBe('nothing');
+    expect(planDrop(sample(), talks('found-by-search'), { kind: 'into', folderId: 'a' }).move).toBeDefined();
     const list = sample();
     list.folders.push(folder('other', null, 9, { employeeId: 'emp_2' }));
     expect(planDrop(list, talks('u'), { kind: 'into', folderId: 'other' }).refused).toBe('other-executive');

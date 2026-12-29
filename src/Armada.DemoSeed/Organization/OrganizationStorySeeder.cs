@@ -96,6 +96,7 @@ namespace Armada.DemoSeed.Organization
             await delivery.SeedAsync(story).ConfigureAwait(false);
             await new OversightSeeder(story).SeedAsync().ConfigureAwait(false);
             await new ShowcaseSeeder(story, _Options.FreezeReleased).SeedAsync().ConfigureAwait(false);
+            await new ConversationFolderSeeder(story).SeedAsync().ConfigureAwait(false);
             await rows.CommitAsync().ConfigureAwait(false);
         }
 

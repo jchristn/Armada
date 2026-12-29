@@ -161,7 +161,8 @@ function planConversationDrop(list: FolderList, ids: string[], target: DropTarge
   }
   const move: FolderMove = { kind: 'conversations', request };
   const after = applyFolderMove(list, move).parts[folder.id]?.items ?? [];
-  if (items.length > 0 && after.length === items.length && after.every((c, i) => c.id === items[i].id)) return { refused: 'nothing' };
+  // One that is not in the list, such as a search result, is not in the list after the move either.
+  if (known.every((c) => c) && items.length > 0 && after.length === items.length && after.every((c, i) => c.id === items[i].id)) return { refused: 'nothing' };
   return { move };
 }
 
@@ -332,7 +333,7 @@ export function filedIn(list: FolderList, conversation: Conversation): string | 
 export function applyConversation(list: FolderList, changed: Conversation, options: { includeArchived: boolean; openId?: string | null; employeeId?: string | null }): FolderList {
   if (options.employeeId && changed.employeeId && changed.employeeId !== options.employeeId) return list;
   const before = findConversation(list, changed.id);
-  const conversation: Conversation = { ...before, ...changed, ...(changed.id === options.openId ? { unreadCount: 0 } : {}) };
+  const conversation: Conversation = { ...before, ...changed, folderId: changed.folderId ?? null, ...(changed.id === options.openId ? { unreadCount: 0 } : {}) };
   const key = filedIn(list, conversation) ?? UNFILED;
   const parts: Record<string, ConversationPart> = {};
   for (const [name, part] of Object.entries(list.parts)) {
