@@ -1793,6 +1793,14 @@
     },
     {
       "kind": "api",
+      "key": "createConversationFolder",
+      "status": "implemented",
+      "mobile": "AskScreen (FolderDialogs, FolderPickerSheet)",
+      "workstream": "W1.1",
+      "notes": "New folder, New folder here, and a new folder in the picker"
+    },
+    {
+      "kind": "api",
       "key": "createCredential",
       "status": "not-applicable",
       "mobile": "",
@@ -2230,6 +2238,14 @@
       "mobile": "AskContext",
       "workstream": "W1.1",
       "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
+      "key": "deleteConversationFolder",
+      "status": "implemented",
+      "mobile": "AskScreen (DeleteFolderDialog)",
+      "workstream": "W1.1",
+      "notes": "delete everything or keep the conversations, repeated until complete"
     },
     {
       "kind": "api",
@@ -2878,6 +2894,14 @@
       "mobile": "",
       "workstream": "AG-7.26",
       "notes": "What employees write to each other is read at a desk; what needs a person is a card in Needs You"
+    },
+    {
+      "kind": "api",
+      "key": "enumerateConversationFolders",
+      "status": "implemented",
+      "mobile": "AskContext (useConversationList)",
+      "workstream": "W1.1",
+      "notes": "the folders above the conversation list; 404 means a server without folders"
     },
     {
       "kind": "api",
@@ -3782,6 +3806,14 @@
       "mobile": "AskContext",
       "workstream": "W1.1",
       "notes": "Ask Armada (shared lib/askConversation, askThreads, askEvents)"
+    },
+    {
+      "kind": "api",
+      "key": "getConversationFolder",
+      "status": "implemented",
+      "mobile": "AskScreen (DeleteFolderDialog)",
+      "workstream": "W1.1",
+      "notes": "fresh counts before a folder is deleted"
     },
     {
       "kind": "api",
@@ -6105,6 +6137,14 @@
     },
     {
       "kind": "api",
+      "key": "moveConversations",
+      "status": "implemented",
+      "mobile": "AskScreen (ThreadActionsSheet, FolderPickerSheet, OrganizeList)",
+      "workstream": "W1.1",
+      "notes": "move to, within and out of folders"
+    },
+    {
+      "kind": "api",
       "key": "moveEmployee",
       "status": "not-applicable",
       "mobile": "",
@@ -7385,6 +7425,14 @@
     },
     {
       "kind": "api",
+      "key": "updateConversationFolder",
+      "status": "implemented",
+      "mobile": "AskScreen (FolderRow, FolderDialogs, OrganizeList)",
+      "workstream": "W1.1",
+      "notes": "open and close, rename, nest and reorder"
+    },
+    {
+      "kind": "api",
       "key": "updateCredential",
       "status": "implemented",
       "mobile": "src/screens/system/CredentialsTab.tsx",
@@ -7854,6 +7902,14 @@
       "mobile": "AskContext, useAskConversation",
       "workstream": "W1.1",
       "notes": "thread list and activity (AskContext); open conversation (useAskConversation, shared lib/askEvents)"
+    },
+    {
+      "kind": "event",
+      "key": "conversation.folders.changed",
+      "status": "implemented",
+      "mobile": "AskContext (useConversationList)",
+      "workstream": "W1.1",
+      "notes": "reads the folders and what is open again (shared lib/conversationFolders)"
     },
     {
       "kind": "event",

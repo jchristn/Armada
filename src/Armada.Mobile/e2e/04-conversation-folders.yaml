@@ -1,0 +1,153 @@
+# Signed in (state kept from 01), after 04-ask: folders of conversations. Makes a folder and one inside it, starts a
+# conversation in the folder with /status (needs no captain), closes and opens the folder, shows Organize, and deletes
+# the inner folder and then the other one with its conversation.
+appId: ${APP_ID}
+name: 04-conversation-folders
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "ask-screen"
+    timeout: 30000
+- tapOn:
+    id: "tab-ask"
+# Phones: the back arrow leads to the list; tablets show the list beside the conversation.
+- runFlow:
+    when:
+      visible:
+        id: "ask-back-to-list"
+    commands:
+      - tapOn:
+          id: "ask-back-to-list"
+- extendedWaitUntil:
+    visible:
+      id: "ask-new-folder"
+    timeout: 20000
+- tapOn:
+    id: "ask-new-folder"
+- extendedWaitUntil:
+    visible:
+      id: "ask-folder-name"
+    timeout: 10000
+- inputText: "E2E folder"
+- tapOn:
+    id: "ask-folder-name-save"
+- extendedWaitUntil:
+    visible: "Folder E2E folder, 0 conversations.*"
+    timeout: 10000
+# A folder inside it, from its sheet.
+- tapOn: "Folder actions for E2E folder"
+- extendedWaitUntil:
+    visible:
+      id: "ask-folder-action-folder"
+    timeout: 10000
+- tapOn:
+    id: "ask-folder-action-folder"
+- extendedWaitUntil:
+    visible:
+      id: "ask-folder-name"
+    timeout: 10000
+- inputText: "E2E inner"
+- tapOn:
+    id: "ask-folder-name-save"
+- extendedWaitUntil:
+    visible: "Folder E2E inner, 0 conversations.*"
+    timeout: 10000
+# A conversation that starts in the folder.
+- longPressOn: "Folder E2E folder, 0 conversations.*"
+- extendedWaitUntil:
+    visible:
+      id: "ask-folder-action-conversation"
+    timeout: 10000
+- tapOn:
+    id: "ask-folder-action-conversation"
+- extendedWaitUntil:
+    visible:
+      id: "ask-draft-folder"
+    timeout: 10000
+- tapOn:
+    id: "ask-input"
+- runFlow: common/dismiss-keyboard-tips.yaml
+- inputText: "/st"
+- extendedWaitUntil:
+    visible:
+      id: "ask-quick-status"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "ask-quick-status"
+- hideKeyboard
+- extendedWaitUntil:
+    notVisible:
+      id: "ask-empty"
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: "ask-back-to-list"
+    commands:
+      - tapOn:
+          id: "ask-back-to-list"
+- extendedWaitUntil:
+    visible: "Folder E2E folder, 1 conversations.*"
+    timeout: 10000
+- takeScreenshot: ask-folders
+# Closing the folder hides what is in it.
+- tapOn: "Folder E2E folder, 1 conversations.*"
+- extendedWaitUntil:
+    notVisible: "Folder E2E inner.*"
+    timeout: 10000
+- tapOn: "Folder E2E folder, 1 conversations.*"
+- extendedWaitUntil:
+    visible: "Folder E2E inner.*"
+    timeout: 10000
+# Organize shows the place outside folders.
+- tapOn:
+    id: "ask-organize"
+- extendedWaitUntil:
+    visible:
+      id: "ask-organize-list"
+    timeout: 10000
+- assertVisible: "No folder"
+- takeScreenshot: ask-organize
+- tapOn:
+    id: "ask-organize-done"
+- extendedWaitUntil:
+    visible:
+      id: "ask-new-folder"
+    timeout: 10000
+# The inner folder is empty, so it is asked about by name only.
+- tapOn: "Folder actions for E2E inner"
+- extendedWaitUntil:
+    visible:
+      id: "ask-folder-action-delete"
+    timeout: 10000
+- tapOn:
+    id: "ask-folder-action-delete"
+- extendedWaitUntil:
+    visible: "Delete the folder \"E2E inner\"\\?"
+    timeout: 10000
+- tapOn:
+    id: "ask-folder-delete-all"
+- extendedWaitUntil:
+    notVisible: "Folder E2E inner.*"
+    timeout: 10000
+# The other one goes with its conversation.
+- tapOn: "Folder actions for E2E folder"
+- extendedWaitUntil:
+    visible:
+      id: "ask-folder-action-delete"
+    timeout: 10000
+- tapOn:
+    id: "ask-folder-action-delete"
+- extendedWaitUntil:
+    visible:
+      id: "ask-folder-delete-keep"
+    timeout: 10000
+- takeScreenshot: ask-folder-delete
+- tapOn:
+    id: "ask-folder-delete-all"
+- extendedWaitUntil:
+    notVisible: "Folder E2E folder.*"
+    timeout: 20000

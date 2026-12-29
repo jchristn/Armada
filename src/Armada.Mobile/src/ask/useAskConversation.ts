@@ -21,7 +21,8 @@ import { useLocale } from '../i18n/LocaleContext';
 import { useNotifications } from '../notifications/NotificationContext';
 import { useSocket } from '../socket/SocketContext';
 import { announce as announceForScreenReader } from '../lib/accessibility';
-import { errorText, useAsk } from './AskContext';
+import { useAsk } from './AskContext';
+import { errorText } from './errorText';
 
 export const MESSAGE_PAGE_SIZE = 30;
 const SNAPSHOT_FETCH_LIMIT = 20;
@@ -68,7 +69,7 @@ export function useAskConversation({ conversationId, onCreated, schedule = (fn, 
   const { t } = useLocale();
   const { subscribe, reconnectCount } = useSocket();
   const { pushToast } = useNotifications();
-  const { executive, draftCaptainId, showThinking, markRead, upsertThread, reportError } = useAsk();
+  const { executive, draftCaptainId, draftFolderId, showThinking, markRead, upsertThread, reportError } = useAsk();
 
   const [conv, dispatch] = useReducer(conversationReducer, conversationId, initialConversation);
   const convRef = useRef(conv);
@@ -231,7 +232,7 @@ export function useAskConversation({ conversationId, onCreated, schedule = (fn, 
     const current = convRef.current.conversationId;
     if (current) return current;
     // Two messages sent one after the other belong in one new conversation.
-    creatingRef.current ??= createConversation({ employeeId: executive?.id ?? null, captainId: draftCaptainId || null });
+    creatingRef.current ??= createConversation({ employeeId: executive?.id ?? null, captainId: draftCaptainId || null, ...(draftFolderId ? { folderId: draftFolderId } : {}) });
     const creating = creatingRef.current;
     const created = await creating.finally(() => { if (creatingRef.current === creating) creatingRef.current = null; });
     if (convRef.current.conversationId === created.id) return created.id;
@@ -241,7 +242,7 @@ export function useAskConversation({ conversationId, onCreated, schedule = (fn, 
     upsertThread(created);
     onCreated(created.id);
     return created.id;
-  }, [executive?.id, draftCaptainId, upsertThread, onCreated]);
+  }, [executive?.id, draftCaptainId, draftFolderId, upsertThread, onCreated]);
 
   /** Sends a message; false when it was not sent, so the message box can give the text back. */
   const send = useCallback(async (text: string): Promise<boolean> => {

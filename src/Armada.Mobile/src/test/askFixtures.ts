@@ -20,12 +20,14 @@ export function askClientMockFactory(): Record<string, unknown> {
     'enumerateTrackedWork', 'enumerateTrackedWorkMissions', 'enumerateTrackedWorkTargets', 'enumerateProposals', 'enumerateConversationToolCalls',
     'enumerateConversationTurnToolCalls', 'listCliPermissionRequests',
     'getInboxItem', 'answerInboxItem', 'snoozeInboxItem', 'enumerateFreezes', 'getEmployee', 'getVessel', 'listUsers', 'getMission', 'getDeployment',
+    'getConversationFolder', 'createConversationFolder', 'updateConversationFolder', 'deleteConversationFolder', 'moveConversations',
     'getHireRequest', 'previewRetune', 'getExecutiveReadiness', 'getSnoozedInbox',
   ];
   const mocks: Record<string, unknown> = {};
   for (const name of names) mocks[name] = jest.fn(async () => undefined);
   mocks.enumerateExecutives = jest.fn(async () => ({ objects: [EXECUTIVE], totalRecords: 1 }));
   mocks.getExecutive = jest.fn(async (id: string) => ({ ...EXECUTIVE, id }));
+  mocks.enumerateConversationFolders = jest.fn(async () => ({ objects: [], totalRecords: 0 }));
   return { ...base, ...mocks };
 }
 

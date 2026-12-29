@@ -21,7 +21,7 @@ Developer setup, the code layout, and the test tooling are in
 
 | Tab (phone) | What is there |
 |---|---|
-| **Executives** | Conversations with an executive. The tab reopens the conversation you had open last (or a new one); the back arrow at the top left, beside its title, opens the **Conversations** list of that executive, newest first with pinned ones on top: **New conversation**, search, **Show archived**, **Shared with me** (the conversations people of the office share with you, read-only), unread counts, and the row actions (swipe or long-press: Pin, Archive, Delete, Rename, Summarize). The arrow carries the unread count of the other conversations; Android back does the same. The list has the menu button at its top left. On a tablet the list stands beside the conversation. In both, the bar at the top names the executive and opens the list of executives, with **New executive**; an executive's page has **Conversations**, which opens its list. A conversation has streaming replies with thinking and tool steps, `/` commands (quick actions and forms, `/new`, `/rename`, and more), the captain picker, request cards, CLI permission cards, live work cards, and the captain's report when work finishes (tagged "Report") |
+| **Executives** | Conversations with an executive. The tab reopens the conversation you had open last (or a new one); the back arrow at the top left, beside its title, opens the **Conversations** list of that executive, newest first with pinned ones on top: **New conversation**, search, **Show archived**, **Shared with me** (the conversations people of the office share with you, read-only), unread counts, the row actions (swipe or long-press: Pin, Archive, Delete, Rename, Summarize), and your [folders](#folders-for-conversations). The arrow carries the unread count of the other conversations; Android back does the same. The list has the menu button at its top left. On a tablet the list stands beside the conversation. In both, the bar at the top names the executive and opens the list of executives, with **New executive**; an executive's page has **Conversations**, which opens its list. A conversation has streaming replies with thinking and tool steps, `/` commands (quick actions and forms, `/new`, `/rename`, and more), the captain picker, request cards, CLI permission cards, live work cards, and the captain's report when work finishes (tagged "Report") |
 | **Needs You** | Everything that needs you, decided in place: **Waiting for your approval** (requests of employees, hire and retune requests, CLI permission requests, mission reviews, deployment approvals), **Needs intervention** (failed landings to retry, failed missions to restart, stalled captains to stop; a mission's card names its vessel and employee) and **Good to know**; filters for requests, problems and notices and for one executive, 20 at a time; **Your answers** below; recent alerts last |
 | **Work** | Home: status, KPIs, health, mission history, voyage progress, recent missions and events |
 | **Menu** | Opens the menu drawer (below) over the current screen |
@@ -124,6 +124,22 @@ employee is retired, never deleted: **Retire** shows the work, reports and permi
 takes over its direct reports, before anything happens. Captains take duties too: **Allowed duties** on a captain limits what it may run.
 The addresses `/personas` and `/personas/<name>` open the employees. Hiring, retuning, moving and the other changes to
 the tree are made on the dashboard, in the CLI or by an executive in a conversation.
+
+### Folders for conversations
+
+Your folders with the executive stand above the conversations that are in none, nested up to five levels
+([what folders are](EXECUTIVES.md#folders)). A tap opens or closes a folder, here and in your other clients. **New folder** is above
+the list. A long press on a folder, or its **...** button, opens its actions: **New conversation here**, **New folder here**,
+**Rename**, **Move to folder...**, **Move up**, **Move down** and **Delete**. A conversation's own actions have the moves too, and
+**Take out of folder**.
+
+**Organize** turns the list into rows with a grip at the end. Drag by the grip to reorder, to put a conversation or a folder into
+another folder, or onto **No folder** to take it out. A closed folder opens while you hold a row over it, the list scrolls at its
+edges, and a place that cannot take the row is marked in red. **Done**, or Android back, ends it. With VoiceOver or TalkBack, use the
+actions of the row: **Move up**, **Move down** and **Move to folder...**.
+
+A search is one flat list, and each result names its folder. **Shared with me** has no folders. With an Admiral older than 2.1.0 the
+list is flat, as before.
 
 ### Briefs and standing orders
 

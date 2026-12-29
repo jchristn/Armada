@@ -2,13 +2,14 @@ import { Stack, useFocusEffect, useNavigation, useRouter, type Href } from 'expo
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard, Linking, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { Conversation, TrackedWork, CaptainToolAccessResult } from 'armada-ai-client/types/models';
+import type { Conversation, ConversationFolder, TrackedWork, CaptainToolAccessResult } from 'armada-ai-client/types/models';
 import { jobTitle } from '@dashboard/lib/employees';
 import { readinessNote } from '@dashboard/lib/turnReadiness';
 import { useTurnReadiness } from '@dashboard/lib/useTurnReadiness';
 import { askCaptainAccess, instructionsDocUrl } from '@dashboard/lib/askCaptain';
 import { randomGreeting } from '@dashboard/lib/askGreetings';
 import { workRoute } from '@dashboard/lib/askWork';
+import { folderPath, isWithinFolder } from '@dashboard/lib/conversationFolders';
 import { fallbackReasonText } from '@dashboard/lib/cliPermissions';
 import { runLocalCommand, type AskCommandOutcome, type AskLocalCommand } from '@dashboard/lib/askCommands';
 import { useAuth } from '../auth/AuthContext';
@@ -85,7 +86,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   const ask = useAsk();
   const {
     executive, executiveLoaded, selectExecutive, showExecutive, sharedList, setSharedList, captains, captainNames, draftCaptainId, setDraftCaptainId, quickActions, showThinking, setShowThinking, loadCaptainTools,
-    threads, listLoading, listError, search, setSearch, includeArchived, setIncludeArchived, listHasMore, loadMoreThreads,
+    threads, folders, draftFolderId, setDraftFolderId, unreadExcept, listLoading, listError, search, setSearch, includeArchived, setIncludeArchived, listHasMore, loadMoreThreads,
     reloadThreads, activity, setOpenConversationId, lastConversationId, lastThreadLoaded, updateThread, changeCliPolicy, summarize, deleteThread,
   } = ask;
 
@@ -269,9 +270,14 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
     if (conversationId !== null) setConversationId(null);
   }
 
-  /** Start a new conversation (New, /new, /clear): the composer is cleared and focused. */
-  function newConversation(keepCaptain = false) {
+  // A folder is chosen for one new conversation: another one on screen, or a prompt from elsewhere, ends that.
+  useEffect(() => { if (conversationId) setDraftFolderId(null); }, [conversationId, setDraftFolderId]);
+  useEffect(() => { if (seenPrefill) setDraftFolderId(null); }, [seenPrefill, setDraftFolderId]);
+
+  /** Start a new conversation (New, /new, /clear), in a folder or outside: the composer is cleared and focused. */
+  function newConversation(keepCaptain = false, folderId: string | null = null) {
     setListShown(false);
+    setDraftFolderId(folderId);
     if (keepCaptain && thread?.captainId) setDraftCaptainId(thread.captainId);
     if (conversationId === null) composerRef.current?.reset({ focus: true });
     else setConversationId(null);
@@ -299,6 +305,13 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
     if (await deleteThread(target) && target.id === conv.conversationId) setConversationId(null);
   }
 
+  /** The open conversation may have gone with its folder. */
+  function folderDeleted(folder: ConversationFolder, kept: boolean, complete: boolean) {
+    if (kept || !folders || !conversationId || !isWithinFolder(folders.list.folders, thread?.folderId ?? null, folder.id)) return;
+    if (complete) setConversationId(null);
+    else conversation.reload();
+  }
+
   function commitRename() {
     setRenameOpen(false);
     const next = renameValue.trim();
@@ -324,6 +337,12 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
           ? t('{{name}} answers questions about your fleet. Type one, or start work with a quick action.', { name: executive?.name ?? activeCaptain?.name ?? '' })
           : t('Ask anything about your fleet, or start work with a quick action.')}
       </AppText>
+      {draftFolderId ? (
+        <View style={styles.draftFolder} testID="ask-draft-folder">
+          <Icon name="folder-outline" size={18} color="textMuted" />
+          <AppText muted style={styles.draftPath}>{folderPath(folders?.list.folders ?? [], draftFolderId)}</AppText>
+        </View>
+      ) : null}
       <View style={styles.quickRow}>
         {quickActions.map((action) => (
           <Button
@@ -480,6 +499,10 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   const threadList = (
     <ThreadList
       threads={threads}
+      folders={folders}
+      selectedFolderId={thread?.folderId ?? null}
+      onNewInFolder={(folderId) => newConversation(false, folderId)}
+      onFolderDeleted={folderDeleted}
       selectedId={conversationId}
       activity={activity}
       loading={listLoading}
@@ -503,7 +526,7 @@ export function AskScreen({ routeConversationId, routeExecutiveId = null, prefil
   // The mark of an http:// server stays in the header.
   const marked = notEncrypted && !isTablet;
   const headerButtons = (isTablet && executive ? 1 : 0) + (isTablet && guest ? 0 : 1) + (marked ? 1 : 0);
-  const unreadElsewhere = threads.reduce((sum, th) => sum + (th.id === conversationId ? 0 : (th.unreadCount ?? 0)), 0);
+  const unreadElsewhere = unreadExcept(conversationId);
   // The list on a phone keeps the tab's own header: the menu button (drawer) at its left, the bell at its right.
   // Options set from a screen merge into the ones set before, so the list names the tab's own buttons again.
   const listOptions = {
@@ -596,6 +619,8 @@ const styles = StyleSheet.create({
   aboveComposer: { flex: 1, minHeight: 0, overflow: 'hidden' },
   center: { textAlign: 'center' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.lg },
+  draftFolder: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  draftPath: { flexShrink: 1 },
   quickRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
   quickButton: { marginBottom: 0 },
   headerRow: { flexDirection: 'row', alignItems: 'center' },

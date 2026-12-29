@@ -363,8 +363,8 @@ the major part is compared, so 2.0 and 2.1 clients and servers keep working toge
   filled, rearranged and deleted with curl and with an MCP client.
 - [x] **5. SDKs** and the shared TypeScript module with its tests.
 - [x] **6. Dashboard.** First everything without dragging, then dragging.
-- [ ] **7. Mobile, VS Code, TUI and CLI.** Independent of each other once step 5 is done, so they can run in parallel.
-- [ ] **8. Text and documents.** Translations; `EXECUTIVES.md`, `REST_API.md`, `MCP_API.md`, `WEBSOCKET_API.md`,
+- [x] **7. Mobile, VS Code, TUI and CLI.** Independent of each other once step 5 is done, so they can run in parallel.
+- [x] **8. Text and documents.** Translations; `EXECUTIVES.md`, `REST_API.md`, `MCP_API.md`, `WEBSOCKET_API.md`,
   `ENUMERATION.md`, `GLOSSARY.md`, `TUI.md`, `MOBILE.md`, `CLI_REFERENCE.md` (generated), the VS Code README, the Postman
   collection, `README.md`, and both changelogs.
 - [ ] **9. Review.** Screenshots of each client in light and dark mode, in a scratch folder and not committed. Joel tries it.

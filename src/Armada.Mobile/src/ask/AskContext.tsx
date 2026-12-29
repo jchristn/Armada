@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { AppState } from 'react-native';
 import {
   deleteConversation,
-  enumerateConversations,
   enumerateExecutives,
   getConversationActions,
   getCaptainTools,
@@ -26,13 +25,16 @@ import type {
 } from 'armada-ai-client/types/models';
 import { parseAskEvent } from '@dashboard/lib/askEvents';
 import { DEFAULT_QUICK_ACTIONS, mergeQuickActions } from '@dashboard/lib/askQuickActions';
-import { applyActivityEvent, applyThreadUpdate, sortThreads, type ThreadActivityMap, type ThreadListFilter } from '@dashboard/lib/askThreads';
+import { applyActivityEvent, type ThreadActivityMap } from '@dashboard/lib/askThreads';
+import { findFolder } from '@dashboard/lib/conversationFolders';
 import { useAuth } from '../auth/AuthContext';
 import { useLocale } from '../i18n/LocaleContext';
 import { useNotifications } from '../notifications/NotificationContext';
 import { useSocket } from '../socket/SocketContext';
 import { readPref, writePref } from '../storage/prefs';
+import { errorText } from './errorText';
 import { setOpenAskThread } from './openThread';
+import { useConversationList, type ConversationFolders } from './useConversationList';
 import { conversationCaptain } from '@dashboard/lib/firstAnswer';
 
 /** Preference keys of the executives and their conversations (non-secret, per device). */
@@ -43,12 +45,7 @@ export const ASK_PREF_KEYS = {
   lastThread: 'armada.ask.lastThread',
 } as const;
 
-export const THREAD_PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
-
-export function errorText(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback;
-}
 
 export interface AskState {
   /** The executive the person talks to: the last one picked on this device, or the built-in one. Null until known. */
@@ -75,7 +72,15 @@ export interface AskState {
   /** Tool access of a captain (cached); resolves null when it cannot be read. */
   loadCaptainTools: (captainId: string) => Promise<CaptainToolAccessResult | null>;
 
+  /** The flat list: a search, what others share, or a server without folders. Otherwise `folders` holds the conversations. */
   threads: Conversation[];
+  /** The person's folders with this executive; null when the server has none. */
+  folders: ConversationFolders | null;
+  /** The folder that a conversation which does not exist yet will be in, or null. */
+  draftFolderId: string | null;
+  setDraftFolderId: (id: string | null) => void;
+  /** Unread messages of the listed conversations, without those of one. */
+  unreadExcept: (conversationId: string | null) => number;
   listLoading: boolean;
   listError: string | null;
   search: string;
@@ -133,27 +138,22 @@ export function AskProvider({ children }: { children: ReactNode }) {
   const [showThinking, setShowThinkingState] = useState(false);
   const toolsCache = useRef<Record<string, CaptainToolAccessResult>>({});
 
-  const [threads, setThreads] = useState<Conversation[]>([]);
-  const [listLoading, setListLoading] = useState(true);
-  const [listError, setListError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [includeArchived, setIncludeArchived] = useState(false);
   const [sharedList, setSharedList] = useState(false);
-  const [listToken, setListToken] = useState<string | null>(null);
+  const [draftFolder, setDraftFolderId] = useState<string | null>(null);
   const [activity, setActivity] = useState<ThreadActivityMap>({});
   const [openConversationId, setOpenThreadIdState] = useState<string | null>(null);
   const [lastConversationId, setLastConversationId] = useState<string | null>(null);
   const [lastThreadLoaded, setLastThreadLoaded] = useState(false);
 
   const executiveRef = useRef<Employee | null>(null);
-  const filterRef = useRef<ThreadListFilter & { shared: boolean; userId: string | null }>({ search: '', includeArchived: false, shared: false, userId: null });
   const openRef = useRef<string | null>(null);
   const tRef = useRef(t);
   useLayoutEffect(() => {
-    filterRef.current = { search: query, includeArchived, shared: sharedList, userId };
     tRef.current = t;
-  }, [query, includeArchived, sharedList, userId, t]);
+  }, [t]);
 
   const reportError = useCallback((message: string) => pushToast('error', message), [pushToast]);
 
@@ -262,43 +262,19 @@ export function AskProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(handle);
   }, [search]);
 
-  const listReadRef = useRef(0);
-  const loadThreads = useCallback(async (continuationToken: string | null) => {
-    const read = ++listReadRef.current;
-    setListLoading(true);
-    setListError(null);
-    try {
-      const result = await enumerateConversations({ employeeId: executiveRef.current?.id, maxResults: THREAD_PAGE_SIZE, continuationToken, search: filterRef.current.search, includeArchived: filterRef.current.includeArchived, ...(filterRef.current.shared ? { sharedWithMe: true } : {}) });
-      // A newer read (another search, another executive) has taken over.
-      if (read !== listReadRef.current) return;
-      const openId = openRef.current;
-      const incoming = (result?.objects || []).map((th) => (th.id === openId ? { ...th, unreadCount: 0 } : th));
-      setThreads((prev) => (!continuationToken ? incoming : sortThreads([...prev.filter((p) => !incoming.some((i) => i.id === p.id)), ...incoming])));
-      setListToken(result?.continuationToken ?? null);
-    } catch (err: unknown) {
-      if (read === listReadRef.current) setListError(errorText(err, tRef.current('Failed to load conversations.')));
-    } finally {
-      if (read === listReadRef.current) setListLoading(false);
-    }
-  }, []);
-
-  // Reload the first page when the filter changes and after every reconnect (the dashboard's behavior).
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- a fetch keyed on the filter; it sets loading state first
-  useEffect(() => { if (executiveLoaded) void loadThreads(null); }, [executiveLoaded, executiveId, query, includeArchived, sharedList, reconnectCount, loadThreads]);
-
-  /** The list shows one executive's conversations, the person's own or the shared ones; an event about another leaves it alone. */
-  const listed = useCallback((thread: Conversation) => {
-    const shown = executiveRef.current;
-    const { shared, userId: me } = filterRef.current;
-    if (me && thread.userId && shared === (thread.userId === me)) return false;
-    return !shown || !thread.employeeId || thread.employeeId === shown.id;
-  }, []);
+  const openId = useCallback(() => openRef.current, []);
+  const list = useConversationList({
+    ready: executiveLoaded, employeeId: executiveId, userId, search: query, includeArchived, shared: sharedList, openId, reconnectCount, subscribe, t, pushToast,
+  });
+  const { threads, folders, fold, clearUnread, drop } = list;
+  // A folder that is gone, or is with another executive, is no place for a new conversation.
+  const draftFolderId = findFolder(folders?.list.folders ?? [], draftFolder)?.id ?? null;
 
   const markRead = useCallback((id: string) => {
     if (AppState.currentState !== 'active') return;
-    setThreads((prev) => prev.map((th) => (th.id === id && th.unreadCount ? { ...th, unreadCount: 0 } : th)));
+    clearUnread(id);
     markConversationRead(id).catch(() => { /* best effort; the badge resyncs on the next ask.thread */ });
-  }, []);
+  }, [clearUnread]);
 
   // Thread list and activity follow every ask.* event (the conversation hook handles its own thread's events).
   useEffect(() => subscribe((msg: WebSocketMessage) => {
@@ -306,11 +282,10 @@ export function AskProvider({ children }: { children: ReactNode }) {
     if (!event) return;
     setActivity((prev) => applyActivityEvent(prev, event));
     if (event.type === 'conversation.changed') {
-      const openId = openRef.current;
-      if (listed(event.thread)) setThreads((prev) => applyThreadUpdate(prev, event.thread, filterRef.current, openId));
-      if (event.conversationId === openId && (event.thread.unreadCount ?? 0) > 0) markRead(event.conversationId);
+      fold(event.thread);
+      if (event.conversationId === openRef.current && (event.thread.unreadCount ?? 0) > 0) markRead(event.conversationId);
     }
-  }), [subscribe, markRead, listed]);
+  }), [subscribe, markRead, fold]);
 
   // Returning to the app marks the open conversation read (the dashboard does it on tab visibility).
   useEffect(() => {
@@ -320,35 +295,31 @@ export function AskProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [markRead]);
 
-  const upsertThread = useCallback((thread: Conversation) => {
-    if (listed(thread)) setThreads((prev) => applyThreadUpdate(prev, thread, filterRef.current, openRef.current));
-  }, [listed]);
-
   const updateThread = useCallback(async (target: Conversation, patch: ConversationUpdateRequest): Promise<Conversation | null> => {
     try {
       const updated = await updateConversation(target.id, patch);
       const merged = { ...target, ...patch, ...updated } as Conversation;
-      setThreads((prev) => applyThreadUpdate(prev, merged, filterRef.current, openRef.current));
+      fold(merged);
       if (patch.captainId) setDraftCaptainId(patch.captainId);
       return merged;
     } catch (err: unknown) {
       reportError(errorText(err, tRef.current('The conversation could not be updated.')));
       return null;
     }
-  }, [reportError, setDraftCaptainId]);
+  }, [fold, reportError, setDraftCaptainId]);
 
   const changeCliPolicy = useCallback(async (target: Conversation, policy: CliPermissionPolicy | null): Promise<Conversation | null> => {
     try {
       const updated = await setConversationCommandPolicy(target.id, policy);
       const merged = { ...target, ...updated, cliPermissionPolicy: updated?.cliPermissionPolicy ?? policy } as Conversation;
-      setThreads((prev) => applyThreadUpdate(prev, merged, filterRef.current, openRef.current));
+      fold(merged);
       if (policy === 'Bypass') pushToast('warning', tRef.current('CLI tools bypass is on: the captain runs any command in this conversation without asking.'));
       return merged;
     } catch (err: unknown) {
       reportError(errorText(err, tRef.current('The CLI tools policy could not be changed.')));
       return null;
     }
-  }, [pushToast, reportError]);
+  }, [fold, pushToast, reportError]);
 
   const summarize = useCallback(async (target: Conversation) => {
     try {
@@ -362,7 +333,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
   const deleteThread = useCallback(async (target: Conversation): Promise<boolean> => {
     try {
       await deleteConversation(target.id);
-      setThreads((prev) => prev.filter((th) => th.id !== target.id));
+      drop(target.id);
       pushToast('success', tRef.current('Conversation deleted.'));
       setLastConversationId((current) => (current === target.id ? null : current));
       return true;
@@ -370,21 +341,20 @@ export function AskProvider({ children }: { children: ReactNode }) {
       reportError(errorText(err, tRef.current('The conversation could not be deleted.')));
       return false;
     }
-  }, [pushToast, reportError]);
+  }, [drop, pushToast, reportError]);
 
   const captainNames = useMemo(() => Object.fromEntries(captains.map((c) => [c.id, c.name])), [captains]);
 
   const value = useMemo<AskState>(() => ({
     executive, executiveLoaded, selectExecutive, showExecutive, reloadExecutive,
     captains, captainsLoaded, captainNames, draftCaptainId, setDraftCaptainId, quickActions, showThinking, setShowThinking, loadCaptainTools,
-    threads, listLoading, listError, search, setSearch, includeArchived, setIncludeArchived, sharedList, setSharedList, listHasMore: !!listToken,
-    loadMoreThreads: () => { if (listToken) void loadThreads(listToken); },
-    reloadThreads: () => { void loadThreads(null); },
-    activity, openConversationId, setOpenConversationId, lastConversationId, lastThreadLoaded, markRead, upsertThread, updateThread,
+    threads, folders, draftFolderId, setDraftFolderId, unreadExcept: list.unreadExcept, listLoading: list.loading, listError: list.error,
+    search, setSearch, includeArchived, setIncludeArchived, sharedList, setSharedList, listHasMore: list.hasMore, loadMoreThreads: list.loadMore, reloadThreads: list.reload,
+    activity, openConversationId, setOpenConversationId, lastConversationId, lastThreadLoaded, markRead, upsertThread: fold, updateThread,
     changeCliPolicy, summarize, deleteThread, reportError,
   }), [executive, executiveLoaded, selectExecutive, showExecutive, reloadExecutive, captains, captainsLoaded, captainNames, draftCaptainId, setDraftCaptainId, quickActions, showThinking, setShowThinking, loadCaptainTools,
-    threads, listLoading, listError, search, includeArchived, sharedList, loadThreads, listToken, activity, openConversationId,
-    setOpenConversationId, lastConversationId, lastThreadLoaded, markRead, upsertThread, updateThread, changeCliPolicy, summarize,
+    threads, folders, draftFolderId, list, search, includeArchived, sharedList, activity, openConversationId,
+    setOpenConversationId, lastConversationId, lastThreadLoaded, markRead, fold, updateThread, changeCliPolicy, summarize,
     deleteThread, reportError]);
 
   return <AskContext.Provider value={value}>{children}</AskContext.Provider>;
