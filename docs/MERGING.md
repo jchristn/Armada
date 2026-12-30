@@ -125,8 +125,8 @@ When a mission's agent exits successfully, Armada sets the mission to `WorkProdu
 
 | Landing Mode | Behavior |
 |---|---|
-| `LocalMerge` | Merge the branch into the vessel's default branch in the vessel's configured working directory. **Nothing is pushed**: the merge stays in your local checkout until you push it yourself. Runs only when the vessel has both `WorkingDirectory` and `LocalPath` configured. Mission transitions to `Complete` on success or `LandingFailed` if the merge fails. A mission with no diff lands nothing: it stays `WorkProduced` with a reason that says landing was not attempted, and its voyage still completes. If those vessel paths are not configured, the mission remains at `WorkProduced`. |
-| `MergeAndPush` | The default. Integrates the current target into the mission's dock, verifies the result, and pushes that verified commit to the target branch on the remote (for example `origin` on GitHub), so a dirty or switched working directory does not block it. When the vessel has a `WorkingDirectory`, that checkout is updated afterwards. Needs the vessel's `LocalPath`, not a working directory. Mission transitions to `Complete` when the push succeeds, or `LandingFailed` when integration or the push fails; the mission branch is kept for a retry. Same no-diff handling as `LocalMerge`. |
+| `LocalMerge` | Merge the branch into the vessel's default branch in the vessel's configured working directory. **Nothing is pushed**: the merge stays in your local checkout until you push it yourself. Runs only when the vessel has both `WorkingDirectory` and `LocalPath` configured. Mission transitions to `Complete` on success or `LandingFailed` if the merge fails. A mission with no diff lands nothing. When git proves that the work is already on the target, it moves to `Complete`; otherwise it stays `WorkProduced` with a reason that says why (see [Missions without a diff](#missions-without-a-diff)). If those vessel paths are not configured, the mission remains at `WorkProduced`. |
+| `MergeAndPush` | The default. Integrates the current target into the mission's dock, verifies the result, and pushes that verified commit to the target branch on the remote (for example `origin` on GitHub), so a dirty or switched working directory does not block it. When the vessel has a `WorkingDirectory`, that checkout is updated afterwards. Needs the vessel's `LocalPath`, not a working directory. Mission transitions to `Complete` when the push succeeds, or `LandingFailed` when integration or the push fails; the mission branch is kept for a retry. Same no-diff handling as `LocalMerge`, compared with `origin/<target>`; nothing is pushed. |
 | `PullRequest` | Push the branch and create a pull request. Mission transitions to `PullRequestOpen` (or `LandingFailed` if the push or PR creation fails). Each health check polls open PRs; once merged, the mission transitions to `Complete`. When auto-merge is enabled (`AutoMergePullRequests`, global or per voyage), Armada also enables auto-merge on the PR. |
 | `MergeQueue` | Enqueue the mission branch into Armada's merge queue (target: the vessel's default branch) for serialized testing and landing. The mission stays `WorkProduced` while the entry is `Queued` or `Testing`, and its voyage stays `InProgress` (not `Complete`) until the entry settles: `Landed` moves the mission to `Complete`, a failure moves it to `LandingFailed`. |
 | `None` | No automated landing. The mission stays at `WorkProduced` for manual handling: merge its branch yourself (the dashboard and TUI mission pages offer **Merge in Manage Branches** instead of Land). Once the mission's commit is contained in the vessel's target branch (`git merge-base --is-ancestor`, checked right after a Manage Branches merge and on every health check), Armada moves the mission to `Complete`. |
@@ -134,6 +134,25 @@ When a mission's agent exits successfully, Armada sets the mission to `WorkProdu
 Work that finished under `None` keeps waiting for a person when the landing mode changes later, at any level and also after
 an Admiral restart: press **Land** on the mission, or merge its branch yourself. Only work that finishes after the change
 lands by itself. A held landing stays held.
+
+### Missions without a diff
+
+Under `LocalMerge` and `MergeAndPush`, a mission can finish without a diff: it changed nothing, or its change was already on
+the target. After it integrated and verified the current target, Armada asks git on the host that owns the dock (the Admiral
+or a Harbor). The mission moves to `Complete` only when all of this is true:
+
+- The dock is clean, it was at the mission's recorded commit when the landing started, and the mission branch points at its head.
+- The files at that head are identical to those at the target tip: `origin/<target>` after a new fetch for `MergeAndPush`, the
+  branch of the target checkout for `LocalMerge`.
+- No agent process owns the mission, and the mission did not change meanwhile.
+
+Nothing is pushed or merged. The `mission.completed` event says that nothing was left to land, and the mission records the
+target tip as its commit, because the branch head can be an empty integration merge that the target does not contain.
+
+In every other case the branch and dock are kept, the black box gets an entry, and the reason names what is missing or which files
+differ. The voyage still completes when the mission stays `WorkProduced`. Correct what the reason names, then retry the
+landing. A `LocalMerge` checkout that is behind origin is one such case: update it first. Holds, freezes and review gates are
+checked before any of this.
 
 ### Protected branches
 
