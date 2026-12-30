@@ -12,7 +12,7 @@ namespace Armada.Core.Services.Secrets
     using Armada.Core.Services.Secrets;
 
     /// <summary>
-    /// Decides which granted secrets a process is handed (AG-8.5). Every rule is here: the run kinds that get none, the scope of
+    /// Decides which granted secrets a process is handed (AG-8.5). Every rule is here: the runs that get none, the scope of
     /// the grant, the chain of managers behind one that was passed down, the host, and what a check declares. A rule that cannot
     /// be read counts as broken, so the secret stays away. Thread safe.
     /// </summary>
@@ -62,6 +62,23 @@ namespace Armada.Core.Services.Secrets
             Employee? employee = run.EmployeeId == null ? null : await _Database.Employees.ReadAsync(run.TenantId, run.EmployeeId, token).ConfigureAwait(false);
             foreach (SecretGrant grant in await ReadGrantsAsync(run, token).ConfigureAwait(false))
                 await JudgeAsync(plan, grant, employee, false, token).ConfigureAwait(false);
+            return plan;
+        }
+
+        /// <inheritdoc />
+        public async Task<SecretDeliveryPlan> PlanSecretAsync(SecretRun run, string secretId, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(run);
+            if (String.IsNullOrEmpty(secretId)) throw new ArgumentNullException(nameof(secretId));
+            SecretDeliveryPlan plan = new SecretDeliveryPlan { Run = run };
+            Employee? employee = run.EmployeeId == null ? null : await _Database.Employees.ReadAsync(run.TenantId, run.EmployeeId, token).ConfigureAwait(false);
+            foreach (SecretGrant grant in (await ReadGrantsAsync(run, token).ConfigureAwait(false)).Where(g => g.SecretId == secretId))
+            {
+                // One grant that passes is enough, and two that name the same variable do not stand in each other's way.
+                if (plan.Deliveries.Count > 0) break;
+                await JudgeAsync(plan, grant, employee, false, token).ConfigureAwait(false);
+            }
+
             return plan;
         }
 
@@ -129,7 +146,7 @@ namespace Armada.Core.Services.Secrets
             Secret? secret = await _Database.VaultSecrets.ReadAsync(run.TenantId, grant.SecretId, token).ConfigureAwait(false);
             string name = secret?.Name ?? grant.SecretName ?? grant.SecretId;
             SecretWithheld? refused = RefuseRun(run) ?? RefuseEmployee(grant, employee) ?? await RefuseGrantAsync(grant, token).ConfigureAwait(false) ?? RefuseSecret(secret, Hosted)
-                ?? RefuseScope(run, grant) ?? RefusePublish(run, grant) ?? (secret == null ? null : RefuseCheck(run, secret)) ?? (secret == null || anyHost ? null : RefuseHost(run, grant, secret));
+                ?? RefuseOnDemand(run, grant) ?? RefuseScope(run, grant) ?? RefusePublish(run, grant) ?? (secret == null ? null : RefuseCheck(run, secret)) ?? (secret == null || anyHost ? null : RefuseHost(run, grant, secret));
             if (refused == null && grant.Scopes.Any(s => s.Kind == SecretGrantScopeKindEnum.Registry)) refused = await RefuseRegistryAsync(run, grant, token).ConfigureAwait(false);
             if (refused == null && secret != null)
             {
@@ -153,7 +170,7 @@ namespace Armada.Core.Services.Secrets
                 {
                     refused = await AddToolServerAsync(plan, delivery, token).ConfigureAwait(false);
                 }
-                else if (plan.Deliveries.Any(d => d.ToolServerId == null && String.Equals(d.VariableName, delivery.VariableName, StringComparison.OrdinalIgnoreCase)))
+                else if (plan.Deliveries.Any(d => d.ToolServerId == null && (!run.OnDemand || d.FromAdmiral == delivery.FromAdmiral) && String.Equals(d.VariableName, delivery.VariableName, StringComparison.OrdinalIgnoreCase)))
                 {
                     refused = Withhold(SecretWithheldEnum.VariableTaken, "Another grant already gives the run " + delivery.VariableName + ".");
                 }
@@ -173,7 +190,7 @@ namespace Armada.Core.Services.Secrets
 
         private static SecretWithheld? RefuseRun(SecretRun run)
         {
-            if (run.Kind == SecretRunKindEnum.Turn) return Withhold(SecretWithheldEnum.Turn, "Turns receive no secrets.");
+            if (run.Kind == SecretRunKindEnum.Turn && !run.StartedByPerson) return Withhold(SecretWithheldEnum.Turn, run.NotByPerson ?? "No signed-in person started this turn, so it receives no secrets. Ask the person to write in the conversation.");
             if (run.Shadow) return Withhold(SecretWithheldEnum.ShadowRun, "A shadow run only reads, so it receives no secrets.");
             if (run.Kind == SecretRunKindEnum.CheckRun && run.CommandOverridden) return Withhold(SecretWithheldEnum.CommandOverride, "A check started with a command override receives no secrets. Run the profile's own command.");
             return null;
@@ -209,10 +226,20 @@ namespace Armada.Core.Services.Secrets
             return null;
         }
 
+        // What Armada hands to a tool server or a Publish stage is not the run's own to read.
+        private static SecretWithheld? RefuseOnDemand(SecretRun run, SecretGrant grant)
+        {
+            if (!run.OnDemand) return null;
+            if (grant.GranteeKind == SecretGranteeKindEnum.ToolServer) return Withhold(SecretWithheldEnum.NotDeclared, "The grant is for a tool server, which receives the value itself. An admin can grant the secret to the employee in the vault.");
+            if (grant.Scopes.Any(s => s.Kind == SecretGrantScopeKindEnum.Registry)) return Withhold(SecretWithheldEnum.WrongRegistry, "The grant is for publishing to a registry, so only the Publish stage of a release receives the value.");
+            return null;
+        }
+
         private static SecretWithheld? RefuseScope(SecretRun run, SecretGrant grant)
         {
             List<string> vessels = ValuesOf(grant, SecretGrantScopeKindEnum.Vessel);
-            if (!vessels.Contains(SecretGrantScope.Any) && (run.VesselId == null || !vessels.Contains(run.VesselId))) return Withhold(SecretWithheldEnum.WrongVessel, "The grant does not cover this vessel.");
+            if (!vessels.Contains(SecretGrantScope.Any) && (run.VesselId == null || !vessels.Contains(run.VesselId)))
+                return Withhold(SecretWithheldEnum.WrongVessel, run.Kind == SecretRunKindEnum.Turn ? "The grant covers named vessels only, and a conversation has none. An admin can grant the secret for every vessel (*) in the vault." : "The grant does not cover this vessel.");
             List<string> duties = ValuesOf(grant, SecretGrantScopeKindEnum.Duty);
             if (duties.Count > 0 && (run.Duty == null || !duties.Contains(run.Duty.Value.ToString(), StringComparer.OrdinalIgnoreCase)))
                 return Withhold(SecretWithheldEnum.WrongDuty, "The grant covers the duties " + String.Join(", ", duties) + " and not " + (run.Duty?.ToString() ?? "a run without a duty") + ".");

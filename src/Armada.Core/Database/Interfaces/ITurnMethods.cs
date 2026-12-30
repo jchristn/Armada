@@ -174,6 +174,16 @@ namespace Armada.Core.Database.Interfaces
         Task<Turn?> ReadLatestWithLineageAsync(string tenantId, string conversationId, CancellationToken token = default);
 
         /// <summary>
+        /// The turn of a conversation that was under way at a moment: the newest that had started by then.
+        /// </summary>
+        /// <param name="tenantId">Tenant id.</param>
+        /// <param name="conversationId">Conversation id.</param>
+        /// <param name="atUtc">The moment, in UTC.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The turn, or null.</returns>
+        Task<Turn?> ReadStartedByAsync(string tenantId, string conversationId, DateTime atUtc, CancellationToken token = default);
+
+        /// <summary>
         /// Count the turns made since a moment in lineages whose root is one employee. Summaries and narrations are the
         /// Admiral's own housekeeping and are not counted.
         /// </summary>

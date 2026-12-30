@@ -197,8 +197,9 @@ One planner in the server decides it when a process starts, for captains and che
 
 - **A mission** receives a secret when its employee is active and holds a grant that covers the vessel and the duty, on a host
   where the value may be. A secret that a Harbor holds sends its missions to that Harbor.
-- **A turn never does**: a conversation turn, a hiring turn, a heartbeat, and a check that a turn starts receive none. Neither
-  does a shadow run of a trial.
+- **A conversation** receives nothing when it starts. When a person asks the employee to use a secret, the employee reads it
+  with `get_secret`, as described [below](#a-secret-in-a-conversation). Nobody asks in a heartbeat, another wake or a turn that
+  Armada starts, so those receive none. Neither does a check that a turn starts, nor a shadow run of a trial.
 - **A check** receives the `VaultSecret` entries of its workflow profile's `RequiredInputs`, when the profile holds the grant and
   a person started the check, or when the stage's employee holds it. A check with a command of the caller's own receives none,
   and a retry runs the profile's command. Readiness asks the store on the host that will run the check, and says so when a
@@ -211,8 +212,38 @@ stopped Armada left. No captain and no check inherits a variable whose name star
 for that run. A grant cannot set `PATH`, `HOME`, a loader variable such as `LD_PRELOAD`, or a name that starts with `ARMADA_`.
 
 The value is in no prompt, instruction file, handoff, message or memory. `armada secret uses` lists which run received which
-secret, on which host, when, and when that run ended. A granted secret that stayed away is the event `secret.withheld`, with the
+secret, on which host, when, and when that run ended. A value that an employee read with `get_secret` is on the list too, with
+the conversation or the mission as its run. A granted secret that stayed away is the event `secret.withheld`, with the
 reason.
+
+### A secret in a conversation
+
+Ask an executive or another employee to use a secret, by its name. It calls the MCP tool `get_secret`, which returns the value
+at once. There is no approval: the grant is the approval. The same rules decide as for a mission, with these for a conversation:
+
+- **The grant covers every vessel** (`*`), because a conversation works on none. A grant that names duties also names `Converse`.
+- **A signed-in person of the tenant started the turn.** A turn that a message from Slack or Teams, a webhook, a trigger or
+  another Admiral started is refused, and so is one that Armada started.
+- **The value may be on that host.** When the conversation runs on a Harbor, a value that the Admiral stores needs a grant that
+  names the Harbor.
+- **The employee works in Armada and is active.** A brokered grant, a grant to a tool server and a registry key are not read
+  this way.
+
+A mission can call `get_secret` as well, under the rules for its own vessel. That also reaches a grant given after it started.
+
+When it is refused, the employee says why and what to change. For a missing grant, a tenant admin gives it in the vault:
+
+```bash
+armada secret grant deploy-token --employee "Chief of Staff" --vessel '*' --variable DEPLOY_TOKEN
+```
+
+**A value that only a Harbor holds** never goes to the Admiral, so the tool cannot return it. A turn that a person started on that
+Harbor receives it when it starts, in the variable or the file of the grant, and `get_secret` answers with the name of that
+variable. A turn on another host is refused.
+
+The model has the value from then on. The stored conversation, the tool call shown under the reply, the logs and the events have
+`[REDACTED]` in its place. A provider that serves the model sees it, as it sees everything the model reads. To let the value be
+seen by nobody but Armada, choose a brokered grant.
 
 ### What is taken out of what a run says
 

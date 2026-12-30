@@ -87,6 +87,7 @@ namespace Armada.Server.Mcp.Tools
             "get_pipeline",
             "get_playbook",
             "get_prompt_template",
+            "get_secret",
             "get_team_performance",
             "get_vessel",
             "list_handoff_artifacts",

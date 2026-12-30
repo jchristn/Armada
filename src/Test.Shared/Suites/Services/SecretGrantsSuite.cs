@@ -160,7 +160,13 @@ namespace Test.Shared.Suites.Services
             AssertEqual(SecretWithheldEnum.WrongVessel, preview.Runs.Single(r => r.MissionId == elsewhere.Id).Withheld);
             AssertEqual(2, preview.Runs.Count, "finished missions are left out");
             AssertContains("TEST_KEY", preview.Summary);
-            AssertContains("Turns of every kind never do", preview.Later ?? "");
+            AssertContains("Only a grant for every vessel (*) covers them", preview.Later, "a grant for one vessel does not reach conversations");
+            Func<Action<SecretGrantRequest>, Task<string>> later = async change => (await fx.Grants.PreviewAsync(fx.Org.Grantor, fx.Request("deploy", fx.Org.Builder, change)).ConfigureAwait(false)).Value!.Later;
+            Action<SecretGrantRequest> every = r => { r.Scopes.Clear(); r.Scopes.Add(new SecretGrantScope(SecretGrantScopeKindEnum.Vessel, SecretGrantScope.Any)); };
+            AssertContains("when a person asks for it", await later(every).ConfigureAwait(false), "a grant for every vessel does");
+            AssertContains("names other duties", await later(r => { every(r); r.Scopes.Add(new SecretGrantScope(SecretGrantScopeKindEnum.Duty, nameof(DutyEnum.Build))); }).ConfigureAwait(false));
+            AssertContains("when a person asks for it", await later(r => { every(r); r.Scopes.Add(new SecretGrantScope(SecretGrantScopeKindEnum.Duty, nameof(DutyEnum.Converse))); }).ConfigureAwait(false));
+            AssertContains("Conversations do not get it.", await later(r => { every(r); r.DeliveryMode = SecretDeliveryModeEnum.Brokered; r.VariableName = null; }).ConfigureAwait(false));
             AssertNull(preview.Refusal);
             SecretGrantPreview refused = (await fx.Grants.PreviewAsync(fx.Org.Grantor, fx.Request("deploy", fx.Org.Builder, r => r.Scopes.Clear())).ConfigureAwait(false)).Value!;
             AssertContains("Vessel scope", refused.Refusal ?? "", "it says why");

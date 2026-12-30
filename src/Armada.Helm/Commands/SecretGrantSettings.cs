@@ -40,7 +40,7 @@ namespace Armada.Helm.Commands
         /// <summary>
         /// Vessel it may be used on
         /// </summary>
-        [Description("Vessel it may be used on, by name or id, or * for every vessel (repeatable)")]
+        [Description("Vessel it may be used on, by name or id, or * for every vessel and for conversations (repeatable)")]
         [CommandOption("--vessel")]
         public string[] Vessels { get; set; } = Array.Empty<string>();
 

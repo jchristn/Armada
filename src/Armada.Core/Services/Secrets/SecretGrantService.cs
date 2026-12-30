@@ -123,7 +123,7 @@ namespace Armada.Core.Services.Secrets
                 + (grant.EmployeeId == null ? "Checks that a person starts with the profile receive it when the profile declares it." : preview.ReceivingRuns == 0 ? "No open mission would receive it." : preview.ReceivingRuns + (preview.ReceivingRuns == 1 ? " open mission" : " open missions") + " would receive it.");
             preview.Later = grant.EmployeeId == null
                 ? "Every later check of the profile receives it too, until the grant ends. A check with a command override never does."
-                : "Every later mission that matches the grant receives it too, until the grant ends. Turns of every kind never do.";
+                : "Every later mission that matches the grant receives it too, until the grant ends." + InConversations(grant);
             if (Containment != null) await Containment.WarnAboutSecretAsync(preview, grant, token).ConfigureAwait(false);
             grant.Id = "";
             return AuthorityResult<SecretGrantPreview>.Success(preview);
@@ -440,6 +440,17 @@ namespace Armada.Core.Services.Secrets
             if (registry && grant.GranteeKind != SecretGranteeKindEnum.Employee) return Invalid("Only an employee publishes, so only a grant to an employee names a registry.");
             if (grant.GranteeKind == SecretGranteeKindEnum.WorkflowProfile && grant.Scopes.Any(s => s.Kind == SecretGrantScopeKindEnum.Duty)) return Invalid("A check that a person starts has no duty.");
             return null;
+        }
+
+        // Follows SecretDeliveryPlanner: a conversation has no vessel, has the duty Converse and publishes nothing.
+        private static string InConversations(SecretGrant grant)
+        {
+            if (grant.GranteeKind != SecretGranteeKindEnum.Employee || grant.DeliveryMode == SecretDeliveryModeEnum.Brokered || grant.Scopes.Any(s => s.Kind == SecretGrantScopeKindEnum.Registry)) return " Conversations do not get it.";
+            List<SecretGrantScope> duties = grant.Scopes.Where(s => s.Kind == SecretGrantScopeKindEnum.Duty).ToList();
+            if (duties.Count > 0 && !duties.Any(s => String.Equals(s.Value, nameof(DutyEnum.Converse), StringComparison.OrdinalIgnoreCase))) return " Conversations do not get it, because the grant names other duties.";
+            return grant.Scopes.Any(s => s.Kind == SecretGrantScopeKindEnum.Vessel && s.Value == SecretGrantScope.Any)
+                ? " In a conversation, the employee gets it when a person asks for it."
+                : " Conversations do not get it. Only a grant for every vessel (*) covers them.";
         }
 
         private async Task ReadRunsAsync(SecretGrantPreview preview, SecretGrant grant, CancellationToken token)

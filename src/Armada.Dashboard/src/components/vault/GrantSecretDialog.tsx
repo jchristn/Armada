@@ -124,7 +124,7 @@ export default function GrantSecretDialog({ start, employee, onClose, onGranted 
         {!employee && (
           <fieldset className="form-fieldset" disabled={busy}>
             <legend>{t('Who receives it')}</legend>
-            <label className="checkbox-row"><input type="radio" name={`${id}-who`} checked={forEmployee} onChange={() => change({ grantee: 'Employee' })} /> <span>{t('The missions of an employee')}</span></label>
+            <label className="checkbox-row"><input type="radio" name={`${id}-who`} checked={forEmployee} onChange={() => change({ grantee: 'Employee' })} /> <span>{t('An employee, in its missions and conversations')}</span></label>
             <label className="checkbox-row"><input type="radio" name={`${id}-who`} checked={!forEmployee} onChange={() => change({ grantee: 'WorkflowProfile', deliveryMode: draft.deliveryMode === 'Brokered' ? 'EnvironmentVariable' : draft.deliveryMode })} /> <span>{t('Checks that a person starts with a workflow profile')}</span></label>
             {forEmployee ? (
               <select aria-label={t('Employee')} value={draft.employeeId} onChange={(event) => change({ employeeId: event.target.value, toolServerId: '' })}>

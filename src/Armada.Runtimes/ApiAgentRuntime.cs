@@ -913,8 +913,10 @@ namespace Armada.Runtimes
                     string mcpText = McpToolClient.RenderResultText(mcpResult);
                     bool ok = !mcpResult.IsError;
                     long elapsed = Environment.TickCount64 - startTicks;
-                    EmitDiagnostic(processId, ApiRuntimeDiagnosticKindEnum.ToolResult, "[tool:result] " + call.Name + " " + (ok ? "ok" : "failed") + " " + Truncate(mcpText, 500));
-                    EmitToolEvent(processId, new ApiRuntimeToolEvent { Phase = ApiRuntimeToolPhaseEnum.Completed, Id = call.Id, Name = call.Name, Ok = ok, ElapsedMs = elapsed, Result = Truncate(mcpText, 16000) });
+                    // The model gets what it asked for with get_secret. Everybody else sees the answer without the value, which goes before the cut.
+                    string shown = DeliveredSecrets.Redact(mcpText);
+                    EmitDiagnostic(processId, ApiRuntimeDiagnosticKindEnum.ToolResult, "[tool:result] " + call.Name + " " + (ok ? "ok" : "failed") + " " + Truncate(shown, 500));
+                    EmitToolEvent(processId, new ApiRuntimeToolEvent { Phase = ApiRuntimeToolPhaseEnum.Completed, Id = call.Id, Name = call.Name, Ok = ok, ElapsedMs = elapsed, Result = Truncate(shown, 16000) });
                     return mcpText;
                 }
                 catch (Exception ex) when (!(ex is OperationCanceledException && token.IsCancellationRequested))

@@ -977,6 +977,7 @@ namespace Armada.Server
             // Thread events go only to the owner's sockets.
             _Components.CaptainChat = new CaptainChatService(_Components.Database, _Components.RuntimeFactory, _Components.WebSocketHub, _Components.Settings.McpPort, _Components.Logging, ArmadaMcpConfigBuilder.ClientHostFor(_Components.Settings.Rest.Hostname));
             _Components.CaptainChat.LaunchRouter = _Components.LaunchRouter;
+            _Components.CaptainChat.Secrets = _Components.TurnSecrets;
             _Components.Conversations = new Armada.Core.Services.Ask.ConversationService(_Components.Database, _Components.Settings, _Components.Logging, _Components.Offices);
             _Components.Hiring.Conversations = _Components.Conversations;
             _Components.AskActions = new Armada.Server.Ask.AskActionService(_Components.Database, _Components.Conversations, _Components.Settings, _Components.Logging);

@@ -18,7 +18,7 @@ namespace Armada.Server
 
     /// <summary>
     /// Hands a mission's process the secrets its employee is granted (AG-8.5), and says which host such a mission must run on
-    /// (AG-8.8). Only missions come here: turns of every kind launch without it. Thread safe.
+    /// (AG-8.8). Only missions come here: a turn asks for each secret itself (<see cref="TurnSecretDelivery"/>). Thread safe.
     /// </summary>
     public sealed class MissionSecretDelivery
     {
@@ -31,6 +31,7 @@ namespace Armada.Server
         private readonly LoggingModule _Logging;
         private readonly IReleaseSecretGate? _Release;
         private readonly HarborConnectionManager? _Harbors;
+        private readonly SecretRunHosts? _Hosts;
 
         #endregion
 
@@ -45,8 +46,9 @@ namespace Armada.Server
         /// <param name="logging">Logging.</param>
         /// <param name="release">Names the registry a mission publishes to, or null when there is no release pipeline.</param>
         /// <param name="harbors">Connected Harbors, or null.</param>
+        /// <param name="hosts">Told where each mission runs, or null.</param>
         /// <exception cref="ArgumentNullException">Thrown when a required argument is null.</exception>
-        public MissionSecretDelivery(DatabaseDriver database, ISecretDeliveryPlanner planner, ISecretDeliveryService delivery, LoggingModule logging, IReleaseSecretGate? release = null, HarborConnectionManager? harbors = null)
+        public MissionSecretDelivery(DatabaseDriver database, ISecretDeliveryPlanner planner, ISecretDeliveryService delivery, LoggingModule logging, IReleaseSecretGate? release = null, HarborConnectionManager? harbors = null, SecretRunHosts? hosts = null)
         {
             _Database = database ?? throw new ArgumentNullException(nameof(database));
             _Planner = planner ?? throw new ArgumentNullException(nameof(planner));
@@ -54,6 +56,7 @@ namespace Armada.Server
             _Logging = logging ?? throw new ArgumentNullException(nameof(logging));
             _Release = release;
             _Harbors = harbors;
+            _Hosts = hosts;
         }
 
         #endregion
@@ -91,6 +94,8 @@ namespace Armada.Server
             ArgumentNullException.ThrowIfNull(runtime);
             if (String.IsNullOrEmpty(mission.EmployeeId)) return null;
             string? harborId = (runtime as RemoteAgentRuntime)?.HarborId;
+            // Also without a grant: one can be made while the mission runs, and its employee then fetches the secret.
+            Observe(runtime, mission.Id);
             SecretRun run = await SecretRunReader.ReadAsync(_Database, _Release, mission, harborId, token).ConfigureAwait(false);
             SecretDeliveryPlan plan = await _Planner.PlanAsync(run, token).ConfigureAwait(false);
             if (plan.Deliveries.Count == 0 && plan.Withheld.Count == 0) return null;
@@ -104,7 +109,8 @@ namespace Armada.Server
         }
 
         /// <summary>
-        /// Watch a run that was found again after a restart of the Admiral, so its uses end when it does.
+        /// Follow a run that is about to start, or that was found again after a restart of the Admiral: where it is while it
+        /// runs, and the end of its uses when it exits.
         /// </summary>
         /// <param name="runtime">Runtime.</param>
         /// <param name="missionId">Mission.</param>
@@ -112,7 +118,12 @@ namespace Armada.Server
         public void Observe(IAgentRuntime runtime, string missionId)
         {
             ArgumentNullException.ThrowIfNull(runtime);
-            runtime.OnProcessExited += (processId, exitCode) => _ = EndAsync(missionId);
+            IDisposable? place = _Hosts?.Place(missionId, (runtime as RemoteAgentRuntime)?.HarborId);
+            runtime.OnProcessExited += (processId, exitCode) =>
+            {
+                place?.Dispose();
+                _ = EndAsync(missionId);
+            };
         }
 
         #endregion

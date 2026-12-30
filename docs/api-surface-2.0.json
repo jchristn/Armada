@@ -23030,6 +23030,25 @@
       "experimental": false
     },
     {
+      "name": "get_secret",
+      "auth": "Authenticated",
+      "resource": "Secret:Read",
+      "arguments": [
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "secret",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "description": "Get the value of a vault secret (password, token, API key, credential) that you were granted, when a person asks you to use it or your mission needs it. Needs no approval: the grant is the approval. Use the value for that request only, and never repeat it in a reply, a file or a commit. When it is refused, the answer says what to change.",
+      "experimental": false
+    },
+    {
       "name": "get_stage_outcome",
       "auth": "Authenticated",
       "resource": "StageOutcome:Read",

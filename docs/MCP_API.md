@@ -1832,7 +1832,7 @@ as granted, every hire guard with its limit and count, and the outcome. Changes 
 ## Publishing
 
 Added in 2.0.0. The rules are in [PUBLISHING.md](PUBLISHING.md). An employee's call needs the authority named below and becomes a
-proposal without it. No tool returns a secret value. `enumerate` lists `registries`, `publish_intents`, `propagations` and `outward_posts` (filters `status`, `vesselId`,
+proposal without it. No tool of this section returns a secret value. `enumerate` lists `registries`, `publish_intents`, `propagations` and `outward_posts` (filters `status`, `vesselId`,
 `employeeId`, `releaseId`, dates; `outward_posts` also `missionId`).
 
 | Tool | Arguments | Authority |
@@ -7570,6 +7570,7 @@ More tools about employees (arguments are in [Every tool](#every-tool)):
 | Teams that reach each other, and tasks | `connect_teams`, `disconnect_teams`, `cancel_agent_task` | [CONSULTS_AND_MESSAGES.md](CONSULTS_AND_MESSAGES.md) |
 | Skills | `create_skill`, `update_skill`, `delete_skill` | [SKILLS.md](SKILLS.md) |
 | Secrets passed down the tree | `preview_secret_grant`, `grant_secret`, `revoke_secret_grant` | [VAULT.md](VAULT.md) |
+| The value of a secret that the calling employee was granted | `get_secret` | [VAULT.md](VAULT.md#a-secret-in-a-conversation) |
 | Standing approvals | `list_standing_approvals` | [AUTHORITY.md](AUTHORITY.md) |
 
 ### Artifact tools
@@ -8159,7 +8160,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 
 <!-- BEGIN GENERATED: tools (scripts/common/generate-api-surface.sh) -->
 
-400 tools. A `*` marks an argument that is required.
+401 tools. A `*` marks an argument that is required.
 
 | Tool | What it does | Arguments | Auth |
 |---|---|---|---|
@@ -8365,6 +8366,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `get_runtime_login` | Inspect one runtime login (a vendor account for one harness on one host): mode, directory, observed account email (per RuntimeLogins.IdentityDisplay), plan, status and expiry. | `loginId`* | Authenticated |
 | `get_runtime_login_sign_in` | Get the exact command to sign a runtime login in on its host, per shell (POSIX and PowerShell), with notes. | `loginId`* | TenantAdmin |
 | `get_runtime_logins_summary` | Summarize every runtime login in the caller's tenant in one small read: total, active and signed-in counts; counts by status, by harness and by host; the logins that need an operator (at most 25, most urgent first: SignedOut, Expired, Unreachable, Error, RenewalFailing, Expiring) with attentionCount; and the active login closest to its weekly and to its five-hour limit (leftPercent, resetsUtc). | `active`, `harborId`, `name`, `runtime` | Authenticated |
+| `get_secret` | Get the value of a vault secret (password, token, API key, credential) that you were granted, when a person asks you to use it or your mission needs it. | `secret`*, `reason` | Authenticated |
 | `get_stage_outcome` | Get one stage outcome visible to the caller. | `outcomeId`* | Authenticated |
 | `get_stage_speed` | Observed stage duration per employee of every captain with completed stages in the caller's tenant: p50, p95, samples, the fleet median and which captains are slow. | `duty`, `employee` | Authenticated |
 | `get_team_performance` | Read how each direct report of a manager does, its own work only: first-pass rate, rework rounds, findings received and upheld, wake yield and the attention it caused. | `employeeId`, `limit`, `range` | Authenticated |

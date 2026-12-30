@@ -7,6 +7,7 @@ namespace Armada.Helm.Commands
     using System.Threading.Tasks;
     using Spectre.Console;
     using Spectre.Console.Cli;
+    using Armada.Core.Enums;
     using Armada.Core.Models;
     using Armada.Helm.Rendering;
     using Armada.Tui.Screens.Publishing;
@@ -32,7 +33,7 @@ namespace Armada.Helm.Commands
             table.AddColumn(ListNotes.NamedColumn("Secret and run", uses.Select(u => u.RunId)));
             table.AddColumn(ListNotes.NamedColumn("How and grant", uses.Select(u => u.GrantId)));
             foreach (SecretUse use in uses)
-                table.AddRow(ListNotes.When(use.CreatedUtc), ListNotes.Named(use.SecretName, use.RunId), ListNotes.Named(SecretText.Delivery(use.DeliveryMode) + (use.VariableName == null ? "" : " " + use.VariableName) + " on " + (use.HarborId ?? "Admiral"), use.GrantId));
+                table.AddRow(ListNotes.When(use.CreatedUtc), ListNotes.Named(use.SecretName, use.RunId), ListNotes.Named((use.VariableName == null && use.DeliveryMode == SecretDeliveryModeEnum.EnvironmentVariable ? "Fetched with get_secret" : SecretText.Delivery(use.DeliveryMode) + (use.VariableName == null ? "" : " " + use.VariableName)) + " on " + (use.HarborId ?? "Admiral"), use.GrantId));
             AnsiConsole.Write(table);
             return 0;
         }

@@ -29,7 +29,7 @@ Client contract version: `2.1` (reported as `ContractVersion` by
 | Surface | Total | Experimental |
 |---|---|---|
 | REST routes | 900 | 15 |
-| MCP tools | 400 | 8 |
+| MCP tools | 401 | 8 |
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 745 | 0 |
 | WebSocket event types | 117 | 0 |
@@ -1153,6 +1153,7 @@ Arguments are camelCase; `*` marks a required argument. See [MCP_API.md](MCP_API
 | `get_runtime_login` | Authenticated | `loginId*: string` |  |
 | `get_runtime_login_sign_in` | TenantAdmin | `loginId*: string` |  |
 | `get_runtime_logins_summary` | Authenticated | `active: boolean`, `harborId: string`, `name: string`, `runtime: string` |  |
+| `get_secret` | Authenticated | `reason: string`, `secret*: string` |  |
 | `get_stage_outcome` | Authenticated | `outcomeId*: string` |  |
 | `get_stage_speed` | Authenticated | `duty: string`, `employee: string` |  |
 | `get_team_performance` | Authenticated | `employeeId: string`, `limit: integer`, `range: string` |  |

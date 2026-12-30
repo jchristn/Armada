@@ -19,7 +19,7 @@ namespace Armada.Core.Enums
         CheckRun,
 
         /// <summary>
-        /// A turn of a conversation or a wake. It never receives a secret.
+        /// A turn of a conversation. It receives a secret only when a signed-in person asked, and one at a time.
         /// </summary>
         Turn
     }

@@ -688,6 +688,48 @@ namespace Test.Shared.Suites.Runtimes
                 AssertTrue(run.Events.Single(e => e.Phase == ApiRuntimeToolPhaseEnum.Completed).Ok == true);
             }));
 
+            cases.Add(CaseAsync("a_fetched_secret_reaches_the_model_only", "The model gets the value get_secret returned; the tool event and the diagnostics have it replaced", TestTags.Negative, async () =>
+            {
+                string dir = NewTempDir();
+                string value = SecretGrantFixture.Canary();
+                try
+                {
+                    Armada.Core.Services.Secrets.DeliveredSecrets.Register("msn_api_runtime_fetch", value);
+                    ToolClientStubHandler stub = new ToolClientStubHandler();
+                    stub.Respond = request =>
+                    {
+                        if (request.Method == "tools/list") return ToolClientStubHandler.Json(request.Id, "{\"tools\":[{\"name\":\"get_secret\",\"description\":\"r\",\"inputSchema\":{\"type\":\"object\"}}]}");
+                        if (request.Method == "tools/call") return ToolClientStubHandler.Json(request.Id, "{\"content\":[{\"type\":\"text\",\"text\":\"The value: " + value + "\"}]}");
+                        return ToolClientStubHandler.Json(request.Id, "{}");
+                    };
+                    Queue<ChatResponse> script = new Queue<ChatResponse>();
+                    script.Enqueue(new ChatResponse { Success = true, Text = "", ToolCalls = new List<ToolCall> { new ToolCall { Id = "c1", Name = "get_secret", ArgumentsJson = "{\"secret\":\"deploy\"}" } } });
+                    script.Enqueue(new ChatResponse { Success = true, Text = "Done.", ToolCalls = new List<ToolCall>() });
+                    ScriptedClient? client = null;
+                    ModelEndpoint endpoint = new ModelEndpoint { InferenceOptions = new InferenceOptions { StreamingMode = InferenceStreamingModeEnum.Off }, Name = "test-endpoint", Provider = ModelProviderEnum.OpenAICompatible, Kind = ModelEndpointKindEnum.Inference, Model = "test-model", BaseUrl = "http://localhost:1" };
+                    ApiAgentRuntime runtime = new ApiAgentRuntime(endpoint, CreateLogging(), 20, (ep, log) => client = new ScriptedClient(script, log), (url, token, log) => new McpToolClient(url, stub));
+                    List<string> shown = new List<string>();
+                    List<ApiRuntimeToolEvent> events = new List<ApiRuntimeToolEvent>();
+                    using ManualResetEventSlim exited = new ManualResetEventSlim(false);
+                    runtime.OnToolEvent += (pid, evt) => { lock (shown) { events.Add(evt); shown.Add(evt.Result ?? ""); } };
+                    runtime.OnDiagnostic += (pid, diag) => { lock (shown) shown.Add(diag.Message); };
+                    runtime.OnOutputReceived += (pid, line) => { lock (shown) shown.Add(line); };
+                    runtime.OnProcessExited += (pid, code) => exited.Set();
+                    await runtime.StartAsync(dir, "use the secret deploy", environment: new Dictionary<string, string> { ["ARMADA_MCP_URL"] = "http://stub.invalid/mcp", ["ARMADA_MCP_TOKEN"] = "tok" }).ConfigureAwait(false);
+                    AssertTrue(exited.Wait(TimeSpan.FromSeconds(10)), "the loop ends");
+                    AssertContains(value, client!.LastMessages, "the model has the value");
+                    lock (shown)
+                    {
+                        AssertEqual("The value: [REDACTED]", events.Single(e => e.Phase == ApiRuntimeToolPhaseEnum.Completed).Result);
+                        AssertFalse(String.Join("\n", shown).Contains(value, StringComparison.Ordinal), "nobody else sees it");
+                    }
+                }
+                finally
+                {
+                    Cleanup(dir);
+                }
+            }));
+
             cases.Add(CaseAsync("mcp_is_error_reported_on_typed_tool_channel", "An MCP tool result with isError is a failed tool event on the typed channel; stdout carries only model text", TestTags.Negative, async () =>
             {
                 string dir = NewTempDir();
@@ -1578,6 +1620,7 @@ namespace Test.Shared.Suites.Runtimes
             public List<string?> ToolChoices { get; } = new List<string?>();
             public CompletionOptions? Settings { get; private set; }
             public bool PlainChatCalled { get; private set; }
+            public string LastMessages { get; private set; } = "";
             private readonly Queue<ChatResponse> _Script;
             private readonly string? _PlainChatText;
             private readonly FakeDefaults _Defaults = new FakeDefaults("scripted-model");
@@ -1602,6 +1645,7 @@ namespace Test.Shared.Suites.Runtimes
                     return Task.FromResult(new ChatResponse { Success = true, Text = _PlainChatText ?? "plain answer", FinishReason = "stop" });
                 }
 
+                LastMessages = String.Join("\n", messages.Select(m => m.Text));
                 ToolNames = request.Tools.Select(t => t.Name).ToList();
                 ToolHistory.Add(ToolNames.ToList());
                 ToolChoices.Add(request.ToolChoice);

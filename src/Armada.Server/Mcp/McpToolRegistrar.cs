@@ -123,6 +123,7 @@ namespace Armada.Server.Mcp
         /// <param name="releasePipeline">Registries and the release pipeline, or null: those tools then answer unavailable.</param>
         /// <param name="scaffolds">New repositories (AG-6.16). Null creates one from the settings.</param>
         /// <param name="secretGrants">Secret grants, or null: those tools then answer unavailable.</param>
+        /// <param name="secretFetch">Gives a run a granted secret when it asks, or null: get_secret then answers unavailable.</param>
         /// <param name="publishing">Dependent updates, outward posts and release workflows, or null: those tools then answer unavailable.</param>
         /// <param name="employeeInbox">Optional inbox service; without it the inbox tools use one of their own, which files nothing.</param>
         /// <param name="reports">Optional report service; without it the report tools use one of their own, which announces nothing.</param>
@@ -205,6 +206,7 @@ namespace Armada.Server.Mcp
             Armada.Server.ToolServers.ToolServerAccess? toolServers = null,
             Armada.Core.Services.Scaffolding.VesselScaffoldService? scaffolds = null,
             Armada.Core.Services.Secrets.SecretGrantService? secretGrants = null,
+            Armada.Core.Services.Secrets.SecretFetchService? secretFetch = null,
             Armada.Server.Publishing.PublishingAccess? publishing = null,
             Armada.Core.Services.Releases.ReleasePipelineService? releasePipeline = null,
             EmployeeInboxService? employeeInbox = null,
@@ -289,7 +291,7 @@ namespace Armada.Server.Mcp
             McpCaptainTools.Register(register, database, admiral, settings, onStopCaptain, agentLifecycle, captainToolService);
             McpRuntimeLoginTools.Register(register, runtimeLogins);
             McpToolServerTools.Register(register, toolServers);
-            McpSecretGrantTools.Register(register, secretGrants);
+            McpSecretGrantTools.Register(register, secretGrants, secretFetch);
             McpPublishingTools.Register(register, publishing);
             McpChatTools.Register(register, chatVoice ?? (() => null));
             McpReleasePipelineTools.Register(register, releasePipeline);
