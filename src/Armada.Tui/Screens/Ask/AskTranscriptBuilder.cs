@@ -250,6 +250,7 @@ namespace Armada.Tui.Screens.Ask
         private static string? Signature(AskController ask, AskViewState view, ConversationMessage message, Dictionary<string, string> hosts, string frame, LocalizationService loc, DateTime nowUtc)
         {
             AskConversation conv = ask.Conversation;
+            if (message.Kind == ConversationMessageKindEnum.Question) return null;
             string? workId = message.TrackedWorkId ?? message.TrackedWork?.Id;
             if (workId != null && hosts.TryGetValue(workId, out string? host) && host == message.Id) return null;
             if (conv.ProposalFor(message) != null) return null;
@@ -386,6 +387,10 @@ namespace Armada.Tui.Screens.Ask
             {
                 lines.Add(Header(StyledText.From("= " + loc.T("Conversation summary"), theme.Accent.WithAttribute(CellAttributes.Bold, true)), when, theme, w));
                 lines.AddRange(Markdown(text, w, theme));
+            }
+            else if (message.Kind == ConversationMessageKindEnum.Question && message.QuestionSet != null)
+            {
+                lines.AddRange(AskQuestionCard.Lines(message.QuestionSet, view.FocusedKey == message.Id, theme, loc, w));
             }
             else if (message.Kind == ConversationMessageKindEnum.CliPermission)
             {

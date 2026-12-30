@@ -33,7 +33,7 @@ Client contract version: `2.1` (reported as `ContractVersion` by
 | WebSocket endpoints | 2 | 1 |
 | WebSocket commands | 748 | 0 |
 | WebSocket event types | 119 | 0 |
-| CLI commands | 350 | 0 |
+| CLI commands | 352 | 0 |
 | Settings keys | 566 | 12 |
 | A2A protocol endpoints | 15 | 0 |
 
@@ -1753,6 +1753,8 @@ Commands of the `armada` CLI (Helm). `*` marks a required argument or option. Gl
 | `armada profile list` |  | `--json` |
 | `armada profile remove` | `<name>*` | `--yes\|-y` |
 | `armada profile use` | `<name>*` |  |
+| `armada question answer` | `<id>*` | `--conversation`, `--json`, `--option`, `--profile`, `--server`, `--text`, `--token`, `--verbose` |
+| `armada question dismiss` | `<id>*` | `--conversation`, `--json`, `--option`, `--profile`, `--server`, `--text`, `--token`, `--verbose` |
 | `armada registry add` | `<NAME>*` | `--artifact`, `--brokered`, `--expires`, `--json`, `--key-page`, `--key-reach`, `--kind`, `--package`, `--profile`, `--publish-url`, `--secret`, `--server`, `--token`, `--url`, `--verbose`, `--vessel` |
 | `armada registry list` |  | `--json`, `--profile`, `--server`, `--token`, `--verbose` |
 | `armada registry probe` | `<REGISTRY>*` | `--json`, `--package`, `--profile`, `--server`, `--token`, `--verbose`, `--version` |

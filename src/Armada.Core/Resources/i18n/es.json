@@ -167,6 +167,10 @@
     "Organize": "Organizar"
   },
   "phrases": {
+    "Questions": "Preguntas",
+    "Answer every question with a choice or text (up to 4000 characters).": "Responde cada pregunta con una opci\u00f3n o texto (hasta 4000 caracteres).",
+    "No answer was returned. Try again.": "No se recibi\u00f3 respuesta. Int\u00e9ntalo de nuevo.",
+    "This question is already closed. Close the picker to read its current state.": "Esta pregunta ya est\u00e1 cerrada. Cierra el selector para ver su estado actual.",
     "Hide this failure from your own list. Nothing is deleted, cancelled or retried, others still see it, and it comes back if it fails again.": "Ocultar este fallo de su propia lista. No se elimina, cancela ni reintenta nada, los demás lo siguen viendo y vuelve si falla de nuevo.",
     "Dismiss all failures": "Descartar todos los fallos",
     "Hide every failure in this section from your own list, after you confirm. Nothing is deleted, cancelled or retried, others still see them, and one that fails again comes back.": "Ocultar todos los fallos de esta sección de su propia lista, tras confirmar. No se elimina, cancela ni reintenta nada, los demás los siguen viendo y el que vuelva a fallar regresa.",

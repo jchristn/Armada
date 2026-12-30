@@ -27,6 +27,7 @@ All notable changes to Armada are documented in this file.
   their answer. The item in Needs You opens the conversation at the card.
 - The mobile app and the VS Code extension show the same card in their conversations. In the app, the item in Needs You and the
   notification open the conversation at the card; in VS Code the item in Needs You does.
+- The TUI offers a keyboard picker for every question kind, with Other text, explicit Send and Dismiss, live closed states, and a Needs You link to the card. The CLI prompts during interactive `--follow`; redirected input and JSON leave questions open. `armada question answer` and `armada question dismiss` handle them by ID without a prompt.
 - Open questions wait in Needs You and send a push notification. They survive a restart of the Admiral. If you type a message
   instead, the questions close and the executive reads your message as the answer.
 - Slack and Teams show the questions with numbered options. Reply with a number or in your own words.

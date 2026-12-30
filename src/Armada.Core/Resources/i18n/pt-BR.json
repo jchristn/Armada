@@ -102,6 +102,10 @@
     "Organize": "Organizar"
   },
   "phrases": {
+    "Questions": "Perguntas",
+    "Answer every question with a choice or text (up to 4000 characters).": "Responda a cada pergunta com uma escolha ou texto (at\u00e9 4000 caracteres).",
+    "No answer was returned. Try again.": "Nenhuma resposta recebida. Tente novamente.",
+    "This question is already closed. Close the picker to read its current state.": "Esta pergunta j\u00e1 foi encerrada. Feche o seletor para ler o estado atual.",
     "Merge Queue": "Fila de merge",
     "Captains": "Capitães",
     "Docks": "Docas",

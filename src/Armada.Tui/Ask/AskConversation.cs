@@ -77,6 +77,12 @@ namespace Armada.Tui.Ask
         public Dictionary<string, CliPermissionRequest> CliPermissions { get; } = new Dictionary<string, CliPermissionRequest>(StringComparer.Ordinal);
 
         /// <summary>
+        /// Latest known copy of every question set of this conversation, by id (from messages, question events, answers and
+        /// dismissals). A closed copy never opens again. Never null.
+        /// </summary>
+        public Dictionary<string, ConversationQuestionSet> QuestionSets { get; } = new Dictionary<string, ConversationQuestionSet>(StringComparer.Ordinal);
+
+        /// <summary>
         /// The reply being streamed, or null.
         /// </summary>
         public AskStreamingTurn? Streaming { get; private set; } = null;
@@ -411,6 +417,52 @@ namespace Armada.Tui.Ask
         }
 
         /// <summary>
+        /// Merge two copies of a question set: a closed set never opens again, so a copy read before it closed does not win
+        /// (the dashboard's <c>mergeQuestionSet</c>).
+        /// </summary>
+        /// <param name="previous">Known copy, or null.</param>
+        /// <param name="next">Incoming copy.</param>
+        /// <returns>The copy to keep.</returns>
+        public static ConversationQuestionSet MergeQuestionSet(ConversationQuestionSet? previous, ConversationQuestionSet next)
+        {
+            if (next == null) throw new ArgumentNullException(nameof(next));
+            if (previous == null) return next;
+            return previous.State != ConversationQuestionStateEnum.Open && next.State == ConversationQuestionStateEnum.Open ? previous : next;
+        }
+
+        /// <summary>
+        /// Record a question set copy (a question event, an answer or a dismissal) for this conversation, and show it on its
+        /// message when that is loaded. A message that loads later takes the recorded copy.
+        /// </summary>
+        /// <param name="set">Question set.</param>
+        /// <returns>True when it belongs to this conversation.</returns>
+        public bool ApplyQuestionSet(ConversationQuestionSet set)
+        {
+            if (set == null || String.IsNullOrEmpty(set.Id)) return false;
+            if (ConversationId == null || !String.Equals(set.ConversationId, ConversationId, StringComparison.Ordinal)) return false;
+            QuestionSets.TryGetValue(set.Id, out ConversationQuestionSet? previous);
+            ConversationQuestionSet kept = MergeQuestionSet(previous, set);
+            QuestionSets[set.Id] = kept;
+            foreach (ConversationMessage m in Messages)
+            {
+                if (m.QuestionSet?.Id == set.Id || m.Id == set.MessageId) m.QuestionSet = kept;
+            }
+
+            Changed();
+            return true;
+        }
+
+        /// <summary>
+        /// True when a question set is known to be answered, dismissed or superseded.
+        /// </summary>
+        /// <param name="setId">Question set id.</param>
+        /// <returns>True when closed.</returns>
+        public bool IsQuestionSetClosed(string setId)
+        {
+            return QuestionSets.TryGetValue(setId, out ConversationQuestionSet? set) && set.State != ConversationQuestionStateEnum.Open;
+        }
+
+        /// <summary>
         /// Start over for another thread (or a new conversation).
         /// </summary>
         /// <param name="conversationId">Thread id, or null.</param>
@@ -424,6 +476,7 @@ namespace Armada.Tui.Ask
             Snapshots.Clear();
             Proposals.Clear();
             CliPermissions.Clear();
+            QuestionSets.Clear();
             Streaming = null;
             TurnActive = false;
             QueuedMessageIds = new List<string>();
@@ -469,6 +522,7 @@ namespace Armada.Tui.Ask
             HasMore = hasMore;
             IndexProposals(Messages, state?.PendingProposals);
             IndexCliPermissions(Messages, state?.PendingCliPermissions);
+            IndexQuestionSets(Messages);
             Changed();
             return true;
         }
@@ -488,6 +542,7 @@ namespace Armada.Tui.Ask
             IndexWork(incoming);
             IndexProposals(incoming, null);
             IndexCliPermissions(incoming, null);
+            IndexQuestionSets(incoming);
             HasMore = hasMore;
             Changed();
             return true;
@@ -508,6 +563,7 @@ namespace Armada.Tui.Ask
             IndexWork(incoming);
             IndexProposals(incoming, null);
             IndexCliPermissions(incoming, null);
+            IndexQuestionSets(incoming);
             if (Streaming != null && Streaming.Finished) Streaming = null;
             Changed();
             return true;
@@ -752,6 +808,17 @@ namespace Armada.Tui.Ask
             HasMore = true;
         }
 
+        private void IndexQuestionSets(IEnumerable<ConversationMessage> messages)
+        {
+            foreach (ConversationMessage m in messages)
+            {
+                if (m?.QuestionSet == null || String.IsNullOrEmpty(m.QuestionSet.Id)) continue;
+                QuestionSets.TryGetValue(m.QuestionSet.Id, out ConversationQuestionSet? previous);
+                m.QuestionSet = MergeQuestionSet(previous, m.QuestionSet);
+                QuestionSets[m.QuestionSet.Id] = m.QuestionSet;
+            }
+        }
+
         private bool ApplyStream(AskEvent e, DateTime nowUtc)
         {
             // Late events for a turn that already finished are ignored (even after its stream was replaced).
@@ -848,6 +915,7 @@ namespace Armada.Tui.Ask
             IndexWork(one);
             IndexProposals(one, null);
             IndexCliPermissions(one, null);
+            IndexQuestionSets(one);
             if (ClosesStream(e.Message)) Streaming = null;
             Changed();
             return true;

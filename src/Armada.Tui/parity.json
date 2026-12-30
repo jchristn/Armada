@@ -1465,9 +1465,9 @@
       "kind": "api",
       "key": "answerConversationQuestions",
       "status": "implemented",
-      "tui": "ArmadaClient.Conversations.AnswerQuestionsAsync",
+      "tui": "AskQuestionDialog",
       "workstream": "W0.2",
-      "notes": "the ArmadaClient call exists; the TUI card is a later mission of the ask_user voyage"
+      "notes": "Keyboard question card with all kinds, Other text, explicit send/dismiss, live state and Needs You focus"
     },
     {
       "kind": "api",
@@ -2753,9 +2753,9 @@
       "kind": "api",
       "key": "dismissConversationQuestions",
       "status": "implemented",
-      "tui": "ArmadaClient.Conversations.DismissQuestionsAsync",
+      "tui": "AskTranscriptView",
       "workstream": "W0.2",
-      "notes": "the ArmadaClient call exists; the TUI card is a later mission of the ask_user voyage"
+      "notes": "Keyboard question card with all kinds, Other text, explicit send/dismiss, live state and Needs You focus"
     },
     {
       "kind": "api",

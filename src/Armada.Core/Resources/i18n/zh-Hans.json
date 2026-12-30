@@ -105,6 +105,10 @@
     "Organize": "整理"
   },
   "phrases": {
+    "Questions": "\u95ee\u9898",
+    "Answer every question with a choice or text (up to 4000 characters).": "\u8bf7\u7528\u9009\u9879\u6216\u6587\u672c\uff08\u6700\u591a4000\u4e2a\u5b57\u7b26\uff09\u56de\u7b54\u6bcf\u4e2a\u95ee\u9898\u3002",
+    "No answer was returned. Try again.": "\u672a\u6536\u5230\u56de\u590d\u3002\u8bf7\u91cd\u8bd5\u3002",
+    "This question is already closed. Close the picker to read its current state.": "\u6b64\u95ee\u9898\u5df2\u5173\u95ed\u3002\u8bf7\u5173\u95ed\u9009\u62e9\u5668\u4ee5\u67e5\u770b\u5f53\u524d\u72b6\u6001\u3002",
     "Hide this failure from your own list. Nothing is deleted, cancelled or retried, others still see it, and it comes back if it fails again.": "从你自己的列表中隐藏此失败。不会删除、取消或重试任何内容，其他人仍能看到它，如果再次失败它会重新出现。",
     "Dismiss all failures": "忽略所有失败",
     "Hide every failure in this section from your own list, after you confirm. Nothing is deleted, cancelled or retried, others still see them, and one that fails again comes back.": "确认后，从你自己的列表中隐藏此部分的所有失败。不会删除、取消或重试任何内容，其他人仍能看到它们，再次失败的项目会重新出现。",

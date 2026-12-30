@@ -51,7 +51,8 @@ namespace Armada.Core.Services.Insights
                 ["Proposal"] = "Proposals", ["CliPermission"] = "Command permissions", ["MissionReview"] = "Mission reviews", ["Deployment"] = "Deployments",
                 ["ModelAlert"] = "Model alerts", ["Mission"] = "Missions", ["Voyage"] = "Voyages", ["Conversation"] = "Conversations", ["MergeEntry"] = "Merges",
                 ["Employee"] = "Employees", ["Freeze"] = "Freezes", ["Lineage"] = "Lineages", ["ReleaseApproval"] = "Release approvals", ["Propagation"] = "Dependent updates",
-                ["StandingOrder"] = "Standing Orders", ["Escalation"] = "Escalations", ["Dispute"] = "Disputes", ["Finding"] = "Findings", ["OrgAlert"] = "Organization alerts"
+                ["StandingOrder"] = "Standing Orders", ["Escalation"] = "Escalations", ["Dispute"] = "Disputes", ["Finding"] = "Findings", ["OrgAlert"] = "Organization alerts",
+                ["Question"] = "Questions"
             },
             ["by_disposition"] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
