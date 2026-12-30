@@ -97,7 +97,8 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register(OneTimeWakeService.ScheduleTool,
-                "Be woken once, 1 minute to 30 days from now, to check or do something. List yours with enumerate: wakes, status Waiting.",
+                "Be woken once, 1 minute to 30 days from now, to check or do something. Not for a person's answer: approving, denying or answering ask_user starts your turn. "
+                + "After three Quiet in a row it comes later: dueUtc tells when. List yours with enumerate: wakes, status Waiting.",
                 new
                 {
                     type = "object",
@@ -128,17 +129,17 @@ namespace Armada.Server.Mcp.Tools
                 });
 
             register("armada_submit_wake_outcome",
-                "End your wake: call it once, from the wake's turn, when you have checked what it names. Quiet: all is healthy and you did nothing, so the next wake comes later. "
-                + "Acted: you found something and dealt with it. Attention: a person needs to look; give the condition. Escalated: you raised it with your manager; give the condition. "
-                + "Failed: you could not check. Attention and Escalated hold the order until the item is answered. nextWakeMinutes asks for the next wake, kept within the order's interval; after Quiet or Failed it can only bring it forward.",
+                "End your wake, once, from its turn, when you have checked what it names. Quiet: all is healthy and you did nothing, so the next wake comes later. "
+                + "Acted: you found something and dealt with it. Attention: a person needs to look. Escalated: you raised it with your manager. "
+                + "Failed: you could not check. Attention and Escalated hold the order until the item is answered. nextWakeMinutes asks for the next wake within the order's interval; after Quiet or Failed only for a sooner one.",
                 new
                 {
                     type = "object",
                     properties = new
                     {
-                        wakeId = new { type = "string", description = "The wake named in your prompt; may be left out when there is one" },
+                        wakeId = new { type = "string", description = "The wake, when your turn has several" },
                         outcome = new { type = "string", @enum = new[] { "Quiet", "Acted", "Attention", "Escalated", "Failed" }, description = "What the wake found" },
-                        summary = new { type = "string", description = "What you found and did, in a short paragraph" },
+                        summary = new { type = "string", description = "What you found and did, in short" },
                         condition = new { type = "string", description = "For Attention or Escalated: what is wrong" },
                         nextWakeMinutes = new { type = "integer", description = "Minutes from now; not for a one-time wake" }
                     },

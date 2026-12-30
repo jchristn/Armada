@@ -6,7 +6,8 @@ namespace Armada.Core.Services
     /// <summary>
     /// The backoff rule of standing orders (Persistence, AG-5.6): Quiet doubles the interval up to the order's maximum, Acted
     /// leaves it, Failed backs off like Quiet, Unreported and Skipped leave it, and Attention or Escalated hold the order at its
-    /// maximum until the item they raised is answered. Three Failed or Unreported in a row pause the order.
+    /// maximum until the item they raised is answered. Three Failed or Unreported in a row pause the order. One-time wakes that
+    /// an employee keeps setting for itself have a rule of their own (<see cref="OnceDelay"/>).
     /// </summary>
     public static class WakeBackoff
     {
@@ -21,6 +22,16 @@ namespace Armada.Core.Services
         /// The largest share of an interval added as jitter.
         /// </summary>
         public const double MaxJitter = 0.10;
+
+        /// <summary>
+        /// Quiet one-time wakes in a row that keep the time their employee asked for. The next one is delayed.
+        /// </summary>
+        public const int OnceQuietBeforeDelay = 3;
+
+        /// <summary>
+        /// The longest delay, in minutes, that the backoff asks of a one-time wake.
+        /// </summary>
+        public const int OnceMaxDelayMinutes = 240;
 
         #endregion
 
@@ -48,6 +59,21 @@ namespace Armada.Core.Services
                 default:
                     return current;
             }
+        }
+
+        /// <summary>
+        /// The delay of a one-time wake that an employee sets for itself: what it asked for, or after
+        /// <see cref="OnceQuietBeforeDelay"/> Quiet ones in a row at least twice the last delay, up to
+        /// <see cref="OnceMaxDelayMinutes"/>. A longer delay than that is kept.
+        /// </summary>
+        /// <param name="askedMinutes">The delay the employee asks for.</param>
+        /// <param name="quietInARow">How many of its wakes before this one ended Quiet in a row.</param>
+        /// <param name="lastMinutes">The delay of the last of them.</param>
+        /// <returns>The delay in minutes.</returns>
+        public static double OnceDelay(double askedMinutes, int quietInARow, double lastMinutes)
+        {
+            if (quietInARow < OnceQuietBeforeDelay) return askedMinutes;
+            return Math.Max(askedMinutes, Math.Min(Math.Round(lastMinutes * 2), OnceMaxDelayMinutes));
         }
 
         /// <summary>

@@ -86,7 +86,8 @@ namespace Armada.Core.Models
         public WakeOutcomeEnum? Outcome { get; set; } = null;
 
         /// <summary>
-        /// What the employee said it did, or why the server recorded the outcome.
+        /// What the employee said it did, or why the server recorded the outcome. While the wake waits: what holds it, or that it was
+        /// moved to a later time.
         /// </summary>
         public string? Summary { get; set; } = null;
 

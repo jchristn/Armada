@@ -116,7 +116,7 @@ namespace Armada.Core.Services
         {
             ArgumentNullException.ThrowIfNull(wake);
             // The employee's own note is its own words. A person's is shown as what they say, as a manual wake's is.
-            bool own = String.Equals(wake.SourceReference, wake.EmployeeId, StringComparison.Ordinal);
+            bool own = OneTimeWakeService.IsOwn(wake);
             StringBuilder text = new StringBuilder();
             text.Append("Wake ").Append(wake.Id).Append(", asked for once on ").Append(Stamp(wake.AskedUtc ?? wake.CreatedUtc)).Append(" by ").Append(own ? "yourself" : "a person")
                 .Append(", due ").Append(Stamp(wake.DueUtc)).Append('.');
@@ -127,13 +127,16 @@ namespace Armada.Core.Services
                 .Append(!String.IsNullOrEmpty(wake.ConversationId)
                     ? "Your reply goes to the conversation you asked from" + (inChat ? " and is posted in the chat thread it came from" : "") + ", so tell the person there what you found and did" + (inChat ? ", and do not post it again with post_to_chat" : "") + ". "
                     : "Nobody reads your reply as you write it, so report what a person has to know with file_report or the outcome Attention. ")
-                .Append("To look again later, call ").Append(OneTimeWakeService.ScheduleTool).Append(": this wake does not come back by itself.\n")
-                .Append("\nThen call armada_submit_wake_outcome once, with wakeId \"").Append(wake.Id).Append("\", an outcome and a short summary:\n")
-                .Append("- Quiet: there was nothing to do.\n")
-                .Append("- Acted: you did what the note asked.\n")
+                .Append("\n\nThen call armada_submit_wake_outcome once, with wakeId \"").Append(wake.Id).Append("\", an outcome and a short summary:\n")
+                .Append(own
+                    ? "- Quiet: nothing changed, and nobody has to read your reply. It is not posted anywhere; the summary stays in the wake history. When a person asked you for this check, they wait for the answer: use Acted, also when you found nothing.\n"
+                        + "- Acted: you did what the note asked, or found something the person should read. Your reply is posted.\n"
+                    : "- Quiet: there was nothing to do. The person who asked can still read your reply.\n- Acted: you did what the note asked.\n")
                 .Append("- Attention: a person needs to look. Give the condition; the person this is for is told.\n")
                 .Append("- Escalated: you raised it with your manager. Give the condition.\n")
-                .Append("- Failed: you could not do it.");
+                .Append("- Failed: you could not do it.\n")
+                .Append("\nTo look again later, call ").Append(OneTimeWakeService.ScheduleTool).Append(" after you reported: this wake does not come back by itself. After ").Append(WakeBackoff.OnceQuietBeforeDelay)
+                .Append(" Quiet wakes in a row the next ones come later than you ask, so name only the time in the result. ").Append(OneTimeWakeService.NoPollingRule);
             return text.ToString();
         }
 

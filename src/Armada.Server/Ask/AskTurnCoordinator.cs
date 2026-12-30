@@ -128,6 +128,12 @@ namespace Armada.Server.Ask
         // How soon a conversation is told that its turn cannot start, and how often the reason is looked at again.
         private static readonly TimeSpan _WaitNotice = TimeSpan.FromSeconds(2);
 
+        // What a wake may do and still have nothing to say: its own wakes, and notes to itself.
+        private static readonly HashSet<string> _Bookkeeping = new HashSet<string>(StringComparer.Ordinal)
+        {
+            OneTimeWakeService.ScheduleTool, OneTimeWakeService.CancelTool, "armada_submit_wake_outcome", "create_memory", "update_memory", "delete_memory"
+        };
+
         #endregion
 
         #region Constructors-and-Factories
@@ -214,14 +220,14 @@ namespace Armada.Server.Ask
 
         /// <summary>
         /// What the turn running in a conversation has streamed so far (reply text, thinking, tool calls), or null when no turn
-        /// is running.
+        /// is running. A turn that holds its reply back (<see cref="AskTurnHandle.HeldBack"/>) shows nothing either.
         /// </summary>
         /// <param name="conversationId">Conversation identifier.</param>
         /// <returns>Progress, or null.</returns>
         public ConversationTurnProgress? ActiveTurnProgress(string conversationId)
         {
             if (String.IsNullOrEmpty(conversationId)) return null;
-            return _Running.TryGetValue(conversationId, out AskTurnHandle? handle) ? handle.Live.Snapshot(handle) : null;
+            return _Running.TryGetValue(conversationId, out AskTurnHandle? handle) && !handle.HeldBack ? handle.Live.Snapshot(handle) : null;
         }
 
         /// <summary>
@@ -634,22 +640,28 @@ namespace Armada.Server.Ask
                 if (messages.Count == 0) TurnTelemetry.Is(handle.Turn, standingOrderId != null ? TurnTelemetry.Wake : TurnTelemetry.Management);
                 replyKind = reports ? ConversationMessageKindEnum.WorkReport : ConversationMessageKindEnum.Text;
 
-                // Reserve the reply's place in the conversation now. Confirm cards, approvals, and work updates can be
-                // posted while the captain is still writing; reserving the sequence keeps them after the reply
-                // that introduced them instead of above it.
-                ConversationMessage reservation = new ConversationMessage();
-                reservation.Role = ConversationMessageRoleEnum.Assistant;
-                reservation.Kind = replyKind;
-                reservation.CaptainId = handle.CaptainId;
-                reservation.TrackedWorkId = reports ? held[0].TrackedWorkId : null;
-                reservation.ContentText = String.Empty;
-                // Not unread yet: the user is usually still looking at the conversation when the turn starts. The reply
-                // counts as unread when FinishReplyAsync fills it in, so one that lands after they left shows a badge.
-                placeholder = await _Conversations.AppendMessageAsync(conversation, reservation, false).ConfigureAwait(false);
-                messageId = placeholder.Id;
-                handle.Live.MessageId = placeholder.Id;
-                await _Database.Turns.SetReplyMessageAsync(handle.TurnId, placeholder.Id).ConfigureAwait(false);
-                handle.Turn.ReplyMessageId = placeholder.Id;
+                // Whether a wake has anything to say is known only when it ends. Its reply takes no place and is not streamed
+                // until then, so nobody sees a message begin and disappear; it is posted whole, or not at all.
+                handle.HeldBack = messages.Count == 0 && await ReadsOnlyOwnWakesAsync(held).ConfigureAwait(false);
+                if (!handle.HeldBack)
+                {
+                    // Reserve the reply's place in the conversation now. Confirm cards, approvals, and work updates can be
+                    // posted while the captain is still writing; reserving the sequence keeps them after the reply
+                    // that introduced them instead of above it.
+                    ConversationMessage reservation = new ConversationMessage();
+                    reservation.Role = ConversationMessageRoleEnum.Assistant;
+                    reservation.Kind = replyKind;
+                    reservation.CaptainId = handle.CaptainId;
+                    reservation.TrackedWorkId = reports ? held[0].TrackedWorkId : null;
+                    reservation.ContentText = String.Empty;
+                    // Not unread yet: the user is usually still looking at the conversation when the turn starts. The reply
+                    // counts as unread when FinishReplyAsync fills it in, so one that lands after they left shows a badge.
+                    placeholder = await _Conversations.AppendMessageAsync(conversation, reservation, false).ConfigureAwait(false);
+                    messageId = placeholder.Id;
+                    handle.Live.MessageId = placeholder.Id;
+                    await _Database.Turns.SetReplyMessageAsync(handle.TurnId, placeholder.Id).ConfigureAwait(false);
+                    handle.Turn.ReplyMessageId = placeholder.Id;
+                }
 
                 Captain? captain = await _Database.Captains.ReadAsync(handle.CaptainId!).ConfigureAwait(false);
                 if (captain == null) throw new InvalidOperationException("The conversation's captain no longer exists.");
@@ -660,7 +672,9 @@ namespace Armada.Server.Ask
                 string? note = notes.Count == 0 ? null : String.Join("\n\n", notes);
 
                 ExecutiveSettings limits = await LimitsAsync(handle.Turn.EmployeeId, CancellationToken.None).ConfigureAwait(false);
-                List<ConversationMessage> history = await ReadHistoryAsync(current, limits.HistoryTurns, messages, placeholder.Id).ConfigureAwait(false);
+                List<ConversationMessage> history = await ReadHistoryAsync(current, limits.HistoryTurns, messages, placeholder?.Id).ConfigureAwait(false);
+                // What the captain's session knows after this turn. What is posted while the turn runs comes after it.
+                long seen = placeholder?.Sequence ?? (history.Count == 0 ? 0 : history[history.Count - 1].Sequence);
 
                 CaptainChatTurnOptions options = new CaptainChatTurnOptions();
                 await ApplyCliPermissionsAsync(options, current, captain, true).ConfigureAwait(false);
@@ -696,9 +710,9 @@ namespace Armada.Server.Ask
                 string turnId = handle.TurnId;
                 // Every streamed event is also recorded on the handle: a client that opens the conversation mid-turn restores the
                 // live reply from conversation detail, and a turn that is stopped or crashes still persists its tool calls.
-                options.OnChunk = delta => { handle.Live.AppendText(delta); Emit(conversation, "conversation.chunk", new { conversationId = conversation.Id, turnId, delta }); };
-                options.OnThinking = delta => { handle.Live.AppendThinking(delta); Emit(conversation, "conversation.thinking", new { conversationId = conversation.Id, turnId, delta }); };
-                options.OnTool = activity => { handle.Live.ObserveTool(activity); Emit(conversation, "conversation.tool", new { conversationId = conversation.Id, turnId, phase = activity.Phase, id = activity.Id, name = activity.Name, arguments = activity.Arguments, ok = activity.Ok, elapsedMs = activity.ElapsedMs, result = activity.Result, permissionDenied = activity.PermissionDenied }); };
+                options.OnChunk = delta => { handle.Live.AppendText(delta); if (!handle.HeldBack) Emit(conversation, "conversation.chunk", new { conversationId = conversation.Id, turnId, delta }); };
+                options.OnThinking = delta => { handle.Live.AppendThinking(delta); if (!handle.HeldBack) Emit(conversation, "conversation.thinking", new { conversationId = conversation.Id, turnId, delta }); };
+                options.OnTool = activity => { handle.Live.ObserveTool(activity); if (!handle.HeldBack) Emit(conversation, "conversation.tool", new { conversationId = conversation.Id, turnId, phase = activity.Phase, id = activity.Id, name = activity.Name, arguments = activity.Arguments, ok = activity.Ok, elapsedMs = activity.ElapsedMs, result = activity.Result, permissionDenied = activity.PermissionDenied }); };
 
                 CaptainChatTurnResult result = await _Runner.RunTurnAsync(options, handle.Cancellation.Token).ConfigureAwait(false);
                 ThrowIfStopped(handle, result);
@@ -727,7 +741,7 @@ namespace Armada.Server.Ask
                 if (metrics != null && options.ResumeSession) metrics.CostUsd = AskSessionContinuity.TurnCost(session, sessionCost);
                 if (resumeSessions)
                 {
-                    if (result.Response.Success && !String.IsNullOrEmpty(options.SessionId)) await _Sessions.SaveAsync(current, captain, options.SessionId!, placeholder.Sequence, sessionCost, standingOrderId).ConfigureAwait(false);
+                    if (result.Response.Success && !String.IsNullOrEmpty(options.SessionId)) await _Sessions.SaveAsync(current, captain, options.SessionId!, seen, sessionCost, standingOrderId).ConfigureAwait(false);
                     else await _Sessions.ForgetAsync(conversation.Id, standingOrderId).ConfigureAwait(false);
                 }
 
@@ -754,24 +768,33 @@ namespace Armada.Server.Ask
                     error = reply.ContentText;
                 }
 
-                finishing = true;
-                reply = await FinishReplyAsync(conversation, placeholder, reply, result.ToolCalls).ConfigureAwait(false);
-                messageId = reply.Id;
-                CrashPoints.Hit(CrashPointNames.TurnReplyStored);
-                if (reply.Role == ConversationMessageRoleEnum.Assistant) await NotifyConversationTextAsync(conversation, reply.ContentText).ConfigureAwait(false);
+                if (handle.HeldBack && result.Response.Success && await HasNothingToSayAsync(handle, held).ConfigureAwait(false))
+                {
+                    // Whoever hears of the end of the turn, such as a chat thread, gets no text to post either.
+                    replyText = String.Empty;
+                    _Logging.Debug(_Header + "turn " + handle.TurnId + " in conversation " + conversation.Id + " woke, found nothing and posts no reply");
+                }
+                else
+                {
+                    finishing = true;
+                    reply = await FinishTurnReplyAsync(conversation, handle, placeholder, reply, result.ToolCalls).ConfigureAwait(false);
+                    messageId = reply.Id;
+                    CrashPoints.Hit(CrashPointNames.TurnReplyStored);
+                    if (reply.Role == ConversationMessageRoleEnum.Assistant) await NotifyConversationTextAsync(conversation, reply.ContentText).ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException)
             {
                 state = "cancelled";
                 try
                 {
-                    if (placeholder != null)
+                    if (placeholder != null || handle.HeldBack)
                     {
                         ConversationMessage stopped = new ConversationMessage();
                         stopped.Role = ConversationMessageRoleEnum.System;
                         stopped.Kind = handle.ParkedOn == null ? ConversationMessageKindEnum.Error : ConversationMessageKindEnum.Text;
                         stopped.ContentText = handle.ParkedOn == null ? "Stopped before the captain finished replying." : "Waiting for an answer to the permission prompt for " + handle.ParkedOn + ". The answer continues this conversation.";
-                        await FinishReplyAsync(conversation, placeholder, stopped, finishing ? null : handle.Live.ToolCalls()).ConfigureAwait(false);
+                        messageId = (await FinishTurnReplyAsync(conversation, handle, placeholder, stopped, finishing ? null : handle.Live.ToolCalls()).ConfigureAwait(false)).Id;
                     }
                 }
                 catch { }
@@ -787,9 +810,7 @@ namespace Armada.Server.Ask
                     failure.Role = ConversationMessageRoleEnum.System;
                     failure.Kind = ConversationMessageKindEnum.Error;
                     failure.ContentText = ex.Message;
-                    failure = placeholder != null
-                        ? await FinishReplyAsync(conversation, placeholder, failure, finishing ? null : handle.Live.ToolCalls()).ConfigureAwait(false)
-                        : await _Conversations.AppendMessageAsync(conversation, failure, true).ConfigureAwait(false);
+                    failure = await FinishTurnReplyAsync(conversation, handle, placeholder, failure, finishing ? null : handle.Live.ToolCalls()).ConfigureAwait(false);
                     messageId = failure.Id;
                 }
                 catch { }
@@ -815,6 +836,50 @@ namespace Armada.Server.Ask
         private static void ThrowIfStopped(AskTurnHandle handle, CaptainChatTurnResult result)
         {
             if (!result.Response.Success && handle.Cancellation.IsCancellationRequested) throw new OperationCanceledException(handle.Cancellation.Token);
+        }
+
+        // Store what a turn ends with: in the place it reserved, or as a new message when it held its reply back.
+        private async Task<ConversationMessage> FinishTurnReplyAsync(Conversation conversation, AskTurnHandle handle, ConversationMessage? placeholder, ConversationMessage reply, List<ConversationToolCall>? toolCalls)
+        {
+            if (handle.HeldBack)
+            {
+                reply.CaptainId ??= handle.CaptainId;
+                // Named first: after a stop in between, the turn is known to have no reply, and one that was stored is not posted twice.
+                await _Database.Turns.SetReplyMessageAsync(handle.TurnId, reply.Id).ConfigureAwait(false);
+                handle.Turn.ReplyMessageId = reply.Id;
+            }
+
+            return await FinishReplyAsync(conversation, placeholder, reply, toolCalls).ConfigureAwait(false);
+        }
+
+        // Whether all a turn reads are one-time wakes that its employee set for itself. A wake a person asked for is answered always.
+        private async Task<bool> ReadsOnlyOwnWakesAsync(List<EmployeeInboxItem> held)
+        {
+            List<Wake> wakes = await _Database.Wakes.EnumerateByInboxItemsAsync(held.Select(i => i.Id).ToList()).ConfigureAwait(false);
+            return wakes.All(OneTimeWakeService.IsOwn) && held.All(i => wakes.Any(w => String.Equals(w.InboxItemId, i.Id, StringComparison.Ordinal)));
+        }
+
+        // Whether the wakes of a turn all reported Quiet, and it proposed, asked and changed nothing a person should hear of. In
+        // doubt it has something to say.
+        private async Task<bool> HasNothingToSayAsync(AskTurnHandle handle, List<EmployeeInboxItem> held)
+        {
+            try
+            {
+                List<Wake> wakes = await _Database.Wakes.EnumerateByInboxItemsAsync(held.Select(i => i.Id).ToList()).ConfigureAwait(false);
+                if (wakes.Count == 0 || wakes.Any(w => w.State != WakeStateEnum.Ended || w.Outcome != WakeOutcomeEnum.Quiet)) return false;
+                Turn turn = await _Database.Turns.ReadAsync(handle.TurnId).ConfigureAwait(false) ?? handle.Turn;
+                if ((await _Database.ConversationQuestions.EnumerateByTurnAsync(turn.TenantId, turn.Id).ConfigureAwait(false)).Count > 0) return false;
+                if ((await _Database.Proposals.EnumerateByConversationAsync(turn.TenantId, handle.ConversationId, null).ConfigureAwait(false)).Any(p => String.Equals(p.TurnId, turn.Id, StringComparison.Ordinal))) return false;
+                DateTime started = turn.StartedUtc ?? turn.CreatedUtc;
+                if ((await _Database.TrackedWork.EnumerateByConversationAsync(turn.TenantId, handle.ConversationId).ConfigureAwait(false)).Any(w => w.CreatedUtc >= started)) return false;
+                // The reader also returns proposals from just before the turn, which are another turn's.
+                return !(await TurnActs.ReadAsync(turn, Int32.MaxValue).ConfigureAwait(false)).Any(a => a.AtUtc >= started && !_Bookkeeping.Contains(a.Name));
+            }
+            catch (Exception ex)
+            {
+                _Logging.Warn(_Header + "could not tell whether turn " + handle.TurnId + " has something to say, so its reply is posted: " + ex.Message);
+                return false;
+            }
         }
 
         private async Task<ConversationMessage> FinishReplyAsync(Conversation conversation, ConversationMessage? placeholder, ConversationMessage reply, List<ConversationToolCall>? toolCalls)
@@ -1002,7 +1067,7 @@ namespace Armada.Server.Ask
         }
 
         // The last messages of the conversation with every one this turn answers, and without those that wait for the next.
-        private async Task<List<ConversationMessage>> ReadHistoryAsync(Conversation conversation, int count, List<ConversationMessage> answered, string placeholderId)
+        private async Task<List<ConversationMessage>> ReadHistoryAsync(Conversation conversation, int count, List<ConversationMessage> answered, string? placeholderId)
         {
             HashSet<string> waiting = new HashSet<string>((await ConversationService.ReadQueueAsync(_Database, conversation.Id).ConfigureAwait(false)).Select(q => q.MessageId), StringComparer.Ordinal);
             List<ConversationMessage> history = await _Conversations.ReadRecentMessagesAsync(conversation, count).ConfigureAwait(false);

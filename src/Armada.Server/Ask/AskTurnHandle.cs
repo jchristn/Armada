@@ -50,6 +50,16 @@ namespace Armada.Server.Ask
         public int Moves => Volatile.Read(ref _Moves);
 
         /// <summary>
+        /// Whether what the turn writes is kept from the clients until it ends: it reads nothing but wakes its employee set for
+        /// itself, and one that ends Quiet posts no reply.
+        /// </summary>
+        public bool HeldBack
+        {
+            get => Volatile.Read(ref _HeldBack);
+            set => Volatile.Write(ref _HeldBack, value);
+        }
+
+        /// <summary>
         /// Cancellation source; cancelling stops the captain's process.
         /// </summary>
         public CancellationTokenSource Cancellation { get; } = new CancellationTokenSource();
@@ -69,6 +79,7 @@ namespace Armada.Server.Ask
         #region Private-Members
 
         private int _Moves = 0;
+        private bool _HeldBack = false;
 
         #endregion
 

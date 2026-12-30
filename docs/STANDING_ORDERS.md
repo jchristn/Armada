@@ -145,6 +145,20 @@ through `Claimed`, `Running` and `Ended` like every other wake, and it runs once
   Other wakes run in the employee's own thread, which no chat thread reads: a wake that a person sets with
   `armada wake schedule`, the wakes of other standing orders and of triggers, and listening wakes. To tell a channel from
   there, the employee calls `post_to_chat`, which needs `UseChat` for that channel.
+- **When it says nothing.** A wake that the employee set for itself and that ends `Quiet` posts no reply: no message, no unread
+  mark and no chat post. The wake and its summary stay in the wake history. Its text is not streamed either: whether there is
+  something to say is known only at the end, so the conversation shows that a turn runs, and then the whole reply or nothing. The
+  reply is always posted when a person set the wake, for every outcome but `Quiet`, when the turn failed or reported no outcome,
+  and when it made a proposal, asked a question, started work or changed anything but its own wakes and memories. When a person
+  asks an employee in a conversation to look again later, the employee sets that wake itself, so its prompt tells it to report
+  `Acted` and answer, also when it found nothing.
+- **Not for a person's answer.** Approving or denying a proposal and answering an `ask_user` question start the employee's turn
+  at once, so employees are told not to set wakes for that. Dismissing a question and a proposal that lapses start no turn.
+- **Backoff.** The first three wakes in a row that an employee sets for itself in a conversation and that end `Quiet` keep the time
+  it asked for. After them each one comes at least twice as long after the ask as the last, up to 240 minutes. `DueUtc` in the
+  answer is the actual time, and the `Summary` of the waiting wake says that it was moved. A message of a person, the answer to a
+  proposal or a question, and every outcome but `Quiet` start the count again; a cancelled or skipped wake does not count. A wake
+  that has not reported when its turn asks for the next one counts as `Quiet`. Wakes that a person sets are never moved.
 - **What it belongs to.** It stays in the lineage that asked for it, so its guards, spending and freezes count there. One that
   a person sets opens a lineage of its own.
 - **Frozen.** A freeze on the employee or on the lineage holds it. It says so, and runs when the freeze ends. An employee that

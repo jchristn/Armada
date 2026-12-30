@@ -1603,7 +1603,9 @@ caused, the freeze that holds it and its guard events.
 `armada_submit_wake_outcome` is for the turn of a wake only: `outcome` (`Quiet`, `Acted`, `Attention`, `Escalated`,
 `Failed`), `summary`, `condition` (Attention and Escalated), and optionally `wakeId`, `nextWakeMinutes` or `nextWakeUtc`.
 `schedule_wake` has the calling employee woken once, 1 minute to 30 days from now, with a `note` to itself and either
-`afterMinutes` or `atUtc`; `cancel_wake` cancels one of its own that still waits. `enumerate` of `wakes` with the status
+`afterMinutes` or `atUtc`; `cancel_wake` cancels one of its own that still waits. After three `Quiet` ones in a row in a
+conversation the time is moved later: `dueUtc` in the answer is the actual time, and `summary` says so
+([backoff](STANDING_ORDERS.md#one-time-wakes)). `enumerate` of `wakes` with the status
 `Waiting` lists them.
 A second outcome, or one from another run, answers `WakeOutcomeRefused`. `enumerate` takes `standing_orders` and `wakes`.
 See [STANDING_ORDERS.md](STANDING_ORDERS.md).
@@ -8212,7 +8214,7 @@ reads with `tools/list`, and in the page of its feature. Who may call one also d
 | `armada_submit_result` | Submit your stage result (complete, or blocked for a verifier), the report sections your contract lists, structured findings and the evidence you checked. | `status`*, `summary`*, `dispositions`, `evidence`, `findings`, `sections`, `verifications` | Authenticated |
 | `armada_submit_triage` | Submit your Triage decision for the item: its classification, its priority, the earlier items it repeats, and where it goes (route, close, escalate or defer) with the reason. | `classification`*, `priority`*, `routing`*, `summary`*, `duplicates` | Authenticated |
 | `armada_submit_verdict` | Submit your Judge verdict, the three review lenses, structured findings and the evidence you checked for this mission. | `blastRadius`*, `correctness`*, `sourceFidelity`*, `verdict`*, `evidence`, `findings`, `specConflict`, `summary`, `verifications` | Authenticated |
-| `armada_submit_wake_outcome` | End your wake: call it once, from the wake's turn, when you have checked what it names. | `outcome`*, `summary`*, `condition`, `nextWakeMinutes`, `wakeId` | Authenticated |
+| `armada_submit_wake_outcome` | End your wake, once, from its turn, when you have checked what it names. | `outcome`*, `summary`*, `condition`, `nextWakeMinutes`, `wakeId` | Authenticated |
 | `ask_user` | Ask the person in this conversation, on a card. | `questions`*, `idempotencyKey` | Authenticated |
 | `assign_work` | Assign work to a direct report. | `kind`*, `employee`, `employees`, `idempotencyKey`, `instructions`, `join`, `objectiveId`, `pipeline`, `quorum`, `timeLimitMinutes`, `title`, `vesselId` | Authenticated |
 | `authorize_captain_selection_recovery` | Authorize or revoke preferred-captain fallback and a soft-reserve exception for a Pending mission. | `missionId`*, `recovery`* | TenantAdmin |

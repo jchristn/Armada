@@ -43,6 +43,7 @@ namespace Test.Shared.Suites.Services
                 Case("files_and_empty_messages", "A message with files says that they were not read, and one without text starts no turn", TestTags.Negative, FilesAsync),
                 Case("said_before_the_stop", "A message that was said before the Admiral stopped is not called lost", TestTags.Positive, SaidAsync),
                 Case("a_wake_answers_in_its_thread", "A wake the executive asked for from a chat thread runs in its conversation, and its answer comes back to that thread without post_to_chat", TestTags.Positive, WakeInThreadAsync),
+                Case("a_quiet_wake_is_silent_in_its_thread", "A wake the executive set for itself from a chat thread and ended Quiet posts nothing in the thread", TestTags.Negative, QuietWakeInThreadAsync),
                 Case("an_order_answers_in_its_thread", "A standing order the executive sets from a chat thread remembers its conversation, its wakes run there, and each answer comes back to that thread", TestTags.Positive, OrderInThreadAsync)
             };
             return new TestSuiteDescriptor(SuiteId, "Offices in a chat", cases);
@@ -249,6 +250,33 @@ namespace Test.Shared.Suites.Services
             AssertEqual(rig.Fx.Vp.Name, woke.AuthorName);
             EmployeeInboxItem note = (await rig.Db.EmployeeInbox.ReadAsync((await rig.Db.Wakes.ReadAsync(asked.Id))!.InboxItemId!))!;
             AssertContains("posted in the chat thread", note.Body, "the executive knows where its answer goes, so it does not post it twice");
+        }
+
+        private static async Task QuietWakeInThreadAsync(Office office)
+        {
+            ChatRig rig = office.Rig;
+            ChatConnection connection = await office.OpenAsync();
+            ChatEvent said = await office.SayAsync(connection, ChatRig.Says("1", "Release it when it is approved"));
+            await office.AnswersAsync(connection, 1);
+
+            WakeRig wakes = new WakeRig(rig.Fx);
+            wakes.Scheduler.Turns = new ManagementTurns(rig.Db, office.Turns);
+            AuthContext run = rig.Fx.RunOf(rig.Fx.Vp);
+            run.ConversationId = said.ConversationId;
+            Wake asked = await wakes.Orders.Once.ScheduleAsync(run, new ScheduleWakeRequest { Note = "Approved?", AfterMinutes = 5 });
+            office.Runner.Reply = "Still waiting.";
+            office.Runner.BeforeGate = _ =>
+            {
+                Turn turn = rig.Db.Turns.EnumerateByStateAsync(TurnStateEnum.Running, 10).GetAwaiter().GetResult().Single();
+                wakes.Outcomes.SubmitAsync(wakes.RunFor(turn, rig.Fx.Vp), new WakeOutcomeRequest { Outcome = WakeOutcomeEnum.Quiet, Summary = "Nothing new" }).GetAwaiter().GetResult();
+            };
+            int ended = office.Ended;
+            wakes.Clock.Advance(TimeSpan.FromMinutes(6));
+            AssertEqual(1, (await wakes.Scheduler.TickAsync()).Started);
+            AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(office.Ended > ended)), "the turn ended");
+            AssertEqual(WakeOutcomeEnum.Quiet, (await rig.Db.Wakes.ReadAsync(asked.Id))!.Outcome);
+            await office.Answers.CatchUpAsync(DateTime.UtcNow.AddDays(-400));
+            AssertEqual(1, (await office.AnswersAsync(connection, 1)).Count, "only the answer to the person");
         }
 
         private static async Task OrderInThreadAsync(Office office)
