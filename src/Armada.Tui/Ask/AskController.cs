@@ -12,6 +12,7 @@ namespace Armada.Tui.Ask
     using Armada.Client.Socket;
     using Armada.Core.Enums;
     using Armada.Core.Models;
+    using Armada.Core.Services.Ask;
     using Armada.Tui.Ask.Folders;
     using Armada.Tui.Routing;
     using Armada.Tui.Screens.Admin;
@@ -159,6 +160,12 @@ namespace Armada.Tui.Ask
         /// Earlier messages are loading.
         /// </summary>
         public bool LoadingOlder { get; private set; } = false;
+
+        /// <summary>
+        /// The last load of earlier messages failed. Nothing loads them on its own until a person asks again (which clears
+        /// this) or opens a conversation.
+        /// </summary>
+        public bool OlderFailed { get; private set; } = false;
 
         /// <summary>
         /// Changes whenever a proposal's approve or deny call starts or finishes (render cache key).
@@ -466,6 +473,7 @@ namespace Armada.Tui.Ask
             }
 
             ConvError = null;
+            OlderFailed = false;
             if (conversationId == null && (!same || _NewDraftSeed != null)) _Drafts[""] = _NewDraftSeed ?? "";
             _NewDraftSeed = null;
             if (conversationId != null)
@@ -1231,6 +1239,7 @@ namespace Armada.Tui.Ask
             ConversationMessage? oldest = Conversation.Messages.FirstOrDefault(m => !AskConversation.IsLocal(m));
             if (oldest == null) return false;
             LoadingOlder = true;
+            OlderFailed = false;
             ArmadaClient client = Context.Client;
             ConversationMessageEnumerateQuery q = new ConversationMessageEnumerateQuery();
             q.BeforeSequence = oldest.Sequence;
@@ -1252,6 +1261,7 @@ namespace Armada.Tui.Ask
                     Context.Dispatcher.Post(() =>
                     {
                         LoadingOlder = false;
+                        if (Conversation.ConversationId == id) OlderFailed = true;
                         Fail("Failed to load earlier messages.", ex);
                     });
                 }
@@ -1484,20 +1494,23 @@ namespace Armada.Tui.Ask
         public async Task<string?> AnswerQuestionsAsync(ConversationQuestionSet set, List<ConversationQuestionAnswer> answers)
         {
             bool closed = false;
-            await OnUiAsync(() => closed = Conversation.Messages.FirstOrDefault(m => m.QuestionSet?.Id == set.Id)?.QuestionSet?.State is ConversationQuestionStateEnum state && state != ConversationQuestionStateEnum.Open).ConfigureAwait(false);
+            await OnUiAsync(() => closed = Conversation.IsQuestionSetClosed(set.Id)).ConfigureAwait(false);
             if (closed) return "This question is already closed. Close the picker to read its current state.";
             try
             {
                 ConversationQuestionAnswerResponse? response = await Context.Client.Conversations.AnswerQuestionsAsync(set.ConversationId, set.Id, answers).ConfigureAwait(false);
                 if (response == null) return "No answer was returned. Try again.";
-                await OnUiAsync(() => ApplyQuestions(response.QuestionSet)).ConfigureAwait(false);
+                await OnUiAsync(() => Conversation.ApplyQuestionSet(response.QuestionSet)).ConfigureAwait(false);
                 await RefreshLatestAsync(set.ConversationId).ConfigureAwait(false);
                 return null;
             }
             catch (ArmadaApiException ex)
             {
                 await RefreshLatestAsync(set.ConversationId).ConfigureAwait(false);
-                return ex.StatusCode == 409 ? "This question is already closed. Close the picker to read its current state." : ex.Message;
+                // Any other conflict, such as a retired executive, leaves the questions open: the server says why.
+                if (!IsQuestionClosed(ex)) return ex.Message;
+                await ReadClosedQuestionsAsync(set).ConfigureAwait(false);
+                return "This question is already closed. Close the picker to read its current state.";
             }
         }
 
@@ -1507,14 +1520,16 @@ namespace Armada.Tui.Ask
             if (set.State != ConversationQuestionStateEnum.Open || !_DismissingQuestions.Add(set.Id)) return;
             _ = Task.Run(async () =>
             {
+                bool refusedClosed = false;
                 try
                 {
                     ConversationQuestionSet? response = await Context.Client.Conversations.DismissQuestionsAsync(set.ConversationId, set.Id).ConfigureAwait(false);
                     if (response == null) throw new InvalidOperationException("No answer was returned. Try again.");
-                    await OnUiAsync(() => ApplyQuestions(response)).ConfigureAwait(false);
+                    await OnUiAsync(() => Conversation.ApplyQuestionSet(response)).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (ex is ArmadaApiException || ex is InvalidOperationException)
                 {
+                    refusedClosed = ex is ArmadaApiException api && IsQuestionClosed(api);
                     await OnUiAsync(() => Context.Notifications.Toast(NotificationSeverityEnum.Error, Context.Loc.T(ex.Message))).ConfigureAwait(false);
                 }
                 finally
@@ -1522,6 +1537,7 @@ namespace Armada.Tui.Ask
                     await OnUiAsync(() => _DismissingQuestions.Remove(set.Id)).ConfigureAwait(false);
                 }
                 await RefreshLatestAsync(set.ConversationId).ConfigureAwait(false);
+                if (refusedClosed) await ReadClosedQuestionsAsync(set).ConfigureAwait(false);
             });
         }
 
@@ -1616,17 +1632,39 @@ namespace Armada.Tui.Ask
         {
             ConversationQuestionEvent? data = message.GetData<ConversationQuestionEvent>();
             if (data?.ConversationId != Conversation.ConversationId) return;
-            if (data?.QuestionSet != null) ApplyQuestions(data.QuestionSet);
+            if (data?.QuestionSet != null) Conversation.ApplyQuestionSet(data.QuestionSet);
             if (data?.ConversationId != null) _ = RefreshLatestAsync(data.ConversationId);
         }
 
-        private void ApplyQuestions(ConversationQuestionSet set)
+        private static bool IsQuestionClosed(ArmadaApiException ex)
         {
-            if (Conversation.ConversationId != set.ConversationId) return;
-            ConversationMessage? message = Conversation.Messages.FirstOrDefault(m => m.QuestionSet?.Id == set.Id || m.Id == set.MessageId);
-            if (message == null) return;
-            message.QuestionSet = set;
-            Conversation.Latest(set.ConversationId, new[] { message });
+            return ex.StatusCode == 409 && String.Equals(ex.Code, ConversationQuestionRefusedException.ClosedCode, StringComparison.Ordinal);
+        }
+
+        // The set closed on the server and its event did not come. The newest page does not hold a card further up, so its
+        // own message is read.
+        private async Task ReadClosedQuestionsAsync(ConversationQuestionSet set)
+        {
+            long? sequence = null;
+            await OnUiAsync(() =>
+            {
+                if (Conversation.ConversationId == set.ConversationId && !Conversation.IsQuestionSetClosed(set.Id))
+                    sequence = Conversation.Messages.FirstOrDefault(m => m.QuestionSet?.Id == set.Id)?.Sequence;
+            }).ConfigureAwait(false);
+            if (sequence == null) return;
+            try
+            {
+                ConversationMessageEnumerateQuery q = new ConversationMessageEnumerateQuery();
+                q.BeforeSequence = sequence.Value + 1;
+                q.MaxResults = 1;
+                ConversationMessagePage? page = await Context.Client.Conversations.EnumerateMessagesAsync(set.ConversationId, q).ConfigureAwait(false);
+                ConversationQuestionSet? current = page?.Messages?.FirstOrDefault(m => m.QuestionSet?.Id == set.Id)?.QuestionSet;
+                if (current != null) await OnUiAsync(() => Conversation.ApplyQuestionSet(current)).ConfigureAwait(false);
+            }
+            catch (ArmadaApiException)
+            {
+                // Reconciliation only; the refusal itself is shown.
+            }
         }
 
         private void OnCliPermissionEvent(ArmadaSocketMessage message)

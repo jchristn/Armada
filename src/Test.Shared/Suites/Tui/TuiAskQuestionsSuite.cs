@@ -4,7 +4,10 @@ namespace Test.Shared.Suites.Tui
     using System.Collections.Generic;
     using System.Linq;
     using System.Net;
+    using System.Threading;
+    using System.Threading.Tasks;
     using Armada.Client;
+    using Armada.Client.Models;
     using Armada.Client.Socket;
     using Armada.Core.Enums;
     using Armada.Core.Models;
@@ -21,6 +24,8 @@ namespace Test.Shared.Suites.Tui
     public sealed class TuiAskQuestionsSuite : IArmadaTestSuite
     {
         private const string Suite = "Tui.AskQuestions";
+        private const string Reads = "/api/v1/conversations/ath_question/messages/enumerate";
+        private const string Closed = "{\"Error\":\"Conflict\",\"Message\":\"These questions were dismissed.\",\"Data\":{\"Code\":\"QuestionClosed\"}}";
         private const string Path = "/api/v1/conversations/ath_question/questions/cqs_question";
 
         /// <inheritdoc />
@@ -41,7 +46,12 @@ namespace Test.Shared.Suites.Tui
                 TuiCase.Sync(Suite, "same_conversation", "The Needs You link focuses the card when its conversation is already open", SameConversation),
                 TuiCase.Sync(Suite, "keyboard", "Every kind is answered with keys alone, and focus hints name them", Keyboard),
                 TuiCase.Sync(Suite, "cancel", "Esc sends nothing and leaves the card open", Cancel),
-                TuiCase.Sync(Suite, "dismiss_failure", "A failed dismissal is told, leaves the card open and can be repeated", DismissFailure)
+                TuiCase.Sync(Suite, "dismiss_failure", "A failed dismissal is told, leaves the card open and can be repeated", DismissFailure),
+                TuiCase.Sync(Suite, "conflict_open", "A 409 that leaves the set open shows the reason of the server, and the answer can be sent again", ConflictOpen),
+                TuiCase.Sync(Suite, "conflict_older", "A 409 for a closed set reads a card above the newest page again", ConflictOlder),
+                TuiCase.Sync(Suite, "late_read", "A read from before the questions closed does not open the card again", LateRead),
+                TuiCase.Sync(Suite, "late_older_page", "An older page read before the questions closed shows the closed card", LateOlderPage),
+                TuiCase.Sync(Suite, "older_failure", "A failed older page is asked for once and told once, and a person can retry", OlderFailure)
             });
         }
 
@@ -234,7 +244,7 @@ namespace Test.Shared.Suites.Tui
             fx.Stub.On("POST", Path + "/answer", _ =>
             {
                 if (status == HttpStatusCode.Conflict) set.State = ConversationQuestionStateEnum.Superseded;
-                return StubHttpHandler.Response(status, status == HttpStatusCode.OK ? "null" : "{\"Message\":\"Question closed or unavailable\"}");
+                return StubHttpHandler.Response(status, status == HttpStatusCode.OK ? "null" : status == HttpStatusCode.Conflict ? Closed : "{\"Message\":\"Store is down\"}");
             });
             using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
             AskScreen screen = Screen(host, fx);
@@ -245,7 +255,12 @@ namespace Test.Shared.Suites.Tui
             AssertTrue(Fields<MultilineField>(modal).All(f => f.Value == "Keep my words"), "draft retained");
             AssertEqual(1, fx.Stub.CountFor("POST", Path + "/answer"));
             if (status == HttpStatusCode.Conflict)
+            {
+                AssertContains("already closed", modal.Error!);
                 AssertContains("Superseded", Transcript(screen));
+            }
+            else if (status == HttpStatusCode.InternalServerError)
+                AssertContains("Store is down", modal.Error!);
         }
 
         private static AskFixtures Paged(ConversationQuestionSet set)
@@ -305,10 +320,10 @@ namespace Test.Shared.Suites.Tui
             AssertContains("Dismiss", screen, "focus hint");
             FormModal modal = Open(host);
             host.Press("enter").Press("down").Press("enter");
-            AssertTrue(host.PumpUntil(() => ReferenceEquals(host.App.Modals.Top, modal)), "single choice picked");
+            AssertTrue(host.PumpUntil(() => ReferenceEquals(host.App.Modals.Top, modal) && Fields<SelectField<int>>(modal)[0].Value == 1), "single choice picked");
             host.Press("tab").Type("one").Press("tab").Press("space").Press("tab").Press("space").Press("tab").Type("two").Press("tab");
             host.Press("enter").Press("down").Press("down").Press("enter");
-            AssertTrue(host.PumpUntil(() => ReferenceEquals(host.App.Modals.Top, modal)), "yes or no picked");
+            AssertTrue(host.PumpUntil(() => ReferenceEquals(host.App.Modals.Top, modal) && Fields<SelectField<int>>(modal)[1].Value == 2), "yes or no picked");
             host.Press("tab").Press("tab").Type("four").Press("ctrl+s");
             AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", Path + "/answer") == 1), "sent: " + modal.Error);
             List<ConversationQuestionAnswer> sent = fx.Stub.LastBody<ConversationQuestionAnswerRequest>("POST", Path + "/answer").Answers;
@@ -342,6 +357,221 @@ namespace Test.Shared.Suites.Tui
             host.SettleRequests();
             host.Press("d");
             AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", Path + "/dismiss") == 2), "dismissal can be repeated");
+        }
+
+        private static ConversationQuestionSet Copy(ConversationQuestionSet set, ConversationQuestionStateEnum state)
+        {
+            ConversationQuestionSet copy = ArmadaJson.Deserialize<ConversationQuestionSet>(ArmadaJson.Serialize(set))!;
+            copy.State = state;
+            return copy;
+        }
+
+        private static string Page(bool hasMore, params ConversationMessage[] messages)
+        {
+            return ArmadaJson.Serialize(new ConversationMessagePage { Messages = messages.ToList(), HasMore = hasMore });
+        }
+
+        private static bool ReadsOlder(string body)
+        {
+            return ArmadaJson.Deserialize<ConversationMessageEnumerateQuery>(body)!.BeforeSequence.HasValue;
+        }
+
+        private static ConversationMessage Newer()
+        {
+            return new ConversationMessage { Id = "amg_newer", ConversationId = "ath_question", Sequence = 50, Role = ConversationMessageRoleEnum.User, ContentText = "Newer" };
+        }
+
+        private static ConversationMessage Card(ConversationQuestionSet set)
+        {
+            return new ConversationMessage
+            {
+                Id = set.MessageId, ConversationId = set.ConversationId, Sequence = 1, Role = ConversationMessageRoleEnum.Assistant,
+                Kind = ConversationMessageKindEnum.Question, QuestionSet = set
+            };
+        }
+
+        private static void Close(TuiTestHost host, ConversationQuestionSet set)
+        {
+            host.Tui.Context.Events.Inject(AskFixtures.Event("question.closed", new ConversationQuestionEvent { ConversationId = set.ConversationId, QuestionSet = Copy(set, ConversationQuestionStateEnum.Dismissed) }));
+        }
+
+        private static void ConflictOpen()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            fx.Stub.Json("POST", Path + "/answer", "{\"Error\":\"Conflict\",\"Message\":\"Ava is retired. Start a conversation with another employee.\"}", HttpStatusCode.Conflict);
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            AskScreen screen = Screen(host, fx);
+            FormModal modal = Open(host);
+            foreach (MultilineField field in Fields<MultilineField>(modal)) field.Value = "Keep my words";
+            host.Press("ctrl+s");
+            AssertTrue(host.PumpUntil(() => modal.Error != null), "refusal shown");
+            AssertEqual("Ava is retired. Start a conversation with another employee.", modal.Error, "the reason of the server");
+            AssertContains("Enter Answer the question", Transcript(screen), "still open");
+            AssertTrue(Fields<MultilineField>(modal).All(f => f.Value == "Keep my words"), "draft retained");
+            fx.Stub.Json("POST", Path + "/answer", ArmadaJson.Serialize(new ConversationQuestionAnswerResponse { QuestionSet = Copy(set, ConversationQuestionStateEnum.Answered) }));
+            host.Press("ctrl+s");
+            AssertTrue(host.PumpUntil(() => !host.App.Modals.IsActive), "sent again");
+            AssertEqual(2, fx.Stub.CountFor("POST", Path + "/answer"));
+            AssertContains("Answered", Transcript(screen), "an Open copy from the read after the answer does not win");
+        }
+
+        private static void ConflictOlder()
+        {
+            foreach (bool dismiss in new[] { false, true })
+            {
+                ConversationQuestionSet set = Set();
+                AskFixtures fx = Paged(set);
+                fx.Stub.On("POST", Path + (dismiss ? "/dismiss" : "/answer"), _ =>
+                {
+                    set.State = ConversationQuestionStateEnum.Superseded;
+                    return StubHttpHandler.Response(HttpStatusCode.Conflict, Closed);
+                });
+                using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question?question=cqs_question", fx.Stub);
+                AssertTrue(host.PumpUntil(() => { host.Screen(); return ((AskScreen)host.Tui.Shell.Screen!).Transcript.SelectedKey == set.MessageId; }), "card from the older page has the focus");
+                AskScreen screen = Screen(host, fx);
+                AssertContains("Enter Answer the question", Transcript(screen), "open first");
+                if (dismiss)
+                {
+                    host.Press("d");
+                }
+                else
+                {
+                    FormModal modal = Open(host);
+                    foreach (MultilineField field in Fields<MultilineField>(modal)) field.Value = "Words";
+                    host.Press("ctrl+s");
+                    AssertTrue(host.PumpUntil(() => modal.Error != null), "refusal shown");
+                }
+
+                AssertTrue(host.PumpUntil(() => Transcript(screen).Contains("Superseded")), "current state shown without an event");
+            }
+        }
+
+        private static void LateRead()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Fixture(set);
+            string open = Page(false, Card(set));
+            string closed = Page(false, Card(Copy(set, ConversationQuestionStateEnum.Dismissed)));
+            using ManualResetEventSlim release = new ManualResetEventSlim(false);
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            AskScreen screen = Screen(host, fx);
+            host.SettleRequests();
+            int before = fx.Stub.CountFor("POST", Reads);
+            int calls = 0;
+            fx.Stub.On("POST", Reads, _ =>
+            {
+                if (Interlocked.Increment(ref calls) > 1) return StubHttpHandler.Response(HttpStatusCode.OK, closed);
+                release.Wait(20000);
+                return StubHttpHandler.Response(HttpStatusCode.OK, open);
+            });
+            Task late = host.Tui.Ask.RefreshLatestAsync(set.ConversationId);
+            try
+            {
+                AssertTrue(host.PumpUntil(() => Volatile.Read(ref calls) == 1), "the first read is held");
+                Close(host, set);
+                AssertTrue(host.PumpUntil(() => fx.Stub.CountFor("POST", Reads) >= before + 2 && Transcript(screen).Contains("Dismissed")), "closed by the event and a second read");
+                AssertFalse(late.IsCompleted, "the first read is still held");
+            }
+            finally
+            {
+                release.Set();
+            }
+
+            AssertTrue(host.PumpUntil(() => late.IsCompleted), "the late read is applied");
+            AssertContains("Dismissed", Transcript(screen), "the card stays closed");
+            AssertFalse(Transcript(screen).Contains("Enter Answer the question"), "no way to answer");
+            host.Tui.Context.Events.Inject(AskFixtures.Event("question.asked", new ConversationQuestionEvent { ConversationId = set.ConversationId, QuestionSet = set }));
+            host.Tui.Context.Events.Inject(AskFixtures.Event("conversation.message", new ConversationMessageEvent { ConversationId = set.ConversationId, Message = Card(set) }));
+            host.SettleRequests();
+            AssertContains("Dismissed", Transcript(screen), "a late Open event does not open it either");
+            fx.Stub.On("POST", Reads, _ => StubHttpHandler.Response(HttpStatusCode.OK, open));
+            host.Tui.Ask.LoadConversation(set.ConversationId, true);
+            host.SettleRequests();
+            AssertContains("Dismissed", Transcript(screen), "nor does a full load");
+        }
+
+        private static void LateOlderPage()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Paged(set);
+            string open = Page(false, Card(set));
+            string newest = Page(true, Newer());
+            int older = 0;
+            using ManualResetEventSlim release = new ManualResetEventSlim(false);
+            fx.Stub.On("POST", Reads, body =>
+            {
+                if (!ReadsOlder(body)) return StubHttpHandler.Response(HttpStatusCode.OK, newest);
+                Interlocked.Increment(ref older);
+                release.Wait(20000);
+                return StubHttpHandler.Response(HttpStatusCode.OK, open);
+            });
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, "/conversations/ath_question", fx.Stub);
+            try
+            {
+                AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.HasMore), "newest page loaded");
+                AssertTrue(host.Tui.Ask.LoadOlder(), "older page asked for");
+                AssertTrue(host.PumpUntil(() => Volatile.Read(ref older) == 1), "older page held");
+                Close(host, set);
+                AssertTrue(host.PumpUntil(() => host.Tui.Ask.Conversation.IsQuestionSetClosed(set.Id)), "closed before its card is loaded");
+            }
+            finally
+            {
+                release.Set();
+            }
+
+            AskScreen screen = (AskScreen)host.Tui.Shell.Screen!;
+            AssertTrue(host.PumpUntil(() => Transcript(screen).Contains("Pick targets")), "card loaded");
+            AssertContains("Dismissed", Transcript(screen), "closed card");
+            AssertFalse(Transcript(screen).Contains("Enter Answer the question"), "read-only");
+        }
+
+        private static void OlderFailure()
+        {
+            ConversationQuestionSet set = Set();
+            AskFixtures fx = Paged(set);
+            string open = Page(false, Card(set));
+            string newest = Page(true, Newer());
+            int older = 0;
+            bool down = true;
+            fx.Stub.On("POST", Reads, body =>
+            {
+                if (!ReadsOlder(body)) return StubHttpHandler.Response(HttpStatusCode.OK, newest);
+                Interlocked.Increment(ref older);
+                return Volatile.Read(ref down) ? StubHttpHandler.Response(HttpStatusCode.InternalServerError, "{\"Message\":\"Store is down\"}") : StubHttpHandler.Response(HttpStatusCode.OK, open);
+            });
+            string link = "/conversations/ath_question?question=cqs_question";
+            using TuiTestHost host = TuiCase.SignedIn(100, 35, link, fx.Stub);
+            AssertTrue(host.PumpUntil(() => { host.Screen(); return host.Tui.Ask.OlderFailed; }), "the older page failed");
+            int settled = Volatile.Read(ref older);
+            AssertTrue(settled >= 1, "capture sees the failed request");
+            AssertContains("Store is down", host.Screen(), "the error is shown");
+            for (int frame = 0; frame < 60; frame++)
+            {
+                host.Screen();
+                host.PumpUntil(() => false, 10);
+            }
+
+            AssertEqual(settled, Volatile.Read(ref older), "drawing asks for nothing more");
+
+            // A person asks again and it fails again: one request.
+            AssertTrue(host.Tui.Ask.LoadOlder(), "a person can retry");
+            AssertTrue(host.PumpUntil(() => { host.Screen(); return host.Tui.Ask.OlderFailed && !host.Tui.Ask.LoadingOlder; }), "failed again");
+            for (int frame = 0; frame < 20; frame++)
+            {
+                host.Screen();
+                host.PumpUntil(() => false, 10);
+            }
+
+            AssertEqual(settled + 1, Volatile.Read(ref older), "one request for one retry");
+
+            // Following the link again tries again, and the card takes the focus.
+            Volatile.Write(ref down, false);
+            host.Tui.Context.Navigate("/inbox");
+            AssertTrue(host.PumpUntil(() => host.Tui.Shell.Screen is Armada.Tui.Screens.Operations.InboxScreen), "left the conversation");
+            host.Tui.Context.Navigate(link);
+            AssertTrue(host.PumpUntil(() => { host.Screen(); return (host.Tui.Shell.Screen as AskScreen)?.Transcript.SelectedKey == set.MessageId; }), "card focused after the retry");
+            AssertFalse(host.Tui.Ask.OlderFailed, "the failure is over");
         }
     }
 }

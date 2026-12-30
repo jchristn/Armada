@@ -654,7 +654,7 @@ namespace Armada.Tui.Screens.Ask
                     _QuestionFocused = true;
                     Scope.Focus(Transcript);
                 }
-                else if (!Ask.ConvLoading && Ask.Conversation.ConversationId == Route.Param("conversationId") && Ask.Conversation.HasMore && !Ask.LoadingOlder)
+                else if (!Ask.ConvLoading && Ask.Conversation.ConversationId == Route.Param("conversationId") && Ask.Conversation.HasMore && !Ask.LoadingOlder && !Ask.OlderFailed)
                     Ask.LoadOlder();
             }
             int width = surface.Size.Width;

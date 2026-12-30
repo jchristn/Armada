@@ -24,7 +24,7 @@ namespace Armada.Helm.Commands
                 ConversationQuestionAnswer answer = Get(answers, number);
                 foreach (string part in value.Split(','))
                 {
-                    if (!Int32.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out int choice) || choice < 1 || choice > 6) throw new ArgumentException("Options must be numbers from 1 to 6.");
+                    if (!Int32.TryParse(part.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int choice) || choice < 1 || choice > 6) throw new ArgumentException("Options must be numbers from 1 to 6.");
                     if (!answer.Choices.Contains(choice)) answer.Choices.Add(choice);
                 }
             }

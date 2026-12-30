@@ -60,6 +60,15 @@ namespace Test.Shared.Suites.Client
             ConversationQuestionSet single = new ConversationQuestionSet { Questions = new List<ConversationQuestion> { set.Questions[0] } };
             answers = await QuestionPrompt.ReadAsync(single, new StringReader("\n\n1,2\n\n2\n\nsend\n"), output, () => Task.CompletedTask, CancellationToken.None).ConfigureAwait(false);
             AssertEqual("2", String.Join(",", answers![0].Choices), "blank and invalid multiple selections reprompt");
+            ConversationQuestionSet multiple = new ConversationQuestionSet { Questions = new List<ConversationQuestion> { set.Questions[1] } };
+            StringWriter spaced = new StringWriter();
+            answers = await QuestionPrompt.ReadAsync(multiple, new StringReader(" 1, 2 \n\nsend\n"), spaced, () => Task.CompletedTask, CancellationToken.None).ConfigureAwait(false);
+            AssertNotNull(answers, "spaces are accepted: " + spaced);
+            AssertEqual("1,2", String.Join(",", answers![0].Choices), "spaces around numbers are accepted");
+            AssertFalse(spaced.ToString().Contains("Options must be"), "not asked again");
+            AssertEqual("1,3", String.Join(",", QuestionPrompt.Parse(new[] { "2: 1, 3" }, Array.Empty<string>())[0].Choices));
+            foreach (string wrong in new[] { "1,", "1 2", "1, 7", "-1", "," })
+                AssertThrows<ArgumentException>(() => QuestionPrompt.Parse(new[] { wrong }, Array.Empty<string>()));
             AssertThrows<ArgumentException>(() => QuestionPrompt.Parse(new[] { "0" }, Array.Empty<string>()));
             AssertThrows<ArgumentException>(() => QuestionPrompt.Parse(Array.Empty<string>(), new[] { "1:a", "1:b" }));
         }
