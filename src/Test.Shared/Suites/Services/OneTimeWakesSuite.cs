@@ -55,6 +55,7 @@ namespace Test.Shared.Suites.Services
                 Case("back_off_remembers_older_person_message", "Assistant messages cannot erase a person's reset of the Quiet streak", TestTags.Negative, BackOffMessageHistoryAsync),
                 Case("person_reminder_is_kept", "A check that a person asked for in the conversation is stored as theirs: never delayed, no part of the count, and read so again after a restart", TestTags.Positive, PersonReminderAsync),
                 Case("whose_idea_it_is", "When the executive does not say, the wakes its first turn after a person's message sets are the person's, all of them, and later ones its own", TestTags.Positive, WhoseIdeaAsync),
+                Case("person_writes_while_a_wake_runs", "A check asked for by a person who wrote while the turn of a wake ran stays theirs, also when that turn set its own next wake after the message", TestTags.Negative, WritesWhileRunningAsync),
                 Case("unreported_end_moves_nothing", "A wake asked for before the running one ended without an outcome, or after the person wrote, keeps its time", TestTags.Negative, UnreportedEndAsync),
                 Case("own_thread_backs_off", "In the employee's own thread, whose wakes name no conversation, the count holds as well", TestTags.Positive, OwnThreadAsync),
                 Case("back_off_when_asked_first", "An executive that always asks for the next wake before it reports gets the same delays up to the cap", TestTags.Positive, AskedFirstAsync),
@@ -630,6 +631,22 @@ namespace Test.Shared.Suites.Services
             AssertTrue(OneTimeWakeService.IsOwn(await rig.Orders.Once.ScheduleAsync(run, request)), "a later turn looks again by itself");
             await SayAsync(rig, run, true);
             AssertTrue(OneTimeWakeService.IsOwn(await rig.Orders.Once.ScheduleAsync(run, request)), "a message of a run asks for nothing");
+        }
+
+        private static async Task WritesWhileRunningAsync(WakeRig rig)
+        {
+            AuthContext run = await ConversationRunAsync(rig);
+            rig.Clock.Advance(DateTime.UtcNow - TimeSpan.FromMinutes(1) - rig.Now);
+            string looking = await TurnAsync(rig, run);
+            await SayAsync(rig, run, false);
+            rig.Clock.Advance(TimeSpan.FromMinutes(2));
+            run.TurnId = looking;
+            AssertTrue(OneTimeWakeService.IsOwn(await AskAsync(rig, run, "approved?", 10)), "the turn that runs has not read the message");
+
+            rig.Clock.Advance(TimeSpan.FromMinutes(1));
+            run.TurnId = await TurnAsync(rig, run);
+            Wake asked = await rig.Orders.Once.ScheduleAsync(run, new ScheduleWakeRequest { Note = "check the release", AfterMinutes = 10 });
+            AssertTrue(OneTimeWakeService.IsForPerson(asked), "the first turn that reads the message sets the person's check");
         }
 
         private static async Task UnreportedEndAsync(WakeRig rig)

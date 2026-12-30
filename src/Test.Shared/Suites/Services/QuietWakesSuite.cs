@@ -36,6 +36,7 @@ namespace Test.Shared.Suites.Services
                 Case("nothing_is_shown_while_it_runs", "While such a wake runs, a client that opens the conversation sees that a turn runs and none of its text", TestTags.Positive, WhileItRunsAsync),
                 Case("person_gets_an_answer", "A wake that a person asked for posts its reply, also when it ended Quiet", TestTags.Positive, PersonAsync),
                 Case("conversation_reminder_gets_an_answer", "A reminder requested by a person in conversation still answers when the executive reports Quiet", TestTags.Negative, ConversationReminderAsync),
+                Case("person_writes_while_a_wake_runs", "A person who asks for a check while the turn of a wake runs gets the answer, also when that turn set its own next wake after the message", TestTags.Negative, WritesWhileRunningAsync),
                 Case("other_outcomes_post", "Acted, Attention, Escalated, Failed and no outcome at all post the reply once, unread", TestTags.Positive, OtherOutcomesAsync),
                 Case("failed_turn_posts", "A turn that fails after it reported Quiet posts its error, and one that is stopped says so", TestTags.Negative, FailedTurnAsync),
                 Case("redelivered_turn_without_outcome_posts", "A retry that never reports an outcome cannot reuse Quiet from the failed turn", TestTags.Reliability, RedeliveredAsync),
@@ -112,6 +113,55 @@ namespace Test.Shared.Suites.Services
             rig.Runner.Reply = "I looked by myself.";
             await rig.RunAsync(turn => rig.ReportAsync(turn, WakeOutcomeEnum.Quiet));
             AssertEqual(0, (await rig.MessagesAsync()).Count(m => m.ContentText == rig.Runner.Reply), "and one of its own is silent");
+        }
+
+        private static async Task WritesWhileRunningAsync(Rig rig)
+        {
+            // Messages and turns are stamped with the real time: the first wake comes due just before it.
+            rig.Wakes.Clock.Advance(DateTime.UtcNow - TimeSpan.FromMinutes(11) - rig.Wakes.Now);
+            Wake? asked = null;
+            Exception? failed = null;
+            await rig.RunAsync(async turn =>
+            {
+                AskTurnStart sent = await rig.Turns.SendMessageAsync(rig.Wakes.Fx.Admin, rig.ConversationId,
+                    new ConversationMessageSendRequest { Content = "Check the release in ten minutes and tell me even if nothing changed." }).ConfigureAwait(false);
+                AssertEqual(202, sent.StatusCode, "the message waits for the running turn");
+                await Task.Delay(20).ConfigureAwait(false);
+                // DelayAsync sets and takes back a wake of its own, as the turn that looks does, with the clock at the real time.
+                await rig.DelayAsync().ConfigureAwait(false);
+                await rig.ReportAsync(turn, WakeOutcomeEnum.Quiet).ConfigureAwait(false);
+                await Task.Delay(20).ConfigureAwait(false);
+                rig.Runner.BeforeGate = _ =>
+                {
+                    try
+                    {
+                        Turn next = rig.Wakes.Db.Turns.EnumerateByStateAsync(TurnStateEnum.Running, 10).GetAwaiter().GetResult().Single();
+                        AuthContext run = rig.RunOf(next);
+                        run.ConversationId = rig.ConversationId;
+                        rig.Wakes.Clock.Advance(DateTime.UtcNow - rig.Wakes.Now);
+                        asked = rig.Wakes.Orders.Once.ScheduleAsync(run, new ScheduleWakeRequest { Note = "Check the release and tell the person", AfterMinutes = 10 }).GetAwaiter().GetResult();
+                    }
+                    catch (Exception ex)
+                    {
+                        failed = ex;
+                    }
+                };
+            }).ConfigureAwait(false);
+            AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(rig.Runner.Calls.Count == 2 && rig.Turns.ActiveTurnId(rig.ConversationId) == null && rig.Ended.Count == 2)), "the turn that reads the message ended");
+            if (failed != null) throw new AssertionException("the captain's part failed: " + failed);
+            AssertNotNull(asked, "it set the check");
+
+            rig.Runner.Reply = "I checked the release as you asked. Nothing changed.";
+            rig.Runner.BeforeGate = _ =>
+            {
+                Turn check = rig.Wakes.Db.Turns.EnumerateByStateAsync(TurnStateEnum.Running, 10).GetAwaiter().GetResult().Single();
+                rig.ReportAsync(check, WakeOutcomeEnum.Quiet).GetAwaiter().GetResult();
+            };
+            rig.Wakes.Clock.Advance(asked!.DueUtc - rig.Wakes.Now + TimeSpan.FromSeconds(1));
+            AssertEqual(1, (await rig.Wakes.Scheduler.TickAsync()).Started);
+            AssertTrue(await AskTestHarness.WaitUntilAsync(() => Task.FromResult(rig.Runner.Calls.Count == 3 && rig.Turns.ActiveTurnId(rig.ConversationId) == null && rig.Ended.Count == 3)), "the check ended");
+            AssertEqual(WakeOutcomeEnum.Quiet, (await rig.Wakes.Db.Wakes.ReadAsync(asked.Id))!.Outcome);
+            AssertEqual(1, (await rig.MessagesAsync()).Count(m => m.ContentText == rig.Runner.Reply), "the person asked for this check, so it is answered");
         }
 
         private static async Task OtherOutcomesAsync(Rig rig)
